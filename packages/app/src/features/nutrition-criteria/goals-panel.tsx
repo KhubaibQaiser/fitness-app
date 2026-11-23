@@ -57,13 +57,13 @@ export const GoalsPanel = () => {
   const hasTenantOverrides = config.data?.nutrition?.weeklyDeltaKg !== undefined;
 
   return (
-    <YStack gap="$4">
+    <YStack gap="4">
       <PanelHeading
         title="Goal calories"
         subtitle="TDEE is nudged by the goal you pick and how fast you want to move."
       />
 
-      <Card gap="$3">
+      <Card gap="3">
         <Muted lineHeight={19}>
           {hasTenantOverrides
             ? 'This tenant may set Lose/Gain as a desired kg/week. Named ticks (Gentle / Standard / Aggressive) still clamp to the safety band; displayed kg/week is derived from that safe target. Dragging Pace past those ticks warns instead of clamping, including below the sex floor down to 800 kcal.'
@@ -87,7 +87,7 @@ export const GoalsPanel = () => {
         />
       </Card>
 
-      <YStack gap="$3">
+      <YStack gap="3">
         {PRESET_ORDER.map((preset) => (
           <GoalDeltaCard
             key={preset}
@@ -114,7 +114,7 @@ export const GoalsPanel = () => {
         ))}
       </YStack>
 
-      <Card gap="$2">
+      <Card gap="2">
         <Muted fontSize={12} lineHeight={18}>
           {hasTenantOverrides
             ? 'Example: TDEE 2,270 kcal · Lose · Aggressive (−2 kg/wk intent) → clamp to 1,703 kcal/day (−0.52 kg/wk), not 70.'

@@ -29,14 +29,14 @@ export const Badge = ({ tone = 'neutral', label }: { tone?: BadgeTone; label: st
   <XStack
     backgroundColor={BADGE_BG[tone]}
     borderRadius={999}
-    paddingHorizontal="$2"
-    paddingVertical="$0.5"
+    paddingHorizontal="2"
+    paddingVertical="0-5"
     alignSelf="flex-start"
     alignItems="center"
-    gap="$1"
+    gap="1"
   >
     <Text
-      fontFamily="$heading"
+      fontFamily="heading"
       color={BADGE_FG[tone]}
       fontSize={12}
       lineHeight={16}

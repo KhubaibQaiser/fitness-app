@@ -26,7 +26,7 @@ export const JourneyAdherenceScore = ({ score }: { score: number }) => {
         role="img"
       >
         <Text
-          fontFamily="$mono"
+          fontFamily="mono"
           fontWeight="700"
           fontSize={18}
           lineHeight={22}
@@ -35,7 +35,7 @@ export const JourneyAdherenceScore = ({ score }: { score: number }) => {
           {score}
         </Text>
         <Text
-          fontFamily="$mono"
+          fontFamily="mono"
           fontWeight="500"
           fontSize={9}
           lineHeight={11}
@@ -46,13 +46,13 @@ export const JourneyAdherenceScore = ({ score }: { score: number }) => {
         </Text>
       </YStack>
       <Text
-        fontFamily="$body"
+        fontFamily="body"
         fontSize={9}
         lineHeight={12}
         fontWeight="600"
         letterSpacing={0.4}
         textTransform="uppercase"
-        color="$textMuted"
+        color="textMuted"
       >
         Adherence
       </Text>

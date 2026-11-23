@@ -10,11 +10,10 @@ import { YStack } from '@gymos/ui';
 export const ScreenBody = ({ children, gap = '$5' }: { children: ReactNode; gap?: string }) => (
   <YStack
     width="100%"
-    paddingHorizontal={16}
-    paddingTop={16}
-    paddingBottom="$2"
+    paddingHorizontal="16px md:24px"
+    paddingTop="16px md:24px"
+    paddingBottom="2"
     gap={gap}
-    $md={{ paddingHorizontal: 24, paddingTop: 24 }}
   >
     {children}
   </YStack>

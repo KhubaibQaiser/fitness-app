@@ -53,50 +53,48 @@ const baseButton = {
 export const PrimaryButton = styled(Button, {
   name: 'PrimaryButton',
   ...baseButton,
-  backgroundColor: '$primary',
-  color: '$primaryFg',
+  backgroundColor: 'primary hover:primaryHover press:primaryHover',
+  color: 'primaryFg',
   borderWidth: 0,
-  hoverStyle: { backgroundColor: '$primaryHover', opacity: 1 },
-  pressStyle: { backgroundColor: '$primaryHover', opacity: 1, scale: 1 },
+  opacity: 'hover:1 press:1',
+  scale: 'press:1',
 });
 
 export const AccentButton = styled(Button, {
   name: 'AccentButton',
   ...baseButton,
-  backgroundColor: '$accent',
-  color: '$accentFg',
+  backgroundColor: 'accent',
+  color: 'accentFg',
   borderWidth: 0,
-  hoverStyle: { opacity: 0.92 },
+  opacity: 'hover:0.92',
 });
 
 export const GhostButton = styled(Button, {
   name: 'GhostButton',
   ...baseButton,
-  backgroundColor: 'transparent',
+  backgroundColor: 'transparent hover:elevatedBg',
   borderWidth: 0,
-  color: '$textMuted',
-  fontFamily: '$body',
-  hoverStyle: { backgroundColor: '$elevatedBg' },
+  color: 'textMuted',
+  fontFamily: 'body',
   pressStyle: pressWash,
 });
 
 export const DangerButton = styled(Button, {
   name: 'DangerButton',
   ...baseButton,
-  backgroundColor: '$danger',
-  color: '$dangerFg',
+  backgroundColor: 'danger',
+  color: 'dangerFg',
   borderWidth: 0,
-  hoverStyle: { opacity: 0.9 },
+  opacity: 'hover:0.9',
 });
 
 export const OutlineButton = styled(Button, {
   name: 'OutlineButton',
   ...baseButton,
-  backgroundColor: 'transparent',
+  backgroundColor: 'transparent hover:elevatedBg',
   borderWidth: 1,
-  borderColor: '$borderColor',
-  color: '$color',
-  fontFamily: '$heading',
-  hoverStyle: { backgroundColor: '$elevatedBg' },
+  borderColor: 'border-color',
+  color: 'color',
+  fontFamily: 'heading',
   pressStyle: pressWash,
 });

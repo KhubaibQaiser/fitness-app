@@ -123,7 +123,7 @@ export const Skeleton = ({
           width={width}
           height={height}
           borderRadius={borderRadius}
-          backgroundColor="$elevatedBg"
+          backgroundColor="elevatedBg"
           flex={flex}
         />
       )}

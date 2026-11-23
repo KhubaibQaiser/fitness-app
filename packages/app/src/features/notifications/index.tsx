@@ -73,7 +73,7 @@ export const NotificationsScreen = () => {
       {items.length === 0 ? (
         <EmptyState title="No alerts" hint="Check-in reminders and safety flags land here." />
       ) : (
-        <Card padding="$2" gap={0}>
+        <Card padding="2" gap={0}>
           {items.map((n) => {
             const clientName =
               typeof n.payload.clientName === 'string' ? n.payload.clientName : null;

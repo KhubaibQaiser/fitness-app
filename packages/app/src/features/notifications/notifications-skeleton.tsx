@@ -11,7 +11,7 @@ import {
 } from '@gymos/ui';
 
 const AlertRowSkeleton = () => (
-  <XStack alignItems="center" gap={12} paddingHorizontal="$2" paddingVertical="$2.5" minHeight={44}>
+  <XStack alignItems="center" gap={12} paddingHorizontal="2" paddingVertical="2-5" minHeight={44}>
     <SkeletonCircle size={32} />
     <YStack flex={1} minWidth={0} gap={2}>
       <Skeleton width="58%" height={16} />
@@ -29,7 +29,7 @@ export const NotificationsSkeleton = () => (
       subtitle="Check-ins, safety flags, plan blocks"
       action={<YStack width={1} height={48} />}
     />
-    <Card padding="$2" gap={0}>
+    <Card padding="2" gap={0}>
       <AlertRowSkeleton />
       <AlertRowSkeleton />
       <AlertRowSkeleton />

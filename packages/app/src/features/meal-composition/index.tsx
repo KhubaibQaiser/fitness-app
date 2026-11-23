@@ -46,7 +46,7 @@ export const MealCompositionScreen = () => {
         ariaLabel="Meal composition sections"
       />
 
-      <YStack key={tab} gap="$4">
+      <YStack key={tab} gap="4">
         {tab === 'overview' ? <OverviewPanel /> : null}
         {tab === 'breakfast' ? <BreakfastPanel /> : null}
         {tab === 'lunch' ? <LunchPanel /> : null}

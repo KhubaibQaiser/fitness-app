@@ -44,7 +44,7 @@ export const NutritionCriteriaScreen = () => {
         ariaLabel="Nutrition criteria sections"
       />
 
-      <YStack key={tab} gap="$4">
+      <YStack key={tab} gap="4">
         {tab === 'overview' ? <OverviewPanel /> : null}
         {tab === 'calories' ? <CaloriesPanel /> : null}
         {tab === 'goals' ? <GoalsPanel /> : null}

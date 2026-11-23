@@ -55,39 +55,39 @@ export const ClientHubMoreMenu = ({ clientId, signed, pdfPending, onDownloadPdf 
 
       <Adapt when={isCompact}>
         <Sheet modal snapPointsMode="fit" dismissOnSnapToBottom transition={gymosSheetTransition}>
-          <Sheet.Overlay
-            enterStyle={{ opacity: 0 }}
-            exitStyle={{ opacity: 0 }}
-            backgroundColor={gymosSheetOverlayColor}
-          />
+          <Sheet.Overlay opacity="enter:0 exit:0" backgroundColor={gymosSheetOverlayColor} />
           <Sheet.Handle />
-          <Sheet.Frame
-            borderTopLeftRadius={gymosSheetFrameRadius}
-            borderTopRightRadius={gymosSheetFrameRadius}
-            padding="$3"
-            paddingBottom="$5"
-            gap="$1"
-            backgroundColor="$cardBg"
+          <Sheet.Container
+            paddingTop="3"
+            paddingRight="3"
+            paddingLeft="3"
+            paddingBottom="5"
+            gap="1"
           >
+            <Sheet.Background
+              borderTopLeftRadius={gymosSheetFrameRadius}
+              borderTopRightRadius={gymosSheetFrameRadius}
+              backgroundColor="cardBg"
+            />
             <Adapt.Contents />
-          </Sheet.Frame>
+          </Sheet.Container>
         </Sheet>
       </Adapt>
 
       <Popover.Content
         role="menu"
         borderWidth={1}
-        borderColor="$borderColor"
-        borderRadius="$radiusCard"
-        backgroundColor="$cardBg"
-        padding="$1.5"
-        gap="$1"
+        borderColor="border-color"
+        borderRadius="radiusCard"
+        backgroundColor="cardBg"
+        padding="1-5"
+        gap="1"
         minWidth={230}
-        elevation="$2"
-        enterStyle={{ opacity: 0, scale: 0.96 }}
-        exitStyle={{ opacity: 0, scale: 0.96 }}
+        elevation="2"
+        opacity="enter:0 exit:0"
+        scale="enter:0.96 exit:0.96"
       >
-        <YStack width="100%" gap="$1">
+        <YStack width="100%" gap="1">
           <Link href={`/clients/${clientId}/check-in`}>
             <ClientHubMenuRow
               icon={<Check size={18} color="$color" />}
@@ -133,7 +133,7 @@ export const ClientHubMoreMenu = ({ clientId, signed, pdfPending, onDownloadPdf 
             }}
           />
 
-          <Separator marginVertical="$1" />
+          <Separator marginVertical="1" />
 
           <ClientHubMenuRow
             icon={<X size={18} color="$textMuted" />}
