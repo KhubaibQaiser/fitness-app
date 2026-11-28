@@ -71,7 +71,7 @@ export const GoalDeltaCard = ({
             fontSize={10}
             fontWeight="800"
             textTransform="uppercase"
-            letterSpacing={0.5}
+            letterSpacing="0.5px"
             textAlign="center"
           >
             {pace.label}

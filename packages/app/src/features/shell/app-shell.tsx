@@ -203,11 +203,11 @@ export const SideNav = () => {
           fontWeight="800"
           fontSize={18}
           color="color"
-          letterSpacing={-0.3}
+          letterSpacing="-0.3px"
         >
           GymOS
         </Text>
-        <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing={1.2}>
+        <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing="1.2px">
           Coach
         </Muted>
       </YStack>
@@ -217,7 +217,7 @@ export const SideNav = () => {
           fontSize={10}
           fontWeight="600"
           textTransform="uppercase"
-          letterSpacing={1.2}
+          letterSpacing="1.2px"
           paddingHorizontal="3"
           marginBottom="1"
         >

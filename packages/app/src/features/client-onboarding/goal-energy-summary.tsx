@@ -31,7 +31,7 @@ export const GoalEnergySummary = ({ preview }: { preview: GoalPreview }) => {
         </YStack>
 
         <YStack flexGrow={1} minWidth={180} gap="2">
-          <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing={1}>
+          <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing="1px">
             Expected timeline
           </Muted>
           <Text fontFamily="heading" fontSize={24} fontWeight="800" color="color">

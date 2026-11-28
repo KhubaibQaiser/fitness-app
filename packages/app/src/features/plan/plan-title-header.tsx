@@ -112,7 +112,7 @@ export const PlanTitleHeader = ({
               fontFamily="heading"
               fontWeight="700"
               fontSize={20}
-              letterSpacing={-0.3}
+              letterSpacing="-0.3px"
               flexShrink={1}
             >
               {display}

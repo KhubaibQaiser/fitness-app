@@ -29,7 +29,7 @@ export const PageHeader = ({
         <YStack flex={1} gap={2} minWidth={0}>
           {eyebrow ? (
             isPlainText(eyebrow) ? (
-              <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing={1.2}>
+              <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing="1.2px">
                 {eyebrow}
               </Muted>
             ) : (
@@ -42,7 +42,7 @@ export const PageHeader = ({
               fontWeight="700"
               fontSize={strip ? 22 : 20}
               color="color"
-              letterSpacing={-0.3}
+              letterSpacing="-0.3px"
               numberOfLines={2}
             >
               {title}

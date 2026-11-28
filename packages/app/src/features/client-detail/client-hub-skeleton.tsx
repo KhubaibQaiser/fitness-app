@@ -24,7 +24,7 @@ import { CLIENT_HUB_TABS } from './client-hub-tabs';
 const HubStatCard = ({ label }: { label: string }) => (
   <Card flexBasis="47% md:0px" flexGrow={1} flexShrink={1} minWidth={140} flex="md:1" padding="4">
     <YStack gap="1" width="100%">
-      <Muted fontSize={11} textTransform="uppercase" letterSpacing={1.2} fontWeight="500">
+      <Muted fontSize={11} textTransform="uppercase" letterSpacing="1.2px" fontWeight="500">
         {label}
       </Muted>
       <Skeleton width={64} height={34} />
@@ -115,7 +115,7 @@ export const ClientHubOverviewSkeleton = () => (
         minWidth={220}
         minHeight={220}
       >
-        <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing={0.8}>
+        <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing="0.8px">
           Goal progress
         </Muted>
         <SkeletonCircle size={220} />

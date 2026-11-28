@@ -24,7 +24,7 @@ const FieldBone = ({ label, unit }: { label: string; unit: string }) => (
       fontSize={12}
       color="textMuted"
       textTransform="uppercase"
-      letterSpacing={0.8}
+      letterSpacing="0.8px"
     >
       {label}
     </Text>
@@ -70,7 +70,7 @@ export const CheckInDetailSkeleton = ({ clientId }: { clientId: string }) => {
                 fontWeight="700"
                 fontSize={20}
                 color="color"
-                letterSpacing={-0.3}
+                letterSpacing="-0.3px"
               >
                 Check-in ·
               </Text>
@@ -105,7 +105,7 @@ export const CheckInDetailSkeleton = ({ clientId }: { clientId: string }) => {
               fontSize={12}
               color="textMuted"
               textTransform="uppercase"
-              letterSpacing={0.8}
+              letterSpacing="0.8px"
             >
               Notes (optional)
             </Text>

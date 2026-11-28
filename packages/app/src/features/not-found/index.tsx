@@ -72,7 +72,7 @@ const MissedMark = () => (
         fontSize={48}
         fontWeight="700"
         color="color"
-        letterSpacing={-1.2}
+        letterSpacing="-1.2px"
         lineHeight="52px"
       >
         4
@@ -82,7 +82,7 @@ const MissedMark = () => (
         fontSize={48}
         fontWeight="700"
         color="primary"
-        letterSpacing={-1.2}
+        letterSpacing="-1.2px"
         lineHeight="52px"
       >
         0
@@ -92,7 +92,7 @@ const MissedMark = () => (
         fontSize={48}
         fontWeight="700"
         color="color"
-        letterSpacing={-1.2}
+        letterSpacing="-1.2px"
         lineHeight="52px"
       >
         4
@@ -115,11 +115,11 @@ const NotFoundBody = () => {
                 fontWeight="800"
                 fontSize={28}
                 color="color"
-                letterSpacing={-0.5}
+                letterSpacing="-0.5px"
               >
                 GymOS
               </Text>
-              <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing={1.2}>
+              <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing="1.2px">
                 Coach
               </Muted>
             </YStack>
@@ -127,7 +127,7 @@ const NotFoundBody = () => {
             <MissedMark />
 
             <YStack gap="3" alignItems="center" width="100%">
-              <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing={1.4}>
+              <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing="1.4px">
                 Off the floor
               </Muted>
               <Title fontSize={22} textAlign="center" fontWeight="700">

@@ -79,11 +79,11 @@ export const ForgotPasswordScreen = () => {
                 fontWeight="800"
                 fontSize={28}
                 color="color"
-                letterSpacing={-0.5}
+                letterSpacing="-0.5px"
               >
                 GymOS
               </Text>
-              <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing={1.2}>
+              <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing="1.2px">
                 Reset password
               </Muted>
               <Muted textAlign="center" fontSize={13} marginTop="2">

@@ -25,7 +25,7 @@ const FieldBone = ({ label, unit }: { label: string; unit: string }) => (
       fontSize={12}
       color="textMuted"
       textTransform="uppercase"
-      letterSpacing={0.8}
+      letterSpacing="0.8px"
     >
       {label}
     </Text>

@@ -63,7 +63,7 @@ export const ClientHubHeader = ({
             fontSize={16}
             lineHeight="22px"
             color="color"
-            letterSpacing={-0.2}
+            letterSpacing="-0.2px"
             numberOfLines={1}
           >
             {name}

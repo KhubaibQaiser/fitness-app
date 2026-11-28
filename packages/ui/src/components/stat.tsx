@@ -38,7 +38,7 @@ export const Stat = ({
 
   return (
     <YStack gap="1" width="100%">
-      <Muted fontSize={11} textTransform="uppercase" letterSpacing={1.2} fontWeight="500">
+      <Muted fontSize={11} textTransform="uppercase" letterSpacing="1.2px" fontWeight="500">
         {label}
       </Muted>
       <XStack alignItems="baseline" gap="1-5" flexWrap="wrap">
@@ -47,7 +47,7 @@ export const Stat = ({
           fontSize={valueFontSize}
           fontWeight="700"
           color={valueColor}
-          letterSpacing={-0.5}
+          letterSpacing="-0.5px"
           lineHeight={`${valueLineHeight}px`}
         >
           {value}

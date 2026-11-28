@@ -92,7 +92,7 @@ export const MacrosPanel = () => (
             padding="3"
             gap={4}
           >
-            <Muted fontSize={11} fontWeight="700" textTransform="uppercase" letterSpacing={0.5}>
+            <Muted fontSize={11} fontWeight="700" textTransform="uppercase" letterSpacing="0.5px">
               {label}
             </Muted>
             <Text fontFamily="heading" fontWeight="800" fontSize={16}>

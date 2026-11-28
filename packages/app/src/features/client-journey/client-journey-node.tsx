@@ -79,7 +79,7 @@ const JourneyMetric = ({ label, value, unit }: { label: string; value: string; u
       lineHeight="12px"
       fontWeight="600"
       textTransform="uppercase"
-      letterSpacing={0.8}
+      letterSpacing="0.8px"
     >
       {label}
     </Muted>

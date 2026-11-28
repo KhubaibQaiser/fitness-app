@@ -65,7 +65,7 @@ export const OnboardingGoalSummary = ({
             },
           ].map((item) => (
             <YStack key={item.label} minWidth={145} flexBasis="28%" flexGrow={1} gap={2}>
-              <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing={0.5}>
+              <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing="0.5px">
                 {item.label}
               </Muted>
               <Text fontFamily="body" fontSize={14} fontWeight="700" color="color">

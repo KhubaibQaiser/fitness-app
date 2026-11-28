@@ -50,7 +50,7 @@ export const JourneyAdherenceScore = ({ score }: { score: number }) => {
         fontSize={9}
         lineHeight="12px"
         fontWeight="600"
-        letterSpacing={0.4}
+        letterSpacing="0.4px"
         textTransform="uppercase"
         color="textMuted"
       >

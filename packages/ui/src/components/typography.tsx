@@ -5,7 +5,7 @@ export const Title = styled(Text, {
   fontFamily: 'heading',
   fontSize: 24,
   fontWeight: '700',
-  letterSpacing: -0.4,
+  letterSpacing: '-0.4px',
   color: 'color',
   lineHeight: '30px',
 });
@@ -34,7 +34,7 @@ export const SectionTitle = styled(Text, {
   fontSize: 11,
   fontWeight: '600',
   textTransform: 'uppercase',
-  letterSpacing: 1.4,
+  letterSpacing: '1.4px',
   color: 'textMuted',
   marginTop: '1',
 });

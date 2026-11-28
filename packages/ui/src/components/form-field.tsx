@@ -260,7 +260,7 @@ export const FormSection = ({ title, children }: { title: string; children: Reac
       fontWeight="600"
       fontSize={11}
       textTransform="uppercase"
-      letterSpacing={1.4}
+      letterSpacing="1.4px"
       color="textMuted"
     >
       {title}

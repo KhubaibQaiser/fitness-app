@@ -138,7 +138,7 @@ export const DateField = ({
         fontSize={12}
         color="textMuted"
         textTransform="uppercase"
-        letterSpacing={0.8}
+        letterSpacing="0.8px"
       >
         {label}
         {required ? ' *' : ''}

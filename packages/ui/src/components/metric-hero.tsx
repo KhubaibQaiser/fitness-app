@@ -30,7 +30,7 @@ export const MetricHero = ({
 
   return (
     <YStack gap="1-5" alignItems="flex-start">
-      <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing={1.2}>
+      <Muted fontSize={11} fontWeight="500" textTransform="uppercase" letterSpacing="1.2px">
         {label}
       </Muted>
       <XStack alignItems="baseline" gap="2" flexWrap="wrap">
@@ -39,7 +39,7 @@ export const MetricHero = ({
           fontSize={38}
           fontWeight="700"
           color={valueColor}
-          letterSpacing={-0.8}
+          letterSpacing="-0.8px"
           lineHeight="44px"
         >
           {value}

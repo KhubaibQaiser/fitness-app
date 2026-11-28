@@ -60,7 +60,7 @@ export const OnboardingClientSummary = ({
             { label: 'Email', value: draft.email || 'Not provided' },
           ].map((item) => (
             <YStack key={item.label} minWidth={130} flexBasis="45%" flexGrow={1} gap={2}>
-              <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing={0.5}>
+              <Muted fontSize={11} fontWeight="600" textTransform="uppercase" letterSpacing="0.5px">
                 {item.label}
               </Muted>
               <Text fontFamily="body" fontSize={14} fontWeight="600" color="color">

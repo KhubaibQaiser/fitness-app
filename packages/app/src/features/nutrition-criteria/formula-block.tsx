@@ -18,7 +18,7 @@ export const FormulaBlock = ({
     padding="3"
     gap="2"
   >
-    <Muted fontSize={11} textTransform="uppercase" letterSpacing={0.8} fontWeight="700">
+    <Muted fontSize={11} textTransform="uppercase" letterSpacing="0.8px" fontWeight="700">
       {label}
     </Muted>
     {lines.map((line) => (

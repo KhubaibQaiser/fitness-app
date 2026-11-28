@@ -184,7 +184,7 @@ const TickTooltip = ({
           lineHeight="16px"
           fontWeight="600"
           color="surface"
-          letterSpacing={0.1}
+          letterSpacing="0.1px"
           whiteSpace="nowrap"
           numberOfLines={1}
         >
@@ -554,7 +554,7 @@ export const PaceSlider = ({
           fontSize={compact ? 24 : 36}
           fontWeight={compact ? '600' : '700'}
           lineHeight={compact ? '28px' : '40px'}
-          letterSpacing={-0.4}
+          letterSpacing="-0.4px"
           color={valueColor(warning)}
         >
           {value.toLocaleString()}
