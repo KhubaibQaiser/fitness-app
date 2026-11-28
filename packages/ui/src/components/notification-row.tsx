@@ -35,7 +35,7 @@ export const NotificationRow = ({
       borderLeftWidth={high ? 3 : 0}
       borderLeftColor="danger"
       minHeight={44}
-      aria-label={`${high ? 'High priority. ' : ''}${unread ? 'Unread. ' : ''}${title}. ${time}`}
+      accessibilityLabel={`${high ? 'High priority. ' : ''}${unread ? 'Unread. ' : ''}${title}. ${time}`}
     >
       <YStack
         width={32}
@@ -82,7 +82,7 @@ export const NotificationRow = ({
           borderRadius={999}
           backgroundColor="primary"
           flexShrink={0}
-          aria-label="Unread"
+          accessibilityLabel="Unread"
         />
       ) : null}
     </XStack>
