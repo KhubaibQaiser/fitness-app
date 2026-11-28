@@ -24,7 +24,9 @@
     "tamagui": "^3.3.3"
   },
   "devDependencies": {
+    "@tamagui/web": "3.3.3",
     "@types/react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "typescript": "^5.9.3"
   }
 }
