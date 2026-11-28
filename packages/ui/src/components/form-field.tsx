@@ -156,7 +156,7 @@ export const FormField = forwardRef<FormFieldHandle, FormFieldProps>(function Fo
   // Tamagui 3 takes the focus state as flat clauses on each property, not a focusStyle object.
   const focusStyle = {
     borderColor: `${borderColor} focus:${focusBorder}`,
-    outlineWidth: 'focus:2',
+    outlineWidth: 'focus:2px',
     outlineColor: 'focus:focusRing',
     outlineStyle: 'focus:solid',
   } as const;

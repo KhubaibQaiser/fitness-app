@@ -2,10 +2,10 @@ import { Button, styled } from 'tamagui';
 
 // Tamagui 3 takes state styles as flat clauses on each property, not pressStyle/hoverStyle objects.
 const focusRing = {
-  outlineWidth: 'focus-visible:2',
+  outlineWidth: 'focus-visible:2px',
   outlineColor: 'focus-visible:focusRing',
   outlineStyle: 'focus-visible:solid',
-  outlineOffset: 'focus-visible:2',
+  outlineOffset: 'focus-visible:2px',
 } as const;
 
 /** Apple HIG: highlight in place. Never scale — shrinking a control feels like a game button. */

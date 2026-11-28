@@ -247,10 +247,10 @@ const TrackMarker = ({
     role="button"
     tabIndex={disabled ? -1 : 0}
     aria-label={sublabel !== undefined ? `${label}, ${sublabel}` : label}
-    outlineWidth="focus-visible:2"
+    outlineWidth="focus-visible:2px"
     outlineColor="focus-visible:focusRing"
     outlineStyle="focus-visible:solid"
-    outlineOffset="focus-visible:1"
+    outlineOffset="focus-visible:1px"
     onMouseEnter={onOpen}
     onMouseLeave={onClose}
     onFocus={onPin}
