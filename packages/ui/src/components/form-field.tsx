@@ -182,6 +182,9 @@ export const FormField = forwardRef<FormFieldHandle, FormFieldProps>(function Fo
           placeholder={placeholder}
           disabled={disabled}
           size={false}
+          // What Tamagui 2's size 4 gave the text area; v3 control sizes don't resolve here.
+          fontSize={14}
+          paddingVertical="16px"
           borderWidth={1}
           backgroundColor="surface"
           color="color"

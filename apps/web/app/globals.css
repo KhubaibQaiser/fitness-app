@@ -15,6 +15,11 @@ a:visited {
   letter-spacing: 0;
 }
 
+/* Tamagui 2's button labels never wrapped; Tamagui 3's do. */
+button .is_Text {
+  white-space: nowrap;
+}
+
 html,
 body {
   height: 100%;
