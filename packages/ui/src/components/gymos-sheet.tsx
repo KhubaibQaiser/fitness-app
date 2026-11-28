@@ -28,8 +28,9 @@ export const GymosSheet = ({ open, onClose, title, children }: GymosSheetProps) 
     dismissOnSnapToBottom
     transition={gymosSheetTransition}
   >
+    {/* opacity 1: Tamagui 3's Sheet.Overlay skin defaults to 0.45, which thinned the backdrop. */}
     <Sheet.Overlay
-      opacity="enter:0 exit:0"
+      opacity="1 enter:0 exit:0"
       backgroundColor={gymosSheetOverlayColor}
       onPress={onClose}
     />

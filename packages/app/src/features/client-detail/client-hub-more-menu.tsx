@@ -56,7 +56,8 @@ export const ClientHubMoreMenu = ({ clientId, signed, pdfPending, onDownloadPdf 
 
       <Adapt when={isCompact}>
         <Sheet modal snapPointsMode="fit" dismissOnSnapToBottom transition={gymosSheetTransition}>
-          <Sheet.Overlay opacity="enter:0 exit:0" backgroundColor={gymosSheetOverlayColor} />
+          {/* opacity 1: Tamagui 3's Sheet.Overlay skin defaults to 0.45, which thinned the backdrop. */}
+          <Sheet.Overlay opacity="1 enter:0 exit:0" backgroundColor={gymosSheetOverlayColor} />
           <Sheet.Handle />
           <Sheet.Container
             paddingTop="3"
