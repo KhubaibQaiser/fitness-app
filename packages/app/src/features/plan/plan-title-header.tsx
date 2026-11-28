@@ -68,6 +68,7 @@ export const PlanTitleHeader = ({
         {editing ? (
           <XStack gap="2-5" alignItems="center" width="100%">
             <Input
+              size={false}
               flex={1}
               fontFamily="heading"
               fontWeight="700"

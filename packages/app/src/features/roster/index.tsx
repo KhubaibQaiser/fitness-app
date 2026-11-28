@@ -102,6 +102,7 @@ export const RosterScreen = () => {
       {/* Search + compact filter — kit sm:flex-row */}
       <XStack flexDirection="column sm:row" gap="3" alignItems="sm:center" width="100%">
         <Input
+          size={false}
           flex={1}
           height={36}
           minHeight={36}
@@ -111,7 +112,6 @@ export const RosterScreen = () => {
           backgroundColor="cardBg"
           fontSize={13}
           paddingHorizontal="3"
-          paddingVertical="1px"
           outlineWidth="focus:2px"
           outlineColor="focus:focusRing"
           value={q}
