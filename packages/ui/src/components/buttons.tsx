@@ -24,6 +24,11 @@ const baseButton = {
   fontSize: 14,
   opacity: 'press:0.88 disabled:0.4',
   scale: 'press:1',
+  // Tamagui 2's default Button size put 9px between icon and label; v3's control sizes don't
+  // resolve against the config v4 fonts, so the gap is set here.
+  gap: '9px',
+  // No v3 control size: they read v6 font keys (sm, base) that config v4 doesn't have.
+  size: false,
   ...focusRing,
   variants: {
     // Not `size`: Tamagui Button treats `size` as a font-size token and warns on "md".

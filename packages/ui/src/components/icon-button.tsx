@@ -10,6 +10,8 @@ const focusRing = {
 
 export const IconButton = styled(Button, {
   name: 'IconButton',
+  // No v3 control size: they read v6 font keys (sm, base) that config v4 doesn't have.
+  size: false,
   role: 'button',
   tabIndex: 0,
   cursor: 'pointer',

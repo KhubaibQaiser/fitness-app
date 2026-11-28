@@ -87,7 +87,7 @@ export const RosterScreen = () => {
         action={
           <Link href="/clients/new">
             <PrimaryButton
-              size="sm"
+              gap="7px"
               height={36}
               minHeight={36}
               icon={<Plus size={14} color="primaryFg" />}
@@ -111,6 +111,7 @@ export const RosterScreen = () => {
           backgroundColor="cardBg"
           fontSize={13}
           paddingHorizontal="3"
+          paddingVertical="1px"
           outlineWidth="focus:2px"
           outlineColor="focus:focusRing"
           value={q}
