@@ -33,7 +33,10 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
           <UiScreen
             chrome={chrome}
             flex={0}
-            {...(footer !== undefined ? { paddingBottom: '4' } : {})}
+            // Tamagui 2 kept the variant's md padding over this base override; v3 needs it spelled out.
+            {...(footer !== undefined
+              ? { paddingBottom: chrome === 'mobile' ? '4 md:6' : '4' }
+              : {})}
             {...rest}
           >
             {children}

@@ -138,7 +138,9 @@ export const RosterScreen = () => {
                 key={f.id}
                 role="tab"
                 aria-selected={selected}
-                flex="1 sm:0"
+                flexGrow="1 sm:0"
+                flexShrink={1}
+                flexBasis="auto"
                 height={36}
                 paddingHorizontal="3"
                 justifyContent="center"

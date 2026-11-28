@@ -22,7 +22,7 @@ import { ClientHubMoreMenu } from './client-hub-more-menu';
 import { CLIENT_HUB_TABS } from './client-hub-tabs';
 
 const HubStatCard = ({ label }: { label: string }) => (
-  <Card flexBasis="47% md:0px" flexGrow={1} flexShrink={1} minWidth={140} flex="md:1" padding="4">
+  <Card flexBasis="47% md:auto" flexGrow={1} flexShrink={1} minWidth={140} padding="4">
     <YStack gap="1" width="100%">
       <Muted fontSize={11} textTransform="uppercase" letterSpacing="1.2px" fontWeight="500">
         {label}

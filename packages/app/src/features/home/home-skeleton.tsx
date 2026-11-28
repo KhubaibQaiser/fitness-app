@@ -57,25 +57,25 @@ export const HomeSkeleton = () => (
 
     <ScreenBody gap="4">
       <XStack flexWrap="wrap" gap="3" width="100%">
-        <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+        <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
           <Card padding="3">
             <Muted fontSize={12}>Needs attention</Muted>
             <Skeleton width={36} height={24} />
           </Card>
         </YStack>
-        <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+        <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
           <Card padding="3">
             <Muted fontSize={12}>Total clients</Muted>
             <Skeleton width={36} height={24} />
           </Card>
         </YStack>
-        <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+        <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
           <Card padding="3">
             <Muted fontSize={12}>On track</Muted>
             <Skeleton width={36} height={24} />
           </Card>
         </YStack>
-        <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+        <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
           <Card padding="3">
             <Muted fontSize={12}>High alerts</Muted>
             <Skeleton width={36} height={24} />

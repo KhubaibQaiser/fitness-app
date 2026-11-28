@@ -114,24 +114,24 @@ export const ClientHubOverview = ({
       ) : null}
 
       <XStack flexWrap="wrap" gap="3" width="100%">
-        <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+        <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
           <StatPill
             label="Current weight"
             value={currentShown !== null ? String(currentShown.value) : '-'}
             suffix={currentShown !== null ? ` ${currentShown.unit}` : ''}
           />
         </YStack>
-        <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+        <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
           <StatPill
             label="Goal progress"
             value={goalProgressPct !== null ? String(goalProgressPct) : '-'}
             suffix={goalProgressPct !== null ? '%' : ''}
           />
         </YStack>
-        <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+        <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
           <StatPill label="BMI" value={bmi !== null ? bmi.toFixed(1) : '-'} />
         </YStack>
-        <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+        <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
           <StatPill
             label="Pace"
             value={pace.value}

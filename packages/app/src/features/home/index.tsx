@@ -40,7 +40,7 @@ export const HomeScreen = () => {
 
   if (due.isPending || clients.isPending) {
     return (
-      <AppScreen gap="0" paddingTop={0} paddingHorizontal={0}>
+      <AppScreen gap="0" paddingTop={0} paddingHorizontal="0px md:8">
         <HomeSkeleton />
       </AppScreen>
     );
@@ -71,7 +71,7 @@ export const HomeScreen = () => {
   const title = now === null ? `Hello, ${displayName}` : formatCoachTitle(now, displayName);
 
   return (
-    <AppScreen gap="0" paddingTop={0} paddingHorizontal={0}>
+    <AppScreen gap="0" paddingTop={0} paddingHorizontal="0px md:8">
       <PageHeader
         strip
         eyebrow={now === null ? '\u00a0' : formatCoachDate(now)}
@@ -85,16 +85,16 @@ export const HomeScreen = () => {
 
       <ScreenBody gap="4">
         <XStack flexWrap="wrap" gap="3" width="100%">
-          <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+          <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
             <StatPill label="Needs attention" value={atRisk.length} />
           </YStack>
-          <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+          <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
             <StatPill label="Total clients" value={allClients.length} />
           </YStack>
-          <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+          <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
             <StatPill label="On track" value={onTrack} />
           </YStack>
-          <YStack flexBasis="47% md:0px" flexGrow={1} minWidth={140} flex="md:1">
+          <YStack flexBasis="47% md:auto" flexGrow={1} flexShrink="md:1" minWidth={140}>
             <StatPill label="High alerts" value={highAlerts} />
           </YStack>
         </XStack>
