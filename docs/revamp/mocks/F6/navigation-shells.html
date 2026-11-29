@@ -1163,7 +1163,9 @@
         background: var(--bgCanvas);
       }
       .on-raised,
-      .on-glass {
+      .on-glass,
+      .glass,
+      .tbar {
         --ctlBorder: var(--borderControlStrong);
       }
       .stage.on-raised {
@@ -2301,7 +2303,12 @@
         border: 1px solid var(--borderSubtle);
         border-radius: var(--radiusLg);
         background: var(--bgSurface);
+        box-shadow: var(--elevCard);
         overflow: hidden;
+      }
+      /* F5 (O66): the card shadow is light-only (dark sets --elevCard to none), and iOS cards drop it. */
+      .p-ios .card {
+        box-shadow: none;
       }
       .ghead {
         margin: 16px 0 8px;
@@ -2513,6 +2520,18 @@
       }
       .crumbs [aria-current] {
         font-weight: 600;
+      }
+      /* Each breadcrumb level has a 44 px hit area around its text (Part B 18). */
+      .crumbs a {
+        position: relative;
+      }
+      .crumbs a::after {
+        content: '';
+        position: absolute;
+        inset: 50% auto auto 50%;
+        width: max(100%, 44px);
+        height: 44px;
+        transform: translate(-50%, -50%);
       }
       .srch {
         display: flex;
@@ -2810,6 +2829,11 @@
         color: var(--brandWashText);
         font-weight: 600;
       }
+      /* Part A 13: a non-colour cue, since the wash pill is only 1.1 to 1.3:1 against its bar. */
+      .tab.on .ic,
+      .sn.on > .ic {
+        stroke-width: 2.75;
+      }
       /* iOS 26: the system's floating glass capsule (F3) */
       .cap26 {
         inset: auto 16px 22px;
@@ -2967,6 +2991,7 @@
         z-index: 6;
         inset: 84px 16px 84px 64px;
         overflow: hidden;
+        border: 1px solid var(--borderSubtle);
         border-radius: 28px;
         background: var(--bgCanvas);
         box-shadow: var(--elevOverlay);
@@ -3045,11 +3070,46 @@
         background: var(--bgSurface);
         border-block-start: 1px solid var(--borderSubtle);
       }
+      /* The O18 band, hatched like section 3's safe areas so Before and After differ in light too. */
       .band {
         position: absolute;
         inset-inline: 0;
         z-index: 6;
-        background: var(--bgCanvas);
+        border-block: 1px dashed var(--fgSecondary);
+        background:
+          repeating-linear-gradient(
+            135deg,
+            transparent 0 6px,
+            color-mix(in srgb, var(--fgSecondary) 22%, transparent) 6px 7px
+          ),
+          var(--bgCanvas);
+      }
+      /* F5 (O66): Android list rows have no chevron (Material). */
+      .p-android .qr > .ic-mirror:last-child {
+        display: none;
+      }
+      /* Android hub: F10's extended FAB, above the navigation bar. */
+      .efab {
+        position: absolute;
+        z-index: 5;
+        inset-inline-end: 16px;
+        bottom: 120px;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        padding: 0 20px 0 16px;
+        border: 1px solid var(--brandBorder);
+        border-radius: 16px;
+        background: var(--brandFill);
+        color: var(--brandOn);
+        box-shadow: var(--elevOverlay);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 600;
+      }
+      .peek-card .efab {
+        bottom: 16px;
       }
       .client-line {
         display: flex;
@@ -3292,6 +3352,12 @@
       .rtable td,
       .rtable th {
         overflow-wrap: normal;
+      }
+      /* In the table layout a URL never breaks inside itself; the column widens instead. */
+      @media (min-width: 701px) {
+        .rtable td code {
+          white-space: nowrap;
+        }
       }
       /* Below 700 px each row becomes a card of label and value pairs (labels come from the header, shared.js). */
       @media (max-width: 700px) {
@@ -3646,10 +3712,23 @@
                     <div class="page-desk">
                       <h3 class="pg-title">Today</h3>
                       <p class="topline">
-                        5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                        5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                       </p>
                       <div class="chips">
-                        <span class="fchip" aria-pressed="true">Overdue · 5</span
+                        <span class="fchip" aria-pressed="true"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M20 6 9 17l-5-5" /></svg
+                          >Overdue · 5</span
                         ><span class="fchip">Due today · 2</span
                         ><span class="fchip">Drafts · 1</span
                         ><span class="fchip">Needs review · 0</span
@@ -3658,7 +3737,7 @@
                       <p class="ghead">Overdue</p>
                       <div class="card">
                         <div class="qr">
-                          <span class="av av1">14</span
+                          <span class="av av3">D1</span
                           ><span class="grow"
                             ><b>Demo client 14</b><span>Last weighed 84.5 kg on 20 Nov</span></span
                           ><span class="schip warn"
@@ -3675,11 +3754,11 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 9 d overdue</span
-                          ><span class="btn">Start check-in</span>
+                            >Check‑in 9 d overdue</span
+                          ><span class="btn">Start check‑in</span>
                         </div>
                         <div class="qr">
-                          <span class="av av3">3</span
+                          <span class="av av6">D3</span
                           ><span class="grow"
                             ><b>Demo client 3</b><span>Last weighed 71.2 kg on 24 Nov</span></span
                           ><span class="schip warn"
@@ -3696,11 +3775,11 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 5 d overdue</span
-                          ><span class="btn sec">Start check-in</span>
+                            >Check‑in 5 d overdue</span
+                          ><span class="btn sec">Start check‑in</span>
                         </div>
                         <div class="qr">
-                          <span class="av av4">7</span
+                          <span class="av av5">D7</span
                           ><span class="grow"
                             ><b>Demo client 7</b><span>Last weighed 92.0 kg on 25 Nov</span></span
                           ><span class="schip warn"
@@ -3717,11 +3796,11 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 4 d overdue</span
-                          ><span class="btn sec">Start check-in</span>
+                            >Check‑in 4 d overdue</span
+                          ><span class="btn sec">Start check‑in</span>
                         </div>
                         <div class="qr">
-                          <span class="av av5">21</span
+                          <span class="av av1">D2</span
                           ><span class="grow"
                             ><b>Demo client 21</b><span>Last weighed 66.8 kg on 26 Nov</span></span
                           ><span class="schip warn"
@@ -3738,14 +3817,14 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 3 d overdue</span
-                          ><span class="btn sec">Start check-in</span>
+                            >Check‑in 3 d overdue</span
+                          ><span class="btn sec">Start check‑in</span>
                         </div>
                       </div>
                       <p class="ghead">Drafts awaiting publish</p>
                       <div class="card">
                         <div class="qr">
-                          <span class="av av6">41</span
+                          <span class="av av2">D4</span
                           ><span class="grow"
                             ><b>Demo client 41</b><span>Plan version 2 saved 27 Nov</span></span
                           ><span class="schip draft"
@@ -3857,7 +3936,7 @@
                       <ol class="crumbs">
                         <li><a href="#">Clients</a></li>
                         <li><a href="#">Demo client 14</a></li>
-                        <li><span aria-current="page">Check-in</span></li>
+                        <li><span aria-current="page">Check‑in</span></li>
                       </ol>
                       <span class="srch"
                         ><svg
@@ -3897,7 +3976,7 @@
                     </header>
                     <div class="page-desk">
                       <div class="hub-h">
-                        <span class="av av1 s56">14</span>
+                        <span class="av av3 s56">D1</span>
                         <span class="grow"
                           ><span class="pg-title">Demo client 14</span
                           ><span class="hrow"
@@ -3933,13 +4012,13 @@
                               >
                                 <circle cx="12" cy="12" r="10" />
                                 <polyline points="12 6 12 12 16 14" /></svg
-                              >Check-in 9 d overdue</span
+                              >Check‑in 9 d overdue</span
                             ></span
                           ></span
                         >
                       </div>
                       <div class="hole" style="height: 300px; margin-top: 20px">
-                        The check-in form is drawn in its own screen mock. This frame shows only the
+                        The check‑in form is drawn in its own screen mock. This frame shows only the
                         shell around it.
                       </div>
                     </div>
@@ -3956,9 +4035,10 @@
 
           <h3 class="sub">The active item, for each destination</h3>
           <p class="muted">
-            The item for the route's tab is active: a wash fill in the wash-text tone, weight 600,
-            and
-            <code>aria-current="page"</code>, so colour is never the only cue.
+            The item for the route's tab is active: a wash fill in the wash-text tone, a bolder
+            icon, weight 600, and <code>aria-current="page"</code>. The wash fill is only 1.1 to
+            1.3:1 against the bar, so the bolder icon and label carry the state without colour (Part
+            A 13).
           </p>
           <div class="frames grid">
             <figure class="fig d-mini">
@@ -4037,14 +4117,14 @@
                     <header class="glass tbar"></header>
                     <div class="page-desk under">
                       <p class="topline">
-                        5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                        5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                       </p>
                       <p class="ghead">Overdue</p>
                       <div class="card">
                         <div class="qr">
-                          <span class="av av1">14</span
+                          <span class="av av3">D1</span
                           ><span class="grow"
-                            ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                            ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -4060,9 +4140,9 @@
                           </svg>
                         </div>
                         <div class="qr">
-                          <span class="av av3">3</span
+                          <span class="av av6">D3</span
                           ><span class="grow"
-                            ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                            ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -4078,9 +4158,9 @@
                           </svg>
                         </div>
                         <div class="qr">
-                          <span class="av av4">7</span
+                          <span class="av av5">D7</span
                           ><span class="grow"
-                            ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                            ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -4096,9 +4176,9 @@
                           </svg>
                         </div>
                         <div class="qr">
-                          <span class="av av5">21</span
+                          <span class="av av1">D2</span
                           ><span class="grow"
-                            ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                            ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -4117,7 +4197,7 @@
                       <p class="ghead">Drafts awaiting publish</p>
                       <div class="card">
                         <div class="qr">
-                          <span class="av av6">41</span
+                          <span class="av av2">D4</span
                           ><span class="grow"
                             ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                           ><svg
@@ -4224,7 +4304,7 @@
                     </header>
                     <div class="page-desk">
                       <div class="hub-h">
-                        <span class="av av1 s56">14</span
+                        <span class="av av3 s56">D1</span
                         ><span class="grow"
                           ><span class="pg-title">Demo client 14</span
                           ><span class="hrow"
@@ -4535,7 +4615,7 @@
                     </header>
                     <div class="page-desk">
                       <h3 class="pg-title">Notifications</h3>
-                      <p class="topline">3 unread · system notices that need no action</p>
+                      <p class="topline">3 new · system notices that need no action</p>
                     </div>
                   </div>
                 </div>
@@ -4783,10 +4863,23 @@
                     <div class="page-desk">
                       <h3 class="pg-title">Today</h3>
                       <p class="topline">
-                        5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                        5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                       </p>
                       <div class="chips">
-                        <span class="fchip" aria-pressed="true">Overdue · 5</span
+                        <span class="fchip" aria-pressed="true"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M20 6 9 17l-5-5" /></svg
+                          >Overdue · 5</span
                         ><span class="fchip">Due today · 2</span
                         ><span class="fchip">Drafts · 1</span
                         ><span class="fchip">Needs review · 0</span
@@ -4795,7 +4888,7 @@
                       <p class="ghead">Overdue</p>
                       <div class="card">
                         <div class="qr">
-                          <span class="av av1">14</span
+                          <span class="av av3">D1</span
                           ><span class="grow"
                             ><b>Demo client 14</b><span>Last weighed 84.5 kg on 20 Nov</span></span
                           ><span class="schip warn"
@@ -4812,11 +4905,11 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 9 d overdue</span
-                          ><span class="btn">Start check-in</span>
+                            >Check‑in 9 d overdue</span
+                          ><span class="btn">Start check‑in</span>
                         </div>
                         <div class="qr">
-                          <span class="av av3">3</span
+                          <span class="av av6">D3</span
                           ><span class="grow"
                             ><b>Demo client 3</b><span>Last weighed 71.2 kg on 24 Nov</span></span
                           ><span class="schip warn"
@@ -4833,11 +4926,11 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 5 d overdue</span
-                          ><span class="btn sec">Start check-in</span>
+                            >Check‑in 5 d overdue</span
+                          ><span class="btn sec">Start check‑in</span>
                         </div>
                         <div class="qr">
-                          <span class="av av4">7</span
+                          <span class="av av5">D7</span
                           ><span class="grow"
                             ><b>Demo client 7</b><span>Last weighed 92.0 kg on 25 Nov</span></span
                           ><span class="schip warn"
@@ -4854,11 +4947,11 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 4 d overdue</span
-                          ><span class="btn sec">Start check-in</span>
+                            >Check‑in 4 d overdue</span
+                          ><span class="btn sec">Start check‑in</span>
                         </div>
                         <div class="qr">
-                          <span class="av av5">21</span
+                          <span class="av av1">D2</span
                           ><span class="grow"
                             ><b>Demo client 21</b><span>Last weighed 66.8 kg on 26 Nov</span></span
                           ><span class="schip warn"
@@ -4875,14 +4968,14 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 3 d overdue</span
-                          ><span class="btn sec">Start check-in</span>
+                            >Check‑in 3 d overdue</span
+                          ><span class="btn sec">Start check‑in</span>
                         </div>
                       </div>
                       <p class="ghead">Drafts awaiting publish</p>
                       <div class="card">
                         <div class="qr">
-                          <span class="av av6">41</span
+                          <span class="av av2">D4</span
                           ><span class="grow"
                             ><b>Demo client 41</b><span>Plan version 2 saved 27 Nov</span></span
                           ><span class="schip draft"
@@ -4929,16 +5022,16 @@
                     <div class="pal-body" role="listbox" aria-label="Results">
                       <p class="pal-g">Clients</p>
                       <div class="opt sel" role="option" aria-selected="true">
-                        <span class="av av1 s32">14</span
+                        <span class="av av3 s32">D1</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                         ><span class="hint">Open<span class="kbd">↵</span></span>
                       </div>
                       <div class="opt" role="option">
-                        <span class="av av4 s32">140</span
+                        <span class="av av4 s32">D1</span
                         ><span class="grow"
                           ><b>Demo client 140</b
-                          ><span>On track · next check-in Mon 7 Dec</span></span
+                          ><span>On track · next check‑in Mon 7 Dec</span></span
                         >
                       </div>
                       <p class="pal-g">Actions</p>
@@ -4959,7 +5052,7 @@
                             d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
                           />
                           <path d="m9 14 2 2 4-4" /></svg
-                        ><span class="grow"><b>Check-in Demo client 14</b></span>
+                        ><span class="grow"><b>Check‑in Demo client 14</b></span>
                       </div>
                       <div class="opt" role="option">
                         <svg
@@ -5323,14 +5416,14 @@
                   </header>
                   <div class="scr">
                     <p class="topline">
-                      5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                      5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                     </p>
                     <p class="ghead">Overdue</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -5346,9 +5439,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
-                          ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                          ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -5364,9 +5457,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
-                          ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                          ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -5382,9 +5475,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
-                          ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                          ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -5403,7 +5496,7 @@
                     <p class="ghead">Drafts awaiting publish</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                         ><svg
@@ -5604,9 +5697,9 @@
                     >
                     <div class="card">
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
-                          ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                          ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -5622,9 +5715,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
-                          ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                          ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -5640,9 +5733,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -5658,9 +5751,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
-                          ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                          ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -5676,10 +5769,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av2">28</span
+                        <span class="av av4">D2</span
                         ><span class="grow"
                           ><b>Demo client 28</b
-                          ><span>On track · next check-in Thu 3 Dec</span></span
+                          ><span>On track · next check‑in Thu 3 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -5695,7 +5788,7 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                         ><svg
@@ -5713,10 +5806,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av3">52</span
+                        <span class="av av6">D5</span
                         ><span class="grow"
                           ><b>Demo client 52</b
-                          ><span>On track · next check-in Fri 4 Dec</span></span
+                          ><span>On track · next check‑in Fri 4 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6445,11 +6538,11 @@
                       >
                         <path d="M18 6 6 18" />
                         <path d="m6 6 12 12" /></svg></span
-                    ><span class="t">Weekly check-in</span>
+                    ><span class="t">Weekly check‑in</span>
                   </header>
                   <div class="scr">
                     <div class="client-line">
-                      <span class="av av1 s32">14</span><b>Demo client 14</b
+                      <span class="av av3 s32">D1</span><b>Demo client 14</b
                       ><span class="schip allergy"
                         ><svg
                           class="ic"
@@ -6471,10 +6564,10 @@
                       >
                     </div>
                     <div class="hole" style="height: 520px">
-                      The check-in form is drawn in its own screen mock.
+                      The check‑in form is drawn in its own screen mock.
                     </div>
                   </div>
-                  <div class="tfoot"><span class="btn">Save check-in</span></div>
+                  <div class="tfoot"><span class="btn">Save check‑in</span></div>
                   <span class="homeind"></span>
                 </div>
               </div>
@@ -6598,14 +6691,14 @@
                   <div class="scr">
                     <p class="ltitle">Today</p>
                     <p class="topline">
-                      5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                      5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                     </p>
                     <p class="ghead">Overdue</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6621,9 +6714,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
-                          ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                          ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6639,9 +6732,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
-                          ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                          ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6657,9 +6750,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
-                          ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                          ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6678,7 +6771,7 @@
                     <p class="ghead">Drafts awaiting publish</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                         ><svg
@@ -6871,9 +6964,9 @@
                     >
                     <div class="card">
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
-                          ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                          ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6889,9 +6982,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
-                          ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                          ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6907,9 +7000,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6925,9 +7018,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
-                          ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                          ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6943,10 +7036,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av2">28</span
+                        <span class="av av4">D2</span
                         ><span class="grow"
                           ><b>Demo client 28</b
-                          ><span>On track · next check-in Thu 3 Dec</span></span
+                          ><span>On track · next check‑in Thu 3 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -6962,7 +7055,7 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                         ><svg
@@ -6980,10 +7073,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av3">52</span
+                        <span class="av av6">D5</span
                         ><span class="grow"
                           ><b>Demo client 52</b
-                          ><span>On track · next check-in Fri 4 Dec</span></span
+                          ><span>On track · next check‑in Fri 4 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7717,9 +7810,9 @@
                   <div class="scr collapsed">
                     <div class="card">
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
-                          ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                          ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7735,9 +7828,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
-                          ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                          ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7753,9 +7846,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7771,9 +7864,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
-                          ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                          ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7789,10 +7882,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av2">28</span
+                        <span class="av av4">D2</span
                         ><span class="grow"
                           ><b>Demo client 28</b
-                          ><span>On track · next check-in Thu 3 Dec</span></span
+                          ><span>On track · next check‑in Thu 3 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7808,7 +7901,7 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                         ><svg
@@ -7826,10 +7919,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av3">52</span
+                        <span class="av av6">D5</span
                         ><span class="grow"
                           ><b>Demo client 52</b
-                          ><span>On track · next check-in Fri 4 Dec</span></span
+                          ><span>On track · next check‑in Fri 4 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7847,9 +7940,10 @@
                     </div>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av1">D6</span
                         ><span class="grow"
-                          ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                          ><b>Demo client 60</b
+                          ><span>On track · next check‑in Sat 5 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7865,9 +7959,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D6</span
                         ><span class="grow"
-                          ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                          ><b>Demo client 63</b
+                          ><span>On track · next check‑in Sat 5 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7883,9 +7978,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av2">D7</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 70</b><span>Draft plan, version 1</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7901,9 +7996,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av4">D7</span
                         ><span class="grow"
-                          ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                          ><b>Demo client 77</b
+                          ><span>On track · next check‑in Sun 6 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -7919,47 +8015,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av2">28</span
+                        <span class="av av6">D8</span
                         ><span class="grow"
-                          ><b>Demo client 28</b
-                          ><span>On track · next check-in Thu 3 Dec</span></span
-                        ><svg
-                          class="ic ic-mirror"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d="m9 18 6-6-6-6" />
-                        </svg>
-                      </div>
-                      <div class="qr">
-                        <span class="av av6">41</span
-                        ><span class="grow"
-                          ><b>Demo client 41</b><span>Draft plan, version 2</span></span
-                        ><svg
-                          class="ic ic-mirror"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d="m9 18 6-6-6-6" />
-                        </svg>
-                      </div>
-                      <div class="qr">
-                        <span class="av av3">52</span
-                        ><span class="grow"
-                          ><b>Demo client 52</b
-                          ><span>On track · next check-in Fri 4 Dec</span></span
+                          ><b>Demo client 84</b
+                          ><span>On track · next check‑in Mon 7 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -8181,10 +8240,10 @@
                         >
                           <circle cx="12" cy="12" r="10" />
                           <polyline points="12 6 12 12 16 14" /></svg
-                        >Check-in 9 d overdue</span
+                        >Check‑in 9 d overdue</span
                       >
                     </div>
-                    <span class="btn">Start check-in</span>
+                    <span class="btn">Start check‑in</span>
                     <div class="hole" style="height: 380px">
                       The hub's content is drawn in the F10 and S04 mocks.
                     </div>
@@ -8264,7 +8323,9 @@
               </div>
               <figcaption>
                 <b>A pushed screen.</b> The back button names the screen it returns to; an edge
-                swipe does the same. The hub keeps the tab capsule, with Clients selected.
+                swipe does the same. The hub keeps the tab capsule, with Clients selected. The back
+                and more buttons are the navigation bar's own system glass, so the frame still has
+                two glass layers (bar and capsule).
               </figcaption>
             </figure>
           </div>
@@ -8273,7 +8334,8 @@
           <p class="muted">
             B4's interim padding left the shell's background showing as a thin band below
             task-screen footers and above the client hub header. F6 removes that padding; native
-            headers and footers own their insets and reach the screen's edge.
+            headers and footers own their insets and reach the screen's edge. The band is hatched
+            here so it shows.
           </p>
           <div class="frames">
             <figure class="fig d-crop bot">
@@ -8285,7 +8347,7 @@
                 <div inert>
                   <span class="annot pair-label">Before (B4)</span>
                   <div class="tfoot" style="bottom: 34px; padding-bottom: 12px">
-                    <span class="btn">Save check-in</span>
+                    <span class="btn">Save check‑in</span>
                   </div>
                   <span class="band" style="bottom: 0; height: 34px"></span>
                   <span class="homeind"></span>
@@ -8304,7 +8366,7 @@
               >
                 <div inert>
                   <span class="annot pair-label">After (F6)</span>
-                  <div class="tfoot"><span class="btn">Save check-in</span></div>
+                  <div class="tfoot"><span class="btn">Save check‑in</span></div>
                   <span class="homeind"></span>
                 </div>
               </div>
@@ -8389,7 +8451,7 @@
                       >Clients</span
                     >
                     <div class="client-line">
-                      <span class="av av1 s32">14</span><b>Demo client 14</b>
+                      <span class="av av3 s32">D1</span><b>Demo client 14</b>
                     </div>
                   </div>
                   <span class="annot pair-label" style="top: 150px">Before (B4)</span>
@@ -8476,7 +8538,7 @@
                       >Clients</span
                     >
                     <div class="client-line">
-                      <span class="av av1 s32">14</span><b>Demo client 14</b>
+                      <span class="av av3 s32">D1</span><b>Demo client 14</b>
                     </div>
                   </div>
                   <span class="annot pair-label" style="top: 170px">After (F6)</span>
@@ -8600,14 +8662,14 @@
                   </header>
                   <div class="scr">
                     <p class="topline">
-                      5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                      5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                     </p>
                     <p class="ghead">Overdue</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -8623,9 +8685,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
-                          ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                          ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -8641,9 +8703,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
-                          ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                          ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -8659,9 +8721,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
-                          ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                          ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -8680,7 +8742,7 @@
                     <p class="ghead">Drafts awaiting publish</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                         ><svg
@@ -8778,7 +8840,7 @@
               <div
                 class="dev p-android"
                 role="img"
-                aria-label="Android on the hub of Demo client 14: a top app bar with a back arrow, the client's name and a more actions button; the chips and Start check-in; the navigation bar with Clients selected."
+                aria-label="Android on the hub of Demo client 14: a top app bar with a back arrow, the client's name and a more actions button; the chips; the extended Check-in button above the navigation bar, with Clients selected."
               >
                 <div inert>
                   <div class="sbar">
@@ -8900,14 +8962,32 @@
                         >
                           <circle cx="12" cy="12" r="10" />
                           <polyline points="12 6 12 12 16 14" /></svg
-                        >Check-in 9 d overdue</span
+                        >Check‑in 9 d overdue</span
                       >
                     </div>
-                    <span class="btn">Start check-in</span>
                     <div class="hole" style="height: 420px">
                       The hub's content is drawn in the F10 and S04 mocks.
                     </div>
                   </div>
+                  <span class="efab"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                      <path
+                        d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+                      />
+                      <path d="m9 14 2 2 4-4" /></svg
+                    >Check‑in</span
+                  >
                   <nav class="glass mnav" aria-label="Navigation bar">
                     <span class="tab"
                       ><svg
@@ -8983,7 +9063,7 @@
               </div>
               <figcaption>
                 <b>A pushed screen.</b> The app bar's back arrow and the system Back both return to
-                Clients, one level at a time.
+                Clients, one level at a time. Check‑in is F10's extended FAB on the hub.
               </figcaption>
             </figure>
             <figure class="fig d-and">
@@ -9067,9 +9147,9 @@
                     <div class="scr">
                       <div class="card">
                         <div class="qr">
-                          <span class="av av3">3</span
+                          <span class="av av6">D3</span
                           ><span class="grow"
-                            ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                            ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -9085,9 +9165,9 @@
                           </svg>
                         </div>
                         <div class="qr">
-                          <span class="av av4">7</span
+                          <span class="av av5">D7</span
                           ><span class="grow"
-                            ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                            ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -9103,9 +9183,9 @@
                           </svg>
                         </div>
                         <div class="qr">
-                          <span class="av av1">14</span
+                          <span class="av av3">D1</span
                           ><span class="grow"
-                            ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                            ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -9121,9 +9201,9 @@
                           </svg>
                         </div>
                         <div class="qr">
-                          <span class="av av5">21</span
+                          <span class="av av1">D2</span
                           ><span class="grow"
-                            ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                            ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -9139,10 +9219,10 @@
                           </svg>
                         </div>
                         <div class="qr">
-                          <span class="av av2">28</span
+                          <span class="av av4">D2</span
                           ><span class="grow"
                             ><b>Demo client 28</b
-                            ><span>On track · next check-in Thu 3 Dec</span></span
+                            ><span>On track · next check‑in Thu 3 Dec</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -9158,7 +9238,7 @@
                           </svg>
                         </div>
                         <div class="qr">
-                          <span class="av av6">41</span
+                          <span class="av av2">D4</span
                           ><span class="grow"
                             ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                           ><svg
@@ -9176,10 +9256,10 @@
                           </svg>
                         </div>
                         <div class="qr">
-                          <span class="av av3">52</span
+                          <span class="av av6">D5</span
                           ><span class="grow"
                             ><b>Demo client 52</b
-                            ><span>On track · next check-in Fri 4 Dec</span></span
+                            ><span>On track · next check‑in Fri 4 Dec</span></span
                           ><svg
                             class="ic ic-mirror"
                             viewBox="0 0 24 24"
@@ -9309,8 +9389,26 @@
                           >Severe allergy · Peanut</span
                         >
                       </div>
-                      <span class="btn">Start check-in</span>
                     </div>
+                    <span class="efab"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                        <path
+                          d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+                        />
+                        <path d="m9 14 2 2 4-4" /></svg
+                      >Check‑in</span
+                    >
                   </div>
                   <span class="peek-arrow"
                     ><svg
@@ -9412,7 +9510,7 @@
                   </header>
                   <div class="scr" style="padding-bottom: 316px">
                     <div class="client-line">
-                      <span class="av av1 s32">14</span><b>Demo client 14</b
+                      <span class="av av3 s32">D1</span><b>Demo client 14</b
                       ><span class="schip allergy"
                         ><svg
                           class="ic"
@@ -9968,10 +10066,23 @@
                   <div class="tscr">
                     <h3 class="pg-title">Today</h3>
                     <p class="topline">
-                      5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                      5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                     </p>
                     <div class="chips">
-                      <span class="fchip" aria-pressed="true">Overdue · 5</span
+                      <span class="fchip" aria-pressed="true"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                        >Overdue · 5</span
                       ><span class="fchip">Due today · 2</span><span class="fchip">Drafts · 1</span
                       ><span class="fchip">Needs review · 0</span
                       ><span class="fchip">Red flags · 0</span>
@@ -9979,7 +10090,7 @@
                     <p class="ghead">Overdue</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
                           ><b>Demo client 14</b><span>Last weighed 84.5 kg on 20 Nov</span></span
                         ><span class="schip warn"
@@ -9996,11 +10107,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 9 d overdue</span
-                        ><span class="btn">Start check-in</span>
+                          >Check‑in 9 d overdue</span
+                        ><span class="btn">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
                           ><b>Demo client 3</b><span>Last weighed 71.2 kg on 24 Nov</span></span
                         ><span class="schip warn"
@@ -10017,11 +10128,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 5 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 5 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
                           ><b>Demo client 7</b><span>Last weighed 92.0 kg on 25 Nov</span></span
                         ><span class="schip warn"
@@ -10038,11 +10149,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 4 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 4 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
                           ><b>Demo client 21</b><span>Last weighed 66.8 kg on 26 Nov</span></span
                         ><span class="schip warn"
@@ -10059,14 +10170,14 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 3 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 3 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                     </div>
                     <p class="ghead">Drafts awaiting publish</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Plan version 2 saved 27 Nov</span></span
                         ><span class="schip draft"
@@ -10225,10 +10336,23 @@
                   <div class="tscr with-side">
                     <h3 class="pg-title">Today</h3>
                     <p class="topline">
-                      5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                      5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                     </p>
                     <div class="chips">
-                      <span class="fchip" aria-pressed="true">Overdue · 5</span
+                      <span class="fchip" aria-pressed="true"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                        >Overdue · 5</span
                       ><span class="fchip">Due today · 2</span><span class="fchip">Drafts · 1</span
                       ><span class="fchip">Needs review · 0</span
                       ><span class="fchip">Red flags · 0</span>
@@ -10236,7 +10360,7 @@
                     <p class="ghead">Overdue</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
                           ><b>Demo client 14</b><span>Last weighed 84.5 kg on 20 Nov</span></span
                         ><span class="schip warn"
@@ -10253,11 +10377,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 9 d overdue</span
-                        ><span class="btn">Start check-in</span>
+                          >Check‑in 9 d overdue</span
+                        ><span class="btn">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
                           ><b>Demo client 3</b><span>Last weighed 71.2 kg on 24 Nov</span></span
                         ><span class="schip warn"
@@ -10274,11 +10398,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 5 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 5 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
                           ><b>Demo client 7</b><span>Last weighed 92.0 kg on 25 Nov</span></span
                         ><span class="schip warn"
@@ -10295,11 +10419,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 4 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 4 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
                           ><b>Demo client 21</b><span>Last weighed 66.8 kg on 26 Nov</span></span
                         ><span class="schip warn"
@@ -10316,14 +10440,14 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 3 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 3 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                     </div>
                     <p class="ghead">Drafts awaiting publish</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Plan version 2 saved 27 Nov</span></span
                         ><span class="schip draft"
@@ -10440,10 +10564,23 @@
                   <div class="tscr webp">
                     <h3 class="pg-title">Today</h3>
                     <p class="topline">
-                      5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                      5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                     </p>
                     <div class="chips">
-                      <span class="fchip" aria-pressed="true">Overdue · 5</span
+                      <span class="fchip" aria-pressed="true"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                        >Overdue · 5</span
                       ><span class="fchip">Due today · 2</span><span class="fchip">Drafts · 1</span
                       ><span class="fchip">Needs review · 0</span
                       ><span class="fchip">Red flags · 0</span>
@@ -10451,7 +10588,7 @@
                     <p class="ghead">Overdue</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
                           ><b>Demo client 14</b><span>Last weighed 84.5 kg on 20 Nov</span></span
                         ><span class="schip warn"
@@ -10468,11 +10605,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 9 d overdue</span
-                        ><span class="btn">Start check-in</span>
+                          >Check‑in 9 d overdue</span
+                        ><span class="btn">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
                           ><b>Demo client 3</b><span>Last weighed 71.2 kg on 24 Nov</span></span
                         ><span class="schip warn"
@@ -10489,11 +10626,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 5 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 5 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
                           ><b>Demo client 7</b><span>Last weighed 92.0 kg on 25 Nov</span></span
                         ><span class="schip warn"
@@ -10510,11 +10647,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 4 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 4 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
                           ><b>Demo client 21</b><span>Last weighed 66.8 kg on 26 Nov</span></span
                         ><span class="schip warn"
@@ -10531,14 +10668,14 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 3 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 3 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                     </div>
                     <p class="ghead">Drafts awaiting publish</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Plan version 2 saved 27 Nov</span></span
                         ><span class="schip draft"
@@ -10753,10 +10890,23 @@
                     <div class="page-desk">
                       <h3 class="pg-title">Today</h3>
                       <p class="topline">
-                        5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                        5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                       </p>
                       <div class="chips">
-                        <span class="fchip" aria-pressed="true">Overdue · 5</span
+                        <span class="fchip" aria-pressed="true"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M20 6 9 17l-5-5" /></svg
+                          >Overdue · 5</span
                         ><span class="fchip">Due today · 2</span
                         ><span class="fchip">Drafts · 1</span
                         ><span class="fchip">Needs review · 0</span
@@ -10765,7 +10915,7 @@
                       <p class="ghead">Overdue</p>
                       <div class="card">
                         <div class="qr">
-                          <span class="av av1">14</span
+                          <span class="av av3">D1</span
                           ><span class="grow"
                             ><b>Demo client 14</b><span>Last weighed 84.5 kg on 20 Nov</span></span
                           ><span class="schip warn"
@@ -10782,11 +10932,11 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 9 d overdue</span
-                          ><span class="btn">Start check-in</span>
+                            >Check‑in 9 d overdue</span
+                          ><span class="btn">Start check‑in</span>
                         </div>
                         <div class="qr">
-                          <span class="av av3">3</span
+                          <span class="av av6">D3</span
                           ><span class="grow"
                             ><b>Demo client 3</b><span>Last weighed 71.2 kg on 24 Nov</span></span
                           ><span class="schip warn"
@@ -10803,11 +10953,11 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 5 d overdue</span
-                          ><span class="btn sec">Start check-in</span>
+                            >Check‑in 5 d overdue</span
+                          ><span class="btn sec">Start check‑in</span>
                         </div>
                         <div class="qr">
-                          <span class="av av4">7</span
+                          <span class="av av5">D7</span
                           ><span class="grow"
                             ><b>Demo client 7</b><span>Last weighed 92.0 kg on 25 Nov</span></span
                           ><span class="schip warn"
@@ -10824,11 +10974,11 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 4 d overdue</span
-                          ><span class="btn sec">Start check-in</span>
+                            >Check‑in 4 d overdue</span
+                          ><span class="btn sec">Start check‑in</span>
                         </div>
                         <div class="qr">
-                          <span class="av av5">21</span
+                          <span class="av av1">D2</span
                           ><span class="grow"
                             ><b>Demo client 21</b><span>Last weighed 66.8 kg on 26 Nov</span></span
                           ><span class="schip warn"
@@ -10845,14 +10995,14 @@
                             >
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" /></svg
-                            >Check-in 3 d overdue</span
-                          ><span class="btn sec">Start check-in</span>
+                            >Check‑in 3 d overdue</span
+                          ><span class="btn sec">Start check‑in</span>
                         </div>
                       </div>
                       <p class="ghead">Drafts awaiting publish</p>
                       <div class="card">
                         <div class="qr">
-                          <span class="av av6">41</span
+                          <span class="av av2">D4</span
                           ><span class="grow"
                             ><b>Demo client 41</b><span>Plan version 2 saved 27 Nov</span></span
                           ><span class="schip draft"
@@ -11045,10 +11195,23 @@
                   <div class="tscr with-rail">
                     <h3 class="pg-title">Today</h3>
                     <p class="topline">
-                      5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                      5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                     </p>
                     <div class="chips">
-                      <span class="fchip" aria-pressed="true">Overdue · 5</span
+                      <span class="fchip" aria-pressed="true"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                        >Overdue · 5</span
                       ><span class="fchip">Due today · 2</span><span class="fchip">Drafts · 1</span
                       ><span class="fchip">Needs review · 0</span
                       ><span class="fchip">Red flags · 0</span>
@@ -11056,7 +11219,7 @@
                     <p class="ghead">Overdue</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
                           ><b>Demo client 14</b><span>Last weighed 84.5 kg on 20 Nov</span></span
                         ><span class="schip warn"
@@ -11073,11 +11236,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 9 d overdue</span
-                        ><span class="btn">Start check-in</span>
+                          >Check‑in 9 d overdue</span
+                        ><span class="btn">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
                           ><b>Demo client 3</b><span>Last weighed 71.2 kg on 24 Nov</span></span
                         ><span class="schip warn"
@@ -11094,11 +11257,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 5 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 5 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
                           ><b>Demo client 7</b><span>Last weighed 92.0 kg on 25 Nov</span></span
                         ><span class="schip warn"
@@ -11115,11 +11278,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 4 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 4 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
                           ><b>Demo client 21</b><span>Last weighed 66.8 kg on 26 Nov</span></span
                         ><span class="schip warn"
@@ -11136,14 +11299,14 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 3 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 3 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                     </div>
                     <p class="ghead">Drafts awaiting publish</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Plan version 2 saved 27 Nov</span></span
                         ><span class="schip draft"
@@ -11325,10 +11488,23 @@
                   <div class="tscr with-rail">
                     <h3 class="pg-title">Today</h3>
                     <p class="topline">
-                      5 check-ins overdue · 1 draft plan waiting to publish · 0 red flags
+                      5 check‑ins overdue · 1 draft plan waiting to publish · 0 red flags
                     </p>
                     <div class="chips">
-                      <span class="fchip" aria-pressed="true">Overdue · 5</span
+                      <span class="fchip" aria-pressed="true"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                        >Overdue · 5</span
                       ><span class="fchip">Due today · 2</span><span class="fchip">Drafts · 1</span
                       ><span class="fchip">Needs review · 0</span
                       ><span class="fchip">Red flags · 0</span>
@@ -11336,7 +11512,7 @@
                     <p class="ghead">Overdue</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
                           ><b>Demo client 14</b><span>Last weighed 84.5 kg on 20 Nov</span></span
                         ><span class="schip warn"
@@ -11353,11 +11529,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 9 d overdue</span
-                        ><span class="btn">Start check-in</span>
+                          >Check‑in 9 d overdue</span
+                        ><span class="btn">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
                           ><b>Demo client 3</b><span>Last weighed 71.2 kg on 24 Nov</span></span
                         ><span class="schip warn"
@@ -11374,11 +11550,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 5 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 5 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
                           ><b>Demo client 7</b><span>Last weighed 92.0 kg on 25 Nov</span></span
                         ><span class="schip warn"
@@ -11395,11 +11571,11 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 4 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 4 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
                           ><b>Demo client 21</b><span>Last weighed 66.8 kg on 26 Nov</span></span
                         ><span class="schip warn"
@@ -11416,14 +11592,14 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Check-in 3 d overdue</span
-                        ><span class="btn sec">Start check-in</span>
+                          >Check‑in 3 d overdue</span
+                        ><span class="btn sec">Start check‑in</span>
                       </div>
                     </div>
                     <p class="ghead">Drafts awaiting publish</p>
                     <div class="card">
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Plan version 2 saved 27 Nov</span></span
                         ><span class="schip draft"
@@ -11574,9 +11750,9 @@
                   <div class="tscr">
                     <div class="card">
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
-                          ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                          ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11592,9 +11768,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
-                          ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                          ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11610,9 +11786,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11628,9 +11804,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
-                          ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                          ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11646,10 +11822,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av2">28</span
+                        <span class="av av4">D2</span
                         ><span class="grow"
                           ><b>Demo client 28</b
-                          ><span>On track · next check-in Thu 3 Dec</span></span
+                          ><span>On track · next check‑in Thu 3 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11665,7 +11841,7 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                         ><svg
@@ -11683,10 +11859,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av3">52</span
+                        <span class="av av6">D5</span
                         ><span class="grow"
                           ><b>Demo client 52</b
-                          ><span>On track · next check-in Fri 4 Dec</span></span
+                          ><span>On track · next check‑in Fri 4 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11710,7 +11886,7 @@
                       ><span class="gbtn" style="font-weight: 600">Save</span>
                     </div>
                     <div class="client-line">
-                      <span class="av av1 s32">14</span><b>Demo client 14</b
+                      <span class="av av3 s32">D1</span><b>Demo client 14</b
                       ><span class="schip allergy"
                         ><svg
                           class="ic"
@@ -11870,9 +12046,9 @@
                   <div class="tscr with-side">
                     <div class="card">
                       <div class="qr">
-                        <span class="av av3">3</span
+                        <span class="av av6">D3</span
                         ><span class="grow"
-                          ><b>Demo client 3</b><span>Check-in 5 d overdue</span></span
+                          ><b>Demo client 3</b><span>Check‑in 5 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11888,9 +12064,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av4">7</span
+                        <span class="av av5">D7</span
                         ><span class="grow"
-                          ><b>Demo client 7</b><span>Check-in 4 d overdue</span></span
+                          ><b>Demo client 7</b><span>Check‑in 4 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11906,9 +12082,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av1">14</span
+                        <span class="av av3">D1</span
                         ><span class="grow"
-                          ><b>Demo client 14</b><span>Check-in 9 d overdue</span></span
+                          ><b>Demo client 14</b><span>Check‑in 9 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11924,9 +12100,9 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">21</span
+                        <span class="av av1">D2</span
                         ><span class="grow"
-                          ><b>Demo client 21</b><span>Check-in 3 d overdue</span></span
+                          ><b>Demo client 21</b><span>Check‑in 3 d overdue</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11942,10 +12118,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av2">28</span
+                        <span class="av av4">D2</span
                         ><span class="grow"
                           ><b>Demo client 28</b
-                          ><span>On track · next check-in Thu 3 Dec</span></span
+                          ><span>On track · next check‑in Thu 3 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -11961,7 +12137,7 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av6">41</span
+                        <span class="av av2">D4</span
                         ><span class="grow"
                           ><b>Demo client 41</b><span>Draft plan, version 2</span></span
                         ><svg
@@ -11979,10 +12155,10 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av3">52</span
+                        <span class="av av6">D5</span
                         ><span class="grow"
                           ><b>Demo client 52</b
-                          ><span>On track · next check-in Fri 4 Dec</span></span
+                          ><span>On track · next check‑in Fri 4 Dec</span></span
                         ><svg
                           class="ic ic-mirror"
                           viewBox="0 0 24 24"
@@ -12006,7 +12182,7 @@
                       ><span class="gbtn" style="font-weight: 600">Save</span>
                     </div>
                     <div class="client-line">
-                      <span class="av av1 s32">14</span><b>Demo client 14</b
+                      <span class="av av3 s32">D1</span><b>Demo client 14</b
                       ><span class="schip allergy"
                         ><svg
                           class="ic"
@@ -12197,7 +12373,7 @@
                 <li><code>/clients</code> (root)</li>
                 <li><code>/clients/new</code> (task)</li>
                 <li><code>/clients/[clientId]</code> and its hub tabs</li>
-                <li>check-in, check-in detail, vitals, goal, dietary, plan</li>
+                <li>check‑in, check‑in detail, vitals, goal, dietary, plan</li>
               </ul>
             </div>
             <div class="mapcol">
@@ -12315,19 +12491,21 @@
                 </tr>
                 <tr>
                   <td><code>…/check-in</code></td>
-                  <td>Weekly check-in</td>
+                  <td>Weekly check‑in</td>
                   <td>Clients' stack, task</td>
                   <td>Clients</td>
                   <td>No</td>
                   <td>Form sheet (iOS), full-screen dialog (Android)</td>
                 </tr>
                 <tr>
-                  <td><code>…/check-ins/[checkInId]</code></td>
-                  <td>Check-in detail</td>
-                  <td>Clients' stack</td>
+                  <td>
+                    <code>…/check-ins/<wbr />[checkInId]</code>
+                  </td>
+                  <td>Check‑in detail</td>
+                  <td>Clients' stack, task</td>
                   <td>Clients</td>
-                  <td>Yes *</td>
-                  <td>Push</td>
+                  <td>No</td>
+                  <td>Form sheet, full-screen dialog</td>
                 </tr>
                 <tr>
                   <td><code>…/vitals/new</code></td>
@@ -12418,7 +12596,7 @@
                   <td>Root stack; signing in fades into the shell</td>
                 </tr>
                 <tr>
-                  <td><code>/enter</code> (native)</td>
+                  <td><code>/enter</code> (web and native)</td>
                   <td>Redirect</td>
                   <td>Still redirects to <code>/login</code></td>
                   <td>None</td>
@@ -13044,18 +13222,23 @@
             <h3>Part A: choices (recommendation first, then the alternative)</h3>
             <ol start="1">
               <li>
-                <strong>Tablet navigation:</strong> iPad and the web use tabs in portrait and the
-                sidebar in landscape, and Android tablets use the Material rail in both orientations
+                <strong>Tablet navigation:</strong> inside the tablet range the window's shape picks
+                the navigation. iPad and the web use tabs when taller than wide and the sidebar when
+                wider than tall, and Android tablets use the Material rail in both orientations
                 (recommended: each platform's own tablet pattern, and portrait keeps its full width
-                for content). Alternative: the rail on every platform, so navigation never moves
-                when the tablet turns.
+                for content). On the web this means a desktop browser window 744 to 1199 px wide
+                switches between the bottom bar and the sidebar when only its height changes.
+                Alternative: the rail on every platform, so navigation never moves when the tablet
+                turns or the window's height changes.
               </li>
               <li>
-                <strong>Which screens hide the tab bar:</strong> only task screens (intake,
-                check-in, vitals, goal, dietary and the plan editor); read screens such as the hub,
-                check-in detail, the guides and the inbox keep it (recommended: the iOS norm, and
-                the coach can switch tabs while reading). Alternative: today's web rule, where every
-                screen but the four roots and the hub hides it.
+                <strong>Which screens hide the tab bar:</strong> only task screens hide it: intake,
+                check‑in, check‑in detail (a task, as F10 requirement 4 says), vitals, goal, dietary
+                and the plan editor. Pushed read screens such as the inbox, the guides and the meal
+                planner settings keep it, as the hub does under both options (recommended: the iOS
+                norm, and the coach can switch tabs while reading). Alternative: today's web rule,
+                where those pushed read screens hide it too (more room for reading, and the web's
+                route-chrome policy stays as it is).
               </li>
               <li>
                 <strong>Search on desktop:</strong> the top-bar field, <code>/</code> and
@@ -13103,16 +13286,29 @@
                 switch tabs often). Alternative: it shrinks to the selected tab while scrolling
                 down.
               </li>
+              <li>
+                <strong>Android's selected item:</strong> F3's wash pill around the icon and label,
+                as on the other platforms (recommended: one selected look everywhere, as F3 drew
+                it). Alternative: Material's own indicator, a pill around the icon only, which
+                native tabs may draw by default (Part C 47).
+              </li>
+              <li>
+                <strong>A cue beyond colour on the selected item:</strong> the selected tab's or
+                sidebar item's icon draws bolder, at a 2.75 px stroke, beside the 600 label
+                (recommended: the wash pill is only 1.1 to 1.3:1 against its bar, while the icon
+                itself is 4.5:1 or more; on native, the filled SF Symbol or Material symbol does the
+                same job). Alternative: F3's approved rule alone, the pill and the 600 weight.
+              </li>
             </ol>
             <h3>Part B: as drawn</h3>
             <h4>Web desktop and the palette (sections 1 and 2)</h4>
-            <ol start="12">
+            <ol start="14">
               <li>
                 The sidebar is 248 px of solid <code>bg.surface</code>, never glass: glass stays on
                 the top bar, tab bars, sticky client header, sheets and the palette scrim (F3).
               </li>
               <li>
-                The active item has a wash fill in the wash-text tone, weight 600 and
+                The active item has a wash fill in the wash-text tone, a bolder icon, weight 600 and
                 <code>aria-current="page"</code>; the others are <code>fg.primary</code> at weight
                 500 with <code>fg.secondary</code> icons.
               </li>
@@ -13123,7 +13319,7 @@
               <li>The skip link is the first Tab stop on web and jumps to the main content.</li>
               <li>
                 Breadcrumb levels are links in <code>fg.primary</code> with an underline (F3's rule
-                for links on glass); the last level is plain text with
+                for links on glass), each with a 44 px hit area; the last level is plain text with
                 <code>aria-current="page"</code>.
               </li>
               <li>
@@ -13159,14 +13355,15 @@
               </li>
             </ol>
             <h4>Web phone (section 3)</h4>
-            <ol start="24">
+            <ol start="26">
               <li>
                 A glass top bar and a glass bottom bar of four items, padded by the safe-area insets
                 when installed to the home screen.
               </li>
               <li>
                 Tab labels are 12 px at weight 500 in <code>fg.primary</code>; the selected one is
-                weight 600 on the opaque wash pill (F3). On the iOS 26 capsule they are 11 px.
+                weight 600 with a bolder icon on the opaque wash pill (F3). On the iOS 26 capsule
+                they are 11 px.
               </li>
               <li>
                 A task screen has a close button that asks first when there are unsaved edits, the
@@ -13174,7 +13371,7 @@
               </li>
             </ol>
             <h4>iOS and Android (sections 4 and 5)</h4>
-            <ol start="27">
+            <ol start="29">
               <li>
                 iOS uses native tabs with SF Symbols (<code>checklist</code>, <code>person.2</code>,
                 <code>wrench.and.screwdriver</code>, <code>person.crop.circle</code>, and
@@ -13186,8 +13383,8 @@
                 system tab bar, as on F3's sheet.
               </li>
               <li>
-                The hub's client name is the native large title; the chips and Start check-in sit in
-                the first content row.
+                On iOS the hub's client name is the native large title; the chips and Start check‑in
+                sit in the first content row.
               </li>
               <li>
                 Native headers and footers own their insets, so no band of shell colour shows below
@@ -13200,8 +13397,11 @@
                 <code>notifications</code>).
               </li>
               <li>
-                Android's selected item uses F3's wash pill around the icon and label, not
-                Material's icon-only indicator.
+                On Android the hub's Check‑in is F10's extended FAB, above the navigation bar.
+              </li>
+              <li>
+                Rows and cards follow F5: Android list rows have no chevron, and web and Android
+                cards keep the card shadow in light; iOS cards have none.
               </li>
               <li>
                 Predictive Back is on. System Back pops one level at a time; from another tab's root
@@ -13213,11 +13413,10 @@
               </li>
             </ol>
             <h4>Tablets (section 6)</h4>
-            <ol start="35">
+            <ol start="38">
               <li>
-                The tablet range is 744 to 1199 px of window width (O8), and the window's shape
-                picks the navigation: taller than wide gets tabs, wider than tall gets the sidebar
-                (the rail on Android).
+                The tablet range is 744 to 1199 px of window width (O8); inside it, the window's
+                shape picks the navigation (Part A 1).
               </li>
               <li>
                 iPad portrait uses iPadOS's floating tab bar at the top; landscape a sidebar with
@@ -13234,7 +13433,7 @@
               <li>Phones stay portrait (O8).</li>
             </ol>
             <h4>Routes and transitions (sections 7 and 8)</h4>
-            <ol start="40">
+            <ol start="43">
               <li>
                 Every pre-revamp URL resolves, as section 7's table lists. Alerts leaves primary
                 navigation and stays reachable from the bell; Settings is labelled Account and keeps
@@ -13249,13 +13448,17 @@
               <li>No haptics on navigation, tab switches or Back (<code>motion.md</code> §3.6).</li>
             </ol>
             <h3>Part C: notes for F6's code (code checks, not decisions)</h3>
-            <ol start="44">
+            <ol start="47">
               <li>
                 <strong>Native tabs in SDK 58:</strong> check that
                 <code>expo-router/native-tabs</code> is stable (SDK 57 shipped it as
                 <code>unstable-native-tabs</code>). If it isn't, use JS tabs over native stacks, and
                 record which in the PR. Check too whether it offers iPadOS's sidebar for landscape
-                (Part A 1) and the iOS 26 search tab and minimise behaviour (Part A 10 and 11).
+                (Part A 1), the iOS 26 search tab and minimise behaviour (Part A 10 and 11), and a
+                custom selected look: F3's wash pill on the iOS 26 capsule and Material's bar, and
+                the bolder or filled icon (Part A 12 and 13). Where it can't draw the pill, record
+                it in the PR, and the owner picks between that platform's system indicator and JS
+                tabs.
               </li>
               <li>
                 <strong>Orientation:</strong> check whether config alone can keep phones in portrait
