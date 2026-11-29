@@ -2338,6 +2338,372 @@
       .sk.short {
         width: 40%;
       }
+
+      /* 05-rows.css */
+      /* A link drawn as a button (a row's trailing action navigates). */
+      a.btn {
+        text-decoration: none;
+      }
+
+      /* ---------- shared row behaviour: a stretched link, the fg.primary state layer, an inset focus ring */
+      .qrow,
+      .nrow {
+        position: relative;
+      }
+      .q-name::after,
+      .n-link::after,
+      .ios-row a::after,
+      .md-row a::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+      .q-name:focus-visible,
+      .n-link:focus-visible,
+      .ios-row a:focus-visible,
+      .md-row a:focus-visible {
+        outline: none;
+      }
+      .qrow:has(.q-name:focus-visible),
+      .qrow.is-focus,
+      .nrow:has(.n-link:focus-visible),
+      .ios-row:has(a:focus-visible),
+      .md-row:has(a:focus-visible),
+      .lrow:focus-visible,
+      .lrow.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: -2px;
+      }
+      .qrow:hover,
+      .qrow.is-hover,
+      .nrow:hover,
+      .lrow:hover,
+      .lrow.is-hover {
+        background: color-mix(in srgb, var(--fgPrimary) 8%, var(--bgSurface));
+      }
+      .qrow:active,
+      .qrow.is-pressed,
+      .nrow:active,
+      .lrow:active {
+        background: color-mix(in srgb, var(--fgPrimary) 14%, var(--bgSurface));
+      }
+
+      /* ---------- queue row. Narrow (phone, split-view pane): 72 px, two lines. From 560 px of list width: 64 px. */
+      .qlist {
+        container-type: inline-size;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .stage.qlist {
+        padding: 0;
+        overflow: hidden;
+      }
+      .q-states .qlist {
+        justify-self: stretch;
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusMd);
+        overflow: hidden;
+      }
+      .q-states > p {
+        margin: 0;
+      }
+      .qrow {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        grid-template-areas: 'av name act' 'av l2 l2';
+        column-gap: 12px;
+        align-items: center;
+        min-height: 72px;
+        padding: 6px 12px;
+      }
+      .qrow + .qrow {
+        border-block-start: 1px solid var(--borderSubtle);
+      }
+      .qrow > .av {
+        grid-area: av;
+      }
+      .q-name {
+        grid-area: name;
+        overflow: hidden;
+        color: var(--fgPrimary);
+        font-size: var(--headline-fs);
+        line-height: var(--headline-lh);
+        font-weight: 600;
+        text-decoration: none;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .q-l2 {
+        grid-area: l2;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .q-l2 .schip {
+        flex: none;
+      }
+      .q-why {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--fgSecondary);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .q-act {
+        grid-area: act;
+      }
+      @container (min-width: 560px) {
+        .qrow {
+          grid-template-columns: 40px minmax(0, 1fr) 9.5rem 9.5rem;
+          grid-template-areas: 'av name sev act' 'av why sev act';
+          min-height: 64px;
+          padding: 8px 16px;
+        }
+        .q-l2 {
+          display: contents;
+        }
+        .q-l2 .schip {
+          grid-area: sev;
+          justify-self: start;
+        }
+        .q-why {
+          grid-area: why;
+          white-space: normal;
+        }
+        .q-act {
+          justify-self: end;
+        }
+      }
+
+      /* ---------- list row with chevron */
+      .lrows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .stage.lrows {
+        padding: 4px 0;
+        overflow: hidden;
+      }
+      .lrows li + li {
+        border-block-start: 1px solid var(--borderSubtle);
+      }
+      .lrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        padding: 8px 16px;
+        color: var(--fgPrimary);
+        text-decoration: none;
+      }
+      .lrow > .ic {
+        color: var(--fgSecondary);
+      }
+      .lr-t {
+        display: block;
+        font-weight: 500;
+      }
+      .lr-s {
+        display: block;
+        color: var(--fgSecondary);
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+      }
+      .ios-row a,
+      .md-row a {
+        color: var(--fgPrimary);
+        text-decoration: none;
+      }
+      .ios-row > .ic {
+        color: var(--fgFaint);
+      }
+
+      /* ---------- notification row */
+      .n-head {
+        margin: 4px 0;
+        color: var(--fgSecondary);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+      }
+      .nlist {
+        container-type: inline-size;
+        margin: 0 0 12px;
+        padding: 0;
+        list-style: none;
+      }
+      .nlist:last-child {
+        margin-bottom: 0;
+      }
+      .nrow {
+        display: grid;
+        grid-template-columns: 8px 40px minmax(0, 1fr) auto;
+        column-gap: 12px;
+        align-items: start;
+        padding: 12px 8px;
+      }
+      .nrow + .nrow {
+        border-block-start: 1px solid var(--borderSubtle);
+      }
+      .n-dot {
+        width: 8px;
+        height: 8px;
+        margin-block-start: 16px;
+        border-radius: 50%;
+      }
+      .nrow.unread .n-dot {
+        background: var(--brandText);
+      }
+      .n-link {
+        color: var(--fgPrimary);
+        text-decoration: none;
+      }
+      .nrow.unread .n-link {
+        font-weight: 600;
+      }
+      .n-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin: 4px 0 0;
+        color: var(--fgSecondary);
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+      }
+      .n-act {
+        align-self: center;
+      }
+      @container (max-width: 559px) {
+        .nrow {
+          grid-template-columns: 8px 40px minmax(0, 1fr);
+        }
+        .n-act {
+          grid-column: 3;
+          justify-self: start;
+          margin-block-start: 8px;
+        }
+      }
+
+      /* ---------- avatar: initials on the fixed set (--avN-* from the token JSON, emitted by the build) */
+      .av {
+        --s: 40px;
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: var(--s);
+        height: var(--s);
+        border-radius: 50%;
+        background: var(--av-bg);
+        color: var(--av-fg);
+        font-size: calc(var(--s) * 0.38);
+        line-height: 1;
+        font-weight: 600;
+        vertical-align: middle;
+      }
+      .av.s32 {
+        --s: 32px;
+      }
+      .av.s56 {
+        --s: 56px;
+      }
+      .av1 {
+        --av-bg: var(--av1-bg);
+        --av-fg: var(--av1-fg);
+      }
+      .av2 {
+        --av-bg: var(--av2-bg);
+        --av-fg: var(--av2-fg);
+      }
+      .av3 {
+        --av-bg: var(--av3-bg);
+        --av-fg: var(--av3-fg);
+      }
+      .av4 {
+        --av-bg: var(--av4-bg);
+        --av-fg: var(--av4-fg);
+      }
+      .av5 {
+        --av-bg: var(--av5-bg);
+        --av-fg: var(--av5-fg);
+      }
+      .av6 {
+        --av-bg: var(--av6-bg);
+        --av-fg: var(--av6-fg);
+      }
+      .av-sizes {
+        align-items: flex-end;
+      }
+      .av-table {
+        width: 100%;
+        margin-bottom: 8px;
+        border-collapse: collapse;
+      }
+      .av-table th,
+      .av-table td {
+        padding: 6px 8px;
+        border-block-end: 1px solid var(--borderSubtle);
+        text-align: start;
+      }
+      .av-table th {
+        color: var(--fgSecondary);
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+        font-weight: 600;
+      }
+      .av-table td .av {
+        margin-inline-end: 8px;
+      }
+      .av-table .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- icons */
+      .icon-sizes {
+        margin-bottom: 12px;
+      }
+      .ic-tile {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        min-width: 48px;
+      }
+      .ic-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 8px;
+        margin: 0 0 12px;
+        padding: 0;
+        list-style: none;
+      }
+      .ic-grid:last-child {
+        margin-bottom: 0;
+      }
+      .ic-grid li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 40px;
+        padding: 6px 10px;
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusMd);
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+      }
+      .ic-pair {
+        display: inline-flex;
+        flex: none;
+        gap: 4px;
+      }
+      .ic-pair > [dir='rtl'] {
+        display: inline-flex;
+        padding: 2px;
+        border-radius: var(--radiusXs);
+        background: var(--bgSunken);
+      }
     </style>
   </head>
   <body>
@@ -2418,6 +2784,7 @@
             <li><a href="#s2">2. Fields</a></li>
             <li><a href="#s3">3. Segmented control and chips</a></li>
             <li><a href="#s4">4. Cards, banners and states</a></li>
+            <li><a href="#s5">5. Rows, avatar and icons</a></li>
           </ol>
         </nav>
       </header>
@@ -6328,6 +6695,1595 @@
               ><strong>Tablets (834 and 1194):</strong> nothing changes in the components. Cards
               flow into more columns, and an empty or error state centres in its own pane of a split
               view.</span
+            >
+          </p>
+        </section>
+
+        <section id="s5" aria-labelledby="h-s5">
+          <h2 id="h-s5">5. Rows, avatar and icons</h2>
+          <p class="muted">
+            The queue row, the list row, the notification row, the avatar and the icon set. Rows are
+            whole links with one trailing action, and every status is an icon plus a word.
+          </p>
+          <div class="grid">
+            <div class="cell wide">
+              <div class="cap">
+                <h3>
+                  Queue row
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Avatar, the client's name, a reason line in words, a status chip and one trailing
+                  action. The name's link stretches over the row, so the whole row opens the client;
+                  the action sits above it. The row takes its layout from its own width: 64 px in a
+                  wide list, 72 px with two lines in a narrow one (a phone, or the list pane of a
+                  tablet split view).
+                </p>
+              </div>
+              <ul class="stage qlist" aria-label="Today queue">
+                <li class="qrow">
+                  <span class="av av3" aria-hidden="true">D1</span>
+                  <a class="q-name" href="#s5">Demo client 14</a>
+                  <span class="q-l2"
+                    ><span class="schip danger"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                        <line x1="4" x2="4" y1="22" y2="15" /></svg
+                      >Red flag</span
+                    ><span class="q-why">Reported dizziness at the 16 Nov check-in</span></span
+                  >
+                  <a class="btn sm q-act" href="#s5"
+                    >Review check-in<span class="vh">, Demo client 14</span></a
+                  >
+                </li>
+                <li class="qrow">
+                  <span class="av av5" aria-hidden="true">D7</span>
+                  <a class="q-name" href="#s5">Demo client 7</a>
+                  <span class="q-l2"
+                    ><span class="schip warn-solid"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                        />
+                        <path d="M12 9v4" />
+                        <path d="M12 17h.01" /></svg
+                      >Plan blocked</span
+                    ><span class="q-why">Draft v2 has a peanut meal · severe allergy</span></span
+                  >
+                  <a class="btn sm q-act" href="#s5"
+                    >Review plan<span class="vh">, Demo client 7</span></a
+                  >
+                </li>
+                <li class="qrow">
+                  <span class="av av1" aria-hidden="true">D2</span>
+                  <a class="q-name" href="#s5">Demo client 22</a>
+                  <span class="q-l2"
+                    ><span class="schip warn"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" /></svg
+                      >Overdue 109 d</span
+                    ><span class="q-why">Last check-in 6 Aug · last weight 84.5 kg</span></span
+                  >
+                  <a class="btn sm q-act" href="#s5"
+                    >Start check-in<span class="vh">, Demo client 22</span></a
+                  >
+                </li>
+                <li class="qrow">
+                  <span class="av av6" aria-hidden="true">D3</span>
+                  <a class="q-name" href="#s5">Demo client 3</a>
+                  <span class="q-l2"
+                    ><span class="schip calm"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M8 2v4" />
+                        <path d="M16 2v4" />
+                        <rect width="18" height="18" x="3" y="4" rx="2" />
+                        <path d="M3 10h18" /></svg
+                      >Due today</span
+                    ><span class="q-why"
+                      >Weekly check-in · last weight 71.2 kg on 16 Nov</span
+                    ></span
+                  >
+                  <a class="btn sm q-act" href="#s5"
+                    >Start check-in<span class="vh">, Demo client 3</span></a
+                  >
+                </li>
+                <li class="qrow">
+                  <span class="av av4" aria-hidden="true">D9</span>
+                  <a class="q-name" href="#s5">Demo client 9</a>
+                  <span class="q-l2"
+                    ><span class="schip draft"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                        />
+                        <path d="m15 5 4 4" /></svg
+                      >Draft</span
+                    ><span class="q-why">Plan v1 waiting to publish · 21 Nov · 2 d ago</span></span
+                  >
+                  <a class="btn sm q-act" href="#s5"
+                    >Review plan<span class="vh">, Demo client 9</span></a
+                  >
+                </li>
+              </ul>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Queue row, states
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  In this narrow cell the row is the 72 px phone layout. On a phone the reason line
+                  keeps to one line and ends in an ellipsis; the full text stays in the page for
+                  screen readers and on the client hub. Hover and pressed use the
+                  <code>fg.primary</code> layer. The focus ring sits just inside the row, so the
+                  list never clips it.
+                </p>
+              </div>
+              <div class="stage stack q-states">
+                <p class="small">Hover</p>
+                <ul class="qlist" aria-label="Hover example">
+                  <li class="qrow is-hover">
+                    <span class="av av2" aria-hidden="true">D5</span>
+                    <a class="q-name" href="#s5">Demo client 5</a>
+                    <span class="q-l2"
+                      ><span class="schip warn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" /></svg
+                        >Overdue 12 d</span
+                      ><span class="q-why">Last check-in 2 Nov · last weight 92.0 kg</span></span
+                    >
+                    <a class="btn sm q-act" href="#s5"
+                      >Start check-in<span class="vh">, Demo client 5</span></a
+                    >
+                  </li>
+                </ul>
+                <p class="small">Focus (on the row's link)</p>
+                <ul class="qlist" aria-label="Focus example">
+                  <li class="qrow is-focus">
+                    <span class="av av4" aria-hidden="true">D8</span>
+                    <a class="q-name" href="#s5">Demo client 8</a>
+                    <span class="q-l2"
+                      ><span class="schip calm"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M8 2v4" />
+                          <path d="M16 2v4" />
+                          <rect width="18" height="18" x="3" y="4" rx="2" />
+                          <path d="M3 10h18" /></svg
+                        >Due today</span
+                      ><span class="q-why"
+                        >Weekly check-in · last weight 64.8 kg on 16 Nov</span
+                      ></span
+                    >
+                    <a class="btn sm q-act" href="#s5"
+                      >Start check-in<span class="vh">, Demo client 8</span></a
+                    >
+                  </li>
+                </ul>
+                <p class="small">Pressed</p>
+                <ul class="qlist" aria-label="Pressed example">
+                  <li class="qrow is-pressed">
+                    <span class="av av1" aria-hidden="true">D1</span>
+                    <a class="q-name" href="#s5">Demo client 11</a>
+                    <span class="q-l2"
+                      ><span class="schip draft"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                          />
+                          <path d="m15 5 4 4" /></svg
+                        >Draft</span
+                      ><span class="q-why"
+                        >Plan v3 waiting to publish · 22 Nov · 1 d ago</span
+                      ></span
+                    >
+                    <a class="btn sm q-act" href="#s5"
+                      >Review plan<span class="vh">, Demo client 11</span></a
+                    >
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  List row with chevron
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  The whole row is the link. A title, an optional value line, and a chevron that
+                  mirrors in right-to-left layouts. The second row shows hover, the third focus.
+                </p>
+              </div>
+              <ul class="stage lrows" aria-label="Settings">
+                <li>
+                  <a class="lrow" href="#s5"
+                    ><span class="grow"
+                      ><span class="lr-t">Units</span
+                      ><span class="lr-s">Metric · kg, cm</span></span
+                    ><svg
+                      class="ic ic-mirror"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m9 18 6-6-6-6" /></svg
+                  ></a>
+                </li>
+                <li>
+                  <a class="lrow is-hover" href="#s5"
+                    ><span class="grow"
+                      ><span class="lr-t">Check-in day</span><span class="lr-s">Monday</span></span
+                    ><svg
+                      class="ic ic-mirror"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m9 18 6-6-6-6" /></svg
+                  ></a>
+                </li>
+                <li>
+                  <a class="lrow is-focus" href="#s5"
+                    ><span class="grow"
+                      ><span class="lr-t">Brand</span><span class="lr-s">Sunflower</span></span
+                    ><svg
+                      class="ic ic-mirror"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m9 18 6-6-6-6" /></svg
+                  ></a>
+                </li>
+                <li>
+                  <a class="lrow" href="#s5"
+                    ><span class="grow"><span class="lr-t">Sign out</span></span
+                    ><svg
+                      class="ic ic-mirror"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m9 18 6-6-6-6" /></svg
+                  ></a>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  List row on iOS
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  >
+                </h3>
+                <p class="small">
+                  The inset grouped list: 44 pt rows, the value trailing in secondary text, then the
+                  system's small disclosure chevron.
+                </p>
+              </div>
+              <figure class="frame p-ios">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div class="screen">
+                  <p class="frame-title">Settings</p>
+                  <ul class="ios-group" aria-label="Settings, iOS">
+                    <li class="ios-row">
+                      <a class="grow r-body" href="#s5">Units</a
+                      ><span class="r-body muted">Metric</span
+                      ><svg
+                        class="ic ic-sm ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </li>
+                    <li class="ios-row">
+                      <a class="grow r-body" href="#s5">Check-in day</a
+                      ><span class="r-body muted">Monday</span
+                      ><svg
+                        class="ic ic-sm ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </li>
+                    <li class="ios-row">
+                      <a class="grow r-body" href="#s5">Brand</a
+                      ><span class="r-body muted">Sunflower</span
+                      ><svg
+                        class="ic ic-sm ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </li>
+                  </ul>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  List row on Android
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  Material list items: 56 dp or taller, a headline and a supporting line, and no
+                  chevron. The whole row is the target.
+                </p>
+              </div>
+              <figure class="frame p-android">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div class="screen">
+                  <p class="frame-title">Settings</p>
+                  <ul class="md-list" aria-label="Settings, Android">
+                    <li class="md-row">
+                      <a class="grow" href="#s5"
+                        ><span class="lr-t r-body">Units</span
+                        ><span class="lr-s">Metric · kg, cm</span></a
+                      >
+                    </li>
+                    <li class="md-row">
+                      <a class="grow" href="#s5"
+                        ><span class="lr-t r-body">Check-in day</span
+                        ><span class="lr-s">Monday</span></a
+                      >
+                    </li>
+                    <li class="md-row">
+                      <a class="grow" href="#s5"
+                        ><span class="lr-t r-body">Brand</span
+                        ><span class="lr-s">Sunflower</span></a
+                      >
+                    </li>
+                  </ul>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell wide">
+              <div class="cap">
+                <h3>
+                  Notification row
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  A sentence with the client's name, a relative time (the full date and time is in
+                  the
+                  <code>time</code> element's title), a status chip and an inline action. Unread
+                  rows add a dot and a 600-weight sentence, and screen readers hear “Unread”.
+                  Grouped Today, then Earlier.
+                </p>
+              </div>
+              <div class="stage">
+                <h4 class="n-head">Today</h4>
+                <ul class="nlist" aria-label="Today's notifications">
+                  <li class="nrow unread">
+                    <span class="n-dot" aria-hidden="true"></span>
+                    <span class="av av3" aria-hidden="true">D1</span>
+                    <div class="n-body">
+                      <a class="n-link" href="#s5"
+                        ><span class="vh">Unread. </span>Demo client 14 reported dizziness at their
+                        check-in</a
+                      >
+                      <p class="n-meta">
+                        <span class="schip danger"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                            <line x1="4" x2="4" y1="22" y2="15" /></svg
+                          >Red flag</span
+                        ><time datetime="2026-11-23T08:10" title="23 Nov 2026, 08:10">2 h ago</time>
+                      </p>
+                    </div>
+                    <a class="btn sm sec n-act" href="#s5"
+                      >Review check-in<span class="vh">, Demo client 14</span></a
+                    >
+                  </li>
+                  <li class="nrow unread">
+                    <span class="n-dot" aria-hidden="true"></span>
+                    <span class="av av1" aria-hidden="true">D2</span>
+                    <div class="n-body">
+                      <a class="n-link" href="#s5"
+                        ><span class="vh">Unread. </span>Demo client 22's check-in is 109 days
+                        overdue</a
+                      >
+                      <p class="n-meta">
+                        <span class="schip warn"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" /></svg
+                          >Overdue 109 d</span
+                        ><time datetime="2026-11-23T07:00" title="23 Nov 2026, 07:00">3 h ago</time>
+                      </p>
+                    </div>
+                    <a class="btn sm sec n-act" href="#s5"
+                      >Start check-in<span class="vh">, Demo client 22</span></a
+                    >
+                  </li>
+                  <li class="nrow">
+                    <span class="n-dot" aria-hidden="true"></span>
+                    <span class="av av6" aria-hidden="true">D3</span>
+                    <div class="n-body">
+                      <a class="n-link" href="#s5">Demo client 3's weekly check-in is due today</a>
+                      <p class="n-meta">
+                        <span class="schip calm"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M8 2v4" />
+                            <path d="M16 2v4" />
+                            <rect width="18" height="18" x="3" y="4" rx="2" />
+                            <path d="M3 10h18" /></svg
+                          >Due today</span
+                        ><time datetime="2026-11-23T06:00" title="23 Nov 2026, 06:00">4 h ago</time>
+                      </p>
+                    </div>
+                    <a class="btn sm sec n-act" href="#s5"
+                      >Start check-in<span class="vh">, Demo client 3</span></a
+                    >
+                  </li>
+                </ul>
+                <h4 class="n-head">Earlier</h4>
+                <ul class="nlist" aria-label="Earlier notifications">
+                  <li class="nrow">
+                    <span class="n-dot" aria-hidden="true"></span>
+                    <span class="av av5" aria-hidden="true">D7</span>
+                    <div class="n-body">
+                      <a class="n-link" href="#s5"
+                        >Demo client 7's plan is blocked by a severe-allergy rule</a
+                      >
+                      <p class="n-meta">
+                        <span class="schip warn-solid"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path
+                              d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                            />
+                            <path d="M12 9v4" />
+                            <path d="M12 17h.01" /></svg
+                          >Plan blocked</span
+                        ><time datetime="2026-11-20T16:30" title="20 Nov 2026, 16:30"
+                          >20 Nov · 3 d ago</time
+                        >
+                      </p>
+                    </div>
+                    <a class="btn sm sec n-act" href="#s5"
+                      >Review plan<span class="vh">, Demo client 7</span></a
+                    >
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Avatar
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  ><span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  ><span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  Initials: the first character of the first and last words of the name (“Demo
+                  client 14” is D1). The colour comes from a fixed set keyed by the client id, never
+                  the brand. Next to the name it is decorative (<code>aria-hidden</code>); alone it
+                  takes <code>role="img"</code> and the name.
+                </p>
+              </div>
+              <div class="stage stack">
+                <div class="hrow av-sizes">
+                  <span class="av av3 s32" aria-hidden="true">D1</span>
+                  <span class="av av3" aria-hidden="true">D1</span>
+                  <span class="av av3 s56" role="img" aria-label="Demo client 14">D1</span>
+                </div>
+                <p class="small">32 px in the table, 40 px in rows, 56 px in the client header.</p>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Avatar colour set
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Six hue scales from the token JSON that are not the brand (Sunflower), a status
+                  (amber, red, emerald) or volt. Light: fill step 100 with initials at step 800.
+                  Dark: the same pair reversed, so each ratio holds in both themes. Ratios computed
+                  from the token values (WCAG 2.2).
+                </p>
+              </div>
+              <div class="stage">
+                <table class="av-table">
+                  <caption class="vh">
+                    Avatar colour set with contrast
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Slot</th>
+                      <th scope="col">Scale</th>
+                      <th scope="col">Initials contrast</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="av av1 s32" aria-hidden="true">D2</span>1</td>
+                      <td><code>ultra</code></td>
+                      <td class="num">6.85:1</td>
+                    </tr>
+                    <tr>
+                      <td><span class="av av2 s32" aria-hidden="true">D5</span>2</td>
+                      <td><code>iris</code></td>
+                      <td class="num">6.79:1</td>
+                    </tr>
+                    <tr>
+                      <td><span class="av av3 s32" aria-hidden="true">D1</span>3</td>
+                      <td><code>orchid</code></td>
+                      <td class="num">6.90:1</td>
+                    </tr>
+                    <tr>
+                      <td><span class="av av4 s32" aria-hidden="true">D9</span>4</td>
+                      <td><code>sky</code></td>
+                      <td class="num">6.38:1</td>
+                    </tr>
+                    <tr>
+                      <td><span class="av av5 s32" aria-hidden="true">D7</span>5</td>
+                      <td><code>aqua</code></td>
+                      <td class="num">6.23:1</td>
+                    </tr>
+                    <tr>
+                      <td><span class="av av6 s32" aria-hidden="true">D3</span>6</td>
+                      <td><code>apricot</code></td>
+                      <td class="num">6.68:1</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="small">
+                  F5's code picks the slot from a stable hash of the client id (FNV-1a, then modulo
+                  6), so a client keeps one colour on every screen and device.
+                </p>
+              </div>
+            </div>
+
+            <div class="cell wide">
+              <div class="cap">
+                <h3>
+                  Icons
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  ><span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  ><span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  Lucide shapes, read from the package in <code>node_modules</code> (never redrawn),
+                  at 14, 18 and 22 px, in the text colour. Decorative icons are
+                  <code>aria-hidden</code>; an icon-only button carries the name. Directional icons
+                  carry the mirror flag and flip in right-to-left layouts; the rest never flip.
+                </p>
+              </div>
+              <div class="stage">
+                <p class="small">Sizes</p>
+                <div class="hrow icon-sizes">
+                  <span class="ic-tile"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+                      <path
+                        d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+                      /></svg
+                    ><span class="small">14</span></span
+                  >
+                  <span class="ic-tile"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+                      <path
+                        d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+                      /></svg
+                    ><span class="small">18</span></span
+                  >
+                  <span class="ic-tile"
+                    ><svg
+                      class="ic ic-lg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+                      <path
+                        d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+                      /></svg
+                    ><span class="small">22</span></span
+                  >
+                </div>
+                <p class="small">Never mirrored</p>
+                <ul class="ic-grid" aria-label="Icons that never mirror">
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                    ><span>Check</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" /></svg
+                    ><span>Clock</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                      <line x1="4" x2="4" y1="22" y2="15" /></svg
+                    ><span>Flag</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+                      />
+                      <circle cx="12" cy="12" r="3" /></svg
+                    ><span>Eye</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                      />
+                      <path d="M12 9v4" />
+                      <path d="M12 17h.01" /></svg
+                    ><span>TriangleAlert</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 16h.01" />
+                      <path d="M12 8v4" />
+                      <path
+                        d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"
+                      /></svg
+                    ><span>OctagonAlert</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                      />
+                      <path d="m15 5 4 4" /></svg
+                    ><span>Pencil</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m21 21-4.34-4.34" />
+                      <circle cx="11" cy="11" r="8" /></svg
+                    ><span>Search</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M5 12h14" />
+                      <path d="M12 5v14" /></svg
+                    ><span>Plus</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" /></svg
+                    ><span>X</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M8 2v4" />
+                      <path d="M16 2v4" />
+                      <rect width="18" height="18" x="3" y="4" rx="2" />
+                      <path d="M3 10h18" /></svg
+                    ><span>Calendar</span>
+                  </li>
+                  <li>
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                      <path d="M21 3v5h-5" /></svg
+                    ><span>RotateCw</span>
+                  </li>
+                </ul>
+                <p class="small">Mirror in right-to-left: left-to-right, then right-to-left</p>
+                <ul class="ic-grid mirror" aria-label="Icons that mirror in right-to-left layouts">
+                  <li>
+                    <span class="ic-pair"
+                      ><svg
+                        class="ic ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="m9 18 6-6-6-6" /></svg
+                      ><span dir="rtl"
+                        ><svg
+                          class="ic ic-mirror"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m9 18 6-6-6-6" /></svg></span></span
+                    ><span>ChevronRight</span>
+                  </li>
+                  <li>
+                    <span class="ic-pair"
+                      ><svg
+                        class="ic ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="m15 18-6-6 6-6" /></svg
+                      ><span dir="rtl"
+                        ><svg
+                          class="ic ic-mirror"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m15 18-6-6 6-6" /></svg></span></span
+                    ><span>ChevronLeft</span>
+                  </li>
+                  <li>
+                    <span class="ic-pair"
+                      ><svg
+                        class="ic ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                      ><span dir="rtl"
+                        ><svg
+                          class="ic ic-mirror"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M5 12h14" />
+                          <path d="m12 5 7 7-7 7" /></svg></span></span
+                    ><span>ArrowRight</span>
+                  </li>
+                  <li>
+                    <span class="ic-pair"
+                      ><svg
+                        class="ic ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="m12 19-7-7 7-7" />
+                        <path d="M19 12H5" /></svg
+                      ><span dir="rtl"
+                        ><svg
+                          class="ic ic-mirror"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m12 19-7-7 7-7" />
+                          <path d="M19 12H5" /></svg></span></span
+                    ><span>ArrowLeft</span>
+                  </li>
+                  <li>
+                    <span class="ic-pair"
+                      ><svg
+                        class="ic ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M9 14 4 9l5-5" />
+                        <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg
+                      ><span dir="rtl"
+                        ><svg
+                          class="ic ic-mirror"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M9 14 4 9l5-5" />
+                          <path
+                            d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"
+                          /></svg></span></span
+                    ><span>Undo2</span>
+                  </li>
+                  <li>
+                    <span class="ic-pair"
+                      ><svg
+                        class="ic ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" x2="9" y1="12" y2="12" /></svg
+                      ><span dir="rtl"
+                        ><svg
+                          class="ic ic-mirror"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                          <polyline points="16 17 21 12 16 7" />
+                          <line x1="21" x2="9" y1="12" y2="12" /></svg></span></span
+                    ><span>LogOut</span>
+                  </li>
+                  <li>
+                    <span class="ic-pair"
+                      ><svg
+                        class="ic ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"
+                        />
+                        <path d="m21.854 2.147-10.94 10.939" /></svg
+                      ><span dir="rtl"
+                        ><svg
+                          class="ic ic-mirror"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"
+                          />
+                          <path d="m21.854 2.147-10.94 10.939" /></svg></span></span
+                    ><span>Send</span>
+                  </li>
+                  <li>
+                    <span class="ic-pair"
+                      ><svg
+                        class="ic ic-mirror"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M7 12h10" />
+                        <path d="M10 18h4" /></svg
+                      ><span dir="rtl"
+                        ><svg
+                          class="ic ic-mirror"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M3 6h18" />
+                          <path d="M7 12h10" />
+                          <path d="M10 18h4" /></svg></span></span
+                    ><span>ListFilter</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+            ><span
+              ><strong>iOS and Android:</strong> the queue and notification rows use the 72 px phone
+              layout at the native type sizes. A swipe on a notification marks it read (F4 owns the
+              motion). List rows follow each platform, as drawn above.</span
+            >
+          </p>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+              <line x1="12" x2="12.01" y1="18" y2="18" /></svg
+            ><span
+              ><strong>Tablets (834 and 1194):</strong> a row picks its layout from its own width,
+              so a full-width queue gets the 64 px row and the list pane of a split view gets the 72
+              px row. Avatars and icons do not change.</span
             >
           </p>
         </section>
