@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Alert, Linking } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Card, IconButton, tamaguiConfig, TamaguiProvider, Text } from '@gymos/ui';
 import { ClientHubMoreMenu } from '../../../../packages/app/src/features/client-detail/client-hub-more-menu';
 import { RosterRow } from '../../../../packages/app/src/features/roster/roster-row';
+import { MobileTabBar, SideNav } from '../../../../packages/app/src/features/shell/app-shell';
 import { Link } from '../../../../packages/app/src/lib/link';
 
 /**
@@ -16,6 +18,19 @@ const mockPush = jest.fn();
 // solito's useLink and Link navigate through this router; its native default needs a navigator.
 jest.mock('solito/build/router', () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), parseNextPath: (href: string) => href }),
+}));
+
+// The shell's nav reads the unread count, the coach and the route; keep it off the API and router.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual<object>('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('@gymos/app/api', () => ({
+  useUnreadCount: () => ({ data: { count: 0 } }),
+  useMe: () => ({ data: { name: 'Pilot' } }),
+}));
+jest.mock('@gymos/app/features/shell/use-app-chrome', () => ({
+  ...jest.requireActual<object>('@gymos/app/features/shell/use-app-chrome'),
+  useAppChrome: () => ({ pathname: '/', allowMobileTabBar: true }),
 }));
 
 type Instance = ReturnType<typeof screen.getByText>;
@@ -50,7 +65,7 @@ afterEach(() => {
 describe('one press owner per control', () => {
   it('a roster row card owns its press and opens the client once', async () => {
     const user = userEvent.setup();
-    renderWithTheme(
+    await renderWithTheme(
       <RosterRow
         desktop={false}
         client={{
@@ -76,7 +91,7 @@ describe('one press owner per control', () => {
 
   it('the hub more-menu button opens the menu, and a menu row closes it and navigates once', async () => {
     const user = userEvent.setup();
-    renderWithTheme(
+    await renderWithTheme(
       <ClientHubMoreMenu clientId="client-1" signed pdfPending={false} onDownloadPdf={jest.fn()} />,
     );
 
@@ -98,10 +113,39 @@ describe('one press owner per control', () => {
     expect(screen.getByLabelText('More actions').props['aria-expanded']).toBe(false);
   });
 
+  // U4: Tamagui 3 reads a focus-visible clause on native too. On a view with no press handler of
+  // its own, that made the view take the touch, so solito's Link around a nav item never fired.
+  it.each([
+    ['bottom tab bar', MobileTabBar],
+    ['side navigation', SideNav],
+  ])(
+    'a %s item owns no press of its own, so its Link opens the screen once',
+    async (_name, Nav) => {
+      const user = userEvent.setup();
+      await renderWithTheme(
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 402, height: 874 },
+            insets: { top: 0, right: 0, bottom: 0, left: 0 },
+          }}
+        >
+          <Nav />
+        </SafeAreaProvider>,
+      );
+
+      // The side navigation is display:none below md (phone width, as here); the press path is the same.
+      const clients = screen.getByText('Clients', { includeHiddenElements: true });
+      expect(pressOwners(clients)).toBe(1);
+      await user.press(clients);
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith('/clients', undefined, expect.anything());
+    },
+  );
+
   it('an external link opens the URL instead of pushing a route', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const user = userEvent.setup();
-    renderWithTheme(
+    await renderWithTheme(
       <Link href="https://wa.me/923001234567" target="_blank">
         <IconButton aria-label="Open WhatsApp" />
       </Link>,
@@ -129,7 +173,7 @@ describe('one press owner per control', () => {
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
       const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
       const user = userEvent.setup();
-      renderWithTheme(
+      await renderWithTheme(
         <Link href="https://wa.me/923001234567" target="_blank">
           <IconButton aria-label="Open WhatsApp" />
         </Link>,
@@ -153,7 +197,7 @@ describe('one press owner per control', () => {
     const calls: string[] = [];
     mockPush.mockImplementation(() => calls.push('navigate'));
     const user = userEvent.setup();
-    renderWithTheme(
+    await renderWithTheme(
       <Link href="/tools/targets">
         <Card interactive onPress={() => calls.push('card')}>
           <Text>How targets are calculated</Text>
@@ -170,25 +214,33 @@ describe('one press owner per control', () => {
 
   it.each(['/tools/targets', 'https://wa.me/923001234567'])(
     'does not open %s when the child prevents the default',
-    (href) => {
-      const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-      renderWithTheme(
+    async (href) => {
+      const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+      let childSawPrevented: boolean | undefined;
+      await renderWithTheme(
         <Link href={href}>
-          <Card interactive onPress={(e) => e.preventDefault()}>
+          <Card
+            interactive
+            onPress={(e) => {
+              e.preventDefault();
+              childSawPrevented = e.defaultPrevented;
+            }}
+          >
             <Text>How targets are calculated</Text>
           </Card>
         </Link>,
       );
 
-      // The shape of RN's press event: preventDefault() sets defaultPrevented.
+      // The shape of RN's press event: preventDefault() sets defaultPrevented. RNTL 14 copies these
+      // props onto the event it builds, so the check reads the event the child received.
       const event = {
         defaultPrevented: false,
         preventDefault() {
           this.defaultPrevented = true;
         },
       };
-      fireEvent.press(screen.getByText('How targets are calculated'), event);
-      expect(event.defaultPrevented).toBe(true);
+      await fireEvent.press(screen.getByText('How targets are calculated'), event);
+      expect(childSawPrevented).toBe(true);
       expect(mockPush).not.toHaveBeenCalled();
       expect(openURL).not.toHaveBeenCalled();
     },
@@ -197,9 +249,9 @@ describe('one press owner per control', () => {
   it.each([
     ['disabled', { disabled: true }],
     ['aria-disabled', { 'aria-disabled': true }],
-  ])('does not navigate from a %s child', (_name, disabledProps) => {
+  ])('does not navigate from a %s child', async (_name, disabledProps) => {
     const onPress = jest.fn();
-    renderWithTheme(
+    await renderWithTheme(
       <Link href="/clients/client-1/plan">
         <Card interactive onPress={onPress} {...disabledProps}>
           <Text>Open plan</Text>
@@ -207,7 +259,7 @@ describe('one press owner per control', () => {
       </Link>,
     );
 
-    fireEvent.press(screen.getByText('Open plan'));
+    await fireEvent.press(screen.getByText('Open plan'));
     expect(mockPush).not.toHaveBeenCalled();
   });
 });

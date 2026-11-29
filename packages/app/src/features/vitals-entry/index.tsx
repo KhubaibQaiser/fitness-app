@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useRouter } from 'solito/navigation';
 import {
   Body,
   Card,
@@ -18,6 +17,7 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useRecordVitals, useVitals } from '../../api';
+import { useBackOr } from '../../lib/use-back-navigation';
 import { AppScreen } from '../shell/app-screen';
 import { VitalsEntrySkeleton } from './vitals-entry-skeleton';
 
@@ -74,7 +74,7 @@ const FIELD_ORDER: FieldKey[] = [
 
 /** Fast vitals capture — sectioned, prior values as hints, field-level errors. */
 export const VitalsEntryScreen = ({ clientId }: { clientId: string }) => {
-  const router = useRouter();
+  const goBack = useBackOr(`/clients/${clientId}`);
   const vitals = useVitals(clientId);
   const record = useRecordVitals(clientId);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -99,30 +99,30 @@ export const VitalsEntryScreen = ({ clientId }: { clientId: string }) => {
   const chain = useFocusChain(FIELD_ORDER, { onSubmit: submit });
 
   if (vitals.isPending) {
-    return <VitalsEntrySkeleton />;
+    return <VitalsEntrySkeleton clientId={clientId} />;
   }
 
   if (saved) {
     return (
       <AppScreen>
-        <YStack flex={1} alignItems="center" justifyContent="center" gap="$4" paddingVertical="$8">
+        <YStack flex={1} alignItems="center" justifyContent="center" gap="4" paddingVertical="8">
           <YStack
             width={72}
             height={72}
             borderRadius={999}
-            backgroundColor="$successMuted"
+            backgroundColor="successMuted"
             alignItems="center"
             justifyContent="center"
           >
-            <Check size={32} color="$success" />
+            <Check size={32} color="success" />
           </YStack>
-          <Body fontFamily="$heading" fontWeight="800" fontSize={20}>
+          <Body fontFamily="heading" fontWeight="800" fontSize={20}>
             Vitals saved
           </Body>
           <Muted textAlign="center">
             History was appended. Prior readings were not overwritten.
           </Muted>
-          <PrimaryButton onPress={() => router.back()}>Back</PrimaryButton>
+          <PrimaryButton onPress={goBack}>Back</PrimaryButton>
         </YStack>
       </AppScreen>
     );
@@ -169,7 +169,7 @@ export const VitalsEntryScreen = ({ clientId }: { clientId: string }) => {
     <AppScreen
       footer={
         <StickyFormFooter>
-          <OutlineButton flex={1} onPress={() => router.back()}>
+          <OutlineButton flex={1} onPress={goBack}>
             Cancel
           </OutlineButton>
           <PrimaryButton
@@ -189,25 +189,25 @@ export const VitalsEntryScreen = ({ clientId }: { clientId: string }) => {
         subtitle="Fill only what you measured. History is never overwritten."
       />
       {chain.toolbar}
-      <Card gap="$4">
+      <Card gap="4">
         <FormSection title="Body composition">{renderFields(BODY)}</FormSection>
       </Card>
-      <Card gap="$4">
+      <Card gap="4">
         <FormSection title="Circumferences">
           {renderFields(MEASURE)}
           {BILATERAL.map(([left, right]) => (
-            <XStack key={left.key} gap="$3" width="100%">
+            <XStack key={left.key} gap="3" width="100%">
               <YStack flex={1}>{renderField(left)}</YStack>
               <YStack flex={1}>{renderField(right)}</YStack>
             </XStack>
           ))}
         </FormSection>
       </Card>
-      <Card gap="$4">
+      <Card gap="4">
         <FormSection title="Cardio">{renderFields(VITALS)}</FormSection>
       </Card>
       {record.isError ? (
-        <Body color="$danger" role="alert">
+        <Body color="danger" role="alert">
           {record.error.message}
         </Body>
       ) : null}
