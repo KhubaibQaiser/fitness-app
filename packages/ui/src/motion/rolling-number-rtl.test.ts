@@ -44,7 +44,7 @@ describe('RollingNumber in right-to-left layouts', () => {
     ]);
   });
 
-  it('native: pins the digit row to left-to-right even when I18nManager.isRTL', () => {
+  it("native: the digit row's style sets direction 'ltr'", () => {
     const root = NativeRollingNumber({ value: 128 }) as Element;
     expect(root.type).toBe('View');
     expect((root.props.style as { direction?: string }).direction).toBe('ltr');
