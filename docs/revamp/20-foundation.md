@@ -31,6 +31,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
   3. **Theme mode:** follow the system by default; the stored override is System, Light or Dark (S11 builds the control). Dark is the reference design. Both modes pass the contrast test below.
   4. **Runtime tenant brand** (`tokens.md` §2.4, steps 1–8):
      - `deriveBrandTheme(hex)` returns action fill, on-colour, hover and pressed, text-safe per mode, wash and wash text per mode, the border flag and the collision report.
+     - Hover and pressed step darker, unless that would drop the label under 4.5:1; then both step lighter. A brand that can't step darker (pure black) steps lighter (O73, built in F1r).
      - An invalid hex throws at the manifest boundary.
      - The red-brand policy (T5) switches actions to inverse neutrals.
      - Apply it at runtime: verify Tamagui 3's runtime theme API, or use CSS variables on web. Record which one, with a working spike, in the PR.
@@ -118,6 +119,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
      - **iOS:** system materials through `expo-blur`; `GlassView` from `expo-glass-effect` on iOS 26 when `isLiquidGlassAvailable()`.
      - **Web:** `backdrop-filter` plus `-webkit-backdrop-filter`, the noise texture, and an `@supports not (backdrop-filter: blur(1px))` rule that switches to the solid fallback.
      - **Android:** API 31 and up uses blur with `BlurTargetView` (`dimezisBlurViewSdk31Plus`); below API 31 uses the solid `glass.fallback`, never an unblurred tint.
+     - **Where they live:** `GlassSurface` and `GlassTarget` are in `packages/platform/src/blur-*`, and the native-free rules (look, budget, legibility, web CSS, focus ring) stay in `packages/ui/src/glass`. The lint boundaries require it: `packages/ui` may import only `ui` and `core` (`eslint.config.mjs`), and native imports belong in `packages/platform`. This is a correction the repo's rules force, not an owner ruling.
   2. **Allowed surfaces:** top bar, tab bar, sticky client header, sheets, command-palette scrim. Never on tables, lists, forms, data cards or status chips; chips inside glass sit on an opaque pill.
   3. **Budget:** at most two glass layers per viewport; blur at most 20 px on phones; never on a scrolling list. Approved with the glass sheet (rulings O52):
      - The sheet blur is 20 px below 744 px wide and the 32 px token from 744 px up.
@@ -278,6 +280,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
      - **Selected item:** F3's wash pill around the icon and label on every platform, Android included, rather than Material's icon-only indicator. The label is weight 600, with `aria-current="page"` on web. The icon draws bolder, at a 2.75 px stroke, or as the filled SF Symbol or Material symbol on native, because the pill is only 1.1 to 1.3:1 against its bar. The sidebar's Account row has an avatar instead of an icon, so it rings the avatar in 2 px `brand.text`. Other items are `fg.primary` at weight 500, with `fg.secondary` icons in the sidebar. Tab labels are 12 px, and 11 px on the iOS 26 capsule.
      - **Active item per route:** Clients on every client route, tasks included; Tools on both guides; Account on every `/settings` page; Today on the inbox.
      - **Today:** a checklist icon, not Home's house, and no badge on the Today tab, because Today's top line already gives the counts (S02).
+     - **Glass chrome:** the shells import `GlassSurface` and `GlassTarget` from `@gymos/platform` (F3 requirement 1).
 - **Mock:** shells on web 1440 and 390, iOS and Android (Material), and tablet in portrait and landscape, light and dark, with the correct active tab. Approved (O71): [`mocks/F6/navigation-shells.html`](mocks/F6/navigation-shells.html) as it stood at fe4c221 (#177), with all 13 Part A choices as recommended, the 33 Part B lines as drawn and the 3 Part C code checks, which go to F6's code (requirements 4, 6 and 7). The rules above are what F6's code must follow; for the rest (every state, the platform drawings and the route table) the page is the reference.
 - **Done when:**
   - The global conditions hold.
