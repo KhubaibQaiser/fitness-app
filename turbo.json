@@ -14,6 +14,10 @@
     "lint": {},
     "test": {
       "outputs": ["coverage/**"]
+    },
+    "@gymos/ui#test": {
+      "outputs": ["coverage/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/revamp/reference/tokens.floodlight.json"]
     }
   }
 }

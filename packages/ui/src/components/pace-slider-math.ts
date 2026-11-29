@@ -1,5 +1,12 @@
 export type PaceSliderWarning = 'none' | 'custom' | 'beyond' | 'floor';
 
+/** The drag bubble's fill, and a label readable on that fill in both modes. */
+export const paceBubbleTokens = (warning: PaceSliderWarning): { fill: string; label: string } => {
+  if (warning === 'floor') return { fill: 'alertText', label: 'dangerFg' };
+  if (warning === 'beyond') return { fill: 'milestoneFill', label: 'accentAquaOnFill' };
+  return { fill: 'accentText', label: 'accentFg' };
+};
+
 export const SNAP_RATIO = 0.018;
 
 export const clampKcal = (value: number, min: number, max: number): number => {
