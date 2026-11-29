@@ -197,7 +197,7 @@ These live behind a semantic wrapper in `packages/platform`: `haptic('select' | 
 | --------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------- |
 | `select`        | Filter chip, segmented control, chart range switch, pace slider snapping to a named stop | `selectionAsync()`                                    | `Segment_Tick` (API 34+)     |
 | `step`          | Grams stepper step, chart scrub crossing a weigh-in (throttled to 50 ms)                 | `selectionAsync()`                                    | `Segment_Frequent_Tick`      |
-| `bound`         | Stepper hits min or max; pace crosses the safety floor                                   | `impactAsync(ImpactFeedbackStyle.Rigid)`              | `Reject` (API 30+)           |
+| `bound`         | Stepper hits min or max; pace thumb reaches the safety floor                             | `impactAsync(ImpactFeedbackStyle.Rigid)`              | `Reject` (API 30+)           |
 | `success`       | Plan published, verdict HOLD, intake signed, goal milestone crossed                      | `notificationAsync(NotificationFeedbackType.Success)` | `Confirm` (API 30+)          |
 | `attention`     | Verdict REFER_REVIEW, drift acknowledgement, destructive confirm                         | `notificationAsync(NotificationFeedbackType.Warning)` | `Reject`                     |
 | `error`         | Submit failed                                                                            | `notificationAsync(NotificationFeedbackType.Error)`   | `Reject`                     |
