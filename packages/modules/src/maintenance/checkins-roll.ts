@@ -1,15 +1,17 @@
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { isoDate, nowIso, schema as s, type Db } from '@gymos/db';
 import { notify } from '../notifications';
 import { purgeStaleAiArtifacts } from '../nutrition';
+
+type Overdue = { checkInId: string; clientId: string; overdueDays: number };
 
 /**
  * Nightly roll: every ACTIVE goal must always have exactly one upcoming DUE
  * check-in (the partial unique index enforces "at most one"; this job
  * guarantees "at least one"), and overdue check-ins escalate once at +3 days.
  */
-export const rollCheckIns = async (db: Db, coachUserId: string, zone: string): Promise<void> => {
+export const rollCheckIns = async (db: Db, zone: string): Promise<void> => {
   const activeGoals = await db
     .select({
       id: s.clientGoals.id,
@@ -20,6 +22,7 @@ export const rollCheckIns = async (db: Db, coachUserId: string, zone: string): P
     .from(s.clientGoals)
     .where(eq(s.clientGoals.status, 'ACTIVE'));
 
+  const overdue: Overdue[] = [];
   for (const goal of activeGoals) {
     const [due] = await db
       .select({ id: s.checkIns.id, scheduledFor: s.checkIns.scheduledFor })
@@ -41,40 +44,108 @@ export const rollCheckIns = async (db: Db, coachUserId: string, zone: string): P
       continue;
     }
 
-    // Escalate overdue check-ins (once — dedupe on an existing OVERDUE notification today).
     const overdueDays = Math.floor(
       DateTime.now().setZone(zone).diff(DateTime.fromISO(due.scheduledFor), 'days').days,
     );
-    if (overdueDays >= 3) {
-      const [client] = await db
-        .select({ name: s.clients.name })
-        .from(s.clients)
-        .where(eq(s.clients.id, goal.clientId))
-        .limit(1);
-      const [already] = await db
-        .select({ id: s.notifications.id })
-        .from(s.notifications)
-        .where(
-          and(
-            eq(s.notifications.type, 'CHECKIN_OVERDUE'),
-            sql`${s.notifications.payload}->>'checkInId' = ${due.id}`,
-          ),
-        )
-        .limit(1);
-      if (!already) {
-        await notify(db, {
-          recipientUserId: coachUserId,
-          type: 'CHECKIN_OVERDUE',
-          priority: 'HIGH',
-          payload: {
-            checkInId: due.id,
-            clientId: goal.clientId,
-            clientName: client?.name,
-            overdueDays,
-          },
-          deepLink: `/clients/${goal.clientId}/check-in`,
-        });
-      }
+    if (overdueDays >= 3) overdue.push({ checkInId: due.id, clientId: goal.clientId, overdueDays });
+  }
+  await notifyOverdue(db, overdue);
+};
+
+/**
+ * Each overdue check-in goes to the client's active assigned coach or, when the
+ * client has none, to the org-wide admins of the client's own organization.
+ * Sent once per check-in and recipient, so re-runs and new recipients are safe.
+ */
+const notifyOverdue = async (db: Db, overdue: Overdue[]): Promise<void> => {
+  if (overdue.length === 0) return;
+  // ponytail: one IN list per query; past ~65k overdue check-ins a night this needs chunking.
+  const clients = await db
+    .select({
+      id: s.clients.id,
+      name: s.clients.name,
+      orgId: s.outlets.orgId,
+      coachUserId: s.users.id,
+    })
+    .from(s.clients)
+    .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
+    .leftJoin(
+      s.coachAssignments,
+      and(eq(s.coachAssignments.clientId, s.clients.id), isNull(s.coachAssignments.unassignedAt)),
+    )
+    .leftJoin(
+      s.coaches,
+      and(eq(s.coaches.id, s.coachAssignments.coachId), isNull(s.coaches.deletedAt)),
+    )
+    .leftJoin(s.users, and(eq(s.users.id, s.coaches.userId), isNull(s.users.deletedAt)))
+    .where(inArray(s.clients.id, [...new Set(overdue.map((o) => o.clientId))]));
+  const clientById = new Map(clients.map((c) => [c.id, c]));
+
+  const adminOrgIds = [
+    ...new Set(clients.filter((c) => c.coachUserId === null).map((c) => c.orgId)),
+  ];
+  const admins =
+    adminOrgIds.length === 0
+      ? []
+      : await db
+          .select({ orgId: s.memberships.orgId, userId: s.memberships.userId })
+          .from(s.memberships)
+          .innerJoin(s.users, eq(s.users.id, s.memberships.userId))
+          .where(
+            and(
+              inArray(s.memberships.orgId, adminOrgIds),
+              eq(s.memberships.role, 'ORG_ADMIN'),
+              isNull(s.memberships.outletId),
+              isNull(s.memberships.revokedAt),
+              isNull(s.users.deletedAt),
+            ),
+          );
+  const adminsByOrg = new Map<string, Set<string>>();
+  for (const a of admins)
+    adminsByOrg.set(a.orgId, (adminsByOrg.get(a.orgId) ?? new Set()).add(a.userId));
+
+  const checkInIdOf = sql<string>`${s.notifications.payload}->>'checkInId'`;
+  const sent = await db
+    .select({ checkInId: checkInIdOf, userId: s.notifications.recipientUserId })
+    .from(s.notifications)
+    .where(
+      and(
+        eq(s.notifications.type, 'CHECKIN_OVERDUE'),
+        inArray(
+          checkInIdOf,
+          overdue.map((o) => o.checkInId),
+        ),
+      ),
+    );
+  const alreadySent = new Set(sent.map((r) => `${r.checkInId}:${r.userId}`));
+
+  for (const o of overdue) {
+    const client = clientById.get(o.clientId);
+    if (!client) throw new Error(`check-in ${o.checkInId}: client row missing`);
+    const recipients =
+      client.coachUserId === null
+        ? [...(adminsByOrg.get(client.orgId) ?? [])]
+        : [client.coachUserId];
+    if (recipients.length === 0) {
+      console.warn(
+        `checkins-roll: overdue check-in ${o.checkInId} not notified: no assigned coach and no org-wide admin`,
+      );
+      continue;
+    }
+    for (const recipientUserId of recipients) {
+      if (alreadySent.has(`${o.checkInId}:${recipientUserId}`)) continue;
+      await notify(db, {
+        recipientUserId,
+        type: 'CHECKIN_OVERDUE',
+        priority: 'HIGH',
+        payload: {
+          checkInId: o.checkInId,
+          clientId: o.clientId,
+          clientName: client.name,
+          overdueDays: o.overdueDays,
+        },
+        deepLink: `/clients/${o.clientId}/check-in`,
+      });
     }
   }
 };

@@ -1,7 +1,6 @@
 import { PgBoss } from 'pg-boss';
 import { z } from 'zod';
 import { createDb } from '@gymos/db';
-import { resolvePilotCoachPrincipal } from '@gymos/modules/identity';
 import { cleanupExpired, refreshAttention, rollCheckIns } from '@gymos/modules/maintenance';
 import { refreshFoodRankings } from '@gymos/modules/nutrition';
 
@@ -41,8 +40,7 @@ await boss.schedule(QUEUES.rankingRefresh, '25 21 * * *');
 await boss.schedule(QUEUES.cleanup, '30 22 * * *');
 
 await boss.work(QUEUES.checkinsRoll, async () => {
-  const principal = await resolvePilotCoachPrincipal(db);
-  await rollCheckIns(db, principal.userId, env.TENANT_TIMEZONE);
+  await rollCheckIns(db, env.TENANT_TIMEZONE);
   console.log('checkins-roll: done');
 });
 
