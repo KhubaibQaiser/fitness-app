@@ -20,6 +20,19 @@ import { useMe, useUnreadCount } from '../../api';
 import { PRIMARY_NAV, type PrimaryNavHref, type PrimaryNavItem } from './primary-nav';
 import { isNavActive, useAppChrome } from './use-app-chrome';
 
+// A nav item has no press handler: solito's Link around it owns the press. On native, Tamagui 3
+// attaches events for a focus-visible or hover clause, and a view with those events but no press
+// handler takes the touch, so the Link never fired (Tamagui 2 did not). Neither state showed on
+// native under Tamagui 2, so the nav items keep both clauses on web only.
+const navFocusRing = isWeb
+  ? ({
+      outlineWidth: 'focus-visible:2px',
+      outlineColor: 'focus-visible:focusRing',
+      outlineStyle: 'focus-visible:solid',
+    } as const)
+  : {};
+const navHover = (color: string) => (isWeb ? ` hover:${color}` : '');
+
 const navIcon = (href: PrimaryNavHref, size: number, color: string): ReactElement => {
   switch (href) {
     case '/':
@@ -89,9 +102,7 @@ export const MobileTabBar = () => {
               paddingVertical="1-5"
               paddingHorizontal="1"
               marginHorizontal={2}
-              outlineWidth="focus-visible:2px"
-              outlineColor="focus-visible:focusRing"
-              outlineStyle="focus-visible:solid"
+              {...navFocusRing}
             >
               <XStack position="relative">
                 {navIcon(href, 22, iconColor)}
@@ -131,10 +142,8 @@ export const SideNav = () => {
           minHeight={40}
           paddingHorizontal="3"
           borderRadius="radiusControl"
-          backgroundColor={`${active ? 'coachAccentWash' : 'transparent'} hover:${active ? 'coachAccentWash' : 'elevatedBg'}`}
-          outlineWidth="focus-visible:2px"
-          outlineColor="focus-visible:focusRing"
-          outlineStyle="focus-visible:solid"
+          backgroundColor={`${active ? 'coachAccentWash' : 'transparent'}${navHover(active ? 'coachAccentWash' : 'elevatedBg')}`}
+          {...navFocusRing}
           overflow="hidden"
         >
           {active ? (
