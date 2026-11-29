@@ -209,7 +209,7 @@ export const elevationTokens = {
 type BaseTheme = { [Key in keyof typeof v4LightTheme]: string };
 
 /** Tamagui 3's component skins read kebab-case theme keys; alias them to the values v2 read. */
-const v3SkinKeys = (theme: BaseTheme) => ({
+const v3SkinKeys = (theme: BaseTheme, v4Base: BaseTheme) => ({
   background: theme.background,
   'background-hover': theme.backgroundHover,
   'background-press': theme.backgroundPress,
@@ -221,7 +221,9 @@ const v3SkinKeys = (theme: BaseTheme) => ({
   'color-hover': theme.colorHover,
   'color-press': theme.colorPress,
   'color-focus': theme.colorFocus,
-  'placeholder-color': theme.placeholderColor,
+  // Under Tamagui 2 the inputs and the empty date field showed config v4's placeholder grey
+  // (measured on main's web app), not the app's placeholderColor.
+  'placeholder-color': v4Base.placeholderColor,
   'outline-color': theme.outlineColor,
   'shadow-color': theme.shadowColor,
   'accent-background': theme.accentBackground,
@@ -241,7 +243,10 @@ const v3SkinKeys = (theme: BaseTheme) => ({
   'color-11': theme.color12,
 });
 
-const withSkinKeys = <T extends BaseTheme>(theme: T) => ({ ...theme, ...v3SkinKeys(theme) });
+const withSkinKeys = <T extends BaseTheme>(theme: T, v4Base: BaseTheme) => ({
+  ...theme,
+  ...v3SkinKeys(theme, v4Base),
+});
 
 export const config = createTamagui({
   animations,
@@ -289,20 +294,26 @@ export const config = createTamagui({
     mono: monoFont,
   },
   themes: {
-    light: withSkinKeys({
-      ...v4LightTheme,
-      ...lightSemantics,
-      ...coachLightRole,
-      ...legacyAliases(lightSemantics, coachLightRole, 'light'),
-      ...clientRoleAliases(clientLightRole),
-    }),
-    dark: withSkinKeys({
-      ...v4DarkTheme,
-      ...darkSemantics,
-      ...coachDarkRole,
-      ...legacyAliases(darkSemantics, coachDarkRole, 'dark'),
-      ...clientRoleAliases(clientDarkRole),
-    }),
+    light: withSkinKeys(
+      {
+        ...v4LightTheme,
+        ...lightSemantics,
+        ...coachLightRole,
+        ...legacyAliases(lightSemantics, coachLightRole, 'light'),
+        ...clientRoleAliases(clientLightRole),
+      },
+      v4LightTheme,
+    ),
+    dark: withSkinKeys(
+      {
+        ...v4DarkTheme,
+        ...darkSemantics,
+        ...coachDarkRole,
+        ...legacyAliases(darkSemantics, coachDarkRole, 'dark'),
+        ...clientRoleAliases(clientDarkRole),
+      },
+      v4DarkTheme,
+    ),
     light_coach: {
       ...coachLightRole,
       ...legacyAliases(lightSemantics, coachLightRole, 'light'),

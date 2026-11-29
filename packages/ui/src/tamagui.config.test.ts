@@ -56,6 +56,13 @@ describe('GymOS design tokens', () => {
     expect(themeColor(theme('light')['border-color'])).toBe('#E4E4E7');
     expect(themeColor(theme('dark')['border-color'])).toBe('#27272A');
     expect(themeColor(theme('light')['border-color-hover'])).toBe('#D4D4D8');
-    expect(themeColor(theme('light')['placeholder-color'])).toBe('#A1A1AA');
+  });
+
+  // Main's web app (Tamagui 2) computes the input placeholder at rgb 143 (light) and 84 (dark):
+  // config v4's grey, not the app's placeholderColor, which keeps its value for its other readers.
+  it('keeps the Tamagui 2 input placeholder grey', () => {
+    expect(themeColor(theme('light')['placeholder-color'])).toBe('hsla(0, 0%, 56%, 1)');
+    expect(themeColor(theme('dark')['placeholder-color'])).toBe('hsla(0, 0%, 33%, 1)');
+    expect(themeColor(theme('light').placeholderColor)).toBe('#A1A1AA');
   });
 });

@@ -82,6 +82,8 @@ export const PlanTitleHeader = ({
               height={36}
               value={draft}
               onChangeText={(t) => setDraft(t.slice(0, TITLE_MAX))}
+              // As under Tamagui 2: the input grey on native; web set no colour, so it took the text colour.
+              placeholderTextColor="placeholder-color web:color"
               placeholder={`Plan v${version}`}
               autoFocus
               maxLength={TITLE_MAX}

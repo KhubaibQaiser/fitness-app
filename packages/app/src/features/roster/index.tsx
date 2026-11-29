@@ -116,6 +116,8 @@ export const RosterScreen = () => {
           outlineColor="focus:focusRing"
           value={q}
           onChangeText={setQ}
+          // As under Tamagui 2: the input grey on native; web set no colour, so it took the text colour.
+          placeholderTextColor="placeholder-color web:color"
           placeholder="Search by name…"
           aria-label="Search clients"
           returnKeyType="search"
