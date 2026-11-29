@@ -141,7 +141,7 @@ export const intakeDraftData = z
       .strictObject({
         name: z.string().max(120).optional(),
         sex: z.enum(['F', 'M']).optional(),
-        dob: z.string().max(10).optional(),
+        dob: z.string().optional(),
         phone: z.string().max(32).optional(),
         email: z.string().max(254).optional(),
         heightCm: looseNumber,
@@ -179,7 +179,7 @@ export const intakeDraftData = z
         rate: z.enum(['CONSERVATIVE', 'STANDARD', 'AGGRESSIVE']).optional(),
         startWeightKg: looseNumber,
         targetWeightKg: looseNumber,
-        targetDate: z.string().max(10).optional(),
+        targetDate: z.string().optional(),
         checkinWeekday: z.number().int().optional(),
         bodyFatPct: looseNumber,
         targetKcal: z.number().int().optional(),
