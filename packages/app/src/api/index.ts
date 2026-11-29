@@ -64,7 +64,10 @@ export const useClients = (q?: string) =>
     placeholderData: keepPreviousData,
   });
 
-/** Roster v2 in keyset pages of 50; shared by the hook and server prefetch. */
+/**
+ * Roster v2 in keyset pages of 50; shared by the hook and server prefetch. `query.scope` is the
+ * Mine / All coaches choice (the server's default when absent); each scope is cached apart.
+ */
 export const rosterQueryOptions = (query: Omit<RosterQuery, 'cursor'> = {}) =>
   infiniteQueryOptions({
     queryKey: qk.roster(query),

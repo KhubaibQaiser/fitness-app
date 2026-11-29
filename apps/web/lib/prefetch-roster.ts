@@ -6,7 +6,8 @@ import { defaultOrigin, serverApiGet, type FetchLike } from './prefetch-coach';
 /**
  * Prefetch the first roster page (`GET /v1/roster`) for HydrationBoundary, in the infinite-query
  * shape `useRoster(query)` reads. Any failure (no session, 401/403, 5xx) leaves the cache empty,
- * so the screen fetches on the client and shows its own error state.
+ * so the screen fetches on the client and shows its own error state. `query` carries the scope:
+ * pass the one the screen gives `useRoster` (absent means the server's default).
  */
 export const dehydrateRosterFirstPage = async ({
   cookieHeader,

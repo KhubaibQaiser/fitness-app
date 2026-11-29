@@ -11,6 +11,7 @@ const page: RosterPage = {
       id: '01a215cf-0000-7000-8000-000000000001',
       name: 'Ayesha',
       goalPreset: 'LOSE',
+      status: { code: 'CHECKIN_DUE', needsAttention: false, daysOverdue: null },
       lastCheckInOn: '2026-11-17',
       lastAdherence: 4,
       nextDueOn: '2026-11-24',
@@ -20,6 +21,8 @@ const page: RosterPage = {
     },
   ],
   nextCursor: 'next-page',
+  scope: 'all',
+  counts: { all: 1, attention: 0, redFlag: 0, overdue: 0, new: 0, onTrack: 1 },
 };
 
 const jsonResponse = (status: number, body: unknown): Response =>
@@ -53,7 +56,7 @@ describe('dehydrateRosterFirstPage', () => {
       calls.push({ input, cookie: init?.headers?.cookie });
       return Promise.resolve(jsonResponse(200, page));
     };
-    const query = { q: 'ay', sort: 'nextDue' } as const;
+    const query = { scope: 'all', q: 'ay', sort: 'nextDue' } as const;
 
     const state = await dehydrateRosterFirstPage({
       cookieHeader: 'gymos_access=ok',
@@ -63,7 +66,10 @@ describe('dehydrateRosterFirstPage', () => {
     });
 
     expect(calls).toEqual([
-      { input: 'http://api.test/v1/roster?q=ay&sort=nextDue', cookie: 'gymos_access=ok' },
+      {
+        input: 'http://api.test/v1/roster?scope=all&q=ay&sort=nextDue',
+        cookie: 'gymos_access=ok',
+      },
     ]);
     const client = new QueryClient();
     hydrate(client, state);

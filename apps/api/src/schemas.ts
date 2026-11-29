@@ -1,5 +1,10 @@
 import { z } from '@hono/zod-openapi';
-import { ROSTER_PAGE_SIZE, ROSTER_PLAN_STATUSES, ROSTER_SORTS } from '@gymos/modules/coaching';
+import {
+  ROSTER_PAGE_SIZE,
+  ROSTER_PLAN_STATUSES,
+  ROSTER_SORTS,
+  ROSTER_STATUS_FILTERS,
+} from '@gymos/modules/coaching';
 
 /** Request/response DTOs — the OpenAPI contract source. */
 
@@ -297,50 +302,6 @@ export const updateMeBody = z
     { error: 'Provide at least one preference to update' },
   );
 
-export const rosterQuery = z.object({
-  q: z.string().trim().max(120).optional(),
-  sort: z.enum(ROSTER_SORTS).default('name'),
-  dir: z.enum(['asc', 'desc']).default('asc'),
-  cursor: z.string().max(1024).optional().openapi({
-    description: "The previous page's nextCursor, issued for the same sort and dir.",
-  }),
-});
-
-export const rosterRow = z
-  .object({
-    id: z.uuid(),
-    name: z.string(),
-    goalPreset: z.enum(['LOSE', 'GAIN', 'MAINTAIN', 'RECOMP']).nullable(),
-    lastCheckInOn: z.iso.date().nullable().openapi({
-      description: 'Scheduled date (YYYY-MM-DD) of the latest completed check-in.',
-    }),
-    lastAdherence: z.number().int().min(1).max(5).nullable().openapi({
-      description: "That check-in's adherence rating, 1–5.",
-    }),
-    nextDueOn: z.iso.date().nullable().openapi({
-      description: 'Scheduled date (YYYY-MM-DD) of the earliest due check-in.',
-    }),
-    weightKg: z.number().nullable().openapi({ description: 'Latest recorded weight, in kg.' }),
-    weightChangeKg: z.number().nullable().openapi({
-      description: "Latest weight minus the active goal's start weight, in kg.",
-    }),
-    plan: z
-      .object({
-        status: z.enum(ROSTER_PLAN_STATUSES),
-        version: z.number().int(),
-      })
-      .nullable()
-      .openapi({ description: 'Latest plan version that is not superseded or archived.' }),
-  })
-  .openapi('RosterRow');
-
-export const rosterPage = z
-  .object({
-    items: z.array(rosterRow).max(ROSTER_PAGE_SIZE),
-    nextCursor: z.string().nullable().openapi({ description: 'Null on the last page.' }),
-  })
-  .openapi('RosterPage');
-
 /** Loose-but-typed response envelopes (tightened in the contracts milestone). */
 export const anyObject = z.record(z.string(), z.unknown());
 
@@ -372,6 +333,97 @@ export const clientScopeQuery = z.object({
     description: 'Defaults to mine with a coach profile and all without one.',
   }),
 });
+
+export const rosterQuery = clientScopeQuery.extend({
+  q: z.string().trim().max(120).optional(),
+  sort: z.enum(ROSTER_SORTS).default('status'),
+  dir: z.enum(['asc', 'desc']).default('asc'),
+  status: z.enum(ROSTER_STATUS_FILTERS).optional().openapi({
+    description:
+      'Only the rows whose status matches this chip. Rows whose status the role may not read match none.',
+  }),
+  cursor: z.string().max(1024).optional().openapi({
+    description: "The previous page's nextCursor, issued for the same sort and dir.",
+  }),
+});
+
+export const rosterStatus = z
+  .object({
+    code: z.string().nullable().openapi({
+      description:
+        'The one reason the row shows (attentionStatus: RED_FLAG, CHECKIN_OVERDUE, OFF_TRACK, CHECKIN_DUE, NEW_CLIENT); null is on track. Check-in state is live, as on Today.',
+    }),
+    needsAttention: z.boolean(),
+    daysOverdue: z.number().int().min(1).nullable().openapi({
+      description:
+        "Days since the earliest due check-in, in its outlet's calendar; null when none is overdue.",
+    }),
+  })
+  .openapi('RosterStatus');
+
+export const rosterRow = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    goalPreset: z
+      .enum(['LOSE', 'GAIN', 'MAINTAIN', 'RECOMP'])
+      .nullable()
+      .openapi({ description: 'Null without goal.read.' }),
+    status: rosterStatus.nullable().openapi({ description: 'Null without checkin.read.' }),
+    lastCheckInOn: z.iso.date().nullable().openapi({
+      description:
+        'Scheduled date (YYYY-MM-DD) of the latest completed check-in. Null without checkin.read.',
+    }),
+    lastAdherence: z.number().int().min(1).max(5).nullable().openapi({
+      description: "That check-in's adherence rating, 1–5. Null without checkin.read.",
+    }),
+    nextDueOn: z.iso.date().nullable().openapi({
+      description:
+        'Scheduled date (YYYY-MM-DD) of the earliest due check-in. Null without checkin.read.',
+    }),
+    weightKg: z
+      .number()
+      .nullable()
+      .openapi({ description: 'Latest recorded weight, in kg. Null without vitals.read.' }),
+    weightChangeKg: z.number().nullable().openapi({
+      description:
+        "Latest weight minus the active goal's start weight, in kg. Null without vitals.read and goal.read.",
+    }),
+    plan: z
+      .object({
+        status: z.enum(ROSTER_PLAN_STATUSES),
+        version: z.number().int(),
+      })
+      .nullable()
+      .openapi({
+        description:
+          'Latest plan version that is not superseded or archived. Null without plan.read.',
+      }),
+  })
+  .openapi('RosterRow');
+
+export const rosterCounts = z
+  .object({
+    all: z.number().int(),
+    attention: z.number().int(),
+    redFlag: z.number().int(),
+    overdue: z.number().int(),
+    new: z.number().int(),
+    onTrack: z.number().int(),
+  })
+  .openapi('RosterCounts', {
+    description:
+      "Rows per status chip for the scope and the search, whatever the status filter. redFlag equals Today's redFlags for the same scope.",
+  });
+
+export const rosterPage = z
+  .object({
+    scope: clientScopeChoice,
+    items: z.array(rosterRow).max(ROSTER_PAGE_SIZE),
+    nextCursor: z.string().nullable().openapi({ description: 'Null on the last page.' }),
+    counts: rosterCounts,
+  })
+  .openapi('RosterPage');
 
 export const todayReasonSchema = z
   .discriminatedUnion('kind', [
