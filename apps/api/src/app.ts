@@ -21,7 +21,7 @@ import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
 import { ProblemError, problemResponse } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
-import { asCoach, authorize, requireCoachId } from './rbac-http';
+import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
 import { resolveRequestId } from './request-id';
 import { type RouteBind } from './route-bind';
 import { registerAuthRoutes } from './routes/auth';
@@ -187,6 +187,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     resolveTenantManifest,
     resolveAiConfig,
     authorize,
+    authorizeClient: (c, action, clientId) => authorizeClient(db, c, action, clientId),
     asCoach,
     requireCoachId,
     respondWithTokens,

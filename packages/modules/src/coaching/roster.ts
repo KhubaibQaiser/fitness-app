@@ -220,6 +220,7 @@ export const listRoster = async (
         id: s.clients.id,
         name: s.clients.name,
         outletId: s.clients.outletId,
+        orgId: s.outlets.orgId,
         userId: s.clients.userId,
         timezone: s.outlets.timezone,
       })
@@ -289,6 +290,7 @@ export const listRoster = async (
       id: inScope.id,
       name: inScope.name,
       outletId: inScope.outletId,
+      orgId: inScope.orgId,
       userId: inScope.userId,
       timezone: inScope.timezone,
       reasons: s.clientAttention.reasons,

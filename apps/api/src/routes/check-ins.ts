@@ -17,11 +17,20 @@ import {
 } from '@gymos/modules/nutrition';
 import { json, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
+import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
 export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorize, asCoach, requireCoachId, resolveTenantManifest, resolveAiConfig } = bind;
+  const {
+    db,
+    authorize,
+    authorizeClient,
+    asCoach,
+    requireCoachId,
+    resolveTenantManifest,
+    resolveAiConfig,
+  } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -32,7 +41,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       },
     }),
     async (c) => {
-      authorize(c, 'checkin.read');
+      authorize(c, 'checkin.read', { orgId: c.get('principal').orgId });
       return c.json({
         items: await nextDueCheckIns(db, {
           scope: c.get('principal').actor.scope,
@@ -52,7 +61,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'checkin.read', { clientId });
+      await authorizeClient(c, 'checkin.read', clientId);
       return c.json({ items: await listCheckIns(db, clientId) });
     },
   );
@@ -70,7 +79,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'checkin.write', { clientId });
+      await authorizeClient(c, 'checkin.write', clientId);
       const result = await completeCheckIn(
         db,
         asCoach(c.get('principal')),
@@ -100,8 +109,8 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const detail = await getCheckInDetail(db, c.req.valid('param').id);
-      if (!detail) throw new ProblemError(404, 'NOT_FOUND', 'Check-in not found');
-      authorize(c, 'checkin.read', { clientId: detail.clientId });
+      if (!detail) throw notFound();
+      await authorizeClient(c, 'checkin.read', detail.clientId);
       return c.json(detail);
     },
   );
@@ -120,8 +129,8 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { id } = c.req.valid('param');
       const existing = await getCheckIn(db, id);
-      if (!existing) throw new ProblemError(404, 'NOT_FOUND', 'Check-in not found');
-      authorize(c, 'checkin.write', { clientId: existing.clientId });
+      if (!existing) throw notFound();
+      await authorizeClient(c, 'checkin.write', existing.clientId);
 
       const result = await updateAndRerunCheckIn(
         db,
@@ -152,8 +161,8 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const checkIn = await getCheckIn(db, c.req.valid('param').id);
-      if (!checkIn) throw new ProblemError(404, 'NOT_FOUND', 'Check-in not found');
-      authorize(c, 'plan.generate', { clientId: checkIn.clientId });
+      if (!checkIn) throw notFound();
+      await authorizeClient(c, 'plan.generate', checkIn.clientId);
 
       const verdict = checkIn.engineOutput as { type?: string; newTargets?: unknown } | null;
       if (verdict?.type !== 'ADJUST_TARGETS' || verdict.newTargets === undefined) {
