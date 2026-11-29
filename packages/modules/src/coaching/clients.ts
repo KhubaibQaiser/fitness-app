@@ -159,6 +159,8 @@ export type OnboardClientInput = {
   vitals: OnboardVitalsInput;
   goal: CreateGoalInput;
   dietary?: RestrictionInput[];
+  /** The intake draft this onboarding finishes; deleted with the create when it is the coach's. */
+  draftId?: string;
 };
 
 export type OnboardClientResult = {
@@ -255,6 +257,18 @@ export const onboardClient = async (
       }
 
       await writeDietaryProfileTx(tx, principal, client.id, input.dietary ?? []);
+
+      if (input.draftId !== undefined) {
+        // Another coach's id, or one already gone, deletes nothing and doesn't stop the create.
+        await tx
+          .delete(s.intakeDrafts)
+          .where(
+            and(
+              eq(s.intakeDrafts.id, input.draftId),
+              eq(s.intakeDrafts.coachId, principal.coachId),
+            ),
+          );
+      }
 
       return ok({ client, vitals, goal: goalResult.value });
     });
