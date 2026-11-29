@@ -549,6 +549,7 @@
       .t-light {
         --borderControlStrong: #505660;
         --elevCard: 0 1px 2px rgba(22, 26, 32, 0.06), 0 0 0 1px rgba(22, 26, 32, 0.02);
+        --elevOverlay: 0 12px 32px -8px rgba(22, 26, 32, 0.22);
         --neutral0: #fcfdff;
         --av1-bg: #e5eeff;
         --av1-fg: #2f3fc4;
@@ -567,6 +568,7 @@
         :root:not([data-theme='light']) {
           --borderControlStrong: #a8aeb8;
           --elevCard: none;
+          --elevOverlay: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
           --neutral0: #fcfdff;
           --av1-bg: #2f3fc4;
           --av1-fg: #e5eeff;
@@ -585,6 +587,7 @@
       :root[data-theme='dark'] {
         --borderControlStrong: #a8aeb8;
         --elevCard: none;
+        --elevOverlay: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
         --neutral0: #fcfdff;
         --av1-bg: #2f3fc4;
         --av1-fg: #e5eeff;
@@ -602,6 +605,7 @@
       .t-light {
         --borderControlStrong: #505660;
         --elevCard: 0 1px 2px rgba(22, 26, 32, 0.06), 0 0 0 1px rgba(22, 26, 32, 0.02);
+        --elevOverlay: 0 12px 32px -8px rgba(22, 26, 32, 0.22);
         --neutral0: #fcfdff;
         --av1-bg: #e5eeff;
         --av1-fg: #2f3fc4;
@@ -619,6 +623,7 @@
       .t-dark {
         --borderControlStrong: #a8aeb8;
         --elevCard: none;
+        --elevOverlay: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
         --neutral0: #fcfdff;
         --av1-bg: #2f3fc4;
         --av1-fg: #e5eeff;
@@ -746,6 +751,34 @@
         --statLarge-lh: 36px;
         --statMedium-fs: 22px;
         --statMedium-lh: 28px;
+        --data-fs: 14px;
+        --data-lh: 20px;
+      }
+      .p-webphone {
+        --displayHero-fs: 34px;
+        --displayHero-lh: 38px;
+        --displayTitle-fs: 24px;
+        --displayTitle-lh: 28px;
+        --title-fs: 18px;
+        --title-lh: 24px;
+        --headline-fs: 16px;
+        --headline-lh: 22px;
+        --body-fs: 15px;
+        --body-lh: 22px;
+        --bodyStrong-fs: 15px;
+        --bodyStrong-lh: 22px;
+        --label-fs: 14px;
+        --label-lh: 18px;
+        --chip-fs: 12px;
+        --chip-lh: 16px;
+        --caption-fs: 12px;
+        --caption-lh: 16px;
+        --input-fs: 16px;
+        --input-lh: 24px;
+        --statLarge-fs: 28px;
+        --statLarge-lh: 32px;
+        --statMedium-fs: 20px;
+        --statMedium-lh: 24px;
         --data-fs: 14px;
         --data-lh: 20px;
       }
@@ -1624,7 +1657,9 @@
       }
 
       /* ---------- pace slider. The scale layers are inset by half the 28 px thumb, so --at lines up with the thumb. */
+      /* RTL: the range input runs right to left on its own; --dir flips the label shifts and the fill to match. */
       .pace {
+        --dir: 1;
         display: grid;
         gap: 4px;
         width: 100%;
@@ -1646,20 +1681,25 @@
         font-size: var(--caption-fs);
         line-height: var(--caption-lh);
         white-space: nowrap;
-        transform: translateX(-50%);
+        transform: translateX(calc(-50% * var(--dir)));
+      }
+      .pace:dir(rtl) {
+        --dir: -1;
       }
       .pace-scale .s-start {
         transform: none;
         margin-inline-start: -14px;
       }
       .pace-scale .s-end {
-        transform: translateX(-100%);
+        transform: translateX(calc(-100% * var(--dir)));
         margin-inline-start: 14px;
       }
       .pace-scale .pace-floor-lbl {
         color: var(--statusDangerText);
         font-weight: 600;
-        transform: translateX(calc(-100% + 1px)); /* the label ends on the floor tick */
+        transform: translateX(
+          calc((1px - 100%) * var(--dir))
+        ); /* the label ends on the floor tick */
         padding-inline-end: 6px;
         border-inline-end: 2px solid var(--statusDangerText);
       }
@@ -1679,7 +1719,8 @@
         top: 50%;
         width: 2px;
         height: 14px;
-        margin: -7px 0 0 -1px;
+        margin-block-start: -7px;
+        margin-inline-start: -1px;
         background: var(--ctlBorder);
       }
       .ticks i.floor {
@@ -1704,13 +1745,21 @@
       .pace input[type='range']::-webkit-slider-runnable-track {
         height: 6px;
         border-radius: var(--radiusFull);
-        background: linear-gradient(to right, var(--brandFill) var(--pct), transparent var(--pct));
+        background: linear-gradient(
+          calc(90deg * var(--dir)),
+          var(--brandFill) var(--pct),
+          transparent var(--pct)
+        );
         box-shadow: inset 0 0 0 1px var(--ctlBorder);
       }
       .pace input[type='range']::-moz-range-track {
         height: 6px;
         border-radius: var(--radiusFull);
-        background: linear-gradient(to right, var(--brandFill) var(--pct), transparent var(--pct));
+        background: linear-gradient(
+          calc(90deg * var(--dir)),
+          var(--brandFill) var(--pct),
+          transparent var(--pct)
+        );
         box-shadow: inset 0 0 0 1px var(--ctlBorder);
       }
       .pace input[type='range']::-webkit-slider-thumb {
@@ -2840,6 +2889,511 @@
       .t-words li + li {
         margin-top: 4px;
       }
+
+      /* 07-sheets.css */
+      /* ---------- glass: F3's approved web rules on the same tokens. Sheets only; dialogs and menus are solid. */
+      .glass {
+        position: absolute;
+        color: var(--fgPrimary);
+        background: var(--glassColorChrome);
+        -webkit-backdrop-filter: blur(var(--glassBlurChrome)) saturate(var(--glassSaturate));
+        backdrop-filter: blur(var(--glassBlurChrome)) saturate(var(--glassSaturate));
+        box-shadow:
+          inset 0 0 0 1px var(--glassColorBorder),
+          var(--glassHighlight),
+          var(--glassShadow);
+      }
+      .glass::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: var(--glassNoiseOpacity);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      .glass.sheet {
+        background: var(--glassColorSheet);
+        /* Phone budget: blur at most 20 px below 744 px of window width; the 32 px sheet token from 744 px. */
+        -webkit-backdrop-filter: blur(min(var(--glassBlurSheet), 20px))
+          saturate(var(--glassSaturate));
+        backdrop-filter: blur(min(var(--glassBlurSheet), 20px)) saturate(var(--glassSaturate));
+      }
+      @container (min-width: 744px) {
+        .glass.sheet {
+          -webkit-backdrop-filter: blur(var(--glassBlurSheet)) saturate(var(--glassSaturate));
+          backdrop-filter: blur(var(--glassBlurSheet)) saturate(var(--glassSaturate));
+        }
+      }
+      @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .glass {
+          background: var(--glassColorFallback);
+          box-shadow: 0 0 0 1px var(--borderSubtle);
+        }
+        .glass::after {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-transparency: reduce) {
+        .glass {
+          background: var(--glassColorFallback);
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+          box-shadow: 0 0 0 1px var(--borderSubtle);
+        }
+        .glass::after {
+          display: none;
+        }
+      }
+      @media (prefers-contrast: more) {
+        .glass {
+          background: var(--glassColorFallback);
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+          box-shadow: 0 0 0 1px var(--borderControlStrong); /* O55 */
+        }
+        .glass::after {
+          display: none;
+        }
+      }
+      /* Focus on glass: the 2 px ring plus a 2 px surface halo in the offset gap (F3). */
+      .glass :focus-visible,
+      .glass .is-focus,
+      .glass .fbox:focus-within {
+        box-shadow: 0 0 0 2px var(--bgSurface);
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        background: var(--scrim);
+      }
+
+      /* ---------- busy content behind the overlays (decorative, hidden from screen readers) */
+      .bg-rows {
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .bg-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        padding-inline: 12px;
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusMd);
+        background: var(--bgSurface);
+      }
+      .bg-row .grow > span {
+        display: block;
+      }
+
+      /* ---------- desktop web window. Each window is a container, so the sheet rules follow its width. */
+      .win {
+        position: relative;
+        container-type: inline-size;
+        height: 560px;
+        overflow: hidden;
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusLg);
+        background: var(--bgCanvas);
+      }
+      .win-bar {
+        inset: 0 0 auto;
+        z-index: 2;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-inline: 16px;
+        font-weight: 600;
+      }
+      .win-body {
+        padding: 36px 16px 16px; /* the first row starts under the glass bar */
+      }
+      .side-sheet {
+        z-index: 1;
+        inset-block: 56px 0;
+        inset-inline-end: 0;
+        inline-size: min(480px, 100%);
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      .sh-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-block: 8px;
+        padding-inline: 20px 8px;
+      }
+      .sh-head h4,
+      .bsheet h4,
+      .dlg h4 {
+        flex: 1;
+        margin: 0;
+        font-size: var(--headline-fs);
+        line-height: var(--headline-lh);
+        font-weight: 600;
+      }
+      .sh-body {
+        display: grid;
+        gap: 16px;
+        align-content: start;
+        padding: 4px 20px 16px;
+        overflow: auto;
+      }
+      .sh-foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 20px 16px;
+        border-block-start: 1px solid var(--borderSubtle);
+      }
+      /* Below 744 px of window width the side sheet is a full-screen page (phone web): solid, not glass. */
+      @container (max-width: 743.98px) {
+        .side-sheet {
+          inset: 0;
+          z-index: 3;
+          inline-size: auto;
+          background: var(--bgCanvas);
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+          box-shadow: none;
+        }
+        .side-sheet::after {
+          display: none;
+        }
+        .side-sheet .sh-head {
+          min-height: 56px;
+          border-block-end: 1px solid var(--borderSubtle);
+        }
+        .side-sheet .sh-body {
+          padding-block-start: 16px;
+        }
+      }
+
+      /* ---------- phone web frame and bottom sheets */
+      .frame.p-webphone {
+        border-radius: 28px;
+      }
+      .urlbar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: 0 12px 4px;
+        min-height: 32px;
+        border-radius: var(--radiusFull);
+        background: var(--bgSurface);
+        border: 1px solid var(--borderSubtle);
+        font-size: 13px;
+      }
+      .scene {
+        position: relative;
+        overflow: hidden;
+        min-height: 600px;
+      }
+      .scene.short {
+        min-height: 460px;
+      }
+      .scene > .screen {
+        padding-block-start: 12px;
+      }
+      .bsheet {
+        inset: auto 0 0;
+        z-index: 4;
+        display: grid;
+        gap: 12px;
+        padding: 8px 16px 20px;
+        border-radius: var(--radiusXl) var(--radiusXl) 0 0;
+      }
+      .grab {
+        width: 40px;
+        height: 5px;
+        border-radius: var(--radiusFull);
+        background: var(--ctlBorder);
+        justify-self: center;
+      }
+      .bsheet .btn {
+        inline-size: 100%;
+      }
+      .bsheet .acts {
+        display: grid;
+        gap: 8px;
+      }
+
+      /* ---------- confirm dialog (web): solid bg.raised over the scrim */
+      .dlg-scene {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 340px;
+        padding: 24px 16px;
+        overflow: hidden;
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusLg);
+        background: var(--bgCanvas);
+      }
+      .dlg-scene > .bg-rows {
+        position: absolute;
+        inset: 16px;
+      }
+      .dlg {
+        position: relative;
+        z-index: 4;
+        inline-size: min(400px, 100%);
+        display: grid;
+        gap: 8px;
+        padding: 20px;
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusXl);
+        background: var(--bgRaised);
+        box-shadow: var(--elevOverlay);
+      }
+      .dlg p {
+        margin: 0;
+      }
+      .dlg-act {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-block-start: 12px;
+      }
+
+      /* ---------- menus. The popover is solid bg.raised; on phone web the same items sit in a bottom sheet. */
+      .pop-scene {
+        min-height: 330px;
+      }
+      .pop-anchor {
+        position: relative;
+      }
+      .menu {
+        margin: 0;
+        padding: 6px;
+        list-style: none;
+        min-inline-size: 240px;
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusMd);
+        background: var(--bgRaised);
+        box-shadow: var(--elevOverlay);
+      }
+      .pop-anchor > .menu {
+        position: absolute;
+        z-index: 4;
+        inset-block-start: calc(100% + 6px);
+        inset-inline-end: 0;
+      }
+      .mi {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        inline-size: 100%;
+        min-height: 44px;
+        padding-inline: 12px;
+        border: 0;
+        border-radius: var(--radiusSm);
+        background: transparent;
+        text-align: start;
+        cursor: pointer;
+      }
+      .mi:hover,
+      .mi.is-hover {
+        background: color-mix(in srgb, var(--fgPrimary) 8%, var(--bgRaised));
+      }
+      .mi:active {
+        background: color-mix(in srgb, var(--fgPrimary) 14%, var(--bgRaised));
+      }
+      .mi:focus-visible,
+      .mi.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: -2px;
+      }
+      .mi.danger {
+        color: var(--statusDangerText);
+      }
+      .menu [role='separator'] {
+        margin: 6px 0;
+        border-block-start: 1px solid var(--borderSubtle);
+      }
+      .menu.in-sheet {
+        min-inline-size: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+      }
+      .menu.in-sheet .mi {
+        min-height: 48px;
+      }
+
+      /* ---------- system drawings: iOS context menu and alert, Android dropdown and dialog */
+      .sys-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        display: grid;
+        align-content: start;
+        gap: 8px;
+        padding: 120px 16px 16px;
+      }
+      .sys-layer.center {
+        align-content: center;
+        justify-items: center;
+        padding-block-start: 16px;
+      }
+      /* The lifted row sits exactly over its row: the layer copies the screen's padding and gap, and a hidden
+   copy of the title takes the title's space. */
+      .sys-layer.ctx {
+        padding: 12px 12px 20px;
+        gap: 12px;
+      }
+      .sys-layer .spacer {
+        visibility: hidden;
+      }
+      .ios-lift {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        padding: 6px 16px;
+        border-radius: 13px;
+        background: var(--bgSurface);
+        transform: scale(1.03);
+      }
+      .ios-ctx {
+        position: relative;
+        inline-size: 250px;
+        border-radius: 13px;
+        overflow: hidden;
+      }
+      .ios-ctx > span {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+        padding-inline: 16px;
+      }
+      .ios-ctx > span + span {
+        border-block-start: 1px solid var(--borderSubtle);
+      }
+      .ios-ctx > span.gap {
+        border-block-start-width: 8px;
+      }
+      .ios-ctx .danger,
+      .ios-alert .danger,
+      .md-dialog .danger,
+      .md-menu .danger {
+        color: var(--statusDangerText);
+      }
+      .ios-alert {
+        position: relative;
+        inline-size: 270px;
+        border-radius: 14px;
+        overflow: hidden;
+        text-align: center;
+      }
+      .ios-alert > * {
+        position: relative;
+        z-index: 1;
+      }
+      .ia-body {
+        display: grid;
+        gap: 4px;
+        padding: 18px 16px 16px;
+      }
+      .ia-body strong {
+        font-size: 17px;
+        line-height: 22px;
+        font-weight: 600;
+      }
+      .ia-body span {
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .ia-act {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-block-start: 1px solid var(--borderSubtle);
+      }
+      .ia-act span {
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+      }
+      .ia-act span + span {
+        border-inline-start: 1px solid var(--borderSubtle);
+      }
+      .md-bar {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 64px;
+        padding-inline: 16px 4px;
+        font-size: 22px;
+        line-height: 28px;
+      }
+      .md-bar .grow {
+        font-weight: 400;
+      }
+      .md-bar .md-icon {
+        display: grid;
+        place-items: center;
+        inline-size: 48px;
+        block-size: 48px;
+        border-radius: var(--radiusFull);
+        background: color-mix(in srgb, var(--fgPrimary) 10%, var(--bgCanvas));
+      }
+      .md-menu {
+        position: absolute;
+        z-index: 4;
+        inset-block-start: 100px;
+        inset-inline-end: 12px;
+        min-inline-size: 200px;
+        padding-block: 8px;
+        border-radius: var(--radiusXs);
+        background: var(--bgRaised);
+        box-shadow: var(--elevOverlay);
+      }
+      .md-menu > span {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+        padding-inline: 12px;
+      }
+      .md-dialog {
+        inline-size: min(312px, 100%);
+        display: grid;
+        gap: 16px;
+        padding: 24px;
+        border-radius: 28px;
+        background: var(--bgRaised);
+        box-shadow: var(--elevOverlay);
+      }
+      .md-dialog strong {
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 400;
+      }
+      .md-dialog .md-act {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .md-dialog .md-act span {
+        display: grid;
+        place-items: center;
+        min-height: 40px;
+        padding-inline: 12px;
+        font-weight: 600;
+      }
     </style>
   </head>
   <body>
@@ -2922,6 +3476,7 @@
             <li><a href="#s4">4. Cards, banners and states</a></li>
             <li><a href="#s5">5. Rows, avatar and icons</a></li>
             <li><a href="#s6">6. Data table (web)</a></li>
+            <li><a href="#s7">7. Sheets, dialogs and menus</a></li>
           </ol>
         </nav>
       </header>
@@ -9116,6 +9671,1415 @@
             >
           </p>
         </section>
+
+        <section id="s7" aria-labelledby="h-s7">
+          <h2 id="h-s7">7. Sheets, dialogs and menus</h2>
+          <p class="muted">
+            Glass is for sheets only (F3): blur 20 px below 744 px of window width and 32 px from
+            744 px, at most two glass layers, links in <code>fg.primary</code> with an underline,
+            and no faint text on glass. Dialogs and menus are solid <code>bg.raised</code> with the
+            overlay shadow. Controls on glass and on raised surfaces draw
+            <code>border.controlStrong</code>.
+          </p>
+          <div class="grid">
+            <div class="cell wide">
+              <div class="cap">
+                <h3>
+                  Side sheet, 480 px
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Sheet glass at the window's inline end, under the glass top bar: two glass layers,
+                  and no scrim, so the list stays in view. The weight field shows focus on glass:
+                  the ring with a 2 px surface halo. Below 744 px of window width the same content
+                  opens as a full-screen page, solid, with the same header (this frame at 390).
+                </p>
+              </div>
+              <div
+                class="win"
+                role="group"
+                aria-label="Desktop web window with the side sheet open"
+              >
+                <div class="win-bar glass" aria-hidden="true">
+                  <svg
+                    class="ic"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <circle cx="9" cy="7" r="4" /></svg
+                  ><span>Clients</span>
+                </div>
+                <div class="win-body" aria-hidden="true">
+                  <ul class="bg-rows">
+                    <li class="bg-row">
+                      <span class="av av1 s32">D1</span
+                      ><span class="grow"
+                        ><span>Demo client 14</span
+                        ><span class="small">Check-in due today</span></span
+                      >
+                    </li>
+                    <li class="bg-row">
+                      <span class="av av3 s32">D2</span
+                      ><span class="grow"
+                        ><span>Demo client 22</span
+                        ><span class="small">Weight down 1.2 kg this month</span></span
+                      >
+                    </li>
+                    <li class="bg-row">
+                      <span class="av av5 s32">D3</span
+                      ><span class="grow"
+                        ><span>Demo client 31</span
+                        ><span class="small">Most days on plan</span></span
+                      >
+                    </li>
+                    <li class="bg-row">
+                      <span class="av av2 s32">D4</span
+                      ><span class="grow"
+                        ><span>Demo client 47</span
+                        ><span class="small">Last check-in 6 Aug · 109 d ago</span></span
+                      >
+                    </li>
+                    <li class="bg-row">
+                      <span class="av av6 s32">D5</span
+                      ><span class="grow"
+                        ><span>Demo client 58</span
+                        ><span class="small">About half on plan</span></span
+                      >
+                    </li>
+                    <li class="bg-row">
+                      <span class="av av4 s32">D6</span
+                      ><span class="grow"
+                        ><span>Demo client 63</span><span class="small">New this week</span></span
+                      >
+                    </li>
+                    <li class="bg-row">
+                      <span class="av av1 s32">D7</span
+                      ><span class="grow"
+                        ><span>Demo client 70</span
+                        ><span class="small">A few days on plan</span></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <div
+                  class="side-sheet glass sheet on-glass"
+                  role="dialog"
+                  aria-labelledby="s7-ss-t"
+                >
+                  <div class="sh-head">
+                    <h4 id="s7-ss-t">Log weight</h4>
+                    <button type="button" class="btn ghost icon" aria-label="Close">
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sh-body">
+                    <p class="muted">Demo client 14 · last weigh-in 6 Aug · 109 d ago</p>
+                    <div class="field">
+                      <label class="f-label" for="s7-wt">Weight</label>
+                      <div class="fbox is-focus">
+                        <input
+                          id="s7-wt"
+                          class="r-input"
+                          inputmode="decimal"
+                          value="81.6"
+                          aria-describedby="s7-wt-help"
+                        /><span class="unit">kg</span>
+                      </div>
+                      <p class="f-help" id="s7-wt-help">0.8 kg down since 6 Aug</p>
+                    </div>
+                    <div class="field">
+                      <label class="f-label" for="s7-date">Weigh-in date</label>
+                      <div class="fbox">
+                        <input id="s7-date" class="r-input" type="date" value="2026-11-23" />
+                      </div>
+                      <p class="f-help">Today, 23 Nov</p>
+                    </div>
+                    <a class="tlink" href="#s7">See weight history</a>
+                  </div>
+                  <div class="sh-foot">
+                    <button type="button" class="btn">Save weight</button>
+                    <button type="button" class="btn sec">Cancel</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Bottom sheet
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web, phone</span
+                  >
+                </h3>
+                <p class="small">
+                  A short task over the scrim, on sheet glass with a 20 px blur. The placeholder
+                  sits inside the field's opaque <code>bg.field</code>, never on glass. The handle
+                  is a picture; Cancel and the scrim close it.
+                </p>
+              </div>
+              <figure class="frame p-webphone">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div class="urlbar" aria-hidden="true">
+                  <svg
+                    class="ic ic-sm"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
+                  ><span>coach.example.com</span>
+                </div>
+                <div class="scene">
+                  <div class="screen" aria-hidden="true">
+                    <p class="frame-title">Demo client 14</p>
+                    <ul class="bg-rows">
+                      <li class="bg-row">
+                        <span class="grow"
+                          ><span>Check-ins</span><span class="small">Every Monday</span></span
+                        >
+                      </li>
+                      <li class="bg-row">
+                        <span class="grow"
+                          ><span>Plan</span><span class="small">Published 2 Nov</span></span
+                        >
+                      </li>
+                      <li class="bg-row">
+                        <span class="grow"
+                          ><span>Weight</span><span class="small">81.6 kg · 23 Nov</span></span
+                        >
+                      </li>
+                      <li class="bg-row">
+                        <span class="grow"
+                          ><span>Notes</span><span class="small">3 notes</span></span
+                        >
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="scrim"></div>
+                  <div
+                    class="bsheet glass sheet on-glass"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="s7-bs-t"
+                  >
+                    <span class="grab" aria-hidden="true"></span>
+                    <h4 id="s7-bs-t">Pause check-ins</h4>
+                    <p>Demo client 14 gets no check-in reminders until you resume them.</p>
+                    <div class="field">
+                      <label class="f-label" for="s7-why">Reason (optional)</label>
+                      <div class="fbox">
+                        <input id="s7-why" class="r-input" placeholder="For example, travelling" />
+                      </div>
+                    </div>
+                    <a class="tlink" href="#s7">What the client sees</a>
+                    <div class="acts">
+                      <button type="button" class="btn">Pause check-ins</button>
+                      <button type="button" class="btn sec">Cancel</button>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Menu as a bottom sheet
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web, phone</span
+                  >
+                </h3>
+                <p class="small">
+                  On phone web an overflow menu opens as a bottom sheet with 48 px items. The
+                  destructive item is last, in danger text with an icon.
+                </p>
+              </div>
+              <figure class="frame p-webphone">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div class="urlbar" aria-hidden="true">
+                  <svg
+                    class="ic ic-sm"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
+                  ><span>coach.example.com</span>
+                </div>
+                <div class="scene">
+                  <div class="screen" aria-hidden="true">
+                    <p class="frame-title">Clients</p>
+                    <ul class="bg-rows">
+                      <li class="bg-row">
+                        <span class="av av1 s32">D1</span
+                        ><span class="grow"
+                          ><span>Demo client 14</span
+                          ><span class="small">Check-in due today</span></span
+                        >
+                      </li>
+                      <li class="bg-row">
+                        <span class="av av3 s32">D2</span
+                        ><span class="grow"
+                          ><span>Demo client 22</span
+                          ><span class="small">Most days on plan</span></span
+                        >
+                      </li>
+                      <li class="bg-row">
+                        <span class="av av5 s32">D3</span
+                        ><span class="grow"
+                          ><span>Demo client 31</span><span class="small">New this week</span></span
+                        >
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="scrim"></div>
+                  <div
+                    class="bsheet glass sheet on-glass"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="s7-mb-t"
+                  >
+                    <span class="grab" aria-hidden="true"></span>
+                    <h4 id="s7-mb-t">Demo client 14</h4>
+                    <ul class="menu in-sheet" role="menu" aria-labelledby="s7-mb-t">
+                      <li role="none">
+                        <button type="button" class="mi" role="menuitem">
+                          <svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <circle cx="12" cy="8" r="5" />
+                            <path d="M20 21a8 8 0 0 0-16 0" /></svg
+                          >Open client hub
+                        </button>
+                      </li>
+                      <li role="none">
+                        <button type="button" class="mi" role="menuitem">
+                          <svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path
+                              d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                            /></svg
+                          >Send message
+                        </button>
+                      </li>
+                      <li role="none">
+                        <button type="button" class="mi" role="menuitem">
+                          <svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <rect x="14" y="4" width="4" height="16" rx="1" />
+                            <rect x="6" y="4" width="4" height="16" rx="1" /></svg
+                          >Pause check-ins
+                        </button>
+                      </li>
+                      <li role="separator"></li>
+                      <li role="none">
+                        <button type="button" class="mi danger" role="menuitem">
+                          <svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <rect width="20" height="5" x="2" y="3" rx="1" />
+                            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+                            <path d="M10 12h4" /></svg
+                          >Archive client
+                        </button>
+                      </li>
+                    </ul>
+                    <div class="acts"><button type="button" class="btn sec">Cancel</button></div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Confirm dialog
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Solid <code>bg.raised</code> over the scrim. The title asks the question and names
+                  the client; the body says what happens. Focus starts on Cancel, the safe action;
+                  the destructive action sits at the inline end.
+                </p>
+              </div>
+              <div class="dlg-scene">
+                <ul class="bg-rows" aria-hidden="true">
+                  <li class="bg-row">
+                    <span class="grow"
+                      ><span>Plan · draft</span
+                      ><span class="small">Edited 21 Nov · 2 d ago</span></span
+                    >
+                  </li>
+                  <li class="bg-row">
+                    <span class="grow"
+                      ><span>Plan · published</span
+                      ><span class="small">2 Nov · 21 d ago</span></span
+                    >
+                  </li>
+                  <li class="bg-row">
+                    <span class="grow"
+                      ><span>Plan · archived</span
+                      ><span class="small">6 Aug · 109 d ago</span></span
+                    >
+                  </li>
+                  <li class="bg-row">
+                    <span class="grow"
+                      ><span>Plan · archived</span
+                      ><span class="small">2 Jun · 174 d ago</span></span
+                    >
+                  </li>
+                </ul>
+                <div class="scrim"></div>
+                <div
+                  class="dlg on-raised"
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="s7-dl-t"
+                  aria-describedby="s7-dl-d"
+                >
+                  <h4 id="s7-dl-t">Delete the draft plan for Demo client 14?</h4>
+                  <p id="s7-dl-d">The draft is deleted. The published plan stays as it is.</p>
+                  <div class="dlg-act">
+                    <button type="button" class="btn sec is-focus">Cancel</button>
+                    <button type="button" class="btn danger">Delete draft</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Popover menu
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web, from 744 px</span
+                  >
+                </h3>
+                <p class="small">
+                  Anchored under its trigger at the inline end. The trigger says it opens a menu and
+                  whether it is open. Opened from the keyboard, focus lands on the first item (drawn
+                  here); the second item shows hover.
+                </p>
+              </div>
+              <div class="stage pop-scene">
+                <div class="bg-row pop-anchor">
+                  <span class="av av1 s32" aria-hidden="true">D1</span
+                  ><span class="grow"
+                    ><span>Demo client 14</span><span class="small">Check-in due today</span></span
+                  >
+                  <button
+                    type="button"
+                    class="btn sec icon"
+                    id="s7-pop-b"
+                    aria-label="More actions for Demo client 14"
+                    aria-haspopup="menu"
+                    aria-expanded="true"
+                    aria-controls="s7-pop-m"
+                  >
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="1" />
+                      <circle cx="19" cy="12" r="1" />
+                      <circle cx="5" cy="12" r="1" />
+                    </svg>
+                  </button>
+                  <ul class="menu" id="s7-pop-m" role="menu" aria-labelledby="s7-pop-b">
+                    <li role="none">
+                      <button type="button" class="mi is-focus" role="menuitem">
+                        <svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <circle cx="12" cy="8" r="5" />
+                          <path d="M20 21a8 8 0 0 0-16 0" /></svg
+                        >Open client hub
+                      </button>
+                    </li>
+                    <li role="none">
+                      <button type="button" class="mi is-hover" role="menuitem">
+                        <svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                          /></svg
+                        >Send message
+                      </button>
+                    </li>
+                    <li role="none">
+                      <button type="button" class="mi" role="menuitem">
+                        <svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <rect x="14" y="4" width="4" height="16" rx="1" />
+                          <rect x="6" y="4" width="4" height="16" rx="1" /></svg
+                        >Pause check-ins
+                      </button>
+                    </li>
+                    <li role="separator"></li>
+                    <li role="none">
+                      <button type="button" class="mi danger" role="menuitem">
+                        <svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <rect width="20" height="5" x="2" y="3" rx="1" />
+                          <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+                          <path d="M10 12h4" /></svg
+                        >Archive client
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Context menu
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  >
+                </h3>
+                <p class="small">
+                  The system menu from a long press on a row: the row lifts, the screen dims, and
+                  the menu is the system's own material. Labels are <code>fg.primary</code>, not the
+                  brand tint, because they sit on glass.
+                </p>
+              </div>
+              <figure class="frame p-ios">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div
+                  class="scene short"
+                  role="img"
+                  aria-label="iOS system context menu on Demo client 14: Open client hub, Send message, Pause check-ins, Archive client"
+                >
+                  <div class="screen">
+                    <p class="frame-title">Clients</p>
+                    <ul class="ios-group">
+                      <li>
+                        <span class="av av1 s32">D1</span
+                        ><span class="grow r-body">Demo client 14</span>
+                      </li>
+                      <li>
+                        <span class="av av3 s32">D2</span
+                        ><span class="grow r-body">Demo client 22</span>
+                      </li>
+                      <li>
+                        <span class="av av5 s32">D3</span
+                        ><span class="grow r-body">Demo client 31</span>
+                      </li>
+                      <li>
+                        <span class="av av2 s32">D4</span
+                        ><span class="grow r-body">Demo client 47</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="scrim"></div>
+                  <div class="sys-layer ctx">
+                    <p class="frame-title spacer">Clients</p>
+                    <div class="ios-lift">
+                      <span class="av av1 s32">D1</span
+                      ><span class="grow r-body">Demo client 14</span>
+                    </div>
+                    <div class="ios-ctx glass sheet r-body">
+                      <span
+                        >Open client hub<svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <circle cx="12" cy="8" r="5" />
+                          <path d="M20 21a8 8 0 0 0-16 0" /></svg
+                      ></span>
+                      <span
+                        >Send message<svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                          /></svg
+                      ></span>
+                      <span
+                        >Pause check-ins<svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <rect x="14" y="4" width="4" height="16" rx="1" />
+                          <rect x="6" y="4" width="4" height="16" rx="1" /></svg
+                      ></span>
+                      <span class="danger gap"
+                        >Archive client<svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <rect width="20" height="5" x="2" y="3" rx="1" />
+                          <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+                          <path d="M10 12h4" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Dropdown menu
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  The Material menu from the top bar's overflow button: a solid surface with the
+                  overlay shadow, 48 dp items with leading icons, and no border.
+                </p>
+              </div>
+              <figure class="frame p-android">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div
+                  class="scene short"
+                  role="img"
+                  aria-label="Android dropdown menu from the overflow button: Open client hub, Send message, Pause check-ins, Archive client"
+                >
+                  <div class="md-bar">
+                    <svg
+                      class="ic ic-mirror"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m12 19-7-7 7-7" />
+                      <path d="M19 12H5" /></svg
+                    ><span class="grow">Demo client 14</span
+                    ><span class="md-icon"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <circle cx="12" cy="12" r="1" />
+                        <circle cx="12" cy="5" r="1" />
+                        <circle cx="12" cy="19" r="1" /></svg
+                    ></span>
+                  </div>
+                  <ul class="md-list">
+                    <li>
+                      <span class="grow"
+                        ><span class="lr-t r-body">Check-ins</span
+                        ><span class="lr-s">Every Monday</span></span
+                      >
+                    </li>
+                    <li>
+                      <span class="grow"
+                        ><span class="lr-t r-body">Plan</span
+                        ><span class="lr-s">Published 2 Nov</span></span
+                      >
+                    </li>
+                    <li>
+                      <span class="grow"
+                        ><span class="lr-t r-body">Weight</span
+                        ><span class="lr-s">81.6 kg · 23 Nov</span></span
+                      >
+                    </li>
+                  </ul>
+                  <div class="md-menu r-body">
+                    <span
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <circle cx="12" cy="8" r="5" />
+                        <path d="M20 21a8 8 0 0 0-16 0" /></svg
+                      >Open client hub</span
+                    >
+                    <span
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                        /></svg
+                      >Send message</span
+                    >
+                    <span
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <rect x="14" y="4" width="4" height="16" rx="1" />
+                        <rect x="6" y="4" width="4" height="16" rx="1" /></svg
+                      >Pause check-ins</span
+                    >
+                    <span class="danger"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <rect width="20" height="5" x="2" y="3" rx="1" />
+                        <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+                        <path d="M10 12h4" /></svg
+                      >Archive client</span
+                    >
+                  </div>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Confirm on iOS
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  >
+                </h3>
+                <p class="small">
+                  The system alert. Cancel is the bold, safe default; Delete uses the destructive
+                  style. Both labels are system colours on the system's glass, not the brand.
+                </p>
+              </div>
+              <figure class="frame p-ios">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div
+                  class="scene short"
+                  role="img"
+                  aria-label="iOS system alert: Delete the draft plan for Demo client 14? Buttons Cancel and Delete draft"
+                >
+                  <div class="screen">
+                    <p class="frame-title">Plans</p>
+                    <ul class="ios-group">
+                      <li><span class="grow r-body">Plan · draft</span></li>
+                      <li><span class="grow r-body">Plan · published</span></li>
+                      <li><span class="grow r-body">Plan · archived</span></li>
+                    </ul>
+                  </div>
+                  <div class="scrim"></div>
+                  <div class="sys-layer center">
+                    <div class="ios-alert glass sheet">
+                      <div class="ia-body">
+                        <strong>Delete the draft plan for Demo client 14?</strong>
+                        <span>The draft is deleted. The published plan stays as it is.</span>
+                      </div>
+                      <div class="ia-act r-body">
+                        <span><strong>Cancel</strong></span
+                        ><span class="danger">Delete draft</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Confirm on Android
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  The Material dialog: a solid surface, 28 dp corners, text buttons at the end.
+                  Cancel is
+                  <code>fg.primary</code> at 600 and Delete is danger text.
+                </p>
+              </div>
+              <figure class="frame p-android">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div
+                  class="scene short"
+                  role="img"
+                  aria-label="Android dialog: Delete the draft plan for Demo client 14? Buttons Cancel and Delete draft"
+                >
+                  <div class="md-bar">
+                    <svg
+                      class="ic ic-mirror"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m12 19-7-7 7-7" />
+                      <path d="M19 12H5" /></svg
+                    ><span class="grow">Plans</span>
+                  </div>
+                  <ul class="md-list">
+                    <li><span class="lr-t r-body">Plan · draft</span></li>
+                    <li><span class="lr-t r-body">Plan · published</span></li>
+                    <li><span class="lr-t r-body">Plan · archived</span></li>
+                  </ul>
+                  <div class="scrim"></div>
+                  <div class="sys-layer center">
+                    <div class="md-dialog">
+                      <strong>Delete the draft plan for Demo client 14?</strong>
+                      <span class="r-body muted"
+                        >The draft is deleted. The published plan stays as it is.</span
+                      >
+                      <div class="md-act r-body">
+                        <span>Cancel</span><span class="danger">Delete draft</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+            ><span
+              ><strong>iOS and Android:</strong> task sheets (form sheets with detents on iOS,
+              Material bottom sheets on Android) come from F10. Menus and confirms are the system's
+              own, drawn above.</span
+            >
+          </p>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+              <line x1="12" x2="12.01" y1="18" y2="18" /></svg
+            ><span
+              ><strong>Tablets (834 and 1194):</strong> web is wide enough for the 480 px side sheet
+              and the popover from 744 px, so both tablet widths get the desktop forms. On iPad the
+              system shows menus as popovers anchored to their control.</span
+            >
+          </p>
+        </section>
       </main>
     </div>
     <script>
@@ -9131,6 +11095,17 @@
         );
 
       /* 02-fields.js */
+      // A unit suffix is read as the start of its field's description ("kg"), so the name stays the label.
+      // Fields named by aria-label already say their unit ("Feet").
+      document.querySelectorAll('.fbox .unit').forEach((u, i) => {
+        const input = u.parentElement.querySelector('input');
+        if (!input || input.hasAttribute('aria-label')) return;
+        u.id ||= `unit-${i + 1}`;
+        input.setAttribute(
+          'aria-describedby',
+          [u.id, input.getAttribute('aria-describedby')].filter(Boolean).join(' '),
+        );
+      });
       // Fills the drawn system calendars: data-offset blank cells (1 Aug 2026 is a Saturday), then the days.
       for (const g of document.querySelectorAll('.cal-days')) {
         const { offset, days, sel } = g.dataset;
