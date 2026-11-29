@@ -88,7 +88,7 @@ Last updated: 2026-11-29. U4 merged (#159), so Phase 1's tasks are done and the 
 
 ## Waiting on the owner
 
-- **ADR edits** only the owner makes: ADR-0019's light Sunflower wash (with F1's code PR, O52), and ADR-0021's "config v6" wording (O49).
+- **ADR edit** only the owner makes: ADR-0019's light Sunflower wash, which F1c carries (O52, O61). ADR-0021's wording is fixed (#162).
 - **D1** (volt only for chart marks) stands unless the owner overrules it, per [`rulings.md`](rulings.md). F1's sheet proposes how the tokens meet it.
 
 ## Pending after Phase 1
