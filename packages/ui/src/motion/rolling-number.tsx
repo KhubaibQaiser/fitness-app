@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, XStack, YStack } from 'tamagui';
-import { DIGITS, rollOffset } from './rolling-number-columns';
+import { DIGIT_ROW_DIRECTION, DIGITS, rollOffset } from './rolling-number-columns';
 import { highlight } from './tokens';
 import type { RollingNumberProps } from './types';
 import { useRollingNumber } from './use-rolling-number';
@@ -11,16 +11,16 @@ import { useRollingNumber } from './use-rolling-number';
  * mid-roll retargets from wherever the column is. Screen readers get only the final value.
  */
 export const RollingNumber = (props: RollingNumberProps) => {
-  const { text, columns, roll, wash, line, glyph } = useRollingNumber(props);
+  const { text, columns, roll, washKey, line, glyph } = useRollingNumber(props);
   const rollClass = roll ? `gymos-motion-roll gymos-motion-roll-${props.duration ?? 'fast'}` : '';
 
   return (
     <XStack position="relative" alignSelf="flex-start">
       <Text className="gymos-visually-hidden">{text}</Text>
-      {/* Keyed by the value so each change replays the wash. */}
-      {wash ? (
+      {/* A new key per marked change replays the wash; nothing else mounts it. */}
+      {washKey > 0 ? (
         <YStack
-          key={text}
+          key={washKey}
           className="gymos-motion-wash"
           position="absolute"
           inset={0}
@@ -29,7 +29,8 @@ export const RollingNumber = (props: RollingNumberProps) => {
           aria-hidden
         />
       ) : null}
-      <XStack aria-hidden>
+      {/* Digits read left to right in every locale, so "128" stays "128" under RTL. */}
+      <XStack aria-hidden direction={DIGIT_ROW_DIRECTION}>
         {columns.map((column) =>
           column.kind === 'static' ? (
             <Text key={column.key} {...glyph}>

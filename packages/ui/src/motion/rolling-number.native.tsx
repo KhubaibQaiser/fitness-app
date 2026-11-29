@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Text, YStack } from 'tamagui';
 import { RollingColumn } from './rolling-column.native';
+import { DIGIT_ROW_DIRECTION } from './rolling-number-columns';
 import { duration as durations, highlight } from './tokens';
 import type { RollingNumberProps } from './types';
 import { useRollingNumber } from './use-rolling-number.native';
@@ -38,4 +39,7 @@ export const RollingNumber = (props: RollingNumberProps) => {
   );
 };
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', alignSelf: 'flex-start' } });
+// Digits read left to right in every locale, so "128" stays "128" when I18nManager.isRTL.
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignSelf: 'flex-start', direction: DIGIT_ROW_DIRECTION },
+});

@@ -17,7 +17,7 @@ export const useRollingNumber = ({
   color,
 }: RollingNumberProps) => {
   const state = useRollingNumberState(value, format, animate);
-  const washStyle = useHighlightWash(state.text, state.wash);
+  const washStyle = useHighlightWash(state.washKey);
   // Scaled by hand so the column height always matches the glyph at any text size.
   const { fontScale } = useWindowDimensions();
   const line = lineHeight * fontScale;

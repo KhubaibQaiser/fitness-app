@@ -22,3 +22,6 @@ export const toRollColumns = (text: string): RollColumn[] => {
 export const rollOffset = (digit: number, lineHeight: number): number => -digit * lineHeight;
 
 export const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+/** Numbers read left to right in RTL layouts too; the row of digit columns is pinned to it. */
+export const DIGIT_ROW_DIRECTION = 'ltr' as const;
