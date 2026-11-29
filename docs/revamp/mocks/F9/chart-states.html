@@ -1598,6 +1598,7 @@
       }
       .gp {
         display: grid;
+        align-content: start;
         gap: 4px;
         margin: 0;
       }
@@ -1810,6 +1811,119 @@
       }
       .sw-slack {
         border-color: var(--fgFaint);
+      }
+
+      /* 09-contrast.css */
+      .ct-wrap {
+        margin-top: 12px;
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusLg);
+        background: var(--bgSurface);
+        overflow: hidden;
+      }
+      .ctab {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      .ctab th,
+      .ctab td {
+        padding: 10px 12px;
+        border-block-end: 1px solid var(--borderSubtle);
+        text-align: start;
+        vertical-align: top;
+      }
+      .ctab tbody tr:last-child > * {
+        border-block-end: 0;
+      }
+      .ctab thead th {
+        color: var(--fgSecondary);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .ctab thead .ic {
+        vertical-align: -2px;
+      }
+      .ctab tbody th {
+        font-weight: 500;
+      }
+      .ctab td {
+        width: 28%;
+      }
+      .ct-tok,
+      .ct-hex {
+        display: block;
+        color: var(--fgSecondary);
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+        font-weight: 400;
+      }
+      .ct-cell {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+      }
+      .ct-sw {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        border-radius: 4px;
+        box-shadow: inset 0 0 0 1px var(--borderSubtle);
+      }
+      .ct-v {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        margin-inline-start: 6px;
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+        font-weight: 600;
+      }
+      .ct-v .ic {
+        width: 14px;
+        height: 14px;
+      }
+      @media (max-width: 743.98px) {
+        .ctab th,
+        .ctab td {
+          padding: 8px 6px;
+        }
+        .ct-sw {
+          display: none;
+        }
+        .ct-v {
+          display: flex;
+          margin-inline-start: 0;
+        }
+      }
+
+      /* 10-approve.css */
+      /* ---------- section 10: the approve list, read on a phone. */
+      .approve {
+        max-width: 72ch;
+        margin-top: 12px;
+      }
+      .approve h3 {
+        margin-top: 24px;
+      }
+      .approve h4 {
+        margin: 16px 0 4px;
+        font-size: var(--body-fs);
+        line-height: var(--body-lh);
+        font-weight: 600;
+      }
+      .approve ol {
+        margin: 0 0 8px;
+        padding-inline-start: 2.2em;
+      }
+      .approve li {
+        margin-block: 6px;
+      }
+      .approve li::marker {
+        color: var(--fgSecondary);
       }
 
       /* k1-buttons.css */
@@ -2515,6 +2629,8 @@
             <li><a href="#s6">6. Goal progress</a></li>
             <li><a href="#s7">7. Macro bars</a></li>
             <li><a href="#s8">8. The WeaveLine</a></li>
+            <li><a href="#s9">9. Colours and contrast</a></li>
+            <li><a href="#s10">10. For the owner to approve</a></li>
           </ol>
         </nav>
       </header>
@@ -3268,8 +3384,8 @@
                 <h3>What replaces the ring</h3>
                 <p class="small">
                   Recommended: the line alone, as F9's spec says; the chart above already draws the
-                  journey. The alternative (Part A) adds motion.md §5.4's slim goal bar, with Start,
-                  Goal and a Today tick.
+                  journey. The alternative (Part A) adds motion.md §5.4's slim goal bar, from Start
+                  to Goal.
                 </p>
               </div>
               <div class="gp-compare">
@@ -3573,6 +3689,312 @@
               “vividness” props.
             </dd>
           </dl>
+        </section>
+
+        <section id="s9" aria-labelledby="h-s9">
+          <h2 id="h-s9">9. Colours and contrast</h2>
+          <p class="muted">
+            Every chart mark is a fixed GymOS <code>viz.*</code> or text token, never the brand: a
+            tenant can't recolour a chart. Lines and marks need 3:1 on both themes, text 4.5:1. The
+            table is computed in the page from F1's generated theme variables, and the check script
+            recomputes every row and fails on any miss. Today's dark weight line was 2.64:1
+            (critique, dark hub); it is now the first row.
+          </p>
+          <div class="ct-wrap">
+            <table class="ctab">
+              <caption class="vh">
+                Chart marks, their tokens and contrast in light and dark
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Mark and token</th>
+                  <th scope="col">
+                    <svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2" />
+                      <path d="M12 20v2" />
+                      <path d="m4.93 4.93 1.41 1.41" />
+                      <path d="m17.66 17.66 1.41 1.41" />
+                      <path d="M2 12h2" />
+                      <path d="M20 12h2" />
+                      <path d="m6.34 17.66-1.41 1.41" />
+                      <path d="m19.07 4.93-1.41 1.41" />
+                    </svg>
+                    Light
+                  </th>
+                  <th scope="col">
+                    <svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                    </svg>
+                    Dark
+                  </th>
+                </tr>
+              </thead>
+              <tbody data-viz-table></tbody>
+            </table>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" /></svg
+            ><span
+              >Volt appears only as the carbs bar, a chart mark (D1). The chart always sits on a
+              card (<code>bg.surface</code>); the goal bar row applies only if Part A's alternative
+              is chosen.</span
+            >
+          </p>
+        </section>
+
+        <section id="s10" aria-labelledby="h-s10">
+          <h2 id="h-s10">10. For the owner to approve</h2>
+          <p class="muted">
+            The decisions this sheet makes beyond the F9 spec. The PR body carries the same list,
+            word for word.
+          </p>
+          <div class="approve">
+            <h3>Part A: choices (recommendation first, then the alternative)</h3>
+            <ol start="1">
+              <li>
+                <strong>Range options:</strong> 4 weeks · 3 months · All, with 3 months selected
+                first (recommended: check‑ins are weekly, and three options keep F5's segmented
+                control on native, which turns into a list picker at four or five). Alternative:
+                F5's sample labels, Week · Month · 3 months, where a week holds one weigh‑in and no
+                option shows the whole journey.
+              </li>
+              <li>
+                <strong>The check‑in line:</strong> a straight line through each weigh‑in, with a
+                solid marker on each (recommended: 12 weekly points need no smoothing, and the scrub
+                reads the real weights). Alternative: F1's sample, faint raw dots at 45% under a
+                smoothed trend line.
+              </li>
+              <li>
+                <strong>No planned path and no milestone dots on the chart</strong> (recommended:
+                the progress line says how far in words, and the critique found the 50% milestone
+                label contradicting the ring). Alternative: keep today's faint planned path and the
+                25, 50 and 75% dots (motion.md §5.3).
+              </li>
+              <li>
+                <strong>The scrub readout:</strong> the weight, then the date and the change since
+                the weigh‑in before (recommended: motion.md §5.3, and it fits a phone in two lines).
+                Alternative: add the planned weight for that week ("planned 85.6 kg").
+              </li>
+              <li>
+                <strong>The table toggle:</strong> a Chart · Table segmented control in the card's
+                header, on every width (recommended: its state is visible, and it is in one place
+                everywhere). Alternative: a "Show as table" link under the chart, offered on phones
+                only to screen readers.
+              </li>
+              <li>
+                <strong>No goal:</strong> the line under the chart says there is no goal, so no goal
+                line or projection, and offers Set goal (recommended: the chart explains its own
+                missing lines). Alternative: the chart alone, with Set goal only in S04's Next steps
+                card.
+              </li>
+              <li>
+                <strong>Goal progress:</strong> the one line alone (recommended: F9's spec, and the
+                chart above already draws the journey). Alternative: the line plus motion.md §5.4's
+                slim goal bar from Start to Goal.
+              </li>
+              <li>
+                <strong>Off pace:</strong> "behind pace, now ~17 Feb 2027", with "Planned for 24 Jan
+                2027" under it (recommended: the date at the current rate is the one to act on).
+                Alternative: keep the planned date in the line and add "behind pace".
+              </li>
+              <li>
+                <strong>Macro states:</strong> an icon and a word only, with no status colour
+                (recommended: tokens.md §7 keeps status colours off data, and T6 fills only states
+                that need action). Alternative: the Over state in the warning tone.
+              </li>
+              <li>
+                <strong>The calories bar:</strong> the neutral trend ink (recommended: F1's four
+                macro hues stay for the four macros). Alternative: iris, the fifth chart slot.
+              </li>
+              <li>
+                <strong>Fiber:</strong> a floor at 90% of the target, reading "Met" or "Under by"
+                (recommended: the plan solver sets no fiber band, and more fiber is not a problem).
+                Alternative: the macros' 10% band either side, with an Over state.
+              </li>
+              <li>
+                <strong>WeaveLine colours:</strong> coach iris, client apricot (recommended: F1's
+                fifth and sixth chart slots, used by nothing else on these screens and clear of the
+                weight line's ultramarine). Alternative: coach ultramarine and client volt,
+                Floodlight's nearest to motion.md's cobalt and ochre.
+              </li>
+              <li>
+                <strong>What the WeaveLine shows:</strong> only woven (check‑ins on time) and slack
+                (a missed check‑in), and the opacity "vividness" props retire (recommended: faded
+                threads fall under 3:1, and the rows carry the detail). Alternative: keep vividness
+                for review promptness and adherence.
+              </li>
+            </ol>
+            <h3>Part B: as drawn</h3>
+            <h4>The weight chart (sections 1 to 4)</h4>
+            <ol start="14">
+              <li>
+                The window always ends at the projection's end, so the goal date is on screen (bug
+                5), or 9 days past today with no goal. The range sets only where it starts.
+              </li>
+              <li>
+                The plot is 180 px tall below 744 px and 240 px from 744 px, at its column's full
+                width. S04 puts it in 8 of 12 columns from 1200 px and stacks it below; S05 keeps it
+                at full width. Nothing else changes at 834 or 1194.
+              </li>
+              <li>
+                Today is a 1 px <code>fg.secondary</code> rule with "Today" above the plot at weight
+                600.
+              </li>
+              <li>
+                The projection is a 2 px dashed <code>viz.categorical.1</code> line labelled
+                "projection", ending in a ring in the goal colour, with "80 kg ~24 Jan 2027" under
+                the goal line in <code>fg.primary</code> at weight 600.
+              </li>
+              <li>
+                The goal is F1's 1.5 px dashed <code>viz.goalLine</code> with the goal band below
+                and "Goal 80 kg" in <code>fg.secondary</code>, moved past the Today rule when the
+                rule would cut it.
+              </li>
+              <li>
+                Check‑in markers are 3.5 px, the latest 5 px, each ringed in 2 px of
+                <code>bg.surface</code>. No area fill under the line.
+              </li>
+              <li>
+                Weights every 2 kg ("84 kg"); months along the bottom with the year on January,
+                which drops the year rather than the label when space is tight; tabular figures;
+                <code>viz.grid</code> lines.
+              </li>
+              <li>
+                The readout sits above the plot: the weight in the statMedium role, then "Latest ·
+                14 Oct · −0.3 kg vs last week", or "vs 30 Sep" after a gap of more than 8 days.
+              </li>
+              <li>
+                Scrub: a rule and an 8 px ring in <code>fg.primary</code> snap to the nearest
+                weigh‑in, by touch, pointer or keyboard (arrows, Home, End, Escape). The readout is
+                a polite live region. The <code>step</code> haptic fires per new weigh‑in, on native
+                only, at most every 50 ms.
+              </li>
+              <li>
+                The table lists date (a row header), weight and change, oldest first, filtered by
+                the range, with the projected goal as its last row.
+              </li>
+              <li>
+                Single weigh‑in: one marker, the projection at the goal's planned pace, and "1
+                weigh‑in so far. Log weight at each check‑in to draw the trend."
+              </li>
+              <li>
+                Loading is F5's still skeleton in the chart's shape, announced as "Loading weight
+                chart"; error is F5's inline state with <code>role="alert"</code> and Retry. The
+                check script fails if either differs in height from the chart.
+              </li>
+            </ol>
+            <h4>Motion, goal progress and macros (sections 5 to 7)</h4>
+            <ol start="26">
+              <li>
+                Draw‑in: the line in 600 ms, each marker popping in 160 ms as the line passes, then
+                Today, and the projection fading in over 220 ms, about 820 ms in all. Reduced motion
+                fades the finished plot in over 120 ms.
+              </li>
+              <li>
+                Range switch: the indicator slides in 220 ms, the line morphs in 320 ms over 64
+                resampled points, the labels crossfade, and native fires <code>select</code>.
+                Reduced motion crossfades in 120 ms.
+              </li>
+              <li>
+                Goal progress reads "43% · 4.5 kg to go · on pace for 24 Jan 2027", with the
+                off‑pace, single weigh‑in and no‑goal lines as drawn.
+              </li>
+              <li>
+                Macro bars put the target at 80% of the track on every row: solid fill to the
+                target, hatched past it, the band as a strip under the bar in
+                <code>viz.goalLine</code>, a 2 px <code>fg.primary</code> target tick, and the state
+                in words with the band in numbers. Nothing sits on a sunken track.
+              </li>
+              <li>
+                Calories use <code>viz.trendLine</code>; protein, carbs, fat and fiber use F1's
+                <code>viz.macro.*</code>. Volt appears only as the carbs bar (D1).
+              </li>
+            </ol>
+            <h4>The WeaveLine and colours (sections 8 and 9)</h4>
+            <ol start="31">
+              <li>
+                The WeaveLine is 30 px under the chart's month labels, inside the chart card, with
+                2.5 px threads crossing at each check‑in. Slack is two straight
+                <code>fg.faint</code> lines from the last check‑in to today. It is hidden from
+                screen readers, draws in with the line and is static under reduced motion. The
+                loading pulse retires.
+              </li>
+              <li>
+                Every chart mark is a fixed <code>viz.*</code> or text token, never the brand. All
+                20 measured pairs pass on both themes: lines and marks at 3:1 or more, text at 4.5:1
+                or more.
+              </li>
+            </ol>
+            <h3>Part C: notes for F9's code (code checks, not decisions)</h3>
+            <ol start="33">
+              <li>
+                Hoist the date formatter: <code>weight-chart.tsx:70</code> builds one per label (200
+                ms on the hub).
+              </li>
+              <li>
+                No <code>getBoundingClientRect</code> during render (61 ms): measure in event
+                handlers or with <code>onLayout</code>.
+              </li>
+              <li>
+                Use F2's formatters for dates, weights and changes. In today's ICU, en‑PK and en‑GB
+                print "Sept" for September, while F2's samples use three‑letter months; F2's
+                formatter decides, and the chart takes it from there, the month axis labels
+                included.
+              </li>
+              <li>
+                Leave <code>GradientRing</code>, <code>DualRings</code> and the macro donut in place
+                for their callers; Q5 deletes them once unused.
+              </li>
+              <li>
+                The fiber floor is a display rule only: the solver's tolerance check
+                (<code>solver.ts:212</code>) covers calories, protein, fat and carbs, so nothing may
+                say the plan enforces fiber.
+              </li>
+              <li>
+                The projection's pace here is first to latest weigh‑in; the code takes the engine's
+                own trend and the goal's planned pace for a single weigh‑in.
+              </li>
+              <li>
+                Web scrub uses pointer events with <code>touch-action: pan-y</code>; native uses
+                <code>Gesture.Pan()</code> with motion.md's offsets, so vertical scrolling still
+                wins.
+              </li>
+            </ol>
+          </div>
         </section>
       </main>
     </div>
@@ -4122,6 +4544,89 @@
         const set = MACRO_SETS[el.dataset.macros];
         if (!set) throw new Error(`unknown macro set ${el.dataset.macros}`);
         el.innerHTML = set.map(macroRow).join('');
+      });
+
+      /* 09-contrast.js */
+      // ---------- Section 9: each chart mark's token and its contrast on both themes, computed from the page's own
+      // theme variables (F1's generated set), with 8-bit channels (O55). check.mjs recomputes every row on its own.
+      const VIZ_PAIRS = [
+        ['Weight line and check‑in markers', 'vizCategorical1', 'bgSurface', 3],
+        ['Projection, dashed', 'vizCategorical1', 'bgSurface', 3],
+        ['Goal line', 'vizGoalLine', 'bgSurface', 3],
+        ['Goal line on the goal band', 'vizGoalLine', 'vizGoalBand', 3],
+        ['Today rule', 'fgSecondary', 'bgSurface', 3],
+        ['Scrub rule and ring', 'fgPrimary', 'bgSurface', 3],
+        ['Axis labels (text)', 'vizAxisLabel', 'bgSurface', 4.5],
+        ['“Today”, “Goal 80 kg”, “projection” (text)', 'fgSecondary', 'bgSurface', 4.5],
+        ['End label on the goal band (text)', 'fgPrimary', 'vizGoalBand', 4.5],
+        ['Calories bar', 'vizTrendLine', 'bgSurface', 3],
+        ['Protein bar', 'vizMacroProtein', 'bgSurface', 3],
+        ['Carbs bar, the volt mark (D1)', 'vizMacroCarbs', 'bgSurface', 3],
+        ['Fat bar', 'vizMacroFat', 'bgSurface', 3],
+        ['Fiber bar', 'vizMacroFiber', 'bgSurface', 3],
+        ['Tolerance band strip', 'vizGoalLine', 'bgSurface', 3],
+        ['Target tick', 'fgPrimary', 'bgSurface', 3],
+        ['WeaveLine, coach thread', 'vizCategorical5', 'bgSurface', 3],
+        ['WeaveLine, client thread', 'vizCategorical6', 'bgSurface', 3],
+        ['WeaveLine, slack', 'fgFaint', 'bgSurface', 3],
+        ['Goal bar fill (Part A alternative)', 'vizCategorical1', 'bgSunken', 3],
+        ['Grid lines (decorative)', 'vizGrid', 'bgSurface', 0],
+        ['Goal band (an area; its line marks it)', 'vizGoalBand', 'bgSurface', 0],
+      ];
+      const TOKEN = {
+        vizCategorical1: 'viz.categorical.1',
+        vizCategorical5: 'viz.categorical.5',
+        vizCategorical6: 'viz.categorical.6',
+        vizGoalLine: 'viz.goalLine',
+        vizGoalBand: 'viz.goalBand',
+        vizAxisLabel: 'viz.axisLabel',
+        vizTrendLine: 'viz.trendLine',
+        vizMacroProtein: 'viz.macro.protein',
+        vizMacroCarbs: 'viz.macro.carbs',
+        vizMacroFat: 'viz.macro.fat',
+        vizMacroFiber: 'viz.macro.fiber',
+        vizGrid: 'viz.grid',
+        fgPrimary: 'fg.primary',
+        fgSecondary: 'fg.secondary',
+        fgFaint: 'fg.faint',
+        bgSurface: 'bg.surface',
+        bgSunken: 'bg.sunken',
+      };
+      const tokenName = (v) => {
+        if (!TOKEN[v]) throw new Error(`no token name for --${v}`);
+        return TOKEN[v];
+      };
+      const hexLum = (hex) => {
+        const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+        const [r, g, b] = v.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const hexRatio = (a, b) => {
+        const [x, y] = [hexLum(a), hexLum(b)].sort((p, q) => q - p);
+        return (x + 0.05) / (y + 0.05);
+      };
+      const themeVar = (theme, name) => {
+        const probe = document.createElement('div');
+        probe.className = `t-${theme}`;
+        document.body.append(probe);
+        const v = getComputedStyle(probe).getPropertyValue(`--${name}`).trim().toUpperCase();
+        probe.remove();
+        if (!/^#[0-9A-F]{6}$/.test(v))
+          throw new Error(`--${name} in ${theme} is not a hex colour: ${v}`);
+        return v;
+      };
+      document.querySelectorAll('[data-viz-table]').forEach((tbody) => {
+        tbody.innerHTML = VIZ_PAIRS.map(([mark, fg, bg, min]) => {
+          const cells = ['light', 'dark'].map((t) => {
+            const [f, b] = [themeVar(t, fg), themeVar(t, bg)];
+            const r = hexRatio(f, b);
+            const ok = !min || r >= min - 0.005;
+            const verdict = !min ? '' : ok ? `${IC.check}Pass` : `${IC.alert}Fails`;
+            return `<td data-ratio="${r.toFixed(2)}"><span class="ct-cell"><span class="ct-sw" style="background:${f}"></span><span><strong>${r.toFixed(2)}:1</strong><span class="ct-v">${verdict}</span><span class="ct-hex">${f} on ${b}</span></span></span></td>`;
+          });
+          const need = min ? `needs ${min}:1` : 'no minimum';
+          return `<tr data-fg="${fg}" data-bg="${bg}" data-min="${min}"><th scope="row">${mark}<span class="ct-tok"><code>${tokenName(fg)}</code> on <code>${tokenName(bg)}</code> · ${need}</span></th>${cells.join('')}</tr>`;
+        }).join('');
       });
     </script>
   </body>
