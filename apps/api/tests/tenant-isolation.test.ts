@@ -103,7 +103,7 @@ beforeAll(async () => {
   if (!otherClient) throw new Error('other client insert failed');
   otherOrgClientId = otherClient.id;
 
-  // That org's coach holds COACH plus the org-wide ORG_ADMIN, as signup grants them.
+  // That org's coach holds COACH and an org-wide ORG_ADMIN.
   const [otherAdminUser] = await db
     .insert(schema.users)
     .values({
