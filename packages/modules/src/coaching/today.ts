@@ -1,9 +1,10 @@
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { type Action } from '@gymos/core/rbac';
-import { isoDate, schema as s, toStrictIso, type Db } from '@gymos/db';
+import { schema as s, toStrictIso, type Db } from '@gymos/db';
 import { attentionStatus } from './attention';
 import { type ClientScope } from './client-scope';
+import { daysBetween, outletToday } from './outlet-day';
 
 /** Why a client is in the queue, as data: the UI phrases it ("Check-in 10 days overdue"). */
 export type TodayReason =
@@ -87,16 +88,6 @@ export const orderTodayGroups = (groups: TodayGroups): TodayGroups => ({
   dueToday: [...groups.dueToday].sort(byName),
   drafts: [...groups.drafts].sort(byName),
 });
-
-/** Whole days from `from` to `to`, both YYYY-MM-DD. */
-const daysBetween = (from: string, to: string): number => {
-  const days = DateTime.fromISO(to, { zone: 'utc' }).diff(
-    DateTime.fromISO(from, { zone: 'utc' }),
-    'days',
-  ).days;
-  if (!Number.isInteger(days)) throw new Error(`not a calendar date: ${from}`);
-  return days;
-};
 
 /**
  * The work queue: red flags, plans blocked for review, overdue check-ins (most days first),
@@ -190,17 +181,7 @@ export const getTodayQueue = async (
     ];
   };
 
-  const todayByZone = new Map<string, string>();
-  const todayIn = (zone: string): string => {
-    let today = todayByZone.get(zone);
-    if (today === undefined) {
-      const local = now.setZone(zone);
-      if (!local.isValid) throw new Error(`invalid outlet timezone: ${zone}`);
-      today = isoDate(local);
-      todayByZone.set(zone, today);
-    }
-    return today;
-  };
+  const todayIn = outletToday(now);
 
   const overdue: TodayItem[] = [];
   const dueToday: TodayItem[] = [];

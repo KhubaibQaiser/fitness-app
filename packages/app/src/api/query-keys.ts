@@ -1,4 +1,4 @@
-import { type ClientScope } from '@gymos/contracts';
+import { type ClientScope, type RosterQuery } from '@gymos/contracts';
 
 /** Query-key factory — the single vocabulary for cache identity. */
 export const qk = {
@@ -6,6 +6,8 @@ export const qk = {
   mealInstructions: ['me', 'meal-instructions'] as const,
   config: ['config'] as const,
   clients: (q?: string) => ['clients', q ?? ''] as const,
+  rosterAll: ['roster'] as const,
+  roster: (query: Omit<RosterQuery, 'cursor'>) => ['roster', query] as const,
   clientDetail: (id: string) => ['clients', 'detail', id] as const,
   vitals: (clientId: string) => ['vitals', clientId] as const,
   dietary: (clientId: string) => ['dietary', clientId] as const,
