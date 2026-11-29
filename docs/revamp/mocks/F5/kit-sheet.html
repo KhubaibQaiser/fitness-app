@@ -2704,6 +2704,142 @@
         border-radius: var(--radiusXs);
         background: var(--bgSunken);
       }
+
+      /* 06-table.css */
+      /* ---------- data table: scrolls in its frame; sticky header; sticky Client column when narrower than the table */
+      .stage.tbl-wrap {
+        max-height: 440px;
+        padding: 0;
+        overflow: auto;
+      }
+      .tbl-wrap:focus-visible {
+        outline-offset: -2px;
+      }
+      .dtable {
+        width: 100%;
+        min-width: 1080px;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .dtable th,
+      .dtable td {
+        height: 56px;
+        padding: 0 12px;
+        border-block-end: 1px solid var(--borderSubtle);
+        background: var(--bgSurface);
+        text-align: start;
+        white-space: nowrap;
+      }
+      .dtable th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+        height: 44px;
+        color: var(--fgSecondary);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 600;
+      }
+      .dtable th:first-child,
+      .dtable td:first-child {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+      }
+      .dtable th:first-child {
+        z-index: 2;
+      }
+      .dtable tbody tr {
+        cursor: pointer;
+      }
+      .dtable tbody tr:hover td,
+      .dtable tbody tr.is-hover td {
+        background: color-mix(in srgb, var(--fgPrimary) 8%, var(--bgSurface));
+      }
+      .dtable tbody tr:has(.t-name:focus-visible) td {
+        background: color-mix(in srgb, var(--fgPrimary) 8%, var(--bgSurface));
+      }
+      .t-client {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .t-name {
+        color: var(--fgPrimary);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .t-name:hover {
+        text-decoration: underline;
+      }
+      /* The name's link covers its (sticky, so positioned) cell: a target as tall as the row. */
+      .t-name::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+      .t-sub {
+        display: block;
+        color: var(--fgSecondary);
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+      }
+      /* Quick actions: hidden until the row is hovered or holds focus; always shown on touch screens. */
+      .t-acts {
+        display: flex;
+        justify-content: flex-end;
+        gap: 4px;
+        opacity: 0;
+      }
+      .dtable tr:hover .t-acts,
+      .dtable tr.is-hover .t-acts,
+      .dtable tr:focus-within .t-acts {
+        opacity: 1;
+      }
+      @media (hover: none) {
+        .t-acts {
+          opacity: 1;
+        }
+      }
+      /* Sort button: fills the header cell; the sorted column's label turns fg.primary and shows its arrow. */
+      .sort {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        margin-inline: -8px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: var(--radiusSm);
+        background: transparent;
+        color: var(--fgSecondary);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .sort.on {
+        color: var(--fgPrimary);
+      }
+      .sort:hover {
+        background: color-mix(in srgb, var(--fgPrimary) 8%, transparent);
+      }
+      .sort:focus-visible,
+      .sort.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: -2px;
+      }
+      .sort-states .sort {
+        margin-inline: 0;
+      }
+      .t-words {
+        margin: 0;
+        padding-inline-start: 18px;
+      }
+      .t-words li + li {
+        margin-top: 4px;
+      }
     </style>
   </head>
   <body>
@@ -2785,6 +2921,7 @@
             <li><a href="#s3">3. Segmented control and chips</a></li>
             <li><a href="#s4">4. Cards, banners and states</a></li>
             <li><a href="#s5">5. Rows, avatar and icons</a></li>
+            <li><a href="#s6">6. Data table (web)</a></li>
           </ol>
         </nav>
       </header>
@@ -8287,6 +8424,698 @@
             >
           </p>
         </section>
+
+        <section id="s6" aria-labelledby="h-s6">
+          <h2 id="h-s6">6. Data table (web)</h2>
+          <p class="muted">
+            The roster table for desktop and tablet web. It uses the rows' status words, a sticky
+            header, one sorted column marked with <code>aria-sort</code>, and quick actions on row
+            hover.
+          </p>
+          <div class="grid">
+            <div class="cell wide">
+              <div class="cap">
+                <h3 id="s6-t">
+                  Roster table
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Sorted by last check-in, oldest first. The table scrolls inside its frame, here
+                  half a row down, so the header shows stuck over the first row. When the frame is
+                  narrower than the table, the Client column stays put while the rest scrolls
+                  sideways. The third row is hovered: its quick actions show at the end. Keyboard
+                  focus inside a row shows them too, and on touch screens they always show. The
+                  client's name is the row's link, and a click anywhere else on the row follows it.
+                  Rows are a fixed 56 px with static styles, so S03 can virtualise them.
+                </p>
+              </div>
+              <div class="stage tbl-wrap" role="region" aria-labelledby="s6-t" tabindex="0">
+                <table class="dtable">
+                  <caption class="vh">
+                    Clients, 8 of 14, sorted by last check-in, oldest first
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        <button type="button" class="sort">
+                          Client<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m7 15 5 5 5-5" />
+                            <path d="m7 9 5-5 5 5" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th scope="col">
+                        <button type="button" class="sort">
+                          Status<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m7 15 5 5 5-5" />
+                            <path d="m7 9 5-5 5 5" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th scope="col" aria-sort="ascending">
+                        <button type="button" class="sort on">
+                          Last check-in<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m5 12 7-7 7 7" />
+                            <path d="M12 19V5" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th scope="col">
+                        <button type="button" class="sort">
+                          Next due<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m7 15 5 5 5-5" />
+                            <path d="m7 9 5-5 5 5" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th scope="col">
+                        <button type="button" class="sort">
+                          Weight<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m7 15 5 5 5-5" />
+                            <path d="m7 9 5-5 5 5" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th scope="col">Plan</th>
+                      <th scope="col">Adherence</th>
+                      <th scope="col"><span class="vh">Quick actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="t-client"
+                          ><span class="av av1 s32" aria-hidden="true">D2</span
+                          ><span
+                            ><a class="t-name" href="#s6">Demo client 22</a
+                            ><span class="t-sub">Lose fat</span></span
+                          ></span
+                        >
+                      </td>
+                      <td>
+                        <span class="schip warn"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" /></svg
+                          >Overdue 109 d</span
+                        >
+                      </td>
+                      <td>6 Aug · 109 d ago</td>
+                      <td>13 Aug · overdue</td>
+                      <td>84.5 kg<span class="t-sub">−3.5 kg since start</span></td>
+                      <td>Published v1</td>
+                      <td>About half</td>
+                      <td>
+                        <span class="t-acts"
+                          ><a class="btn sm sec" href="#s6"
+                            >Check-in<span class="vh">, Demo client 22</span></a
+                          ><a class="btn sm ghost" href="#s6"
+                            >Log vitals<span class="vh">, Demo client 22</span></a
+                          ></span
+                        >
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="t-client"
+                          ><span class="av av2 s32" aria-hidden="true">D5</span
+                          ><span
+                            ><a class="t-name" href="#s6">Demo client 5</a
+                            ><span class="t-sub">Lose fat</span></span
+                          ></span
+                        >
+                      </td>
+                      <td>
+                        <span class="schip warn"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" /></svg
+                          >Overdue 12 d</span
+                        >
+                      </td>
+                      <td>2 Nov · 21 d ago</td>
+                      <td>11 Nov · overdue</td>
+                      <td>92.0 kg<span class="t-sub">−1.5 kg since start</span></td>
+                      <td>Published v2</td>
+                      <td>A few days</td>
+                      <td>
+                        <span class="t-acts"
+                          ><a class="btn sm sec" href="#s6"
+                            >Check-in<span class="vh">, Demo client 5</span></a
+                          ><a class="btn sm ghost" href="#s6"
+                            >Log vitals<span class="vh">, Demo client 5</span></a
+                          ></span
+                        >
+                      </td>
+                    </tr>
+                    <tr class="is-hover">
+                      <td>
+                        <span class="t-client"
+                          ><span class="av av5 s32" aria-hidden="true">D7</span
+                          ><span
+                            ><a class="t-name" href="#s6">Demo client 7</a
+                            ><span class="t-sub">Gain muscle</span></span
+                          ></span
+                        >
+                      </td>
+                      <td>
+                        <span class="schip warn-solid"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path
+                              d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                            />
+                            <path d="M12 9v4" />
+                            <path d="M12 17h.01" /></svg
+                          >Plan blocked</span
+                        >
+                      </td>
+                      <td>9 Nov · 14 d ago</td>
+                      <td>30 Nov · in 7 d</td>
+                      <td>72.0 kg<span class="t-sub">+1.2 kg since start</span></td>
+                      <td>Needs review</td>
+                      <td>Most days</td>
+                      <td>
+                        <span class="t-acts"
+                          ><a class="btn sm sec" href="#s6"
+                            >Check-in<span class="vh">, Demo client 7</span></a
+                          ><a class="btn sm ghost" href="#s6"
+                            >Log vitals<span class="vh">, Demo client 7</span></a
+                          ></span
+                        >
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="t-client"
+                          ><span class="av av6 s32" aria-hidden="true">D3</span
+                          ><span
+                            ><a class="t-name" href="#s6">Demo client 3</a
+                            ><span class="t-sub">Maintain</span></span
+                          ></span
+                        >
+                      </td>
+                      <td>
+                        <span class="schip calm"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M8 2v4" />
+                            <path d="M16 2v4" />
+                            <rect width="18" height="18" x="3" y="4" rx="2" />
+                            <path d="M3 10h18" /></svg
+                          >Due today</span
+                        >
+                      </td>
+                      <td>16 Nov · 7 d ago</td>
+                      <td>23 Nov · today</td>
+                      <td>71.2 kg<span class="t-sub">−2.0 kg since start</span></td>
+                      <td>Published v1</td>
+                      <td>Most days</td>
+                      <td>
+                        <span class="t-acts"
+                          ><a class="btn sm sec" href="#s6"
+                            >Check-in<span class="vh">, Demo client 3</span></a
+                          ><a class="btn sm ghost" href="#s6"
+                            >Log vitals<span class="vh">, Demo client 3</span></a
+                          ></span
+                        >
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="t-client"
+                          ><span class="av av3 s32" aria-hidden="true">D1</span
+                          ><span
+                            ><a class="t-name" href="#s6">Demo client 14</a
+                            ><span class="t-sub">Lose fat</span></span
+                          ></span
+                        >
+                      </td>
+                      <td>
+                        <span class="schip danger"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                            <line x1="4" x2="4" y1="22" y2="15" /></svg
+                          >Red flag</span
+                        >
+                      </td>
+                      <td>16 Nov · 7 d ago</td>
+                      <td>23 Nov · today</td>
+                      <td>68.4 kg<span class="t-sub">−0.6 kg since start</span></td>
+                      <td>Published v2</td>
+                      <td>Every day</td>
+                      <td>
+                        <span class="t-acts"
+                          ><a class="btn sm sec" href="#s6"
+                            >Check-in<span class="vh">, Demo client 14</span></a
+                          ><a class="btn sm ghost" href="#s6"
+                            >Log vitals<span class="vh">, Demo client 14</span></a
+                          ></span
+                        >
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="t-client"
+                          ><span class="av av4 s32" aria-hidden="true">D9</span
+                          ><span
+                            ><a class="t-name" href="#s6">Demo client 9</a
+                            ><span class="t-sub">Lose fat</span></span
+                          ></span
+                        >
+                      </td>
+                      <td>
+                        <span class="schip draft"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path
+                              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                            />
+                            <path d="m15 5 4 4" /></svg
+                          >Draft</span
+                        >
+                      </td>
+                      <td>21 Nov · 2 d ago</td>
+                      <td>28 Nov · in 5 d</td>
+                      <td>101.3 kg<span class="t-sub">−4.1 kg since start</span></td>
+                      <td>Draft v1</td>
+                      <td>Off plan</td>
+                      <td>
+                        <span class="t-acts"
+                          ><a class="btn sm sec" href="#s6"
+                            >Check-in<span class="vh">, Demo client 9</span></a
+                          ><a class="btn sm ghost" href="#s6"
+                            >Log vitals<span class="vh">, Demo client 9</span></a
+                          ></span
+                        >
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="t-client"
+                          ><span class="av av2 s32" aria-hidden="true">D1</span
+                          ><span
+                            ><a class="t-name" href="#s6">Demo client 12</a
+                            ><span class="t-sub">Gain muscle</span></span
+                          ></span
+                        >
+                      </td>
+                      <td>
+                        <span class="schip calm"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M20 6 9 17l-5-5" /></svg
+                          >On track</span
+                        >
+                      </td>
+                      <td>22 Nov · 1 d ago</td>
+                      <td>29 Nov · in 6 d</td>
+                      <td>58.9 kg<span class="t-sub">+0.4 kg since start</span></td>
+                      <td>Published v3</td>
+                      <td>Every day</td>
+                      <td>
+                        <span class="t-acts"
+                          ><a class="btn sm sec" href="#s6"
+                            >Check-in<span class="vh">, Demo client 12</span></a
+                          ><a class="btn sm ghost" href="#s6"
+                            >Log vitals<span class="vh">, Demo client 12</span></a
+                          ></span
+                        >
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="t-client"
+                          ><span class="av av6 s32" aria-hidden="true">D1</span
+                          ><span
+                            ><a class="t-name" href="#s6">Demo client 1</a
+                            ><span class="t-sub">Maintain</span></span
+                          ></span
+                        >
+                      </td>
+                      <td>
+                        <span class="schip info"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <line x1="19" x2="19" y1="8" y2="14" />
+                            <line x1="22" x2="16" y1="11" y2="11" /></svg
+                          >New</span
+                        >
+                      </td>
+                      <td>None yet</td>
+                      <td>25 Nov · in 2 d</td>
+                      <td>77.0 kg<span class="t-sub">Starting weight</span></td>
+                      <td>None</td>
+                      <td>No data yet</td>
+                      <td>
+                        <span class="t-acts"
+                          ><a class="btn sm sec" href="#s6"
+                            >Check-in<span class="vh">, Demo client 1</span></a
+                          ><a class="btn sm ghost" href="#s6"
+                            >Log vitals<span class="vh">, Demo client 1</span></a
+                          ></span
+                        >
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Sort header states
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Each sortable header is a button inside the <code>th</code>. Only the sorted
+                  column carries <code>aria-sort</code>; the arrow and the
+                  <code>fg.primary</code> label show it, not colour alone.
+                </p>
+              </div>
+              <dl class="stage state-list sort-states">
+                <dt>Not sorted</dt>
+                <dd>
+                  <button type="button" class="sort">
+                    Weight<svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m7 15 5 5 5-5" />
+                      <path d="m7 9 5-5 5 5" />
+                    </svg>
+                  </button>
+                </dd>
+                <dt><code>ascending</code></dt>
+                <dd>
+                  <button type="button" class="sort on">
+                    Last check-in<svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m5 12 7-7 7 7" />
+                      <path d="M12 19V5" />
+                    </svg>
+                  </button>
+                </dd>
+                <dt><code>descending</code></dt>
+                <dd>
+                  <button type="button" class="sort on">
+                    Last check-in<svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 5v14" />
+                      <path d="m19 12-7 7-7-7" />
+                    </svg>
+                  </button>
+                </dd>
+                <dt>Focus</dt>
+                <dd>
+                  <button type="button" class="sort is-focus">
+                    Next due<svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m7 15 5 5 5-5" />
+                      <path d="m7 9 5-5 5 5" />
+                    </svg>
+                  </button>
+                </dd>
+              </dl>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  States and words
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  The table reuses section 4's states inside its frame: skeleton rows while loading,
+                  the no-matches slot after a search, and the error with Retry. The header stays in
+                  place for all three.
+                </p>
+              </div>
+              <div class="stage">
+                <p class="small">Words, not codes, in every cell:</p>
+                <ul class="t-words small">
+                  <li>
+                    Status: Red flag · Plan blocked · Overdue 109 d · Due today · Draft · On track ·
+                    New
+                  </li>
+                  <li>Dates: 6 Aug · 109 d ago</li>
+                  <li>Weight: 84.5 kg, with the change since the start</li>
+                  <li>Adherence: Off plan · A few days · About half · Most days · Every day</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+            ><span
+              ><strong>Phone web, iOS and Android:</strong> no table. The roster is a list of 72 px
+              rows (section 5) with search pinned above it. At 390 the table above scrolls sideways
+              only so it can be read here.</span
+            >
+          </p>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+              <line x1="12" x2="12.01" y1="18" y2="18" /></svg
+            ><span
+              ><strong>Tablets (834 and 1194):</strong> the table shows at both widths. At 834 it is
+              wider than the frame, so the Client column stays put and the rest scrolls sideways. At
+              1194 all eight columns fit.</span
+            >
+          </p>
+        </section>
       </main>
     </div>
     <script>
@@ -8327,6 +9156,19 @@
       addEventListener('resize', fitSegments);
       // Fonts are embedded but decode asynchronously; measure again once they are ready.
       document.fonts.ready.then(fitSegments);
+
+      /* 06-table.js */
+      // Section 6: scroll the roster table half a row so its sticky header shows stuck, and make a click
+      // anywhere on a row follow the row's name link (keyboard users use the link itself).
+      {
+        const wrap = document.querySelector('#s6 .tbl-wrap');
+        if (!wrap) throw new Error('Section 6: the table frame is missing');
+        wrap.scrollTop = 28;
+        for (const tr of wrap.querySelectorAll('tbody tr'))
+          tr.addEventListener('click', (e) => {
+            if (!e.target.closest('a, button')) tr.querySelector('.t-name').click();
+          });
+      }
     </script>
   </body>
 </html>
