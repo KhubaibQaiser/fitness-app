@@ -1324,6 +1324,32 @@
         margin-block-start: 2px;
       }
 
+      /* 09-approve.css */
+      /* ---------- section 10: the approve list, read on a phone. */
+      .approve {
+        max-width: 72ch;
+        margin-top: 12px;
+      }
+      .approve h3 {
+        margin-top: 24px;
+      }
+      .approve h4 {
+        margin: 16px 0 4px;
+        font-size: var(--body-fs);
+        line-height: var(--body-lh);
+        font-weight: 600;
+      }
+      .approve ol {
+        margin: 0 0 8px;
+        padding-inline-start: 2.2em;
+      }
+      .approve li {
+        margin-block: 6px;
+      }
+      .approve li::marker {
+        color: var(--fgSecondary);
+      }
+
       /* k1-buttons.css */
       /* ---------- buttons. --h is the face height; ::after keeps the target at 44 px or more. */
       .btn {
@@ -2155,7 +2181,7 @@
       .d-still {
         --dw: 602px;
         --dh: 322px;
-        flex-basis: 260px;
+        flex-basis: 240px;
       }
       .d-still > .dev {
         border: 1px solid var(--borderSubtle);
@@ -3194,14 +3220,19 @@
         inset: 0;
       }
       .vt .side {
-        width: 120px;
+        width: 150px;
+        padding: 8px;
+      }
+      .vt .sn {
+        gap: 8px;
+        padding: 0 8px;
       }
       .vt .tbar {
         height: 44px;
       }
       .vt-area {
         position: absolute;
-        inset: 44px 0 0 120px;
+        inset: 44px 0 0 150px;
         overflow: hidden;
       }
       .vt-pane {
@@ -3238,7 +3269,7 @@
       }
       .rtable {
         width: 100%;
-        min-width: 760px;
+        min-width: 640px;
         border-collapse: collapse;
       }
       .rtable th,
@@ -3258,8 +3289,50 @@
       .rtable tbody tr:last-child td {
         border-block-end: 0;
       }
-      .rtable td:first-child {
-        white-space: nowrap;
+      .rtable td,
+      .rtable th {
+        overflow-wrap: normal;
+      }
+      /* Below 700 px each row becomes a card of label and value pairs (labels come from the header, shared.js). */
+      @media (max-width: 700px) {
+        .rtable-wrap {
+          overflow: visible;
+          border: 0;
+        }
+        .rtable,
+        .rtable tbody,
+        .rtable tr,
+        .rtable td {
+          display: block;
+          min-width: 0;
+        }
+        .rtable thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+        }
+        .rtable tr {
+          margin-bottom: 8px;
+          border: 1px solid var(--borderSubtle);
+          border-radius: var(--radiusMd);
+          background: var(--bgSurface);
+        }
+        .rtable td {
+          display: grid;
+          grid-template-columns: 120px minmax(0, 1fr);
+          gap: 8px;
+          padding: 6px 12px;
+          border-block-end: 0;
+          overflow-wrap: anywhere;
+        }
+        .rtable td::before {
+          content: attr(data-l);
+          font-size: var(--caption-fs);
+          line-height: var(--body-lh);
+          color: var(--fgSecondary);
+        }
       }
       .map {
         display: grid;
@@ -3443,6 +3516,9 @@
             <li><a href="#s4">4. iOS</a></li>
             <li><a href="#s5">5. Android (Material)</a></li>
             <li><a href="#s6">6. Tablet, portrait and landscape</a></li>
+            <li><a href="#s7">7. Route changes</a></li>
+            <li><a href="#s8">8. Web route transitions, as stills</a></li>
+            <li><a href="#s9">9. For the owner to approve</a></li>
           </ol>
         </nav>
       </header>
@@ -11998,6 +12074,1202 @@
             >Phones stay portrait (O8); only tablets rotate.
           </p>
         </section>
+
+        <section id="s7" aria-labelledby="h-s7">
+          <h2 id="h-s7">7. Route changes</h2>
+          <p class="muted">
+            Navigation moves; URLs don't. Every pre-revamp URL still resolves, in the stack of the
+            tab that owns it. Mobile route files move into the per-tab stacks with their content
+            unchanged.
+          </p>
+          <div class="map">
+            <div class="moved">
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+                <path
+                  d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+                /></svg
+              ><span
+                ><b>Alerts leaves primary navigation.</b> <code>/notifications</code> stays, opened
+                from the bell: in the desktop and tablet top bar, and in Today's header on phones
+                and native.</span
+              >
+            </div>
+            <div class="moved">
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M18 20a6 6 0 0 0-12 0" />
+                <circle cx="12" cy="10" r="4" />
+                <circle cx="12" cy="12" r="10" /></svg
+              ><span
+                ><b>Settings is labelled Account.</b> The URL stays <code>/settings</code>, and so
+                do its sub-pages.</span
+              >
+            </div>
+            <div class="moved">
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="m3 17 2 2 4-4" />
+                <path d="m3 7 2 2 4-4" />
+                <path d="M13 6h8" />
+                <path d="M13 12h8" />
+                <path d="M13 18h8" /></svg
+              ><span><b>Home is labelled Today.</b> The URL stays <code>/</code>.</span>
+            </div>
+          </div>
+
+          <h3 class="sub">Four stacks</h3>
+          <div class="map">
+            <div class="mapcol">
+              <h4>
+                <svg
+                  class="ic"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="m3 17 2 2 4-4" />
+                  <path d="m3 7 2 2 4-4" />
+                  <path d="M13 6h8" />
+                  <path d="M13 12h8" />
+                  <path d="M13 18h8" /></svg
+                >Today
+              </h4>
+              <ul>
+                <li><code>/</code> (root)</li>
+                <li><code>/notifications</code></li>
+              </ul>
+            </div>
+            <div class="mapcol">
+              <h4>
+                <svg
+                  class="ic"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <circle cx="9" cy="7" r="4" /></svg
+                >Clients
+              </h4>
+              <ul>
+                <li><code>/clients</code> (root)</li>
+                <li><code>/clients/new</code> (task)</li>
+                <li><code>/clients/[clientId]</code> and its hub tabs</li>
+                <li>check-in, check-in detail, vitals, goal, dietary, plan</li>
+              </ul>
+            </div>
+            <div class="mapcol">
+              <h4>
+                <svg
+                  class="ic"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+                  /></svg
+                >Tools
+              </h4>
+              <ul>
+                <li><code>/tools</code> (root)</li>
+                <li><code>/tools/meals</code></li>
+                <li><code>/tools/targets</code></li>
+              </ul>
+            </div>
+            <div class="mapcol">
+              <h4>
+                <svg
+                  class="ic"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M18 20a6 6 0 0 0-12 0" />
+                  <circle cx="12" cy="10" r="4" />
+                  <circle cx="12" cy="12" r="10" /></svg
+                >Account
+              </h4>
+              <ul>
+                <li><code>/settings</code> (root)</li>
+                <li><code>/settings/meal-planner</code> (web only today)</li>
+                <li><code>/settings/nutrition</code> (redirect)</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sub">Every pre-revamp URL</h3>
+          <p class="small">On a narrow screen the table scrolls sideways.</p>
+          <div class="rtable-wrap" role="region" aria-label="Route table" tabindex="0">
+            <table class="rtable">
+              <thead>
+                <tr>
+                  <th scope="col">URL before</th>
+                  <th scope="col">Screen</th>
+                  <th scope="col">Where it lives now</th>
+                  <th scope="col">Active</th>
+                  <th scope="col">Tab bar on phones</th>
+                  <th scope="col">On native</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>/</code></td>
+                  <td>Home</td>
+                  <td>Today's root</td>
+                  <td>Today</td>
+                  <td>Yes</td>
+                  <td>Tab root</td>
+                </tr>
+                <tr>
+                  <td><code>/notifications</code></td>
+                  <td>Alerts (was a tab)</td>
+                  <td>Today's stack, from the bell</td>
+                  <td>Today</td>
+                  <td>Yes *</td>
+                  <td>Push</td>
+                </tr>
+                <tr>
+                  <td><code>/clients</code></td>
+                  <td>Clients</td>
+                  <td>Clients' root</td>
+                  <td>Clients</td>
+                  <td>Yes</td>
+                  <td>Tab root</td>
+                </tr>
+                <tr>
+                  <td><code>/clients/new</code></td>
+                  <td>New client intake</td>
+                  <td>Clients' stack, task</td>
+                  <td>Clients</td>
+                  <td>No</td>
+                  <td>Full-screen modal</td>
+                </tr>
+                <tr>
+                  <td><code>/clients/[clientId]</code></td>
+                  <td>Client hub</td>
+                  <td>Clients' stack</td>
+                  <td>Clients</td>
+                  <td>Yes</td>
+                  <td>Push</td>
+                </tr>
+                <tr>
+                  <td><code>…/journey</code>, <code>…/history</code>, <code>…/meal-plan</code></td>
+                  <td>Hub tabs</td>
+                  <td>Inside the hub (F10 regroups the tabs)</td>
+                  <td>Clients</td>
+                  <td>Yes</td>
+                  <td>Part of the hub</td>
+                </tr>
+                <tr>
+                  <td><code>…/check-in</code></td>
+                  <td>Weekly check-in</td>
+                  <td>Clients' stack, task</td>
+                  <td>Clients</td>
+                  <td>No</td>
+                  <td>Form sheet (iOS), full-screen dialog (Android)</td>
+                </tr>
+                <tr>
+                  <td><code>…/check-ins/[checkInId]</code></td>
+                  <td>Check-in detail</td>
+                  <td>Clients' stack</td>
+                  <td>Clients</td>
+                  <td>Yes *</td>
+                  <td>Push</td>
+                </tr>
+                <tr>
+                  <td><code>…/vitals/new</code></td>
+                  <td>Record vitals</td>
+                  <td>Clients' stack, task</td>
+                  <td>Clients</td>
+                  <td>No</td>
+                  <td>Form sheet, full-screen dialog</td>
+                </tr>
+                <tr>
+                  <td><code>…/goal/new</code></td>
+                  <td>Goal</td>
+                  <td>Clients' stack, task</td>
+                  <td>Clients</td>
+                  <td>No</td>
+                  <td>Form sheet, full-screen dialog</td>
+                </tr>
+                <tr>
+                  <td><code>…/dietary</code></td>
+                  <td>Dietary profile</td>
+                  <td>Clients' stack, task</td>
+                  <td>Clients</td>
+                  <td>No</td>
+                  <td>Form sheet, full-screen dialog</td>
+                </tr>
+                <tr>
+                  <td><code>…/plan</code></td>
+                  <td>Plan editor</td>
+                  <td>Clients' stack, full screen</td>
+                  <td>Clients</td>
+                  <td>No</td>
+                  <td>Push, tab bar hidden</td>
+                </tr>
+                <tr>
+                  <td><code>/tools</code></td>
+                  <td>Tools</td>
+                  <td>Tools' root</td>
+                  <td>Tools</td>
+                  <td>Yes</td>
+                  <td>Tab root</td>
+                </tr>
+                <tr>
+                  <td><code>/tools/meals</code></td>
+                  <td>How meals are planned</td>
+                  <td>Tools' stack</td>
+                  <td>Tools</td>
+                  <td>Yes *</td>
+                  <td>Push</td>
+                </tr>
+                <tr>
+                  <td><code>/tools/targets</code></td>
+                  <td>How targets work</td>
+                  <td>Tools' stack</td>
+                  <td>Tools</td>
+                  <td>Yes *</td>
+                  <td>Push</td>
+                </tr>
+                <tr>
+                  <td><code>/settings</code></td>
+                  <td>Settings</td>
+                  <td>Account's root, labelled Account</td>
+                  <td>Account</td>
+                  <td>Yes</td>
+                  <td>Tab root</td>
+                </tr>
+                <tr>
+                  <td><code>/settings/meal-planner</code></td>
+                  <td>Meal planner settings</td>
+                  <td>Account's stack (web only today)</td>
+                  <td>Account</td>
+                  <td>Yes *</td>
+                  <td>No route today</td>
+                </tr>
+                <tr>
+                  <td><code>/settings/nutrition</code></td>
+                  <td>Redirect</td>
+                  <td>Still redirects to <code>/tools/targets</code></td>
+                  <td>Tools</td>
+                  <td>Yes *</td>
+                  <td>Redirect</td>
+                </tr>
+                <tr>
+                  <td><code>/login</code>, <code>/signup</code>, <code>/forgot-password</code></td>
+                  <td>Sign-in pages</td>
+                  <td>Unchanged, outside the shell</td>
+                  <td>None</td>
+                  <td>No</td>
+                  <td>Root stack; signing in fades into the shell</td>
+                </tr>
+                <tr>
+                  <td><code>/enter</code> (native)</td>
+                  <td>Redirect</td>
+                  <td>Still redirects to <code>/login</code></td>
+                  <td>None</td>
+                  <td>No</td>
+                  <td>Redirect</td>
+                </tr>
+                <tr>
+                  <td>Any other URL</td>
+                  <td>Not found</td>
+                  <td>Unchanged</td>
+                  <td>None</td>
+                  <td>No</td>
+                  <td>Not-found screen</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small">
+            * Shown under Part A's recommendation (only task screens hide the tab bar). Under
+            today's web rule these rows hide it. <code>[clientId]</code> rows keep their client in
+            the URL, so a deep link opens Clients with the hub pushed and Back returns to the
+            roster.
+          </p>
+        </section>
+
+        <section id="s8" aria-labelledby="h-s8">
+          <h2 id="h-s8">8. Web route transitions, as stills</h2>
+          <p class="muted">
+            React <code>&lt;ViewTransition&gt;</code> per <code>motion.md</code> §4.2. These are
+            still frames; the motion itself is F4's demo. The sidebar and top bar are anchored
+            (their own <code>viewTransitionName</code> with no animation), so only the content
+            changes. Browsers without view transitions get an instant cut, and browser Back never
+            animates.
+          </p>
+
+          <h3 class="sub">Going deeper: Clients to a client's hub</h3>
+          <div class="frames">
+            <figure class="fig d-still">
+              <div class="dev p-desk" role="img" aria-label="Start: the roster in place.">
+                <div inert>
+                  <div class="vt">
+                    <nav class="side" aria-label="Sidebar">
+                      <span class="sn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m3 17 2 2 4-4" />
+                          <path d="m3 7 2 2 4-4" />
+                          <path d="M13 6h8" />
+                          <path d="M13 12h8" />
+                          <path d="M13 18h8" /></svg
+                        >Today</span
+                      ><span class="sn on"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <circle cx="9" cy="7" r="4" /></svg
+                        >Clients</span
+                      >
+                    </nav>
+                    <div class="mainc" style="inset-inline-start: 150px">
+                      <header class="glass tbar"></header>
+                    </div>
+                    <div class="vt-area">
+                      <div class="vt-pane">
+                        <span class="skel t"></span><span class="blk"></span
+                        ><span class="blk"></span><span class="blk"></span><span class="blk"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="annot" style="top: 54px; inset-inline-end: 12px">0 ms</span>
+                </div>
+              </div>
+              <figcaption><b>Start.</b> The roster.</figcaption>
+            </figure>
+            <figure class="fig d-still">
+              <div
+                class="dev p-desk"
+                role="img"
+                aria-label="Middle: the roster has faded out toward the leading edge; the hub is fading in from the trailing edge."
+              >
+                <div inert>
+                  <div class="vt">
+                    <nav class="side" aria-label="Sidebar">
+                      <span class="sn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m3 17 2 2 4-4" />
+                          <path d="m3 7 2 2 4-4" />
+                          <path d="M13 6h8" />
+                          <path d="M13 12h8" />
+                          <path d="M13 18h8" /></svg
+                        >Today</span
+                      ><span class="sn on"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <circle cx="9" cy="7" r="4" /></svg
+                        >Clients</span
+                      >
+                    </nav>
+                    <div class="mainc" style="inset-inline-start: 150px">
+                      <header class="glass tbar"></header>
+                    </div>
+                    <div class="vt-area">
+                      <div class="vt-pane" style="opacity: 0.5; transform: translateX(80px)">
+                        <span class="skel t" style="width: 55%"></span><span class="blk alt"></span
+                        ><span class="blk"></span><span class="blk"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="annot" style="top: 54px; inset-inline-end: 12px">260 ms</span>
+                </div>
+              </div>
+              <figcaption>
+                <b>Middle.</b> The roster went out first (140 ms fade, 32 px toward the leading
+                edge); the hub fades in over 220 ms while travelling in over 320 ms.
+              </figcaption>
+            </figure>
+            <figure class="fig d-still">
+              <div class="dev p-desk" role="img" aria-label="End: the hub in place.">
+                <div inert>
+                  <div class="vt">
+                    <nav class="side" aria-label="Sidebar">
+                      <span class="sn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m3 17 2 2 4-4" />
+                          <path d="m3 7 2 2 4-4" />
+                          <path d="M13 6h8" />
+                          <path d="M13 12h8" />
+                          <path d="M13 18h8" /></svg
+                        >Today</span
+                      ><span class="sn on"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <circle cx="9" cy="7" r="4" /></svg
+                        >Clients</span
+                      >
+                    </nav>
+                    <div class="mainc" style="inset-inline-start: 150px">
+                      <header class="glass tbar"></header>
+                    </div>
+                    <div class="vt-area">
+                      <div class="vt-pane">
+                        <span class="skel t" style="width: 55%"></span><span class="blk alt"></span
+                        ><span class="blk"></span><span class="blk"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="annot" style="top: 54px; inset-inline-end: 12px">460 ms</span>
+                </div>
+              </div>
+              <figcaption>
+                <b>End.</b> The hub. An in-app back link plays the mirror image.
+              </figcaption>
+            </figure>
+          </div>
+
+          <h3 class="sub">Between destinations: Today to Clients</h3>
+          <div class="frames">
+            <figure class="fig d-still">
+              <div class="dev p-desk" role="img" aria-label="Start: Today in place, Today active.">
+                <div inert>
+                  <div class="vt">
+                    <nav class="side" aria-label="Sidebar">
+                      <span class="sn on"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m3 17 2 2 4-4" />
+                          <path d="m3 7 2 2 4-4" />
+                          <path d="M13 6h8" />
+                          <path d="M13 12h8" />
+                          <path d="M13 18h8" /></svg
+                        >Today</span
+                      ><span class="sn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <circle cx="9" cy="7" r="4" /></svg
+                        >Clients</span
+                      >
+                    </nav>
+                    <div class="mainc" style="inset-inline-start: 150px">
+                      <header class="glass tbar"></header>
+                    </div>
+                    <div class="vt-area">
+                      <div class="vt-pane">
+                        <span class="skel t" style="width: 30%"></span
+                        ><span class="skel" style="width: 70%"></span><span class="blk"></span
+                        ><span class="blk"></span><span class="blk"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="annot" style="top: 54px; inset-inline-end: 12px">0 ms</span>
+                </div>
+              </div>
+              <figcaption><b>Start.</b> Today.</figcaption>
+            </figure>
+            <figure class="fig d-still">
+              <div
+                class="dev p-desk"
+                role="img"
+                aria-label="Middle: Today and Clients cross-fading in place, both at half strength, with no slide."
+              >
+                <div inert>
+                  <div class="vt">
+                    <nav class="side" aria-label="Sidebar">
+                      <span class="sn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m3 17 2 2 4-4" />
+                          <path d="m3 7 2 2 4-4" />
+                          <path d="M13 6h8" />
+                          <path d="M13 12h8" />
+                          <path d="M13 18h8" /></svg
+                        >Today</span
+                      ><span class="sn on"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <circle cx="9" cy="7" r="4" /></svg
+                        >Clients</span
+                      >
+                    </nav>
+                    <div class="mainc" style="inset-inline-start: 150px">
+                      <header class="glass tbar"></header>
+                    </div>
+                    <div class="vt-area">
+                      <div class="vt-pane" style="opacity: 0.5">
+                        <span class="skel t" style="width: 30%"></span
+                        ><span class="skel" style="width: 70%"></span><span class="blk"></span
+                        ><span class="blk"></span><span class="blk"></span>
+                      </div>
+                      <div class="vt-pane" style="opacity: 0.5">
+                        <span class="skel t"></span><span class="blk"></span
+                        ><span class="blk"></span><span class="blk"></span><span class="blk"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="annot" style="top: 54px; inset-inline-end: 12px">110 ms</span>
+                </div>
+              </div>
+              <figcaption>
+                <b>Middle.</b> A crossfade only, 220 ms, no slide: peers aren't deeper or shallower.
+                The active item switches at once.
+              </figcaption>
+            </figure>
+            <figure class="fig d-still">
+              <div
+                class="dev p-desk"
+                role="img"
+                aria-label="End: Clients in place, Clients active."
+              >
+                <div inert>
+                  <div class="vt">
+                    <nav class="side" aria-label="Sidebar">
+                      <span class="sn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m3 17 2 2 4-4" />
+                          <path d="m3 7 2 2 4-4" />
+                          <path d="M13 6h8" />
+                          <path d="M13 12h8" />
+                          <path d="M13 18h8" /></svg
+                        >Today</span
+                      ><span class="sn on"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <circle cx="9" cy="7" r="4" /></svg
+                        >Clients</span
+                      >
+                    </nav>
+                    <div class="mainc" style="inset-inline-start: 150px">
+                      <header class="glass tbar"></header>
+                    </div>
+                    <div class="vt-area">
+                      <div class="vt-pane">
+                        <span class="skel t"></span><span class="blk"></span
+                        ><span class="blk"></span><span class="blk"></span><span class="blk"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="annot" style="top: 54px; inset-inline-end: 12px">220 ms</span>
+                </div>
+              </div>
+              <figcaption><b>End.</b> Clients.</figcaption>
+            </figure>
+          </div>
+
+          <h3 class="sub">With reduced motion</h3>
+          <div class="frames">
+            <figure class="fig d-still">
+              <div class="dev p-desk" role="img" aria-label="Start: the roster in place.">
+                <div inert>
+                  <div class="vt">
+                    <nav class="side" aria-label="Sidebar">
+                      <span class="sn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m3 17 2 2 4-4" />
+                          <path d="m3 7 2 2 4-4" />
+                          <path d="M13 6h8" />
+                          <path d="M13 12h8" />
+                          <path d="M13 18h8" /></svg
+                        >Today</span
+                      ><span class="sn on"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <circle cx="9" cy="7" r="4" /></svg
+                        >Clients</span
+                      >
+                    </nav>
+                    <div class="mainc" style="inset-inline-start: 150px">
+                      <header class="glass tbar"></header>
+                    </div>
+                    <div class="vt-area">
+                      <div class="vt-pane">
+                        <span class="skel t"></span><span class="blk"></span
+                        ><span class="blk"></span><span class="blk"></span><span class="blk"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="annot" style="top: 54px; inset-inline-end: 12px">0 ms</span>
+                </div>
+              </div>
+              <figcaption><b>Start.</b> The roster.</figcaption>
+            </figure>
+            <figure class="fig d-still">
+              <div
+                class="dev p-desk"
+                role="img"
+                aria-label="Middle: the roster and the hub cross-fading in place, with no travel."
+              >
+                <div inert>
+                  <div class="vt">
+                    <nav class="side" aria-label="Sidebar">
+                      <span class="sn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m3 17 2 2 4-4" />
+                          <path d="m3 7 2 2 4-4" />
+                          <path d="M13 6h8" />
+                          <path d="M13 12h8" />
+                          <path d="M13 18h8" /></svg
+                        >Today</span
+                      ><span class="sn on"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <circle cx="9" cy="7" r="4" /></svg
+                        >Clients</span
+                      >
+                    </nav>
+                    <div class="mainc" style="inset-inline-start: 150px">
+                      <header class="glass tbar"></header>
+                    </div>
+                    <div class="vt-area">
+                      <div class="vt-pane" style="opacity: 0.5">
+                        <span class="skel t"></span><span class="blk"></span
+                        ><span class="blk"></span><span class="blk"></span><span class="blk"></span>
+                      </div>
+                      <div class="vt-pane" style="opacity: 0.5">
+                        <span class="skel t" style="width: 55%"></span><span class="blk alt"></span
+                        ><span class="blk"></span><span class="blk"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="annot" style="top: 54px; inset-inline-end: 12px">60 ms</span>
+                </div>
+              </div>
+              <figcaption>
+                <b>Middle.</b> Every route change, deeper or not, is a 120 ms crossfade in place: no
+                travel, no morph.
+              </figcaption>
+            </figure>
+            <figure class="fig d-still">
+              <div class="dev p-desk" role="img" aria-label="End: the hub in place.">
+                <div inert>
+                  <div class="vt">
+                    <nav class="side" aria-label="Sidebar">
+                      <span class="sn"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m3 17 2 2 4-4" />
+                          <path d="m3 7 2 2 4-4" />
+                          <path d="M13 6h8" />
+                          <path d="M13 12h8" />
+                          <path d="M13 18h8" /></svg
+                        >Today</span
+                      ><span class="sn on"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                          <circle cx="9" cy="7" r="4" /></svg
+                        >Clients</span
+                      >
+                    </nav>
+                    <div class="mainc" style="inset-inline-start: 150px">
+                      <header class="glass tbar"></header>
+                    </div>
+                    <div class="vt-area">
+                      <div class="vt-pane">
+                        <span class="skel t" style="width: 55%"></span><span class="blk alt"></span
+                        ><span class="blk"></span><span class="blk"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="annot" style="top: 54px; inset-inline-end: 12px">120 ms</span>
+                </div>
+              </div>
+              <figcaption><b>End.</b> The hub.</figcaption>
+            </figure>
+          </div>
+          <p class="platnote">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+            >Native pushes, pops and tab switches are the system's own (section 4 and 5): no custom
+            animation, and no haptics on navigation.
+          </p>
+        </section>
+
+        <section id="s9" aria-labelledby="h-s9">
+          <h2 id="h-s9">9. For the owner to approve</h2>
+          <p class="muted">
+            The decisions this sheet makes beyond the F6 spec. The PR body carries the same list,
+            word for word.
+          </p>
+          <div class="approve">
+            <h3>Part A: choices (recommendation first, then the alternative)</h3>
+            <ol start="1">
+              <li>
+                <strong>Tablet navigation:</strong> iPad and the web use tabs in portrait and the
+                sidebar in landscape, and Android tablets use the Material rail in both orientations
+                (recommended: each platform's own tablet pattern, and portrait keeps its full width
+                for content). Alternative: the rail on every platform, so navigation never moves
+                when the tablet turns.
+              </li>
+              <li>
+                <strong>Which screens hide the tab bar:</strong> only task screens (intake,
+                check-in, vitals, goal, dietary and the plan editor); read screens such as the hub,
+                check-in detail, the guides and the inbox keep it (recommended: the iOS norm, and
+                the coach can switch tabs while reading). Alternative: today's web rule, where every
+                screen but the four roots and the hub hides it.
+              </li>
+              <li>
+                <strong>Search on desktop:</strong> the top-bar field, <code>/</code> and
+                <code>⌘K</code> all open the same centred palette (recommended: one search to
+                learn). Alternative: <code>/</code> focuses an inline field with a client-only
+                dropdown, and <code>⌘K</code> opens the palette with actions.
+              </li>
+              <li>
+                <strong>Breadcrumbs:</strong> in the glass top bar, from the second level, and none
+                on a tab root (recommended: no extra row, and a root's page title already names it).
+                Alternative: a breadcrumb row above every page title.
+              </li>
+              <li>
+                <strong>Account in the sidebar footer:</strong> one link straight to Account
+                (recommended: one click; Sign out lives on the Account page). Alternative: a menu
+                with Account, Theme and Sign out.
+              </li>
+              <li>
+                <strong>The bell's badge:</strong> a neutral pill in the inverse colours
+                (recommended: red stays for safety, T6). Alternative: a red badge, like the
+                system's.
+              </li>
+              <li>
+                <strong>No badge on the Today tab</strong> (recommended: Today's top line already
+                gives the counts, and two counts would compete). Alternative: the overdue count as a
+                badge on Today.
+              </li>
+              <li>
+                <strong>Today's icon:</strong> a checklist (recommended: Today is a work queue).
+                Alternative: keep the house icon from Home.
+              </li>
+              <li>
+                <strong>The inbox belongs to Today:</strong> on <code>/notifications</code> Today
+                stays active and the breadcrumbs read "Today / Notifications" (recommended: it
+                matches phones, where the bell sits in Today's header). Alternative: no item active,
+                with the bell drawn pressed.
+              </li>
+              <li>
+                <strong>No iOS 26 search tab:</strong> client search stays on the Clients tab
+                (recommended: four tabs, as the IA fixed). Alternative: the iOS 26 search tab,
+                opening client search.
+              </li>
+              <li>
+                <strong>The iOS 26 capsule stays full size on scroll</strong> (recommended: coaches
+                switch tabs often). Alternative: it shrinks to the selected tab while scrolling
+                down.
+              </li>
+            </ol>
+            <h3>Part B: as drawn</h3>
+            <h4>Web desktop and the palette (sections 1 and 2)</h4>
+            <ol start="12">
+              <li>
+                The sidebar is 248 px of solid <code>bg.surface</code>, never glass: glass stays on
+                the top bar, tab bars, sticky client header, sheets and the palette scrim (F3).
+              </li>
+              <li>
+                The active item has a wash fill in the wash-text tone, weight 600 and
+                <code>aria-current="page"</code>; the others are <code>fg.primary</code> at weight
+                500 with <code>fg.secondary</code> icons.
+              </li>
+              <li>
+                Clients stays active on every client route, tasks included; Tools on both guides;
+                Account on every <code>/settings</code> page, through its footer row.
+              </li>
+              <li>The skip link is the first Tab stop on web and jumps to the main content.</li>
+              <li>
+                Breadcrumb levels are links in <code>fg.primary</code> with an underline (F3's rule
+                for links on glass); the last level is plain text with
+                <code>aria-current="page"</code>.
+              </li>
+              <li>
+                The search field is a button shaped like a field: its text sits on the opaque
+                <code>bg.field</code>, its edge is <code>border.controlStrong</code> (O55), and it
+                shows the <code>/</code> and <code>⌘K</code> hints (<code>Ctrl K</code> on Windows
+                and Linux).
+              </li>
+              <li>
+                The palette is a solid raised surface, 640 px wide, over F3's glass scrim; the top
+                bar under it turns solid.
+              </li>
+              <li>
+                In the palette the arrows move, Enter opens and Escape closes; focus stays in the
+                input with <code>aria-activedescendant</code>, and the selected row has the inset 2
+                px ring (F5).
+              </li>
+              <li>
+                Palette states: results grouped Clients then Actions; no match names the query and
+                keeps New client; while searching, static skeleton client rows, with the actions
+                listed at once; a failed search says so and offers Try again; with nothing typed,
+                recent clients and the actions.
+              </li>
+              <li>There is no palette below 744 px; phones search on the Clients tab.</li>
+              <li>
+                The bell's count comes from the pulse (F7.1): "99+" above 99, and no badge at zero
+                or when the count fails to load. Its name reads "Notifications, 3 unread". Opening
+                the inbox marks the notices read.
+              </li>
+              <li>
+                The bell sits in the top bar on every page from 744 px, and in Today's header only
+                on phones and native.
+              </li>
+            </ol>
+            <h4>Web phone (section 3)</h4>
+            <ol start="24">
+              <li>
+                A glass top bar and a glass bottom bar of four items, padded by the safe-area insets
+                when installed to the home screen.
+              </li>
+              <li>
+                Tab labels are 12 px at weight 500 in <code>fg.primary</code>; the selected one is
+                weight 600 on the opaque wash pill (F3). On the iOS 26 capsule they are 11 px.
+              </li>
+              <li>
+                A task screen has a close button that asks first when there are unsaved edits, the
+                client line with the severe-allergy chip, and a footer that reaches the bottom edge.
+              </li>
+            </ol>
+            <h4>iOS and Android (sections 4 and 5)</h4>
+            <ol start="27">
+              <li>
+                iOS uses native tabs with SF Symbols (<code>checklist</code>, <code>person.2</code>,
+                <code>wrench.and.screwdriver</code>, <code>person.crop.circle</code>, and
+                <code>bell</code> for the bell), large titles on all four roots that collapse on
+                scroll, the system back button and edge-swipe back.
+              </li>
+              <li>
+                iOS 26 draws the system's floating glass capsule; earlier iOS versions draw the
+                system tab bar, as on F3's sheet.
+              </li>
+              <li>
+                The hub's client name is the native large title; the chips and Start check-in sit in
+                the first content row.
+              </li>
+              <li>
+                Native headers and footers own their insets, so no band of shell colour shows below
+                task footers or above the hub header (O18).
+              </li>
+              <li>
+                Android has a top app bar per screen and the Material navigation bar, glass on API
+                31 and up and solid below, with Material Symbols (<code>checklist</code>,
+                <code>group</code>, <code>build</code>, <code>account_circle</code>,
+                <code>notifications</code>).
+              </li>
+              <li>
+                Android's selected item uses F3's wash pill around the icon and label, not
+                Material's icon-only indicator.
+              </li>
+              <li>
+                Predictive Back is on. System Back pops one level at a time; from another tab's root
+                it returns to Today, and from Today's root it leaves the app.
+              </li>
+              <li>
+                On Android forms the content ends at the keyboard's top; long forms are full-screen
+                dialogs with Save in the app bar and no navigation bar.
+              </li>
+            </ol>
+            <h4>Tablets (section 6)</h4>
+            <ol start="35">
+              <li>
+                The tablet range is 744 to 1199 px of window width (O8), and the window's shape
+                picks the navigation: taller than wide gets tabs, wider than tall gets the sidebar
+                (the rail on Android).
+              </li>
+              <li>
+                iPad portrait uses iPadOS's floating tab bar at the top; landscape a sidebar with
+                Account in its footer.
+              </li>
+              <li>
+                The web at tablet widths uses the bottom bar when taller than wide and the desktop
+                shell when wider than tall; the palette works from 744 px.
+              </li>
+              <li>
+                Rotating keeps the route, the scroll position, focus and typed input: only the shell
+                around the screen changes, and the screen never remounts.
+              </li>
+              <li>Phones stay portrait (O8).</li>
+            </ol>
+            <h4>Routes and transitions (sections 7 and 8)</h4>
+            <ol start="40">
+              <li>
+                Every pre-revamp URL resolves, as section 7's table lists. Alerts leaves primary
+                navigation and stays reachable from the bell; Settings is labelled Account and keeps
+                <code>/settings</code>; Home is labelled Today and keeps <code>/</code>.
+              </li>
+              <li>
+                Web transitions (F4 owns the motion): destinations crossfade over 220 ms; deeper
+                routes slide 32 px with a 140 ms fade out and a 220 ms fade in; the sidebar and top
+                bar stay put; an in-app back link mirrors the slide; browser Back doesn't animate.
+              </li>
+              <li>With reduced motion every route change is a 120 ms crossfade in place.</li>
+              <li>No haptics on navigation, tab switches or Back (<code>motion.md</code> §3.6).</li>
+            </ol>
+            <h3>Part C: notes for F6's code (code checks, not decisions)</h3>
+            <ol start="44">
+              <li>
+                <strong>Native tabs in SDK 58:</strong> check that
+                <code>expo-router/native-tabs</code> is stable (SDK 57 shipped it as
+                <code>unstable-native-tabs</code>). If it isn't, use JS tabs over native stacks, and
+                record which in the PR. Check too whether it offers iPadOS's sidebar for landscape
+                (Part A 1) and the iOS 26 search tab and minimise behaviour (Part A 10 and 11).
+              </li>
+              <li>
+                <strong>Orientation:</strong> check whether config alone can keep phones in portrait
+                and let tablets rotate in SDK 58. If it can't, lock phones at runtime with
+                <code>expo-screen-orientation</code> (O5), and record which in the PR.
+              </li>
+              <li>
+                <strong>Solito's pathname:</strong> remove it from the native shell. The tabs and
+                the route-chrome policy read the B4 pathname façade or Expo Router, with tests for
+                the items and the active state per path, and a route-map test over section 7's
+                table.
+              </li>
+            </ol>
+          </div>
+        </section>
       </main>
     </div>
     <script>
@@ -12018,6 +13290,15 @@
       };
       fitFrames();
       addEventListener('resize', fitFrames);
+      // Route table: each cell carries its column's header, for the stacked layout on narrow screens.
+      for (const t of document.querySelectorAll('.rtable')) {
+        const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+        for (const tr of t.querySelectorAll('tbody tr'))
+          [...tr.children].forEach((td, i) => {
+            if (!heads[i]) throw new Error('route table row has more cells than headers');
+            td.dataset.l = heads[i];
+          });
+      }
     </script>
   </body>
 </html>
