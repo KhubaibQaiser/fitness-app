@@ -20,10 +20,10 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
    4. Due today
    5. Drafts awaiting publish
    6. Intake drafts to resume ("Resume intake: Sara, step 3 of 5")
-4. **Queue rows** (F5 queue row, 64 px desktop, 72 px phone):
-   - Avatar, name, and a reason in words ("Check-in 109 days overdue · last weight 84.5 kg on 6 Aug").
-   - Severity icon plus text.
-   - A trailing primary action: **Start check-in**, **Review plan** or **Resume**.
+4. **Queue rows** (F5 queue row: 64 px when the list is 560 px wide or more, 72 px below, O66):
+   - Avatar, name, and a reason in words on one line with an ellipsis ("Weighed 84.5 kg on 6 Aug"); the full text is on the hub (O66).
+   - Severity icon plus text. An overdue row's chip is F2's full form, "Check-in 109 d overdue", in phone rows too (O66).
+   - A trailing primary action: **Start check-in**, **Review check-in** (red-flag rows, O66), **Review plan** or **Resume**.
    - Clicking the row opens the hub.
 5. **Desktop right rail** (4 of 12 columns): "This week" (check-ins done 0/5 as a plain bar with numbers) and recent activity (plans published, clients added).
 6. **Keyboard on web:** `J`/`K` move, `Enter` opens, `C` starts a check-in. `⌘K` comes from F6.
