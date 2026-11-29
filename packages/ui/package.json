@@ -9,6 +9,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "tokens:generate": "node scripts/generate-tokens.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

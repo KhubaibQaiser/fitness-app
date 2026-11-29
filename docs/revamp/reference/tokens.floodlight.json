@@ -1219,6 +1219,13 @@
             "$extensions": {
               "resolved": "#868D96"
             }
+          },
+          "controlStrong": {
+            "$value": "{primitive.color.neutral.700}",
+            "$type": "color",
+            "$extensions": {
+              "resolved": "#505660"
+            }
           }
         },
         "action": {
@@ -1822,6 +1829,13 @@
             "$type": "color",
             "$extensions": {
               "resolved": "#656B74"
+            }
+          },
+          "controlStrong": {
+            "$value": "{primitive.color.neutral.400}",
+            "$type": "color",
+            "$extensions": {
+              "resolved": "#A8AEB8"
             }
           }
         },

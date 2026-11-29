@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DESKTOP_MIN_WIDTH_PX } from './breakpoints';
+import manifest from '../../../infra/tenants/pilot.json';
+import { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
 import { config } from './tamagui.config';
+import { themes as floodlight } from './tokens/floodlight.generated';
+import { legacyAliases } from './tokens/legacy-aliases';
 
 const themeColor = (value: unknown): string => {
   if (typeof value === 'string') return value;
@@ -11,58 +14,109 @@ const themeColor = (value: unknown): string => {
   return String(value);
 };
 
-const theme = (name: 'light' | 'dark') => config.themes[name];
+const MODES = ['light', 'dark'] as const;
+const theme = (name: string): Record<string, unknown> => {
+  const found: unknown = Reflect.get(config.themes, name);
+  if (found === null || typeof found !== 'object') throw new Error(`No ${name} theme`);
+  return Object.fromEntries(Object.entries(found));
+};
+const key = (name: string, k: string) => themeColor(theme(name)[k]);
 
-describe('GymOS design tokens', () => {
-  it('maps coach primary to blue/700 in both themes', () => {
-    expect(themeColor(theme('light').primary)).toBe('#1D4ED8');
-    expect(themeColor(theme('dark').primary)).toBe('#1D4ED8');
+describe('themes', () => {
+  it('ships light, dark and their glass sub-themes only (client and coach role themes dropped, T9)', () => {
+    expect(Object.keys(config.themes).sort()).toEqual([
+      'dark',
+      'dark_glass',
+      'light',
+      'light_glass',
+    ]);
   });
 
-  it('uses zinc canvas and coach canvas tint', () => {
-    expect(themeColor(theme('light').canvas)).toBe('#FAFAFA');
-    expect(themeColor(theme('dark').canvas)).toBe('#09090B');
-    expect(themeColor(theme('light').coachCanvas)).toBe('#F5F8FF');
-    expect(themeColor(theme('dark').coachCanvas)).toBe('#0B1220');
+  it.each(MODES)('%s carries every Floodlight semantic key', (mode) => {
+    for (const [k, hex] of Object.entries(floodlight[mode]))
+      if (k !== 'actionBg') expect(key(mode, k), k).toBe(hex);
   });
 
-  it('installs client coral tokens on the default theme', () => {
-    expect(themeColor(theme('light').clientAccentBg)).toBe('#E11D48');
-    expect(themeColor(theme('dark').clientAccentBg)).toBe('#E11D48');
-    expect(themeColor(theme('light').clientCanvasTint)).toBe('#FFF8F5');
-    expect(themeColor(theme('dark').clientCanvasTint)).toBe('#150F14');
+  it('fills actions with the tenant colour, as before F1', () => {
+    for (const mode of MODES) {
+      expect(key(mode, 'actionBg')).toBe(manifest.branding.colors.primary);
+      expect(key(mode, 'primary')).toBe(manifest.branding.colors.primary);
+    }
   });
 
-  it('keeps alert and milestone semantics', () => {
-    expect(themeColor(theme('light').alertText)).toBe('#EF4444');
-    expect(themeColor(theme('light').milestoneFill)).toBe('#F59E0B');
-    expect(themeColor(theme('dark').alertText)).toBe('#F87171');
+  // Tamagui fills a sub-theme from its parent, so compare the two.
+  it.each(MODES)('%s glass overrides only the chrome keys', (mode) => {
+    const changed = Object.keys(theme(mode)).filter(
+      (k) => key(`${mode}_glass`, k) !== key(mode, k),
+    );
+    expect(changed.sort()).toEqual(['chromeBg', 'chromeBorder', 'sheetBg']);
+    expect(key(`${mode}_glass`, 'chromeBg')).toBe(floodlight[mode].glassChrome);
+  });
+});
+
+describe('legacy aliases', () => {
+  it.each(MODES)('point every old name in %s at its Floodlight value', (mode) => {
+    for (const [oldName, k] of Object.entries(legacyAliases))
+      expect(key(mode, oldName), oldName).toBe(key(mode, k));
   });
 
-  it('keeps desktop breakpoint aligned with Tamagui md media', () => {
+  it('cover the names screens read today', () => {
+    for (const name of ['canvas', 'cardBg', 'elevatedBg', 'textMuted', 'danger', 'screenBg'])
+      expect(legacyAliases).toHaveProperty(name);
+    expect(key('light', 'cardBg')).toBe(floodlight.light.bgSurface);
+    expect(key('dark', 'textMuted')).toBe(floodlight.dark.fgSecondary);
+  });
+
+  it("gives Tamagui 3's skins kebab-case keys with the Floodlight values", () => {
+    for (const mode of MODES) {
+      expect(key(mode, 'border-color')).toBe(floodlight[mode].borderSubtle);
+      expect(key(mode, 'border-color-hover')).toBe(floodlight[mode].borderControl);
+      // Placeholders need 4.5:1; until F1 the inputs showed config v4's grey.
+      expect(key(mode, 'placeholder-color')).toBe(floodlight[mode].fgFaint);
+    }
+  });
+});
+
+describe('width ranges (rulings O8)', () => {
+  type Query = { minWidth?: number; maxWidth?: number };
+  const matches = (q: Query, width: number) =>
+    (q.minWidth === undefined || width >= q.minWidth) &&
+    (q.maxWidth === undefined || width <= q.maxWidth);
+  const range = (width: number) => {
+    const tablet = matches(config.media.tablet, width);
+    const desktop = matches(config.media.desktop, width);
+    if (tablet && desktop) throw new Error(`${width} px is in two ranges`);
+    if (tablet) return 'tablet';
+    return desktop ? 'desktop' : 'phone';
+  };
+
+  it('has phone below 744 px, tablet 744 to 1199 px and desktop from 1200 px', () => {
+    expect([TABLET_RANGE_MIN_PX, DESKTOP_RANGE_MIN_PX]).toEqual([744, 1200]);
+    expect([375, 743, 743.5].map(range)).toEqual(['phone', 'phone', 'phone']);
+    // iPad mini portrait 744, 11-inch iPad landscape 1194, a fractional web width just under 1200
+    expect([744, 1194, 1199, 1199.98].map(range)).toEqual(['tablet', 'tablet', 'tablet', 'tablet']);
+    // iPad Pro 11-inch (M4) landscape 1210, 13-inch iPads landscape 1366
+    expect([1200, 1210, 1366, 1440].map(range)).toEqual([
+      'desktop',
+      'desktop',
+      'desktop',
+      'desktop',
+    ]);
+  });
+
+  it('keeps md at 768 px until screens stop using it', () => {
     expect(config.media.md.minWidth).toBe(DESKTOP_MIN_WIDTH_PX);
+    expect(DESKTOP_MIN_WIDTH_PX).toBe(768);
   });
+});
 
-  // U4: Tamagui 3 dropped config v4. These are the v4 values the app keeps, so the look holds.
-  it('keeps the config v4 size, space and radius scales', () => {
+// U4: Tamagui 3 dropped config v4. These are the v4 values the app keeps, so the look holds.
+describe('config v4 scales', () => {
+  it('keeps the size, space and radius scales', () => {
     const value = (token: unknown) => Number(Reflect.get(Object(token), 'val') ?? token);
     expect(value(config.tokens.size['4'])).toBe(44);
     expect(value(config.tokens.space['4'])).toBe(18);
     expect(value(config.tokens.space['1-5'])).toBe(4);
     expect(value(config.tokens.radius['4'])).toBe(9);
-  });
-
-  it("gives Tamagui 3's skins kebab-case theme keys with the app's values", () => {
-    expect(themeColor(theme('light')['border-color'])).toBe('#E4E4E7');
-    expect(themeColor(theme('dark')['border-color'])).toBe('#27272A');
-    expect(themeColor(theme('light')['border-color-hover'])).toBe('#D4D4D8');
-  });
-
-  // Main's web app (Tamagui 2) computes the input placeholder at rgb 143 (light) and 84 (dark):
-  // config v4's grey, not the app's placeholderColor, which keeps its value for its other readers.
-  it('keeps the Tamagui 2 input placeholder grey', () => {
-    expect(themeColor(theme('light')['placeholder-color'])).toBe('hsla(0, 0%, 56%, 1)');
-    expect(themeColor(theme('dark')['placeholder-color'])).toBe('hsla(0, 0%, 33%, 1)');
-    expect(themeColor(theme('light').placeholderColor)).toBe('#A1A1AA');
   });
 });
