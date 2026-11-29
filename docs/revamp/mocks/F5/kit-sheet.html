@@ -2790,17 +2790,53 @@
       .tbl-wrap:focus-visible {
         outline-offset: -2px;
       }
+      /* Set column widths, as a virtualised table needs, shared with the loading state so nothing moves.
+   They add up to 1154 px: the table fits a 1194 window's frame (1160 px) and scrolls at 834. */
       .dtable {
         width: 100%;
-        min-width: 1080px;
+        table-layout: fixed;
         border-collapse: separate;
         border-spacing: 0;
         font-variant-numeric: tabular-nums;
       }
+      .dtable th:nth-child(1) {
+        width: 161px;
+      }
+      .dtable th:nth-child(2) {
+        width: 198px;
+      }
+      .dtable th:nth-child(3) {
+        width: 136px;
+      }
+      .dtable th:nth-child(4) {
+        width: 131px;
+      }
+      .dtable th:nth-child(5) {
+        width: 123px;
+      }
+      .dtable th:nth-child(6) {
+        width: 107px;
+      }
+      .dtable th:nth-child(7) {
+        width: 96px;
+      }
+      .dtable th:nth-child(8) {
+        width: 202px;
+      }
+      /* Below 744 px (phone web has no table; it shows here only to be read) the phone body role is larger. */
+      @media (max-width: 743.98px) {
+        .dtable th:nth-child(7) {
+          width: 112px;
+        }
+      }
+      /* Adherence may take two lines ("Not enough / data yet"); two 20 px lines fit the 56 px row. */
+      .dtable td:nth-child(7) {
+        white-space: normal;
+      }
       .dtable th,
       .dtable td {
         height: 56px;
-        padding: 0 12px;
+        padding: 0 8px;
         border-block-end: 1px solid var(--borderSubtle);
         background: var(--bgSurface);
         text-align: start;
@@ -5524,7 +5560,8 @@
             ><span
               ><strong>Tablets (834 and 1194):</strong> inputs stay 16 px, because tablets are touch
               screens. Touch screens keep 16 px inputs at every width. From 744 px, only a
-              mouse-driven window uses the 14/20 input role.</span
+              mouse-driven window uses the 14/20 input role. The 834 and 1194 screenshots are
+              mouse-driven windows, so they show 14 px; a touch tablet keeps 16 px.</span
             >
           </p>
         </section>
@@ -7727,7 +7764,7 @@
                         <circle cx="12" cy="12" r="10" />
                         <polyline points="12 6 12 12 16 14" /></svg
                       >Check‑in 109 d overdue</span
-                    ><span class="q-why">Last check‑in 6 Aug · last weight 84.5 kg</span></span
+                    ><span class="q-why">Weighed 84.5 kg on 6 Aug</span></span
                   >
                   <a class="btn sm q-act" href="#s5"
                     >Start check‑in<span class="vh">, Demo client 22</span></a
@@ -7844,7 +7881,7 @@
                           <circle cx="12" cy="12" r="10" />
                           <polyline points="12 6 12 12 16 14" /></svg
                         >Check‑in 12 d overdue</span
-                      ><span class="q-why">Last check‑in 2 Nov · last weight 92.0 kg</span></span
+                      ><span class="q-why">Weighed 92.0 kg on 2 Nov</span></span
                     >
                     <a class="btn sm q-act" href="#s5"
                       >Start check‑in<span class="vh">, Demo client 5</span></a
@@ -9804,9 +9841,9 @@
                   >
                 </h3>
                 <p class="small">
-                  The header stays in place and skeleton rows hold the 56 px row height, so nothing
-                  jumps when the data arrives. The frame is <code>aria-busy</code> with a hidden
-                  “Loading clients” status.
+                  The same header, with its sort buttons and set column widths, stays in place, and
+                  skeleton rows hold the 56 px row height, so nothing jumps when the data arrives.
+                  The frame is <code>aria-busy</code> with a hidden “Loading clients” status.
                 </p>
               </div>
               <div
@@ -9820,13 +9857,99 @@
                 <table class="dtable">
                   <thead>
                     <tr>
-                      <th scope="col">Client</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Last check‑in</th>
-                      <th scope="col">Next due</th>
-                      <th scope="col">Weight</th>
+                      <th scope="col">
+                        <button type="button" class="sort">
+                          Client<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m7 15 5 5 5-5" />
+                            <path d="m7 9 5-5 5 5" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th scope="col">
+                        <button type="button" class="sort">
+                          Status<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m7 15 5 5 5-5" />
+                            <path d="m7 9 5-5 5 5" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th scope="col" aria-sort="ascending">
+                        <button type="button" class="sort on">
+                          Last check‑in<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m5 12 7-7 7 7" />
+                            <path d="M12 19V5" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th scope="col">
+                        <button type="button" class="sort">
+                          Next due<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m7 15 5 5 5-5" />
+                            <path d="m7 9 5-5 5 5" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th scope="col">
+                        <button type="button" class="sort">
+                          Weight<svg
+                            class="ic ic-sm"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m7 15 5 5 5-5" />
+                            <path d="m7 9 5-5 5 5" />
+                          </svg>
+                        </button>
+                      </th>
                       <th scope="col">Plan</th>
                       <th scope="col">Adherence</th>
+                      <th scope="col"><span class="vh">Quick actions</span></th>
                     </tr>
                   </thead>
                   <tbody aria-hidden="true">
@@ -9840,6 +9963,7 @@
                       <td><i class="sk short"></i></td>
                       <td><i class="sk"></i></td>
                       <td><i class="sk short"></i></td>
+                      <td></td>
                     </tr>
                     <tr>
                       <td>
@@ -9852,7 +9976,8 @@
                       <td><i class="sk"></i></td>
                       <td><i class="sk short"></i></td>
                       <td><i class="sk short"></i></td>
-                      <td><i class="sk"></i></td>
+                      <td><i class="sk short"></i></td>
+                      <td></td>
                     </tr>
                     <tr>
                       <td>
@@ -9864,6 +9989,7 @@
                       <td><i class="sk"></i></td>
                       <td><i class="sk"></i></td>
                       <td><i class="sk short"></i></td>
+                      <td></td>
                     </tr>
                   </tbody>
                 </table>
@@ -12167,8 +12293,8 @@
                   the chevron and the chip order at the other side; the chevron mirrors, the check
                   icon does not. The pace slider fills and moves from the right, and its floor
                   marker and stop labels follow. F5's code isolates Latin number-and-unit runs in
-                  RTL (<code>&lt;bdi dir="ltr"&gt;</code>), so the floor reads "1,500 kcal", not
-                  "kcal 1,500".
+                  RTL with an LTR isolate: <code>&lt;bdi dir="ltr"&gt;</code> on web, U+2066 to
+                  U+2069 in native strings. So the floor reads "1,500 kcal", not "kcal 1,500".
                   <strong>The Urdu is sample text, for layout only.</strong>
                 </p>
               </div>
@@ -12714,12 +12840,27 @@
               </li>
               <li>
                 <strong>Reason line on the phone row:</strong> one line with an ellipsis; the full
-                text is on the hub. Alternative: wrap to two lines and grow the row.
+                text is on the hub. At 390 an overdue row's chip leaves the reason 97 px, so
+                "Weighed 84.5 kg on 6 Aug" shows as "Weighed 8…". Alternative: wrap to two lines and
+                grow the row.
+              </li>
+              <li>
+                <strong>Overdue chip in a phone row:</strong> F2's full form, "Check‑in 109 d
+                overdue", as everywhere else, for one wording. Alternative: a short form in phone
+                rows only, "109 d overdue", which is 55 px narrower, so at 390 the reason shows
+                "Weighed 84.5 kg o…".
               </li>
               <li>
                 <strong>Banners:</strong> a 1 px <code>status.*.border</code> on all four sides, no
                 rail. Title and icon use the wash text, body and link <code>fg.primary</code>.
                 Alternative: a 1 px rail on the inline-start side only.
+              </li>
+              <li>
+                <strong>Severe-allergy chip edge:</strong> a 1 px <code>status.danger.border</code>,
+                as on the destructive button, because its fill is 2.92:1 on dark
+                <code>bg.surface</code>. This changes an approved mock: F1 drew the chip without a
+                border. Alternative: keep F1's chip without a border; its text passes, and it is not
+                a control.
               </li>
               <li>
                 <strong>Switch colour:</strong> the on state is the Sunflower fill on iOS and
@@ -12769,13 +12910,6 @@
                 <strong>Unit suffix for screen readers:</strong> the unit is read first in the
                 field's description, so the name stays the label. Alternative: put the unit in the
                 name ("Weight, kg").
-              </li>
-              <li>
-                <strong>Severe-allergy chip edge:</strong> a 1 px <code>status.danger.border</code>,
-                as on the destructive button, because its fill is 2.92:1 on dark
-                <code>bg.surface</code>. This changes an approved mock: F1 drew the chip without a
-                border. Alternative: keep F1's chip without a border; its text passes, and it is not
-                a control.
               </li>
             </ol>
             <h3>Part B. As drawn</h3>
@@ -12920,9 +13054,10 @@
             <h4>Section 6, data table (web)</h4>
             <ol start="30">
               <li>
-                Rows are a fixed 56 px, for S03's virtualising. When the table is wider than its
-                frame, the Client column stays put while the rest scrolls: it scrolls at 834 and
-                fits at 1194.
+                Rows are a fixed 56 px and columns have set widths, for S03's virtualising, and the
+                loading state shares them. Cells pad 8 px, and Adherence may take two lines ("Not
+                enough data yet"). When the table is wider than its frame, the Client column stays
+                put while the rest scrolls: it scrolls at 834 and fits at 1194.
               </li>
             </ol>
             <h4>Section 7, sheets, dialogs and menus</h4>
@@ -12940,9 +13075,9 @@
                 lists don't clip it. On glass it adds a 2 px <code>bg.surface</code> halo.
               </li>
               <li>
-                In right to left, F5's code isolates Latin number-and-unit runs (<code
-                  >&lt;bdi dir="ltr"></code
-                >), so a floor reads "1,500 kcal", not "kcal 1,500".
+                In right to left, F5's code isolates Latin number-and-unit runs with an LTR isolate:
+                <code>&lt;bdi dir="ltr"></code> on web, U+2066 to U+2069 in native strings. So a
+                floor reads "1,500 kcal", not "kcal 1,500".
               </li>
             </ol>
             <h3>Part C. Spec and token notes</h3>
