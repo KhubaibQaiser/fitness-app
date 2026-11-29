@@ -6,6 +6,168 @@
   },
   "components": {
     "schemas": {
+      "PublicConfig": {
+        "type": "object",
+        "properties": {
+          "appName": {
+            "type": "string"
+          },
+          "colors": {
+            "type": "object",
+            "properties": {
+              "primary": {
+                "type": "string"
+              },
+              "accent": {
+                "type": "string"
+              }
+            },
+            "required": ["primary", "accent"]
+          },
+          "radius": {
+            "type": "string",
+            "enum": ["sharp", "soft", "round"]
+          },
+          "terminology": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "locales": {
+            "type": "object",
+            "properties": {
+              "default": {
+                "type": "string",
+                "enum": ["en", "ur"]
+              },
+              "enabled": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["en", "ur"]
+                }
+              }
+            },
+            "required": ["default", "enabled"]
+          },
+          "units": {
+            "type": "string",
+            "enum": ["metric", "imperial"]
+          },
+          "unitPrefs": {
+            "type": "object",
+            "properties": {
+              "weight": {
+                "type": "string",
+                "enum": ["kg", "lb"]
+              },
+              "height": {
+                "type": "string",
+                "enum": ["cm", "ft_in"]
+              },
+              "length": {
+                "type": "string",
+                "enum": ["cm", "in"]
+              }
+            },
+            "required": ["weight", "height", "length"]
+          },
+          "defaultCountry": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["PKR", "USD", "EUR", "GBP", "AED", "SAR"]
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["PKR", "USD", "EUR", "GBP", "AED", "SAR"]
+            }
+          },
+          "nutrition": {
+            "type": "object",
+            "properties": {
+              "weeklyDeltaKg": {
+                "type": "object",
+                "properties": {
+                  "LOSE": {
+                    "type": "object",
+                    "properties": {
+                      "CONSERVATIVE": {
+                        "type": "number"
+                      },
+                      "STANDARD": {
+                        "type": "number"
+                      },
+                      "AGGRESSIVE": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "GAIN": {
+                    "type": "object",
+                    "properties": {
+                      "CONSERVATIVE": {
+                        "type": "number"
+                      },
+                      "STANDARD": {
+                        "type": "number"
+                      },
+                      "AGGRESSIVE": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "MAINTAIN": {
+                    "type": "object",
+                    "properties": {
+                      "CONSERVATIVE": {
+                        "type": "number"
+                      },
+                      "STANDARD": {
+                        "type": "number"
+                      },
+                      "AGGRESSIVE": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "RECOMP": {
+                    "type": "object",
+                    "properties": {
+                      "CONSERVATIVE": {
+                        "type": "number"
+                      },
+                      "STANDARD": {
+                        "type": "number"
+                      },
+                      "AGGRESSIVE": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The tenant's fixed kg/week pace overrides, when it sets any."
+          }
+        },
+        "required": [
+          "appName",
+          "colors",
+          "radius",
+          "terminology",
+          "locales",
+          "units",
+          "unitPrefs",
+          "defaultCountry",
+          "currency",
+          "currencies"
+        ]
+      },
       "Problem": {
         "type": "object",
         "properties": {
@@ -432,6 +594,82 @@
     "parameters": {}
   },
   "paths": {
+    "/v1/config/public": {
+      "get": {
+        "operationId": "getPublicConfig",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The tenant's slug; absent or unknown serves the bootstrap manifest."
+            },
+            "required": false,
+            "description": "The tenant's slug; absent or unknown serves the bootstrap manifest.",
+            "name": "slug",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "if-none-match",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tenant's branding, terminology, locales and units",
+            "headers": {
+              "etag": {
+                "schema": {
+                  "type": "string",
+                  "description": "Strong ETag of the body"
+                },
+                "required": true,
+                "description": "Strong ETag of the body"
+              },
+              "cache-control": {
+                "schema": {
+                  "type": "string",
+                  "description": "public, max-age=300"
+                },
+                "required": true,
+                "description": "public, max-age=300"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicConfig"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Nothing changed since If-None-Match",
+            "headers": {
+              "etag": {
+                "schema": {
+                  "type": "string",
+                  "description": "Strong ETag of the body"
+                },
+                "required": true,
+                "description": "Strong ETag of the body"
+              },
+              "cache-control": {
+                "schema": {
+                  "type": "string",
+                  "description": "public, max-age=300"
+                },
+                "required": true,
+                "description": "public, max-age=300"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me": {
       "get": {
         "operationId": "getMe",

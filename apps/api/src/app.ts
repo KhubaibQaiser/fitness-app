@@ -11,7 +11,7 @@ import {
   resolvePrincipal,
   type Principal,
 } from '@gymos/modules/identity';
-import { CURRENCY_CODES, getManifestBySlug, getManifestForOrg } from '@gymos/modules/tenancy';
+import { getManifestForOrg } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
 import { clearAuthCookies, setAccessCookie, setRefreshCookie } from './auth-cookies';
 import { ACCESS_COOKIE_NAME } from './auth/constants';
@@ -28,6 +28,7 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerCheckInRoutes } from './routes/check-ins';
 import { registerClientRoutes } from './routes/clients';
 import { registerCoachInstructionsRoutes } from './routes/coach-instructions';
+import { registerConfigRoutes } from './routes/config';
 import { registerCronRoutes } from './routes/cron';
 import { registerMeRoutes } from './routes/me';
 import { registerNotificationRoutes } from './routes/notifications';
@@ -140,26 +141,6 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     }
   });
 
-  app.get('/v1/config/public', async (c) => {
-    const slug = c.req.query('slug');
-    const fromRegistry =
-      slug !== undefined && slug.length > 0 ? await getManifestBySlug(db, slug) : null;
-    const manifest = fromRegistry ?? bootstrapManifest;
-    return c.json({
-      appName: manifest.branding.appName,
-      colors: manifest.branding.colors,
-      radius: manifest.branding.radius,
-      terminology: manifest.terminology,
-      locales: manifest.locales,
-      units: manifest.units,
-      unitPrefs: manifest.unitPrefs,
-      defaultCountry: manifest.defaultCountry,
-      currency: manifest.currency,
-      currencies: [...CURRENCY_CODES],
-      ...(manifest.nutrition !== undefined ? { nutrition: manifest.nutrition } : {}),
-    });
-  });
-
   const respondWithTokens = async (
     c: AppContext,
     userId: string,
@@ -223,6 +204,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     resetDeps,
   };
 
+  registerConfigRoutes(app, bind);
   registerAuthRoutes(app, bind);
 
   app.use('/v1/*', async (c: AppContext, next) => {
