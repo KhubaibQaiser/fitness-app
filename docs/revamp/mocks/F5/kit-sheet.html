@@ -3054,7 +3054,8 @@
       }
       /* Below 744 px of window width the side sheet is a full-screen page (phone web): solid, not glass. */
       @container (max-width: 743.98px) {
-        .side-sheet {
+        .win .side-sheet {
+          /* .win raises it to .glass.sheet's weight; being later, it wins */
           inset: 0;
           z-index: 3;
           inline-size: auto;
