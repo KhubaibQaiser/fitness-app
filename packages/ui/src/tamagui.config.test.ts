@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import manifest from '../../../infra/tenants/pilot.json';
 import { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
+import { paceBubbleTokens, type PaceSliderWarning } from './components/pace-slider-math';
 import { config } from './tamagui.config';
 import { contrast } from './tokens/contrast';
 import { themes as floodlight } from './tokens/floodlight.generated';
@@ -83,6 +84,22 @@ describe('legacy aliases', () => {
         contrast(key(mode, label), key(mode, fill)),
         `${label} on ${fill}`,
       ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(MODES)('%s: the pace slider drag bubble label reaches 4.5:1 on its fill', (mode) => {
+    const expected = {
+      floor: { fill: 'alertText', label: 'dangerFg' },
+      beyond: { fill: 'milestoneFill', label: 'accentAquaOnFill' },
+      custom: { fill: 'accentText', label: 'accentFg' },
+      none: { fill: 'accentText', label: 'accentFg' },
+    } as const;
+    for (const [state, tokens] of Object.entries(expected)) {
+      const got = paceBubbleTokens(state as PaceSliderWarning);
+      expect(got, state).toEqual(tokens);
+      expect(contrast(key(mode, got.label), key(mode, got.fill)), state).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
   });
 
   it("gives Tamagui 3's skins kebab-case keys with the Floodlight values", () => {

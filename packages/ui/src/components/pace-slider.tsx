@@ -9,6 +9,7 @@ import { HitTarget } from './hit-target';
 import {
   kcalToT,
   nearestTickLabel,
+  paceBubbleTokens,
   positionedTicks,
   snapToTick,
   statusPillLabel,
@@ -69,19 +70,6 @@ const HIT = 44;
 const MARKER = 28;
 const OVERLAY = 48;
 const CAPTION_MIN = 40;
-
-const fillToken = (warning: PaceSliderWarning): string => {
-  if (warning === 'floor') return 'alertText';
-  if (warning === 'beyond') return 'milestoneFill';
-  return 'accentText';
-};
-
-/** The drag bubble's label, readable on each fillToken fill in both modes. */
-const fillLabelToken = (warning: PaceSliderWarning): string => {
-  if (warning === 'floor') return 'dangerFg';
-  if (warning === 'beyond') return 'accentAquaOnFill';
-  return 'accentFg';
-};
 
 const valueColor = (warning: PaceSliderWarning): string => {
   if (warning === 'floor') return 'alertText';
@@ -345,7 +333,7 @@ export const PaceSlider = ({
   const t = kcalToT(value, min, max, invert);
   const label = nearestTickLabel(value, ticks);
   const marks = positionedTicks(ticks, min, max, invert);
-  const fill = fillToken(warning);
+  const { fill, label: fillLabel } = paceBubbleTokens(warning);
   const onSuggested =
     suggestedValue !== undefined && Math.abs(value - suggestedValue) <= 1 && warning === 'none';
   const pill = statusPillLabel(warning, label, onSuggested);
@@ -682,12 +670,7 @@ export const PaceSlider = ({
               backgroundColor={fill}
               pointerEvents="none"
             >
-              <Text
-                fontFamily="mono"
-                fontSize={12}
-                fontWeight="600"
-                color={fillLabelToken(warning)}
-              >
+              <Text fontFamily="mono" fontSize={12} fontWeight="600" color={fillLabel}>
                 {value.toLocaleString()}
               </Text>
             </YStack>
