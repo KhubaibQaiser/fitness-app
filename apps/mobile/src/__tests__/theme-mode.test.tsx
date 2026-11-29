@@ -60,6 +60,35 @@ describe('native theme mode', () => {
     }
   });
 
+  it('keeps the current choice and warns when reading the stored one fails', async () => {
+    const getItem = jest.mocked(AsyncStorage.getItem);
+    const original = getItem.getMockImplementation();
+    const failure = new Error('storage unavailable');
+    getItem.mockImplementation(() => Promise.reject(failure));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const unhandled = jest.fn();
+    process.on('unhandledRejection', unhandled);
+    storage.setItem(THEME_MODE_KEY, 'dark');
+    try {
+      const { result } = await mount();
+
+      await waitFor(() =>
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining('reading the stored choice failed'),
+          failure,
+        ),
+      );
+      expect(result.current).toMatchObject({ mode: 'dark', preference: 'dark' });
+      // Node reports an unhandled rejection after the microtask queue drains.
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+      warn.mockRestore();
+      if (original) getItem.mockImplementation(original);
+    }
+  });
+
   it('persists setMode to app storage', async () => {
     const { result } = await mount();
 

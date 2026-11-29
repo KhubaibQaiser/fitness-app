@@ -27,9 +27,17 @@ export const useThemePreference = (
   // itself, unless the user has chosen since.
   useEffect(() => {
     let active = true;
-    void AsyncStorage.getItem(THEME_MODE_KEY).then((stored) => {
-      if (active && !chosen.current) setPreference(parseThemePreference(stored));
-    });
+    void AsyncStorage.getItem(THEME_MODE_KEY)
+      .then((stored) => {
+        if (active && !chosen.current) setPreference(parseThemePreference(stored));
+      })
+      .catch((error: unknown) => {
+        // Keeping the current preference is a real recovery: the app still works and the user can choose again.
+        console.warn(
+          'Theme preference: reading the stored choice failed; keeping the current one',
+          error,
+        );
+      });
     return () => {
       active = false;
     };
