@@ -22,12 +22,9 @@ import { json, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
-import { registerIntakeDraftRoutes } from './intake-drafts';
 
 export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
   const { db, authorize, authorizeClient, asCoach, resolveTenantManifest } = bind;
-  // Onboarding's drafts (F7.9) sit with onboarding, so app.ts keeps one call per client area.
-  registerIntakeDraftRoutes(app, bind);
   app.openapi(
     createRoute({
       method: 'get',
