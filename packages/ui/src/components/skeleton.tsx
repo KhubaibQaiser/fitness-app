@@ -5,37 +5,17 @@ import {
   useContext,
   useEffect,
   useRef,
-  useState,
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { AccessibilityInfo, Animated } from 'react-native';
+import { Animated } from 'react-native';
 import { YStack } from 'tamagui';
+import { useReducedMotion } from '../motion/use-reduced-motion';
 
 const PulseContext = createContext<Animated.Value | null>(null);
 
-const useReduceMotion = (enabled: boolean) => {
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    const sync = (value: boolean) => {
-      if (!cancelled) setReduceMotion(value);
-    };
-    void AccessibilityInfo.isReduceMotionEnabled().then(sync);
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', sync);
-    return () => {
-      cancelled = true;
-      sub.remove();
-    };
-  }, [enabled]);
-
-  return reduceMotion;
-};
-
 const usePulseLoop = (opacity: Animated.Value, active: boolean) => {
-  const reduceMotion = useReduceMotion(active);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!active) return;

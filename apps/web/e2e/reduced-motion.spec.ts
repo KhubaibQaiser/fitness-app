@@ -1,0 +1,120 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * F4 (motion.md §3.5, §6.4): under reduced motion nothing waits at opacity 0 and nothing slides.
+ * /login is the public entry; /login/missing renders the not-found screen, whose content uses FadeIn.
+ */
+const PAGES = ['/login', '/login/missing'];
+
+/** What is invisible because of opacity 0, and which running animations move something. */
+const motionState = (page: Page) =>
+  page.evaluate(() => {
+    const atZero = [...document.querySelectorAll('body *')]
+      .filter((element) => {
+        const style = getComputedStyle(element);
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+        const box = element.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && Number(style.opacity) === 0;
+      })
+      .map((element) => element.outerHTML.slice(0, 160));
+    const moves = (value: unknown) =>
+      typeof value === 'string' &&
+      value !== 'none' &&
+      !/^(translate[XY]?|scale)\(0(px)?\)$/.test(value);
+    const slides = document
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation.effect instanceof KeyframeEffect &&
+          animation.effect
+            .getKeyframes()
+            .some((frame) => moves(frame.transform) || moves(frame.translate)),
+      )
+      .map((animation) => (animation instanceof CSSAnimation ? animation.animationName : 'script'));
+    const root = getComputedStyle(document.documentElement);
+    return {
+      atZero,
+      slides,
+      rise: root.getPropertyValue('--motion-distance-rise').trim(),
+      base: root.getPropertyValue('--motion-duration-base').trim(),
+    };
+  });
+
+/** Mounts one element per motion class and returns the classes whose animation moves it. */
+const PRIMITIVE_CLASSES = [
+  'gymos-motion-enter',
+  'gymos-motion-exit',
+  'gymos-motion-stamp',
+  'gymos-motion-reveal-cover',
+];
+const slidingClasses = (page: Page) =>
+  page.evaluate((classes) => {
+    const probes = classes.map((name) => {
+      const probe = document.createElement('span');
+      probe.className = name;
+      probe.textContent = name;
+      document.body.append(probe);
+      return probe;
+    });
+    const moving = probes
+      .filter((probe) =>
+        probe
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation.effect instanceof KeyframeEffect &&
+              animation.effect
+                .getKeyframes()
+                .some(
+                  (frame) =>
+                    (typeof frame.transform === 'string' && frame.transform !== 'none') ||
+                    (typeof frame.translate === 'string' && frame.translate !== 'none'),
+                ),
+          ),
+      )
+      .map((probe) => probe.className);
+    probes.forEach((probe) => probe.remove());
+    return moving;
+  }, PRIMITIVE_CLASSES);
+
+const ms = (value: string) => (value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000);
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const path of PAGES) {
+    test(`${path}: nothing at opacity 0 200 ms after load, and no slide keyframes`, async ({
+      page,
+    }) => {
+      await page.goto(path, { waitUntil: 'load' });
+      await page.waitForTimeout(200);
+      const state = await motionState(page);
+      expect(state.atZero).toEqual([]);
+      expect(state.slides).toEqual([]);
+    });
+  }
+
+  test('the motion tokens drop movement and keep a 120 ms fade', async ({ page }) => {
+    await page.goto('/login');
+    const state = await motionState(page);
+    expect(parseFloat(state.rise)).toBe(0);
+    expect(ms(state.base)).toBe(120);
+    expect(await slidingClasses(page)).toEqual([]);
+  });
+});
+
+test.describe('normal motion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('the not-found content rises in and then rests fully visible', async ({ page }) => {
+    await page.goto('/login/missing', { waitUntil: 'load' });
+    await expect(page.getByText("This screen isn't on the roster")).toBeVisible();
+    await page.waitForTimeout(600);
+    const state = await motionState(page);
+    expect(state.atZero).toEqual([]);
+    expect(parseFloat(state.rise)).toBe(8);
+    expect(ms(state.base)).toBe(220);
+    // The same probe that finds no movement under reduced motion finds it here.
+    expect(await slidingClasses(page)).toEqual(PRIMITIVE_CLASSES);
+  });
+});
