@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { render } from '../../scripts/generate-tokens.mjs';
+import { channels, contrast, luminance } from './contrast';
 import { componentTokens, elevation, glass, primitiveColors, themes } from './floodlight.generated';
 
 type Mode = 'light' | 'dark';
@@ -9,21 +11,6 @@ type Theme = Record<string, string>;
 const MODES: Mode[] = ['light', 'dark'];
 const theme = (mode: Mode): Theme => themes[mode];
 
-// ---------- WCAG 2.2 relative luminance and contrast
-const channels = (hex: string) => {
-  if (!/^#[0-9A-F]{6}$/i.test(hex)) throw new Error(`Not a #RRGGBB colour: ${hex}`);
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-};
-const luminance = (hex: string) => {
-  const [r = 0, g = 0, b = 0] = channels(hex).map((c) =>
-    c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
-  );
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrast = (a: string, b: string) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
-};
 const camel = (path: string) =>
   path
     .split('.')
@@ -74,6 +61,61 @@ describe('the generated token module', () => {
     const script = fileURLToPath(new URL('../../scripts/generate-tokens.mjs', import.meta.url));
     // Throws, failing the test, when the generator's --check exits non-zero.
     execFileSync(process.execPath, [script, '--check'], { stdio: 'pipe' });
+  });
+
+  const source = new URL(
+    '../../../../docs/revamp/reference/tokens.floodlight.json',
+    import.meta.url,
+  );
+  /** The token JSON with the value at a dotted path replaced or added. */
+  const sourceWith = (path: string, value: unknown) => {
+    const json: unknown = JSON.parse(readFileSync(source, 'utf8'));
+    const keys = path.split('.');
+    const last = keys.pop() ?? '';
+    const parent = keys.reduce<unknown>((node, k) => Reflect.get(Object(node), k), json);
+    Reflect.set(Object(parent), last, value);
+    return json;
+  };
+  const BROKEN: [string, string, unknown, RegExp][] = [
+    [
+      'a wrong $extensions.resolved',
+      'semantic.light.color.fg.primary.$extensions.resolved',
+      '#123456',
+      /fg\.primary resolves to #171B28, but \$extensions\.resolved says #123456/,
+    ],
+    [
+      'an unknown path',
+      'semantic.light.color.fg.primary.$value',
+      '{primitive.color.neutral.901}',
+      /unknown token path "primitive\.color\.neutral\.901"/,
+    ],
+    [
+      'a bad colour',
+      'semantic.dark.color.fg.primary.$value',
+      'blue',
+      /"blue" is not a #RRGGBB or rgba\(\) colour/,
+    ],
+    [
+      'a scrim off its base and alpha',
+      'semantic.light.color.scrim.$value',
+      'rgba(23,27,40,0.5)',
+      /scrim is rgba\(23,27,40,0\.5\), its base and alpha give rgba\(23,27,40,0\.4\)/,
+    ],
+    [
+      'a component token on a missing key',
+      'component.button.primary.bg',
+      '{action.nope}',
+      /component token points at missing "action\.nope"/,
+    ],
+    [
+      'a key in one mode only',
+      'semantic.dark.color.extra',
+      { $value: '#FFFFFF' },
+      /light and dark semantic keys differ/,
+    ],
+  ];
+  it.each(BROKEN)('fails to generate from %s', async (_, path, value, message) => {
+    await expect(render(sourceWith(path, value))).rejects.toThrow(message);
   });
 
   it('has the same semantic keys in light and dark', () => {

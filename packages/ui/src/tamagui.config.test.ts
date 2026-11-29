@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import manifest from '../../../infra/tenants/pilot.json';
 import { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
 import { config } from './tamagui.config';
+import { contrast } from './tokens/contrast';
 import { themes as floodlight } from './tokens/floodlight.generated';
 import { legacyAliases } from './tokens/legacy-aliases';
 
@@ -65,6 +66,20 @@ describe('legacy aliases', () => {
       expect(legacyAliases).toHaveProperty(name);
     expect(key('light', 'cardBg')).toBe(floodlight.light.bgSurface);
     expect(key('dark', 'textMuted')).toBe(floodlight.dark.fgSecondary);
+  });
+
+  // Buttons, badges and avatars put these labels on these fills, in both modes.
+  it.each(MODES)('%s: each fill label reaches 4.5:1 on its fill', (mode) => {
+    for (const [fill, label] of [
+      ['primary', 'primaryFg'],
+      ['accent', 'accentFg'],
+      ['danger', 'dangerFg'],
+      ['warning', 'warningFg'],
+    ] as const)
+      expect(
+        contrast(key(mode, label), key(mode, fill)),
+        `${label} on ${fill}`,
+      ).toBeGreaterThanOrEqual(4.5);
   });
 
   it("gives Tamagui 3's skins kebab-case keys with the Floodlight values", () => {

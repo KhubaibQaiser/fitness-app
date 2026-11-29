@@ -1,6 +1,6 @@
 // Writes packages/ui/src/tokens/floodlight.generated.ts from docs/revamp/reference/tokens.floodlight.json.
 // Run `pnpm --filter @gymos/ui tokens:generate` after editing the JSON. `--check` exits 1 when the module is
-// out of date; src/tokens/floodlight-generated.test.ts runs it, so CI fails on a stale module.
+// out of date; src/tokens/floodlight.test.ts runs it, so CI fails on a stale module.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as prettier from 'prettier';
@@ -212,8 +212,8 @@ function componentTokens(json, themeKeys) {
   return walk(json.component, '');
 }
 
-export async function render() {
-  const json = JSON.parse(readFileSync(`${ROOT}${SOURCE}`, 'utf8'));
+/** The module's source for the parsed token JSON (the file by default; tests pass a broken copy). */
+export async function render(json = JSON.parse(readFileSync(`${ROOT}${SOURCE}`, 'utf8'))) {
   const themes = Object.fromEntries(MODES.map((mode) => [mode, semanticTheme(json, mode)]));
   const lightKeys = Object.keys(themes.light).sort().join();
   if (Object.keys(themes.dark).sort().join() !== lightKeys)
