@@ -68,13 +68,16 @@ describe('legacy aliases', () => {
     expect(key('dark', 'textMuted')).toBe(floodlight.dark.fgSecondary);
   });
 
-  // Buttons, badges and avatars put these labels on these fills, in both modes.
+  // Buttons, badges, avatars and the pace slider's drag bubble put these labels on these fills, in both modes.
   it.each(MODES)('%s: each fill label reaches 4.5:1 on its fill', (mode) => {
     for (const [fill, label] of [
       ['primary', 'primaryFg'],
       ['accent', 'accentFg'],
       ['danger', 'dangerFg'],
       ['warning', 'warningFg'],
+      ['accentText', 'accentFg'],
+      ['alertText', 'dangerFg'],
+      ['milestoneFill', 'accentAquaOnFill'],
     ] as const)
       expect(
         contrast(key(mode, label), key(mode, fill)),

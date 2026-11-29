@@ -76,6 +76,13 @@ const fillToken = (warning: PaceSliderWarning): string => {
   return 'accentText';
 };
 
+/** The drag bubble's label, readable on each fillToken fill in both modes. */
+const fillLabelToken = (warning: PaceSliderWarning): string => {
+  if (warning === 'floor') return 'dangerFg';
+  if (warning === 'beyond') return 'accentAquaOnFill';
+  return 'accentFg';
+};
+
 const valueColor = (warning: PaceSliderWarning): string => {
   if (warning === 'floor') return 'alertText';
   if (warning === 'beyond') return 'milestoneText';
@@ -675,7 +682,12 @@ export const PaceSlider = ({
               backgroundColor={fill}
               pointerEvents="none"
             >
-              <Text fontFamily="mono" fontSize={12} fontWeight="600" color="primaryFg">
+              <Text
+                fontFamily="mono"
+                fontSize={12}
+                fontWeight="600"
+                color={fillLabelToken(warning)}
+              >
                 {value.toLocaleString()}
               </Text>
             </YStack>
