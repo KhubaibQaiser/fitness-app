@@ -1592,6 +1592,226 @@
         width: min(100%, 220px);
       }
 
+      /* 06-goal.css */
+      h3.sub {
+        margin-top: 28px;
+      }
+      .gp {
+        display: grid;
+        gap: 4px;
+        margin: 0;
+      }
+      .gp-line,
+      .gp-sub {
+        margin: 0;
+      }
+      .gp-sub {
+        color: var(--fgSecondary);
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+      }
+      .gp-nogoal {
+        margin: 0;
+      }
+      .gp-compare {
+        display: grid;
+        gap: 16px;
+      }
+      @media (min-width: 744px) {
+        .gp-compare {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .gp-compare figcaption {
+        margin-bottom: 4px;
+      }
+      /* the alternative's slim bar: fill from the start edge (logical, so it flips under RTL) */
+      .gbar {
+        position: relative;
+        height: 6px;
+        margin-top: 8px;
+        border-radius: var(--radiusFull);
+        background: var(--bgSunken);
+        overflow: hidden;
+      }
+      .gbar-fill {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        border-radius: var(--radiusFull);
+        background: var(--vizCategorical1);
+      }
+      .gbar-ends {
+        display: flex;
+        justify-content: space-between;
+        margin: 2px 0 0;
+      }
+
+      /* 07-macros.css */
+      /* macro bars: everything sits on bg.surface, so each mark keeps its own contrast (no sunken track) */
+      .mb-card {
+        display: grid;
+        gap: 4px;
+      }
+      .mb-card h4 {
+        margin: 0 0 4px;
+      }
+      .mb-list {
+        display: grid;
+        gap: 16px;
+      }
+      .mb {
+        --c: var(--vizTrendLine);
+      }
+      .mb-protein {
+        --c: var(--vizMacroProtein);
+      }
+      .mb-carbs {
+        --c: var(--vizMacroCarbs);
+      }
+      .mb-fat {
+        --c: var(--vizMacroFat);
+      }
+      .mb-fiber {
+        --c: var(--vizMacroFiber);
+      }
+      .mb-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 0 6px;
+      }
+      .mb-name {
+        font-weight: 600;
+      }
+      .mb-val {
+        color: var(--fgSecondary);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .mb-val strong {
+        color: var(--fgPrimary);
+      }
+      .mb-bar {
+        position: relative;
+        height: 22px;
+        border-block-end: 1px solid var(--vizGrid);
+      }
+      .mb-fill,
+      .mb-over {
+        position: absolute;
+        inset-block-start: 0;
+        height: 12px;
+      }
+      .mb-fill {
+        inset-inline-start: 0;
+        border-start-start-radius: 3px;
+        border-end-start-radius: 3px;
+        background: var(--c);
+      }
+      .mb-over {
+        background: repeating-linear-gradient(135deg, var(--c) 0 2px, transparent 2px 5px);
+        box-shadow: inset 0 0 0 1.5px var(--c);
+        border-start-end-radius: 3px;
+        border-end-end-radius: 3px;
+      }
+      .mb-band {
+        position: absolute;
+        inset-block-start: 15px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--vizGoalLine);
+      }
+      .mb-tick {
+        position: absolute;
+        inset-block-start: -3px;
+        width: 2px;
+        height: 25px;
+        margin-inline-start: -1px;
+        background: var(--fgPrimary);
+      }
+      .mb-state {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 6px 0 0;
+        color: var(--fgSecondary);
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+        font-variant-numeric: tabular-nums;
+      }
+      .mb-state strong {
+        color: var(--fgPrimary);
+        font-weight: 600;
+      }
+      .mb-state .ic {
+        width: 14px;
+        height: 14px;
+        color: var(--fgPrimary);
+      }
+      .mb-key {
+        margin-top: 16px;
+      }
+      .mb-key .ic {
+        vertical-align: -2px;
+      }
+
+      /* 08-weave.css */
+      /* S05's rows, drawn only for context under the weave */
+      .trows {
+        margin: 12px 0 4px;
+        padding: 0;
+        list-style: none;
+        border-block-start: 1px solid var(--borderSubtle);
+      }
+      .trows li {
+        display: grid;
+        grid-template-columns: 4.5em 5em 4.5em 1fr auto;
+        align-items: center;
+        gap: 8px;
+        min-height: 56px;
+        border-block-end: 1px solid var(--borderSubtle);
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 743.98px) {
+        .trows li {
+          grid-template-columns: 4.5em 5em 1fr auto;
+        }
+        .trows li > :nth-child(3) {
+          display: none;
+        }
+      }
+      .tchip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border: 1px solid var(--borderControl);
+        border-radius: var(--radiusFull);
+        font-size: var(--chip-fs);
+        line-height: var(--chip-lh);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .sw {
+        display: inline-block;
+        width: 24px;
+        height: 0;
+        margin-inline-end: 8px;
+        vertical-align: middle;
+        border-block-start: 3px solid;
+        border-radius: 2px;
+      }
+      .sw-coach {
+        border-color: var(--vizCategorical5);
+      }
+      .sw-client {
+        border-color: var(--vizCategorical6);
+      }
+      .sw-slack {
+        border-color: var(--fgFaint);
+      }
+
       /* k1-buttons.css */
       /* ---------- buttons. --h is the face height; ::after keeps the target at 44 px or more. */
       .btn {
@@ -2291,6 +2511,10 @@
             <li><a href="#s2">2. Scrub</a></li>
             <li><a href="#s3">3. Table view</a></li>
             <li><a href="#s4">4. States</a></li>
+            <li><a href="#s5">5. Draw‑in and range morph, as stills</a></li>
+            <li><a href="#s6">6. Goal progress</a></li>
+            <li><a href="#s7">7. Macro bars</a></li>
+            <li><a href="#s8">8. The WeaveLine</a></li>
           </ol>
         </nav>
       </header>
@@ -2354,6 +2578,36 @@
           <circle cx="12" cy="12" r="10" />
           <path d="M12 16v-4" />
           <path d="M12 8h.01" /></svg
+      ></template>
+      <template id="tpl-down"
+        ><svg
+          class="ic"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M12 5v14" />
+          <path d="m19 12-7 7-7-7" /></svg
+      ></template>
+      <template id="tpl-up"
+        ><svg
+          class="ic"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="m5 12 7-7 7 7" />
+          <path d="M12 19V5" /></svg
       ></template>
 
       <main id="main">
@@ -2816,6 +3070,510 @@
             >
           </p>
         </section>
+
+        <section id="s5" aria-labelledby="h-s5">
+          <h2 id="h-s5">5. Draw‑in and range morph, as stills</h2>
+          <p class="muted">
+            Timings are motion.md §5.3's; F4 owns the motion tokens and haptics. The draw‑in runs
+            the first time a chart is seen for that client and range in a session.
+          </p>
+          <div class="note" style="margin-top: 12px">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
+            <p>
+              <strong>Engine (M4):</strong> react‑native‑svg with Reanimated animated props. The
+              line is a path with <code>pathLength</code> 1, and <code>strokeDashoffset</code> runs
+              from 1 to 0 on the UI thread with no re‑render. The web uses the same path with a CSS
+              <code>stroke-dashoffset</code>
+              animation. Skia comes in only if the Pixel 6 drops frames.
+            </p>
+          </div>
+          <h3 class="sub">Draw‑in</h3>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>Start · 0 ms</h3>
+                <p class="small">
+                  The grid, labels, goal line and band are there from the first frame.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","draw":0,"proj":0,"label":"Draw-in start: only the grid, axis labels, goal line and goal band."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>Middle · line half drawn</h3>
+                <p class="small">
+                  The line draws left to right over 600 ms; each check‑in marker pops (160 ms) as
+                  the line passes it.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","draw":0.5,"proj":0,"label":"Draw-in middle: the line drawn to mid-September, with markers up to there."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>End · about 820 ms</h3>
+                <p class="small">
+                  Today pops when the line reaches it, and the projection and its end label fade in
+                  over 220 ms.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","label":"Draw-in end: the full line, Today, and the projection with its end label."}'
+              ></div>
+            </div>
+          </div>
+
+          <h3 class="sub">Range switch</h3>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>Before · 3 months</h3>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","label":"Range 3 months selected: the chart from late July to the projection end."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>After · 4 weeks</h3>
+                <p class="small">
+                  The indicator slides (220 ms), the line morphs to the new scale (320 ms, both
+                  point sets resampled to 64 x positions) and the labels crossfade. The
+                  <code>select</code> haptic fires on native.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"4w","label":"Range 4 weeks selected: the chart from 21 Sep, with the last four weigh-ins and the projection end still in view."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Reduced motion
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="16" cy="4" r="1" />
+                      <path d="m18 19 1-7-6 1" />
+                      <path d="m5 8 3-3 5.5 3-2.36 3.5" />
+                      <path d="M4.24 14.5a5 5 0 0 0 6.88 6" />
+                      <path d="M13.76 17.5a5 5 0 0 0-6.88-6" /></svg
+                    >Setting on</span
+                  >
+                </h3>
+                <p class="small">
+                  The final state, as here: the complete plot fades in over 120 ms, a range switch
+                  crossfades over 120 ms, and scrubbing is unchanged. Nothing draws or morphs.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","label":"Reduced motion: the finished chart, shown at once."}'
+              ></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="s6" aria-labelledby="h-s6">
+          <h2 id="h-s6">6. Goal progress</h2>
+          <p class="muted">
+            One line under the chart replaces the 330 px goal ring and the duplicate goal card
+            (critique 13–15). It says how far, how much is left and when, in words. No colour
+            carries the state.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>On pace</h3>
+                <p class="small">Demo client 14. The date is where the projection ends.</p>
+              </div>
+              <div class="stage gp">
+                <p class="gp-line"><strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027</p>
+              </div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>Off pace</h3>
+                <p class="small">
+                  Demo client 9, losing 0.27 kg a week. The line gives the date at the current rate,
+                  and the planned date under it.
+                </p>
+              </div>
+              <div class="stage gp">
+                <p class="gp-line">
+                  <strong>38%</strong> · 4.9 kg to go · <strong>behind pace</strong>, now ~17 Feb
+                  2027
+                </p>
+                <p class="gp-sub">Planned for 24 Jan 2027</p>
+              </div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>Single weigh‑in</h3>
+                <p class="small">
+                  Demo client 3. Pace needs two weigh‑ins, so the line gives the planned date.
+                </p>
+              </div>
+              <div class="stage gp">
+                <p class="gp-line">1 weigh‑in so far · 8.0 kg to go · planned for 1 Feb 2027</p>
+              </div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>No goal</h3>
+                <p class="small">
+                  Demo client 6. The change since the first weigh‑in, and the way to set one.
+                </p>
+              </div>
+              <div class="stage gp">
+                <div class="wc-foot gp-nogoal">
+                  <p>No goal yet · 3.4 kg down since 29 Jul</p>
+                  <button type="button" class="btn sec sm">Set goal</button>
+                </div>
+              </div>
+            </div>
+            <div class="cell wide">
+              <div class="cap">
+                <h3>What replaces the ring</h3>
+                <p class="small">
+                  Recommended: the line alone, as F9's spec says; the chart above already draws the
+                  journey. The alternative (Part A) adds motion.md §5.4's slim goal bar, with Start,
+                  Goal and a Today tick.
+                </p>
+              </div>
+              <div class="gp-compare">
+                <figure class="stage gp">
+                  <figcaption class="small"><strong>Recommended</strong> · the line</figcaption>
+                  <p class="gp-line">
+                    <strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027
+                  </p>
+                </figure>
+                <figure class="stage gp">
+                  <figcaption class="small">
+                    <strong>Alternative</strong> · the line and a goal bar
+                  </figcaption>
+                  <p class="gp-line">
+                    <strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027
+                  </p>
+                  <div class="gbar" aria-hidden="true">
+                    <span class="gbar-fill" style="inline-size: 43%"></span>
+                  </div>
+                  <p class="gbar-ends small"><span>Start 87.9 kg</span><span>Goal 80 kg</span></p>
+                </figure>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="s7" aria-labelledby="h-s7">
+          <h2 id="h-s7">7. Macro bars</h2>
+          <p class="muted">
+            The bars that replace the macro rings and the donut: each shows the day's value against
+            its target, with the tolerance band the plan solver uses (calories 5%, protein, carbs
+            and fat 10%). Fiber is included. Every state is a word with an icon; colour only names
+            the macro.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>Day vs target</h3>
+                <p class="small">Demo client 14's plan, Thu 15 Oct. A mix of all three states.</p>
+              </div>
+              <article class="card mb-card" aria-labelledby="s7-day">
+                <h4 id="s7-day" class="r-headline">Day vs target · Thu 15 Oct</h4>
+                <div class="mb-list" data-macros="day"></div>
+              </article>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>Under, in range and over</h3>
+                <p class="small">
+                  One macro in each state, so the difference beyond colour is plain.
+                </p>
+              </div>
+              <article class="card mb-card" aria-label="Protein in each state">
+                <div class="mb-list" data-macros="states"></div>
+              </article>
+              <dl class="state-list mb-key">
+                <dt>Fill</dt>
+                <dd>Solid up to the target, in the macro's colour.</dd>
+                <dt>Past target</dt>
+                <dd>
+                  Hatched in the same colour, so the excess reads as a texture, not only a hue.
+                </dd>
+                <dt>Target</dt>
+                <dd>A 2 px tick across the bar and the band.</dd>
+                <dt>Band</dt>
+                <dd>
+                  A strip under the bar, from the band's low end to its high end, in the goal line
+                  colour.
+                </dd>
+                <dt>State</dt>
+                <dd>
+                  <svg
+                    class="ic ic-sm"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M12 5v14" />
+                    <path d="m19 12-7 7-7-7" />
+                  </svg>
+                  Under by,
+                  <svg
+                    class="ic ic-sm"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                  In range (Met for fiber),
+                  <svg
+                    class="ic ic-sm"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="m5 12 7-7 7 7" />
+                    <path d="M12 19V5" />
+                  </svg>
+                  Over by, against the target, with the band in numbers.
+                </dd>
+              </dl>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" /></svg
+            ><span
+              >Colours: calories in the neutral trend ink, then protein, carbs, fat and fiber in
+              F1's four macro slots. Carbs is the volt mark, the only place volt appears (D1). On
+              first view the fills pour in over 480 ms, 30 ms apart; reduced motion shows them at
+              their final width.</span
+            >
+          </p>
+        </section>
+
+        <section id="s8" aria-labelledby="h-s8">
+          <h2 id="h-s8">8. The WeaveLine</h2>
+          <p class="muted">
+            The Progress tab's signature (A20, motion.md §5.15): two threads, coach and client,
+            under the weight chart on the same time axis. They cross at every check‑in, so each
+            crossing sits under a marker. Where a check‑in is missed they run straight and grey
+            until today: the relationship gone slack. It appears nowhere else: not in empty states,
+            headers or loading.
+          </p>
+          <div class="grid">
+            <div class="cell wide">
+              <div class="cap">
+                <h3>Where it sits: Progress (S05)</h3>
+                <p class="small">
+                  Under the plot, inside the chart card, 30 px tall, then S05's rows. It draws in
+                  with the chart line, 600 ms together, so the two read as one story.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","weave":"on","foot":"onpace","label":"Progress tab: the weight chart with the WeaveLine under it, two threads crossing at each of the 12 check-ins from 29 Jul to 14 Oct."}'
+              ></div>
+              <ul class="trows" aria-label="S05 rows, for context">
+                <li>
+                  <span>14 Oct</span><span>84.5 kg</span><span>−0.3 kg</span><span>Most days</span
+                  ><span class="tchip"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                    >On track</span
+                  >
+                </li>
+                <li>
+                  <span>7 Oct</span><span>84.8 kg</span><span>−0.7 kg</span><span>Every day</span
+                  ><span class="tchip"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                    >On track</span
+                  >
+                </li>
+                <li>
+                  <span>30 Sep</span><span>85.5 kg</span><span>−0.1 kg</span><span>About half</span
+                  ><span class="tchip"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" /></svg
+                    >Needs review</span
+                  >
+                </li>
+              </ul>
+              <p class="small">S05's rows, for context only; S05 designs them.</p>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>Missed check‑in: slack</h3>
+                <p class="small">
+                  The same client on 9 Nov, 19 days past the due date. A static state, not an
+                  animation; the words come from the card and S05's overdue row, never the grey
+                  alone.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14late","range":"3m","weave":"slack","foot":"overdue","label":"Missed check-in: after 14 Oct the two threads run straight and grey until today, 9 Nov. Check-in 19 days overdue."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>Draw‑in, middle</h3>
+                <p class="small">The threads draw with the line, left to right.</p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","weave":"on","draw":0.5,"proj":0,"label":"Draw-in middle: the line and both threads drawn to mid-September."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Reduced motion
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="16" cy="4" r="1" />
+                      <path d="m18 19 1-7-6 1" />
+                      <path d="m5 8 3-3 5.5 3-2.36 3.5" />
+                      <path d="M4.24 14.5a5 5 0 0 0 6.88 6" />
+                      <path d="M13.76 17.5a5 5 0 0 0-6.88-6" /></svg
+                    >Setting on</span
+                  >
+                </h3>
+                <p class="small">Drawn static, finished, with the chart.</p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","weave":"on","label":"Reduced motion: the chart and the WeaveLine shown finished."}'
+              ></div>
+            </div>
+          </div>
+          <dl class="state-list" style="margin-top: 16px">
+            <dt>Coach thread</dt>
+            <dd>
+              <span class="sw sw-coach" aria-hidden="true"></span>Iris, F1's fifth chart slot.
+            </dd>
+            <dt>Client thread</dt>
+            <dd>
+              <span class="sw sw-client" aria-hidden="true"></span>Apricot, the sixth. Neither is
+              the weight line's ultramarine, the brand or volt.
+            </dd>
+            <dt>Slack</dt>
+            <dd>
+              <span class="sw sw-slack" aria-hidden="true"></span>Two straight lines in
+              <code>fg.faint</code>, at full opacity so they keep 3:1.
+            </dd>
+            <dt>Screen readers</dt>
+            <dd>Hidden: it is a signature, and the rows say the same in words.</dd>
+            <dt>Retired</dt>
+            <dd>
+              The <code>loading</code> pulse loop (skeletons do that job) and the opacity
+              “vividness” props.
+            </dd>
+          </dl>
+        </section>
       </main>
     </div>
     <script>
@@ -2956,7 +3714,7 @@
         const id = `wc${++uid}`;
         const s = [];
         s.push(
-          `<defs><clipPath id="${id}-c"><rect x="${L}" y="0" width="${W - L - R}" height="${plotH}"/></clipPath></defs>`,
+          `<defs><clipPath id="${id}-c"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath></defs>`,
         );
         // Goal band and goal line: reference elements, static from the first frame.
         if (goal != null) {
@@ -2986,11 +3744,19 @@
           +m < t1;
           m.setUTCMonth(m.getUTCMonth() + 1)
         ) {
-          const lab =
-            m.getUTCMonth() === 0 ? `${F_MON.format(m)} ${m.getUTCFullYear()}` : F_MON.format(m);
           const xm = x(+m);
+          const fits = (l) =>
+            !(
+              xm - l.length * 3.6 < lastRight + 10 ||
+              xm - l.length * 3.6 < L - 8 ||
+              xm + l.length * 3.6 > W
+            );
+          // January carries the year when it fits, and drops it rather than vanish.
+          const long =
+            m.getUTCMonth() === 0 ? `${F_MON.format(m)} ${m.getUTCFullYear()}` : F_MON.format(m);
+          const lab = fits(long) ? long : F_MON.format(m);
           const half = lab.length * 3.6;
-          if (xm - half < lastRight + 10 || xm - half < L - 8 || xm + half > W) continue;
+          if (!fits(lab)) continue;
           s.push(`<line class="wc-grid" x1="${xm}" x2="${xm}" y1="${yB}" y2="${yB + 4}"/>`);
           s.push(
             `<text class="wc-lab" x="${xm}" y="${plotH - 6}" text-anchor="middle">${lab}</text>`,
@@ -3030,7 +3796,7 @@
         // Check-in markers pop as the line passes them (by x, close enough for a still).
         const headX = x(first) + (x(last.t) - x(first)) * draw;
         pts.forEach((p, i) => {
-          if (x(p.t) > headX + 0.5) return;
+          if (draw === 0 || x(p.t) > headX + 0.5) return;
           s.push(
             `<circle class="wc-dot" cx="${x(p.t)}" cy="${y(p.w)}" r="${i === pts.length - 1 ? 5 : 3.5}"/>`,
           );
@@ -3062,7 +3828,10 @@
               `<path class="wc-cursor" transform="translate(${xs + 6},${y(p.w) + 6})" d="M0,0 L0,16 L4.5,12 L7.5,18.5 L10,17.4 L7,11 L12.5,11 Z"/>`,
             );
         }
-        if (o.weave) s.push(weaveSvg(c, x, plotH, o.weave, o.weaveDraw ?? draw));
+        if (o.weave)
+          s.push(
+            `<g clip-path="url(#${id}-c)">${weaveSvg(c, x, plotH, o.weave, o.weaveDraw ?? draw)}</g>`,
+          );
         return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">${s.join('')}</svg>`;
       }
 
@@ -3133,6 +3902,7 @@
         single: `${IC.info}<p>1 weigh‑in so far. Log weight at each check‑in to draw the trend.</p>`,
         nogoal:
           '<p>No goal yet, so no goal line or projection.</p><button type="button" class="btn sec sm">Set goal</button>',
+        overdue: '<p><strong>Check‑in 19 d overdue</strong> · last weigh‑in 14 Oct</p>',
       };
       const RANGE_OPTS = [
         ['4w', '4 weeks'],
@@ -3291,6 +4061,68 @@
       document.querySelectorAll('.wcard-host').forEach(mountCard);
       drawAll();
       addEventListener('resize', drawAll);
+
+      /* 07-macros.js */
+      // ---------- Macro bars (motion.md 5.5): value against target with the tolerance band. The band is the
+      // solver's (packages/core/src/nutrition/solver.ts: kcal 5%, protein, carbs and fat 10%). The solver sets no
+      // fiber band, so fiber is drawn as a floor at 90% of target (Part A). The target sits at 80% of the track
+      // on every row, so rows compare at a glance. Everything is positioned with logical insets (RTL-ready).
+      const MB_ICON = { under: TPL('tpl-down'), within: IC.check, over: TPL('tpl-up') };
+      const MACRO = {
+        kcal: { name: 'Calories', unit: 'kcal', tol: 5, cls: 'kcal' },
+        protein: { name: 'Protein', unit: 'g', tol: 10, cls: 'protein' },
+        carbs: { name: 'Carbs', unit: 'g', tol: 10, cls: 'carbs' },
+        fat: { name: 'Fat', unit: 'g', tol: 10, cls: 'fat' },
+        fiber: { name: 'Fiber', unit: 'g', tol: 10, cls: 'fiber', floor: true },
+      };
+      const n0 = (v) => Math.round(v).toLocaleString('en-US');
+      const pct = (v) => `${r1(v * 100)}%`;
+      function macroRow([key, v, t, caption]) {
+        const m = MACRO[key];
+        if (!m) throw new Error(`unknown macro ${key}`);
+        const max = t / 0.8;
+        const lo = t * (1 - m.tol / 100);
+        const hi = m.floor ? max : t * (1 + m.tol / 100);
+        const state = v < lo ? 'under' : !m.floor && v > hi ? 'over' : 'within';
+        const u = (x) => `${n0(x)} ${m.unit}`;
+        const word = {
+          under: `Under by ${u(t - v)}`,
+          within: m.floor ? 'Met' : 'In range',
+          over: `Over by ${u(v - t)}`,
+        }[state];
+        const range = m.floor ? `at least ${u(lo)}` : `band ${n0(lo)} to ${u(hi)}`;
+        const vis = Math.min(v, max);
+        return `<div class="mb mb-${m.cls}">
+    <p class="mb-top"><span class="mb-name">${caption ?? m.name}</span><span class="mb-val"><strong>${u(v)}</strong> of ${u(t)}</span></p>
+    <div class="mb-bar" aria-hidden="true">
+      <span class="mb-fill" style="inline-size:${pct(Math.min(vis, t) / max)}"></span>
+      ${vis > t ? `<span class="mb-over" style="inset-inline-start:${pct(t / max)};inline-size:${pct((vis - t) / max)}"></span>` : ''}
+      <span class="mb-band" style="inset-inline-start:${pct(lo / max)};inline-size:${pct((hi - lo) / max)}"></span>
+      <span class="mb-tick" style="inset-inline-start:${pct(t / max)}"></span>
+    </div>
+    <p class="mb-state">${MB_ICON[state]}<span><strong>${word}</strong> · ${range}</span></p>
+  </div>`;
+      }
+      const MACRO_SETS = {
+        // Demo client 14's plan, Thu 15 Oct
+        day: [
+          ['kcal', 2090, 2150],
+          ['protein', 118, 140],
+          ['carbs', 268, 230],
+          ['fat', 72, 70],
+          ['fiber', 22, 30],
+        ],
+        states: [
+          ['protein', 118, 140, 'Protein · under'],
+          ['protein', 145, 140, 'Protein · in range'],
+          ['protein', 163, 140, 'Protein · over'],
+        ],
+      };
+      document.querySelectorAll('[data-macros]').forEach((el) => {
+        const set = MACRO_SETS[el.dataset.macros];
+        if (!set) throw new Error(`unknown macro set ${el.dataset.macros}`);
+        el.innerHTML = set.map(macroRow).join('');
+      });
     </script>
   </body>
 </html>
