@@ -19,6 +19,7 @@ import { qk } from './query-keys';
 
 export { qk };
 export type { ClientScope } from '@gymos/contracts';
+export { pickPreferredPlanId } from './preferred-plan';
 export { usePulse } from './use-pulse';
 
 export const useMe = () =>
