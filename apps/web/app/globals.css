@@ -122,13 +122,264 @@ html[data-theme='dark'] *:focus-visible {
   animation-name: gymos-auth-exit-back;
 }
 
-/* Prefer reduced motion */
+/* Motion tokens (F4, ADR-0020). Source: packages/ui/src/motion/tokens.ts; its test keeps these equal. */
+:root {
+  --motion-duration-instant: 80ms;
+  --motion-duration-fast: 140ms;
+  --motion-duration-base: 220ms;
+  --motion-duration-slow: 320ms;
+  --motion-duration-draw: 600ms;
+  --motion-duration-stamp: 520ms;
+  --motion-duration-reducedFade: 120ms;
+  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-easing-emphasized: cubic-bezier(0.3, 0, 0, 1);
+  --motion-easing-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --motion-easing-ink: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-easing-linear: cubic-bezier(0, 0, 1, 1);
+  --motion-distance-nudge: 2px;
+  --motion-distance-rise: 8px;
+  --motion-distance-shift: 24px;
+  --motion-distance-travel: 32px;
+  --motion-stagger-step: 30ms;
+  --motion-press-scale-button: 0.97;
+  --motion-press-scale-card: 0.98;
+  --motion-highlight-duration: 900ms;
+}
+
+/* Motion primitives (packages/ui/src/motion). Content is visible at rest; nothing waits for script. */
+@keyframes gymos-motion-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-distance-rise));
+  }
+}
+
+@keyframes gymos-motion-sink-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--motion-distance-rise) / -2));
+  }
+}
+
+@keyframes gymos-motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes gymos-motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes gymos-motion-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.15) rotate(-4deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  60% {
+    transform: scale(0.96) rotate(-1.6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes gymos-motion-wipe {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes gymos-motion-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Colour only, so it also runs under reduced motion; hidden at the end so nothing rests at opacity 0. */
+@keyframes gymos-motion-wash {
+  from {
+    opacity: 1;
+    visibility: visible;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.gymos-motion-enter {
+  animation: gymos-motion-rise-in var(--motion-duration-base) var(--motion-easing-standard) both;
+}
+
+.gymos-motion-exit {
+  animation: gymos-motion-sink-out var(--motion-duration-fast) var(--motion-easing-exit) both;
+}
+
+.gymos-motion-crossfade-in {
+  animation: gymos-motion-fade-in var(--motion-duration-base) var(--motion-easing-standard) both;
+}
+
+.gymos-motion-crossfade-out {
+  animation: gymos-motion-fade-out var(--motion-duration-fast) var(--motion-easing-standard) both;
+}
+
+.gymos-motion-stagger-1 {
+  animation-delay: calc(var(--motion-stagger-step) * 1);
+}
+
+.gymos-motion-stagger-2 {
+  animation-delay: calc(var(--motion-stagger-step) * 2);
+}
+
+.gymos-motion-stagger-3 {
+  animation-delay: calc(var(--motion-stagger-step) * 3);
+}
+
+.gymos-motion-stagger-4 {
+  animation-delay: calc(var(--motion-stagger-step) * 4);
+}
+
+.gymos-motion-stagger-5 {
+  animation-delay: calc(var(--motion-stagger-step) * 5);
+}
+
+.gymos-motion-stamp {
+  animation: gymos-motion-stamp var(--motion-duration-stamp) var(--motion-easing-ink) both;
+}
+
+/* The cover shrinks towards the trailing edge, so the content shows from the leading edge. */
+.gymos-motion-reveal-cover {
+  transform-origin: right center;
+  animation: gymos-motion-wipe var(--motion-duration-slow) var(--motion-easing-emphasized) both;
+  pointer-events: none;
+}
+
+[dir='rtl'] .gymos-motion-reveal-cover {
+  transform-origin: left center;
+}
+
+/* Paths carry pathLength="1", so one dash is the whole stroke. */
+.gymos-motion-draw {
+  stroke-dasharray: 1;
+  animation: gymos-motion-draw var(--motion-duration-draw) var(--motion-easing-ink) both;
+}
+
+/* Tamagui 3 writes `y` as the CSS `translate` property, not `transform`. */
+.gymos-motion-roll {
+  transition: translate var(--motion-duration-fast) var(--motion-easing-ink);
+}
+
+.gymos-motion-roll-base {
+  transition-duration: var(--motion-duration-base);
+}
+
+.gymos-motion-roll-slow {
+  transition-duration: var(--motion-duration-slow);
+}
+
+.gymos-motion-wash {
+  animation: gymos-motion-wash var(--motion-highlight-duration) var(--motion-easing-standard) both;
+  pointer-events: none;
+}
+
+/* PressScale: in at 80 ms, out over 220 ms `emphasized` (the web stand-in for the `snappy` spring). */
+[data-motion-press] {
+  transition: transform var(--motion-duration-base) var(--motion-easing-emphasized);
+}
+
+[data-motion-press]:active {
+  transition-duration: var(--motion-duration-instant);
+  transform: scale(var(--motion-press-scale-button));
+}
+
+[data-motion-press='card']:active {
+  transform: scale(var(--motion-press-scale-card));
+}
+
+[data-motion-press][aria-disabled='true']:active {
+  transform: none;
+}
+
+.gymos-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Reduced motion: no travel, scale or draw. Opacity and colour still fade over 120 ms. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-instant: 120ms;
+    --motion-duration-fast: 120ms;
+    --motion-duration-base: 120ms;
+    --motion-duration-slow: 120ms;
+    --motion-duration-draw: 120ms;
+    --motion-duration-stamp: 120ms;
+    --motion-duration-reducedFade: 120ms;
+    --motion-distance-nudge: 0px;
+    --motion-distance-rise: 0px;
+    --motion-distance-shift: 0px;
+    --motion-distance-travel: 0px;
+    --motion-stagger-step: 0ms;
+    --motion-press-scale-button: 1;
+    --motion-press-scale-card: 1;
+  }
+
+  .gymos-motion-enter,
+  .gymos-motion-stamp,
+  .gymos-motion-draw {
+    animation-name: gymos-motion-fade-in;
+    animation-timing-function: var(--motion-easing-standard);
+  }
+
+  .gymos-motion-reveal {
+    animation: gymos-motion-fade-in var(--motion-duration-reducedFade) var(--motion-easing-standard)
+      both;
+  }
+
+  .gymos-motion-exit {
+    animation-name: gymos-motion-fade-out;
+  }
+
+  /* No stagger and no entrance delay, whatever delay a FadeIn caller passes (as on native). */
+  .gymos-motion-enter {
+    animation-delay: 0s !important;
+  }
+
+  .gymos-motion-draw {
+    stroke-dasharray: none;
+  }
+
+  .gymos-motion-reveal-cover {
+    display: none;
+  }
+
+  .gymos-motion-roll {
+    transition: none;
+  }
+
+  /* Movement the tokens don't reach (Tamagui's CSS-driven sheet, third-party CSS) snaps into place;
+     opacity and colour transitions keep running. */
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property:
+      opacity, color, background-color, border-color, outline-color, fill, stroke !important;
   }
 }

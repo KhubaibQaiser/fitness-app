@@ -66,6 +66,21 @@ export {
 } from './components/gymos-sheet-motion';
 export { Image } from 'react-native';
 export { GymosToast } from './components/gymos-toast';
+export * as motion from './motion/tokens';
+export { useReducedMotion } from './motion/use-reduced-motion';
+export { RollingNumber } from './motion/rolling-number';
+export { DrawPath } from './motion/draw-path';
+export { Reveal } from './motion/reveal';
+export { Stamp } from './motion/stamp';
+export { PressScale } from './motion/press-scale';
+export { SkeletonCrossfade } from './motion/skeleton-crossfade';
+export type {
+  DrawPathProps,
+  PressScaleProps,
+  RevealProps,
+  RollingNumberProps,
+  SkeletonCrossfadeProps,
+} from './motion/types';
 export * from './icons';
 export type { GymosIcon } from './icons';
 
