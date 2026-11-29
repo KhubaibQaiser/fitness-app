@@ -14,6 +14,7 @@ import {
   type TenantManifest,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
+import { problem } from '../src/schemas';
 
 const pilot = tenantManifestSchema.parse(
   JSON.parse(
@@ -174,6 +175,22 @@ describe('GET /v1/config/public', () => {
     }
     const etag = await etagOf('/v1/config/public');
     expect((await get('/v1/config/public?slug=nobody', etag)).status).toBe(304);
+  });
+
+  it('answers a repeated slug with the API-wide 422 problem, not a guess at one of them', async () => {
+    const res = await get('/v1/config/public?slug=pilot&slug=north');
+    expect(res.status).toBe(422);
+    expect(res.headers.get('content-type')).toBe('application/problem+json');
+    expect(res.headers.get('etag')).toBeNull();
+    const body = problem.parse(await res.json());
+    expect(body).toMatchObject({
+      type: 'https://gymos.app/problems/validation-failed',
+      title: 'Request validation failed',
+      status: 422,
+      code: 'VALIDATION_FAILED',
+    });
+    expect(body.detail).toContain('slug');
+    expect(body.requestId).toBe(res.headers.get('x-request-id'));
   });
 
   it('is in the OpenAPI document', () => {
