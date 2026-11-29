@@ -429,7 +429,7 @@ The report drops the 330 px goal ring. Goal progress becomes a horizontal bar wi
 **Pace slider** (goal form)
 
 - **What moves:** the thumb tracks the finger 1:1. On release it snaps to the nearest named stop (Gentle · Standard · Faster) with the `snappy` spring and a `select` haptic.
-- **Safety floor:** dragging past the labelled floor adds rubber-band resistance (0.3×), fires a `bound` haptic once at the crossing, and shifts the floor label's colour to danger over 140 ms. Nothing shakes.
+- **Safety floor:** the thumb stops at the labelled floor, with a message (F5 kit sheet, O66). Reaching it fires a `bound` haptic once and shifts the floor label's colour to danger over 140 ms. Nothing shakes.
 - **Live outcome card:** kcal, kg per week and goal date roll over 220 ms.
 - **Reduced:** the snap is instant; colour and haptic stay.
 - **API:** Gesture Handler plus Reanimated on native; pointer events plus CSS on web.
@@ -473,7 +473,7 @@ The existing `GradientRing` and `DualRings` retire from these views (future work
 - **Trigger:** − or +.
 - **What moves:** the button scales to 0.94 on press and releases with the `snappy` spring. The value rolls over 140 ms `ink`.
 - **Long press:** after 400 ms, repeats every 120 ms, accelerating to 60 ms. During auto-repeat the roll is **off** (values update instantly) so motion never lags the finger.
-- **Haptics:** `step` per step, throttled; `bound` once at min or max, while the button shows its disabled state.
+- **Haptics:** `step` per step, throttled; `bound` once at min or max. The buttons stay enabled at a bound, and an inline message explains it (F5 kit sheet, O66).
 - **Reduced:** instant value change; haptics stay.
 - **API:** `Pressable` plus Reanimated `withSpring`; `RollingNumber`.
 
