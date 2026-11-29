@@ -1,12 +1,20 @@
 import {
+  infiniteQueryOptions,
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { api, type ClientScope, type PlanOp, type Restriction } from '@gymos/contracts';
+import {
+  api,
+  type ClientScope,
+  type PlanOp,
+  type Restriction,
+  type RosterQuery,
+} from '@gymos/contracts';
 import { qk } from './query-keys';
 
 export { qk };
@@ -55,6 +63,23 @@ export const useClients = (q?: string) =>
     queryFn: () => api.clients.list(q),
     placeholderData: keepPreviousData,
   });
+
+/**
+ * Roster v2 in keyset pages of 50; shared by the hook and server prefetch. `query.scope` is the
+ * Mine / All coaches choice (the server's default when absent); each scope is cached apart.
+ */
+export const rosterQueryOptions = (query: Omit<RosterQuery, 'cursor'> = {}) =>
+  infiniteQueryOptions({
+    queryKey: qk.roster(query),
+    queryFn: ({ pageParam }) =>
+      api.clients.roster(pageParam === null ? query : { ...query, cursor: pageParam }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    placeholderData: keepPreviousData,
+  });
+
+export const useRoster = (query: Omit<RosterQuery, 'cursor'> = {}) =>
+  useInfiniteQuery(rosterQueryOptions(query));
 
 export const useClientDetail = (clientId: string) =>
   useQuery({ queryKey: qk.clientDetail(clientId), queryFn: () => api.clients.detail(clientId) });
@@ -109,6 +134,7 @@ export const useToday = (scope?: ClientScope) =>
 const invalidateClient = (queryClient: ReturnType<typeof useQueryClient>, clientId: string) => {
   void queryClient.invalidateQueries({ queryKey: qk.clientDetail(clientId) });
   void queryClient.invalidateQueries({ queryKey: qk.clients() });
+  void queryClient.invalidateQueries({ queryKey: qk.rosterAll });
   void queryClient.invalidateQueries({ queryKey: qk.vitals(clientId) });
   void queryClient.invalidateQueries({ queryKey: qk.plans(clientId) });
   void queryClient.invalidateQueries({ queryKey: qk.clientCheckIns(clientId) });
@@ -122,7 +148,10 @@ export const useCreateClient = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: api.clients.create,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.clients() }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.clients() });
+      void queryClient.invalidateQueries({ queryKey: qk.rosterAll });
+    },
   });
 };
 
