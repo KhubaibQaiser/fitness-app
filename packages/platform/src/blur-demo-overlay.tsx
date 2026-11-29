@@ -60,7 +60,15 @@ export const BlurDemoOverlay = ({ demo }: { demo: BlurDemoState }) => {
         padding="$4"
         paddingBottom={demo.insets.bottom + 20}
         {...(side
-          ? { top: 0, bottom: 0, right: 0, width: 480, maxWidth: '100%', borderTopLeftRadius: 22 }
+          ? {
+              // Below the top bar, which stays glass above it (O52; the sheet's inset: 58px 0 0 auto).
+              top: demo.insets.top + 56,
+              bottom: 0,
+              right: 0,
+              width: 480,
+              maxWidth: '100%',
+              borderTopLeftRadius: 22,
+            }
           : { bottom: 0, left: 0, right: 0, borderTopLeftRadius: 22, borderTopRightRadius: 22 })}
       >
         <Text color="$fgPrimary" fontSize={20} fontWeight="700">
