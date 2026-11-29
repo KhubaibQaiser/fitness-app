@@ -5,6 +5,13 @@ module.exports = {
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   // Tamagui 3 ships some ESM as .mjs (e.g. @tamagui/style-grammar), which jest-expo's transform skips.
   transform: { '^.+\\.mjs$': 'babel-jest' },
+  // @gymos/ui imports Reanimated and jest has no worklets runtime; its iOS initializer needs one, the web one doesn't.
+  moduleNameMapper: {
+    '^react-native-reanimated$': 'react-native-reanimated/mock',
+    '^react-native-worklets$': 'react-native-worklets/src/mock',
+    '^\\./initializers$':
+      '<rootDir>/../../node_modules/react-native-reanimated/src/initializers.ts',
+  },
   // pnpm nests packages under .pnpm/*/node_modules — allow transforming RN/Expo.
   // standard-navigation: ESM-only dependency of expo-router 58 (jest-expo 58's own list has it).
   transformIgnorePatterns: [

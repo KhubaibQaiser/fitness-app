@@ -13,3 +13,5 @@ export { useSafeAreaInsets } from './safe-area';
 export type { SafeAreaInsets } from './safe-area';
 export { isWeb } from './is-web';
 export { PathnameProvider, usePathname } from './pathname';
+export { haptic } from './haptics';
+export type { HapticEvent } from './haptics';

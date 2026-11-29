@@ -1,0 +1,44 @@
+'use client';
+
+import { useEffect, useMemo } from 'react';
+import {
+  Easing,
+  ReduceMotion,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { pathLength } from './path-length';
+import { duration, easing } from './tokens';
+import { useReducedMotion } from './use-reduced-motion';
+
+/**
+ * Draws the stroke on the UI thread, so a heavy JS task can't stall it. Reduced motion: the finished
+ * stroke fades in over 120 ms. `animate` false renders it finished. Plays once per mount; remount
+ * to replay.
+ */
+export const useDrawPath = (d: string, animate: boolean) => {
+  const reduced = useReducedMotion();
+  const length = useMemo(() => pathLength(d), [d]);
+  const drawn = useSharedValue(animate && !reduced ? 0 : 1);
+  const opacity = useSharedValue(animate && reduced ? 0 : 1);
+
+  useEffect(() => {
+    if (!animate) return;
+    if (reduced) {
+      opacity.value = withTiming(1, {
+        duration: duration.reducedFade,
+        reduceMotion: ReduceMotion.Never,
+      });
+      return;
+    }
+    drawn.value = withTiming(1, { duration: duration.draw, easing: Easing.bezier(...easing.ink) });
+    // Plays once per mount; a later Reduce Motion change doesn't replay it.
+  }, []);
+
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: length * (1 - drawn.value),
+    strokeOpacity: opacity.value,
+  }));
+  return { length, animatedProps };
+};

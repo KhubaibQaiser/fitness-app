@@ -120,20 +120,6 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
   };
 };
 
-/**
- * Resolve the seeded pilot coach for system jobs (worker) that have no JWT.
- * Request paths must use `resolvePrincipal(db, userId)` after token verification.
- */
-export const resolvePilotCoachPrincipal = async (db: Db): Promise<Principal> => {
-  const [coach] = await db
-    .select({ userId: s.coaches.userId })
-    .from(s.coaches)
-    .innerJoin(s.users, eq(s.users.id, s.coaches.userId))
-    .limit(1);
-  if (!coach) throw new Error('pilot coach not seeded — run db:seed');
-  return resolvePrincipal(db, coach.userId);
-};
-
 /** No-op retained so existing test imports keep compiling; cache no longer exists. */
 export const resetPrincipalCache = (): void => {
   // intentionally empty — principal resolution is per-request
