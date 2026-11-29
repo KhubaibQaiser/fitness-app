@@ -6,7 +6,8 @@ web remains Next.js (`apps/web`). See [ADR-0005](../../docs/adr/0005-expo-router
 ## Local DX
 
 ```bash
-# Terminal 1 — API (PGlite or Neon)
+# Terminal 1 — API (PGlite or Neon). Choose your own PILOT_COACH_PASSWORD (12+ characters).
+export PILOT_COACH_PASSWORD=<a password you choose, 12+ characters>
 pnpm --filter @gymos/api dev:pglite
 
 # Terminal 2 — Metro
@@ -15,13 +16,13 @@ cp apps/mobile/.env.example apps/mobile/.env
 pnpm --filter @gymos/mobile start
 ```
 
-Login: `coach@pilot.local` / `PILOT_COACH_PASSWORD` (default `pilot-coach-change-me`).
+Login: `coach@pilot.local` with the `PILOT_COACH_PASSWORD` you chose. There is no default: the API stops at start without it.
 
 ## Tests
 
 ```bash
 pnpm --filter @gymos/mobile test          # Jest + RNTL
-pnpm --filter @gymos/mobile maestro:login # requires device/emulator + Maestro CLI
+pnpm --filter @gymos/mobile maestro:login # requires device/emulator + Maestro CLI, and PILOT_COACH_PASSWORD exported
 ```
 
 ## CI / EAS

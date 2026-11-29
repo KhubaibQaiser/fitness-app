@@ -36,6 +36,14 @@ const hashPasswordLocal = async (password: string): Promise<string> => {
   return `scrypt$16384$8$1$${salt.toString('hex')}$${derived.toString('hex')}`;
 };
 
+const coachPassword = process.env.PILOT_COACH_PASSWORD;
+if (coachPassword === undefined || coachPassword.length < 12) {
+  console.error(
+    'Set PILOT_COACH_PASSWORD to a value you choose, at least 12 characters. The in-memory API has no default password.',
+  );
+  process.exit(1);
+}
+
 const manifestPath = path.resolve(import.meta.dirname, '../../../infra/tenants/pilot.json');
 const env = loadEnv({
   DATABASE_URL: 'pglite://in-memory',
@@ -49,7 +57,6 @@ await migrate(pglite, {
   migrationsFolder: path.resolve(import.meta.dirname, '../../../packages/db/migrations'),
 });
 const db = pglite as unknown as Db;
-const coachPassword = process.env.PILOT_COACH_PASSWORD ?? 'pilot-coach-change-me';
 const tenantManifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
 const seeded = await seed(db, {
   coachPasswordHash: await hashPasswordLocal(coachPassword),
@@ -57,7 +64,7 @@ const seeded = await seed(db, {
   tenantSlug: typeof tenantManifest.slug === 'string' ? tenantManifest.slug : 'pilot',
 });
 console.log('seeded demo client:', seeded.demoClientId);
-console.log('login: coach@pilot.local /', coachPassword);
+console.log('login: coach@pilot.local (password from PILOT_COACH_PASSWORD)');
 
 const manifest = readManifestFile(env.TENANT_MANIFEST_PATH);
 const app = buildApp({ db, manifest, env });

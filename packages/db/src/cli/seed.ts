@@ -6,8 +6,8 @@ import { createDb } from '../client';
 import { seed } from '../seed';
 
 /**
- * Seed CLI. Hashes `PILOT_COACH_PASSWORD` (default for local DX) with the same
- * scrypt format as `@gymos/modules/identity`, or accepts a precomputed
+ * Seed CLI. Hashes `PILOT_COACH_PASSWORD` (required, at least 12 characters) with the
+ * same scrypt format as `@gymos/modules/identity`, or accepts a precomputed
  * `PILOT_COACH_PASSWORD_HASH`. packages/db must not import modules (boundary).
  *
  * Also loads `infra/tenants/pilot.json` into `tenant_configs` so the API registry
@@ -41,9 +41,21 @@ if (!url) {
   process.exit(1);
 }
 
-const coachPasswordHash =
-  process.env.PILOT_COACH_PASSWORD_HASH ??
-  (await hashPasswordLocal(process.env.PILOT_COACH_PASSWORD ?? 'pilot-coach-change-me'));
+const presetHash = process.env.PILOT_COACH_PASSWORD_HASH;
+const coachPassword = process.env.PILOT_COACH_PASSWORD;
+let coachPasswordHash: string | undefined;
+// An empty value (a blank line in .env) counts as unset.
+if (presetHash !== undefined && presetHash !== '') {
+  coachPasswordHash = presetHash;
+} else if (coachPassword !== undefined && coachPassword.length >= 12) {
+  coachPasswordHash = await hashPasswordLocal(coachPassword);
+}
+if (coachPasswordHash === undefined) {
+  console.error(
+    'Set PILOT_COACH_PASSWORD to a value you choose, at least 12 characters (or set PILOT_COACH_PASSWORD_HASH). The seed has no default password.',
+  );
+  process.exit(1);
+}
 
 const manifestPath =
   process.env.TENANT_MANIFEST_PATH ??

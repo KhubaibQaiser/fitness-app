@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "export:check": "expo export --platform ios --output-dir /tmp/gymos-mobile-export",
-    "maestro:login": "maestro test maestro/login.yaml"
+    "maestro:login": "maestro test -e PILOT_COACH_PASSWORD=\"${PILOT_COACH_PASSWORD:?export PILOT_COACH_PASSWORD (the seeded password)}\" maestro/login.yaml"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
