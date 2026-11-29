@@ -1298,7 +1298,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px 12px;
-        min-height: 44px;
+        min-height: 48px; /* F5's segmented control: 44 px segments plus its 2 px inset */
         margin-bottom: 8px;
       }
       .wc-head h4 {
@@ -1306,9 +1306,9 @@
       }
       .wc-body {
         display: grid;
-        grid-template-rows: 44px 40px calc(var(--plotH) + var(--extraH));
+        grid-template-rows: 48px 40px calc(var(--plotH) + var(--extraH));
         gap: 8px;
-        height: calc(44px + 40px + 16px + var(--plotH) + var(--extraH));
+        height: calc(48px + 40px + 16px + var(--plotH) + var(--extraH));
       }
       .wc-body.is-table {
         grid-template-rows: none;
@@ -1369,10 +1369,11 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 8px 12px;
-        min-height: 20px;
+        min-height: var(--body-lh);
         margin: 12px 0 0;
       }
       .wc-foot p {
+        flex: 1 1 12rem;
         margin: 0;
       }
       .wc-foot .ic {
@@ -1478,13 +1479,13 @@
       /* loading: F5's static skeleton blocks in the chart's own shape */
       .wc-body .sk-range {
         width: min(100%, 300px);
-        height: 44px;
+        height: 48px;
         border-radius: 12px;
       }
       .sk-view {
         display: block;
         width: 150px;
-        height: 44px;
+        height: 48px;
         border-radius: 12px;
         background: var(--bgHover);
       }
@@ -1511,7 +1512,7 @@
         align-items: center;
         justify-content: center;
         gap: 12px;
-        height: calc(44px + 40px + 16px + var(--plotH) + var(--extraH) + 32px);
+        height: calc(48px + 40px + 16px + var(--plotH) + var(--extraH) + 12px + var(--body-lh));
         padding: 16px;
         text-align: center;
       }
@@ -2289,6 +2290,7 @@
             <li><a href="#s1">1. The weight chart, normal state</a></li>
             <li><a href="#s2">2. Scrub</a></li>
             <li><a href="#s3">3. Table view</a></li>
+            <li><a href="#s4">4. States</a></li>
           </ol>
         </nav>
       </header>
@@ -2729,6 +2731,91 @@
             </div>
           </div>
         </section>
+
+        <section id="s4" aria-labelledby="h-s4">
+          <h2 id="h-s4">4. States</h2>
+          <p class="muted">
+            The chart's other states, in the same card. Loading and error take exactly the space the
+            chart takes, so nothing moves when the data arrives.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>Single weigh‑in</h3>
+                <p class="small">
+                  Demo client 3, weighed once on 12 Oct. No trend line yet: one marker and the
+                  projection at the goal's planned pace (0.50 kg a week), ending at the goal with
+                  its date.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c3","range":"3m","foot":"single","label":"Single weigh-in: one marker at 88.0 kg on 12 Oct, a dashed projection to 80 kg around 1 Feb 2027, and the message: 1 weigh-in so far. Log weight at each check-in to draw the trend."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>No goal</h3>
+                <p class="small">
+                  Demo client 6, the same history with no goal: no goal line, no band and no
+                  projection. The chart ends a week past today, and the line under it says why, with
+                  Set goal.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c6","range":"3m","foot":"nogoal","label":"No goal: the weigh-in line and today, without a goal line or projection. Under it: No goal yet, so no goal line or projection, and a Set goal button."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>Loading</h3>
+                <p class="small">
+                  F5's still skeleton blocks in the chart's own shape and size. Screen readers hear
+                  “Loading weight chart”. It never spins forever: a failure or a timeout shows the
+                  error.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","state":"loading","hgroup":"chart","label":"Loading: skeleton blocks where the range switch, readout, plot and progress line will be, the same height as the chart."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>Error</h3>
+                <p class="small">
+                  F5's inline state: <code>role="alert"</code>, the cause in words and a Retry that
+                  stays enabled, centred in the chart's space.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","state":"error","hgroup":"chart","label":"Error: Couldn’t load the chart. Check your connection, then try again. A Retry button."}'
+              ></div>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" /></svg
+            ><span
+              >The check script measures the normal card (section 1), the loading card and the error
+              card at every width, and fails if their heights differ.</span
+            >
+          </p>
+        </section>
       </main>
     </div>
     <script>
@@ -2886,7 +2973,10 @@
         s.push(`<line class="wc-grid" x1="${L}" x2="${W - R}" y1="${yB}" y2="${yB}"/>`);
         if (goal != null) {
           s.push(`<line class="wc-goal" x1="${L}" x2="${W - R}" y1="${y(goal)}" y2="${y(goal)}"/>`);
-          s.push(`<text class="wc-note" x="${L + 4}" y="${y(goal) - 6}">Goal ${goal} kg</text>`);
+          // Starts after the Today rule when the rule would cut through it.
+          const xt = x(today);
+          const gx = xt > L && xt < L + 84 ? xt + 6 : L + 4;
+          s.push(`<text class="wc-note" x="${gx}" y="${y(goal) - 6}">Goal ${goal} kg</text>`);
         }
         // Month labels, the year added in January; thinned so none collide.
         let lastRight = -Infinity;
