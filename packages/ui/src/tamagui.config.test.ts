@@ -3,6 +3,7 @@ import manifest from '../../../infra/tenants/pilot.json';
 import { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
 import { paceBubbleTokens, type PaceSliderWarning } from './components/pace-slider-math';
 import { config } from './tamagui.config';
+import { BRAND_KEYS, brandThemeKeys, deriveBrandTheme } from './tokens/brand-theme';
 import { contrast } from './tokens/contrast';
 import { themes as floodlight } from './tokens/floodlight.generated';
 import { legacyAliases } from './tokens/legacy-aliases';
@@ -34,17 +35,30 @@ describe('themes', () => {
     ]);
   });
 
-  it.each(MODES)('%s carries every Floodlight semantic key', (mode) => {
+  it.each(MODES)('%s carries every Floodlight semantic key outside the brand slot', (mode) => {
+    const brandKeys: readonly string[] = BRAND_KEYS;
     for (const [k, hex] of Object.entries(floodlight[mode]))
-      if (k !== 'actionBg') expect(key(mode, k), k).toBe(hex);
+      if (!brandKeys.includes(k)) expect(key(mode, k), k).toBe(hex);
   });
 
-  it('fills actions with the tenant colour, as before F1', () => {
-    for (const mode of MODES) {
+  it.each(MODES)(
+    '%s derives every action key and the focus ring from the tenant colour',
+    (mode) => {
+      const derived = brandThemeKeys(deriveBrandTheme(manifest.branding.colors.primary), mode);
+      for (const [k, hex] of Object.entries(derived)) expect(key(mode, k), k).toBe(hex);
       expect(key(mode, 'actionBg')).toBe(manifest.branding.colors.primary);
-      expect(key(mode, 'primary')).toBe(manifest.branding.colors.primary);
-    }
-  });
+      // Hover, pressed, links and the ring no longer use the token data's ultramarine (F1a's in-between state).
+      for (const k of ['actionBgHover', 'actionBgPressed', 'actionText', 'focusRing'])
+        expect(key(mode, k), k).not.toBe(floodlight[mode][k as keyof (typeof floodlight)['light']]);
+      for (const [alias, k] of [
+        ['primary', 'actionBg'],
+        ['primaryHover', 'actionBgHover'],
+        ['primaryFg', 'actionFg'],
+        ['accent', 'actionText'],
+      ] as const)
+        expect(key(mode, alias), alias).toBe(derived[k]);
+    },
+  );
 
   // Tamagui fills a sub-theme from its parent, so compare the two.
   it.each(MODES)('%s glass overrides only the chrome keys', (mode) => {

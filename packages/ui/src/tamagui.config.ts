@@ -11,21 +11,24 @@ import {
   v4Tokens,
 } from './config-v4-values';
 import { bodyFont, headingFont, monoFont } from './fonts';
+import { brandThemeKeys, deriveBrandTheme, withTenantBrand } from './tokens/brand-theme';
 import { themes as floodlight, primitiveColors } from './tokens/floodlight.generated';
 import { withLegacyAliases } from './tokens/legacy-aliases';
 
 type BaseTheme = { [Key in keyof typeof v4LightTheme]: string };
 
+// Derived when the app starts, from the tenant's one colour, so web SSR's CSS and native read the same keys.
+const brand = deriveBrandTheme(manifest.branding.colors.primary);
+for (const line of brand.log) console.warn(line);
+
 /**
  * One mode: Tamagui's own base keys (U4's v4 copy, read by Tamagui's components), the Floodlight semantic
- * keys, and today's names pointed at them.
+ * keys with the tenant's action keys and focus ring, and today's names pointed at them.
  */
-const modeTheme = (v4Base: BaseTheme, semantic: (typeof floodlight)['light' | 'dark']) =>
+const modeTheme = (v4Base: BaseTheme, mode: 'light' | 'dark') =>
   withLegacyAliases({
     ...v4Base,
-    ...semantic,
-    // The tenant's colour fills actions, as before F1. F1b derives every action.* key from it at runtime.
-    actionBg: manifest.branding.colors.primary,
+    ...withTenantBrand(floodlight[mode], brandThemeKeys(brand, mode)),
   });
 
 /** Tamagui 3's component skins read kebab-case theme keys; alias them to the values above. */
@@ -116,8 +119,8 @@ export const config = createTamagui({
     mono: monoFont,
   },
   themes: {
-    light: withSkinKeys(modeTheme(v4LightTheme, floodlight.light)),
-    dark: withSkinKeys(modeTheme(v4DarkTheme, floodlight.dark)),
+    light: withSkinKeys(modeTheme(v4LightTheme, 'light')),
+    dark: withSkinKeys(modeTheme(v4DarkTheme, 'dark')),
     light_glass: floodlight.light_glass,
     dark_glass: floodlight.dark_glass,
   },
