@@ -121,6 +121,7 @@ export const getTodayQueue = async (
         id: s.clients.id,
         name: s.clients.name,
         outletId: s.clients.outletId,
+        orgId: s.outlets.orgId,
         userId: s.clients.userId,
         timezone: s.outlets.timezone,
         reasons: s.clientAttention.reasons,

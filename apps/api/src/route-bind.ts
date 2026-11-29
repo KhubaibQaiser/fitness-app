@@ -1,4 +1,5 @@
 import { type AiConfig } from '@gymos/ai';
+import { type Action } from '@gymos/core/rbac';
 import { type Db } from '@gymos/db';
 import { type Principal } from '@gymos/modules/identity';
 import { type TenantManifest } from '@gymos/modules/tenancy';
@@ -19,6 +20,8 @@ export type RouteBind = {
   readonly resolveTenantManifest: (principal: Principal) => Promise<TenantManifest>;
   readonly resolveAiConfig: (tenant: TenantManifest) => AiConfig;
   readonly authorize: typeof authorize;
+  /** `authorize` for a client id, with the organization read from the stored client row. */
+  readonly authorizeClient: (c: AppContext, action: Action, clientId: string) => Promise<void>;
   readonly asCoach: typeof asCoach;
   readonly requireCoachId: typeof requireCoachId;
   readonly respondWithTokens: (

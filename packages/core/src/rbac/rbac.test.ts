@@ -5,8 +5,12 @@ import { MATRIX } from './matrix';
 import { ROLES } from './roles';
 import { scopeAllows, type ScopeSet } from './scope';
 
+const ORG = 'org-own';
+const OTHER_ORG = 'org-other';
+
 const scope = (partial: Partial<ScopeSet>): ScopeSet => ({
   userId: 'u-coach',
+  orgId: ORG,
   orgWide: false,
   outletIds: [],
   assignedClientIds: [],
@@ -31,31 +35,48 @@ describe('matrix shape', () => {
 });
 
 describe('scopeAllows', () => {
-  it('org level requires orgWide', () => {
-    expect(scopeAllows('org', scope({ orgWide: true }), {})).toBe(true);
-    expect(scopeAllows('org', scope({}), {})).toBe(false);
+  it('org level requires orgWide and a resource in the actor organization', () => {
+    const admin = scope({ orgWide: true });
+    expect(scopeAllows('org', admin, { orgId: ORG })).toBe(true);
+    expect(scopeAllows('org', admin, { orgId: OTHER_ORG })).toBe(false);
+    expect(scopeAllows('org', admin, {})).toBe(false);
+    expect(scopeAllows('org', admin, { clientId: 'c1', outletId: 'o1' })).toBe(false);
+    expect(scopeAllows('org', scope({}), { orgId: ORG })).toBe(false);
   });
 
-  it('outlet level matches outlet membership or orgWide', () => {
-    expect(scopeAllows('outlet', scope({ outletIds: ['o1'] }), { outletId: 'o1' })).toBe(true);
-    expect(scopeAllows('outlet', scope({ outletIds: ['o1'] }), { outletId: 'o2' })).toBe(false);
-    expect(scopeAllows('outlet', scope({ outletIds: ['o1'] }), {})).toBe(false);
-    expect(scopeAllows('outlet', scope({ orgWide: true }), { outletId: 'anything' })).toBe(true);
+  it('outlet level matches outlet membership, or orgWide inside the actor organization', () => {
+    const member = scope({ outletIds: ['o1'] });
+    expect(scopeAllows('outlet', member, { outletId: 'o1', orgId: ORG })).toBe(true);
+    expect(scopeAllows('outlet', member, { outletId: 'o1' })).toBe(true);
+    expect(scopeAllows('outlet', member, { outletId: 'o2', orgId: ORG })).toBe(false);
+    expect(scopeAllows('outlet', member, { orgId: ORG })).toBe(false);
+    expect(scopeAllows('outlet', member, {})).toBe(false);
+
+    const admin = scope({ orgWide: true });
+    expect(scopeAllows('outlet', admin, { outletId: 'anything', orgId: ORG })).toBe(true);
+    expect(scopeAllows('outlet', admin, { outletId: 'anything', orgId: OTHER_ORG })).toBe(false);
+    expect(scopeAllows('outlet', admin, { outletId: 'anything' })).toBe(false);
   });
 
-  it('assigned level matches the coach assignment set only', () => {
-    expect(scopeAllows('assigned', scope({ assignedClientIds: ['c1'] }), { clientId: 'c1' })).toBe(
-      true,
-    );
-    expect(scopeAllows('assigned', scope({ assignedClientIds: ['c1'] }), { clientId: 'c2' })).toBe(
+  it('assigned level matches the coach assignment set only, whatever the organization', () => {
+    const coach = scope({ assignedClientIds: ['c1'] });
+    expect(scopeAllows('assigned', coach, { clientId: 'c1', orgId: ORG })).toBe(true);
+    expect(scopeAllows('assigned', coach, { clientId: 'c1' })).toBe(true);
+    expect(scopeAllows('assigned', coach, { clientId: 'c2', orgId: ORG })).toBe(false);
+    expect(scopeAllows('assigned', coach, { clientId: 'c2', orgId: OTHER_ORG })).toBe(false);
+    expect(scopeAllows('assigned', coach, {})).toBe(false);
+    expect(scopeAllows('assigned', scope({ orgWide: true }), { clientId: 'c2', orgId: ORG })).toBe(
       false,
     );
-    expect(scopeAllows('assigned', scope({ assignedClientIds: ['c1'] }), {})).toBe(false);
   });
 
-  it('self level matches the owning user only', () => {
+  it('self level matches the owning user only, whatever the organization', () => {
+    expect(scopeAllows('self', scope({}), { ownerUserId: 'u-coach', orgId: ORG })).toBe(true);
     expect(scopeAllows('self', scope({}), { ownerUserId: 'u-coach' })).toBe(true);
-    expect(scopeAllows('self', scope({}), { ownerUserId: 'someone-else' })).toBe(false);
+    expect(scopeAllows('self', scope({}), { ownerUserId: 'someone-else', orgId: ORG })).toBe(false);
+    expect(scopeAllows('self', scope({}), { ownerUserId: 'someone-else', orgId: OTHER_ORG })).toBe(
+      false,
+    );
     expect(scopeAllows('self', scope({}), {})).toBe(false);
   });
 });
@@ -88,8 +109,14 @@ describe('can()', () => {
       roles: ['COACH', 'ORG_ADMIN'],
       scope: scope({ userId: 'u-pilot', orgWide: true }),
     };
-    expect(can(pilotCoach, 'client.manage', {})).toBe(true);
-    expect(can(pilotCoach, 'data.erase', {})).toBe(true);
+    expect(can(pilotCoach, 'client.manage', { orgId: ORG })).toBe(true);
+    expect(can(pilotCoach, 'data.erase', { orgId: ORG })).toBe(true);
+    expect(can(pilotCoach, 'client.read', { clientId: 'c-elsewhere', orgId: OTHER_ORG })).toBe(
+      false,
+    );
+    expect(can(pilotCoach, 'vitals.write', { clientId: 'c-elsewhere', orgId: OTHER_ORG })).toBe(
+      false,
+    );
   });
 
   it('scopes clients to their own resources', () => {
@@ -103,12 +130,13 @@ describe('can()', () => {
     expect(can(client, 'plan.publish', { ownerUserId: 'u-client' })).toBe(false);
   });
 
-  it('defaults resource to empty (org-level checks still work)', () => {
+  it('denies an org-level check that names no organization', () => {
     const admin: Actor = {
       userId: 'u-admin',
       roles: ['ORG_ADMIN'],
       scope: scope({ userId: 'u-admin', orgWide: true }),
     };
-    expect(can(admin, 'foods.read')).toBe(true);
+    expect(can(admin, 'foods.read', { orgId: ORG })).toBe(true);
+    expect(can(admin, 'foods.read')).toBe(false);
   });
 });

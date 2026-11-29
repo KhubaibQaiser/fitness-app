@@ -271,6 +271,17 @@ export const getClient = async (db: Db, clientId: string) => {
   return client ?? null;
 };
 
+/** The stored client's organization (through its outlet), for authorization; null when absent. */
+export const getClientOrgId = async (db: Db, clientId: string): Promise<string | null> => {
+  const [row] = await db
+    .select({ orgId: s.outlets.orgId })
+    .from(s.clients)
+    .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
+    .where(eq(s.clients.id, clientId))
+    .limit(1);
+  return row?.orgId ?? null;
+};
+
 export type UpdateClientInput = {
   name?: string | undefined;
   sex?: 'F' | 'M' | undefined;

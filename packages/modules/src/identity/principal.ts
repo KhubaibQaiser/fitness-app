@@ -109,7 +109,10 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
       roles: membershipRows.map((m) => m.role),
       scope: {
         userId: user.userId,
-        orgWide: membershipRows.some((m) => m.role === 'ORG_ADMIN' && m.outletId === null),
+        orgId: first.orgId,
+        orgWide: membershipRows.some(
+          (m) => m.role === 'ORG_ADMIN' && m.outletId === null && m.orgId === first.orgId,
+        ),
         outletIds: outletIds.length > 0 ? outletIds : [outletId],
         assignedClientIds: assignments.map((a) => a.clientId),
       },

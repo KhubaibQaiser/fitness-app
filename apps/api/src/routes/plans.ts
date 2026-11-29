@@ -12,11 +12,12 @@ import {
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
 import { json, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
+import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
 export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorize, asCoach, resolveTenantManifest, resolveAiConfig } = bind;
+  const { db, authorize, authorizeClient, asCoach, resolveTenantManifest, resolveAiConfig } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -26,7 +27,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       responses: { 200: { description: 'Food catalog', ...json(dto.objectList) } },
     }),
     async (c) => {
-      authorize(c, 'foods.read');
+      authorize(c, 'foods.read', { orgId: c.get('principal').orgId });
       const { q, group } = c.req.valid('query');
       return c.json({
         items: await listFoods(db, {
@@ -47,7 +48,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'plan.read', { clientId });
+      await authorizeClient(c, 'plan.read', clientId);
       return c.json({ items: await listPlans(db, clientId) });
     },
   );
@@ -65,8 +66,8 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const result = await getPlanWithItems(db, c.req.valid('param').id);
-      if (!result) throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
-      authorize(c, 'plan.read', { clientId: result.plan.clientId });
+      if (!result) throw notFound();
+      await authorizeClient(c, 'plan.read', result.plan.clientId);
       return c.json(result);
     },
   );
@@ -84,7 +85,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'plan.generate', { clientId });
+      await authorizeClient(c, 'plan.generate', clientId);
       const body = c.req.valid('json');
       const existing = await listPlans(db, clientId);
       const tenant = await resolveTenantManifest(c.get('principal'));
@@ -140,8 +141,8 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { id } = c.req.valid('param');
       const existing = await getPlanWithItems(db, id);
-      if (!existing) throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
-      authorize(c, 'plan.read', { clientId: existing.plan.clientId });
+      if (!existing) throw notFound();
+      await authorizeClient(c, 'plan.read', existing.plan.clientId);
       const result = await getDietPlanPdfData(db, id);
       if (!result.ok) {
         throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
@@ -177,8 +178,8 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const planBefore = await getPlanWithItems(db, c.req.valid('param').id);
-      if (!planBefore) throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
-      authorize(c, 'plan.edit', { clientId: planBefore.plan.clientId });
+      if (!planBefore) throw notFound();
+      await authorizeClient(c, 'plan.edit', planBefore.plan.clientId);
       const result = await patchPlan(
         db,
         asCoach(c.get('principal')),
@@ -223,8 +224,8 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { id, day, mealIndex } = c.req.valid('param');
       const existing = await getPlanWithItems(db, id);
-      if (!existing) throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
-      authorize(c, 'plan.edit', { clientId: existing.plan.clientId });
+      if (!existing) throw notFound();
+      await authorizeClient(c, 'plan.edit', existing.plan.clientId);
       const tenant = await resolveTenantManifest(c.get('principal'));
       const result = await regenerateMeal(
         db,
@@ -266,8 +267,8 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const existing = await getPlanWithItems(db, c.req.valid('param').id);
-      if (!existing) throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
-      authorize(c, 'plan.publish', { clientId: existing.plan.clientId });
+      if (!existing) throw notFound();
+      await authorizeClient(c, 'plan.publish', existing.plan.clientId);
       const body = c.req.valid('json');
       const tenant = await resolveTenantManifest(c.get('principal'));
       const result = await publishPlan(

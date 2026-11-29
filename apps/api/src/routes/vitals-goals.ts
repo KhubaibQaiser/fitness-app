@@ -1,6 +1,7 @@
 import { createRoute } from '@hono/zod-openapi';
 import {
   createGoal,
+  getGoal,
   listGoals,
   listVitals,
   recordVitals,
@@ -10,11 +11,12 @@ import {
 import { getActiveProfile, putProfile } from '@gymos/modules/nutrition';
 import { json, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
+import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
 export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorize, asCoach, resolveTenantManifest } = bind;
+  const { db, authorizeClient, asCoach, resolveTenantManifest } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -25,7 +27,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'vitals.read', { clientId });
+      await authorizeClient(c, 'vitals.read', clientId);
       return c.json({ items: await listVitals(db, clientId) });
     },
   );
@@ -43,7 +45,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'vitals.write', { clientId });
+      await authorizeClient(c, 'vitals.write', clientId);
       return c.json(
         await recordVitals(db, asCoach(c.get('principal')), clientId, c.req.valid('json')),
       );
@@ -61,7 +63,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'dietary.read', { clientId });
+      await authorizeClient(c, 'dietary.read', clientId);
       return c.json({ profile: await getActiveProfile(db, clientId) });
     },
   );
@@ -82,7 +84,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'dietary.write', { clientId });
+      await authorizeClient(c, 'dietary.write', clientId);
       const result = await putProfile(
         db,
         asCoach(c.get('principal')),
@@ -107,7 +109,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'goal.manage', { clientId });
+      await authorizeClient(c, 'goal.manage', clientId);
       const tenant = await resolveTenantManifest(c.get('principal'));
       const result = await saveActiveGoal(
         db,
@@ -141,7 +143,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'goal.read', { clientId });
+      await authorizeClient(c, 'goal.read', clientId);
       return c.json({ items: await listGoals(db, clientId) });
     },
   );
@@ -159,7 +161,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'goal.manage', { clientId });
+      await authorizeClient(c, 'goal.manage', clientId);
       const tenant = await resolveTenantManifest(c.get('principal'));
       const result = await createGoal(
         db,
@@ -195,11 +197,14 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       },
     }),
     async (c) => {
-      authorize(c, 'goal.manage', {});
+      const { id } = c.req.valid('param');
+      const goal = await getGoal(db, id);
+      if (!goal) throw notFound();
+      await authorizeClient(c, 'goal.manage', goal.clientId);
       const updated = await setGoalStatus(
         db,
         asCoach(c.get('principal')),
-        c.req.valid('param').id,
+        id,
         c.req.valid('json').status,
       );
       if (!updated) throw new ProblemError(404, 'NOT_FOUND', 'Goal not found');

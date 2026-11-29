@@ -295,6 +295,11 @@ export const getActiveGoal = async (db: DbOrTx, clientId: string) => {
   return goal ?? null;
 };
 
+export const getGoal = async (db: Db, goalId: string) => {
+  const [goal] = await db.select().from(s.clientGoals).where(eq(s.clientGoals.id, goalId)).limit(1);
+  return goal ?? null;
+};
+
 export const setGoalStatus = async (
   db: Db,
   principal: { userId: string },

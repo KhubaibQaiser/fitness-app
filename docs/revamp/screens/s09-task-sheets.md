@@ -29,7 +29,7 @@ One pattern, three instances. Each sheet keeps the F10 client header, guards uns
      - Goal.
      - Target weight.
      - Start weight, read-only with a Change link.
-     - The pace slider with labelled stops and a labelled floor marker.
+     - The pace slider with labelled stops and a labelled floor marker. The thumb stops at the floor, with a message (F5, O66).
    - **Right, a live outcome card:**
      - Daily kcal, P/C/F grams and weekly change.
      - **The projected goal date.**
@@ -57,7 +57,7 @@ For each sheet: empty, filled, validation errors, saving, saved, save failed, di
 
 ## Haptics
 
-`select` on chips and segments; `bound` when pace crosses the floor; nothing on save.
+`select` on chips and segments; `bound` when the pace thumb reaches the floor (O66); nothing on save.
 
 ## Mock
 

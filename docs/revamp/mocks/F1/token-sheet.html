@@ -4715,7 +4715,7 @@
           html += `<div class="chip-row"><div><span class="chip" style="background:${wSolid};color:${wOn};border:1px solid ${needsBorder ? wBorder : 'transparent'}">${icon('alert')}Plan blocked</span></div><div class="small"><strong>warning, solid</strong> · F1 proposal: <code>${pTok(mode, 'status.warning.solid').alias}</code> with the ink label (D1)<br>Words ${ratioLine(wOn, wSolid, 4.5)}<br>${boundary}</div></div>`;
           const solid = semHex(mode, 'status.danger.solid');
           const onSolid = semHex(mode, 'status.danger.onSolid');
-          html += `<div class="chip-row"><div><span class="chip" style="background:${solid};color:${onSolid}">${icon('octagon')}Severe allergy · Peanut</span></div><div class="small"><strong>severe allergy</strong> · the only solid red chip. <code>status.danger.solid</code>, octagon icon and words, never brand-tinted, never glass<br>Words ${ratioLine(onSolid, solid, 4.5)}</div></div></div>`;
+          html += `<div class="chip-row"><div><span class="chip" style="background:${solid};color:${onSolid}">${icon('octagon')}Severe allergy · Peanut</span></div><div class="small"><strong>severe allergy</strong> · the only solid red chip. <code>status.danger.solid</code>, octagon icon and words, never brand-tinted, never glass<br>Words ${ratioLine(onSolid, solid, 4.5)}${mode === 'dark' ? '<br><strong>Superseded by the F5 kit sheet (rulings O66):</strong> in dark this chip has a 1 px danger border' : ''}</div></div></div>`;
         }
         html += `</div>`;
         // D1 warning fills: reference JSON against the F1 proposal
