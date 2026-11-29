@@ -1574,6 +1574,23 @@
         margin: 8px 0 0;
       }
 
+      /* 02-scrub.css */
+      .hap {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        margin: 8px 0 0;
+        color: var(--fgSecondary);
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+      }
+      .hap strong {
+        color: var(--fgPrimary);
+      }
+      .tgl-state {
+        width: min(100%, 220px);
+      }
+
       /* k1-buttons.css */
       /* ---------- buttons. --h is the face height; ::after keeps the target at 44 px or more. */
       .btn {
@@ -2270,6 +2287,8 @@
         <nav aria-label="Sections">
           <ol class="toc">
             <li><a href="#s1">1. The weight chart, normal state</a></li>
+            <li><a href="#s2">2. Scrub</a></li>
+            <li><a href="#s3">3. Table view</a></li>
           </ol>
         </nav>
       </header>
@@ -2444,6 +2463,269 @@
                   full width.
                 </dd>
               </dl>
+            </div>
+          </div>
+        </section>
+
+        <section id="s2" aria-labelledby="h-s2">
+          <h2 id="h-s2">2. Scrub</h2>
+          <p class="muted">
+            A rule and a ring follow the input and snap to the nearest weigh‑in. The readout above
+            the plot switches to that weigh‑in at once, with no tween, so a finger never covers it.
+            On release, blur or Escape it returns to the latest. Stills; section 1's chart does this
+            live.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Touch
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS and Android</span
+                  >
+                </h3>
+                <p class="small">
+                  A horizontal drag on the plot; vertical scrolling still wins. The
+                  <code>step</code> haptic fires each time the snapped weigh‑in changes (motion is
+                  F4's). No haptics on the web.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","scrub":7,"input":"touch","label":"Scrubbing by touch: the finger rests below the 16 Sep weigh-in, and the readout above reads 86.0 kg, 16 Sep, minus 0.5 kg vs last week."}'
+              ></div>
+              <p class="hap">
+                <svg
+                  class="ic"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="m2 8 2 2-2 2 2 2-2 2" />
+                  <path d="m22 8-2 2 2 2-2 2 2 2" />
+                  <rect width="8" height="14" x="8" y="5" rx="1" /></svg
+                ><span
+                  ><strong>step</strong> haptic on each new weigh‑in, at most one every 50 ms</span
+                >
+              </p>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Pointer
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Hover moves the rule; leaving the plot returns the readout to the latest.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","scrub":9,"input":"pointer","label":"Scrubbing with a pointer on the 30 Sep weigh-in: the readout reads 85.5 kg, 30 Sep, minus 0.1 kg vs last week."}'
+              ></div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Keyboard
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Tab to the plot (the focus ring), then the arrows move one weigh‑in, Home and End
+                  jump to the first and latest, and Escape returns. The readout is a polite live
+                  region.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"data":"c14","range":"3m","scrub":4,"input":"keyboard","focus":true,"label":"Scrubbing with the keyboard: the plot has the focus ring and the 26 Aug weigh-in is selected, 86.9 kg, minus 0.1 kg vs last week."}'
+              ></div>
+            </div>
+          </div>
+          <dl class="state-list">
+            <dt>Readout</dt>
+            <dd>
+              “86.0 kg”, then “16 Sep · −0.5 kg vs last week”. With a gap over 8 days it names the
+              date before (“vs 30 Sep”); the first weigh‑in reads “first weigh‑in”.
+            </dd>
+            <dt>Screen readers</dt>
+            <dd>
+              The plot is named “Weight chart. Left and right arrows move between weigh‑ins; Escape
+              returns to the latest.” Each move is announced from the readout. The table (section 3)
+              stays the full alternative.
+            </dd>
+            <dt>Reduced motion</dt>
+            <dd>
+              The same: direct manipulation isn't decorative. Only the release fade becomes instant.
+            </dd>
+          </dl>
+        </section>
+
+        <section id="s3" aria-labelledby="h-s3">
+          <h2 id="h-s3">3. Table view</h2>
+          <p class="muted">
+            The accessible fallback: the View switch in the card's header swaps the chart for a
+            table of the same weigh‑ins, in the selected range. This card works; choose Chart to go
+            back.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>The View switch, labelled</h3>
+                <p class="small">
+                  F5's segmented control with two segments, in the header beside the title on every
+                  width. The selected one is raised, with a check and a 600 label, never colour
+                  alone.
+                </p>
+              </div>
+              <div class="stage stack">
+                <div class="tgl-state" inert aria-hidden="true">
+                  <fieldset class="seg">
+                    <legend class="vh">View</legend>
+                    <label
+                      ><input type="radio" name="s3-a" checked /><span class="seg-l">Chart</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-a" /><span class="seg-l">Table</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                  </fieldset>
+                </div>
+                <p class="small">Screen readers: “View, Chart, selected, 1 of 2”.</p>
+                <div class="tgl-state" inert aria-hidden="true">
+                  <fieldset class="seg">
+                    <legend class="vh">View</legend>
+                    <label
+                      ><input type="radio" name="s3-b" /><span class="seg-l">Chart</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-b" checked /><span class="seg-l">Table</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                  </fieldset>
+                </div>
+                <p class="small">Screen readers: “View, Table, selected, 2 of 2”.</p>
+              </div>
+              <dl class="state-list" style="margin-top: 16px">
+                <dt>Columns</dt>
+                <dd>
+                  Date (a row header), weight, and change since the weigh‑in before. Oldest first,
+                  like the chart.
+                </dd>
+                <dt>Last row</dt>
+                <dd>
+                  The goal and its projected date, so the table says what the dashed line says.
+                </dd>
+                <dt>Range</dt>
+                <dd>The range switch stays above the table and filters it the same way.</dd>
+                <dt>Figures</dt>
+                <dd>Tabular, “84.5 kg” and “−0.3 kg” with a true minus, the F2 formats.</dd>
+              </dl>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>The table it shows</h3>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"live":true,"data":"c14","range":"3m","view":"table"}'
+              ></div>
             </div>
           </div>
         </section>
@@ -2782,7 +3064,7 @@
           .join('');
         const foot =
           c.goal != null
-            ? `<tfoot><tr><th scope="row">Goal</th><td>${c.goal.toFixed(1)} kg</td><td>~${F_DAYY.format(c.goalT)}, projection</td></tr></tfoot>`
+            ? `<tfoot><tr><th scope="row">~${F_DAYY.format(c.goalT)}</th><td>${c.goal.toFixed(1)} kg</td><td>Goal, projected</td></tr></tfoot>`
             : '';
         return `<div class="tbl-scroll"><table class="ctable"><caption class="vh">Weigh-ins, oldest first</caption><thead><tr><th scope="col">Date</th><th scope="col">Weight</th><th scope="col">Change</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div>`;
       }
