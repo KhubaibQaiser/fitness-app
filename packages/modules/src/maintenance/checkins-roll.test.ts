@@ -171,6 +171,117 @@ describe('rollCheckIns overdue notices', () => {
   });
 });
 
+describe('rollCheckIns with removed recipients', () => {
+  const REMOVED_AT = '2026-11-28T00:00:00Z';
+  let db: Db;
+  const cases: Record<string, { checkInId: string; expected: string[] }> = {};
+
+  /** Recipients of one check-in's overdue notices, sorted. */
+  const recipientsOf = async (checkInId: string): Promise<string[]> =>
+    (await db.select().from(s.notifications).where(eq(s.notifications.type, 'CHECKIN_OVERDUE')))
+      .filter((n) => n.payload.checkInId === checkInId)
+      .map((n) => n.recipientUserId)
+      .sort();
+
+  const fixture = (name: string) => {
+    const c = cases[name];
+    if (c === undefined) throw new Error(`fixture ${name} missing`);
+    return c;
+  };
+
+  beforeAll(async () => {
+    db = await freshDb();
+    const elsewhere = await addOrg(db, 'Elsewhere');
+
+    const deletedCoach = await addOrg(db, 'Deleted coach');
+    const coachA = await addCoach(db, deletedCoach, 'Coach A');
+    const adminA = await addOrgAdmin(db, deletedCoach.orgId, 'Admin A');
+    const clientA = await addOverdueClient(db, deletedCoach.outletId, 'Client A', coachA.coachId);
+    await db
+      .update(s.coaches)
+      .set({ deletedAt: REMOVED_AT })
+      .where(eq(s.coaches.id, coachA.coachId));
+    cases.deletedCoach = {
+      checkInId: clientA.checkInId,
+      expected: [adminA],
+    };
+
+    const deletedCoachUser = await addOrg(db, 'Deleted coach user');
+    const coachB = await addCoach(db, deletedCoachUser, 'Coach B');
+    const adminB = await addOrgAdmin(db, deletedCoachUser.orgId, 'Admin B');
+    const clientB = await addOverdueClient(
+      db,
+      deletedCoachUser.outletId,
+      'Client B',
+      coachB.coachId,
+    );
+    await db.update(s.users).set({ deletedAt: REMOVED_AT }).where(eq(s.users.id, coachB.userId));
+    cases.deletedCoachUser = {
+      checkInId: clientB.checkInId,
+      expected: [adminB],
+    };
+
+    const removedAdmins = await addOrg(db, 'Removed admins');
+    const liveAdmin = await addOrgAdmin(db, removedAdmins.orgId, 'Live admin');
+    const revokedAdmin = await addOrgAdmin(db, removedAdmins.orgId, 'Revoked admin');
+    await db
+      .update(s.memberships)
+      .set({ revokedAt: REMOVED_AT })
+      .where(eq(s.memberships.userId, revokedAdmin));
+    const deletedAdmin = await addOrgAdmin(db, removedAdmins.orgId, 'Deleted admin');
+    await db.update(s.users).set({ deletedAt: REMOVED_AT }).where(eq(s.users.id, deletedAdmin));
+    const clientC = await addOverdueClient(db, removedAdmins.outletId, 'Client C');
+    cases.removedAdmins = {
+      checkInId: clientC.checkInId,
+      expected: [liveAdmin],
+    };
+
+    // The coach's membership in the client's organization is revoked; a live one elsewhere doesn't count.
+    const revokedCoach = await addOrg(db, 'Revoked coach');
+    const coachD = await addCoach(db, revokedCoach, 'Coach D');
+    await db.insert(s.memberships).values({
+      userId: coachD.userId,
+      role: 'COACH',
+      orgId: elsewhere.orgId,
+      outletId: elsewhere.outletId,
+    });
+    await db
+      .update(s.memberships)
+      .set({ revokedAt: REMOVED_AT })
+      .where(
+        and(eq(s.memberships.userId, coachD.userId), eq(s.memberships.orgId, revokedCoach.orgId)),
+      );
+    const adminD = await addOrgAdmin(db, revokedCoach.orgId, 'Admin D');
+    const clientD = await addOverdueClient(db, revokedCoach.outletId, 'Client D', coachD.coachId);
+    cases.revokedCoach = {
+      checkInId: clientD.checkInId,
+      expected: [adminD],
+    };
+
+    await rollCheckIns(db, ZONE);
+  });
+
+  it("a soft-deleted coach gets nothing, and the client's org-wide admins get the notice", async () => {
+    const c = fixture('deletedCoach');
+    expect(await recipientsOf(c.checkInId)).toEqual(c.expected);
+  });
+
+  it("a coach whose user is soft-deleted gets nothing, and the client's org-wide admins get the notice", async () => {
+    const c = fixture('deletedCoachUser');
+    expect(await recipientsOf(c.checkInId)).toEqual(c.expected);
+  });
+
+  it('only the live org-wide admin gets the notice, not a revoked or soft-deleted admin', async () => {
+    const c = fixture('removedAdmins');
+    expect(await recipientsOf(c.checkInId)).toEqual(c.expected);
+  });
+
+  it("a coach whose membership in the client's organization is revoked gets nothing, and the org-wide admins get the notice", async () => {
+    const c = fixture('revokedCoach');
+    expect(await recipientsOf(c.checkInId)).toEqual(c.expected);
+  });
+});
+
 describe('rollCheckIns with nobody to notify', () => {
   it('sends nothing, logs the check-in without client data, and every nightly job succeeds', async () => {
     const db = await freshDb();

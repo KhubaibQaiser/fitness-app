@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { isoDate, nowIso, schema as s, type Db } from '@gymos/db';
 import { notify } from '../notifications';
@@ -53,8 +53,9 @@ export const rollCheckIns = async (db: Db, zone: string): Promise<void> => {
 };
 
 /**
- * Each overdue check-in goes to the client's active assigned coach or, when the
- * client has none, to the org-wide admins of the client's own organization.
+ * Each overdue check-in goes to the client's active assigned coach, if that coach
+ * still belongs to the client's organization, or else to the org-wide admins of
+ * the client's own organization.
  * Sent once per check-in and recipient, so re-runs and new recipients are safe.
  */
 const notifyOverdue = async (db: Db, overdue: Overdue[]): Promise<void> => {
@@ -77,7 +78,26 @@ const notifyOverdue = async (db: Db, overdue: Overdue[]): Promise<void> => {
       s.coaches,
       and(eq(s.coaches.id, s.coachAssignments.coachId), isNull(s.coaches.deletedAt)),
     )
-    .leftJoin(s.users, and(eq(s.users.id, s.coaches.userId), isNull(s.users.deletedAt)))
+    .leftJoin(
+      s.users,
+      and(
+        eq(s.users.id, s.coaches.userId),
+        isNull(s.users.deletedAt),
+        // The coach counts only while they still belong to the client's organization.
+        exists(
+          db
+            .select({ id: s.memberships.id })
+            .from(s.memberships)
+            .where(
+              and(
+                eq(s.memberships.userId, s.users.id),
+                eq(s.memberships.orgId, s.outlets.orgId),
+                isNull(s.memberships.revokedAt),
+              ),
+            ),
+        ),
+      ),
+    )
     .where(inArray(s.clients.id, [...new Set(overdue.map((o) => o.clientId))]));
   const clientById = new Map(clients.map((c) => [c.id, c]));
 
