@@ -9,10 +9,19 @@ const PAGES = ['/login', '/login/missing'];
 /** What is invisible because of opacity 0, and which running animations move something. */
 const motionState = (page: Page) =>
   page.evaluate(() => {
+    // React Native Web paints an Image as a background and keeps a transparent <img> beside it for
+    // alt text and saving; that <img> is at opacity 0 by design, not waiting for an animation.
+    const isRnwImageShadow = (element: Element) =>
+      element instanceof HTMLImageElement &&
+      element.previousElementSibling !== null &&
+      getComputedStyle(element.previousElementSibling).backgroundImage.includes(
+        new URL(element.src).pathname,
+      );
     const atZero = [...document.querySelectorAll('body *')]
       .filter((element) => {
         const style = getComputedStyle(element);
         if (style.display === 'none' || style.visibility === 'hidden') return false;
+        if (isRnwImageShadow(element)) return false;
         const box = element.getBoundingClientRect();
         return box.width > 0 && box.height > 0 && Number(style.opacity) === 0;
       })
