@@ -9,7 +9,7 @@
 
 ## Inbox
 
-1. **One name everywhere: Inbox.** It is reached from the bell (F6), not a primary tab.
+1. **One name everywhere: Inbox.** It is reached from the bell (F6), not a primary tab. It belongs to Today (O71): it sits in Today's stack, Today stays the active item, and the tab bar stays. Opening it marks the notices read, so the bell's count clears.
 2. **Contents:**
    - Things to act on: check-ins overdue or due, red flags, blocked plans, drafts awaiting publish.
    - Coach-initiated events (published, created) don't appear here. They go to Today's recent activity.

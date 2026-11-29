@@ -124,7 +124,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
      - With a sheet open, the sticky header stays glass above the scrim and the tab bar under the scrim turns solid.
      - The web side sheet (480 px) has no scrim, and the top bar above it stays glass.
      - The command-palette scrim is glass with the scrim tint and the chrome blur; the top bar under it turns solid.
-     - Tab bar: the selected label sits on an opaque wash pill in the wash-text tone, and unselected labels are `fg.primary` at weight 500, on every platform. On iOS 26 the tab bar is the system's floating glass capsule.
+     - Tab bar: the selected label sits on an opaque wash pill in the wash-text tone, and unselected labels are `fg.primary` at weight 500, on every platform. On iOS 26 the tab bar is the system's floating glass capsule. Approved with the F6 shells (O71): on Android too the pill wraps the icon and label, not Material's icon-only indicator. The selected label is weight 600 and its icon draws bolder (a 2.75 px stroke on web, the filled symbol on native), so the selection never rests on the pill's colour alone (F6 requirement 8).
   4. **Text on sheet glass** (O52):
      - Links use `fg.primary` with an underline. Brand-coloured text never sits directly on glass, because one sheet tint must hold for every tenant. The selected tab label is no exception: it sits on an opaque wash pill.
      - Faint and placeholder text never sits directly on sheet glass. Placeholders sit inside an input's opaque `bg.field`.
@@ -239,44 +239,58 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
 - **Install:** none expected. The native tabs and stacks ship with Expo Router. If phones can only be held in portrait by a runtime lock (item 6), `expo-screen-orientation` (rulings O5).
 - **Requirements:**
   1. **Web desktop:**
-     - Sidebar with Today, Clients and Tools; Account in the footer with the coach's avatar.
-     - Glass top bar with the `⌘K` command palette (client search; actions such as "Check-in Adnan" and "New client") and `/` to focus search.
-     - A bell with the unread count opening the inbox (S12).
-     - Breadcrumbs ("Clients / Adnan / Check-in") and a skip link.
-  2. **Web phone:** bottom bar with 4 items (glass) and safe-area insets when installed. The bell sits in the Today header.
-  3. **Web transitions:** React `<ViewTransition>` route crossfade or slide per `motion.md` §4.2, degrading to none.
+     - Sidebar with Today, Clients and Tools; Account in the footer with the coach's avatar. Approved (O71): the sidebar is 248 px of solid `bg.surface`, never glass (F3). The Account footer row is one link straight to Account, with no menu; Sign out lives on the Account page (S11).
+     - Glass top bar with the `⌘K` command palette (client search; actions such as "Check-in Adnan" and "New client") and `/` to focus search. Approved (O71):
+       - The top-bar search field, `/` and `⌘K` (`Ctrl K` on Windows and Linux) all open the same centred palette. The field is a button shaped like a field: its text sits on the opaque `bg.field`, its edge is `border.controlStrong` (O55), and it shows both hints.
+       - The palette is a solid raised surface, 640 px wide, over F3's glass scrim. The arrows move, Enter opens and Escape closes. Focus stays in the input with `aria-activedescendant`, and the selected row has F5's inset ring.
+       - Results group Clients, then Actions. With nothing typed it shows recent clients and the actions. No match names the query and keeps New client. While searching it shows static skeleton client rows, with the actions listed at once. A failed search says so and offers Try again.
+       - There is no palette below 744 px; phones search on the Clients tab.
+     - A bell with the unread count opening the inbox (S12). Approved (O71): from 744 px the bell sits in the top bar on every page. The count comes from the pulse (F7.1): "99+" above 99, and no badge at zero or when the count fails to load. The badge is a neutral pill in the inverse colours, never red, because red stays for safety. The bell's accessible name includes the unread count.
+     - Breadcrumbs ("Clients / Adnan / Check-in") and a skip link. Approved (O71): breadcrumbs sit in the glass top bar from the second level, with none on a tab root. Each level is an underlined `fg.primary` link with a 44 px hit area (F3); the last is plain text with `aria-current="page"`. The skip link is the first Tab stop and jumps to the main content.
+  2. **Web phone:** bottom bar with 4 items (glass) and safe-area insets when installed. The bell sits in the Today header. Approved (O71): a glass top bar too. The bell is in Today's header only on phones and native. A task screen has a Close button that asks first when there are unsaved edits, the client line with the severe-allergy chip, and a footer that reaches the bottom edge.
+  3. **Web transitions:** React `<ViewTransition>` route crossfade or slide per `motion.md` §4.2, degrading to none. Approved (O71), with the motion itself owned by F4: destinations crossfade over 220 ms; deeper routes slide 32 px with a 140 ms fade out and a 220 ms fade in; the sidebar and top bar stay put; an in-app back link mirrors the slide; browser Back doesn't animate. With reduced motion every route change is a 120 ms crossfade in place.
   4. **Native:**
-     - Expo Router native tabs (Today, Clients, Tools, Account) with SF Symbols on iOS and Material icons on Android, and one native stack per tab.
-     - Verify the native-tabs API is stable in SDK 58 before relying on it. If not, use JS tabs over native stacks, and record which one in the PR.
-     - Large titles that collapse.
+     - Expo Router native tabs (Today, Clients, Tools, Account) with SF Symbols on iOS and Material icons on Android, and one native stack per tab. Approved (O71): iOS uses `checklist`, `person.2`, `wrench.and.screwdriver` and `person.crop.circle`, with `bell` for the bell; Android uses the Material Symbols `checklist`, `group`, `build`, `account_circle` and `notifications`.
+     - Verify the native-tabs API is stable in SDK 58 before relying on it (SDK 57 shipped it as `unstable-native-tabs`). If not, use JS tabs over native stacks, and record which one in the PR. Also check, and record in the PR (O71): iPadOS's sidebar for landscape (item 6); the iOS 26 search tab and minimise behaviour, so both can stay off; and a custom selected look, F3's wash pill on the iOS 26 capsule and Material's bar with the bolder or filled icon (item 8). Where it can't draw the pill, the owner picks between that platform's system indicator and JS tabs.
+     - Large titles that collapse. Approved (O71): on all four roots, with the system back button and edge-swipe back on iOS.
+     - iOS 26 (O71): the system's floating glass capsule stays full size on scroll, and there is no search tab: client search stays on the Clients tab. Earlier iOS versions draw the system tab bar (F3).
+     - Android (O71): a top app bar per screen and the Material navigation bar, glass on API 31 and up and solid below (F3). On forms the content ends at the keyboard's top; long forms are full-screen dialogs with Save in the app bar and no navigation bar.
      - All four safe-area insets, plus IME insets on Android.
      - Remove `animation: 'none'`, `headerShown: false` and the `<Slot />` groups, so pushes, pops and edge-swipe back work.
-     - Android predictive Back (`predictiveBackGestureEnabled`) and correct system Back from deep screens.
+     - Android predictive Back (`predictiveBackGestureEnabled`) and correct system Back from deep screens. Approved (O71): system Back pops one level at a time; from another tab's root it returns to Today, and from Today's root it leaves the app.
      - Remove B4's interim safe-area padding on the shell's content column. It shows the shell background as a thin band below task-screen footers and above the client hub header (rulings O18). Native headers and footers own their insets.
   5. **Routes:**
-     - Move mobile routes into the per-tab stacks, keeping each route file's content (screens edit them later).
-     - Alerts leaves primary navigation; `/notifications` stays reachable from the bell.
-     - Settings is labelled Account; the URL `/settings` stays.
+     - Move mobile routes into the per-tab stacks, keeping each route file's content (screens edit them later). Approved (O71): the mock's section 7 table is the route map: the four stacks, and where every pre-revamp URL lives now.
+     - Alerts leaves primary navigation; `/notifications` stays reachable from the bell. Approved (O71): the inbox belongs to Today. It sits in Today's stack, and on `/notifications` Today stays active and the breadcrumbs read Today, then the inbox.
+     - Settings is labelled Account; the URL `/settings` stays. Home is labelled Today and keeps `/` (O71).
      - Every existing URL still resolves (redirects where needed).
   6. **Orientation and tablets (rulings O8):**
      - Phones stay portrait. iPad and Android tablets rotate between portrait and landscape.
      - Keep `supportsTablet: true`. Verify in SDK 58 whether config alone can lock phones and free tablets; if it can't, lock phones at runtime with `expo-screen-orientation`. Record which, in the PR.
-     - Tablet shells, chosen by the F1 tablet width range: the mock proposes the navigation for tablet portrait and landscape (for example tabs in portrait and a sidebar in landscape).
-     - Rotating keeps the route, scroll position and form input.
-  7. **Remove Solito's pathname from the native shell** (use the B4 façade or the router).
-- **Mock:** shells on web 1440 and 390, iOS and Android (Material), and tablet in portrait and landscape, light and dark, with the correct active tab.
+     - Tablet shells, chosen by the F1 tablet width range (744 to 1199 px of window width). Approved (O71): inside that range the window's shape picks the navigation.
+       - iPad uses iPadOS's floating tab bar at the top when taller than wide, and a sidebar with Account in its footer when wider than tall.
+       - Android tablets use the Material rail in both orientations.
+       - The web uses the bottom bar when taller than wide and the desktop shell when wider than tall, so a desktop window 744 to 1199 px wide switches when only its height changes. The palette works from 744 px.
+     - Rotating keeps the route, scroll position and form input. Approved (O71): focus too. Only the shell around the screen changes, and the screen never remounts.
+  7. **Remove Solito's pathname from the native shell** (use the B4 façade or the router). Approved (O71): the tabs and the route-chrome policy read the B4 façade or Expo Router.
+  8. **Every shell (O71):**
+     - **The tab bar hides on task screens only:** intake, check-in, check-in detail (a task, F10 requirement 4), vitals, goal, dietary and the plan editor. Pushed read screens keep it, such as the inbox, the guides and the meal planner settings, as the hub does. The current web route-chrome policy also hides it on those read screens; F6 changes that.
+     - **Selected item:** F3's wash pill around the icon and label on every platform, Android included, rather than Material's icon-only indicator. The label is weight 600, with `aria-current="page"` on web. The icon draws bolder, at a 2.75 px stroke, or as the filled SF Symbol or Material symbol on native, because the pill is only 1.1 to 1.3:1 against its bar. The sidebar's Account row has an avatar instead of an icon, so it rings the avatar in 2 px `brand.text`. Other items are `fg.primary` at weight 500, with `fg.secondary` icons in the sidebar. Tab labels are 12 px, and 11 px on the iOS 26 capsule.
+     - **Active item per route:** Clients on every client route, tasks included; Tools on both guides; Account on every `/settings` page; Today on the inbox.
+     - **Today:** a checklist icon, not Home's house, and no badge on the Today tab, because Today's top line already gives the counts (S02).
+- **Mock:** shells on web 1440 and 390, iOS and Android (Material), and tablet in portrait and landscape, light and dark, with the correct active tab. Approved (O71): [`mocks/F6/navigation-shells.html`](mocks/F6/navigation-shells.html) as it stood at fe4c221 (#177), with all 13 Part A choices as recommended, the 33 Part B lines as drawn and the 3 Part C code checks, which go to F6's code (requirements 4, 6 and 7). The rules above are what F6's code must follow; for the rest (every state, the platform drawings and the route table) the page is the reference.
 - **Done when:**
   - The global conditions hold.
-  - Navigation config tests pass (items, active state per path).
-  - A route-map test proves every pre-revamp URL resolves.
+  - Navigation config tests pass (items, active state per path, and which routes hide the tab bar, O71).
+  - A route-map test over the mock's section 7 table proves every pre-revamp URL resolves (O71).
   - The Playwright login smoke passes.
   - iOS screenshots show each tab root and a pushed screen with its back button.
-  - iPad simulator screenshots show the tablet shell in portrait and landscape, and a test proves the shell switches at the tablet range's edges.
+  - iPad simulator screenshots show the tablet shell in portrait and landscape, and a test proves the shell switches at the tablet range's edges and on the window's shape inside it (O71).
   - Rotating an iPad on a form keeps the typed input (screen recording).
   - A screen recording shows edge-swipe back.
   - iOS screenshots show no band of shell colour below task-screen footers or above the client hub header (O18).
   - Android evidence is added when the owner runs the kit.
-- **Reviewer focus:** `Platform.OS` in `packages/app`, task routes showing the tab bar, a lost deep link, haptics on navigation.
+- **Reviewer focus:** `Platform.OS` in `packages/app`, task routes showing the tab bar or read routes hiding it, a red bell badge, a lost deep link, haptics on navigation.
 
 ## F7: Data lane
 
@@ -388,15 +402,15 @@ The parent owns this lane. Each slice is its own small PR (`feature/data-<slice>
      - Glass when sticky on web.
   2. **Native header:**
      - The client name is the native large title, collapsing on scroll.
-     - The chips sit in the first content row.
+     - The chips sit in the first content row, and on iOS so does **Start check-in** (F6 mock, O71).
      - On iOS the trailing "…" opens a system menu.
-     - On Android: a top app bar with overflow, and an extended FAB "Check-in" on the hub.
+     - On Android: a top app bar with overflow, and an extended FAB "Check-in" on the hub, above the navigation bar (O71).
   3. **Hub tabs:**
      - Overview · Progress · Plan · Profile: tabs on web, a segmented control on iOS, top tabs on Android.
      - Create the `progress` and `profile` route files on web and native. Until S05 and S04 replace them, Progress renders the existing Journey and Profile renders the hub's existing identity and contact facts. Turn the `journey` and `history` route files into redirects to `progress`. F10 owns these route files until it merges; then S05 owns Progress and S04 owns Profile.
   4. **Task presentation** (vitals, goal, dietary, check-in, check-in detail):
      - **Desktop:** a 480 px side sheet over the hub, with the URL changing. A direct load renders the full page with the header (for example Next parallel and intercepting routes; record the choice).
-     - **Phone web:** a full-screen route with the header and no tab bar.
+     - **Phone web:** a full-screen route with the header and no tab bar. The hub and its tabs keep the tab bar (F6 requirement 8, O71).
      - **Native:** form sheets with detents (medium for check-in, large for vitals, goal and dietary), with Cancel and Save in the sheet bar.
      - **Unsaved changes:** a dirty-state guard confirms before dismissing.
 - **Mock:** header, tabs and sheet presentation on all platforms; overdue, allergic and empty clients. This is the highest-leverage mock (critique §8 #2).
