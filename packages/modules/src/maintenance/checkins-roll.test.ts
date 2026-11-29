@@ -92,6 +92,7 @@ describe('rollCheckIns overdue notices', () => {
     outletId: string;
     coach: { userId: string; coachId: string };
     adminUserId: string;
+    frontDeskUserId: string;
     assigned: { clientId: string; checkInId: string };
     unassigned: { clientId: string; checkInId: string };
   }[] = [];
@@ -115,9 +116,14 @@ describe('rollCheckIns overdue notices', () => {
       const adminUserId = await addOrgAdmin(db, org.orgId, `${name} admin`);
       // An outlet-scoped admin is not org-wide, so it receives none of these notices.
       await addOrgAdmin(db, org.orgId, `${name} outlet admin`, org.outletId);
+      // An org-wide member who isn't an admin receives none of these notices either.
+      const frontDeskUserId = await addUser(db, `${name} front desk`);
+      await db
+        .insert(s.memberships)
+        .values({ userId: frontDeskUserId, role: 'FRONT_DESK', orgId: org.orgId, outletId: null });
       const assigned = await addOverdueClient(db, org.outletId, `${name} one`, coach.coachId);
       const unassigned = await addOverdueClient(db, org.outletId, `${name} two`);
-      orgs.push({ ...org, coach, adminUserId, assigned, unassigned });
+      orgs.push({ ...org, coach, adminUserId, frontDeskUserId, assigned, unassigned });
     }
   });
 
@@ -128,6 +134,8 @@ describe('rollCheckIns overdue notices', () => {
         .flatMap((o) => [notice(o.coach.userId, o.assigned), notice(o.adminUserId, o.unassigned)])
         .sort(),
     );
+    const frontDesk = new Set(orgs.map((o) => o.frontDeskUserId));
+    expect((await sent()).filter((n) => frontDesk.has(n.split(':')[0] ?? ''))).toEqual([]);
   });
 
   it('a second run sends nothing new', async () => {

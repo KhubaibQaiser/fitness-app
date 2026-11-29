@@ -148,7 +148,7 @@ const notifyOverdue = async (db: Db, overdue: Overdue[]): Promise<void> => {
         : [client.coachUserId];
     if (recipients.length === 0) {
       console.warn(
-        `checkins-roll: overdue check-in ${o.checkInId} not notified: no assigned coach and no org-wide admin`,
+        `checkins-roll: overdue check-in ${o.checkInId} not notified: no eligible assigned coach and no org-wide admin`,
       );
       continue;
     }
