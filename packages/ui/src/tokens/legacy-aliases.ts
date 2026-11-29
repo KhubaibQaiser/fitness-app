@@ -21,8 +21,8 @@ export const legacyAliases = {
   // §2.2 names marigold, which Floodlight doesn't have; the approved token sheet uses aqua (rulings O52).
   milestoneFill: 'accentAquaFill',
   warning: 'statusWarningSolid',
-  // §2.2 says `*Solid`. Today both are text tones (danger is alertText), and `*Text` equals `*Solid` in
-  // light but reaches 4.5:1 on dark surfaces, where the solid red and green don't.
+  // Text tones today (danger is alertText): `*Text` reaches 4.5:1 on dark surfaces, where the solid red and
+  // green don't.
   success: 'statusSuccessText',
   danger: 'statusDangerText',
 
