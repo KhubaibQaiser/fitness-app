@@ -86,6 +86,19 @@ const slidingClasses = (page: Page) =>
     return moving;
   }, PRIMITIVE_CLASSES);
 
+/** The computed delay of an entrance whose caller asked for 300 ms, as web FadeIn writes it inline. */
+const enterDelay = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.className = 'gymos-motion-enter';
+    probe.style.animationDelay = '300ms';
+    probe.textContent = 'delayed';
+    document.body.append(probe);
+    const delay = getComputedStyle(probe).animationDelay;
+    probe.remove();
+    return delay;
+  });
+
 const ms = (value: string) => (value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000);
 
 test.describe('reduced motion', () => {
@@ -110,6 +123,11 @@ test.describe('reduced motion', () => {
     expect(ms(state.base)).toBe(120);
     expect(await slidingClasses(page)).toEqual([]);
   });
+
+  test('a FadeIn delay from the caller is dropped, as on native', async ({ page }) => {
+    await page.goto('/login');
+    expect(await enterDelay(page)).toBe('0s');
+  });
 });
 
 test.describe('normal motion', () => {
@@ -125,5 +143,6 @@ test.describe('normal motion', () => {
     expect(ms(state.base)).toBe(220);
     // The same probe that finds no movement under reduced motion finds it here.
     expect(await slidingClasses(page)).toEqual(PRIMITIVE_CLASSES);
+    expect(await enterDelay(page)).toBe('0.3s');
   });
 });

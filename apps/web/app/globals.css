@@ -357,6 +357,11 @@ html[data-theme='dark'] *:focus-visible {
     animation-name: gymos-motion-fade-out;
   }
 
+  /* No stagger and no entrance delay, whatever delay a FadeIn caller passes (as on native). */
+  .gymos-motion-enter {
+    animation-delay: 0s !important;
+  }
+
   .gymos-motion-draw {
     stroke-dasharray: none;
   }

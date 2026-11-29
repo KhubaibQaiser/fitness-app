@@ -5,11 +5,10 @@ module.exports = {
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   // Tamagui 3 ships some ESM as .mjs (e.g. @tamagui/style-grammar), which jest-expo's transform skips.
   transform: { '^.+\\.mjs$': 'babel-jest' },
-  // @gymos/ui's native motion primitives import Reanimated; jest has no worklets runtime.
+  // @gymos/ui imports Reanimated and jest has no worklets runtime; its iOS initializer needs one, the web one doesn't.
   moduleNameMapper: {
     '^react-native-reanimated$': 'react-native-reanimated/mock',
     '^react-native-worklets$': 'react-native-worklets/src/mock',
-    // The mock runs Reanimated's start-up code; its iOS initializer needs a native runtime, the web one doesn't.
     '^\\./initializers$':
       '<rootDir>/../../node_modules/react-native-reanimated/src/initializers.ts',
   },
