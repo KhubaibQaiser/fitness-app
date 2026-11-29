@@ -1016,9 +1016,16 @@
       .note .ic {
         margin-block-start: 2px;
       }
-      /* A panel that holds components. Controls draw their edge with --ctlBorder, which follows the surface (O55). */
+      /* Controls draw their edge with --ctlBorder, which follows the surface (O55): border.control by default,
+   border.controlStrong on raised and glass. Declared per theme scope so it resolves in .t-light and .t-dark. */
+      :root,
+      .t-light,
+      .t-dark,
       .stage {
         --ctlBorder: var(--borderControl);
+      }
+      /* A panel that holds components. */
+      .stage {
         background: var(--bgSurface);
         border: 1px solid var(--borderSubtle);
         border-radius: var(--radiusLg);
@@ -1177,6 +1184,320 @@
       .platnote .ic {
         margin-block-start: 2px;
       }
+
+      /* 01-buttons.css */
+      /* ---------- buttons. --h is the face height; ::after keeps the target at 44 px or more. */
+      .btn {
+        --h: 44px;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: var(--h);
+        padding: 0 18px;
+        border: 1px solid var(--brandBorder);
+        border-radius: var(--radiusMd);
+        background: var(--brandFill);
+        color: var(--brandOn);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      @media (min-width: 744px) {
+        .btn {
+          --h: 40px;
+        }
+      }
+      .btn::after {
+        content: '';
+        position: absolute;
+        inset-block: min(
+          0px,
+          calc((var(--h) - 46px) / 2)
+        ); /* 46 = 44 target + the two 1 px borders */
+        inset-inline: 0;
+      }
+      .btn.sm {
+        --h: 36px;
+        padding: 0 14px;
+      }
+      .btn.lg {
+        --h: 52px;
+        padding: 0 24px;
+      }
+      .show-hit .btn::after {
+        outline: 1px dashed var(--fgSecondary);
+        outline-offset: 0;
+        border-radius: var(--radiusMd);
+      }
+      .btn .lbl {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn:hover,
+      .btn.is-hover {
+        background: var(--brandHover);
+      }
+      .btn:active,
+      .btn.is-pressed {
+        background: var(--brandPressed);
+      }
+      .btn.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+      /* Secondary and ghost: an fg.primary state layer, because bg.hover equals bg.raised in dark. */
+      .btn.sec,
+      .btn.ghost {
+        background: transparent;
+        color: var(--fgPrimary);
+        border-color: var(--ctlBorder);
+      }
+      .btn.ghost {
+        border-color: transparent;
+      }
+      .btn.sec:hover,
+      .btn.sec.is-hover,
+      .btn.ghost:hover,
+      .btn.ghost.is-hover {
+        background: color-mix(in srgb, var(--fgPrimary) 8%, transparent);
+      }
+      .btn.sec:active,
+      .btn.sec.is-pressed,
+      .btn.ghost:active,
+      .btn.ghost.is-pressed {
+        background: color-mix(in srgb, var(--fgPrimary) 14%, transparent);
+      }
+      /* Destructive: the danger fill is under 3:1 on dark surfaces, so it carries the danger border. */
+      .btn.danger {
+        background: var(--statusDangerSolid);
+        color: var(--statusDangerOnSolid);
+        border-color: var(--statusDangerBorder);
+      }
+      .btn.danger:hover,
+      .btn.danger.is-hover {
+        background: color-mix(in srgb, var(--statusDangerSolid) 88%, black);
+      }
+      .btn.danger:active,
+      .btn.danger.is-pressed {
+        background: color-mix(in srgb, var(--statusDangerSolid) 76%, black);
+      }
+      .btn[aria-busy='true'] {
+        cursor: progress;
+      }
+      .btn[aria-busy='true'] .lbl {
+        color: transparent;
+      }
+      .btn .ic-spin {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+      }
+      .fix-msg {
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+        margin: 0;
+        color: var(--statusDangerText);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 500;
+      }
+      .fix-msg a {
+        color: inherit;
+      }
+
+      /* ---------- switch: a real checkbox with role=switch over the whole row; the drawing is aria-hidden */
+      .sw-list {
+        margin: 0;
+        list-style: none;
+        display: grid;
+        gap: 4px;
+      }
+      .sw-row {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 48px;
+        cursor: pointer;
+      }
+      .sw-row > input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .sw {
+        position: relative;
+        flex: none;
+        border-radius: var(--radiusFull);
+      }
+      .sw > i {
+        position: absolute;
+        top: 50%;
+        display: grid;
+        place-items: center;
+        border-radius: var(--radiusFull);
+      }
+      .sw-row > input:focus-visible + .sw,
+      .sw-row.is-focus .sw {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+      /* Material: 52 x 32 track, 16 px thumb off, 24 px ink thumb with a check on */
+      .sw.md {
+        width: 52px;
+        height: 32px;
+        border: 2px solid var(--ctlBorder);
+        background: var(--bgSunken);
+      }
+      .sw.md > i {
+        inset-inline-start: 6px;
+        width: 16px;
+        height: 16px;
+        margin-top: -8px;
+        background: var(--fgSecondary);
+      }
+      .sw.md > i .ic {
+        display: none;
+        width: 16px;
+        height: 16px;
+        color: var(--brandFill);
+      }
+      .sw-row > input:checked + .sw.md {
+        background: var(--brandFill);
+        border-color: var(--brandBorder);
+      }
+      .sw-row > input:checked + .sw.md > i {
+        inset-inline-start: 20px;
+        width: 24px;
+        height: 24px;
+        margin-top: -12px;
+        background: var(--brandOn);
+      }
+      .sw-row > input:checked + .sw.md > i .ic {
+        display: block;
+      }
+      /* iOS: 51 x 31 track, 27 px white thumb */
+      .sw.ios {
+        width: 51px;
+        height: 31px;
+        background: var(--bgSunken);
+        box-shadow: inset 0 0 0 1px var(--ctlBorder);
+      }
+      .sw.ios > i {
+        inset-inline-start: 2px;
+        width: 27px;
+        height: 27px;
+        margin-top: -13.5px;
+        background: var(--neutral0);
+        box-shadow: 0 1px 3px var(--scrim);
+      }
+      .sw-row > input:checked + .sw.ios {
+        background: var(--brandFill);
+        box-shadow: inset 0 0 0 1px var(--brandBorder);
+      }
+      .sw-row > input:checked + .sw.ios > i {
+        inset-inline-start: 22px;
+      }
+      .ios-group .sw-row {
+        min-height: 44px;
+      }
+
+      /* 02-fields.css */
+      /* ---------- form field: label, a box that holds the input and an optional unit, helper, error */
+      .field {
+        display: grid;
+        gap: 6px;
+        width: 100%;
+        max-width: 360px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .f-label {
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 500;
+      }
+      .fbox {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        min-width: 0;
+        border: 1px solid var(--ctlBorder);
+        border-radius: var(--radiusMd);
+        background: var(--bgField);
+      }
+      .fbox:focus-within,
+      .fbox.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+      .fbox:has([aria-invalid='true']) {
+        border-color: var(--statusDangerBorder);
+      }
+      .fbox input,
+      .fbox select {
+        flex: 1;
+        min-width: 0;
+        min-height: 42px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: var(--radiusMd);
+        background: transparent;
+      }
+      .fbox input:focus-visible,
+      .fbox select:focus-visible {
+        outline: none; /* the box draws the ring */
+      }
+      .fbox input::placeholder {
+        color: var(--fgFaint);
+        opacity: 1;
+      }
+      /* The unit follows the input in the inline direction, so it sits at the end in LTR and RTL. */
+      .unit {
+        flex: none;
+        padding-inline-end: 12px;
+        color: var(--fgSecondary);
+      }
+      .f-help {
+        margin: 0;
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+        color: var(--fgSecondary);
+      }
+      .f-err {
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+        margin: 0;
+        color: var(--statusDangerText);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 500;
+      }
+      .f-err .ic,
+      .fix-msg .ic {
+        width: 16px;
+        height: 16px;
+        margin-block-start: 1px;
+      }
     </style>
   </head>
   <body>
@@ -1218,6 +1539,7 @@
               aria-hidden="true"
               focusable="false"
             >
+              <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2" />
               <path d="M12 20v2" />
               <path d="m4.93 4.93 1.41 1.41" />
@@ -1260,7 +1582,826 @@
       <main>
         <section id="s1" aria-labelledby="h-s1">
           <h2 id="h-s1">1. Buttons and switch</h2>
-          <p class="muted">In progress.</p>
+          <p class="muted">
+            Four button variants, three sizes, each still state, the pattern that replaces a
+            disabled button, and the switch on each platform.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Variants
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Primary: Sunflower fill, ink label, 1 px border on light surfaces. Secondary: the
+                  control border. Ghost: no border. Destructive: the danger solid with a 1 px danger
+                  border.
+                </p>
+              </div>
+              <div class="stage hrow">
+                <button type="button" class="btn">Save plan</button>
+                <button type="button" class="btn sec">Preview</button>
+                <button type="button" class="btn ghost">Cancel</button>
+                <button type="button" class="btn danger">
+                  <span class="lbl"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M3 6h18" />
+                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                      <line x1="10" x2="10" y1="11" y2="17" />
+                      <line x1="14" x2="14" y1="11" y2="17" /></svg
+                    >Remove client</span
+                  >
+                </button>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Sizes
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Small has a 36 px face and a 44 px target (dashed). Default is 44 px on phone, and
+                  from 744 px a 40 px face with a 44 px target. Large is 52 px, for the one main
+                  action at the foot of a phone task screen.
+                </p>
+              </div>
+              <div class="stage hrow show-hit">
+                <button type="button" class="btn sm">Add food</button>
+                <button type="button" class="btn">Save plan</button>
+                <button type="button" class="btn lg">Publish plan</button>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  On a raised surface
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  On <code>bg.raised</code> and on glass, controls draw
+                  <code>border.controlStrong</code>. The key is approved (O55) but not in the token
+                  JSON yet, so this page defines it from the neutral scale: neutral.700 in light,
+                  neutral.400 in dark.
+                </p>
+              </div>
+              <div class="pair">
+                <div class="stage stack">
+                  <button type="button" class="btn sec">Preview</button>
+                  <p class="small">On <code>bg.surface</code>: <code>border.control</code></p>
+                </div>
+                <div class="stage on-raised stack">
+                  <button type="button" class="btn sec">Preview</button>
+                  <p class="small">On <code>bg.raised</code>: <code>border.controlStrong</code></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap"><h3>Primary states</h3></div>
+              <dl class="stage state-list">
+                <dt>Default</dt>
+                <dd><button type="button" class="btn">Save plan</button></dd>
+                <dt>Hover</dt>
+                <dd><button type="button" class="btn is-hover">Save plan</button></dd>
+                <dt>Pressed</dt>
+                <dd><button type="button" class="btn is-pressed">Save plan</button></dd>
+                <dt>Focus</dt>
+                <dd><button type="button" class="btn is-focus">Save plan</button></dd>
+                <dt>Loading</dt>
+                <dd>
+                  <button type="button" class="btn" aria-busy="true">
+                    <span class="lbl">Save plan</span
+                    ><svg
+                      class="ic ic-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                    </svg>
+                  </button>
+                </dd>
+              </dl>
+            </div>
+
+            <div class="cell">
+              <div class="cap"><h3>Secondary states</h3></div>
+              <dl class="stage state-list">
+                <dt>Default</dt>
+                <dd><button type="button" class="btn sec">Preview</button></dd>
+                <dt>Hover</dt>
+                <dd><button type="button" class="btn sec is-hover">Preview</button></dd>
+                <dt>Pressed</dt>
+                <dd><button type="button" class="btn sec is-pressed">Preview</button></dd>
+                <dt>Focus</dt>
+                <dd><button type="button" class="btn sec is-focus">Preview</button></dd>
+                <dt>Loading</dt>
+                <dd>
+                  <button type="button" class="btn sec" aria-busy="true">
+                    <span class="lbl">Preview</span
+                    ><svg
+                      class="ic ic-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                    </svg>
+                  </button>
+                </dd>
+              </dl>
+            </div>
+
+            <div class="cell">
+              <div class="cap"><h3>Ghost states</h3></div>
+              <dl class="stage state-list">
+                <dt>Default</dt>
+                <dd><button type="button" class="btn ghost">Cancel</button></dd>
+                <dt>Hover</dt>
+                <dd><button type="button" class="btn ghost is-hover">Cancel</button></dd>
+                <dt>Pressed</dt>
+                <dd><button type="button" class="btn ghost is-pressed">Cancel</button></dd>
+                <dt>Focus</dt>
+                <dd><button type="button" class="btn ghost is-focus">Cancel</button></dd>
+                <dt>Loading</dt>
+                <dd>
+                  <button type="button" class="btn ghost" aria-busy="true">
+                    <span class="lbl">Cancel</span
+                    ><svg
+                      class="ic ic-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                    </svg>
+                  </button>
+                </dd>
+              </dl>
+            </div>
+
+            <div class="cell">
+              <div class="cap"><h3>Destructive states</h3></div>
+              <dl class="stage state-list">
+                <dt>Default</dt>
+                <dd>
+                  <button type="button" class="btn danger">
+                    <span class="lbl"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        <line x1="10" x2="10" y1="11" y2="17" />
+                        <line x1="14" x2="14" y1="11" y2="17" /></svg
+                      >Remove client</span
+                    >
+                  </button>
+                </dd>
+                <dt>Hover</dt>
+                <dd>
+                  <button type="button" class="btn danger is-hover">
+                    <span class="lbl"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        <line x1="10" x2="10" y1="11" y2="17" />
+                        <line x1="14" x2="14" y1="11" y2="17" /></svg
+                      >Remove client</span
+                    >
+                  </button>
+                </dd>
+                <dt>Pressed</dt>
+                <dd>
+                  <button type="button" class="btn danger is-pressed">
+                    <span class="lbl"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        <line x1="10" x2="10" y1="11" y2="17" />
+                        <line x1="14" x2="14" y1="11" y2="17" /></svg
+                      >Remove client</span
+                    >
+                  </button>
+                </dd>
+                <dt>Focus</dt>
+                <dd>
+                  <button type="button" class="btn danger is-focus">
+                    <span class="lbl"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        <line x1="10" x2="10" y1="11" y2="17" />
+                        <line x1="14" x2="14" y1="11" y2="17" /></svg
+                      >Remove client</span
+                    >
+                  </button>
+                </dd>
+                <dt>Loading</dt>
+                <dd>
+                  <button type="button" class="btn danger" aria-busy="true">
+                    <span class="lbl"
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        <line x1="10" x2="10" y1="11" y2="17" />
+                        <line x1="14" x2="14" y1="11" y2="17" /></svg
+                      >Remove client</span
+                    ><svg
+                      class="ic ic-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                    </svg>
+                  </button>
+                </dd>
+              </dl>
+              <p class="small">
+                Loading keeps the button's width and accessible name and sets
+                <code>aria-busy</code>. It stays enabled; a second press while busy does nothing.
+              </p>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Never disabled
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  The button stays enabled. A press with a value missing says what to fix, next to
+                  the button and on the field, and moves focus to the field.
+                </p>
+              </div>
+              <div class="stage stack">
+                <p class="small"><strong>Before the press</strong></p>
+                <div class="field">
+                  <label class="f-label" for="s1-tw-a">Target weight</label>
+                  <div class="fbox">
+                    <input
+                      id="s1-tw-a"
+                      class="r-input"
+                      inputmode="decimal"
+                      placeholder="For example 72"
+                    />
+                    <span class="unit">kg</span>
+                  </div>
+                </div>
+                <button type="button" class="btn">Save goal</button>
+                <p class="small"><strong>After the press</strong></p>
+                <div class="field">
+                  <label class="f-label" for="s1-tw-b">Target weight</label>
+                  <div class="fbox is-focus">
+                    <input
+                      id="s1-tw-b"
+                      class="r-input"
+                      inputmode="decimal"
+                      placeholder="For example 72"
+                      aria-invalid="true"
+                      aria-describedby="s1-tw-b-err"
+                    />
+                    <span class="unit">kg</span>
+                  </div>
+                  <p class="f-err" id="s1-tw-b-err">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" x2="12" y1="8" y2="12" />
+                      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+                    >Enter a target weight in kg.
+                  </p>
+                </div>
+                <div class="hrow">
+                  <button type="button" class="btn">Save goal</button>
+                  <p class="fix-msg" role="alert">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" x2="12" y1="8" y2="12" />
+                      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+                    ><span>Fix 1 field to save: <a href="#s1-tw-b">Target weight</a></span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Switch
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Material style on web and Android. On: an ink thumb with a check on the Sunflower
+                  track, with a border on light. Off: a small thumb on a track with a control-border
+                  edge (3:1). The whole row is the target.
+                </p>
+              </div>
+              <ul class="stage sw-list">
+                <li>
+                  <label class="sw-row"
+                    ><span class="grow">Email me when a check-in is overdue</span
+                    ><input type="checkbox" role="switch" checked /><span
+                      class="sw md"
+                      aria-hidden="true"
+                      ><i
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg></i></span
+                  ></label>
+                </li>
+                <li>
+                  <label class="sw-row"
+                    ><span class="grow">Weekly summary email</span
+                    ><input type="checkbox" role="switch" /><span class="sw md" aria-hidden="true"
+                      ><i
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg></i></span
+                  ></label>
+                </li>
+                <li>
+                  <label class="sw-row is-focus"
+                    ><span class="grow">Focus (still)</span
+                    ><input type="checkbox" role="switch" checked /><span
+                      class="sw md"
+                      aria-hidden="true"
+                      ><i
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg></i></span
+                  ></label>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Switch
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  >
+                </h3>
+                <p class="small">
+                  The iOS switch, 51 by 31 pt, white thumb. Same on-colour; the off track gets the
+                  control-border edge, which iOS draws without.
+                </p>
+              </div>
+              <figure class="frame p-ios">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div class="screen">
+                  <p class="frame-title">Notifications</p>
+                  <ul class="ios-group">
+                    <li>
+                      <label class="sw-row r-body"
+                        ><span class="grow">Overdue check-ins</span
+                        ><input type="checkbox" role="switch" checked /><span
+                          class="sw ios"
+                          aria-hidden="true"
+                          ><i></i></span
+                      ></label>
+                    </li>
+                    <li>
+                      <label class="sw-row r-body"
+                        ><span class="grow">Weekly summary</span
+                        ><input type="checkbox" role="switch" /><span
+                          class="sw ios"
+                          aria-hidden="true"
+                          ><i></i></span
+                      ></label>
+                    </li>
+                  </ul>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Switch
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  The same Material switch as web, at Android type sizes, in a full-width list.
+                </p>
+              </div>
+              <figure class="frame p-android">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div class="screen">
+                  <p class="frame-title">Notifications</p>
+                  <ul class="md-list">
+                    <li>
+                      <label class="sw-row r-body"
+                        ><span class="grow">Overdue check-ins</span
+                        ><input type="checkbox" role="switch" checked /><span
+                          class="sw md"
+                          aria-hidden="true"
+                          ><i
+                            ><svg
+                              class="ic"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                              focusable="false"
+                            >
+                              <path d="M20 6 9 17l-5-5" /></svg></i></span
+                      ></label>
+                    </li>
+                    <li>
+                      <label class="sw-row r-body"
+                        ><span class="grow">Weekly summary</span
+                        ><input type="checkbox" role="switch" /><span
+                          class="sw md"
+                          aria-hidden="true"
+                          ><i
+                            ><svg
+                              class="ic"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                              focusable="false"
+                            >
+                              <path d="M20 6 9 17l-5-5" /></svg></i></span
+                      ></label>
+                    </li>
+                  </ul>
+                </div>
+              </figure>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+              <line x1="12" x2="12.01" y1="18" y2="18" /></svg
+            ><span
+              ><strong>Tablets (834 and 1194):</strong> nothing changes. From 744 px the desktop
+              type sizes apply, and the default button face is 40 px with a 44 px target.</span
+            >
+          </p>
         </section>
       </main>
     </div>
