@@ -6,8 +6,9 @@
     <meta name="color-scheme" content="light dark" />
     <title>F5 kit sheet</title>
     <!-- Assembled by a build script from small source files. Theme variables are machine-copied from F1's
-     generated #theme-vars (docs/revamp/mocks/F1/token-sheet.html). border.controlStrong and the type roles
-     are read from docs/revamp/reference/tokens.floodlight.json. Icons are Lucide shapes read from the package. -->
+     generated #theme-vars (docs/revamp/mocks/F1/token-sheet.html). border.controlStrong is not in the token
+     JSON yet: it is derived from neutral.700 (light) and neutral.400 (dark) there (O55). The type roles are
+     read from docs/revamp/reference/tokens.floodlight.json. Icons are Lucide shapes read from the package. -->
     <style id="theme-vars">
       :root {
         --radiusXs: 4px;
@@ -696,6 +697,12 @@
           --statMedium-lh: 24px;
           --data-fs: 14px;
           --data-lh: 20px;
+        }
+      }
+      @media (min-width: 744px) and (pointer: coarse) {
+        :root {
+          --input-fs: 16px;
+          --input-lh: 24px;
         }
       }
       .p-ios {
@@ -1509,7 +1516,10 @@
         height: 27px;
         margin-top: -13.5px;
         background: var(--neutral0);
-        box-shadow: 0 1px 3px var(--scrim);
+        /* a control-border hairline, so the white thumb keeps an edge on the light off track */
+        box-shadow:
+          0 0 0 1px var(--ctlBorder),
+          0 1px 3px var(--scrim);
       }
       .sw-row > input:checked + .sw.ios {
         background: var(--brandFill);
@@ -2135,6 +2145,8 @@
       .schip.allergy {
         background: var(--statusDangerSolid);
         color: var(--statusDangerOnSolid);
+        /* Part A: the same edge as the destructive button, as the fill is 2.92:1 on dark bg.surface */
+        border-color: var(--statusDangerBorder);
       }
       .schip.draft {
         color: var(--fgSecondary);
@@ -2416,6 +2428,7 @@
       .qrow:has(.q-name:focus-visible),
       .qrow.is-focus,
       .nrow:has(.n-link:focus-visible),
+      .nrow.is-focus,
       .ios-row:has(a:focus-visible),
       .md-row:has(a:focus-visible),
       .lrow:focus-visible,
@@ -2426,6 +2439,7 @@
       .qrow:hover,
       .qrow.is-hover,
       .nrow:hover,
+      .nrow.is-hover,
       .lrow:hover,
       .lrow.is-hover {
         background: color-mix(in srgb, var(--fgPrimary) 8%, var(--bgSurface));
@@ -2433,8 +2447,20 @@
       .qrow:active,
       .qrow.is-pressed,
       .nrow:active,
+      .nrow.is-pressed,
       .lrow:active {
         background: color-mix(in srgb, var(--fgPrimary) 14%, var(--bgSurface));
+      }
+      /* The state layer darkens the row, so controls on it take the strong edge to keep 3:1 (Part B). */
+      .qrow:hover,
+      .qrow.is-hover,
+      .qrow:active,
+      .qrow.is-pressed,
+      .nrow:hover,
+      .nrow.is-hover,
+      .nrow:active,
+      .nrow.is-pressed {
+        --ctlBorder: var(--borderControlStrong);
       }
 
       /* ---------- queue row. Narrow (phone, split-view pane): 72 px, two lines. From 560 px of list width: 64 px. */
@@ -2806,6 +2832,12 @@
       .dtable tbody tr.is-hover td {
         background: color-mix(in srgb, var(--fgPrimary) 8%, var(--bgSurface));
       }
+      /* Controls on a hovered row take the strong edge to keep 3:1 on the darker layer (Part B). */
+      .dtable tbody tr:hover,
+      .dtable tbody tr.is-hover,
+      .dtable tbody tr:has(.t-name:focus-visible) {
+        --ctlBorder: var(--borderControlStrong);
+      }
       .dtable tbody tr:has(.t-name:focus-visible) td {
         background: color-mix(in srgb, var(--fgPrimary) 8%, var(--bgSurface));
       }
@@ -2888,6 +2920,25 @@
       }
       .t-words li + li {
         margin-top: 4px;
+      }
+
+      /* ---------- loading: skeleton rows under the same header (section 4's .sk blocks) */
+      .tbl-skel .sk {
+        width: 96px;
+        height: 12px;
+      }
+      .tbl-skel .sk.short {
+        width: 56px;
+      }
+      .tbl-skel .sk.sk-av {
+        width: 32px;
+        height: 32px;
+      }
+      .tbl-skel tbody tr {
+        cursor: default;
+      }
+      .tbl-skel tbody tr:hover td {
+        background: var(--bgSurface);
       }
 
       /* 07-sheets.css */
@@ -3063,6 +3114,8 @@
           -webkit-backdrop-filter: none;
           backdrop-filter: none;
           box-shadow: none;
+          /* on bg.canvas, so controls keep border.control (O55) */
+          --ctlBorder: var(--borderControl);
         }
         .side-sheet::after {
           display: none;
@@ -4163,7 +4216,7 @@
               <ul class="stage sw-list">
                 <li>
                   <label class="sw-row"
-                    ><span class="grow">Email me when a check-in is overdue</span
+                    ><span class="grow">Email me when a check‑in is overdue</span
                     ><input type="checkbox" role="switch" checked /><span
                       class="sw md"
                       aria-hidden="true"
@@ -4309,7 +4362,7 @@
                   <ul class="ios-group">
                     <li>
                       <label class="sw-row r-body"
-                        ><span class="grow">Overdue check-ins</span
+                        ><span class="grow">Overdue check‑ins</span
                         ><input type="checkbox" role="switch" checked /><span
                           class="sw ios"
                           aria-hidden="true"
@@ -4413,7 +4466,7 @@
                   <ul class="md-list">
                     <li>
                       <label class="sw-row r-body"
-                        ><span class="grow">Overdue check-ins</span
+                        ><span class="grow">Overdue check‑ins</span
                         ><input type="checkbox" role="switch" checked /><span
                           class="sw md"
                           aria-hidden="true"
@@ -4510,8 +4563,9 @@
                 </h3>
                 <p class="small">
                   A visible label above, helper or error below. Input text uses the input role: 16
-                  px on phone (iOS Safari zooms below 16 px), 14 px from 744 px. The unit sits at
-                  the inline end.
+                  px on phone (iOS Safari zooms below 16 px), 14 px from 744 px with a mouse. Touch
+                  screens keep 16 px at every width, tablets included. The unit sits at the inline
+                  end.
                 </p>
               </div>
               <div class="stage stack">
@@ -4651,7 +4705,7 @@
               </div>
               <div class="stage stack">
                 <div class="field">
-                  <label class="f-label" for="s2-date">Check-in date</label>
+                  <label class="f-label" for="s2-date">Check‑in date</label>
                   <div class="fbox">
                     <input
                       id="s2-date"
@@ -4750,7 +4804,7 @@
                   role="img"
                   aria-label="iOS system date picker, August 2026, with 6 August selected"
                 >
-                  <p class="frame-title">Check-in</p>
+                  <p class="frame-title">Check‑in</p>
                   <ul class="ios-group">
                     <li class="r-body">
                       <span class="grow">Date</span><span class="ios-pill">6 Aug 2026</span>
@@ -5255,11 +5309,7 @@
                 <div class="field">
                   <label class="f-label" for="s2-g3">Chicken breast</label>
                   <div class="stepper">
-                    <button
-                      type="button"
-                      class="btn sec icon is-pressed"
-                      aria-label="Decrease by 10 g"
-                    >
+                    <button type="button" class="btn sec icon" aria-label="Decrease by 10 g">
                       <svg
                         class="ic"
                         viewBox="0 0 24 24"
@@ -5472,8 +5522,9 @@
               <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
               <line x1="12" x2="12.01" y1="18" y2="18" /></svg
             ><span
-              ><strong>Tablets (834 and 1194):</strong> nothing changes. From 744 px the input role
-              is 14/20.</span
+              ><strong>Tablets (834 and 1194):</strong> inputs stay 16 px, because tablets are touch
+              screens. Touch screens keep 16 px inputs at every width. From 744 px, only a
+              mouse-driven window uses the 14/20 input role.</span
             >
           </p>
         </section>
@@ -6389,7 +6440,8 @@
                 </h3>
                 <p class="small">
                   Icon plus word, never colour alone. Fill follows urgency: calm states have no fill
-                  (T6). The chip type role, 12/16 at 600.
+                  (T6). The chip type role, 12/16 at 600. Words come from F2's status formatter, one
+                  form per status everywhere, as in "Check‑in 109 d overdue".
                 </p>
               </div>
               <dl class="stage state-list">
@@ -6427,7 +6479,7 @@
                     >
                       <circle cx="12" cy="12" r="10" />
                       <polyline points="12 6 12 12 16 14" /></svg
-                    >3 d overdue</span
+                    >Check‑in 3 d overdue</span
                   >
                 </dd>
                 <dt>Needs action</dt>
@@ -6538,7 +6590,8 @@
               </dl>
               <p class="small">
                 The severe-allergy chip is the only solid red chip, never tenant-coloured and never
-                on glass. The draft chip comes from the token JSON (<code>chip.draft</code>).
+                on glass. It has a 1 px <code>status.danger.border</code>, like the destructive
+                button. The draft chip comes from the token JSON (<code>chip.draft</code>).
               </p>
             </div>
 
@@ -6896,28 +6949,28 @@
                 <dd>
                   <article class="card is-link">
                     <h4 class="r-headline"><a href="#s4">Demo client 14</a></h4>
-                    <p class="small">Next check-in due 30 Nov · in 7 d</p>
+                    <p class="small">Next check‑in due 30 Nov · in 7 d</p>
                   </article>
                 </dd>
                 <dt>Hover</dt>
                 <dd>
                   <article class="card is-link is-hover">
                     <h4 class="r-headline"><a href="#s4">Demo client 7</a></h4>
-                    <p class="small">Next check-in due 2 Dec · in 9 d</p>
+                    <p class="small">Next check‑in due 2 Dec · in 9 d</p>
                   </article>
                 </dd>
                 <dt>Focus</dt>
                 <dd>
                   <article class="card is-link is-focus">
                     <h4 class="r-headline"><a href="#s4">Demo client 22</a></h4>
-                    <p class="small">Next check-in due 4 Dec · in 11 d</p>
+                    <p class="small">Next check‑in due 4 Dec · in 11 d</p>
                   </article>
                 </dd>
                 <dt>Pressed</dt>
                 <dd>
                   <article class="card is-link is-pressed">
                     <h4 class="r-headline"><a href="#s4">Demo client 3</a></h4>
-                    <p class="small">Next check-in due 5 Dec · in 12 d</p>
+                    <p class="small">Next check‑in due 5 Dec · in 12 d</p>
                   </article>
                 </dd>
               </dl>
@@ -7103,7 +7156,7 @@
                   <div class="grow">
                     <p class="b-title">Intake not signed</p>
                     <p class="b-body">
-                      Collect the client's signature before their first check-in.
+                      Collect the client's signature before their first check‑in.
                     </p>
                   </div>
                   <a class="b-act" href="#s4">Collect signature</a>
@@ -7253,7 +7306,7 @@
                     </svg>
                   </div>
                   <h4 class="r-headline">No clients yet</h4>
-                  <p>Add your first client to start their check-ins and plans.</p>
+                  <p>Add your first client to start their check‑ins and plans.</p>
                   <div class="actions">
                     <button type="button" class="btn">
                       <svg
@@ -7502,7 +7555,7 @@
               </div>
               <div class="stage on-canvas" style="margin-top: 12px">
                 <article class="card" aria-labelledby="s4-l2-t">
-                  <h4 id="s4-l2-t" class="r-headline">Check-ins</h4>
+                  <h4 id="s4-l2-t" class="r-headline">Check‑ins</h4>
                   <p class="inline-state muted" role="status">
                     <svg
                       class="ic ic-spin"
@@ -7516,7 +7569,7 @@
                       focusable="false"
                     >
                       <path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg
-                    ><span>Loading check-ins…</span>
+                    ><span>Loading check‑ins…</span>
                   </p>
                 </article>
               </div>
@@ -7621,10 +7674,10 @@
                         <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
                         <line x1="4" x2="4" y1="22" y2="15" /></svg
                       >Red flag</span
-                    ><span class="q-why">Reported dizziness at the 16 Nov check-in</span></span
+                    ><span class="q-why">Reported dizziness at the 16 Nov check‑in</span></span
                   >
                   <a class="btn sm q-act" href="#s5"
-                    >Review check-in<span class="vh">, Demo client 14</span></a
+                    >Review check‑in<span class="vh">, Demo client 14</span></a
                   >
                 </li>
                 <li class="qrow">
@@ -7673,11 +7726,11 @@
                       >
                         <circle cx="12" cy="12" r="10" />
                         <polyline points="12 6 12 12 16 14" /></svg
-                      >Overdue 109 d</span
-                    ><span class="q-why">Last check-in 6 Aug · last weight 84.5 kg</span></span
+                      >Check‑in 109 d overdue</span
+                    ><span class="q-why">Last check‑in 6 Aug · last weight 84.5 kg</span></span
                   >
                   <a class="btn sm q-act" href="#s5"
-                    >Start check-in<span class="vh">, Demo client 22</span></a
+                    >Start check‑in<span class="vh">, Demo client 22</span></a
                   >
                 </li>
                 <li class="qrow">
@@ -7702,11 +7755,11 @@
                         <path d="M3 10h18" /></svg
                       >Due today</span
                     ><span class="q-why"
-                      >Weekly check-in · last weight 71.2 kg on 16 Nov</span
+                      >Weekly check‑in · last weight 71.2 kg on 16 Nov</span
                     ></span
                   >
                   <a class="btn sm q-act" href="#s5"
-                    >Start check-in<span class="vh">, Demo client 3</span></a
+                    >Start check‑in<span class="vh">, Demo client 3</span></a
                   >
                 </li>
                 <li class="qrow">
@@ -7790,11 +7843,11 @@
                         >
                           <circle cx="12" cy="12" r="10" />
                           <polyline points="12 6 12 12 16 14" /></svg
-                        >Overdue 12 d</span
-                      ><span class="q-why">Last check-in 2 Nov · last weight 92.0 kg</span></span
+                        >Check‑in 12 d overdue</span
+                      ><span class="q-why">Last check‑in 2 Nov · last weight 92.0 kg</span></span
                     >
                     <a class="btn sm q-act" href="#s5"
-                      >Start check-in<span class="vh">, Demo client 5</span></a
+                      >Start check‑in<span class="vh">, Demo client 5</span></a
                     >
                   </li>
                 </ul>
@@ -7822,11 +7875,11 @@
                           <path d="M3 10h18" /></svg
                         >Due today</span
                       ><span class="q-why"
-                        >Weekly check-in · last weight 64.8 kg on 16 Nov</span
+                        >Weekly check‑in · last weight 64.8 kg on 16 Nov</span
                       ></span
                     >
                     <a class="btn sm q-act" href="#s5"
-                      >Start check-in<span class="vh">, Demo client 8</span></a
+                      >Start check‑in<span class="vh">, Demo client 8</span></a
                     >
                   </li>
                 </ul>
@@ -7915,7 +7968,7 @@
                 <li>
                   <a class="lrow is-hover" href="#s5"
                     ><span class="grow"
-                      ><span class="lr-t">Check-in day</span><span class="lr-s">Monday</span></span
+                      ><span class="lr-t">Check‑in day</span><span class="lr-s">Monday</span></span
                     ><svg
                       class="ic ic-mirror"
                       viewBox="0 0 24 24"
@@ -8068,7 +8121,7 @@
                       </svg>
                     </li>
                     <li class="ios-row">
-                      <a class="grow r-body" href="#s5">Check-in day</a
+                      <a class="grow r-body" href="#s5">Check‑in day</a
                       ><span class="r-body muted">Monday</span
                       ><svg
                         class="ic ic-sm ic-mirror"
@@ -8196,7 +8249,7 @@
                     </li>
                     <li class="md-row">
                       <a class="grow" href="#s5"
-                        ><span class="lr-t r-body">Check-in day</span
+                        ><span class="lr-t r-body">Check‑in day</span
                         ><span class="lr-s">Monday</span></a
                       >
                     </li>
@@ -8250,7 +8303,7 @@
                     <div class="n-body">
                       <a class="n-link" href="#s5"
                         ><span class="vh">Unread. </span>Demo client 14 reported dizziness at their
-                        check-in</a
+                        check‑in</a
                       >
                       <p class="n-meta">
                         <span class="schip danger"
@@ -8268,11 +8321,13 @@
                             <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
                             <line x1="4" x2="4" y1="22" y2="15" /></svg
                           >Red flag</span
-                        ><time datetime="2026-11-23T08:10" title="23 Nov 2026, 08:10">2 h ago</time>
+                        ><time datetime="2026-11-23T08:10" title="23 Nov 2026, 8:10 am"
+                          >2 h ago</time
+                        >
                       </p>
                     </div>
                     <a class="btn sm sec n-act" href="#s5"
-                      >Review check-in<span class="vh">, Demo client 14</span></a
+                      >Review check‑in<span class="vh">, Demo client 14</span></a
                     >
                   </li>
                   <li class="nrow unread">
@@ -8280,7 +8335,7 @@
                     <span class="av av1" aria-hidden="true">D2</span>
                     <div class="n-body">
                       <a class="n-link" href="#s5"
-                        ><span class="vh">Unread. </span>Demo client 22's check-in is 109 days
+                        ><span class="vh">Unread. </span>Demo client 22's check‑in is 109 days
                         overdue</a
                       >
                       <p class="n-meta">
@@ -8298,19 +8353,21 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Overdue 109 d</span
-                        ><time datetime="2026-11-23T07:00" title="23 Nov 2026, 07:00">3 h ago</time>
+                          >Check‑in 109 d overdue</span
+                        ><time datetime="2026-11-23T07:00" title="23 Nov 2026, 7:00 am"
+                          >3 h ago</time
+                        >
                       </p>
                     </div>
                     <a class="btn sm sec n-act" href="#s5"
-                      >Start check-in<span class="vh">, Demo client 22</span></a
+                      >Start check‑in<span class="vh">, Demo client 22</span></a
                     >
                   </li>
                   <li class="nrow">
                     <span class="n-dot" aria-hidden="true"></span>
                     <span class="av av6" aria-hidden="true">D3</span>
                     <div class="n-body">
-                      <a class="n-link" href="#s5">Demo client 3's weekly check-in is due today</a>
+                      <a class="n-link" href="#s5">Demo client 3's weekly check‑in is due today</a>
                       <p class="n-meta">
                         <span class="schip calm"
                           ><svg
@@ -8329,11 +8386,13 @@
                             <rect width="18" height="18" x="3" y="4" rx="2" />
                             <path d="M3 10h18" /></svg
                           >Due today</span
-                        ><time datetime="2026-11-23T06:00" title="23 Nov 2026, 06:00">4 h ago</time>
+                        ><time datetime="2026-11-23T06:00" title="23 Nov 2026, 6:00 am"
+                          >4 h ago</time
+                        >
                       </p>
                     </div>
                     <a class="btn sm sec n-act" href="#s5"
-                      >Start check-in<span class="vh">, Demo client 3</span></a
+                      >Start check‑in<span class="vh">, Demo client 3</span></a
                     >
                   </li>
                 </ul>
@@ -8365,13 +8424,82 @@
                             <path d="M12 9v4" />
                             <path d="M12 17h.01" /></svg
                           >Plan blocked</span
-                        ><time datetime="2026-11-20T16:30" title="20 Nov 2026, 16:30"
+                        ><time datetime="2026-11-20T16:30" title="20 Nov 2026, 4:30 pm"
                           >20 Nov · 3 d ago</time
                         >
                       </p>
                     </div>
                     <a class="btn sm sec n-act" href="#s5"
                       >Review plan<span class="vh">, Demo client 7</span></a
+                    >
+                  </li>
+                </ul>
+                <h4 class="n-head">States</h4>
+                <p class="small">Hover</p>
+                <ul class="nlist" aria-label="Hover example">
+                  <li class="nrow is-hover">
+                    <span class="n-dot" aria-hidden="true"></span>
+                    <span class="av av2" aria-hidden="true">D5</span>
+                    <div class="n-body">
+                      <a class="n-link" href="#s5">Demo client 5's check‑in is 12 days overdue</a>
+                      <p class="n-meta">
+                        <span class="schip warn"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" /></svg
+                          >Check‑in 12 d overdue</span
+                        ><time datetime="2026-11-22T09:15" title="22 Nov 2026, 9:15 am"
+                          >22 Nov · 1 d ago</time
+                        >
+                      </p>
+                    </div>
+                    <a class="btn sm sec n-act" href="#s5"
+                      >Start check‑in<span class="vh">, Demo client 5</span></a
+                    >
+                  </li>
+                </ul>
+                <p class="small">Focus (on the row's link)</p>
+                <ul class="nlist" aria-label="Focus example">
+                  <li class="nrow is-focus">
+                    <span class="n-dot" aria-hidden="true"></span>
+                    <span class="av av4" aria-hidden="true">D8</span>
+                    <div class="n-body">
+                      <a class="n-link" href="#s5">Demo client 8's weekly check‑in is due today</a>
+                      <p class="n-meta">
+                        <span class="schip calm"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M8 2v4" />
+                            <path d="M16 2v4" />
+                            <rect width="18" height="18" x="3" y="4" rx="2" />
+                            <path d="M3 10h18" /></svg
+                          >Due today</span
+                        ><time datetime="2026-11-23T05:00" title="23 Nov 2026, 5:00 am"
+                          >5 h ago</time
+                        >
+                      </p>
+                    </div>
+                    <a class="btn sm sec n-act" href="#s5"
+                      >Start check‑in<span class="vh">, Demo client 8</span></a
                     >
                   </li>
                 </ul>
@@ -9184,7 +9312,7 @@
                   >
                 </h3>
                 <p class="small">
-                  Sorted by last check-in, oldest first. The table scrolls inside its frame, here
+                  Sorted by last check‑in, oldest first. The table scrolls inside its frame, here
                   half a row down, so the header shows stuck over the first row. When the frame is
                   narrower than the table, the Client column stays put while the rest scrolls
                   sideways. The third row is hovered: its quick actions show at the end. Keyboard
@@ -9196,7 +9324,7 @@
               <div class="stage tbl-wrap" role="region" aria-labelledby="s6-t" tabindex="0">
                 <table class="dtable">
                   <caption class="vh">
-                    Clients, 8 of 14, sorted by last check-in, oldest first
+                    Clients, 8 of 14, sorted by last check‑in, oldest first
                   </caption>
                   <thead>
                     <tr>
@@ -9238,7 +9366,7 @@
                       </th>
                       <th scope="col" aria-sort="ascending">
                         <button type="button" class="sort on">
-                          Last check-in<svg
+                          Last check‑in<svg
                             class="ic ic-sm"
                             viewBox="0 0 24 24"
                             fill="none"
@@ -9321,7 +9449,7 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Overdue 109 d</span
+                          >Check‑in 109 d overdue</span
                         >
                       </td>
                       <td>6 Aug · 109 d ago</td>
@@ -9332,7 +9460,7 @@
                       <td>
                         <span class="t-acts"
                           ><a class="btn sm sec" href="#s6"
-                            >Check-in<span class="vh">, Demo client 22</span></a
+                            >Check‑in<span class="vh">, Demo client 22</span></a
                           ><a class="btn sm ghost" href="#s6"
                             >Log vitals<span class="vh">, Demo client 22</span></a
                           ></span
@@ -9364,7 +9492,7 @@
                           >
                             <circle cx="12" cy="12" r="10" />
                             <polyline points="12 6 12 12 16 14" /></svg
-                          >Overdue 12 d</span
+                          >Check‑in 12 d overdue</span
                         >
                       </td>
                       <td>2 Nov · 21 d ago</td>
@@ -9375,7 +9503,7 @@
                       <td>
                         <span class="t-acts"
                           ><a class="btn sm sec" href="#s6"
-                            >Check-in<span class="vh">, Demo client 5</span></a
+                            >Check‑in<span class="vh">, Demo client 5</span></a
                           ><a class="btn sm ghost" href="#s6"
                             >Log vitals<span class="vh">, Demo client 5</span></a
                           ></span
@@ -9421,7 +9549,7 @@
                       <td>
                         <span class="t-acts"
                           ><a class="btn sm sec" href="#s6"
-                            >Check-in<span class="vh">, Demo client 7</span></a
+                            >Check‑in<span class="vh">, Demo client 7</span></a
                           ><a class="btn sm ghost" href="#s6"
                             >Log vitals<span class="vh">, Demo client 7</span></a
                           ></span
@@ -9466,7 +9594,7 @@
                       <td>
                         <span class="t-acts"
                           ><a class="btn sm sec" href="#s6"
-                            >Check-in<span class="vh">, Demo client 3</span></a
+                            >Check‑in<span class="vh">, Demo client 3</span></a
                           ><a class="btn sm ghost" href="#s6"
                             >Log vitals<span class="vh">, Demo client 3</span></a
                           ></span
@@ -9509,7 +9637,7 @@
                       <td>
                         <span class="t-acts"
                           ><a class="btn sm sec" href="#s6"
-                            >Check-in<span class="vh">, Demo client 14</span></a
+                            >Check‑in<span class="vh">, Demo client 14</span></a
                           ><a class="btn sm ghost" href="#s6"
                             >Log vitals<span class="vh">, Demo client 14</span></a
                           ></span
@@ -9554,7 +9682,7 @@
                       <td>
                         <span class="t-acts"
                           ><a class="btn sm sec" href="#s6"
-                            >Check-in<span class="vh">, Demo client 9</span></a
+                            >Check‑in<span class="vh">, Demo client 9</span></a
                           ><a class="btn sm ghost" href="#s6"
                             >Log vitals<span class="vh">, Demo client 9</span></a
                           ></span
@@ -9596,7 +9724,7 @@
                       <td>
                         <span class="t-acts"
                           ><a class="btn sm sec" href="#s6"
-                            >Check-in<span class="vh">, Demo client 12</span></a
+                            >Check‑in<span class="vh">, Demo client 12</span></a
                           ><a class="btn sm ghost" href="#s6"
                             >Log vitals<span class="vh">, Demo client 12</span></a
                           ></span
@@ -9637,16 +9765,105 @@
                       <td>25 Nov · in 2 d</td>
                       <td>77.0 kg<span class="t-sub">Starting weight</span></td>
                       <td>None</td>
-                      <td>No data yet</td>
+                      <td>Not enough data yet</td>
                       <td>
                         <span class="t-acts"
                           ><a class="btn sm sec" href="#s6"
-                            >Check-in<span class="vh">, Demo client 1</span></a
+                            >Check‑in<span class="vh">, Demo client 1</span></a
                           ><a class="btn sm ghost" href="#s6"
                             >Log vitals<span class="vh">, Demo client 1</span></a
                           ></span
                         >
                       </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="cell wide">
+              <div class="cap">
+                <h3 id="s6-tl">
+                  Loading, in the table frame
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  The header stays in place and skeleton rows hold the 56 px row height, so nothing
+                  jumps when the data arrives. The frame is <code>aria-busy</code> with a hidden
+                  “Loading clients” status.
+                </p>
+              </div>
+              <div
+                class="stage tbl-wrap tbl-skel"
+                role="region"
+                aria-labelledby="s6-tl"
+                aria-busy="true"
+                tabindex="0"
+              >
+                <span class="vh" role="status">Loading clients</span>
+                <table class="dtable">
+                  <thead>
+                    <tr>
+                      <th scope="col">Client</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Last check‑in</th>
+                      <th scope="col">Next due</th>
+                      <th scope="col">Weight</th>
+                      <th scope="col">Plan</th>
+                      <th scope="col">Adherence</th>
+                    </tr>
+                  </thead>
+                  <tbody aria-hidden="true">
+                    <tr>
+                      <td>
+                        <span class="t-client"><i class="sk sk-av"></i><i class="sk"></i></span>
+                      </td>
+                      <td><i class="sk short"></i></td>
+                      <td><i class="sk"></i></td>
+                      <td><i class="sk short"></i></td>
+                      <td><i class="sk short"></i></td>
+                      <td><i class="sk"></i></td>
+                      <td><i class="sk short"></i></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="t-client"
+                          ><i class="sk sk-av"></i><i class="sk short"></i
+                        ></span>
+                      </td>
+                      <td><i class="sk"></i></td>
+                      <td><i class="sk short"></i></td>
+                      <td><i class="sk"></i></td>
+                      <td><i class="sk short"></i></td>
+                      <td><i class="sk short"></i></td>
+                      <td><i class="sk"></i></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="t-client"><i class="sk sk-av"></i><i class="sk"></i></span>
+                      </td>
+                      <td><i class="sk short"></i></td>
+                      <td><i class="sk"></i></td>
+                      <td><i class="sk short"></i></td>
+                      <td><i class="sk"></i></td>
+                      <td><i class="sk"></i></td>
+                      <td><i class="sk short"></i></td>
                     </tr>
                   </tbody>
                 </table>
@@ -9704,7 +9921,7 @@
                 <dt><code>ascending</code></dt>
                 <dd>
                   <button type="button" class="sort on">
-                    Last check-in<svg
+                    Last check‑in<svg
                       class="ic ic-sm"
                       viewBox="0 0 24 24"
                       fill="none"
@@ -9723,7 +9940,7 @@
                 <dt><code>descending</code></dt>
                 <dd>
                   <button type="button" class="sort on">
-                    Last check-in<svg
+                    Last check‑in<svg
                       class="ic ic-sm"
                       viewBox="0 0 24 24"
                       fill="none"
@@ -9784,21 +10001,24 @@
                   >
                 </h3>
                 <p class="small">
-                  The table reuses section 4's states inside its frame: skeleton rows while loading,
-                  the no-matches slot after a search, and the error with Retry. The header stays in
-                  place for all three.
+                  Loading is drawn above: skeleton rows under the same header. After a search with
+                  no matches, and on an error, the table reuses section 4's slot and its error with
+                  Retry inside the frame. The header stays in place for all three.
                 </p>
               </div>
               <div class="stage">
                 <p class="small">Words, not codes, in every cell:</p>
                 <ul class="t-words small">
                   <li>
-                    Status: Red flag · Plan blocked · Overdue 109 d · Due today · Draft · On track ·
-                    New
+                    Status: Red flag · Plan blocked · Check‑in 109 d overdue · Due today · Draft ·
+                    On track · New
                   </li>
                   <li>Dates: 6 Aug · 109 d ago</li>
                   <li>Weight: 84.5 kg, with the change since the start</li>
-                  <li>Adherence: Off plan · A few days · About half · Most days · Every day</li>
+                  <li>
+                    Adherence: Off plan · A few days · About half · Most days · Every day · Not
+                    enough data yet
+                  </li>
                 </ul>
               </div>
             </div>
@@ -9910,14 +10130,14 @@
                 <div class="win-body" aria-hidden="true">
                   <ul class="bg-rows">
                     <li class="bg-row">
-                      <span class="av av1 s32">D1</span
+                      <span class="av av3 s32">D1</span
                       ><span class="grow"
                         ><span>Demo client 14</span
-                        ><span class="small">Check-in due today</span></span
+                        ><span class="small">Check‑in due today</span></span
                       >
                     </li>
                     <li class="bg-row">
-                      <span class="av av3 s32">D2</span
+                      <span class="av av1 s32">D2</span
                       ><span class="grow"
                         ><span>Demo client 22</span
                         ><span class="small">Weight down 1.2 kg this month</span></span
@@ -9934,7 +10154,7 @@
                       <span class="av av2 s32">D4</span
                       ><span class="grow"
                         ><span>Demo client 47</span
-                        ><span class="small">Last check-in 6 Aug · 109 d ago</span></span
+                        ><span class="small">Last check‑in 6 Aug · 109 d ago</span></span
                       >
                     </li>
                     <li class="bg-row">
@@ -10118,7 +10338,7 @@
                     <ul class="bg-rows">
                       <li class="bg-row">
                         <span class="grow"
-                          ><span>Check-ins</span><span class="small">Every Monday</span></span
+                          ><span>Check‑ins</span><span class="small">Every Monday</span></span
                         >
                       </li>
                       <li class="bg-row">
@@ -10146,8 +10366,8 @@
                     aria-labelledby="s7-bs-t"
                   >
                     <span class="grab" aria-hidden="true"></span>
-                    <h4 id="s7-bs-t">Pause check-ins</h4>
-                    <p>Demo client 14 gets no check-in reminders until you resume them.</p>
+                    <h4 id="s7-bs-t">Pause check‑ins</h4>
+                    <p>Demo client 14 gets no check‑in reminders until you resume them.</p>
                     <div class="field">
                       <label class="f-label" for="s7-why">Reason (optional)</label>
                       <div class="fbox">
@@ -10156,7 +10376,7 @@
                     </div>
                     <a class="tlink" href="#s7">What the client sees</a>
                     <div class="acts">
-                      <button type="button" class="btn">Pause check-ins</button>
+                      <button type="button" class="btn">Pause check‑ins</button>
                       <button type="button" class="btn sec">Cancel</button>
                     </div>
                   </div>
@@ -10265,14 +10485,14 @@
                     <p class="frame-title">Clients</p>
                     <ul class="bg-rows">
                       <li class="bg-row">
-                        <span class="av av1 s32">D1</span
+                        <span class="av av3 s32">D1</span
                         ><span class="grow"
                           ><span>Demo client 14</span
-                          ><span class="small">Check-in due today</span></span
+                          ><span class="small">Check‑in due today</span></span
                         >
                       </li>
                       <li class="bg-row">
-                        <span class="av av3 s32">D2</span
+                        <span class="av av1 s32">D2</span
                         ><span class="grow"
                           ><span>Demo client 22</span
                           ><span class="small">Most days on plan</span></span
@@ -10348,7 +10568,7 @@
                           >
                             <rect x="14" y="4" width="4" height="16" rx="1" />
                             <rect x="6" y="4" width="4" height="16" rx="1" /></svg
-                          >Pause check-ins
+                          >Pause check‑ins
                         </button>
                       </li>
                       <li role="separator"></li>
@@ -10481,9 +10701,9 @@
               </div>
               <div class="stage pop-scene">
                 <div class="bg-row pop-anchor">
-                  <span class="av av1 s32" aria-hidden="true">D1</span
+                  <span class="av av3 s32" aria-hidden="true">D1</span
                   ><span class="grow"
-                    ><span>Demo client 14</span><span class="small">Check-in due today</span></span
+                    ><span>Demo client 14</span><span class="small">Check‑in due today</span></span
                   >
                   <button
                     type="button"
@@ -10563,7 +10783,7 @@
                         >
                           <rect x="14" y="4" width="4" height="16" rx="1" />
                           <rect x="6" y="4" width="4" height="16" rx="1" /></svg
-                        >Pause check-ins
+                        >Pause check‑ins
                       </button>
                     </li>
                     <li role="separator"></li>
@@ -10680,11 +10900,11 @@
                     <p class="frame-title">Clients</p>
                     <ul class="ios-group">
                       <li>
-                        <span class="av av1 s32">D1</span
+                        <span class="av av3 s32">D1</span
                         ><span class="grow r-body">Demo client 14</span>
                       </li>
                       <li>
-                        <span class="av av3 s32">D2</span
+                        <span class="av av1 s32">D2</span
                         ><span class="grow r-body">Demo client 22</span>
                       </li>
                       <li>
@@ -10701,7 +10921,7 @@
                   <div class="sys-layer ctx">
                     <p class="frame-title spacer">Clients</p>
                     <div class="ios-lift">
-                      <span class="av av1 s32">D1</span
+                      <span class="av av3 s32">D1</span
                       ><span class="grow r-body">Demo client 14</span>
                     </div>
                     <div class="ios-ctx glass sheet r-body">
@@ -10737,7 +10957,7 @@
                           /></svg
                       ></span>
                       <span
-                        >Pause check-ins<svg
+                        >Pause check‑ins<svg
                           class="ic"
                           viewBox="0 0 24 24"
                           fill="none"
@@ -10892,7 +11112,7 @@
                   <ul class="md-list">
                     <li>
                       <span class="grow"
-                        ><span class="lr-t r-body">Check-ins</span
+                        ><span class="lr-t r-body">Check‑ins</span
                         ><span class="lr-s">Every Monday</span></span
                       >
                     </li>
@@ -10957,7 +11177,7 @@
                       >
                         <rect x="14" y="4" width="4" height="16" rx="1" />
                         <rect x="6" y="4" width="4" height="16" rx="1" /></svg
-                      >Pause check-ins</span
+                      >Pause check‑ins</span
                     >
                     <span class="danger"
                       ><svg
@@ -11421,7 +11641,7 @@
                       />
                     </svg>
                   </div>
-                  <p class="f-help" id="s8-b-st">Signed by Demo client 14 · 23 Nov, 14:05</p>
+                  <p class="f-help" id="s8-b-st">Signed by Demo client 14 · 23 Nov, 2:05 pm</p>
                 </div>
 
                 <div class="sig">
@@ -11692,7 +11912,7 @@
                   >Vegetarian</label
                 >
                 <label class="sw-row hit-sw"
-                  ><span class="grow">Email me when a check-in is overdue</span
+                  ><span class="grow">Email me when a check‑in is overdue</span
                   ><input type="checkbox" role="switch" checked /><span
                     class="sw md"
                     aria-hidden="true"
@@ -11946,7 +12166,9 @@
                   The same components with <code>dir="rtl"</code>. Logical properties put the unit,
                   the chevron and the chip order at the other side; the chevron mirrors, the check
                   icon does not. The pace slider fills and moves from the right, and its floor
-                  marker and stop labels follow.
+                  marker and stop labels follow. F5's code isolates Latin number-and-unit runs in
+                  RTL (<code>&lt;bdi dir="ltr"&gt;</code>), so the floor reads "1,500 kcal", not
+                  "kcal 1,500".
                   <strong>The Urdu is sample text, for layout only.</strong>
                 </p>
               </div>
@@ -12083,7 +12305,9 @@
                     <label class="f-label" for="s9-r-pace">رفتار</label>
                     <output class="pace-out" for="s9-r-pace">معیاری · 0.5 کلو فی ہفتہ</output>
                     <div class="pace-scale" aria-hidden="true">
-                      <span class="pace-floor-lbl" style="--at: 80%">کم از کم · 1,500 kcal</span>
+                      <span class="pace-floor-lbl" style="--at: 80%"
+                        >کم از کم · <bdi dir="ltr">1,500 kcal</bdi></span
+                      >
                     </div>
                     <div class="pace-track">
                       <div class="pace-scale ticks" aria-hidden="true">
@@ -12185,7 +12409,7 @@
                     <tr>
                       <th scope="row">Switch</th>
                       <td><code>switch</code></td>
-                      <td>Its row's text: "Email me when a check-in is overdue"; checked</td>
+                      <td>Its row's text: "Email me when a check‑in is overdue"; checked</td>
                     </tr>
                   </tbody>
                   <tbody>
@@ -12208,7 +12432,7 @@
                     <tr>
                       <th scope="row">Date field</th>
                       <td>The browser's date input</td>
-                      <td>Its label: "Check-in date"</td>
+                      <td>Its label: "Check‑in date"</td>
                     </tr>
                     <tr>
                       <th scope="row">Phone field</th>
@@ -12250,7 +12474,7 @@
                     <tr>
                       <th scope="row">Status chip</th>
                       <td>None (text)</td>
-                      <td>Its word: "Overdue"; the icon is hidden</td>
+                      <td>Its words: "Check‑in 3 d overdue"; the icon is hidden</td>
                     </tr>
                     <tr>
                       <th scope="row">Checkbox chip</th>
@@ -12304,7 +12528,7 @@
                       <td><code>link</code></td>
                       <td>
                         The client's name; the trailing action is its own <code>link</code>: "Start
-                        check-in, Demo client 22"
+                        check‑in, Demo client 22"
                       </td>
                     </tr>
                     <tr>
@@ -12336,7 +12560,7 @@
                       <th scope="row">Table</th>
                       <td><code>table</code> in a <code>region</code></td>
                       <td>
-                        The caption: "Clients, 8 of 14, sorted by last check-in, oldest first";
+                        The caption: "Clients, 8 of 14, sorted by last check‑in, oldest first";
                         region "Roster table"
                       </td>
                     </tr>
@@ -12344,14 +12568,14 @@
                       <th scope="row">Sort header</th>
                       <td><code>button</code> in a <code>columnheader</code></td>
                       <td>
-                        The column: "Last check-in"; <code>aria-sort</code> on the sorted column
+                        The column: "Last check‑in"; <code>aria-sort</code> on the sorted column
                         only
                       </td>
                     </tr>
                     <tr>
                       <th scope="row">Quick actions</th>
                       <td><code>link</code>s</td>
-                      <td>Action and client: "Check-in, Demo client 22"</td>
+                      <td>Action and client: "Check‑in, Demo client 22"</td>
                     </tr>
                   </tbody>
                   <tbody>
@@ -12366,7 +12590,7 @@
                     <tr>
                       <th scope="row">Bottom sheet</th>
                       <td><code>dialog</code>, <code>aria-modal="true"</code></td>
-                      <td>Its title: "Pause check-ins"</td>
+                      <td>Its title: "Pause check‑ins"</td>
                     </tr>
                     <tr>
                       <th scope="row">Confirm dialog</th>
@@ -12473,14 +12697,15 @@
                 bottom sheet.
               </li>
               <li>
-                <strong>Glass:</strong> only sheets are glass. The confirm dialog and menus are
-                solid <code>bg.raised</code> with the overlay shadow, as F3 lists no dialogs or
-                menus. Alternative: glass dialogs and popovers.
+                <strong>Glass:</strong> on web, only sheets are glass. The confirm dialog and menus
+                are solid <code>bg.raised</code> with the overlay shadow, as F3 lists no dialogs or
+                menus. The exception is iOS, where the system's context menu and alert keep their
+                own glass material. Alternative: glass dialogs and popovers on web.
               </li>
               <li>
                 <strong>Pace slider floor:</strong> the thumb stops at the floor, with a message.
-                Alternative: let the coach go past it with a warning. The goal screen's spec should
-                settle this.
+                Alternative: let the coach go past it with a warning. The owner decides now, as the
+                kit's slider sets it for every screen; the goal screen's spec follows.
               </li>
               <li>
                 <strong>Queue row layout:</strong> picked from the list's own width, 64 px from 560
@@ -12545,6 +12770,13 @@
                 field's description, so the name stays the label. Alternative: put the unit in the
                 name ("Weight, kg").
               </li>
+              <li>
+                <strong>Severe-allergy chip edge:</strong> a 1 px <code>status.danger.border</code>,
+                as on the destructive button, because its fill is 2.92:1 on dark
+                <code>bg.surface</code>. This changes an approved mock: F1 drew the chip without a
+                border. Alternative: keep F1's chip without a border; its text passes, and it is not
+                a control.
+              </li>
             </ol>
             <h3>Part B. As drawn</h3>
             <p class="muted">Approved in one go unless the owner names one.</p>
@@ -12559,7 +12791,7 @@
             <ol start="2">
               <li>
                 Button labels use the label role's size at weight 600. The token's label is 500, and
-                F1 drew 650.
+                F1 drew 650. Changes an approved mock (F1).
               </li>
               <li>
                 Sizes: small is a 36 px face with a 44 px target. Default is 44 px on phone, and a
@@ -12587,7 +12819,8 @@
               <li>
                 Switch: a white thumb on iOS, an ink thumb with a check on Material, and a border on
                 light. The off track gets a control-border edge to reach 3:1, which iOS draws
-                without.
+                without. The drawn iOS thumb gets a control-border hairline, so it keeps an edge on
+                the light off track; on a device, iOS draws its own switch.
               </li>
             </ol>
             <h4>Section 2, fields</h4>
@@ -12620,7 +12853,7 @@
               <li>
                 The selected segment sits on <code>bg.raised</code>, not F2's
                 <code>bg.surface</code>: the same in light, one step lighter in dark, with a subtle
-                ring and the light card shadow.
+                ring and the light card shadow. Changes an approved mock (F2).
               </li>
               <li>
                 Segment hover changes only the label colour, because a tint looked like the selected
@@ -12639,9 +12872,13 @@
               </li>
               <li>
                 Unpressed filter chips are transparent with the control border (F2 used
-                <code>bg.surface</code>). Counts sit in the label, as in "Overdue · 12".
+                <code>bg.surface</code>). Counts sit in the label, as in "Overdue · 12". Changes an
+                approved mock (F2).
               </li>
-              <li>Status chips use the chip role, 12/16 at 600. F1 drew them at 13 px.</li>
+              <li>
+                Status chips use the chip role, 12/16 at 600. F1 drew them at 13 px. Changes an
+                approved mock (F1).
+              </li>
               <li>
                 The status chips include the token JSON's draft chip: a dashed border and a pencil
                 icon.
@@ -12664,8 +12901,8 @@
             <h4>Section 5, rows, avatar and icons</h4>
             <ol start="26">
               <li>
-                A red-flag row's action is "Review check-in". The critique names only "Start
-                check-in" and "Review plan".
+                A red-flag row's action is "Review check‑in". The critique names only "Start
+                check‑in" and "Review plan".
               </li>
               <li>
                 Avatar fills are step 100 with initials at step 800 in light, reversed in dark.
@@ -12674,9 +12911,14 @@
                 The avatar slot is FNV-1a of the client id, modulo 6. Initials are the first
                 character of the first and last words ("Demo client 14" is D1).
               </li>
+              <li>
+                Controls on hovered or pressed rows (queue, notification and table rows) use
+                <code>border.controlStrong</code>, because the state layer takes
+                <code>border.control</code> below 3:1.
+              </li>
             </ol>
             <h4>Section 6, data table (web)</h4>
-            <ol start="29">
+            <ol start="30">
               <li>
                 Rows are a fixed 56 px, for S03's virtualising. When the table is wider than its
                 frame, the Client column stays put while the rest scrolls: it scrolls at 834 and
@@ -12684,18 +12926,23 @@
               </li>
             </ol>
             <h4>Section 7, sheets, dialogs and menus</h4>
-            <ol start="30">
+            <ol start="31">
               <li>
                 The confirm dialog puts focus on Cancel, the safe action, with the destructive
                 action at the inline end.
               </li>
             </ol>
             <h4>Section 9, kit-wide rules</h4>
-            <ol start="31">
+            <ol start="32">
               <li>
                 One focus ring: 2 px <code>brand.text</code>, inputs included. It sits 2 px outside,
                 but inset on rows, list rows, menu items, table sort buttons and the table frame, so
                 lists don't clip it. On glass it adds a 2 px <code>bg.surface</code> halo.
+              </li>
+              <li>
+                In right to left, F5's code isolates Latin number-and-unit runs (<code
+                  >&lt;bdi dir="ltr"></code
+                >), so a floor reads "1,500 kcal", not "kcal 1,500".
               </li>
             </ol>
             <h3>Part C. Spec and token notes</h3>
@@ -12712,11 +12959,6 @@
               <li>
                 <code>component.input.borderFocus</code> is <code>{focus.ring}</code>, ultramarine,
                 against F3's rule that the ring is the brand's text-safe tone. The sheet follows F3.
-              </li>
-              <li>
-                The severe-allergy chip's fill is 2.92:1 on dark <code>bg.surface</code>, and F1
-                approved it without a border. The sheet keeps it, while the destructive button gets
-                a border for the same reason. The two may need to match.
               </li>
               <li>
                 <code>primitive.elevation.overlay</code> has only a light <code>$value</code>; the
@@ -12793,20 +13035,26 @@
 
       /* 09-rules.js */
       // Section 9: the RTL sample's Urdu font, the page's one external request. If it fails, a banner says so.
+      // It counts as loaded only when document.fonts.load returns faces; a request that hangs shows the banner after 5 s.
       {
         const msg = document.getElementById('s9-font-msg');
+        let loaded = false;
         const fail = () => {
-          msg.hidden = false;
+          if (!loaded) msg.hidden = false;
         };
+        const timer = setTimeout(fail, 5000);
         const link = Object.assign(document.createElement('link'), {
           rel: 'stylesheet',
           href: 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&display=swap',
         });
         link.onerror = fail;
         link.onload = () =>
-          document.fonts
-            .load('16px "Noto Naskh Arabic"', 'وزن')
-            .then((faces) => faces.length || fail(), fail);
+          document.fonts.load('16px "Noto Naskh Arabic"', 'وزن').then((faces) => {
+            if (!faces.length) return fail();
+            loaded = true;
+            clearTimeout(timer);
+            msg.hidden = true;
+          }, fail);
         document.head.append(link);
       }
     </script>
