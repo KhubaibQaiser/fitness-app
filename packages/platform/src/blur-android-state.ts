@@ -4,16 +4,21 @@ import { glassBlurPx, glassPaint, type GlassOverlay, type GlassSurfaceKind } fro
 import { useGlassSurface } from './blur-look';
 import { GlassTargetContext } from './blur-target-context';
 
-// Efficient blur needs RenderNode (API 31). Below it, and with no target, the fallback is solid.
+// Efficient blur needs RenderNode (API 31). Below it the fallback is solid.
 const BLUR_API = typeof Platform.Version === 'number' && Platform.Version >= 31;
 
-/** Android only (`blur-surface.android.tsx`): the blur target, the look, the radius and the tint key. */
+/**
+ * Android only (`blur-surface.android.tsx`): the blur target, the look, the radius and the tint key.
+ * Without a mounted `GlassTarget` under the same `GlassProvider` there is nothing to blur, so the
+ * surface is solid: expo-blur would otherwise draw an unblurred tint.
+ */
 export const useAndroidGlass = (surface: GlassSurfaceKind, overlay: GlassOverlay) => {
-  const target = useContext(GlassTargetContext);
-  const { tier, look, mode } = useGlassSurface(surface, overlay, !BLUR_API || target === null);
+  const glass = useContext(GlassTargetContext);
+  const ready = glass?.ready ?? false;
+  const { tier, look, mode } = useGlassSurface(surface, overlay, !BLUR_API || !ready);
   const { width } = useWindowDimensions();
   return {
-    target,
+    target: ready ? (glass?.target ?? null) : null,
     tier,
     look,
     mode,

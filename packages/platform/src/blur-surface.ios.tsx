@@ -13,12 +13,7 @@ export type { GlassSurfaceProps } from './blur-look';
  * Transparency, darker colours, "Solid bars" and the layer budget switch it to `GlassSolid`. The palette
  * scrim is web-only glass (tokens.md §9.1), so here it is the plain scrim.
  */
-export const GlassSurface = ({
-  surface,
-  overlay = 'none',
-  children,
-  ...rest
-}: GlassSurfaceProps) => {
+export const GlassSurface = ({ surface, overlay, children, ...rest }: GlassSurfaceProps) => {
   const { tier, look, mode } = useGlassSurface(surface, overlay, false);
   if (look !== 'glass' || tier === 'scrim')
     return (

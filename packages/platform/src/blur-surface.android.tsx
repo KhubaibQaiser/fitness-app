@@ -8,15 +8,11 @@ import { GlassSolid } from './blur-solid';
 export type { GlassSurfaceProps } from './blur-look';
 
 /**
- * Android glass: `expo-blur` over the nearest `GlassTarget` from API 31, under the token tint, so the
- * legibility numbers hold. Below API 31 it is the solid `glass.fallback`, never an unblurred tint.
+ * Android glass: from API 31, `expo-blur` over the `GlassTarget` under the same `GlassProvider`, under
+ * the token tint, so the legibility numbers hold. Below API 31, or with no mounted target, it is the
+ * solid `glass.fallback`, never an unblurred tint.
  */
-export const GlassSurface = ({
-  surface,
-  overlay = 'none',
-  children,
-  ...rest
-}: GlassSurfaceProps) => {
+export const GlassSurface = ({ surface, overlay, children, ...rest }: GlassSurfaceProps) => {
   const { target, tier, look, mode, blurPx, tint } = useAndroidGlass(surface, overlay);
   if (look !== 'glass' || tier === 'scrim' || target === null)
     return (

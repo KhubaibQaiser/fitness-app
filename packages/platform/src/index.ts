@@ -13,6 +13,7 @@ export type { HapticEvent } from './haptics';
 export { GlassSurface } from './blur-surface';
 export type { GlassSurfaceProps } from './blur-surface';
 export { GlassTarget } from './blur-target';
+export { GlassProvider } from './blur-provider';
 export {
   SOLID_BARS_KEY,
   setSolidBars,

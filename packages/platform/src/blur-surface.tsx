@@ -11,12 +11,7 @@ export type { GlassSurfaceProps } from './blur-look';
  * is rendered once (React hoists and dedupes it by `href`), so it is in the server HTML and the
  * `@supports` and media fallbacks hold before hydration. Native: `blur-surface.ios.tsx`, `.android.tsx`.
  */
-export const GlassSurface = ({
-  surface,
-  overlay = 'none',
-  children,
-  ...rest
-}: GlassSurfaceProps) => {
+export const GlassSurface = ({ surface, overlay, children, ...rest }: GlassSurfaceProps) => {
   // No backdrop-filter is the stylesheet's `@supports not` rule, not a JS check.
   const { tier, look, mode } = useGlassSurface(surface, overlay, false);
   const css = useGlassCss();
