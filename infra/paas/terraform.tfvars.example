@@ -4,11 +4,9 @@ git_production_branch = "main"
 neon_org_id           = "org-replace-with-your-neon-org-id"
 neon_region_id        = "aws-ap-southeast-1"
 neon_pg_version       = 17
-render_api_url        = "https://gymos-api.onrender.com"
+api_origin            = "https://gymos-api.khubaibqaiser.com"   # required: the Vercel API origin
 
-# Auth secrets are NOT managed by OpenTofu (Render Blueprint sync:false).
-# Generate and paste into the Render dashboard:
-#   openssl rand -hex 32   → JWT_ACCESS_SECRET
+# API secrets arrive as TF_VAR_* from CI secrets (see README "Deploy from CI only").
 # Seed (laptop / CI) also needs PILOT_COACH_PASSWORD (≥12 chars) for coach@pilot.local.
 
 # --- Vercel API migration (ADR-0016): all off by default ---
@@ -16,4 +14,3 @@ render_api_url        = "https://gymos-api.onrender.com"
 # manage_vercel_api       = true
 # web_domain              = "gymos.khubaibqaiser.com"
 # api_domain              = "gymos-api.khubaibqaiser.com"   # attach at the cutover rehearsal
-# api_origin              = "https://gymos-api.khubaibqaiser.com"   # CUTOVER SWITCH; empty = stay on Render

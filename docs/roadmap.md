@@ -33,7 +33,7 @@ auth, tenancy, or authorization models.
 | Tenancy  | Shared-schema + app scoping + RLS backstop (ADR-0003); per-org config registry (ADR-0004)                   |
 | RBAC     | Full role matrix in `@gymos/core/rbac`; list queries scoped by org / outlet / assignment                    |
 | Data     | Neon Postgres 17, Drizzle ORM                                                                               |
-| Deploy   | PaaS pilot (Vercel web + Render API + Neon) and/or Oracle VM path                                           |
+| Deploy   | PaaS pilot (Vercel web + Vercel API + Neon) and/or Oracle VM path                                           |
 | Mobile   | **In progress** — Expo Router app (ADR-0005) + CI bundle/EAS/Maestro workflows                              |
 
 Phase markers already in code (`P0`–`P5`) map roughly onto the phases below; this
