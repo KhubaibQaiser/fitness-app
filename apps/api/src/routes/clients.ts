@@ -24,7 +24,7 @@ import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
 export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorize, asCoach, resolveTenantManifest } = bind;
+  const { db, authorize, authorizeClient, asCoach, resolveTenantManifest } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -39,7 +39,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       responses: { 200: { description: 'Roster, attention-sorted', ...json(dto.objectList) } },
     }),
     async (c) => {
-      authorize(c, 'client.list');
+      authorize(c, 'client.list', { orgId: c.get('principal').orgId });
       const { q, status } = c.req.valid('query');
       const principal = c.get('principal');
       const items = await listClients(db, {
@@ -98,7 +98,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       },
     }),
     async (c) => {
-      authorize(c, 'client.manage');
+      authorize(c, 'client.manage', { orgId: c.get('principal').orgId });
       const client = await createClient(db, asCoach(c.get('principal')), c.req.valid('json'));
       return c.json(client);
     },
@@ -116,7 +116,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       },
     }),
     async (c) => {
-      authorize(c, 'client.manage');
+      authorize(c, 'client.manage', { orgId: c.get('principal').orgId });
       const body = c.req.valid('json');
       const tenant = await resolveTenantManifest(c.get('principal'));
       const result = await onboardClient(
@@ -173,7 +173,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'client.read', { clientId });
+      await authorizeClient(c, 'client.read', clientId);
       const result = await getCredentialsPdfData(db, clientId);
       if (!result.ok) {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
@@ -211,7 +211,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'client.read', { clientId });
+      await authorizeClient(c, 'client.read', clientId);
       const client = await getClient(db, clientId);
       if (!client) throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
       const [goal, weight, profile, plans, checkIns] = await Promise.all([
@@ -255,7 +255,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'client.manage', { clientId });
+      await authorizeClient(c, 'client.manage', clientId);
       const updated = await updateClient(
         db,
         asCoach(c.get('principal')),
@@ -278,7 +278,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'notes.read', { clientId });
+      await authorizeClient(c, 'notes.read', clientId);
       return c.json({ items: await listNotes(db, clientId) });
     },
   );
@@ -293,7 +293,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
-      authorize(c, 'notes.write', { clientId });
+      await authorizeClient(c, 'notes.write', clientId);
       return c.json(
         await createNote(db, asCoach(c.get('principal')), clientId, c.req.valid('json').body),
       );

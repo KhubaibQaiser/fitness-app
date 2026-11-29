@@ -16,6 +16,7 @@ const principal = (
     roles,
     scope: {
       userId: 'user-1',
+      orgId: 'org-1',
       orgWide: opts.orgWide ?? false,
       outletIds: opts.outletIds ?? [MAIN],
       assignedClientIds: opts.assigned ?? [],
@@ -23,16 +24,20 @@ const principal = (
   },
 });
 
-/** Clients a coach may meet: their own in the main outlet, a colleague's there, one elsewhere. */
-const mine = { id: 'mine', outletId: MAIN, userId: null };
-const colleagues = { id: 'colleague', outletId: MAIN, userId: null };
-const elsewhere = { id: 'elsewhere', outletId: OTHER, userId: null };
+/**
+ * Clients a coach may meet: their own in the main outlet, a colleague's there, one elsewhere in
+ * the org, and one in another organization.
+ */
+const mine = { id: 'mine', outletId: MAIN, orgId: 'org-1', userId: null };
+const colleagues = { id: 'colleague', outletId: MAIN, orgId: 'org-1', userId: null };
+const elsewhere = { id: 'elsewhere', outletId: OTHER, orgId: 'org-1', userId: null };
+const otherOrg = { id: 'other-org', outletId: 'outlet-other-org', orgId: 'org-2', userId: null };
 const visible = (p: ScopedPrincipal, choice?: 'mine' | 'all') => {
   const scope = resolveClientScope(p, choice);
   if (!scope.ok) throw new Error(scope.error.code);
   return {
     choice: scope.value.choice,
-    ids: [mine, colleagues, elsewhere].filter(scope.value.includes).map((c) => c.id),
+    ids: [mine, colleagues, elsewhere, otherOrg].filter(scope.value.includes).map((c) => c.id),
   };
 };
 
@@ -86,5 +91,14 @@ describe('resolveClientScope', () => {
     expect(scope.value.allows('vitals.read', mine)).toBe(false);
     expect(scope.value.allows('plan.read', mine)).toBe(false);
     expect(scope.value.allows('checkin.read', elsewhere)).toBe(false);
+  });
+
+  it("allows() keeps an org-wide admin to the admin's own organization", () => {
+    const scope = resolveClientScope(principal(['COACH', 'ORG_ADMIN'], { orgWide: true }), 'all');
+    if (!scope.ok) throw new Error(scope.error.code);
+    for (const action of ['client.read', 'vitals.read', 'checkin.read', 'plan.read'] as const) {
+      expect(scope.value.allows(action, elsewhere), action).toBe(true);
+      expect(scope.value.allows(action, otherOrg), action).toBe(false);
+    }
   });
 });

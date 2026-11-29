@@ -23,9 +23,12 @@ let app: App;
 let db: Db;
 let accessToken = '';
 let otherCoachToken = '';
+let otherOrgAdminToken = '';
 let orgId = '';
 let demoClientId = '';
 let demoPlanId = '';
+let otherOrgClientId = '';
+let otherOrgPlanId = '';
 
 const manifest = tenantManifestSchema.parse(
   JSON.parse(
@@ -93,12 +96,51 @@ beforeAll(async () => {
     .values({ orgId: otherOrg.id, name: 'Other Branch', timezone: 'Asia/Karachi' })
     .returning();
   if (!otherOutlet) throw new Error('other outlet insert failed');
-  await db.insert(schema.clients).values({
+  const [otherClient] = await db
+    .insert(schema.clients)
+    .values({ outletId: otherOutlet.id, name: 'Secret Other Client', sex: 'F', status: 'active' })
+    .returning();
+  if (!otherClient) throw new Error('other client insert failed');
+  otherOrgClientId = otherClient.id;
+
+  // That org's coach holds COACH plus the org-wide ORG_ADMIN, as signup grants them.
+  const [otherAdminUser] = await db
+    .insert(schema.users)
+    .values({
+      email: 'admin@other.local',
+      name: 'Other Admin',
+      locale: 'en',
+      passwordHash: await hashPassword(COACH_PASSWORD),
+    })
+    .returning();
+  if (!otherAdminUser) throw new Error('other admin insert failed');
+  await db.insert(schema.memberships).values([
+    { userId: otherAdminUser.id, role: 'COACH', orgId: otherOrg.id, outletId: otherOutlet.id },
+    { userId: otherAdminUser.id, role: 'ORG_ADMIN', orgId: otherOrg.id },
+  ]);
+  const [otherCoach] = await db
+    .insert(schema.coaches)
+    .values({ userId: otherAdminUser.id })
+    .returning();
+  if (!otherCoach) throw new Error('other coach insert failed');
+  await db.insert(schema.coachAssignments).values({
+    coachId: otherCoach.id,
+    clientId: otherClient.id,
     outletId: otherOutlet.id,
-    name: 'Secret Other Client',
-    sex: 'F',
-    status: 'active',
   });
+  const [otherPlan] = await db
+    .insert(schema.mealPlans)
+    .values({
+      clientId: otherClient.id,
+      coachId: otherCoach.id,
+      outletId: otherOutlet.id,
+      version: 1,
+      status: 'DRAFT',
+      targets: { kcal: 1800, proteinG: 120, fatG: 60, carbsG: 170, fiberG: 25 },
+    })
+    .returning();
+  if (!otherPlan) throw new Error('other plan insert failed');
+  otherOrgPlanId = otherPlan.id;
 
   app = buildApp({
     db,
@@ -116,15 +158,22 @@ beforeAll(async () => {
   };
   accessToken = await login('coach@pilot.local');
   otherCoachToken = await login('coach-b@pilot.local');
+  otherOrgAdminToken = await login('admin@other.local');
 });
 
 /** Every GET the web client-route prefetch helpers (apps/web/lib/prefetch-client.ts) make. */
-const clientRouteReads = () => [
-  `/v1/clients/${demoClientId}`,
-  `/v1/clients/${demoClientId}/vitals`,
-  `/v1/clients/${demoClientId}/check-ins`,
-  `/v1/meal-plans/${demoPlanId}`,
+const clientRouteReads = (clientId = demoClientId, planId = demoPlanId) => [
+  `/v1/clients/${clientId}`,
+  `/v1/clients/${clientId}/vitals`,
+  `/v1/clients/${clientId}/check-ins`,
+  `/v1/meal-plans/${planId}`,
 ];
+
+/** A problem body without its per-request id, to compare two answers. */
+const problemOf = async (res: Response) => {
+  const { requestId: _requestId, ...rest } = (await res.json()) as Record<string, unknown>;
+  return rest;
+};
 
 describe('tenant isolation', () => {
   it('listClients never returns clients from another organization', async () => {
@@ -141,6 +190,7 @@ describe('tenant isolation', () => {
     const items = await listClients(db, {
       scope: {
         userId: 'x',
+        orgId,
         orgWide: true,
         outletIds: [],
         assignedClientIds: [],
@@ -158,6 +208,7 @@ describe('tenant isolation', () => {
     const foreign = await listClients(db, {
       scope: {
         userId: 'x',
+        orgId: other.id,
         orgWide: true,
         outletIds: [],
         assignedClientIds: [],
@@ -183,6 +234,30 @@ describe('tenant isolation', () => {
       });
       expect(res.status, url).toBe(404);
       expect(await res.text(), url).not.toContain('Adnan');
+    }
+  });
+
+  it("another organization's client is not found on every read the client routes prefetch", async () => {
+    const missing = clientRouteReads(crypto.randomUUID(), crypto.randomUUID());
+    const pairs = [
+      { bearer: otherOrgAdminToken, urls: clientRouteReads(), own: accessToken },
+      {
+        bearer: accessToken,
+        urls: clientRouteReads(otherOrgClientId, otherOrgPlanId),
+        own: otherOrgAdminToken,
+      },
+    ];
+    for (const { bearer, urls, own } of pairs) {
+      for (const [i, url] of urls.entries()) {
+        const owner = await app.request(url, { headers: { authorization: `Bearer ${own}` } });
+        expect(owner.status, url).toBe(200);
+        const res = await app.request(url, { headers: { authorization: `Bearer ${bearer}` } });
+        expect(res.status, url).toBe(404);
+        const absent = await app.request(missing[i] ?? '', {
+          headers: { authorization: `Bearer ${bearer}` },
+        });
+        expect(await problemOf(res), url).toEqual(await problemOf(absent));
+      }
     }
   });
 

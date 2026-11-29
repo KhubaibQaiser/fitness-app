@@ -8,7 +8,7 @@ export type ClientScopeChoice = 'mine' | 'all';
 
 export type ScopedPrincipal = { coachId: string | null; orgId: string; actor: Actor };
 
-type ClientRef = { id: string; outletId: string; userId: string | null };
+type ClientRef = { id: string; outletId: string; orgId: string; userId: string | null };
 
 export type ClientScope = {
   choice: ClientScopeChoice;
@@ -59,6 +59,7 @@ export const resolveClientScope = (
     can(actor, action, {
       clientId: client.id,
       outletId: client.outletId,
+      orgId: client.orgId,
       ...(client.userId === null ? {} : { ownerUserId: client.userId }),
     });
   const inOrg = sql`${s.clients.outletId} in (select o.id from outlets o where o.org_id = ${orgId})`;
