@@ -26,8 +26,8 @@ Out: AI hosting (stays `AI_MODE=fallback`), mobile feature work, any change to n
   `readFileSync` and runs `syncSingleOrgRegistryFromFile` at top level.
 - `apps/api/src/app.ts` exposes `/health/live` and `/health/ready` (DB `select 1`). Routes live in
   `apps/api/src/routes/` and are registered in `app.ts`.
-- The three worker jobs that matter are plain functions in `apps/worker/src/jobs/checkins-roll.ts`:
-  `rollCheckIns(db, coachUserId, zone)`, `refreshAttention(db, zone)`, `cleanupExpired(db)`. The ranking job is
+- The three worker jobs that matter are plain functions in `packages/modules/src/maintenance/checkins-roll.ts`:
+  `rollCheckIns(db, zone)`, `refreshAttention(db, zone)`, `cleanupExpired(db)`. The ranking job is
   `refreshFoodRankings(db)` from `@gymos/modules/nutrition`. `apps/worker/src/index.ts` only schedules and
   calls them (cron `5/15/25 21` and `30 22` UTC; `TENANT_TIMEZONE` default `Asia/Karachi`).
 - Mobile reads `process.env.EXPO_PUBLIC_API_URL` in `apps/mobile/src/configure-mobile-api.ts`. Expo inlines
