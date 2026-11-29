@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND_KEYS, brandThemeKeys, deriveBrandTheme, withTenantBrand } from './brand-theme';
-import { contrast } from './contrast';
+import { contrast, luminance } from './contrast';
 import { primitiveColors, themes } from './floodlight.generated';
 
 const MODES = ['light', 'dark'] as const;
@@ -20,10 +20,6 @@ const TENANTS = {
   orange: { hex: '#F97316', on: INK, policy: 'brand-actions', borderOnLight: true },
 } as const;
 const NAMES = Object.keys(TENANTS) as (keyof typeof TENANTS)[];
-
-// Step 4 darkens hover and pressed, which lowers an ink label's contrast. Green's ink label drops to 4.44:1 on
-// hover and 3.74:1 on pressed; the PR asks the owner how to resolve it.
-const LABEL_EXCEPTIONS = new Set(['green:hover', 'green:pressed']);
 
 describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
   it.each(NAMES)('%s: keeps the tenant colour, picks its label and policy', (name) => {
@@ -46,8 +42,7 @@ describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
       const { bgSurface, bgCanvas } = themes[mode];
       expect(contrast(m.on, m.fill), 'label on fill').toBeGreaterThanOrEqual(4.5);
       for (const state of ['hover', 'pressed'] as const)
-        if (!LABEL_EXCEPTIONS.has(`${name}:${state}`))
-          expect(contrast(m.on, m[state]), `label on ${state}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(m.on, m[state]), `label on ${state}`).toBeGreaterThanOrEqual(4.5);
       for (const bg of [bgSurface, bgCanvas])
         expect(contrast(m.text, bg), 'text-safe tone and focus ring').toBeGreaterThanOrEqual(4.5);
       expect(contrast(m.washText, m.wash), 'wash text on wash').toBeGreaterThanOrEqual(4.5);
@@ -56,12 +51,33 @@ describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
     },
   );
 
-  it('lists the label exceptions only while they still fail', () => {
-    for (const key of LABEL_EXCEPTIONS) {
-      const [name, state] = key.split(':') as ['green', 'hover' | 'pressed'];
-      const m = deriveBrandTheme(TENANTS[name].hex).modes.light;
-      expect(contrast(m.on, m[state]), key).toBeLessThan(4.5);
-    }
+  // The owner's answer: darker steps would lower an ink label's contrast (green's fell to 4.44:1 and 3.74:1).
+  it.each(MODES)('steps an ink-labelled brand lighter in %s, so green keeps 4.5:1', (mode) => {
+    const m = deriveBrandTheme(TENANTS.green.hex).modes[mode];
+    expect(m.on).toBe(INK);
+    expect(luminance(m.hover)).toBeGreaterThan(luminance(m.fill));
+    expect(luminance(m.pressed)).toBeGreaterThan(luminance(m.hover));
+    expect(contrast(INK, m.hover), 'label on hover').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(INK, m.pressed), 'label on pressed').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(MODES)('still steps a white-labelled brand darker in %s', (mode) => {
+    const m = deriveBrandTheme(TENANTS.pilot.hex).modes[mode];
+    expect(luminance(m.hover)).toBeLessThan(luminance(m.fill));
+    expect(luminance(m.pressed)).toBeLessThan(luminance(m.hover));
+  });
+
+  // Components read the border like any colour: it disappears into the fill when the flag is off.
+  it.each([
+    ['pilot', 'light', '#1D4ED8'],
+    ['pilot', 'dark', '#457BFF'],
+    ['sunflower', 'light', '#886D00'],
+    ['sunflower', 'dark', '#FACC15'],
+  ] as const)('gives %s in %s the action border %s', (name, mode, hex) => {
+    const d = deriveBrandTheme(TENANTS[name].hex);
+    const m = d.modes[mode];
+    expect(brandThemeKeys(d, mode).actionBorder).toBe(m.border ? m.text : m.fill);
+    expect(brandThemeKeys(d, mode).actionBorder).toBe(hex);
   });
 
   it('gives Sunflower the approved token sheet values (section 3)', () => {
@@ -102,9 +118,31 @@ describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
     expect(contrast(WHITE, d.modes.light.fill)).toBeGreaterThanOrEqual(4.5);
     expect(d.log).toHaveLength(1);
   });
+
+  // Step 4 darkens by L 0.04 and 0.08, which goes below L 0 for these; it stops at black instead of throwing.
+  it.each(['#000000', '#010101'])(
+    'derives the near-black %s, with sane hover and pressed',
+    (hex) => {
+      const d = deriveBrandTheme(hex);
+      for (const mode of MODES) {
+        const m = d.modes[mode];
+        expect(m.hover).toMatch(/^#[0-9A-F]{6}$/);
+        expect(m.pressed).toMatch(/^#[0-9A-F]{6}$/);
+        expect(luminance(m.hover)).toBeLessThanOrEqual(luminance(m.fill));
+        expect(luminance(m.pressed)).toBeLessThanOrEqual(luminance(m.hover));
+        expect(contrast(m.on, m.pressed)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 });
 
 describe('red-brand policy (T5)', () => {
+  it('logs no fill adjustment, since its actions never use the fill', () => {
+    const d = deriveBrandTheme('#FF0000');
+    expect(d.policy).toBe('inverse-actions');
+    expect(d.log).toEqual([]);
+  });
+
   it.each(MODES)('switches %s actions to the inverse neutrals for a red brand', (mode) => {
     const d = deriveBrandTheme('#E11D48');
     const t = themes[mode];

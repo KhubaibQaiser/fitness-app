@@ -77,7 +77,8 @@ const fromOklch = (L: number, C: number, H: number) => {
 };
 const shiftL = (hex: string, dL: number) => {
   const { L, C, H } = toOklch(hex);
-  return fromOklch(L + dL, C, H);
+  // Clamped, so a near-black or near-white colour stops at black or white instead of leaving the range.
+  return fromOklch(Math.min(1, Math.max(0, L + dL)), C, H);
 };
 
 const CVD = {
@@ -175,19 +176,21 @@ export const deriveBrandTheme = (hex: unknown): BrandTheme => {
 
   // step 2: keep the tenant's colour when white or ink on it reaches 4.5:1
   let fill = brand;
+  let fillNote: string | null = null;
   if (Math.max(contrast(WHITE, brand), contrast(INK, brand)) < 4.5) {
     let i = 0;
     do {
       i += 1;
       fill = shiftL(brand, -0.005 * i);
     } while (contrast(WHITE, fill) < 4.5);
-    log.push(`Brand ${brand}: fill darkened by L ${(0.005 * i).toFixed(3)} to ${fill}.`);
+    fillNote = `Brand ${brand}: fill darkened by L ${(0.005 * i).toFixed(3)} to ${fill}.`;
   }
   // step 3
   const on = contrast(WHITE, fill) >= contrast(INK, fill) ? WHITE : INK;
-  // step 4
-  const hover = shiftL(fill, -0.04);
-  const pressed = shiftL(fill, -0.08);
+  // step 4, away from the label: an ink label keeps its contrast on lighter steps (the owner's answer, F1b)
+  const away = on === INK ? 1 : -1;
+  const hover = shiftL(fill, away * 0.04);
+  const pressed = shiftL(fill, away * 0.08);
 
   // step 8, first: the policy decides what the per-mode keys are
   const collisions = STATUSES.map((status) => {
@@ -202,6 +205,8 @@ export const deriveBrandTheme = (hex: unknown): BrandTheme => {
   const danger = collisions.find((c) => c.status === 'danger');
   if (!danger) throw new Error('No danger fill to check the brand against');
   const policy = danger.normal < RED_BRAND_DELTA_E ? 'inverse-actions' : 'brand-actions';
+  // Inverse actions never use the fill, so its adjustment is not worth a start-up warning.
+  if (fillNote !== null && policy === 'brand-actions') log.push(fillNote);
 
   const { C, H } = toOklch(brand);
   const modes = Object.fromEntries(
@@ -244,6 +249,7 @@ export const BRAND_KEYS = [
   'actionBg',
   'actionBgHover',
   'actionBgPressed',
+  'actionBorder',
   'actionFg',
   'actionText',
   'actionWash',
@@ -252,13 +258,17 @@ export const BRAND_KEYS = [
 ] as const;
 export type BrandKey = (typeof BRAND_KEYS)[number];
 
-/** One mode's brand keys. The focus ring is the text-safe tone (F3). */
+/**
+ * One mode's brand keys. The focus ring is the text-safe tone (F3). The action border is that tone when the
+ * border flag is set, otherwise the fill, so a component can always draw it.
+ */
 export const brandThemeKeys = (brand: BrandTheme, mode: Mode): Record<BrandKey, string> => {
   const m = brand.modes[mode];
   return {
     actionBg: m.fill,
     actionBgHover: m.hover,
     actionBgPressed: m.pressed,
+    actionBorder: m.border ? m.text : m.fill,
     actionFg: m.on,
     actionText: m.text,
     actionWash: m.wash,
@@ -268,10 +278,10 @@ export const brandThemeKeys = (brand: BrandTheme, mode: Mode): Record<BrandKey, 
 };
 
 /** Puts a tenant's keys on a theme. Throws on any key outside the brand slot. */
-export const withTenantBrand = <T extends Record<string, string>>(
+export const withTenantBrand = <T extends Record<string, string>, O extends Record<string, string>>(
   theme: T,
-  overrides: Record<string, string>,
-): T => {
+  overrides: O,
+): T & O => {
   const allowed: readonly string[] = BRAND_KEYS;
   for (const key of Object.keys(overrides))
     if (!allowed.includes(key))
