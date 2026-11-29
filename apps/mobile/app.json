@@ -30,7 +30,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.gymos.coach"
+      "bundleIdentifier": "app.gymos.coach",
+      "infoPlist": {
+        "CADisableMinimumFrameDurationOnPhone": true
+      }
     },
     "android": {
       "adaptiveIcon": {
