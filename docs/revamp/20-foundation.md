@@ -31,6 +31,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
   3. **Theme mode:** follow the system by default; the stored override is System, Light or Dark (S11 builds the control). Dark is the reference design. Both modes pass the contrast test below.
   4. **Runtime tenant brand** (`tokens.md` §2.4, steps 1–8):
      - `deriveBrandTheme(hex)` returns action fill, on-colour, hover and pressed, text-safe per mode, wash and wash text per mode, the border flag and the collision report.
+     - Hover and pressed step darker, unless that would drop the label under 4.5:1; then both step lighter. A brand that can't step darker (pure black) steps lighter (O73, built in F1r).
      - An invalid hex throws at the manifest boundary.
      - The red-brand policy (T5) switches actions to inverse neutrals.
      - Apply it at runtime: verify Tamagui 3's runtime theme API, or use CSS variables on web. Record which one, with a working spike, in the PR.

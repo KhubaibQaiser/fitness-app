@@ -91,7 +91,6 @@ Last updated: 2026-11-30. U4, F1a, F7.2 and F7.3 have merged, and the F5 kit she
 ## Waiting on the owner
 
 - **ADR edit** only the owner makes: ADR-0019's light Sunflower wash, which F1c carries (O52, O61). ADR-0021's wording is fixed (#162).
-- **F1b's two follow-ups,** asked on 2026-11-30, for F1r: which way hover and pressed step on a brand with a dark label, and what a pure-black brand does on hover and press.
 - **D1** (volt only for chart marks) stands unless the owner overrules it, per [`rulings.md`](rulings.md). F1's sheet proposes how the tokens meet it.
 
 ## Pending after Phase 1
