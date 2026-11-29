@@ -1498,6 +1498,261 @@
         height: 16px;
         margin-block-start: 1px;
       }
+      fieldset.field {
+        display: block;
+      }
+      fieldset.field legend {
+        margin-bottom: 6px;
+        padding: 0;
+      }
+      .fbox.short {
+        width: 128px;
+      }
+
+      /* ---------- phone field: country code box and number box */
+      .tel {
+        display: flex;
+        gap: 8px;
+        min-width: 0;
+      }
+      .tel > .fbox:last-child {
+        flex: 1;
+      }
+      .fbox.cc {
+        flex: none;
+        position: relative;
+      }
+      .fbox.cc select {
+        appearance: none;
+        padding-inline-end: 32px;
+        cursor: pointer;
+      }
+      .fbox.cc .ic {
+        position: absolute;
+        inset-inline-end: 10px;
+        pointer-events: none;
+        color: var(--fgSecondary);
+      }
+
+      /* ---------- grams stepper */
+      .stepper {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .stepper .fbox {
+        width: 112px;
+      }
+      .stepper input {
+        text-align: end;
+      }
+      .btn.icon {
+        --h: 44px;
+        width: 44px;
+        padding: 0;
+      }
+
+      /* ---------- pace slider. The scale layers are inset by half the 28 px thumb, so --at lines up with the thumb. */
+      .pace {
+        display: grid;
+        gap: 4px;
+        width: 100%;
+        max-width: 480px;
+      }
+      .pace-out {
+        font-weight: 500;
+      }
+      .pace-scale {
+        position: relative;
+        margin-inline: 14px;
+        min-height: 16px;
+      }
+      .pace-scale > * {
+        position: absolute;
+        inset-inline-start: var(--at);
+      }
+      .pace-scale span {
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+        white-space: nowrap;
+        transform: translateX(-50%);
+      }
+      .pace-scale .s-start {
+        transform: none;
+        margin-inline-start: -14px;
+      }
+      .pace-scale .s-end {
+        transform: translateX(-100%);
+        margin-inline-start: 14px;
+      }
+      .pace-scale .pace-floor-lbl {
+        color: var(--statusDangerText);
+        font-weight: 600;
+        transform: translateX(calc(-100% + 1px)); /* the label ends on the floor tick */
+        padding-inline-end: 6px;
+        border-inline-end: 2px solid var(--statusDangerText);
+      }
+      .stops span {
+        color: var(--fgSecondary);
+      }
+      .pace-track {
+        position: relative;
+        height: 44px;
+      }
+      .pace-scale.ticks {
+        position: absolute;
+        inset: 0 14px;
+        margin: 0;
+      }
+      .ticks i {
+        top: 50%;
+        width: 2px;
+        height: 14px;
+        margin: -7px 0 0 -1px;
+        background: var(--ctlBorder);
+      }
+      .ticks i.floor {
+        height: 24px;
+        margin-top: -12px;
+        background: var(--statusDangerText);
+      }
+      .pace input[type='range'] {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 44px;
+        margin: 0;
+        background: transparent;
+        appearance: none;
+        -webkit-appearance: none;
+        cursor: pointer;
+      }
+      .pace input[type='range']:focus-visible {
+        outline: none; /* the thumb draws the ring */
+      }
+      .pace input[type='range']::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: var(--radiusFull);
+        background: linear-gradient(to right, var(--brandFill) var(--pct), transparent var(--pct));
+        box-shadow: inset 0 0 0 1px var(--ctlBorder);
+      }
+      .pace input[type='range']::-moz-range-track {
+        height: 6px;
+        border-radius: var(--radiusFull);
+        background: linear-gradient(to right, var(--brandFill) var(--pct), transparent var(--pct));
+        box-shadow: inset 0 0 0 1px var(--ctlBorder);
+      }
+      .pace input[type='range']::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 28px;
+        height: 28px;
+        margin-top: -11px;
+        border: 2px solid var(--brandOn);
+        border-radius: var(--radiusFull);
+        background: var(--brandFill);
+      }
+      .pace input[type='range']::-moz-range-thumb {
+        width: 24px;
+        height: 24px;
+        border: 2px solid var(--brandOn);
+        border-radius: var(--radiusFull);
+        background: var(--brandFill);
+      }
+      .pace input[type='range']:focus-visible::-webkit-slider-thumb,
+      .pace input[type='range'].is-focus::-webkit-slider-thumb {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+      .pace input[type='range']:focus-visible::-moz-range-thumb {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+
+      /* ---------- system date pickers (drawings) */
+      .ios-pill {
+        padding: 4px 10px;
+        border-radius: var(--radiusSm);
+        background: var(--brandWash);
+        color: var(--brandWashText);
+      }
+      .cal {
+        padding: 12px;
+      }
+      .cal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .cal-month {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .cal-nav {
+        display: inline-flex;
+        gap: 16px;
+        color: var(--brandText);
+      }
+      .cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        text-align: center;
+      }
+      .cal-grid.dow {
+        font-size: 11px;
+        line-height: 16px;
+        font-weight: 600;
+        color: var(--fgSecondary);
+      }
+      .cal-days span {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1;
+        max-height: 40px;
+        margin: 1px auto;
+        width: 100%;
+        max-width: 40px;
+        border-radius: var(--radiusFull);
+      }
+      .cal-days .sel {
+        background: var(--brandFill);
+        color: var(--brandOn);
+        font-weight: 600;
+      }
+      .md-scrim {
+        padding: 24px 16px;
+        background: var(--scrim);
+      }
+      .md-dialog {
+        padding: 16px 12px 8px;
+        border-radius: 28px;
+        background: var(--bgRaised);
+      }
+      .md-dialog > .small {
+        margin: 0 12px 4px;
+      }
+      .md-head {
+        margin: 0 12px 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--borderSubtle);
+        font-size: var(--title-fs);
+        line-height: var(--title-lh);
+        font-weight: 400;
+      }
+      .md-dialog .cal-head {
+        padding-inline: 12px;
+      }
+      .md-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 24px;
+        padding: 12px;
+        color: var(--brandText);
+        font-weight: 600;
+      }
     </style>
   </head>
   <body>
@@ -1575,6 +1830,7 @@
         <nav aria-label="Sections">
           <ol class="toc">
             <li><a href="#s1">1. Buttons and switch</a></li>
+            <li><a href="#s2">2. Fields</a></li>
           </ol>
         </nav>
       </header>
@@ -2403,6 +2659,1005 @@
             >
           </p>
         </section>
+
+        <section id="s2" aria-labelledby="h-s2">
+          <h2 id="h-s2">2. Fields</h2>
+          <p class="muted">
+            The form field and its states, the date field per platform, and the phone, height, grams
+            and pace controls.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Form field
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  A visible label above, helper or error below. Input text uses the input role: 16
+                  px on phone (iOS Safari zooms below 16 px), 14 px from 744 px. The unit sits at
+                  the inline end.
+                </p>
+              </div>
+              <div class="stage stack">
+                <p class="small"><strong>Default</strong> · placeholder in <code>fg.faint</code></p>
+                <div class="field">
+                  <label class="f-label" for="s2-name-a">Client name</label>
+                  <div class="fbox">
+                    <input id="s2-name-a" class="r-input" placeholder="First and last name" />
+                  </div>
+                  <p class="f-help">As the client likes to be addressed.</p>
+                </div>
+                <p class="small"><strong>Filled</strong></p>
+                <div class="field">
+                  <label class="f-label" for="s2-name-b">Client name</label>
+                  <div class="fbox">
+                    <input id="s2-name-b" class="r-input" value="Demo client 14" />
+                  </div>
+                </div>
+                <p class="small"><strong>Focus</strong></p>
+                <div class="field">
+                  <label class="f-label" for="s2-name-c">Client name</label>
+                  <div class="fbox is-focus">
+                    <input id="s2-name-c" class="r-input" value="Demo client 14" />
+                  </div>
+                </div>
+                <p class="small"><strong>Error</strong> · icon, words, <code>aria-invalid</code></p>
+                <div class="field">
+                  <label class="f-label" for="s2-mail">Email</label>
+                  <div class="fbox">
+                    <input
+                      id="s2-mail"
+                      class="r-input"
+                      type="email"
+                      value="demo14@"
+                      aria-invalid="true"
+                      aria-describedby="s2-mail-err"
+                    />
+                  </div>
+                  <p class="f-err" id="s2-mail-err">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" x2="12" y1="8" y2="12" />
+                      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+                    >Enter an email like name@example.com.
+                  </p>
+                </div>
+                <p class="small"><strong>Unit suffix</strong></p>
+                <div class="field">
+                  <label class="f-label" for="s2-wt">Weight</label>
+                  <div class="fbox">
+                    <input
+                      id="s2-wt"
+                      class="r-input"
+                      inputmode="decimal"
+                      value="82.4"
+                      aria-describedby="s2-wt-help"
+                    /><span class="unit">kg</span>
+                  </div>
+                  <p class="f-help" id="s2-wt-help">Last weigh-in 6 Aug · 109 d ago</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  On a raised surface
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  In a sheet, dialog or raised card the field draws
+                  <code>border.controlStrong</code>.
+                </p>
+              </div>
+              <div class="stage on-raised stack">
+                <div class="field">
+                  <label class="f-label" for="s2-wt-r">Weight</label>
+                  <div class="fbox">
+                    <input id="s2-wt-r" class="r-input" inputmode="decimal" value="82.4" /><span
+                      class="unit"
+                      >kg</span
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="cap" style="margin-top: 24px">
+                <h3>
+                  Date field
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  The browser's own date input and picker. It shows the date in the browser's
+                  locale; the helper says it in words.
+                </p>
+              </div>
+              <div class="stage stack">
+                <div class="field">
+                  <label class="f-label" for="s2-date">Check-in date</label>
+                  <div class="fbox">
+                    <input
+                      id="s2-date"
+                      class="r-input"
+                      type="date"
+                      value="2026-08-06"
+                      aria-describedby="s2-date-help"
+                    />
+                  </div>
+                  <p class="f-help" id="s2-date-help">6 Aug · 109 d ago</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Date field
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  >
+                </h3>
+                <p class="small">
+                  The system date picker: a compact date button that opens the inline calendar.
+                  Drawn for reference.
+                </p>
+              </div>
+              <figure class="frame p-ios">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div
+                  class="screen"
+                  role="img"
+                  aria-label="iOS system date picker, August 2026, with 6 August selected"
+                >
+                  <p class="frame-title">Check-in</p>
+                  <ul class="ios-group">
+                    <li class="r-body">
+                      <span class="grow">Date</span><span class="ios-pill">6 Aug 2026</span>
+                    </li>
+                  </ul>
+                  <div class="ios-group cal">
+                    <div class="cal-head r-body">
+                      <span class="cal-month"
+                        >August 2026<svg
+                          class="ic ic-sm"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m9 18 6-6-6-6" /></svg></span
+                      ><span class="cal-nav"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m15 18-6-6 6-6" /></svg
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m9 18 6-6-6-6" /></svg
+                      ></span>
+                    </div>
+                    <div class="cal-grid dow">
+                      <span>SUN</span><span>MON</span><span>TUE</span><span>WED</span
+                      ><span>THU</span><span>FRI</span><span>SAT</span>
+                    </div>
+                    <div
+                      class="cal-grid cal-days r-body"
+                      data-offset="6"
+                      data-days="31"
+                      data-sel="6"
+                    ></div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Date field
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  The Material date picker dialog over a scrim. Drawn for reference.
+                </p>
+              </div>
+              <figure class="frame p-android">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div
+                  class="screen md-scrim"
+                  role="img"
+                  aria-label="Android system date picker dialog, August 2026, with Thursday 6 August selected"
+                >
+                  <div class="md-dialog">
+                    <p class="small">Select date</p>
+                    <p class="md-head">Thu, 6 Aug</p>
+                    <div class="cal-head r-label">
+                      <span class="cal-month"
+                        >August 2026<svg
+                          class="ic ic-sm"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m6 9 6 6 6-6" /></svg></span
+                      ><span class="cal-nav"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m15 18-6-6 6-6" /></svg
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="m9 18 6-6-6-6" /></svg
+                      ></span>
+                    </div>
+                    <div class="cal-grid dow">
+                      <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span
+                      ><span>F</span><span>S</span>
+                    </div>
+                    <div
+                      class="cal-grid cal-days r-label"
+                      data-offset="6"
+                      data-days="31"
+                      data-sel="6"
+                    ></div>
+                    <div class="md-actions r-label"><span>Cancel</span><span>OK</span></div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Phone field
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Country code and national number. The number is from the UK range kept for drama,
+                  so it reaches no one.
+                </p>
+              </div>
+              <div class="stage stack">
+                <div class="field">
+                  <label class="f-label" for="s2-tel-a">Mobile number</label>
+                  <div class="tel">
+                    <label class="fbox cc">
+                      <select class="r-input" aria-label="Country code">
+                        <option>UK +44</option>
+                        <option>PK +92</option></select
+                      ><svg
+                        class="ic ic-sm"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </label>
+                    <div class="fbox">
+                      <input
+                        id="s2-tel-a"
+                        class="r-input"
+                        type="tel"
+                        inputmode="tel"
+                        autocomplete="tel-national"
+                        value="7700 900014"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="f-label" for="s2-tel-b">Mobile number</label>
+                  <div class="tel">
+                    <label class="fbox cc">
+                      <select class="r-input" aria-label="Country code, second example">
+                        <option>UK +44</option>
+                        <option>PK +92</option></select
+                      ><svg
+                        class="ic ic-sm"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </label>
+                    <div class="fbox">
+                      <input
+                        id="s2-tel-b"
+                        class="r-input"
+                        type="tel"
+                        inputmode="tel"
+                        value="7700 9000"
+                        aria-invalid="true"
+                        aria-describedby="s2-tel-b-err"
+                      />
+                    </div>
+                  </div>
+                  <p class="f-err" id="s2-tel-b-err">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" x2="12" y1="8" y2="12" />
+                      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+                    >Enter the full number: 10 digits after +44.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Height field
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  One field in cm, or feet and inches as a group. The unit follows the coach's unit
+                  setting (F2), so there is no toggle here.
+                </p>
+              </div>
+              <div class="stage stack">
+                <div class="field">
+                  <label class="f-label" for="s2-cm">Height</label>
+                  <div class="fbox short">
+                    <input id="s2-cm" class="r-input" inputmode="numeric" value="172" /><span
+                      class="unit"
+                      >cm</span
+                    >
+                  </div>
+                </div>
+                <fieldset class="field">
+                  <legend class="f-label">Height</legend>
+                  <div class="hrow">
+                    <label class="fbox short">
+                      <input class="r-input" inputmode="numeric" value="5" aria-label="Feet" /><span
+                        class="unit"
+                        >ft</span
+                      >
+                    </label>
+                    <label class="fbox short">
+                      <input
+                        class="r-input"
+                        inputmode="numeric"
+                        value="8"
+                        aria-label="Inches"
+                      /><span class="unit">in</span>
+                    </label>
+                  </div>
+                </fieldset>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Grams stepper
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Minus and plus step 10 g, and any typed value is kept. At a bound both buttons
+                  stay enabled and a message explains. On iOS and Android each step gives a light
+                  haptic tick, and the bound a warning tick.
+                </p>
+              </div>
+              <div class="stage stack">
+                <p class="small"><strong>Default</strong></p>
+                <div class="field">
+                  <label class="f-label" for="s2-g1">Chicken breast</label>
+                  <div class="stepper">
+                    <button type="button" class="btn sec icon" aria-label="Decrease by 10 g">
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <div class="fbox">
+                      <input id="s2-g1" class="r-input" inputmode="numeric" value="150" /><span
+                        class="unit"
+                        >g</span
+                      >
+                    </div>
+                    <button type="button" class="btn sec icon" aria-label="Increase by 10 g">
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M5 12h14" />
+                        <path d="M12 5v14" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <p class="small"><strong>Typed value</strong></p>
+                <div class="field">
+                  <label class="f-label" for="s2-g2">Chicken breast</label>
+                  <div class="stepper">
+                    <button type="button" class="btn sec icon" aria-label="Decrease by 10 g">
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <div class="fbox is-focus">
+                      <input
+                        id="s2-g2"
+                        class="r-input"
+                        inputmode="numeric"
+                        value="137"
+                        aria-describedby="s2-g2-help"
+                      /><span class="unit">g</span>
+                    </div>
+                    <button type="button" class="btn sec icon" aria-label="Increase by 10 g">
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M5 12h14" />
+                        <path d="M12 5v14" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p class="f-help" id="s2-g2-help">
+                    Kept as typed. The buttons step from here: 127 g or 147 g.
+                  </p>
+                </div>
+                <p class="small"><strong>At the lower bound</strong></p>
+                <div class="field">
+                  <label class="f-label" for="s2-g3">Chicken breast</label>
+                  <div class="stepper">
+                    <button
+                      type="button"
+                      class="btn sec icon is-pressed"
+                      aria-label="Decrease by 10 g"
+                    >
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <div class="fbox">
+                      <input
+                        id="s2-g3"
+                        class="r-input"
+                        inputmode="numeric"
+                        value="0"
+                        aria-describedby="s2-g3-msg"
+                      /><span class="unit">g</span>
+                    </div>
+                    <button type="button" class="btn sec icon" aria-label="Increase by 10 g">
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M5 12h14" />
+                        <path d="M12 5v14" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p class="f-err" id="s2-g3-msg">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" x2="12" y1="8" y2="12" />
+                      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+                    >0 g is the lowest. To take it off the plan, remove the item.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Pace slider
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Labelled stops Gentle · Standard · Faster and a labelled floor marker. The value
+                  is read out in words (<code>aria-valuetext</code>). On iOS and Android it ticks
+                  when it reaches a named stop or the floor.
+                </p>
+              </div>
+              <div class="stage stack">
+                <p class="small"><strong>At Standard</strong></p>
+                <div class="pace">
+                  <label class="f-label" for="s2-pace-a">Pace</label>
+                  <output class="pace-out" for="s2-pace-a"
+                    >Standard · 0.5 kg a week · 1,890 kcal a day</output
+                  >
+                  <div class="pace-scale" aria-hidden="true">
+                    <span class="pace-floor-lbl" style="--at: 80%">Floor · 1,500 kcal</span>
+                  </div>
+                  <div class="pace-track">
+                    <div class="pace-scale ticks" aria-hidden="true">
+                      <i style="--at: 0%"></i><i style="--at: 50%"></i
+                      ><i class="floor" style="--at: 80%"></i><i style="--at: 100%"></i>
+                    </div>
+                    <input
+                      id="s2-pace-a"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value="50"
+                      style="--pct: 50%"
+                      aria-valuetext="Standard, 0.5 kg a week, 1,890 kcal a day"
+                      aria-describedby="s2-pace-help"
+                    />
+                  </div>
+                  <div class="pace-scale stops" aria-hidden="true">
+                    <span class="s-start" style="--at: 0%">Gentle</span
+                    ><span style="--at: 50%">Standard</span
+                    ><span class="s-end" style="--at: 100%">Faster</span>
+                  </div>
+                  <p class="f-help" id="s2-pace-help">
+                    The floor for this client is 1,500 kcal a day.
+                  </p>
+                </div>
+                <p class="small"><strong>At the floor</strong></p>
+                <div class="pace">
+                  <label class="f-label" for="s2-pace-b">Pace</label>
+                  <output class="pace-out" for="s2-pace-b"
+                    >0.85 kg a week · 1,500 kcal a day</output
+                  >
+                  <div class="pace-scale" aria-hidden="true">
+                    <span class="pace-floor-lbl" style="--at: 80%">Floor · 1,500 kcal</span>
+                  </div>
+                  <div class="pace-track">
+                    <div class="pace-scale ticks" aria-hidden="true">
+                      <i style="--at: 0%"></i><i style="--at: 50%"></i
+                      ><i class="floor" style="--at: 80%"></i><i style="--at: 100%"></i>
+                    </div>
+                    <input
+                      id="s2-pace-b"
+                      class="is-focus"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value="80"
+                      style="--pct: 80%"
+                      aria-valuetext="0.85 kg a week, 1,500 kcal a day, at the floor"
+                      aria-describedby="s2-pace-msg"
+                    />
+                  </div>
+                  <div class="pace-scale stops" aria-hidden="true">
+                    <span class="s-start" style="--at: 0%">Gentle</span
+                    ><span style="--at: 50%">Standard</span
+                    ><span class="s-end" style="--at: 100%">Faster</span>
+                  </div>
+                  <p class="f-err" id="s2-pace-msg">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" x2="12" y1="8" y2="12" />
+                      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+                    >At the floor. A faster pace would put the target under 1,500 kcal a day.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+            ><span
+              ><strong>iOS and Android:</strong> text fields, the stepper and the slider look the
+              same as on web, at native type sizes. The keyboard changes: a decimal pad for weights
+              and a phone pad for the phone field. The date field opens the system picker shown
+              above.</span
+            >
+          </p>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+              <line x1="12" x2="12.01" y1="18" y2="18" /></svg
+            ><span
+              ><strong>Tablets (834 and 1194):</strong> nothing changes. From 744 px the input role
+              is 14/20.</span
+            >
+          </p>
+        </section>
       </main>
     </div>
     <script>
@@ -2416,6 +3671,18 @@
         b.addEventListener('click', () =>
           b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')),
         );
+
+      /* 02-fields.js */
+      // Fills the drawn system calendars: data-offset blank cells (1 Aug 2026 is a Saturday), then the days.
+      for (const g of document.querySelectorAll('.cal-days')) {
+        const { offset, days, sel } = g.dataset;
+        g.innerHTML =
+          '<span></span>'.repeat(+offset) +
+          Array.from(
+            { length: +days },
+            (_, i) => `<span${i + 1 === +sel ? ' class="sel"' : ''}>${i + 1}</span>`,
+          ).join('');
+      }
     </script>
   </body>
 </html>
