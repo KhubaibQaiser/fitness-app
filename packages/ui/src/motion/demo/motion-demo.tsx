@@ -30,8 +30,19 @@ export const MotionDemo = () => {
   const demo = useMotionDemo();
   return (
     <YStack flex={1} backgroundColor="bgCanvas">
+      {/* Always on screen: it shows the JS thread stopping during the JS-busy check. */}
+      <XStack
+        paddingHorizontal="4"
+        paddingVertical="2"
+        justifyContent="space-between"
+        alignItems="center"
+        borderBottomWidth={1}
+        borderColor="borderSubtle"
+      >
+        <Title fontSize={20}>Motion primitives (F4)</Title>
+        <Body>JS clock {(demo.jsTicks / 10).toFixed(1)} s</Body>
+      </XStack>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 160, gap: 16 }}>
-        <Title>Motion primitives (F4)</Title>
         <XStack gap="2" flexWrap="wrap">
           <OutlineButton onPress={demo.replayAll}>Replay entrances</OutlineButton>
           <OutlineButton onPress={demo.toggleVisible}>Toggle fade-in</OutlineButton>
@@ -123,6 +134,7 @@ export const MotionDemo = () => {
 
         <Card key={`draw-${demo.replay}`}>
           <Muted>draw-path, reveal, stamp</Muted>
+          <OutlineButton onPress={demo.replayAll}>Replay draw, reveal, stamp</OutlineButton>
           <XStack gap="4" alignItems="center">
             <Svg width={34} height={32} viewBox="0 0 34 32">
               <DrawPath d={CHECK} stroke={demo.stroke} strokeWidth={4} />
@@ -155,9 +167,8 @@ export const MotionDemo = () => {
         </Card>
 
         <Card>
-          <Muted>JS-busy check: the draw keeps running while the JS clock stops</Muted>
+          <Muted>JS-busy check: the draw keeps running while the JS clock (top) stops</Muted>
           <OutlineButton onPress={demo.blockJs}>Draw, then block JS for 1.5 s</OutlineButton>
-          <Body>JS clock: {(demo.jsTicks / 10).toFixed(1)} s</Body>
           <Svg key={`busy-${demo.busyRun}`} width={232} height={60} viewBox="0 0 232 60">
             <DrawPath d={WAVE} stroke={demo.stroke} strokeWidth={3} />
           </Svg>
