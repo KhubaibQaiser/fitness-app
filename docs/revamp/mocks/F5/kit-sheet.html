@@ -550,28 +550,88 @@
         --borderControlStrong: #505660;
         --elevCard: 0 1px 2px rgba(22, 26, 32, 0.06), 0 0 0 1px rgba(22, 26, 32, 0.02);
         --neutral0: #fcfdff;
+        --av1-bg: #e5eeff;
+        --av1-fg: #2f3fc4;
+        --av2-bg: #efeaff;
+        --av2-fg: #623c9a;
+        --av3-bg: #fce5ff;
+        --av3-fg: #802986;
+        --av4-bg: #ddf1ff;
+        --av4-fg: #025a8b;
+        --av5-bg: #d4f6f4;
+        --av5-fg: #006265;
+        --av6-bg: #ffe9dc;
+        --av6-fg: #8a3a02;
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
           --borderControlStrong: #a8aeb8;
           --elevCard: none;
           --neutral0: #fcfdff;
+          --av1-bg: #2f3fc4;
+          --av1-fg: #e5eeff;
+          --av2-bg: #623c9a;
+          --av2-fg: #efeaff;
+          --av3-bg: #802986;
+          --av3-fg: #fce5ff;
+          --av4-bg: #025a8b;
+          --av4-fg: #ddf1ff;
+          --av5-bg: #006265;
+          --av5-fg: #d4f6f4;
+          --av6-bg: #8a3a02;
+          --av6-fg: #ffe9dc;
         }
       }
       :root[data-theme='dark'] {
         --borderControlStrong: #a8aeb8;
         --elevCard: none;
         --neutral0: #fcfdff;
+        --av1-bg: #2f3fc4;
+        --av1-fg: #e5eeff;
+        --av2-bg: #623c9a;
+        --av2-fg: #efeaff;
+        --av3-bg: #802986;
+        --av3-fg: #fce5ff;
+        --av4-bg: #025a8b;
+        --av4-fg: #ddf1ff;
+        --av5-bg: #006265;
+        --av5-fg: #d4f6f4;
+        --av6-bg: #8a3a02;
+        --av6-fg: #ffe9dc;
       }
       .t-light {
         --borderControlStrong: #505660;
         --elevCard: 0 1px 2px rgba(22, 26, 32, 0.06), 0 0 0 1px rgba(22, 26, 32, 0.02);
         --neutral0: #fcfdff;
+        --av1-bg: #e5eeff;
+        --av1-fg: #2f3fc4;
+        --av2-bg: #efeaff;
+        --av2-fg: #623c9a;
+        --av3-bg: #fce5ff;
+        --av3-fg: #802986;
+        --av4-bg: #ddf1ff;
+        --av4-fg: #025a8b;
+        --av5-bg: #d4f6f4;
+        --av5-fg: #006265;
+        --av6-bg: #ffe9dc;
+        --av6-fg: #8a3a02;
       }
       .t-dark {
         --borderControlStrong: #a8aeb8;
         --elevCard: none;
         --neutral0: #fcfdff;
+        --av1-bg: #2f3fc4;
+        --av1-fg: #e5eeff;
+        --av2-bg: #623c9a;
+        --av2-fg: #efeaff;
+        --av3-bg: #802986;
+        --av3-fg: #fce5ff;
+        --av4-bg: #025a8b;
+        --av4-fg: #ddf1ff;
+        --av5-bg: #006265;
+        --av5-fg: #d4f6f4;
+        --av6-bg: #8a3a02;
+        --av6-fg: #ffe9dc;
       }
     </style>
     <style id="type-roles">
@@ -1173,6 +1233,17 @@
       .grow {
         flex: 1;
         min-width: 0;
+      }
+      /* Text link (sections 4 onward): fg.primary with an underline, as F3 sets for links on glass; a 44 px target. */
+      .tlink {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--fgPrimary);
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 3px;
       }
       .platnote {
         display: flex;
@@ -2020,6 +2091,253 @@
         color: var(--fgSecondary);
         border: 1px dashed var(--ctlBorder);
       }
+
+      /* 04-cards.css */
+      /* ---------- cards: component.card in the token JSON (bg.surface, border.subtle, radius.lg, card shadow, space.4) */
+      .card {
+        position: relative;
+        min-width: 0;
+        padding: 16px;
+        background: var(--bgSurface);
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusLg);
+        box-shadow: var(--elevCard);
+      }
+      .card.no-shadow {
+        box-shadow: none;
+      }
+      .card h4 {
+        margin: 0 0 4px;
+      }
+      .card > :last-child,
+      .card p:last-child {
+        margin-bottom: 0;
+      }
+      .card-h {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .card-h h4 {
+        margin: 0;
+      }
+      .card-num {
+        margin: 4px 0 2px;
+      }
+      /* A card that is a link: the title's link stretches over the card. State layers as on the secondary button. */
+      .card.is-link a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .card.is-link a::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+      }
+      .card.is-link a:focus-visible {
+        outline: none;
+      }
+      .card.is-link:has(a:focus-visible),
+      .card.is-link.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+      .card.is-link:hover,
+      .card.is-link.is-hover {
+        background: color-mix(in srgb, var(--fgPrimary) 8%, var(--bgSurface));
+      }
+      .card.is-link:active,
+      .card.is-link.is-pressed {
+        background: color-mix(in srgb, var(--fgPrimary) 14%, var(--bgSurface));
+      }
+      .step-l {
+        margin: 0;
+      }
+      .steps .card {
+        margin-top: 8px;
+      }
+      .raised-demo {
+        margin-top: 8px;
+        padding: 12px;
+        background: var(--bgRaised);
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusMd);
+        box-shadow: var(--elevCard);
+      }
+
+      /* ---------- banners: the status wash, a 1 px status border on every side, no thicker rail */
+      .banners {
+        justify-items: stretch;
+      }
+      .banner {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        column-gap: 12px;
+        align-items: start;
+        padding: 12px 16px;
+        border: 1px solid;
+        border-radius: var(--radiusMd);
+        color: var(--fgPrimary);
+      }
+      .banner > .ic {
+        margin-block-start: 1px;
+      }
+      .banner > .b-act,
+      .banner > .btn {
+        align-self: center;
+      }
+      .banner p {
+        margin: 0;
+      }
+      .b-title {
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 600;
+      }
+      .b-act {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--fgPrimary);
+        font-size: var(--label-fs);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        white-space: nowrap;
+      }
+      @media (max-width: 743px) {
+        .banner > .b-act {
+          grid-column: 2;
+          justify-self: start;
+        }
+      }
+      .banner.info {
+        background: var(--statusInfoWash);
+        border-color: var(--statusInfoBorder);
+      }
+      .banner.warn {
+        background: var(--statusWarningWash);
+        border-color: var(--statusWarningBorder);
+      }
+      .banner.danger {
+        background: var(--statusDangerWash);
+        border-color: var(--statusDangerBorder);
+      }
+      .banner.success {
+        background: var(--statusSuccessWash);
+        border-color: var(--statusSuccessBorder);
+      }
+      .banner.info > .ic,
+      .banner.info .b-title {
+        color: var(--statusInfoWashText);
+      }
+      .banner.warn > .ic,
+      .banner.warn .b-title {
+        color: var(--statusWarningWashText);
+      }
+      .banner.danger > .ic,
+      .banner.danger .b-title {
+        color: var(--statusDangerWashText);
+      }
+      .banner.success > .ic,
+      .banner.success .b-title {
+        color: var(--statusSuccessWashText);
+      }
+
+      /* ---------- empty, error and loading states. The disc is F8's slot (96 px regular, 64 px compact). */
+      .empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 24px 12px;
+        text-align: center;
+      }
+      .empty.compact {
+        gap: 8px;
+        padding: 8px 4px;
+      }
+      .empty h4,
+      .empty p {
+        margin: 0;
+      }
+      .empty p {
+        max-width: 34ch;
+        color: var(--fgSecondary);
+      }
+      .empty .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        justify-content: center;
+        margin-top: 6px;
+      }
+      .disc {
+        --disc: 96px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: var(--disc);
+        height: var(--disc);
+        border: 1px solid var(--borderSubtle);
+        border-radius: 50%;
+      }
+      .disc.compact {
+        --disc: 64px;
+      }
+      .disc .ic {
+        width: calc(var(--disc) * 0.42);
+        height: calc(var(--disc) * 0.42);
+      }
+      .inline-state {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0 0;
+      }
+      .inline-state p {
+        margin: 0;
+      }
+      .inline-state[role='alert'] > .ic {
+        color: var(--statusDangerText);
+      }
+      .skel-list {
+        display: grid;
+        gap: 12px;
+        justify-self: stretch;
+      }
+      .skel-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+      }
+      .sk {
+        display: block;
+        background: var(--bgHover);
+        border-radius: var(--radiusSm);
+      }
+      .sk-av {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+      }
+      .sk-t {
+        width: 60%;
+        height: 14px;
+        margin-bottom: 8px;
+      }
+      .sk-s {
+        width: 85%;
+        height: 12px;
+      }
+      .sk.short {
+        width: 40%;
+      }
     </style>
   </head>
   <body>
@@ -2099,6 +2417,7 @@
             <li><a href="#s1">1. Buttons and switch</a></li>
             <li><a href="#s2">2. Fields</a></li>
             <li><a href="#s3">3. Segmented control and chips</a></li>
+            <li><a href="#s4">4. Cards, banners and states</a></li>
           </ol>
         </nav>
       </header>
@@ -5205,6 +5524,810 @@
             ><span
               ><strong>Tablets (834 and 1194):</strong> the five-option control has room for
               segments, so it shows them; at 390 it is a list. Nothing else changes.</span
+            >
+          </p>
+        </section>
+
+        <section id="s4" aria-labelledby="h-s4">
+          <h2 id="h-s4">4. Cards, banners and states</h2>
+          <p class="muted">
+            Cards step up through the surfaces instead of stacking shadows. Banners carry an icon, a
+            title in words and at most a 1 px edge. Every data view has an empty, an error and a
+            loading state.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Surface steps
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  ><span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  Canvas, then the card on <code>bg.surface</code>, then <code>bg.raised</code> for
+                  what sits on a card (menus, popovers, the selected segment). In dark each step is
+                  lighter, with no shadow. In light the card keeps the soft card shadow from the
+                  token JSON.
+                </p>
+              </div>
+              <div class="stage on-canvas steps">
+                <p class="step-l small"><code>bg.canvas</code></p>
+                <article class="card">
+                  <p class="step-l small"><code>bg.surface</code> · card</p>
+                  <div class="raised-demo">
+                    <p class="step-l small"><code>bg.raised</code> · menu or popover</p>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Card
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  <code>bg.surface</code>, a 1 px <code>border.subtle</code> edge,
+                  <code>radius.lg</code> and 16 px padding. A title row with one optional link, then
+                  content.
+                </p>
+              </div>
+              <div class="stage on-canvas">
+                <article class="card" aria-labelledby="s4-c1-t">
+                  <div class="card-h">
+                    <h4 id="s4-c1-t" class="r-headline">Weight</h4>
+                    <a class="tlink" href="#s4">See history</a>
+                  </div>
+                  <p class="r-statMedium card-num">84.5 kg</p>
+                  <p class="small">−3.5 kg since 6 Aug · 109 d ago</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Card as a link
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  The title is the link, and it stretches over the whole card. Hover and pressed add
+                  the secondary button's <code>fg.primary</code> layer (8% and 14%). Focus rings the
+                  card.
+                </p>
+              </div>
+              <dl class="stage on-canvas state-list">
+                <dt>Default</dt>
+                <dd>
+                  <article class="card is-link">
+                    <h4 class="r-headline"><a href="#s4">Demo client 14</a></h4>
+                    <p class="small">Next check-in due 30 Nov · in 7 d</p>
+                  </article>
+                </dd>
+                <dt>Hover</dt>
+                <dd>
+                  <article class="card is-link is-hover">
+                    <h4 class="r-headline"><a href="#s4">Demo client 7</a></h4>
+                    <p class="small">Next check-in due 2 Dec · in 9 d</p>
+                  </article>
+                </dd>
+                <dt>Focus</dt>
+                <dd>
+                  <article class="card is-link is-focus">
+                    <h4 class="r-headline"><a href="#s4">Demo client 22</a></h4>
+                    <p class="small">Next check-in due 4 Dec · in 11 d</p>
+                  </article>
+                </dd>
+                <dt>Pressed</dt>
+                <dd>
+                  <article class="card is-link is-pressed">
+                    <h4 class="r-headline"><a href="#s4">Demo client 3</a></h4>
+                    <p class="small">Next check-in due 5 Dec · in 12 d</p>
+                  </article>
+                </dd>
+              </dl>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Card on iOS
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  >
+                </h3>
+                <p class="small">
+                  No card shadow on iOS (N9). The card is a grouped background with its hairline
+                  edge, as the system draws grouped content.
+                </p>
+              </div>
+              <figure class="frame p-ios">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div class="screen">
+                  <p class="frame-title">Demo client 14</p>
+                  <article class="card no-shadow" aria-labelledby="s4-ios-t">
+                    <div class="card-h">
+                      <h4 id="s4-ios-t" class="r-headline">Weight</h4>
+                      <a class="tlink r-body" href="#s4">History</a>
+                    </div>
+                    <p class="r-statMedium card-num">84.5 kg</p>
+                    <p class="small">−3.5 kg since 6 Aug · 109 d ago</p>
+                  </article>
+                  <article class="card no-shadow" aria-labelledby="s4-ios-t2">
+                    <h4 id="s4-ios-t2" class="r-headline">Plan</h4>
+                    <p class="r-body">Published v1 · 2 Nov</p>
+                  </article>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell wide">
+              <div class="cap">
+                <h3>
+                  Banner
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  ><span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  ><span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  The status wash, its wash text, and a 1 px <code>status.*.border</code> edge on
+                  all sides: no thicker side rail. An icon and a title in words carry the meaning,
+                  never the colour alone. The action is a text link. A banner on the page has no
+                  live role; one that appears after an action uses <code>role="status"</code>.
+                </p>
+              </div>
+              <div class="stage stack banners">
+                <div class="banner info">
+                  <svg
+                    class="ic"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M20 19.5v.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8.5L18 5.5"
+                    />
+                    <path d="M8 18h1" />
+                    <path
+                      d="M18.42 9.61a2.1 2.1 0 1 1 2.97 2.97L16.95 17 13 18l.99-3.95 4.43-4.44Z"
+                    />
+                  </svg>
+                  <div class="grow">
+                    <p class="b-title">Intake not signed</p>
+                    <p class="b-body">
+                      Collect the client's signature before their first check-in.
+                    </p>
+                  </div>
+                  <a class="b-act" href="#s4">Collect signature</a>
+                </div>
+                <div class="banner warn">
+                  <svg
+                    class="ic"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                    />
+                    <path d="M12 9v4" />
+                    <path d="M12 17h.01" />
+                  </svg>
+                  <div class="grow">
+                    <p class="b-title">Plan blocked</p>
+                    <p class="b-body">
+                      The draft has a meal with peanut, which this client must never eat.
+                    </p>
+                  </div>
+                  <a class="b-act" href="#s4">Review plan</a>
+                </div>
+                <div class="banner danger">
+                  <svg
+                    class="ic"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M12 16h.01" />
+                    <path d="M12 8v4" />
+                    <path
+                      d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"
+                    />
+                  </svg>
+                  <div class="grow">
+                    <p class="b-title">Severe allergy · Peanut</p>
+                    <p class="b-body">
+                      Every plan for this client leaves out peanut and foods that may hold traces of
+                      it.
+                    </p>
+                  </div>
+                </div>
+                <div class="banner success" role="status">
+                  <svg
+                    class="ic"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  <div class="grow">
+                    <p class="b-title">Plan v2 published</p>
+                    <p class="b-body">Demo client 14 sees it in their app from now on.</p>
+                  </div>
+                  <button type="button" class="btn ghost icon" aria-label="Dismiss">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Empty state
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  F8's slot, regular size: a 96 px disc, decorative (<code>aria-hidden</code>), then
+                  a title, one line and the next step. This is the first-run slot,
+                  <code>IllustrationNoClients</code>.
+                </p>
+              </div>
+              <div class="stage">
+                <div class="empty">
+                  <div
+                    class="disc"
+                    aria-hidden="true"
+                    data-slot="IllustrationNoClients"
+                    style="background: var(--brandWash); color: var(--brandWashText)"
+                  >
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <line x1="19" x2="19" y1="8" y2="14" />
+                      <line x1="22" x2="16" y1="11" y2="11" />
+                    </svg>
+                  </div>
+                  <h4 class="r-headline">No clients yet</h4>
+                  <p>Add your first client to start their check-ins and plans.</p>
+                  <div class="actions">
+                    <button type="button" class="btn">
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M5 12h14" />
+                        <path d="M12 5v14" /></svg
+                      >New client
+                    </button>
+                    <a class="tlink" href="#s4">See how targets are calculated</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Empty, compact
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Inside a card or a tab: the 64 px disc. The no-matches slot,
+                  <code>IllustrationNoMatches</code>, names the search and offers a way out.
+                </p>
+              </div>
+              <div class="stage on-canvas">
+                <article class="card">
+                  <div class="empty compact">
+                    <div
+                      class="disc compact"
+                      aria-hidden="true"
+                      data-slot="IllustrationNoMatches"
+                      style="background: var(--bgSunken); color: var(--fgSecondary)"
+                    >
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="m13.5 8.5-5 5" />
+                        <path d="m8.5 8.5 5 5" />
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                      </svg>
+                    </div>
+                    <h4 class="r-headline">No matches for “xy”</h4>
+                    <p>Check the spelling, or clear the search to see all 14 clients.</p>
+                    <div class="actions">
+                      <button type="button" class="btn sec sm">Clear search</button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Error with Retry
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  <code>role="alert"</code>, F8's error slot, a cause in words and a Retry that
+                  stays enabled. Page level here; the compact form sits inside a card.
+                </p>
+              </div>
+              <div class="stage stack">
+                <div class="empty" role="alert">
+                  <div
+                    class="disc"
+                    aria-hidden="true"
+                    data-slot="IllustrationError"
+                    style="background: var(--statusDangerWash); color: var(--statusDangerWashText)"
+                  >
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" x2="12" y1="8" y2="12" />
+                      <line x1="12" x2="12.01" y1="16" y2="16" />
+                    </svg>
+                  </div>
+                  <h4 class="r-headline">Couldn't load your clients</h4>
+                  <p>Check your connection, then try again. Nothing you saved is lost.</p>
+                  <div class="actions">
+                    <button type="button" class="btn">
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" /></svg
+                      >Retry
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="stage on-canvas" style="margin-top: 12px">
+                <article class="card" aria-labelledby="s4-e2-t">
+                  <h4 id="s4-e2-t" class="r-headline">Weight trend</h4>
+                  <div class="inline-state" role="alert">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" x2="12" y1="8" y2="12" />
+                      <line x1="12" x2="12.01" y1="16" y2="16" />
+                    </svg>
+                    <p class="grow">Couldn't load the chart.</p>
+                    <button type="button" class="btn sec sm">
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" /></svg
+                      >Retry
+                    </button>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Loading
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  <code>role="status"</code> with <code>aria-busy</code> and a hidden name, so a
+                  screen reader hears “Loading clients”. Skeletons keep the shape of what comes,
+                  drawn still here (motion is F4). Loading never spins forever: a failure or a
+                  timeout swaps in the error state.
+                </p>
+              </div>
+              <div class="stage stack">
+                <div class="skel-list" role="status" aria-busy="true">
+                  <span class="vh">Loading clients</span>
+                  <div class="skel-row" aria-hidden="true">
+                    <i class="sk sk-av"></i
+                    ><span class="grow"><i class="sk sk-t"></i><i class="sk sk-s"></i></span>
+                  </div>
+                  <div class="skel-row" aria-hidden="true">
+                    <i class="sk sk-av"></i
+                    ><span class="grow"><i class="sk sk-t short"></i><i class="sk sk-s"></i></span>
+                  </div>
+                  <div class="skel-row" aria-hidden="true">
+                    <i class="sk sk-av"></i
+                    ><span class="grow"><i class="sk sk-t"></i><i class="sk sk-s short"></i></span>
+                  </div>
+                </div>
+              </div>
+              <div class="stage on-canvas" style="margin-top: 12px">
+                <article class="card" aria-labelledby="s4-l2-t">
+                  <h4 id="s4-l2-t" class="r-headline">Check-ins</h4>
+                  <p class="inline-state muted" role="status">
+                    <svg
+                      class="ic ic-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg
+                    ><span>Loading check-ins…</span>
+                  </p>
+                </article>
+              </div>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+            ><span
+              ><strong>iOS and Android:</strong> banners and the three states use the same layout at
+              the native type sizes. Only the iOS card changes: it drops the shadow. Android draws
+              the web card.</span
+            >
+          </p>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+              <line x1="12" x2="12.01" y1="18" y2="18" /></svg
+            ><span
+              ><strong>Tablets (834 and 1194):</strong> nothing changes in the components. Cards
+              flow into more columns, and an empty or error state centres in its own pane of a split
+              view.</span
             >
           </p>
         </section>
