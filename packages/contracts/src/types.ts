@@ -105,6 +105,66 @@ export type ClientListItem = {
   goalPreset: string | null;
 };
 
+/** The row's status: one reason (RED_FLAG, CHECKIN_OVERDUE, OFF_TRACK, CHECKIN_DUE, NEW_CLIENT). */
+export type RosterStatus = {
+  /** null is on track. */
+  code: string | null;
+  needsAttention: boolean;
+  /** Days since the earliest due check-in, in its outlet's calendar; null when none is overdue. */
+  daysOverdue: number | null;
+};
+
+/**
+ * One row of `GET /v1/roster`. Dates are YYYY-MM-DD; weights are kg. A field the role may not
+ * read is null: goal.read for the goal, checkin.read for the status and check-in fields,
+ * vitals.read for weights, plan.read for the plan.
+ */
+export type RosterRow = {
+  id: string;
+  name: string;
+  goalPreset: Goal['preset'] | null;
+  status: RosterStatus | null;
+  /** Scheduled date of the latest completed check-in. */
+  lastCheckInOn: string | null;
+  /** That check-in's adherence rating, 1–5. */
+  lastAdherence: number | null;
+  /** Scheduled date of the earliest due check-in. */
+  nextDueOn: string | null;
+  weightKg: number | null;
+  /** Latest weight minus the active goal's start weight. */
+  weightChangeKg: number | null;
+  /** Latest plan version that is not superseded or archived. */
+  plan: { status: 'DRAFT' | 'PUBLISHED' | 'NEEDS_REVIEW'; version: number } | null;
+};
+
+export type RosterSort =
+  'status' | 'name' | 'lastCheckIn' | 'nextDue' | 'weight' | 'weightChange' | 'adherence';
+
+export type RosterStatusFilter = 'attention' | 'redFlag' | 'overdue' | 'new' | 'onTrack';
+
+export type RosterQuery = {
+  /** Without it the server picks its default (see `ClientScope`), as `/v1/today` does. */
+  scope?: ClientScope;
+  q?: string;
+  /** Defaults to status: most urgent first, then name. */
+  sort?: RosterSort;
+  dir?: 'asc' | 'desc';
+  status?: RosterStatusFilter;
+  /** The previous page's `nextCursor`, for the same sort and dir; 422 once its row has left the list. */
+  cursor?: string;
+};
+
+/** Rows per chip for the scope and the search, whatever the status filter. */
+export type RosterCounts = Record<'all' | RosterStatusFilter, number>;
+
+/** 50 rows per page; `nextCursor` is null on the last page. */
+export type RosterPage = {
+  scope: ClientScope;
+  items: RosterRow[];
+  nextCursor: string | null;
+  counts: RosterCounts;
+};
+
 export type Client = {
   id: string;
   name: string;

@@ -1,4 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
+import { MATRIX } from '@gymos/core/rbac';
 import {
   createClient,
   createNote,
@@ -10,7 +11,9 @@ import {
   listCheckIns,
   listClients,
   listNotes,
+  listRoster,
   onboardClient,
+  resolveClientScope,
   updateClient,
 } from '@gymos/modules/coaching';
 import { getActiveProfile, listPlans } from '@gymos/modules/nutrition';
@@ -46,6 +49,40 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
         orgId: principal.orgId,
       });
       return c.json({ items });
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/v1/roster',
+      operationId: 'listRoster',
+      request: { query: dto.rosterQuery },
+      responses: {
+        200: { description: 'Active clients, 50 per page (keyset)', ...json(dto.rosterPage) },
+        ...problemDocs(403, 404, 422),
+      },
+    }),
+    async (c) => {
+      const principal = c.get('principal');
+      // authorize() needs a client id for COACH's 'assigned' grant; listRoster checks each row with can().
+      if (!principal.actor.roles.some((role) => MATRIX[role]['client.list'] !== undefined)) {
+        throw new ProblemError(404, 'NOT_FOUND', 'Resource not found');
+      }
+      const { scope: requested, ...query } = c.req.valid('query');
+      const scope = resolveClientScope(principal, requested);
+      if (!scope.ok) {
+        throw new ProblemError(403, 'COACH_REQUIRED', 'My clients needs a coach account');
+      }
+      const page = await listRoster(db, { scope: scope.value, query });
+      if (!page.ok) {
+        throw new ProblemError(
+          422,
+          'INVALID_CURSOR',
+          'This page link has expired. Reload the list.',
+        );
+      }
+      return c.json({ scope: scope.value.choice, ...page.value }, 200);
     },
   );
 
