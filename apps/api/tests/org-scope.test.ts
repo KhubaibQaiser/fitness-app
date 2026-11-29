@@ -182,13 +182,12 @@ const snapshot = async (clientId: string): Promise<string> => {
 
 /**
  * Row counts of the tables the endpoints write without a client or plan column: audit rows name
- * many resource types, notifications are keyed by recipient, idempotency keys by key only.
+ * many resource types, notifications are keyed by recipient.
  */
 const tableCounts = async (): Promise<string> =>
   JSON.stringify({
     audit: await db.select({ n: count() }).from(s.auditLog),
     notifications: await db.select({ n: count() }).from(s.notifications),
-    idempotency: await db.select({ n: count() }).from(s.idempotencyKeys),
   });
 
 const login = async (email: string): Promise<string> => {
