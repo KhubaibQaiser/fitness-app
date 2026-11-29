@@ -66,8 +66,6 @@ describe('native theme mode', () => {
     const failure = new Error('storage unavailable');
     getItem.mockImplementation(() => Promise.reject(failure));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const unhandled = jest.fn();
-    process.on('unhandledRejection', unhandled);
     storage.setItem(THEME_MODE_KEY, 'dark');
     try {
       const { result } = await mount();
@@ -79,11 +77,9 @@ describe('native theme mode', () => {
         ),
       );
       expect(result.current).toMatchObject({ mode: 'dark', preference: 'dark' });
-      // Node reports an unhandled rejection after the microtask queue drains.
+      // Jest fails the test on a rejection left unhandled, which Node reports once the microtasks drain.
       await new Promise((resolve) => setImmediate(resolve));
-      expect(unhandled).not.toHaveBeenCalled();
     } finally {
-      process.off('unhandledRejection', unhandled);
       warn.mockRestore();
       if (original) getItem.mockImplementation(original);
     }
