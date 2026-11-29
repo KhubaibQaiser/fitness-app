@@ -1278,11 +1278,54 @@
    take the same space (no layout shift): 180 px plot on phones, 240 px from 744 px. */
       :root {
         --plotH: 180px;
+        /* The tallest foot (single weigh-in: the line, then the two-line message), reserved in every state.
+     Measured by check.mjs at every width: 70 px below 744 px and 60 px from 744 px. */
+        --footH: 70px;
       }
       @media (min-width: 744px) {
         :root {
           --plotH: 240px;
+          --footH: 60px;
         }
+      }
+      /* The app's content column, measured in F6's approved shells (O71; measure-f6.mjs): the window less 40 px a
+   side with tabs (tablet portrait, 754 px at 834), and less the 248 px sidebar and 32 px a side with the
+   sidebar (tablet landscape and desktop: 882 px at 1194, 1128 px at 1440). S04's main column is 8 of 12 from
+   1200 px, beside its side area with a 16 px gap. Below 744 px the phone page's own column is the app's. */
+      :root {
+        --appW: 100%;
+        --s04W: 100%;
+      }
+      @media (min-width: 744px) and (orientation: portrait) {
+        :root {
+          --appW: calc(100vw - 80px);
+          --s04W: var(--appW);
+        }
+      }
+      @media (min-width: 744px) and (orientation: landscape), (min-width: 1200px) {
+        :root {
+          --appW: calc(100vw - 312px);
+          --s04W: var(--appW);
+        }
+      }
+      @media (min-width: 1200px) {
+        :root {
+          --s04W: calc((var(--appW) - 16px) * 2 / 3);
+        }
+      }
+      .at-s05 {
+        max-width: min(100%, var(--appW));
+      }
+      /* State stills span the column the app gives them, one per row, never a 2- or 3-up grid. */
+      .grid.at-s04,
+      .grid.at-s05 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .grid.at-s04 > .cell {
+        max-width: min(100%, var(--s04W));
+      }
+      .grid.at-s05 > .cell {
+        max-width: min(100%, var(--appW));
       }
       .wcard {
         --extraH: 0px;
@@ -1365,19 +1408,34 @@
         overflow: visible;
       }
       .wc-foot {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 12px;
-        min-height: var(--body-lh);
+        display: grid;
+        align-content: start;
+        gap: 4px;
+        min-height: var(--footH);
         margin: 12px 0 0;
       }
       .wc-foot p {
-        flex: 1 1 12rem;
         margin: 0;
       }
-      .wc-foot .ic {
+      .wc-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 12px;
+      }
+      .wc-msg {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
         color: var(--fgSecondary);
+      }
+      .wc-msg .ic {
+        margin-block-start: 2px;
+        color: var(--fgSecondary);
+      }
+      .wc-foot .sk-short {
+        width: min(40%, 160px);
       }
 
       /* marks: every colour is an F1 viz.* or text token; chart text wears text tokens, never a series colour */
@@ -1425,10 +1483,22 @@
         stroke-dasharray: 6 5;
         stroke-linecap: round;
       }
-      .wc-dot {
+      .wc-dot,
+      .wc-sdot {
         fill: var(--vizCategorical1);
         stroke: var(--bgSurface);
         stroke-width: 2;
+      }
+      /* Below 744 px weekly markers sit about 10 px apart: smaller and unringed, so the line between them reads solid. */
+      @media (max-width: 743.98px) {
+        .wc-dot {
+          r: 2.5px;
+          stroke-width: 0;
+        }
+        .wc-dot.is-last {
+          r: 4px;
+          stroke-width: 1.5px;
+        }
       }
       .wc-end {
         fill: var(--bgSurface);
@@ -1512,7 +1582,7 @@
         align-items: center;
         justify-content: center;
         gap: 12px;
-        height: calc(48px + 40px + 16px + var(--plotH) + var(--extraH) + 12px + var(--body-lh));
+        height: calc(48px + 40px + 16px + var(--plotH) + var(--extraH) + 12px + var(--footH));
         padding: 16px;
         text-align: center;
       }
@@ -1523,43 +1593,13 @@
         text-align: start;
       }
 
-      /* the accessible table */
-      .tbl-scroll {
-        overflow-x: auto;
-      }
-      .ctable {
-        width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
-        font-variant-numeric: tabular-nums;
-      }
-      .ctable th,
-      .ctable td {
-        height: 44px;
-        padding: 0 8px;
-        border-block-end: 1px solid var(--borderSubtle);
-        text-align: start;
-        white-space: nowrap;
-      }
-      .ctable thead th {
-        color: var(--fgSecondary);
-        font-size: var(--label-fs);
-        line-height: var(--label-lh);
-        font-weight: 600;
-      }
-      .ctable tbody th {
-        font-weight: 400;
-      }
-      .ctable tfoot th,
-      .ctable tfoot td {
-        color: var(--fgSecondary);
-        border-block-end: 0;
-      }
+      /* the accessible table is F5's data table: see k6-table.css */
 
-      /* S04 hub layout around the chart: main 8 of 12 columns from 1200 px, stacked below */
+      /* S04 hub layout around the chart, at the app's content width: main 8 of 12 columns from 1200 px, stacked below */
       .hub {
         display: grid;
         gap: 16px;
+        max-width: min(100%, var(--appW));
         margin-top: 12px;
       }
       @media (min-width: 1200px) {
@@ -2540,6 +2580,296 @@
       .sk.short {
         width: 40%;
       }
+
+      /* k6-table.css */
+      /* ---------- F5's data table (O66; kit-sheet 06-table.css), copied for the chart's Table view. One change:
+   the sticky 44 px header rule is scoped to thead, so the date row headers keep the 56 px body row.
+   Rows are not links here, so F5's row hover and quick actions are left off. */
+      .stage.tbl-wrap {
+        max-height: 440px;
+        padding: 0;
+        overflow: auto;
+      }
+      .tbl-wrap:focus-visible {
+        outline: 2px solid var(--brandText);
+        outline-offset: -2px;
+      }
+      .dtable {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .dtable th,
+      .dtable td {
+        height: 56px;
+        padding: 0 8px;
+        border-block-end: 1px solid var(--borderSubtle);
+        background: var(--bgSurface);
+        text-align: start;
+        white-space: nowrap;
+      }
+      .dtable thead th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+        height: 44px;
+        color: var(--fgSecondary);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 600;
+      }
+      .dtable th:first-child,
+      .dtable td:first-child {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+      }
+      .dtable thead th:first-child {
+        z-index: 2;
+      }
+      .dtable tbody th {
+        font-weight: 400;
+      }
+      /* Set column widths (O66), 324 px in all: the table fits a 390 phone's card, and a wider card shares
+   them out in the same proportions (table-layout: fixed). */
+      .wt-table thead th:nth-child(1) {
+        width: 116px;
+      }
+      .wt-table thead th:nth-child(2) {
+        width: 80px;
+      }
+      .wt-table thead th:nth-child(3) {
+        width: 128px;
+      }
+      .wt-table .t-proj th,
+      .wt-table .t-proj td {
+        color: var(--fgSecondary);
+        border-block-end: 0;
+      }
+
+      /* k8-ios.css */
+      /* ---------- one iOS frame (section 3), in the chrome F6 approved (O71): copied from F6's page. Each device is
+   drawn at its design size (--dw by --dh) and zoomed to fit its figure (shared.js). A drawing, not an app. */
+      .frames {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px 20px;
+        align-items: flex-start;
+        margin-top: 12px;
+      }
+      .fig {
+        flex: 1 1 280px;
+        min-width: 0;
+        max-width: var(--dw);
+        margin: 0;
+        overflow: hidden;
+      }
+      .fig figcaption {
+        margin-top: 8px;
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+        color: var(--fgSecondary);
+      }
+      .fig figcaption b {
+        color: var(--fgPrimary);
+        font-weight: 600;
+      }
+      .d-ph {
+        --dw: 402px;
+        --dh: 856px;
+      }
+      .dev {
+        position: relative;
+        width: var(--dw);
+        height: var(--dh);
+        overflow: hidden;
+        isolation: isolate;
+        container-type: inline-size;
+        background: var(--bgCanvas);
+        color: var(--fgPrimary);
+      }
+      .d-ph > .dev {
+        border: 6px solid var(--bgInverse);
+        border-radius: 52px;
+      }
+      .sbar {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 54px;
+        padding: 4px 32px 0 44px;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .sbar .isl {
+        position: absolute;
+        inset-block-start: 11px;
+        inset-inline-start: calc(50% - 63px);
+        width: 126px;
+        height: 37px;
+        border-radius: var(--radiusFull);
+        background: #000; /* the Dynamic Island is hardware black in both themes (F6) */
+      }
+      .sbar .sb-i {
+        display: inline-flex;
+        gap: 5px;
+      }
+      .sbar .sb-i .ic {
+        width: 16px;
+        height: 16px;
+      }
+      .homeind {
+        position: absolute;
+        z-index: 7;
+        inset-block-end: 8px;
+        inset-inline-start: calc(50% - 67px);
+        width: 134px;
+        height: 5px;
+        border-radius: var(--radiusFull);
+        background: var(--fgPrimary);
+      }
+      .scr {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        gap: 8px;
+        align-content: start;
+        padding: 106px 16px 120px;
+        overflow: hidden;
+      }
+      .nbar {
+        position: absolute;
+        inset: 54px 0 auto;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 52px;
+        padding: 0 12px;
+      }
+      .nbar .sp {
+        flex: 1;
+      }
+      .gbtn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-width: 44px;
+        height: 44px;
+        padding: 0 10px;
+        border-radius: var(--radiusFull);
+        color: var(--fgPrimary);
+        font-size: 17px;
+        line-height: 22px;
+      }
+      .gbtn.glass {
+        position: relative;
+      }
+      .gbtn .ic {
+        width: 22px;
+        height: 22px;
+      }
+      .ltitle {
+        margin: 0 4px 4px;
+        font-size: 34px;
+        line-height: 41px;
+        font-weight: 700;
+      }
+      .ic-sf {
+        stroke-width: 1.75;
+      }
+      .tab {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 2px;
+        min-width: 72px;
+        min-height: 52px;
+        padding: 4px 10px;
+        border-radius: 16px;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        color: var(--fgPrimary);
+      }
+      .tab .ic {
+        width: 24px;
+        height: 24px;
+      }
+      .tab.on {
+        background: var(--brandWash);
+        color: var(--brandWashText);
+        font-weight: 600;
+      }
+      .tab.on .ic {
+        stroke-width: 2.75;
+      }
+      /* iOS 26: the system's floating glass capsule (F3) */
+      .cap26 {
+        inset: auto 16px 22px;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 64px;
+        padding: 0 6px;
+        border-radius: var(--radiusFull);
+        box-shadow:
+          inset 0 1px 0 var(--glassColorBorder),
+          inset 0 0 0 1px var(--glassColorBorder),
+          var(--glassShadow);
+      }
+      .cap26 .tab {
+        min-width: 80px;
+        border-radius: var(--radiusFull);
+        font-size: 11px;
+        line-height: 14px;
+      }
+      /* F3's glass, as F6 applies it */
+      .glass {
+        position: absolute;
+        color: var(--fgPrimary);
+        background: var(--glassColorChrome);
+        -webkit-backdrop-filter: blur(var(--glassBlurChrome)) saturate(var(--glassSaturate));
+        backdrop-filter: blur(var(--glassBlurChrome)) saturate(var(--glassSaturate));
+        box-shadow:
+          inset 0 0 0 1px var(--glassColorBorder),
+          var(--glassHighlight),
+          var(--glassShadow);
+      }
+      .gbtn.glass {
+        position: relative;
+      }
+      @media (prefers-reduced-transparency: reduce) {
+        .glass {
+          background: var(--glassColorFallback);
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+          box-shadow: 0 0 0 1px var(--borderSubtle);
+        }
+      }
+      @media (prefers-contrast: more) {
+        .glass {
+          background: var(--glassColorFallback);
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+          box-shadow: 0 0 0 1px var(--borderControlStrong); /* O55 */
+        }
+      }
+      /* The chart card inside the iPhone: the phone sizes at any window width, and no card shadow on iOS (F5, N9). */
+      .p-ios {
+        --plotH: 180px;
+        --footH: 70px;
+      }
+      .p-ios .card {
+        box-shadow: none;
+      }
     </style>
   </head>
   <body>
@@ -2611,13 +2941,17 @@
           >
         </div>
         <p class="small">
-          Every chart is drawn as inline SVG at the width its column really has, never scaled, so
-          the phone, tablet and desktop captures show the real layout. The sheet's "today" is Mon 19
-          Oct 2026, so the synthetic numbers agree with each other: Demo client 14 has 12 weekly
-          check‑ins from 87.9 kg to 84.5 kg, and at that pace reaches the 80 kg goal on 24 Jan 2027.
-          The chart in section 1 works: switch the range or the view, and scrub it with a pointer,
-          touch or the arrow keys. The other charts are stills. Motion and haptics belong to F4;
-          this sheet only names them.
+          Every weight chart card is drawn as inline SVG, never scaled, at the width the app gives
+          its column. Below 744 px that is the phone page's own column. From 744 px it is the
+          content column of F6's approved shells, measured in F6's page: 754 px at 834, 882 px at
+          1194 and 1128 px at 1440, with S04's main column at 8 of 12 from 1200 px. The sheet draws
+          no shell around them, and the goal lines (section 6) and macro bars (section 7) sit in a
+          plain grid, not at app width. The sheet's "today" is Mon 19 Oct 2026, so the synthetic
+          numbers agree with each other: Demo client 14 has four weigh‑ins from vitals entries from
+          1 Jun, then 12 weekly check‑ins from the goal's start on 29 Jul, 87.9 kg to 84.5 kg, and
+          at that pace reaches the 80 kg goal on 24 Jan 2027. The chart in section 1 works: switch
+          the range or the view, and scrub it with a pointer, touch or the arrow keys. The other
+          charts are stills. Motion and haptics belong to F4; this sheet only names them.
         </p>
         <nav aria-label="Sections">
           <ol class="toc">
@@ -2731,8 +3065,9 @@
           <h2 id="h-s1">1. The weight chart, normal state</h2>
           <p class="muted">
             Demo client 14 on the client hub's Overview (S04): 12 weekly check‑ins and a goal of 80
-            kg. The window always reaches the end of the projection, so the goal date is on screen
-            (bug 5). This card works: switch the range or the view, and scrub the chart.
+            kg, after four earlier weigh‑ins that only All reaches. The window always reaches the
+            end of the projection, so the goal date is on screen (bug 5). This card works: switch
+            the range or the view, and scrub the chart.
           </p>
 
           <div class="hub">
@@ -2749,6 +3084,12 @@
               </p>
             </aside>
           </div>
+          <p class="small wc-size">
+            Drawn at S04's real width. Measured in F6's approved shells, the content column is 754
+            px at 834 (tabs, 40 px a side), 882 px at 1194 and 1128 px at 1440 (the 248 px sidebar,
+            32 px a side). Below 1200 px the hub stacks, so the card takes the whole column; from
+            1200 px it takes 8 of 12, 741 px at 1440, beside the side area.
+          </p>
           <p class="small wc-size" id="s1-size">The chart above is drawn at its column's width.</p>
 
           <div class="grid">
@@ -2762,12 +3103,14 @@
                 <dt>Projection</dt>
                 <dd>
                   Dashed, from the latest weigh‑in to the goal, labelled “projection”. A ring in the
-                  goal colour marks its end, with “80 kg ~24 Jan 2027” under the goal line.
+                  goal colour marks its end, with “80 kg ~24 Jan 2027” under the goal line.
                 </dd>
                 <dt>Check‑ins</dt>
                 <dd>
                   One marker per weigh‑in on a 2 px line, straight between check‑ins. The latest
-                  marker is larger. A surface‑coloured ring keeps markers apart where they crowd.
+                  marker is larger. From 744 px a surface‑coloured ring keeps markers apart where
+                  they crowd; below 744 px they are smaller and unringed, so the line between them
+                  still reads solid.
                 </dd>
                 <dt>Goal</dt>
                 <dd>
@@ -2784,8 +3127,8 @@
                 <dd>
                   4 weeks · 3 months · All, as F5's segmented control: the selected segment is
                   raised, with a check and a 600 label. The range sets how far back the chart
-                  starts; the right end is always the projection's end, or a week past today with no
-                  goal.
+                  starts; the right end is always 9 days past the projection's end, or 9 days past
+                  today with no goal. For Demo client 14, All reaches back to 1 Jun.
                 </dd>
                 <dt>Readout</dt>
                 <dd>
@@ -2804,7 +3147,7 @@
                 </p>
               </div>
               <div
-                class="wcard-host"
+                class="wcard-host at-s05"
                 data-card='{"data":"c14","range":"3m","label":"Weight chart at the full width of the Progress tab, the same marks as above.","foot":"onpace"}'
               ></div>
             </div>
@@ -2821,18 +3164,18 @@
                 </dd>
                 <dt>834 (tablet portrait)</dt>
                 <dd>
-                  240 px tall. The range switch shrinks to its labels. The hub stacks, so the chart
-                  takes the content width. Nothing else changes.
+                  240 px tall. The range switch shrinks to its labels. With tabs, the content column
+                  is 754 px, and the hub stacks, so S04 and S05 both draw the card 754 px wide.
                 </dd>
                 <dt>1194 (tablet landscape)</dt>
                 <dd>
-                  The same as 834, only wider: more month labels fit. The hub still stacks below
-                  1200 px.
+                  The sidebar takes 248 px, so the column is 882 px. The hub still stacks below 1200
+                  px, so S04 and S05 both draw it 882 px wide; more month labels fit.
                 </dd>
                 <dt>From 1200 px</dt>
                 <dd>
-                  S04 puts the chart in 8 of 12 columns, beside the side area. S05 keeps it at the
-                  full width.
+                  S04 puts the card in 8 of 12 columns, beside the side area: 741 px at 1440. S05
+                  keeps it at the full column, 1128 px at 1440.
                 </dd>
               </dl>
             </div>
@@ -2847,7 +3190,7 @@
             On release, blur or Escape it returns to the latest. Stills; section 1's chart does this
             live.
           </p>
-          <div class="grid">
+          <div class="grid at-s04">
             <div class="cell">
               <div class="cap">
                 <h3>
@@ -2877,7 +3220,7 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","scrub":7,"input":"touch","label":"Scrubbing by touch: the finger rests below the 16 Sep weigh-in, and the readout above reads 86.0 kg, 16 Sep, minus 0.5 kg vs last week."}'
+                data-card='{"data":"c14","range":"3m","scrub":11,"input":"touch","foot":"onpace","label":"Scrubbing by touch: the finger rests below the 16 Sep weigh-in, and the readout above reads 86.0 kg, 16 Sep, minus 0.5 kg vs last week."}'
               ></div>
               <p class="hap">
                 <svg
@@ -2927,7 +3270,7 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","scrub":9,"input":"pointer","label":"Scrubbing with a pointer on the 30 Sep weigh-in: the readout reads 85.5 kg, 30 Sep, minus 0.1 kg vs last week."}'
+                data-card='{"data":"c14","range":"3m","scrub":13,"input":"pointer","foot":"onpace","label":"Scrubbing with a pointer on the 30 Sep weigh-in: the readout reads 85.5 kg, 30 Sep, minus 0.1 kg vs last week."}'
               ></div>
             </div>
             <div class="cell">
@@ -2960,15 +3303,15 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","scrub":4,"input":"keyboard","focus":true,"label":"Scrubbing with the keyboard: the plot has the focus ring and the 26 Aug weigh-in is selected, 86.9 kg, minus 0.1 kg vs last week."}'
+                data-card='{"data":"c14","range":"3m","scrub":8,"input":"keyboard","focus":true,"foot":"onpace","label":"Scrubbing with the keyboard: the plot has the focus ring and the 26 Aug weigh-in is selected, 86.9 kg, minus 0.1 kg vs last week."}'
               ></div>
             </div>
           </div>
           <dl class="state-list">
             <dt>Readout</dt>
             <dd>
-              “86.0 kg”, then “16 Sep · −0.5 kg vs last week”. With a gap over 8 days it names the
-              date before (“vs 30 Sep”); the first weigh‑in reads “first weigh‑in”.
+              “86.0 kg”, then “16 Sep · −0.5 kg vs last week”. With a gap over 8 days it names the
+              date before (“vs 13 Jul”); the first weigh‑in reads “first weigh‑in”.
             </dd>
             <dt>Screen readers</dt>
             <dd>
@@ -2987,10 +3330,10 @@
           <h2 id="h-s3">3. Table view</h2>
           <p class="muted">
             The accessible fallback: the View switch in the card's header swaps the chart for a
-            table of the same weigh‑ins, in the selected range. This card works; choose Chart to go
-            back.
+            table of the same weigh‑ins, in the selected range. On the web it is F5's approved data
+            table. This card works; choose Chart to go back.
           </p>
-          <div class="grid">
+          <div class="grid at-s04">
             <div class="cell">
               <div class="cap">
                 <h3>The View switch, labelled</h3>
@@ -3074,7 +3417,44 @@
                 </div>
                 <p class="small">Screen readers: “View, Table, selected, 2 of 2”.</p>
               </div>
+            </div>
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  The table it shows
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  At S04's width, like the chart. Try the range switch: it filters the rows.
+                </p>
+              </div>
+              <div
+                class="wcard-host"
+                data-card='{"live":true,"data":"c14","range":"3m","view":"table"}'
+              ></div>
               <dl class="state-list" style="margin-top: 16px">
+                <dt>Table</dt>
+                <dd>
+                  F5's data table (O66): fixed 56 px rows, set column widths (324 px in all, shared
+                  out when the card is wider), the sticky 44 px header, and the date column stays
+                  put if it scrolls sideways. It scrolls inside F5's 440 px frame.
+                </dd>
                 <dt>Columns</dt>
                 <dd>
                   Date (a row header), weight, and change since the weigh‑in before. Oldest first,
@@ -3092,12 +3472,215 @@
             </div>
             <div class="cell">
               <div class="cap">
-                <h3>The table it shows</h3>
+                <h3>
+                  On iOS and Android
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Native</span
+                  >
+                </h3>
+                <p class="small">
+                  F5's data table is web only. Recommended (Part A): on native, Table shows the same
+                  weigh‑ins as the platform's own list, one row per weigh‑in with the date, then the
+                  weight and change trailing, and the projected goal last. The alternative drops the
+                  Table segment on native and keeps <code>weight-chart.tsx</code>'s one‑sentence
+                  screen‑reader summary (“Weight journey from 87.9 kg to goal 80 kg, currently 84.5
+                  kg”). The frame shows the Chart view.
+                </p>
               </div>
-              <div
-                class="wcard-host"
-                data-card='{"live":true,"data":"c14","range":"3m","view":"table"}'
-              ></div>
+              <div class="frames">
+                <figure class="fig d-ph">
+                  <div
+                    class="dev p-ios"
+                    role="img"
+                    aria-label="A drawing of iOS on the hub of Demo client 14, pushed from Clients: the back button to Clients, the more button, the large title, the weight chart card with its View and Range switches, 84.5 kg latest, and the progress line, and the tab capsule with Clients selected."
+                  >
+                    <div inert>
+                      <div class="sbar">
+                        <span>9:41</span><span class="isl"></span
+                        ><span class="sb-i"
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M2 20h.01" />
+                            <path d="M7 20v-4" />
+                            <path d="M12 20v-8" />
+                            <path d="M17 20V8" />
+                            <path d="M22 4v16" /></svg
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M12 20h.01" />
+                            <path d="M2 8.82a15 15 0 0 1 20 0" />
+                            <path d="M5 12.859a10 10 0 0 1 14 0" />
+                            <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                            <line x1="22" x2="22" y1="11" y2="13" />
+                            <line x1="6" x2="6" y1="11" y2="13" />
+                            <line x1="10" x2="10" y1="11" y2="13" />
+                            <line x1="14" x2="14" y1="11" y2="13" /></svg
+                        ></span>
+                      </div>
+                      <div class="nbar">
+                        <span class="gbtn glass"
+                          ><svg
+                            class="ic ic-sf ic-mirror"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m15 18-6-6 6-6" /></svg
+                          >Clients</span
+                        ><span class="sp"></span
+                        ><span class="gbtn glass"
+                          ><svg
+                            class="ic ic-sf"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <circle cx="12" cy="12" r="1" />
+                            <circle cx="19" cy="12" r="1" />
+                            <circle cx="5" cy="12" r="1" /></svg
+                        ></span>
+                      </div>
+                      <div class="scr">
+                        <p class="ltitle">Demo client 14</p>
+                        <div
+                          class="wcard-host"
+                          data-card='{"data":"c14","range":"3m","foot":"onpace","frame":true,"label":"Weight chart card on iOS"}'
+                        ></div>
+                      </div>
+                      <nav class="glass cap26" aria-label="Tabs">
+                        <span class="tab"
+                          ><svg
+                            class="ic ic-sf"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m3 17 2 2 4-4" />
+                            <path d="m3 7 2 2 4-4" />
+                            <path d="M13 6h8" />
+                            <path d="M13 12h8" />
+                            <path d="M13 18h8" /></svg
+                          >Today</span
+                        ><span class="tab on"
+                          ><svg
+                            class="ic ic-sf"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                            <circle cx="9" cy="7" r="4" /></svg
+                          >Clients</span
+                        ><span class="tab"
+                          ><svg
+                            class="ic ic-sf"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path
+                              d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+                            /></svg
+                          >Tools</span
+                        ><span class="tab"
+                          ><svg
+                            class="ic ic-sf"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M18 20a6 6 0 0 0-12 0" />
+                            <circle cx="12" cy="10" r="4" />
+                            <circle cx="12" cy="12" r="10" /></svg
+                          >Account</span
+                        >
+                      </nav>
+                      <span class="homeind"></span>
+                    </div>
+                  </div>
+                  <figcaption>
+                    <b>A drawing, not the app.</b> iOS 26 on the hub, in F6's approved chrome. The
+                    card is the phone card: the 180 px plot, F5's segments for View and Range (three
+                    options stay segments on native), and no card shadow on iOS. Scrubbing is a
+                    horizontal pan with the <code>step</code> haptic (section 2).
+                  </figcaption>
+                </figure>
+              </div>
             </div>
           </div>
         </section>
@@ -3105,50 +3688,53 @@
         <section id="s4" aria-labelledby="h-s4">
           <h2 id="h-s4">4. States</h2>
           <p class="muted">
-            The chart's other states, in the same card. Loading and error take exactly the space the
-            chart takes, so nothing moves when the data arrives.
+            The chart's other states, in the same card at S04's width. Every state reserves the
+            tallest foot (the single weigh‑in's: the progress line, then the message), the skeleton
+            included, so the card is one height in every state and nothing moves when the data
+            arrives.
           </p>
-          <div class="grid">
+          <div class="grid at-s04">
             <div class="cell">
               <div class="cap">
                 <h3>Single weigh‑in</h3>
                 <p class="small">
-                  Demo client 3, weighed once on 12 Oct. No trend line yet: one marker and the
+                  Demo client 3, weighed once on 12 Oct. No trend line yet: one marker and the
                   projection at the goal's planned pace (0.50 kg a week), ending at the goal with
-                  its date.
+                  its date. The foot is drawn once: the progress line (section 6), then the spec's
+                  message under it.
                 </p>
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c3","range":"3m","foot":"single","label":"Single weigh-in: one marker at 88.0 kg on 12 Oct, a dashed projection to 80 kg around 1 Feb 2027, and the message: 1 weigh-in so far. Log weight at each check-in to draw the trend."}'
+                data-card='{"data":"c3","range":"3m","foot":"single","label":"Single weigh-in: one marker at 88.0 kg on 12 Oct and a dashed projection to 80 kg around 1 Feb 2027. Under the chart: 8.0 kg to go, planned for 1 Feb 2027, then: 1 weigh-in so far. Log weight at each check-in to draw the trend."}'
               ></div>
             </div>
             <div class="cell">
               <div class="cap">
                 <h3>No goal</h3>
                 <p class="small">
-                  Demo client 6, the same history with no goal: no goal line, no band and no
-                  projection. The chart ends a week past today, and the line under it says why, with
-                  Set goal.
+                  Demo client 6, 12 check‑ins and no goal: no goal line, no band and no projection.
+                  The chart ends 9 days past today. The foot is drawn once: the change since the
+                  first weigh‑in with Set goal, then why the lines are missing.
                 </p>
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c6","range":"3m","foot":"nogoal","label":"No goal: the weigh-in line and today, without a goal line or projection. Under it: No goal yet, so no goal line or projection, and a Set goal button."}'
+                data-card='{"data":"c6","range":"3m","foot":"nogoal","label":"No goal: the weigh-in line and today, without a goal line or projection. Under the chart: 3.4 kg down since 29 Jul, a Set goal button, then: No goal yet, so no goal line or projection."}'
               ></div>
             </div>
             <div class="cell">
               <div class="cap">
                 <h3>Loading</h3>
                 <p class="small">
-                  F5's still skeleton blocks in the chart's own shape and size. Screen readers hear
-                  “Loading weight chart”. It never spins forever: a failure or a timeout shows the
-                  error.
+                  F5's still skeleton blocks in the chart's own shape and size, the foot's two lines
+                  included. Screen readers hear “Loading weight chart”. It never spins forever: a
+                  failure or a timeout shows the error.
                 </p>
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","state":"loading","hgroup":"chart","label":"Loading: skeleton blocks where the range switch, readout, plot and progress line will be, the same height as the chart."}'
+                data-card='{"data":"c14","state":"loading","label":"Loading: skeleton blocks where the range switch, readout, plot and the two foot lines will be, the same height as the chart."}'
               ></div>
             </div>
             <div class="cell">
@@ -3161,7 +3747,7 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","state":"error","hgroup":"chart","label":"Error: Couldn’t load the chart. Check your connection, then try again. A Retry button."}'
+                data-card='{"data":"c14","state":"error","label":"Error: Couldn’t load the chart. Check your connection, then try again. A Retry button."}'
               ></div>
             </div>
           </div>
@@ -3181,8 +3767,9 @@
               <path d="M12 16v-4" />
               <path d="M12 8h.01" /></svg
             ><span
-              >The check script measures the normal card (section 1), the loading card and the error
-              card at every width, and fails if their heights differ.</span
+              >The builder's check script (untracked, not in this PR) measures every chart card on
+              the sheet at 390, 834, 1194 and 1440, and fails if their heights differ or a foot
+              outgrows its reserved height.</span
             >
           </p>
         </section>
@@ -3218,7 +3805,7 @@
             </p>
           </div>
           <h3 class="sub">Draw‑in</h3>
-          <div class="grid">
+          <div class="grid at-s04">
             <div class="cell">
               <div class="cap">
                 <h3>Start · 0 ms</h3>
@@ -3228,7 +3815,7 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","draw":0,"proj":0,"label":"Draw-in start: only the grid, axis labels, goal line and goal band."}'
+                data-card='{"data":"c14","range":"3m","draw":0,"proj":0,"foot":"onpace","label":"Draw-in start: only the grid, axis labels, goal line and goal band."}'
               ></div>
             </div>
             <div class="cell">
@@ -3241,7 +3828,7 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","draw":0.5,"proj":0,"label":"Draw-in middle: the line drawn to mid-September, with markers up to there."}'
+                data-card='{"data":"c14","range":"3m","draw":0.5,"proj":0,"foot":"onpace","label":"Draw-in middle: the line drawn halfway across, with markers up to there."}'
               ></div>
             </div>
             <div class="cell">
@@ -3254,20 +3841,20 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","label":"Draw-in end: the full line, Today, and the projection with its end label."}'
+                data-card='{"data":"c14","range":"3m","foot":"onpace","label":"Draw-in end: the full line, Today, and the projection with its end label."}'
               ></div>
             </div>
           </div>
 
           <h3 class="sub">Range switch</h3>
-          <div class="grid">
+          <div class="grid at-s04">
             <div class="cell">
               <div class="cap">
                 <h3>Before · 3 months</h3>
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","label":"Range 3 months selected: the chart from late July to the projection end."}'
+                data-card='{"data":"c14","range":"3m","foot":"onpace","label":"Range 3 months selected: the chart from 19 Jul to the projection end."}'
               ></div>
             </div>
             <div class="cell">
@@ -3281,7 +3868,7 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"4w","label":"Range 4 weeks selected: the chart from 21 Sep, with the last four weigh-ins and the projection end still in view."}'
+                data-card='{"data":"c14","range":"4w","foot":"onpace","label":"Range 4 weeks selected: the chart from 21 Sep, with the last four weigh-ins and the projection end still in view."}'
               ></div>
             </div>
             <div class="cell">
@@ -3315,7 +3902,7 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","label":"Reduced motion: the finished chart, shown at once."}'
+                data-card='{"data":"c14","range":"3m","foot":"onpace","label":"Reduced motion: the finished chart, shown at once."}'
               ></div>
             </div>
           </div>
@@ -3335,7 +3922,7 @@
                 <p class="small">Demo client 14. The date is where the projection ends.</p>
               </div>
               <div class="stage gp">
-                <p class="gp-line"><strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027</p>
+                <p class="gp-line"><strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027</p>
               </div>
             </div>
             <div class="cell">
@@ -3348,35 +3935,21 @@
               </div>
               <div class="stage gp">
                 <p class="gp-line">
-                  <strong>38%</strong> · 4.9 kg to go · <strong>behind pace</strong>, now ~17 Feb
-                  2027
+                  <strong>38%</strong> · 4.9 kg to go · <strong>behind pace</strong>, now
+                  ~17 Feb 2027
                 </p>
-                <p class="gp-sub">Planned for 24 Jan 2027</p>
+                <p class="gp-sub">Planned for 24 Jan 2027</p>
               </div>
             </div>
             <div class="cell">
               <div class="cap">
-                <h3>Single weigh‑in</h3>
+                <h3>Single weigh‑in and no goal</h3>
                 <p class="small">
-                  Demo client 3. Pace needs two weigh‑ins, so the line gives the planned date.
+                  These two share the card's foot with their state's message, so they are drawn
+                  once, on the cards in section 4: “8.0 kg to go · planned for 1 Feb 2027” above the
+                  single weigh‑in message (pace needs two weigh‑ins, so it gives the planned date),
+                  and “3.4 kg down since 29 Jul” with Set goal above the no‑goal message.
                 </p>
-              </div>
-              <div class="stage gp">
-                <p class="gp-line">1 weigh‑in so far · 8.0 kg to go · planned for 1 Feb 2027</p>
-              </div>
-            </div>
-            <div class="cell">
-              <div class="cap">
-                <h3>No goal</h3>
-                <p class="small">
-                  Demo client 6. The change since the first weigh‑in, and the way to set one.
-                </p>
-              </div>
-              <div class="stage gp">
-                <div class="wc-foot gp-nogoal">
-                  <p>No goal yet · 3.4 kg down since 29 Jul</p>
-                  <button type="button" class="btn sec sm">Set goal</button>
-                </div>
               </div>
             </div>
             <div class="cell wide">
@@ -3392,7 +3965,7 @@
                 <figure class="stage gp">
                   <figcaption class="small"><strong>Recommended</strong> · the line</figcaption>
                   <p class="gp-line">
-                    <strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027
+                    <strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027
                   </p>
                 </figure>
                 <figure class="stage gp">
@@ -3400,7 +3973,7 @@
                     <strong>Alternative</strong> · the line and a goal bar
                   </figcaption>
                   <p class="gp-line">
-                    <strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027
+                    <strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027
                   </p>
                   <div class="gbar" aria-hidden="true">
                     <span class="gbar-fill" style="inline-size: 43%"></span>
@@ -3417,17 +3990,19 @@
           <p class="muted">
             The bars that replace the macro rings and the donut: each shows the day's value against
             its target, with the tolerance band the plan solver uses (calories 5%, protein, carbs
-            and fat 10%). Fiber is included. Every state is a word with an icon; colour only names
-            the macro.
+            and fat 10%). Every state is a word with an icon; colour only names the macro. Fiber has
+            a target (Layer 1: 14 g per 1000 kcal, so 30 g on 2,150 kcal) but no band in the solver,
+            so it is drawn as Part A 11's option (c): its value against that target, with no band
+            and no state.
           </p>
           <div class="grid">
             <div class="cell">
               <div class="cap">
                 <h3>Day vs target</h3>
-                <p class="small">Demo client 14's plan, Thu 15 Oct. A mix of all three states.</p>
+                <p class="small">Demo client 14's plan, Thu 15 Oct. A mix of all three states.</p>
               </div>
               <article class="card mb-card" aria-labelledby="s7-day">
-                <h4 id="s7-day" class="r-headline">Day vs target · Thu 15 Oct</h4>
+                <h4 id="s7-day" class="r-headline">Day vs target · Thu 15 Oct</h4>
                 <div class="mb-list" data-macros="day"></div>
               </article>
             </div>
@@ -3485,7 +4060,7 @@
                   >
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
-                  In range (Met for fiber),
+                  In range,
                   <svg
                     class="ic ic-sm"
                     viewBox="0 0 24 24"
@@ -3501,6 +4076,11 @@
                     <path d="M12 19V5" />
                   </svg>
                   Over by, against the target, with the band in numbers.
+                </dd>
+                <dt>Fiber</dt>
+                <dd>
+                  The fill and the target tick only: no band strip and no state word, because the
+                  plan sets no fiber band. Part A 11's other options are drawn nowhere.
                 </dd>
               </dl>
             </div>
@@ -3534,12 +4114,14 @@
           <p class="muted">
             The Progress tab's signature (A20, motion.md §5.15): two threads, coach and client,
             under the weight chart on the same time axis. They cross at every check‑in, so each
-            crossing sits under a marker. Where a check‑in is missed they run straight and grey
-            until today: the relationship gone slack. It appears nowhere else: not in empty states,
-            headers or loading.
+            crossing sits under a marker; weigh‑ins from vitals entries are not check‑ins and get no
+            crossing. When a check‑in is overdue they stay woven to its due date, then run straight
+            and grey until today: the relationship gone slack. It appears nowhere else: not in empty
+            states, headers or loading. The cards here are at S05's width, the full content column,
+            because the WeaveLine is only on Progress.
           </p>
-          <div class="grid">
-            <div class="cell wide">
+          <div class="grid at-s05">
+            <div class="cell">
               <div class="cap">
                 <h3>Where it sits: Progress (S05)</h3>
                 <p class="small">
@@ -3553,7 +4135,7 @@
               ></div>
               <ul class="trows" aria-label="S05 rows, for context">
                 <li>
-                  <span>14 Oct</span><span>84.5 kg</span><span>−0.3 kg</span><span>Most days</span
+                  <span>14 Oct</span><span>84.5 kg</span><span>−0.3 kg</span><span>Most days</span
                   ><span class="tchip"
                     ><svg
                       class="ic ic-sm"
@@ -3571,7 +4153,7 @@
                   >
                 </li>
                 <li>
-                  <span>7 Oct</span><span>84.8 kg</span><span>−0.7 kg</span><span>Every day</span
+                  <span>7 Oct</span><span>84.8 kg</span><span>−0.7 kg</span><span>Every day</span
                   ><span class="tchip"
                     ><svg
                       class="ic ic-sm"
@@ -3589,7 +4171,7 @@
                   >
                 </li>
                 <li>
-                  <span>30 Sep</span><span>85.5 kg</span><span>−0.1 kg</span><span>About half</span
+                  <span>30 Sep</span><span>85.5 kg</span><span>−0.1 kg</span><span>About half</span
                   ><span class="tchip"
                     ><svg
                       class="ic ic-sm"
@@ -3614,14 +4196,15 @@
               <div class="cap">
                 <h3>Missed check‑in: slack</h3>
                 <p class="small">
-                  The same client on 9 Nov, 19 days past the due date. A static state, not an
+                  The same client on 9 Nov. The check‑in was due on 21 Oct: the threads stay woven
+                  to that date, then run slack for the 19 overdue days. A static state, not an
                   animation; the words come from the card and S05's overdue row, never the grey
                   alone.
                 </p>
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14late","range":"3m","weave":"slack","foot":"overdue","label":"Missed check-in: after 14 Oct the two threads run straight and grey until today, 9 Nov. Check-in 19 days overdue."}'
+                data-card='{"data":"c14late","range":"3m","weave":"slack","foot":"overdue","label":"Missed check-in: the threads stay woven to the due date, 21 Oct, then run straight and grey until today, 9 Nov. Check-in 19 days overdue."}'
               ></div>
             </div>
             <div class="cell">
@@ -3631,7 +4214,7 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","weave":"on","draw":0.5,"proj":0,"label":"Draw-in middle: the line and both threads drawn to mid-September."}'
+                data-card='{"data":"c14","range":"3m","weave":"on","draw":0.5,"proj":0,"foot":"onpace","label":"Draw-in middle: the line and both threads drawn halfway across."}'
               ></div>
             </div>
             <div class="cell">
@@ -3662,7 +4245,7 @@
               </div>
               <div
                 class="wcard-host"
-                data-card='{"data":"c14","range":"3m","weave":"on","label":"Reduced motion: the chart and the WeaveLine shown finished."}'
+                data-card='{"data":"c14","range":"3m","weave":"on","foot":"onpace","label":"Reduced motion: the chart and the WeaveLine shown finished."}'
               ></div>
             </div>
           </div>
@@ -3679,7 +4262,7 @@
             <dt>Slack</dt>
             <dd>
               <span class="sw sw-slack" aria-hidden="true"></span>Two straight lines in
-              <code>fg.faint</code>, at full opacity so they keep 3:1.
+              <code>fg.faint</code> from the due date to today, at full opacity so they keep 3:1.
             </dd>
             <dt>Screen readers</dt>
             <dd>Hidden: it is a signature, and the rows say the same in words.</dd>
@@ -3816,10 +4399,10 @@
                 only to screen readers.
               </li>
               <li>
-                <strong>No goal:</strong> the line under the chart says there is no goal, so no goal
-                line or projection, and offers Set goal (recommended: the chart explains its own
-                missing lines). Alternative: the chart alone, with Set goal only in S04's Next steps
-                card.
+                <strong>No goal:</strong> the card's foot gives the change since the first weigh‑in
+                with Set goal, then says there is no goal, so no goal line or projection
+                (recommended: the chart explains its own missing lines). Alternative: the chart
+                alone, with Set goal only in S04's Next steps card.
               </li>
               <li>
                 <strong>Goal progress:</strong> the one line alone (recommended: F9's spec, and the
@@ -3827,9 +4410,9 @@
                 slim goal bar from Start to Goal.
               </li>
               <li>
-                <strong>Off pace:</strong> "behind pace, now ~17 Feb 2027", with "Planned for 24 Jan
-                2027" under it (recommended: the date at the current rate is the one to act on).
-                Alternative: keep the planned date in the line and add "behind pace".
+                <strong>Off pace:</strong> "behind pace, now ~17 Feb 2027", with "Planned for
+                24 Jan 2027" under it (recommended: the date at the current rate is the one to act
+                on). Alternative: keep the planned date in the line and add "behind pace".
               </li>
               <li>
                 <strong>Macro states:</strong> an icon and a word only, with no status colour
@@ -3841,15 +4424,28 @@
                 macro hues stay for the four macros). Alternative: iris, the fifth chart slot.
               </li>
               <li>
-                <strong>Fiber:</strong> a floor at 90% of the target, reading "Met" or "Under by"
-                (recommended: the plan solver sets no fiber band, and more fiber is not a problem).
-                Alternative: the macros' 10% band either side, with an Over state.
+                <strong>Fiber, and a spec line that needs your ruling.</strong> F9 requirement 5
+                asks for "the tolerance band, fiber included", but the plan solver has no fiber
+                tolerance (<code>solver.ts:206-218</code> checks calories, protein, fat and carbs),
+                and nutrition numbers come from Layers 1–2 only. The first draft's 90% floor was
+                new, with no source in the repo; it is gone. The options: (c) fiber's value against
+                its Layer‑1 target, with no band and no state: no new nutrition rule and no
+                <code>packages/core</code> change (recommended, and drawn in section 7: the target
+                already exists, 14 g per 1000 kcal in <code>layer1.ts</code>, and nothing in the
+                repo asks for a fiber state). (a) A display floor whose threshold lives in
+                <code>packages/core</code> beside the solver's tolerances: a CODEOWNERS path, so it
+                needs your own read. (b) A fiber tolerance in the solver itself: it changes plan
+                generation, and is a CODEOWNERS path. (d) The ±10% band the macros use, with an Over
+                state: it too has no solver backing. Options (a), (b) and (d) are drawn nowhere. If
+                you pick (c), requirement 5 reads "fiber included, without a band".
               </li>
               <li>
                 <strong>WeaveLine colours:</strong> coach iris, client apricot (recommended: F1's
-                fifth and sixth chart slots, used by nothing else on these screens and clear of the
-                weight line's ultramarine). Alternative: coach ultramarine and client volt,
-                Floodlight's nearest to motion.md's cobalt and ochre.
+                fifth and sixth chart slots, clear of the weight line's ultramarine; F5's avatar
+                hues include iris and apricot too, and the F10 header avatar sits on S04 and S05,
+                but as a filled disc with initials far from the chart, not a thread). Alternative:
+                coach ultramarine and client volt, Floodlight's nearest to motion.md's cobalt and
+                ochre.
               </li>
               <li>
                 <strong>What the WeaveLine shows:</strong> only woven (check‑ins on time) and slack
@@ -3857,18 +4453,30 @@
                 threads fall under 3:1, and the rows carry the detail). Alternative: keep vividness
                 for review promptness and adherence.
               </li>
+              <li>
+                <strong>Table view on native,</strong> where F5's data table is web only: the same
+                weigh‑ins as the platform's own list, one row per weigh‑in with the date, then the
+                weight and change trailing, and the projected goal last (recommended: the toggle
+                stays in one place everywhere, as item 5 says, and a list is the native table).
+                Alternative: no Table segment on native, and the plot keeps
+                <code>weight-chart.tsx</code>'s one‑sentence screen‑reader summary ("Weight journey
+                from 87.9 kg to goal 80 kg, currently 84.5 kg").
+              </li>
             </ol>
             <h3>Part B: as drawn</h3>
             <h4>The weight chart (sections 1 to 4)</h4>
-            <ol start="14">
+            <ol start="15">
               <li>
-                The window always ends at the projection's end, so the goal date is on screen (bug
-                5), or 9 days past today with no goal. The range sets only where it starts.
+                The window always ends 9 days past the projection's end, so the goal date is on
+                screen (bug 5), or 9 days past today with no goal. The range sets only where it
+                starts; All reaches back to Demo client 14's first weigh‑in, 1 Jun.
               </li>
               <li>
-                The plot is 180 px tall below 744 px and 240 px from 744 px, at its column's full
-                width. S04 puts it in 8 of 12 columns from 1200 px and stacks it below; S05 keeps it
-                at full width. Nothing else changes at 834 or 1194.
+                The plot is 180 px tall below 744 px and 240 px from 744 px, at its card's full
+                width. The card takes the app's content column, measured in F6's approved shells:
+                754 px at 834, 882 px at 1194 and 1128 px at 1440. S04 stacks below 1200 px and
+                gives the card 8 of 12 columns from 1200 px (741 px at 1440); S05 keeps the full
+                column.
               </li>
               <li>
                 Today is a 1 px <code>fg.secondary</code> rule with "Today" above the plot at weight
@@ -3876,26 +4484,30 @@
               </li>
               <li>
                 The projection is a 2 px dashed <code>viz.categorical.1</code> line labelled
-                "projection", ending in a ring in the goal colour, with "80 kg ~24 Jan 2027" under
-                the goal line in <code>fg.primary</code> at weight 600.
+                "projection", ending in a ring in the goal colour, with "80 kg ~24 Jan 2027" under
+                the goal line in <code>fg.primary</code> at weight 600, moved clear of the Today
+                rule.
               </li>
               <li>
                 The goal is F1's 1.5 px dashed <code>viz.goalLine</code> with the goal band below
-                and "Goal 80 kg" in <code>fg.secondary</code>, moved past the Today rule when the
-                rule would cut it.
+                and "Goal 80 kg" in <code>fg.secondary</code>, moved past the Today rule or the
+                scrub rule when either would cut it.
               </li>
               <li>
-                Check‑in markers are 3.5 px, the latest 5 px, each ringed in 2 px of
-                <code>bg.surface</code>. No area fill under the line.
+                From 744 px, check‑in markers are 3.5 px, the latest 5 px, each ringed in 2 px of
+                <code>bg.surface</code>. Below 744 px they are 2.5 px with no ring, and the latest 4
+                px with a 1.5 px ring, so the line between them reads solid. No area fill under the
+                line.
               </li>
               <li>
                 Weights every 2 kg ("84 kg"); months along the bottom with the year on January,
                 which drops the year rather than the label when space is tight; tabular figures;
-                <code>viz.grid</code> lines.
+                <code>viz.grid</code> lines. The y axis spans at least 10 kg, the goal case's own
+                span, centred on the weights, so a loss looks as steep with or without a goal.
               </li>
               <li>
                 The readout sits above the plot: the weight in the statMedium role, then "Latest ·
-                14 Oct · −0.3 kg vs last week", or "vs 30 Sep" after a gap of more than 8 days.
+                14 Oct · −0.3 kg vs last week", or "vs 13 Jul" after a gap of more than 8 days.
               </li>
               <li>
                 Scrub: a rule and an 8 px ring in <code>fg.primary</code> snap to the nearest
@@ -3904,21 +4516,33 @@
                 only, at most every 50 ms.
               </li>
               <li>
-                The table lists date (a row header), weight and change, oldest first, filtered by
-                the range, with the projected goal as its last row.
+                The table is F5's data table: fixed 56 px rows, set column widths, the sticky header
+                and date column, in F5's 440 px scroll frame. It lists date (a row header), weight
+                and change, oldest first, filtered by the range, with the projected goal as its last
+                row. It keeps the chart's order, so it has no sort buttons.
               </li>
               <li>
-                Single weigh‑in: one marker, the projection at the goal's planned pace, and "1
-                weigh‑in so far. Log weight at each check‑in to draw the trend."
+                Single weigh‑in: one marker, the projection at the goal's planned pace, and one
+                foot: "8.0 kg to go · planned for 1 Feb 2027", then "1 weigh‑in so far. Log weight
+                at each check‑in to draw the trend."
+              </li>
+              <li>
+                No goal: no goal line, band or projection, and one foot: "3.4 kg down since 29 Jul"
+                with Set goal, then "No goal yet, so no goal line or projection."
               </li>
               <li>
                 Loading is F5's still skeleton in the chart's shape, announced as "Loading weight
-                chart"; error is F5's inline state with <code>role="alert"</code> and Retry. The
-                check script fails if either differs in height from the chart.
+                chart"; error is F5's inline state with <code>role="alert"</code> and Retry. Every
+                state reserves the tallest foot, the skeleton included, so the card is one height in
+                every state.
+              </li>
+              <li>
+                One iOS frame draws the phone card on the hub in F6's approved chrome, as a drawing:
+                the 180 px plot, F5's segments, and no card shadow on iOS.
               </li>
             </ol>
             <h4>Motion, goal progress and macros (sections 5 to 7)</h4>
-            <ol start="26">
+            <ol start="29">
               <li>
                 Draw‑in: the line in 600 ms, each marker popping in 160 ms as the line passes, then
                 Today, and the projection fading in over 220 ms, about 820 ms in all. Reduced motion
@@ -3930,14 +4554,16 @@
                 Reduced motion crossfades in 120 ms.
               </li>
               <li>
-                Goal progress reads "43% · 4.5 kg to go · on pace for 24 Jan 2027", with the
-                off‑pace, single weigh‑in and no‑goal lines as drawn.
+                Goal progress reads "43% · 4.5 kg to go · on pace for 24 Jan 2027", with the
+                off‑pace line as drawn. The single weigh‑in and no‑goal lines share the card's foot
+                with their state's message (section 4).
               </li>
               <li>
                 Macro bars put the target at 80% of the track on every row: solid fill to the
                 target, hatched past it, the band as a strip under the bar in
                 <code>viz.goalLine</code>, a 2 px <code>fg.primary</code> target tick, and the state
-                in words with the band in numbers. Nothing sits on a sunken track.
+                in words with the band in numbers. Fiber has the fill and the tick only. Nothing
+                sits on a sunken track.
               </li>
               <li>
                 Calories use <code>viz.trendLine</code>; protein, carbs, fat and fiber use F1's
@@ -3945,12 +4571,13 @@
               </li>
             </ol>
             <h4>The WeaveLine and colours (sections 8 and 9)</h4>
-            <ol start="31">
+            <ol start="34">
               <li>
-                The WeaveLine is 30 px under the chart's month labels, inside the chart card, with
-                2.5 px threads crossing at each check‑in. Slack is two straight
-                <code>fg.faint</code> lines from the last check‑in to today. It is hidden from
-                screen readers, draws in with the line and is static under reduced motion. The
+                The WeaveLine is 30 px under the chart's month labels, inside the chart card at
+                S05's width, with 2.5 px threads crossing at each check‑in (not at vitals
+                weigh‑ins). When a check‑in is overdue the threads stay woven to its due date, then
+                slack is two straight <code>fg.faint</code> lines from there to today. It is hidden
+                from screen readers, draws in with the line and is static under reduced motion. The
                 loading pulse retires.
               </li>
               <li>
@@ -3960,7 +4587,7 @@
               </li>
             </ol>
             <h3>Part C: notes for F9's code (code checks, not decisions)</h3>
-            <ol start="33">
+            <ol start="36">
               <li>
                 Hoist the date formatter: <code>weight-chart.tsx:70</code> builds one per label (200
                 ms on the hub).
@@ -3980,13 +4607,23 @@
                 for their callers; Q5 deletes them once unused.
               </li>
               <li>
-                The fiber floor is a display rule only: the solver's tolerance check
-                (<code>solver.ts:212</code>) covers calories, protein, fat and carbs, so nothing may
-                say the plan enforces fiber.
+                Whatever you pick in Part A 11, the UI derives no nutrition number. Fiber's target
+                comes from Layer 1 (<code>layer1.ts</code>, 14 g per 1000 kcal), and any fiber
+                threshold would come from Layers 1–2 too.
               </li>
               <li>
-                The projection's pace here is first to latest weigh‑in; the code takes the engine's
-                own trend and the goal's planned pace for a single weigh‑in.
+                The band edges come from the plan's tolerances in Layers 1–2 (<code
+                  >kcalTolerancePct</code
+                >
+                and <code>macroTolerancePct</code>, defaults 5 and 10 in
+                <code>solver.ts:91-99</code>), and the UI derives nothing, the under and over
+                amounts included. If no Layer 1–2 function returns them yet, adding one is a
+                <code>packages/core</code> change, a CODEOWNERS path.
+              </li>
+              <li>
+                The projection's pace here is from the goal's start (29 Jul) to the latest weigh‑in;
+                the code takes the engine's own trend, and the goal's planned pace for a single
+                weigh‑in.
               </li>
               <li>
                 Web scrub uses pointer events with <code>touch-action: pan-y</code>; native uses
@@ -4034,6 +4671,7 @@
       const D = (y, m, d) => Date.UTC(y, m - 1, d);
       // F2's formats "14 Oct" and "24 Jan 2027". Spelled out here because en-GB and en-PK in today's ICU print
       // "Sept" for September, while F2's samples use three letters (noted for F9's code in Part C).
+      // No-break spaces inside a date, so "17 Feb 2027" never wraps (F2).
       const MON = [
         'Jan',
         'Feb',
@@ -4048,49 +4686,55 @@
         'Nov',
         'Dec',
       ];
+      const NB = ' ';
       const F_DAY = {
-        format: (t) => `${new Date(t).getUTCDate()} ${MON[new Date(t).getUTCMonth()]}`,
+        format: (t) => `${new Date(t).getUTCDate()}${NB}${MON[new Date(t).getUTCMonth()]}`,
       };
-      const F_DAYY = { format: (t) => `${F_DAY.format(t)} ${new Date(t).getUTCFullYear()}` };
+      const F_DAYY = { format: (t) => `${F_DAY.format(t)}${NB}${new Date(t).getUTCFullYear()}` };
       const F_MON = { format: (t) => MON[new Date(t).getUTCMonth()] };
       const MINUS = '−';
+      const WEIGH_IN = 'weigh‑in'; // U+2011, as F2 sets for visible hyphenated words
       const kg = (v) => `${v.toFixed(1)} kg`;
       const signed = (v) =>
         Math.abs(v) < 0.05 ? '0.0 kg' : `${v < 0 ? MINUS : '+'}${Math.abs(v).toFixed(1)} kg`;
-      const weekly = (start, weights) => weights.map((w, i) => ({ t: start + i * 7 * DAY, w }));
+      const weekly = (start, weights) =>
+        weights.map((w, i) => ({ t: start + i * 7 * DAY, w, ci: true }));
 
-      // Demo client 14: 12 weekly check-ins, 87.9 to 84.5 kg (0.31 kg a week), goal 80 kg. At that pace the
-      // projection reaches 80 kg on 24 Jan 2027: 43% done, 4.5 kg to go. The sheet's "today" is 19 Oct 2026.
+      // Demo client 14: four fortnightly weigh-ins from vitals entries (1 Jun to 13 Jul, only "All" reaches them),
+      // then 12 weekly check-ins, 87.9 to 84.5 kg, from the goal's start on 29 Jul (0.31 kg a week), goal 80 kg.
+      // At that pace the projection reaches 80 kg on 24 Jan 2027: 43% done, 4.5 kg to go. "Today" is 19 Oct 2026.
       const W14 = [87.9, 87.6, 87.5, 87.0, 86.9, 86.4, 86.5, 86.0, 85.6, 85.5, 84.8, 84.5];
+      const EARLY = [89.6, 89.1, 88.7, 88.3].map((w, i) => ({
+        t: D(2026, 6, 1) + i * 14 * DAY,
+        w,
+        ci: false,
+      }));
+      const C14 = [...EARLY, ...weekly(D(2026, 7, 29), W14)];
       const DATA = {
-        c14: {
-          pts: weekly(D(2026, 7, 29), W14),
-          goal: 80,
-          goalT: D(2027, 1, 24),
-          today: D(2026, 10, 19),
-        },
+        c14: { pts: C14, goal: 80, goalT: D(2027, 1, 24), today: D(2026, 10, 19) },
         // Demo client 3: one weigh-in; the projection uses the goal's planned pace (0.50 kg a week).
         c3: {
-          pts: [{ t: D(2026, 10, 12), w: 88.0 }],
+          pts: [{ t: D(2026, 10, 12), w: 88.0, ci: true }],
           goal: 80,
           goalT: D(2027, 2, 1),
           today: D(2026, 10, 19),
         },
-        // Demo client 6: the same history with no goal set.
+        // Demo client 6: 12 weekly check-ins and no goal set.
         c6: { pts: weekly(D(2026, 7, 29), W14), goal: null, goalT: null, today: D(2026, 10, 19) },
         // Demo client 14 again, on a later day with the check-in overdue (WeaveLine slack).
-        c14late: {
-          pts: weekly(D(2026, 7, 29), W14),
-          goal: 80,
-          goalT: D(2027, 1, 24),
-          today: D(2026, 11, 9),
-        },
+        c14late: { pts: C14, goal: 80, goalT: D(2027, 1, 24), today: D(2026, 11, 9) },
       };
       const RANGES = { '4w': 28, '3m': 92, all: Infinity };
+      // The y axis spans at least 10 kg, the goal case's own span, so a loss looks as steep with or without a goal.
+      const MIN_SPAN = 10;
+      // The window ends 9 days past the projection's end, or past today with no goal.
+      const END_PAD = 9 * DAY;
 
       let uid = 0;
       const r1 = (n) => Math.round(n * 10) / 10;
       const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const startOf = (c, range) =>
+        Math.max(c.today - RANGES[range ?? '3m'] * DAY, c.pts[0].t - 5 * DAY);
 
       // The readout above the chart: the weight, then date and change. Never under the finger (motion.md 5.3).
       function readout(key, i) {
@@ -4098,7 +4742,7 @@
         const idx = i ?? pts.length - 1;
         const p = pts[idx];
         const prev = pts[idx - 1];
-        let ch = 'first weigh-in';
+        let ch = `first ${WEIGH_IN}`;
         if (prev)
           ch = `${signed(p.w - prev.w)} vs ${p.t - prev.t <= 8 * DAY ? 'last week' : F_DAY.format(prev.t)}`;
         const when = i == null ? `Latest · ${F_DAY.format(p.t)}` : F_DAY.format(p.t);
@@ -4121,18 +4765,22 @@
         const R = 12;
         const T = 26;
         const B = 24;
-        const first = pts[0].t;
-        const t0 = Math.max(today - RANGES[o.range ?? '3m'] * DAY, first - 5 * DAY);
-        const t1 = goalT ? goalT + 9 * DAY : today + 9 * DAY;
+        const t0 = startOf(c, o.range);
+        const t1 = (goalT ?? today) + END_PAD;
         const x = (t) => L + ((t - t0) / (t1 - t0)) * (W - L - R);
         const vis = pts.filter((p) => p.t >= t0);
         const ws = vis.map((p) => p.w);
         let lo = Math.min(...ws) - 0.6;
         let hi = Math.max(...ws) + 0.6;
         if (goal != null) lo = Math.min(lo, goal - 1.6);
-        if (hi - lo < 4) hi = lo + 4;
+        if (hi - lo < MIN_SPAN) {
+          const pad = (MIN_SPAN - (hi - lo)) / 2;
+          lo -= pad;
+          hi += pad;
+        }
         const y = (v) => T + ((hi - v) / (hi - lo)) * (plotH - T - B);
         const yB = plotH - B;
+        const xt = x(today);
         const id = `wc${++uid}`;
         const s = [];
         s.push(
@@ -4153,9 +4801,10 @@
         s.push(`<line class="wc-grid" x1="${L}" x2="${W - R}" y1="${yB}" y2="${yB}"/>`);
         if (goal != null) {
           s.push(`<line class="wc-goal" x1="${L}" x2="${W - R}" y1="${y(goal)}" y2="${y(goal)}"/>`);
-          // Starts after the Today rule when the rule would cut through it.
-          const xt = x(today);
-          const gx = xt > L && xt < L + 84 ? xt + 6 : L + 4;
+          // "Goal 80 kg" moves past the Today rule and the scrub rule when either would cut through it (about 66 px).
+          const rules = [xt, ...(o.scrub != null ? [x(pts[o.scrub].t)] : [])].sort((a, b) => a - b);
+          let gx = L + 4;
+          for (const r of rules) if (r > gx - 4 && r < gx + 66) gx = r + 6;
           s.push(`<text class="wc-note" x="${gx}" y="${y(goal) - 6}">Goal ${goal} kg</text>`);
         }
         // Month labels, the year added in January; thinned so none collide.
@@ -4189,7 +4838,6 @@
         const last = pts[pts.length - 1];
         // Today: a thin labelled rule, popping when the line reaches it during the draw-in.
         if (o.today !== false && draw >= 1) {
-          const xt = x(today);
           s.push(`<line class="wc-today" x1="${xt}" x2="${xt}" y1="${T - 4}" y2="${yB}"/>`);
           s.push(
             `<text class="wc-todaylab" x="${xt}" y="${T - 9}" text-anchor="middle">Today</text>`,
@@ -4209,18 +4857,20 @@
           const py = a[1] + (b[1] - a[1]) * f;
           s.push(`<text class="wc-note" x="${px + 4}" y="${py - 9}">projection</text></g>`);
         }
+        // The line starts at the last weigh-in before the window, so the draw-in covers only what is on screen.
+        const run = pts.slice(Math.max(0, pts.findIndex((p) => p.t >= t0) - 1));
         if (pts.length > 1) {
-          const d = pts.map((p, i) => `${i ? 'L' : 'M'}${r1(x(p.t))},${r1(y(p.w))}`).join('');
+          const d = run.map((p, i) => `${i ? 'L' : 'M'}${r1(x(p.t))},${r1(y(p.w))}`).join('');
           s.push(
             `<path class="wc-line" d="${d}" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1 - draw}"/>`,
           );
         }
-        // Check-in markers pop as the line passes them (by x, close enough for a still).
-        const headX = x(first) + (x(last.t) - x(first)) * draw;
+        // Markers pop as the line passes them (by x, close enough for a still). One per weigh-in, in data order.
+        const headX = x(run[0].t) + (x(last.t) - x(run[0].t)) * draw;
         pts.forEach((p, i) => {
           if (draw === 0 || x(p.t) > headX + 0.5) return;
           s.push(
-            `<circle class="wc-dot" cx="${x(p.t)}" cy="${y(p.w)}" r="${i === pts.length - 1 ? 5 : 3.5}"/>`,
+            `<circle class="wc-dot${i === pts.length - 1 ? ' is-last' : ''}" cx="${x(p.t)}" cy="${y(p.w)}" r="${i === pts.length - 1 ? 5 : 3.5}"/>`,
           );
         });
         s.push('</g>');
@@ -4228,8 +4878,13 @@
           s.push(
             `<circle class="wc-end" cx="${x(goalT)}" cy="${y(goal)}" r="4.5" opacity="${proj}"/>`,
           );
+          // The end label (text-anchor end) moves clear of the Today rule: after it if it fits, else before it.
+          const lab = `${goal} kg ~${F_DAYY.format(goalT)}`;
+          const lw = lab.length * 6.9; // about 6.9 px a character at 12 px, weight 600
+          let ex = Math.min(x(goalT) + 4, W - 2);
+          if (xt > ex - lw - 6 && xt < ex + 2) ex = xt + 6 + lw <= W - 2 ? xt + 6 + lw : xt - 6;
           s.push(
-            `<text class="wc-endlab" x="${Math.min(x(goalT) + 4, W - 2)}" y="${y(goal) + 17}" text-anchor="end" opacity="${proj}">${goal} kg ~${F_DAYY.format(goalT)}</text>`,
+            `<text class="wc-endlab" x="${ex}" y="${y(goal) + 17}" text-anchor="end" opacity="${proj}">${lab}</text>`,
           );
         }
         // Scrub: a rule and a ring on the snapped weigh-in.
@@ -4238,7 +4893,7 @@
           const xs = x(p.t);
           s.push(`<line class="wc-rule" x1="${xs}" x2="${xs}" y1="${T - 4}" y2="${yB}"/>`);
           s.push(
-            `<circle class="wc-sring" cx="${xs}" cy="${y(p.w)}" r="8"/><circle class="wc-dot" cx="${xs}" cy="${y(p.w)}" r="5"/>`,
+            `<circle class="wc-sring" cx="${xs}" cy="${y(p.w)}" r="8"/><circle class="wc-sdot" cx="${xs}" cy="${y(p.w)}" r="5"/>`,
           );
           if (o.input === 'touch')
             s.push(
@@ -4258,13 +4913,16 @@
       }
 
       // WeaveLine (A20, motion.md 5.15): two threads, coach and client, crossing at every check-in on the chart's
-      // time axis. After a missed due date they run straight and grey until today: the relationship gone slack.
+      // time axis (weigh-ins from vitals entries are not check-ins). When a check-in is overdue they stay woven to
+      // its due date, then run straight and grey over the overdue period until today: the relationship gone slack.
       function weaveSvg(c, x, top, mode, draw) {
-        const { pts, today } = c;
+        const { today } = c;
+        const cis = c.pts.filter((p) => p.ci);
         const mid = top + 15;
         const amp = 6;
-        const xs = pts.map((p) => x(p.t));
-        const due = pts[pts.length - 1].t + 7 * DAY;
+        const due = cis[cis.length - 1].t + 7 * DAY;
+        const overdue = mode === 'slack' && today > due;
+        const xs = [...cis.map((p) => x(p.t)), ...(overdue ? [x(due)] : [])];
         let k = '';
         let cl = '';
         for (let i = 0; i < xs.length - 1; i++) {
@@ -4276,8 +4934,8 @@
         }
         const dash = `pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1 - draw}"`;
         let g = `<g class="wv"><path class="wv-coach" d="${k}" ${dash}/><path class="wv-client" d="${cl}" ${dash}/>`;
-        if (mode === 'slack' && today > due && draw >= 1) {
-          const [a, b] = [x(pts[pts.length - 1].t), x(today)];
+        if (overdue && draw >= 1) {
+          const [a, b] = [x(due), x(today)];
           g += `<line class="wv-slack" x1="${a}" x2="${b}" y1="${mid - 4}" y2="${mid - 4}"/><line class="wv-slack" x1="${a}" x2="${b}" y1="${mid + 4}" y2="${mid + 4}"/>`;
         }
         return g + '</g>';
@@ -4285,14 +4943,18 @@
 
       // A chart host: <div class="wc" data-o='{"data":"c14",...}'>. Height follows the window: 180 px on phones
       // (S05 phone rule), 240 px from 744 px (O8). Width is the host's own width, so the drawing is never scaled.
-      const plotHeight = () => (innerWidth < 744 ? 180 : 240);
+      // Inside a device frame (zoomed to fit, shared.js) the chart takes the phone height and the frame's own px.
+      const plotHeight = (el) => (innerWidth < 744 || el?.closest('.p-ios') ? 180 : 240);
       function drawHost(el) {
         const o = { ...JSON.parse(el.dataset.o), ...(el._live ?? {}) };
-        el.innerHTML = chartSvg({ ...o, w: el.clientWidth, h: plotHeight() });
+        const w = el.closest('.dev') ? parseFloat(getComputedStyle(el).width) : el.clientWidth;
+        el.innerHTML = chartSvg({ ...o, w, h: plotHeight(el) });
         const out = el.closest('[data-size-out]');
-        if (out)
+        if (out) {
+          const card = el.closest('.wcard').getBoundingClientRect().width;
           document.getElementById(out.dataset.sizeOut).textContent =
-            `The chart above is drawn ${Math.round(el.clientWidth)} px wide and ${plotHeight()} px tall at this window width.`;
+            `At this window width the card above is ${Math.round(card)} px wide, and its chart is drawn ${Math.round(el.clientWidth)} by ${plotHeight()} px.`;
+        }
       }
       const drawAll = () => document.querySelectorAll('.wc').forEach(drawHost);
 
@@ -4318,13 +4980,14 @@
               `<label><input type="radio" name="${name}" value="${v}"${v === on ? ' checked' : ''} /><span class="seg-l">${l}</span>${IC.check}</label>`,
           )
           .join('')}</fieldset>`;
-      // The line under the chart (goal progress, section 6) or the state's message.
+      // The card's foot: the goal progress line (section 6), and for single weigh-in and no goal the state's
+      // message under it, so one foot says both and nothing contradicts. Every state reserves the tallest foot.
+      const date = (d, m, y) => `${d}${NB}${m}${y ? `${NB}${y}` : ''}`;
       const FOOTS = {
-        onpace: '<p><strong>43%</strong> · 4.5 kg to go · on pace for 24 Jan 2027</p>',
-        single: `${IC.info}<p>1 weigh‑in so far. Log weight at each check‑in to draw the trend.</p>`,
-        nogoal:
-          '<p>No goal yet, so no goal line or projection.</p><button type="button" class="btn sec sm">Set goal</button>',
-        overdue: '<p><strong>Check‑in 19 d overdue</strong> · last weigh‑in 14 Oct</p>',
+        onpace: `<p class="wc-prog"><strong>43%</strong> · 4.5 kg to go · on pace for ${date(24, 'Jan', 2027)}</p>`,
+        single: `<p class="wc-prog"><strong>8.0 kg to go</strong> · planned for ${date(1, 'Feb', 2027)}</p><p class="wc-msg">${IC.info}<span>1 ${WEIGH_IN} so far. Log weight at each check‑in to draw the trend.</span></p>`,
+        nogoal: `<div class="wc-prog wc-row"><p><strong>3.4 kg down</strong> since ${date(29, 'Jul')}</p><button type="button" class="btn sec sm">Set goal</button></div><p class="wc-msg"><span>No goal yet, so no goal line or projection.</span></p>`,
+        overdue: `<p class="wc-prog"><strong>Check‑in 19 d overdue</strong> · last ${WEIGH_IN} ${date(14, 'Oct')}</p>`,
       };
       const RANGE_OPTS = [
         ['4w', '4 weeks'],
@@ -4332,23 +4995,25 @@
         ['all', 'All'],
       ];
 
-      // The accessible table: date, weight, change, oldest first like the chart, for the selected range.
+      // The accessible table: F5's data table (O66), date, weight and change, oldest first like the chart, for the
+      // selected range, with the projected goal as the last row. It scrolls inside F5's table frame.
       function tableHtml(key, range) {
         const c = DATA[key];
-        const t0 = Math.max(c.today - RANGES[range] * DAY, c.pts[0].t - 5 * DAY);
+        const t0 = startOf(c, range);
         const rows = c.pts
           .map((p, i) => ({ p, prev: c.pts[i - 1] }))
           .filter(({ p }) => p.t >= t0)
           .map(
             ({ p, prev }) =>
-              `<tr><th scope="row">${F_DAY.format(p.t)}</th><td>${kg(p.w)}</td><td>${prev ? signed(p.w - prev.w) : 'First weigh-in'}</td></tr>`,
+              `<tr><th scope="row">${F_DAY.format(p.t)}</th><td>${kg(p.w)}</td><td>${prev ? signed(p.w - prev.w) : `First ${WEIGH_IN}`}</td></tr>`,
           )
           .join('');
-        const foot =
+        const goalRow =
           c.goal != null
-            ? `<tfoot><tr><th scope="row">~${F_DAYY.format(c.goalT)}</th><td>${c.goal.toFixed(1)} kg</td><td>Goal, projected</td></tr></tfoot>`
+            ? `<tr class="t-proj"><th scope="row">~${F_DAYY.format(c.goalT)}</th><td>${c.goal.toFixed(1)} kg</td><td>Projected goal</td></tr>`
             : '';
-        return `<div class="tbl-scroll"><table class="ctable"><caption class="vh">Weigh-ins, oldest first</caption><thead><tr><th scope="col">Date</th><th scope="col">Weight</th><th scope="col">Change</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div>`;
+        const name = RANGE_OPTS.find(([v]) => v === range)[1];
+        return `<div class="stage tbl-wrap" role="region" aria-label="Weigh‑ins, ${name}" tabindex="0"><table class="dtable wt-table"><caption class="vh">Weigh‑ins, oldest first, ${name}</caption><thead><tr><th scope="col">Date</th><th scope="col">Weight</th><th scope="col">Change</th></tr></thead><tbody>${rows}${goalRow}</tbody></table></div>`;
       }
 
       function readHtml(key, i) {
@@ -4377,7 +5042,7 @@
               );
         let body;
         if (loading) {
-          body = `<div class="wc-body" role="status" aria-busy="true"><span class="vh">Loading weight chart</span><i class="sk sk-range" aria-hidden="true"></i><span class="wc-read" aria-hidden="true"><i class="sk sk-big"></i><i class="sk sk-line"></i></span><div class="wc-plot" aria-hidden="true"><i class="sk sk-plot"></i></div></div><p class="wc-foot" aria-hidden="true"><i class="sk sk-line"></i></p>`;
+          body = `<div class="wc-body" role="status" aria-busy="true"><span class="vh">Loading weight chart</span><i class="sk sk-range" aria-hidden="true"></i><span class="wc-read" aria-hidden="true"><i class="sk sk-big"></i><i class="sk sk-line"></i></span><div class="wc-plot" aria-hidden="true"><i class="sk sk-plot"></i></div></div><div class="wc-foot" aria-hidden="true"><i class="sk sk-line"></i><i class="sk sk-line sk-short"></i></div>`;
         } else if (error) {
           body = `<div class="wc-err" role="alert"><div class="inline-state">${IC.alert}<p class="grow">Couldn’t load the chart. Check your connection, then try again.</p></div><button type="button" class="btn sec sm">${IC.retry}Retry</button></div>`;
         } else if (view === 'table') {
@@ -4394,7 +5059,7 @@
             weaveDraw: o.weaveDraw,
           };
           const plotAttrs = o.live
-            ? ' tabindex="0" role="group" aria-label="Weight chart. Left and right arrows move between weigh-ins; Escape returns to the latest." aria-describedby="' +
+            ? ' tabindex="0" role="group" aria-label="Weight chart. Left and right arrows move between weigh‑ins; Escape returns to the latest." aria-describedby="' +
               `rd${n}"`
             : '';
           body = `<div class="wc-body">${seg('Range', `r${n}`, RANGE_OPTS, range)}<p class="wc-read" id="rd${n}"${o.live ? ' aria-live="polite"' : ''}>${readHtml(o.data, o.scrub)}</p><div class="wc-plot${o.focus ? ' is-focus' : ''}"${plotAttrs}><div class="wc" data-o='${JSON.stringify(opts)}'></div></div></div>`;
@@ -4403,12 +5068,14 @@
         const foot =
           !loading && !error && o.foot ? `<div class="wc-foot">${FOOTS[o.foot]}</div>` : '';
         const inner = `<div class="wc-head"><h4 class="r-headline">${o.title ?? 'Weight'}</h4>${viewCtl}</div>${body}${foot}`;
-        const group = o.hgroup ? ` data-hgroup="${o.hgroup}"` : '';
+        // Equal-height groups for the check script: every chart-view card in one group per kind (no layout shift).
+        const hgroup =
+          view === 'table' || o.frame ? '' : ` data-hgroup="${o.weave ? 'weave' : 'chart'}"`;
         const cls = `card wcard${o.weave ? ' has-weave' : ''}`;
         if (o.live)
-          return `<article class="${cls}" aria-label="Weight, Demo client 14"${group}>${inner}</article>`;
+          return `<article class="${cls}" aria-label="Weight, Demo client 14"${hgroup}>${inner}</article>`;
         if (!o.label) throw new Error('a still chart card needs a label');
-        return `<article class="${cls} is-still" role="img" aria-label="${esc(o.label)}"${group}><div inert>${inner}</div></article>`;
+        return `<article class="${cls} is-still" role="img" aria-label="${esc(o.label)}"${hgroup}><div inert>${inner}</div></article>`;
       }
 
       function mountCard(host) {
@@ -4445,7 +5112,7 @@
         const wc = plot.querySelector('.wc');
         const read = host.querySelector('.wc-read');
         const c = DATA[o.data];
-        const t0 = Math.max(c.today - RANGES[o.range ?? '3m'] * DAY, c.pts[0].t - 5 * DAY);
+        const t0 = startOf(c, o.range);
         const idxs = c.pts.map((p, i) => i).filter((i) => c.pts[i].t >= t0);
         const set = (i, input) => {
           wc._live = { scrub: i, input };
@@ -4486,16 +5153,17 @@
 
       /* 07-macros.js */
       // ---------- Macro bars (motion.md 5.5): value against target with the tolerance band. The band is the
-      // solver's (packages/core/src/nutrition/solver.ts: kcal 5%, protein, carbs and fat 10%). The solver sets no
-      // fiber band, so fiber is drawn as a floor at 90% of target (Part A). The target sits at 80% of the track
-      // on every row, so rows compare at a glance. Everything is positioned with logical insets (RTL-ready).
+      // plan's (packages/core/src/nutrition/solver.ts defaults: kcalTolerancePct 5, macroTolerancePct 10). The
+      // solver sets no fiber band, so fiber is drawn as option (c) of Part A: its value against its Layer-1 target,
+      // with no band and no state. The target sits at 80% of the track on every row, so rows compare at a glance.
+      // Everything is positioned with logical insets (RTL-ready).
       const MB_ICON = { under: TPL('tpl-down'), within: IC.check, over: TPL('tpl-up') };
       const MACRO = {
         kcal: { name: 'Calories', unit: 'kcal', tol: 5, cls: 'kcal' },
         protein: { name: 'Protein', unit: 'g', tol: 10, cls: 'protein' },
         carbs: { name: 'Carbs', unit: 'g', tol: 10, cls: 'carbs' },
         fat: { name: 'Fat', unit: 'g', tol: 10, cls: 'fat' },
-        fiber: { name: 'Fiber', unit: 'g', tol: 10, cls: 'fiber', floor: true },
+        fiber: { name: 'Fiber', unit: 'g', tol: null, cls: 'fiber' },
       };
       const n0 = (v) => Math.round(v).toLocaleString('en-US');
       const pct = (v) => `${r1(v * 100)}%`;
@@ -4503,22 +5171,26 @@
         const m = MACRO[key];
         if (!m) throw new Error(`unknown macro ${key}`);
         const max = t / 0.8;
-        const lo = t * (1 - m.tol / 100);
-        const hi = m.floor ? max : t * (1 + m.tol / 100);
-        const state = v < lo ? 'under' : !m.floor && v > hi ? 'over' : 'within';
         const u = (x) => `${n0(x)} ${m.unit}`;
+        const vis = Math.min(v, max);
+        const top = `<p class="mb-top"><span class="mb-name">${caption ?? m.name}</span><span class="mb-val"><strong>${u(v)}</strong> of ${u(t)}</span></p>`;
+        const fill = `<span class="mb-fill" style="inline-size:${pct(Math.min(vis, t) / max)}"></span>${vis > t ? `<span class="mb-over" style="inset-inline-start:${pct(t / max)};inline-size:${pct((vis - t) / max)}"></span>` : ''}`;
+        // No band means no state: the row says only the value and its target (Part A, fiber option c).
+        if (m.tol == null)
+          return `<div class="mb mb-${m.cls}">${top}<div class="mb-bar" aria-hidden="true">${fill}<span class="mb-tick" style="inset-inline-start:${pct(t / max)}"></span></div><p class="mb-state mb-none"><span>Target only · the plan sets no fiber band</span></p></div>`;
+        const lo = t * (1 - m.tol / 100);
+        const hi = t * (1 + m.tol / 100);
+        const state = v < lo ? 'under' : v > hi ? 'over' : 'within';
         const word = {
           under: `Under by ${u(t - v)}`,
-          within: m.floor ? 'Met' : 'In range',
+          within: 'In range',
           over: `Over by ${u(v - t)}`,
         }[state];
-        const range = m.floor ? `at least ${u(lo)}` : `band ${n0(lo)} to ${u(hi)}`;
-        const vis = Math.min(v, max);
+        const range = `band ${n0(lo)} to ${u(hi)}`;
         return `<div class="mb mb-${m.cls}">
-    <p class="mb-top"><span class="mb-name">${caption ?? m.name}</span><span class="mb-val"><strong>${u(v)}</strong> of ${u(t)}</span></p>
+    ${top}
     <div class="mb-bar" aria-hidden="true">
-      <span class="mb-fill" style="inline-size:${pct(Math.min(vis, t) / max)}"></span>
-      ${vis > t ? `<span class="mb-over" style="inset-inline-start:${pct(t / max)};inline-size:${pct((vis - t) / max)}"></span>` : ''}
+      ${fill}
       <span class="mb-band" style="inset-inline-start:${pct(lo / max)};inline-size:${pct((hi - lo) / max)}"></span>
       <span class="mb-tick" style="inset-inline-start:${pct(t / max)}"></span>
     </div>
