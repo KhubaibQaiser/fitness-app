@@ -3467,6 +3467,76 @@
         gap: 12px;
         margin-block-start: 6px;
       }
+
+      /* 09-rules.css */
+      /* ---------- section 9: kit-wide rules */
+      #s9 [hidden] {
+        display: none;
+      }
+      /* 44 pt targets: a dashed outline on each control's target (buttons draw theirs on ::after, in 01-buttons.css). */
+      .show-hit :is(.tlink, .fchip, .cchip, .sw-row, .seg label, .lrow) {
+        outline: 1px dashed var(--fgSecondary);
+        outline-offset: 0;
+      }
+      .hit-ref {
+        inline-size: 44px;
+        block-size: 44px;
+        border: 1px dashed var(--fgSecondary);
+      }
+      .hit-sw {
+        inline-size: min(100%, 300px);
+      }
+      .tlink.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+      /* RTL sample: Inter for Latin and digits, Noto Naskh Arabic for the Urdu (loaded by 09-rules.js). */
+      .rtl-sample {
+        font-family: Inter, 'Noto Naskh Arabic', system-ui, sans-serif;
+      }
+      .rtl-sample .lrows {
+        justify-self: stretch;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      /* Role and accessible-name table */
+      .a11y-table {
+        inline-size: 100%;
+        border-collapse: collapse;
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+      }
+      @media (min-width: 744px) {
+        .a11y-table {
+          font-size: var(--body-fs);
+          line-height: var(--body-lh);
+        }
+      }
+      .a11y-table th,
+      .a11y-table td {
+        padding: 8px;
+        text-align: start;
+        vertical-align: top;
+        border-block-end: 1px solid var(--borderSubtle);
+      }
+      .a11y-table thead th {
+        color: var(--fgSecondary);
+        font-weight: 600;
+      }
+      .a11y-table tbody th {
+        font-weight: 600;
+      }
+      .a11y-table tbody tr:first-child th {
+        padding-block-start: 16px;
+        color: var(--fgSecondary);
+      }
+      .a11y-table .c1 {
+        inline-size: 28%;
+      }
+      .a11y-table .c2 {
+        inline-size: 27%;
+      }
     </style>
   </head>
   <body>
@@ -3551,6 +3621,7 @@
             <li><a href="#s6">6. Data table (web)</a></li>
             <li><a href="#s7">7. Sheets, dialogs and menus</a></li>
             <li><a href="#s8">8. Signature pad</a></li>
+            <li><a href="#s9">9. Kit-wide rules</a></li>
           </ol>
         </nav>
       </header>
@@ -11450,6 +11521,910 @@
             >
           </p>
         </section>
+
+        <section id="s9" aria-labelledby="h-s9">
+          <h2 id="h-s9">9. Kit-wide rules</h2>
+          <p class="muted">
+            Shown once for the whole kit: 44 pt targets, the 2 px focus ring, right-to-left layout,
+            and each component's role and accessible name on web.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  44 pt targets
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  ><span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  ><span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  Dashed outlines show each control's target. Where the face is smaller, as on the
+                  36 px small button, the target reaches past it. The switch's target is its whole
+                  row.
+                </p>
+              </div>
+              <div class="stage stack show-hit">
+                <div class="hrow">
+                  <span class="hit-ref" aria-hidden="true"></span
+                  ><span class="small">44 × 44 pt</span>
+                </div>
+                <div class="hrow">
+                  <button type="button" class="btn sm sec">Small</button>
+                  <button type="button" class="btn">Save plan</button>
+                  <button
+                    type="button"
+                    class="btn sec icon"
+                    aria-label="More actions, target example"
+                  >
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="1" />
+                      <circle cx="19" cy="12" r="1" />
+                      <circle cx="5" cy="12" r="1" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="hrow">
+                  <a class="tlink" href="#s9">See weight history</a>
+                  <button type="button" class="fchip" aria-pressed="false">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                    >Overdue · 12
+                  </button>
+                </div>
+                <label class="cchip"
+                  ><input type="checkbox" /><svg
+                    class="ic ic-off"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <rect width="18" height="18" x="3" y="3" rx="2" /></svg
+                  ><svg
+                    class="ic ic-on"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5" />
+                    <path d="m9 11 3 3L22 4" /></svg
+                  >Vegetarian</label
+                >
+                <label class="sw-row hit-sw"
+                  ><span class="grow">Email me when a check-in is overdue</span
+                  ><input type="checkbox" role="switch" checked /><span
+                    class="sw md"
+                    aria-hidden="true"
+                    ><i
+                      ><svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg></i></span
+                ></label>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Focus ring
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  One 2 px ring in <code>brand.text</code>, offset 2 px, on every kind of control.
+                  Rows draw it inset so their list doesn't clip it. On glass it gets a 2 px surface
+                  halo.
+                </p>
+              </div>
+              <div class="stage">
+                <dl class="state-list">
+                  <dt>Button</dt>
+                  <dd><button type="button" class="btn is-focus">Save plan</button></dd>
+                  <dt>Icon button</dt>
+                  <dd>
+                    <button
+                      type="button"
+                      class="btn sec icon is-focus"
+                      aria-label="More actions, focus example"
+                    >
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <circle cx="12" cy="12" r="1" />
+                        <circle cx="19" cy="12" r="1" />
+                        <circle cx="5" cy="12" r="1" />
+                      </svg>
+                    </button>
+                  </dd>
+                  <dt>Text link</dt>
+                  <dd><a class="tlink is-focus" href="#s9">See weight history</a></dd>
+                  <dt>Field</dt>
+                  <dd>
+                    <div class="field">
+                      <label class="f-label" for="s9-f-name">Client name</label>
+                      <div class="fbox is-focus">
+                        <input id="s9-f-name" class="r-input" value="Demo client 14" />
+                      </div>
+                    </div>
+                  </dd>
+                  <dt>Segmented</dt>
+                  <dd>
+                    <fieldset class="seg">
+                      <legend class="vh">Chart range, focus example</legend>
+                      <label class="is-focus"
+                        ><input type="radio" name="s9-seg" checked /><span class="seg-l">Week</span
+                        ><svg
+                          class="ic ic-check"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                      ></label>
+                      <label
+                        ><input type="radio" name="s9-seg" /><span class="seg-l">Month</span
+                        ><svg
+                          class="ic ic-check"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                      ></label>
+                    </fieldset>
+                  </dd>
+                  <dt>Filter chip</dt>
+                  <dd>
+                    <button type="button" class="fchip is-focus" aria-pressed="true" data-still>
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                      >Overdue · 12
+                    </button>
+                  </dd>
+                  <dt>Checkbox chip</dt>
+                  <dd>
+                    <label class="cchip is-focus"
+                      ><input type="checkbox" checked /><svg
+                        class="ic ic-off"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <rect width="18" height="18" x="3" y="3" rx="2" /></svg
+                      ><svg
+                        class="ic ic-on"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5" />
+                        <path d="m9 11 3 3L22 4" /></svg
+                      >Halal</label
+                    >
+                  </dd>
+                  <dt>Switch</dt>
+                  <dd>
+                    <label class="sw-row is-focus"
+                      ><span class="grow">Weekly summary</span
+                      ><input type="checkbox" role="switch" checked /><span
+                        class="sw md"
+                        aria-hidden="true"
+                        ><i
+                          ><svg
+                            class="ic"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M20 6 9 17l-5-5" /></svg></i></span
+                    ></label>
+                  </dd>
+                  <dt>List row (inset)</dt>
+                  <dd>
+                    <ul class="lrows" aria-label="Focus example">
+                      <li>
+                        <a class="lrow is-focus" href="#s9"
+                          ><span class="grow"
+                            ><span class="lr-t">Units</span
+                            ><span class="lr-s">Metric · kg, cm</span></span
+                          ><svg
+                            class="ic ic-mirror"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m9 18 6-6-6-6" /></svg
+                        ></a>
+                      </li>
+                    </ul>
+                  </dd>
+                  <dt>Elsewhere</dt>
+                  <dd class="small">
+                    Slider: section 2, at the floor. Card link: section 4. Table sort (inset):
+                    section 6. Menu item (inset) and focus on glass: section 7.
+                  </dd>
+                </dl>
+              </div>
+            </div>
+
+            <div class="cell wide">
+              <div class="cap">
+                <h3>
+                  Right to left
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  The same components with <code>dir="rtl"</code>. Logical properties put the unit,
+                  the chevron and the chip order at the other side; the chevron mirrors, the check
+                  icon does not. The pace slider fills and moves from the right, and its floor
+                  marker and stop labels follow.
+                  <strong>The Urdu is sample text, for layout only.</strong>
+                </p>
+              </div>
+              <div class="banner warn" id="s9-font-msg" role="status" hidden>
+                <svg
+                  class="ic"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                  />
+                  <path d="M12 9v4" />
+                  <path d="M12 17h.01" />
+                </svg>
+                <div class="grow">
+                  <p class="b-title">The Urdu font did not load</p>
+                  <p class="b-body">
+                    Noto Naskh Arabic comes from Google Fonts, this page's only external request.
+                    The sample below uses the system's Arabic font instead.
+                  </p>
+                </div>
+              </div>
+              <div class="stage rtl-sample" dir="rtl" lang="ur">
+                <div class="grid">
+                  <div class="stack">
+                    <div class="field">
+                      <label class="f-label" for="s9-r-wt">وزن</label>
+                      <div class="fbox">
+                        <input
+                          id="s9-r-wt"
+                          class="r-input"
+                          inputmode="decimal"
+                          value="82.4"
+                          aria-describedby="s9-r-wt-help"
+                        /><span class="unit">کلو</span>
+                      </div>
+                      <p class="f-help" id="s9-r-wt-help">آخری وزن 6 اگست</p>
+                    </div>
+                    <div class="hrow">
+                      <button type="button" class="fchip" aria-pressed="true">
+                        <svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                        >تاخیر · 12
+                      </button>
+                      <button type="button" class="fchip" aria-pressed="false">
+                        <svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                        >سب · 170
+                      </button>
+                      <button type="button" class="fchip" aria-pressed="false">
+                        <svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M20 6 9 17l-5-5" /></svg
+                        >جائزہ درکار · 4
+                      </button>
+                    </div>
+                    <ul class="lrows" aria-label="ترتیبات">
+                      <li>
+                        <a class="lrow" href="#s9"
+                          ><span class="grow"
+                            ><span class="lr-t">اکائیاں</span><span class="lr-s">میٹرک</span></span
+                          ><svg
+                            class="ic ic-mirror"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m9 18 6-6-6-6" /></svg
+                        ></a>
+                      </li>
+                      <li>
+                        <a class="lrow" href="#s9"
+                          ><span class="grow"
+                            ><span class="lr-t">چیک اِن کا دن</span
+                            ><span class="lr-s">پیر</span></span
+                          ><svg
+                            class="ic ic-mirror"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="m9 18 6-6-6-6" /></svg
+                        ></a>
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="pace">
+                    <label class="f-label" for="s9-r-pace">رفتار</label>
+                    <output class="pace-out" for="s9-r-pace">معیاری · 0.5 کلو فی ہفتہ</output>
+                    <div class="pace-scale" aria-hidden="true">
+                      <span class="pace-floor-lbl" style="--at: 80%">کم از کم · 1,500 kcal</span>
+                    </div>
+                    <div class="pace-track">
+                      <div class="pace-scale ticks" aria-hidden="true">
+                        <i style="--at: 0%"></i><i style="--at: 50%"></i
+                        ><i class="floor" style="--at: 80%"></i><i style="--at: 100%"></i>
+                      </div>
+                      <input
+                        id="s9-r-pace"
+                        type="range"
+                        min="0"
+                        max="100"
+                        value="50"
+                        style="--pct: 50%"
+                        aria-valuetext="معیاری، 0.5 کلو فی ہفتہ"
+                      />
+                    </div>
+                    <div class="pace-scale stops" aria-hidden="true">
+                      <span class="s-start" style="--at: 0%">آہستہ</span
+                      ><span style="--at: 50%">معیاری</span
+                      ><span class="s-end" style="--at: 100%">تیز</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cell wide">
+              <div class="cap">
+                <h3>
+                  Role and accessible name on web
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  What F5's tests assert for each component, with this sheet's examples. On native,
+                  the same name and role go to <code>accessibilityLabel</code> and
+                  <code>accessibilityRole</code>, and reach the DOM as <code>aria-label</code> and
+                  <code>role</code> on web (bug 19).
+                </p>
+              </div>
+              <div class="stage">
+                <table class="a11y-table">
+                  <caption class="vh">
+                    Each component's role and accessible name on web, by section
+                  </caption>
+                  <colgroup>
+                    <col class="c1" />
+                    <col class="c2" />
+                    <col />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th scope="col">Component</th>
+                      <th scope="col">Role</th>
+                      <th scope="col">Accessible name and states</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="rowgroup" colspan="3">1. Buttons and switch</th>
+                    </tr>
+                    <tr>
+                      <th scope="row">Button, any variant</th>
+                      <td><code>button</code></td>
+                      <td>Its label: "Save plan"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Loading button</th>
+                      <td><code>button</code>, <code>aria-busy="true"</code></td>
+                      <td>Keeps its label; stays enabled</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Icon-only button</th>
+                      <td><code>button</code></td>
+                      <td><code>aria-label</code>: "Close", "More actions for Demo client 14"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Fix message</th>
+                      <td><code>alert</code>, with a <code>link</code></td>
+                      <td>
+                        "Fix 1 field to save:"; the link is the field's label, "Target weight"
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Switch</th>
+                      <td><code>switch</code></td>
+                      <td>Its row's text: "Email me when a check-in is overdue"; checked</td>
+                    </tr>
+                  </tbody>
+                  <tbody>
+                    <tr>
+                      <th scope="rowgroup" colspan="3">2. Fields</th>
+                    </tr>
+                    <tr>
+                      <th scope="row">Form field</th>
+                      <td><code>textbox</code></td>
+                      <td>
+                        Its label: "Client name"; helper and error as the description;
+                        <code>aria-invalid</code> on error
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Unit suffix</th>
+                      <td>Part of its field</td>
+                      <td>Read first in the description: "kg"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Date field</th>
+                      <td>The browser's date input</td>
+                      <td>Its label: "Check-in date"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Phone field</th>
+                      <td><code>combobox</code> and <code>textbox</code></td>
+                      <td>"Country code"; "Mobile number"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Height field</th>
+                      <td><code>textbox</code>; ft-in in a <code>group</code></td>
+                      <td>"Height" with "cm"; group "Height" with "Feet" and "Inches"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Grams stepper</th>
+                      <td><code>textbox</code> and two <code>button</code>s</td>
+                      <td>
+                        The food: "Chicken breast", with "g"; "Decrease by 10 g", "Increase by 10 g"
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Pace slider</th>
+                      <td><code>slider</code></td>
+                      <td>"Pace"; value in words: "Standard, 0.5 kg a week, 1,890 kcal a day"</td>
+                    </tr>
+                  </tbody>
+                  <tbody>
+                    <tr>
+                      <th scope="rowgroup" colspan="3">3. Segmented control and chips</th>
+                    </tr>
+                    <tr>
+                      <th scope="row">Segmented control, and its list form</th>
+                      <td><code>group</code> of <code>radio</code>s</td>
+                      <td>The legend: "Chart range"; each option its label; checked</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Filter chip</th>
+                      <td><code>button</code>, <code>aria-pressed</code></td>
+                      <td>Its label with the count: "Overdue · 12"; pressed</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Status chip</th>
+                      <td>None (text)</td>
+                      <td>Its word: "Overdue"; the icon is hidden</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Checkbox chip</th>
+                      <td><code>checkbox</code></td>
+                      <td>Its label: "Vegetarian"; checked</td>
+                    </tr>
+                  </tbody>
+                  <tbody>
+                    <tr>
+                      <th scope="rowgroup" colspan="3">4. Cards, banners and states</th>
+                    </tr>
+                    <tr>
+                      <th scope="row">Card</th>
+                      <td>None</td>
+                      <td>Its heading</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Card as a link</th>
+                      <td><code>link</code></td>
+                      <td>Its title</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Banner</th>
+                      <td>None; <code>status</code> when it appears after an action</td>
+                      <td>
+                        Its title and body; the action is a <code>link</code>: "Collect signature"
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Empty state</th>
+                      <td>None</td>
+                      <td>Its heading; the illustration is hidden</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Error</th>
+                      <td><code>alert</code></td>
+                      <td>The message; Retry is a <code>button</code></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Loading</th>
+                      <td><code>status</code></td>
+                      <td>"Loading clients"</td>
+                    </tr>
+                  </tbody>
+                  <tbody>
+                    <tr>
+                      <th scope="rowgroup" colspan="3">5. Rows, avatar and icons</th>
+                    </tr>
+                    <tr>
+                      <th scope="row">Queue row</th>
+                      <td><code>link</code></td>
+                      <td>
+                        The client's name; the trailing action is its own <code>link</code>: "Start
+                        check-in, Demo client 22"
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">List row</th>
+                      <td><code>link</code></td>
+                      <td>Its title and value: "Units, Metric · kg, cm"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Notification row</th>
+                      <td><code>link</code></td>
+                      <td>Its sentence, starting "Unread." when unread</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Avatar</th>
+                      <td>Hidden beside a name; <code>img</code> alone</td>
+                      <td>Alone: the client's name, "Demo client 14"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Icon</th>
+                      <td>Hidden</td>
+                      <td>None; an icon-only control carries the name</td>
+                    </tr>
+                  </tbody>
+                  <tbody>
+                    <tr>
+                      <th scope="rowgroup" colspan="3">6. Data table</th>
+                    </tr>
+                    <tr>
+                      <th scope="row">Table</th>
+                      <td><code>table</code> in a <code>region</code></td>
+                      <td>
+                        The caption: "Clients, 8 of 14, sorted by last check-in, oldest first";
+                        region "Roster table"
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Sort header</th>
+                      <td><code>button</code> in a <code>columnheader</code></td>
+                      <td>
+                        The column: "Last check-in"; <code>aria-sort</code> on the sorted column
+                        only
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Quick actions</th>
+                      <td><code>link</code>s</td>
+                      <td>Action and client: "Check-in, Demo client 22"</td>
+                    </tr>
+                  </tbody>
+                  <tbody>
+                    <tr>
+                      <th scope="rowgroup" colspan="3">7. Sheets, dialogs and menus</th>
+                    </tr>
+                    <tr>
+                      <th scope="row">Side sheet</th>
+                      <td><code>dialog</code></td>
+                      <td>Its title: "Log weight"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Bottom sheet</th>
+                      <td><code>dialog</code>, <code>aria-modal="true"</code></td>
+                      <td>Its title: "Pause check-ins"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Confirm dialog</th>
+                      <td><code>alertdialog</code>, <code>aria-modal="true"</code></td>
+                      <td>Its question; its body as the description</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Menu button</th>
+                      <td><code>button</code>, <code>aria-haspopup="menu"</code></td>
+                      <td>"More actions for Demo client 14"; <code>aria-expanded</code></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Popover menu</th>
+                      <td><code>menu</code> of <code>menuitem</code>s</td>
+                      <td>Named by its button; each item its label</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Menu as a bottom sheet</th>
+                      <td><code>dialog</code> holding a <code>menu</code></td>
+                      <td>The client's name: "Demo client 14"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Native menus and alerts</th>
+                      <td>The system's own</td>
+                      <td>The system names them; the kit passes the labels</td>
+                    </tr>
+                  </tbody>
+                  <tbody>
+                    <tr>
+                      <th scope="rowgroup" colspan="3">8. Signature pad</th>
+                    </tr>
+                    <tr>
+                      <th scope="row">Signature pad</th>
+                      <td><code>img</code></td>
+                      <td>"Client signature"; its state as the description: "Not signed yet"</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Clear</th>
+                      <td><code>button</code></td>
+                      <td>"Clear signature"</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+            ><span
+              ><strong>iOS and Android:</strong> the same 44 pt targets (48 dp in Material lists and
+              menus); the system draws its own focus. Right to left follows the device
+              language.</span
+            >
+          </p>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+              <line x1="12" x2="12.01" y1="18" y2="18" /></svg
+            ><span
+              ><strong>Tablets (834 and 1194):</strong> nothing changes; the rules are the same at
+              every width.</span
+            >
+          </p>
+        </section>
       </main>
     </div>
     <script>
@@ -11513,6 +12488,25 @@
           tr.addEventListener('click', (e) => {
             if (!e.target.closest('a, button')) tr.querySelector('.t-name').click();
           });
+      }
+
+      /* 09-rules.js */
+      // Section 9: the RTL sample's Urdu font, the page's one external request. If it fails, a banner says so.
+      {
+        const msg = document.getElementById('s9-font-msg');
+        const fail = () => {
+          msg.hidden = false;
+        };
+        const link = Object.assign(document.createElement('link'), {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&display=swap',
+        });
+        link.onerror = fail;
+        link.onload = () =>
+          document.fonts
+            .load('16px "Noto Naskh Arabic"', 'وزن')
+            .then((faces) => faces.length || fail(), fail);
+        document.head.append(link);
       }
     </script>
   </body>
