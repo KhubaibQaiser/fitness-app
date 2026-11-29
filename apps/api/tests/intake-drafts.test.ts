@@ -254,6 +254,7 @@ describe('the draft endpoints', () => {
     ['the signature', { step: 5, data: { client: { intake: { signaturePngBase64: SIGNATURE } } } }],
     ['the signing time', { step: 5, data: { client: { intake: { signedAt: '2026-11-30' } } } }],
     ['a value of the wrong type', { step: 1, data: { client: { heightCm: '165' } } }],
+    ['a date of birth longer than a date', { step: 1, data: { client: { dob: '1990-01-011' } } }],
   ])('refuses %s with 422 and saves nothing', async (_, body) => {
     const before = await listIds(tokenA);
     const res = await call('POST', '/v1/intake-drafts', tokenA, body);

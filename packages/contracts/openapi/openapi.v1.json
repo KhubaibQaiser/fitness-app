@@ -447,7 +447,8 @@
                 "enum": ["F", "M"]
               },
               "dob": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 10
               },
               "phone": {
                 "type": "string",
@@ -572,7 +573,8 @@
                 "type": "number"
               },
               "targetDate": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 10
               },
               "checkinWeekday": {
                 "type": "integer"
