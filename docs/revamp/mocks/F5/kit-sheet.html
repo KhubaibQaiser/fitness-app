@@ -1753,6 +1753,273 @@
         color: var(--brandText);
         font-weight: 600;
       }
+
+      /* 03-chips.css */
+      /* ---------- segmented control (F2's approved rules): radios in a fieldset, one label per segment */
+      .seg {
+        display: flex;
+        min-width: 0;
+        margin: 0;
+        padding: 2px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--bgSunken);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+      }
+      .seg label {
+        position: relative;
+        flex: 1 1 auto; /* segments size to their labels */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 0;
+        min-height: 44px;
+        padding-inline: 12px;
+        border-radius: 10px;
+        color: var(--fgSecondary);
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .seg input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .seg-l {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .seg .ic-check {
+        display: none;
+        width: 16px;
+        height: 16px;
+        color: var(--brandText);
+      }
+      /* Hover changes only the label colour: a tint would look like the raised selected segment in dark. */
+      .seg label:hover,
+      .seg label.is-hover {
+        color: var(--fgPrimary);
+      }
+      /* Selected: bg.raised, so it reads raised in dark (N11), plus a check and a 600 label, never fill alone */
+      .seg label:has(input:checked) {
+        background: var(--bgRaised);
+        color: var(--fgPrimary);
+        box-shadow:
+          0 0 0 1px var(--borderSubtle),
+          var(--elevCard);
+      }
+      .seg label:has(input:checked) .ic-check {
+        display: block;
+      }
+      .seg label:has(input:checked) .seg-l {
+        font-weight: 600;
+      }
+      .seg label:has(input:focus-visible),
+      .seg label.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+      .seg-title {
+        margin: 0 0 6px;
+      }
+      /* List form: same radios, one row each, trailing check */
+      .seg.is-list {
+        flex-direction: column;
+        padding: 0;
+        border: 1px solid var(--borderSubtle);
+        border-radius: var(--radiusMd);
+        background: var(--bgSurface);
+      }
+      .seg.is-list label {
+        justify-content: space-between;
+        padding: 8px 16px;
+        border-radius: 0;
+        color: var(--fgPrimary);
+        border-block-end: 1px solid var(--borderSubtle);
+      }
+      .seg.is-list label:last-of-type {
+        border-block-end: 0;
+      }
+      .seg.is-list label:has(input:checked) {
+        background: transparent;
+        box-shadow: none;
+      }
+      .seg.is-list .seg-l {
+        overflow: visible;
+        white-space: normal;
+      }
+      .p-ios .seg.is-list {
+        border: 0;
+      }
+      /* Android list form: leading Material radio, full width, 56 px rows */
+      .seg.radio {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      .seg.radio label {
+        justify-content: flex-start;
+        gap: 16px;
+        min-height: 56px;
+        border-block-end: 0;
+      }
+      .rad {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--fgSecondary);
+        border-radius: var(--radiusFull);
+      }
+      .seg.radio label:has(input:checked) .rad {
+        border-color: var(--brandText);
+        background: radial-gradient(circle, var(--brandText) 0 4px, transparent 4.5px);
+      }
+      .p-android .md-seg {
+        margin-inline: 16px;
+      }
+      .p-android .ios-group-head {
+        margin-block-end: -8px;
+      }
+
+      /* ---------- filter chips and checkbox chips */
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .fchip,
+      .cchip {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--ctlBorder);
+        border-radius: var(--radiusFull);
+        background: transparent;
+        color: var(--fgPrimary);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .fchip .ic,
+      .cchip .ic {
+        width: 16px;
+        height: 16px;
+      }
+      .fchip .ic,
+      .cchip .ic-on {
+        display: none;
+      }
+      .fchip:hover,
+      .fchip.is-hover,
+      .cchip:hover {
+        background: color-mix(in srgb, var(--fgPrimary) 8%, transparent);
+      }
+      .fchip[aria-pressed='true'],
+      .cchip:has(input:checked) {
+        border-color: var(--brandBorder);
+        background: var(--brandFill);
+        color: var(--brandOn);
+        font-weight: 600;
+      }
+      .fchip[aria-pressed='true']:hover,
+      .fchip[aria-pressed='true'].is-hover,
+      .cchip:has(input:checked):hover {
+        background: var(--brandHover);
+      }
+      .fchip[aria-pressed='true'] .ic,
+      .cchip:has(input:checked) .ic-on {
+        display: block;
+      }
+      .cchip:has(input:checked) .ic-off {
+        display: none;
+      }
+      .fchip.is-focus,
+      .cchip:has(input:focus-visible),
+      .cchip.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+      .cchip input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      /* ---------- status chips (F1's approved set, at the chip role) */
+      .schip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 8px;
+        border: 1px solid transparent;
+        border-radius: var(--radiusSm);
+        font-size: var(--chip-fs);
+        line-height: var(--chip-lh);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .schip .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .schip.calm {
+        padding: 0;
+        border: 0;
+        color: var(--statusSuccessText);
+      }
+      .schip.warn {
+        background: var(--statusWarningWash);
+        color: var(--statusWarningWashText);
+      }
+      .schip.warn .ic {
+        color: var(--statusWarningText);
+      }
+      .schip.danger {
+        background: var(--statusDangerWash);
+        color: var(--statusDangerWashText);
+      }
+      .schip.danger .ic {
+        color: var(--statusDangerText);
+      }
+      .schip.info {
+        background: var(--statusInfoWash);
+        color: var(--statusInfoWashText);
+      }
+      .schip.info .ic {
+        color: var(--statusInfoText);
+      }
+      .schip.warn-solid {
+        background: var(--statusWarningSolid);
+        color: var(--statusWarningOnSolid);
+        border-color: var(
+          --statusWarningBorder
+        ); /* the amber fill is under 3:1 on light surfaces */
+      }
+      .schip.allergy {
+        background: var(--statusDangerSolid);
+        color: var(--statusDangerOnSolid);
+      }
+      .schip.draft {
+        color: var(--fgSecondary);
+        border: 1px dashed var(--ctlBorder);
+      }
     </style>
   </head>
   <body>
@@ -1831,6 +2098,7 @@
           <ol class="toc">
             <li><a href="#s1">1. Buttons and switch</a></li>
             <li><a href="#s2">2. Fields</a></li>
+            <li><a href="#s3">3. Segmented control and chips</a></li>
           </ol>
         </nav>
       </header>
@@ -3658,6 +3926,1288 @@
             >
           </p>
         </section>
+
+        <section id="s3" aria-labelledby="h-s3">
+          <h2 id="h-s3">3. Segmented control and chips</h2>
+          <p class="muted">
+            The segmented control and its list form, filter chips, status chips and checkbox chips.
+            A selection is never shown by colour alone: it always adds a check (or a radio dot) and
+            a 600-weight label.
+          </p>
+          <div class="grid">
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Segmented control
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  The approved selected state: a check icon and a 600-weight label, on a segment
+                  that sits raised on the sunken track (lighter in dark, not recessed). Segments
+                  size to their labels.
+                </p>
+              </div>
+              <dl class="stage state-list">
+                <dt>Default</dt>
+                <dd>
+                  <fieldset class="seg">
+                    <legend class="vh">Chart range</legend>
+                    <label
+                      ><input type="radio" name="s3-r1" checked /><span class="seg-l">Week</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-r1" /><span class="seg-l">Month</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-r1" /><span class="seg-l">3 months</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                  </fieldset>
+                </dd>
+                <dt>Hover</dt>
+                <dd>
+                  <fieldset class="seg">
+                    <legend class="vh">Chart range, hover example</legend>
+                    <label
+                      ><input type="radio" name="s3-r2" checked /><span class="seg-l">Week</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label class="is-hover"
+                      ><input type="radio" name="s3-r2" /><span class="seg-l">Month</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-r2" /><span class="seg-l">3 months</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                  </fieldset>
+                </dd>
+                <dt>Focus</dt>
+                <dd>
+                  <fieldset class="seg">
+                    <legend class="vh">Chart range, focus example</legend>
+                    <label class="is-focus"
+                      ><input type="radio" name="s3-r3" checked /><span class="seg-l">Week</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-r3" /><span class="seg-l">Month</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-r3" /><span class="seg-l">3 months</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                  </fieldset>
+                </dd>
+              </dl>
+              <div class="stage on-raised stack" style="margin-top: 12px">
+                <p class="small">On a raised card</p>
+                <fieldset class="seg">
+                  <legend class="vh">Chart range, on a raised card</legend>
+                  <label
+                    ><input type="radio" name="s3-r4" /><span class="seg-l">Week</span
+                    ><svg
+                      class="ic ic-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                  ></label>
+                  <label
+                    ><input type="radio" name="s3-r4" checked /><span class="seg-l">Month</span
+                    ><svg
+                      class="ic ic-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                  ></label>
+                  <label
+                    ><input type="radio" name="s3-r4" /><span class="seg-l">3 months</span
+                    ><svg
+                      class="ic ic-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                  ></label>
+                </fieldset>
+              </div>
+            </div>
+
+            <div class="cell wide">
+              <div class="cap">
+                <h3>
+                  Five options: segments or a list
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  When every label fits on one line, the control shows segments. When one would be
+                  cut, it becomes a list with the same check and weight (N7). This one is measured
+                  live: resize the window to see it switch. At large type it is always a list (O52).
+                </p>
+              </div>
+              <div class="stage">
+                <p class="f-label seg-title" aria-hidden="true">Adherence this week</p>
+                <fieldset class="seg adapt">
+                  <legend class="vh">Adherence this week</legend>
+                  <label
+                    ><input type="radio" name="s3-adh" /><span class="seg-l">Off plan</span
+                    ><svg
+                      class="ic ic-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                  ></label>
+                  <label
+                    ><input type="radio" name="s3-adh" /><span class="seg-l">A few days</span
+                    ><svg
+                      class="ic ic-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                  ></label>
+                  <label
+                    ><input type="radio" name="s3-adh" /><span class="seg-l">About half</span
+                    ><svg
+                      class="ic ic-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                  ></label>
+                  <label
+                    ><input type="radio" name="s3-adh" checked /><span class="seg-l">Most days</span
+                    ><svg
+                      class="ic ic-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                  ></label>
+                  <label
+                    ><input type="radio" name="s3-adh" /><span class="seg-l">Every day</span
+                    ><svg
+                      class="ic ic-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                  ></label>
+                </fieldset>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Segmented and list
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >iOS</span
+                  >
+                </h3>
+                <p class="small">
+                  Three short options stay segments. Four or five options become an inset list with
+                  a trailing check.
+                </p>
+              </div>
+              <figure class="frame p-ios">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div class="screen">
+                  <fieldset class="seg r-label">
+                    <legend class="vh">Chart range, iOS</legend>
+                    <label
+                      ><input type="radio" name="s3-i1" checked /><span class="seg-l">Week</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-i1" /><span class="seg-l">Month</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-i1" /><span class="seg-l">3 months</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                  </fieldset>
+                  <p class="ios-group-head" aria-hidden="true">Adherence this week</p>
+                  <fieldset class="seg is-list r-body">
+                    <legend class="vh">Adherence this week, iOS</legend>
+                    <label
+                      ><input type="radio" name="s3-i2" /><span class="seg-l">Off plan</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-i2" /><span class="seg-l">A few days</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-i2" /><span class="seg-l">About half</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-i2" checked /><span class="seg-l"
+                        >Most days</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-i2" /><span class="seg-l">Every day</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                  </fieldset>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Segmented and list
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" /></svg
+                    >Android</span
+                  >
+                </h3>
+                <p class="small">
+                  The same segments. The list form uses Material radio buttons, with the 600-weight
+                  label on the selected row.
+                </p>
+              </div>
+              <figure class="frame p-android">
+                <div class="sb" aria-hidden="true">
+                  <span>9:41</span
+                  ><span class="sb-i"
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M2 20h.01" />
+                      <path d="M7 20v-4" />
+                      <path d="M12 20v-8" />
+                      <path d="M17 20V8" />
+                      <path d="M22 4v16" /></svg
+                    ><svg
+                      class="ic ic-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                      <line x1="22" x2="22" y1="11" y2="13" />
+                      <line x1="6" x2="6" y1="11" y2="13" />
+                      <line x1="10" x2="10" y1="11" y2="13" />
+                      <line x1="14" x2="14" y1="11" y2="13" /></svg
+                  ></span>
+                </div>
+                <div class="screen">
+                  <fieldset class="seg r-label md-seg">
+                    <legend class="vh">Chart range, Android</legend>
+                    <label
+                      ><input type="radio" name="s3-a1" checked /><span class="seg-l">Week</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-a1" /><span class="seg-l">Month</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                    <label
+                      ><input type="radio" name="s3-a1" /><span class="seg-l">3 months</span
+                      ><svg
+                        class="ic ic-check"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                    ></label>
+                  </fieldset>
+                  <p class="ios-group-head" aria-hidden="true">Adherence this week</p>
+                  <fieldset class="seg is-list radio r-body">
+                    <legend class="vh">Adherence this week, Android</legend>
+                    <label
+                      ><input type="radio" name="s3-a2" /><span
+                        class="rad"
+                        aria-hidden="true"
+                      ></span
+                      ><span class="seg-l">Off plan</span></label
+                    >
+                    <label
+                      ><input type="radio" name="s3-a2" /><span
+                        class="rad"
+                        aria-hidden="true"
+                      ></span
+                      ><span class="seg-l">A few days</span></label
+                    >
+                    <label
+                      ><input type="radio" name="s3-a2" /><span
+                        class="rad"
+                        aria-hidden="true"
+                      ></span
+                      ><span class="seg-l">About half</span></label
+                    >
+                    <label
+                      ><input type="radio" name="s3-a2" checked /><span
+                        class="rad"
+                        aria-hidden="true"
+                      ></span
+                      ><span class="seg-l">Most days</span></label
+                    >
+                    <label
+                      ><input type="radio" name="s3-a2" /><span
+                        class="rad"
+                        aria-hidden="true"
+                      ></span
+                      ><span class="seg-l">Every day</span></label
+                    >
+                  </fieldset>
+                </div>
+              </figure>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Filter chips
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Toggle buttons with <code>aria-pressed</code>. Pressed: the Sunflower fill, a
+                  check icon and a 600-weight label; unpressed: 500. Tap to try.
+                </p>
+              </div>
+              <div class="stage stack">
+                <div class="chips" role="group" aria-label="Filter clients">
+                  <button type="button" class="fchip" aria-pressed="false">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                    >All · 170
+                  </button>
+                  <button type="button" class="fchip" aria-pressed="true">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                    >Overdue · 12
+                  </button>
+                  <button type="button" class="fchip" aria-pressed="false">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                    >Needs review · 4
+                  </button>
+                  <button type="button" class="fchip" aria-pressed="true">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                    >Red flag · 2
+                  </button>
+                </div>
+                <dl class="state-list">
+                  <dt>Unpressed hover</dt>
+                  <dd>
+                    <button type="button" class="fchip is-hover" aria-pressed="false" data-still>
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                      >Needs review · 4
+                    </button>
+                  </dd>
+                  <dt>Pressed hover</dt>
+                  <dd>
+                    <button type="button" class="fchip is-hover" aria-pressed="true" data-still>
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                      >Overdue · 12
+                    </button>
+                  </dd>
+                  <dt>Focus</dt>
+                  <dd>
+                    <button type="button" class="fchip is-focus" aria-pressed="false" data-still>
+                      <svg
+                        class="ic"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M20 6 9 17l-5-5" /></svg
+                      >All · 170
+                    </button>
+                  </dd>
+                </dl>
+              </div>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Status chips
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Icon plus word, never colour alone. Fill follows urgency: calm states have no fill
+                  (T6). The chip type role, 12/16 at 600.
+                </p>
+              </div>
+              <dl class="stage state-list">
+                <dt>Calm, no fill</dt>
+                <dd>
+                  <span class="schip calm"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                    >On track</span
+                  >
+                </dd>
+                <dt>Needs action</dt>
+                <dd>
+                  <span class="schip warn"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" /></svg
+                    >3 d overdue</span
+                  >
+                </dd>
+                <dt>Needs action</dt>
+                <dd>
+                  <span class="schip danger"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                      <line x1="4" x2="4" y1="22" y2="15" /></svg
+                    >Red flag</span
+                  >
+                </dd>
+                <dt>Needs action</dt>
+                <dd>
+                  <span class="schip info"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+                      />
+                      <circle cx="12" cy="12" r="3" /></svg
+                    >Needs review</span
+                  >
+                </dd>
+                <dt>Blocked, solid</dt>
+                <dd>
+                  <span class="schip warn-solid"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                      />
+                      <path d="M12 9v4" />
+                      <path d="M12 17h.01" /></svg
+                    >Plan blocked</span
+                  >
+                </dd>
+                <dt>Severe allergy</dt>
+                <dd>
+                  <span class="schip allergy"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 16h.01" />
+                      <path d="M12 8v4" />
+                      <path
+                        d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"
+                      /></svg
+                    >Severe allergy · Peanut</span
+                  >
+                </dd>
+                <dt>Draft</dt>
+                <dd>
+                  <span class="schip draft"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                      />
+                      <path d="m15 5 4 4" /></svg
+                    >Draft</span
+                  >
+                </dd>
+              </dl>
+              <p class="small">
+                The severe-allergy chip is the only solid red chip, never tenant-coloured and never
+                on glass. The draft chip comes from the token JSON (<code>chip.draft</code>).
+              </p>
+            </div>
+
+            <div class="cell">
+              <div class="cap">
+                <h3>
+                  Checkbox chips
+                  <span class="tag"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >Web</span
+                  >
+                </h3>
+                <p class="small">
+                  Native checkboxes (<code>aria-checked</code> comes with them). Checked: the fill,
+                  a checked box and a 600-weight label. The leading box shows they are multi-select
+                  and keeps the width steady.
+                </p>
+              </div>
+              <div class="stage stack">
+                <fieldset class="field">
+                  <legend class="f-label">Dietary needs</legend>
+                  <div class="chips">
+                    <label class="cchip"
+                      ><input type="checkbox" checked /><svg
+                        class="ic ic-off"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <rect width="18" height="18" x="3" y="3" rx="2" /></svg
+                      ><svg
+                        class="ic ic-on"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5" />
+                        <path d="m9 11 3 3L22 4" /></svg
+                      >Vegetarian</label
+                    >
+                    <label class="cchip"
+                      ><input type="checkbox" checked /><svg
+                        class="ic ic-off"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <rect width="18" height="18" x="3" y="3" rx="2" /></svg
+                      ><svg
+                        class="ic ic-on"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5" />
+                        <path d="m9 11 3 3L22 4" /></svg
+                      >Halal</label
+                    >
+                    <label class="cchip"
+                      ><input type="checkbox" /><svg
+                        class="ic ic-off"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <rect width="18" height="18" x="3" y="3" rx="2" /></svg
+                      ><svg
+                        class="ic ic-on"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5" />
+                        <path d="m9 11 3 3L22 4" /></svg
+                      >No dairy</label
+                    >
+                    <label class="cchip"
+                      ><input type="checkbox" /><svg
+                        class="ic ic-off"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <rect width="18" height="18" x="3" y="3" rx="2" /></svg
+                      ><svg
+                        class="ic ic-on"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5" />
+                        <path d="m9 11 3 3L22 4" /></svg
+                      >Nut-free</label
+                    >
+                    <label class="cchip is-focus"
+                      ><input type="checkbox" /><svg
+                        class="ic ic-off"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <rect width="18" height="18" x="3" y="3" rx="2" /></svg
+                      ><svg
+                        class="ic ic-on"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5" />
+                        <path d="m9 11 3 3L22 4" /></svg
+                      >Low sodium</label
+                    >
+                  </div>
+                </fieldset>
+                <p class="small">"Low sodium" shows the focus ring.</p>
+              </div>
+            </div>
+          </div>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+            ><span
+              ><strong>iOS and Android:</strong> chips look the same as on web, at native type
+              sizes.</span
+            >
+          </p>
+          <p class="platnote small">
+            <svg
+              class="ic"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+              <line x1="12" x2="12.01" y1="18" y2="18" /></svg
+            ><span
+              ><strong>Tablets (834 and 1194):</strong> the five-option control has room for
+              segments, so it shows them; at 390 it is a list. Nothing else changes.</span
+            >
+          </p>
+        </section>
       </main>
     </div>
     <script>
@@ -3683,6 +5233,21 @@
             (_, i) => `<span${i + 1 === +sel ? ' class="sel"' : ''}>${i + 1}</span>`,
           ).join('');
       }
+
+      /* 03-chips.js */
+      // N7: an adaptive segmented control shows segments only when every label fits; otherwise the list form.
+      // Measured with segments on, so the result never depends on the current form.
+      function fitSegments() {
+        for (const s of document.querySelectorAll('.seg.adapt')) {
+          s.classList.remove('is-list');
+          const cut = [...s.querySelectorAll('.seg-l')].some((l) => l.scrollWidth > l.clientWidth);
+          s.classList.toggle('is-list', cut);
+        }
+      }
+      fitSegments();
+      addEventListener('resize', fitSegments);
+      // Fonts are embedded but decode asynchronously; measure again once they are ready.
+      document.fonts.ready.then(fitSegments);
     </script>
   </body>
 </html>
