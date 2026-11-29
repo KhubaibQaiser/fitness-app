@@ -3538,6 +3538,32 @@
       .a11y-table .c2 {
         inline-size: 27%;
       }
+
+      /* 10-approve.css */
+      /* ---------- section 10: the approve list, read on a phone. */
+      .approve {
+        max-width: 72ch;
+        margin-top: 12px;
+      }
+      .approve h3 {
+        margin-top: 24px;
+      }
+      .approve h4 {
+        margin: 16px 0 4px;
+        font-size: var(--body-fs);
+        line-height: var(--body-lh);
+        font-weight: 600;
+      }
+      .approve ol {
+        margin: 0 0 8px;
+        padding-inline-start: 2.2em;
+      }
+      .approve li {
+        margin-block: 6px;
+      }
+      .approve li::marker {
+        color: var(--fgSecondary);
+      }
     </style>
   </head>
   <body>
@@ -3623,6 +3649,7 @@
             <li><a href="#s7">7. Sheets, dialogs and menus</a></li>
             <li><a href="#s8">8. Signature pad</a></li>
             <li><a href="#s9">9. Kit-wide rules</a></li>
+            <li><a href="#s10">10. For the owner to approve</a></li>
           </ol>
         </nav>
       </header>
@@ -12425,6 +12452,279 @@
               every width.</span
             >
           </p>
+        </section>
+
+        <section id="s10" aria-labelledby="h-s10">
+          <h2 id="h-s10">10. For the owner to approve</h2>
+          <p class="muted">
+            The decisions this sheet makes beyond the F5 spec. The PR body carries the same list,
+            word for word.
+          </p>
+          <div class="approve">
+            <h3>Part A. Choices</h3>
+            <p class="muted">
+              Recommendation first, then the alternative. Ordered by how much each changes what a
+              coach sees.
+            </p>
+            <ol start="1">
+              <li>
+                <strong>Side sheet on a phone browser:</strong> below 744 px of window width it
+                opens as a full-screen solid page, with the same header and Close. Alternative: a
+                bottom sheet.
+              </li>
+              <li>
+                <strong>Glass:</strong> only sheets are glass. The confirm dialog and menus are
+                solid <code>bg.raised</code> with the overlay shadow, as F3 lists no dialogs or
+                menus. Alternative: glass dialogs and popovers.
+              </li>
+              <li>
+                <strong>Pace slider floor:</strong> the thumb stops at the floor, with a message.
+                Alternative: let the coach go past it with a warning. The goal screen's spec should
+                settle this.
+              </li>
+              <li>
+                <strong>Queue row layout:</strong> picked from the list's own width, 64 px from 560
+                px and 72 px below, so a tablet split view's list gets the phone row. Alternative:
+                switch at the 744 px breakpoint.
+              </li>
+              <li>
+                <strong>Reason line on the phone row:</strong> one line with an ellipsis; the full
+                text is on the hub. Alternative: wrap to two lines and grow the row.
+              </li>
+              <li>
+                <strong>Banners:</strong> a 1 px <code>status.*.border</code> on all four sides, no
+                rail. Title and icon use the wash text, body and link <code>fg.primary</code>.
+                Alternative: a 1 px rail on the inline-start side only.
+              </li>
+              <li>
+                <strong>Switch colour:</strong> the on state is the Sunflower fill on iOS and
+                Material alike. Alternative: iOS's system green.
+              </li>
+              <li>
+                <strong>Menu item height:</strong> 44 px on desktop web, 48 px on phone web and
+                Android. Alternative: 36 px items on desktop, with a 44 px target only on touch.
+              </li>
+              <li>
+                <strong>Ghost button label:</strong> <code>fg.primary</code> with a neutral hover.
+                Alternative: the token's <code>action.text</code> label and
+                <code>action.wash</code> hover (brand text on the light wash is 4.29:1 and reads
+                like a warning).
+              </li>
+              <li>
+                <strong>Android follows Material:</strong> cards keep the light shadow, list rows
+                have no chevron, and list pickers use radio buttons. Alternative: draw them as on
+                iOS (no card shadow, a chevron, a trailing check).
+              </li>
+              <li>
+                <strong>Avatar colours:</strong> six hues, ultra, iris, orchid, sky, aqua and
+                apricot, with initials at 6.23:1 to 6.90:1. They leave out the brand-like amber and
+                volt, status red and emerald, and neutral. Alternative: add emerald and volt for
+                eight slots.
+              </li>
+              <li>
+                <strong>Native confirms and menus:</strong> Cancel is <code>fg.primary</code> (bold
+                on iOS) and the destructive action is danger text, never the brand tint.
+                Alternative: Material's brand-tinted Cancel on Android.
+              </li>
+              <li>
+                <strong>Unread notification dot:</strong> <code>brand.text</code>, with a 600-weight
+                sentence and "Unread" for screen readers. Alternative: the dot in
+                <code>status.info.text</code>.
+              </li>
+              <li>
+                <strong>Signature Clear:</strong> always shown and enabled; on an empty pad it does
+                nothing. Alternative: show Clear only after the first stroke.
+              </li>
+              <li>
+                <strong>Signing is drawing only:</strong> the pad is an image named "Client
+                signature", with no keyboard equivalent, as signing is an essential path gesture.
+                Alternative: add "Type the name instead".
+              </li>
+              <li>
+                <strong>Unit suffix for screen readers:</strong> the unit is read first in the
+                field's description, so the name stays the label. Alternative: put the unit in the
+                name ("Weight, kg").
+              </li>
+            </ol>
+            <h3>Part B. As drawn</h3>
+            <p class="muted">Approved in one go unless the owner names one.</p>
+            <h4>Whole page</h4>
+            <ol start="1">
+              <li>
+                Each section renders once and follows the System / Light / Dark control; the
+                screenshots switch the theme.
+              </li>
+            </ol>
+            <h4>Section 1, buttons and switch</h4>
+            <ol start="2">
+              <li>
+                Button labels use the label role's size at weight 600. The token's label is 500, and
+                F1 drew 650.
+              </li>
+              <li>
+                Sizes: small is a 36 px face with a 44 px target. Default is 44 px on phone, and a
+                40 px face with a 44 px target from 744 px. Large is 52 px, for the one main action
+                at the foot of a phone task screen.
+              </li>
+              <li>
+                Secondary and ghost are transparent. Hover and pressed add an
+                <code>fg.primary</code> layer at 8% and 14%, because <code>bg.hover</code> equals
+                <code>bg.raised</code> in dark.
+              </li>
+              <li>
+                Destructive has a 1 px <code>status.danger.border</code>, as its fill is 2.92:1 on
+                dark <code>bg.surface</code>. Hover and pressed darken the fill by 12% and 24%, as
+                there are no danger hover or pressed tokens.
+              </li>
+              <li>
+                Loading keeps the width and accessible name and sets <code>aria-busy</code>. The
+                button stays enabled, and a second press does nothing.
+              </li>
+              <li>
+                No disabled buttons: "Fix 1 field to save:" links to the field, the field shows its
+                own error, and focus moves to it.
+              </li>
+              <li>
+                Switch: a white thumb on iOS, an ink thumb with a check on Material, and a border on
+                light. The off track gets a control-border edge to reach 3:1, which iOS draws
+                without.
+              </li>
+            </ol>
+            <h4>Section 2, fields</h4>
+            <ol start="9">
+              <li>Errors use the label role with an icon; helpers use the caption role.</li>
+              <li>
+                The phone field is two boxes, country code and number. The sample number is from the
+                UK range kept for drama.
+              </li>
+              <li>
+                Height takes its unit from the coach's unit setting (F2), with no toggle on the
+                field.
+              </li>
+              <li>
+                The grams stepper keeps a typed value and steps 10 g from it. At 0 g both buttons
+                stay enabled, and a message says to remove the item instead.
+              </li>
+              <li>
+                Pace slider: a Sunflower fill and a Sunflower thumb with an ink ring. The floor tick
+                and its label use <code>status.danger.text</code>.
+              </li>
+              <li>
+                The web date field is the browser's own input, so its format follows the browser
+                locale, with a helper in words. The native pickers are drawn as system controls
+                tinted with the brand.
+              </li>
+            </ol>
+            <h4>Section 3, segmented control and chips</h4>
+            <ol start="15">
+              <li>
+                The selected segment sits on <code>bg.raised</code>, not F2's
+                <code>bg.surface</code>: the same in light, one step lighter in dark, with a subtle
+                ring and the light card shadow.
+              </li>
+              <li>
+                Segment hover changes only the label colour, because a tint looked like the selected
+                segment in dark.
+              </li>
+              <li>
+                A five-option control becomes a list when its labels don't fit, by measuring, not at
+                a fixed width. It is a list at 390 and segments from 834.
+              </li>
+              <li>
+                Native list pickers use the 600 label. iOS uses an inset list with a trailing check.
+              </li>
+              <li>
+                On native, three-option controls stay as the kit's segments, not the system's
+                segmented control.
+              </li>
+              <li>
+                Unpressed filter chips are transparent with the control border (F2 used
+                <code>bg.surface</code>). Counts sit in the label, as in "Overdue · 12".
+              </li>
+              <li>Status chips use the chip role, 12/16 at 600. F1 drew them at 13 px.</li>
+              <li>
+                The status chips include the token JSON's draft chip: a dashed border and a pencil
+                icon.
+              </li>
+              <li>
+                Checkbox chips are native checkboxes with a leading box icon, filled like a pressed
+                filter chip.
+              </li>
+            </ol>
+            <h4>Section 4, cards, banners and states</h4>
+            <ol start="24">
+              <li>
+                The iOS card drops the shadow and keeps its <code>border.subtle</code> hairline.
+              </li>
+              <li>
+                Skeleton blocks use <code>bg.hover</code>, because <code>bg.sunken</code> is darker
+                than the surface in dark and reads as a hole.
+              </li>
+            </ol>
+            <h4>Section 5, rows, avatar and icons</h4>
+            <ol start="26">
+              <li>
+                A red-flag row's action is "Review check-in". The critique names only "Start
+                check-in" and "Review plan".
+              </li>
+              <li>
+                Avatar fills are step 100 with initials at step 800 in light, reversed in dark.
+              </li>
+              <li>
+                The avatar slot is FNV-1a of the client id, modulo 6. Initials are the first
+                character of the first and last words ("Demo client 14" is D1).
+              </li>
+            </ol>
+            <h4>Section 6, data table (web)</h4>
+            <ol start="29">
+              <li>
+                Rows are a fixed 56 px, for S03's virtualising. When the table is wider than its
+                frame, the Client column stays put while the rest scrolls: it scrolls at 834 and
+                fits at 1194.
+              </li>
+            </ol>
+            <h4>Section 7, sheets, dialogs and menus</h4>
+            <ol start="30">
+              <li>
+                The confirm dialog puts focus on Cancel, the safe action, with the destructive
+                action at the inline end.
+              </li>
+            </ol>
+            <h4>Section 9, kit-wide rules</h4>
+            <ol start="31">
+              <li>
+                One focus ring: 2 px <code>brand.text</code>, inputs included. It sits 2 px outside,
+                but inset on rows, list rows, menu items, table sort buttons and the table frame, so
+                lists don't clip it. On glass it adds a 2 px <code>bg.surface</code> halo.
+              </li>
+            </ol>
+            <h3>Part C. Spec and token notes</h3>
+            <p class="muted">
+              Values that look wrong against a spec or the token JSON. Reported, not edited.
+            </p>
+            <ol start="1">
+              <li>
+                <code>component.button.primary.bg</code> is <code>{action.bg}</code>, ultramarine in
+                the reference JSON, while the spec says Sunflower. ADR-0019 decision 3 (the brand
+                derived at runtime) reconciles them. The sheet draws Sunflower; F5's code should map
+                <code>action.*</code> to the derived brand values.
+              </li>
+              <li>
+                <code>component.input.borderFocus</code> is <code>{focus.ring}</code>, ultramarine,
+                against F3's rule that the ring is the brand's text-safe tone. The sheet follows F3.
+              </li>
+              <li>
+                The severe-allergy chip's fill is 2.92:1 on dark <code>bg.surface</code>, and F1
+                approved it without a border. The sheet keeps it, while the destructive button gets
+                a border for the same reason. The two may need to match.
+              </li>
+              <li>
+                <code>primitive.elevation.overlay</code> has only a light <code>$value</code>; the
+                dark <code>rgba(0,0,0,0.65)</code> is only in its <code>$description</code>. The
+                sheet parses it from there. F1's token code should give it a real dark value.
+              </li>
+            </ol>
+          </div>
         </section>
       </main>
     </div>
