@@ -193,6 +193,187 @@
         },
         "required": ["type", "title", "status", "code"]
       },
+      "RosterPage": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/ClientScope"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterRow"
+            },
+            "maxItems": 50
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Null on the last page."
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RosterCounts"
+          }
+        },
+        "required": ["scope", "items", "nextCursor", "counts"]
+      },
+      "ClientScope": {
+        "type": "string",
+        "enum": ["mine", "all"],
+        "description": "mine: the signed-in coach's assigned clients. all: every client the principal's roles may list (a COACH-only principal still gets only their own)."
+      },
+      "RosterRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "goalPreset": {
+            "type": ["string", "null"],
+            "enum": ["LOSE", "GAIN", "MAINTAIN", "RECOMP", null],
+            "description": "Null without goal.read."
+          },
+          "status": {
+            "$ref": "#/components/schemas/RosterStatus"
+          },
+          "lastCheckInOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "description": "Scheduled date (YYYY-MM-DD) of the latest completed check-in. Null without checkin.read."
+          },
+          "lastAdherence": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 5,
+            "description": "That check-in's adherence rating, 1–5. Null without checkin.read."
+          },
+          "nextDueOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "description": "Scheduled date (YYYY-MM-DD) of the earliest due check-in. Null without checkin.read."
+          },
+          "weightKg": {
+            "type": ["number", "null"],
+            "description": "Latest recorded weight, in kg. Null without vitals.read."
+          },
+          "weightChangeKg": {
+            "type": ["number", "null"],
+            "description": "Latest weight minus the active goal's start weight, in kg. Null without vitals.read and goal.read."
+          },
+          "plan": {
+            "type": ["object", "null"],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["DRAFT", "PUBLISHED", "NEEDS_REVIEW"]
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": ["status", "version"],
+            "description": "Latest plan version that is not superseded or archived. Null without plan.read."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "goalPreset",
+          "status",
+          "lastCheckInOn",
+          "lastAdherence",
+          "nextDueOn",
+          "weightKg",
+          "weightChangeKg",
+          "plan"
+        ]
+      },
+      "RosterStatus": {
+        "type": ["object", "null"],
+        "properties": {
+          "code": {
+            "type": ["string", "null"],
+            "description": "The one reason the row shows (attentionStatus: RED_FLAG, CHECKIN_OVERDUE, OFF_TRACK, CHECKIN_DUE, NEW_CLIENT); null is on track. Check-in state is live, as on Today."
+          },
+          "needsAttention": {
+            "type": "boolean"
+          },
+          "daysOverdue": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "Days since the earliest due check-in, in its outlet's calendar; null when none is overdue."
+          }
+        },
+        "required": ["code", "needsAttention", "daysOverdue"],
+        "description": "Null without checkin.read."
+      },
+      "RosterCounts": {
+        "type": "object",
+        "properties": {
+          "all": {
+            "type": "integer"
+          },
+          "attention": {
+            "type": "integer"
+          },
+          "redFlag": {
+            "type": "integer"
+          },
+          "overdue": {
+            "type": "integer"
+          },
+          "new": {
+            "type": "integer"
+          },
+          "onTrack": {
+            "type": "integer"
+          }
+        },
+        "required": ["all", "attention", "redFlag", "overdue", "new", "onTrack"],
+        "description": "Rows per status chip for the scope and the search, whatever the status filter. redFlag equals Today's redFlags for the same scope."
+      },
+      "ClientIntake": {
+        "type": "object",
+        "properties": {
+          "signaturePngBase64": {
+            "type": "string",
+            "minLength": 40,
+            "maxLength": 2000000
+          },
+          "signedAt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "heightDisplayUnit": {
+            "type": "string",
+            "enum": ["cm", "ft_in"]
+          }
+        }
+      },
+      "SignedClientIntake": {
+        "type": "object",
+        "properties": {
+          "signaturePngBase64": {
+            "type": "string",
+            "minLength": 40,
+            "maxLength": 2000000
+          },
+          "signedAt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "heightDisplayUnit": {
+            "type": "string",
+            "enum": ["cm", "ft_in"]
+          }
+        },
+        "required": ["signaturePngBase64", "signedAt"]
+      },
       "IntakeDraftList": {
         "type": "object",
         "properties": {
@@ -458,187 +639,6 @@
         "required": ["step", "data"],
         "additionalProperties": false,
         "description": "`data` is at most 32 KB as JSON; a larger draft answers 422 DRAFT_TOO_LARGE."
-      },
-      "RosterPage": {
-        "type": "object",
-        "properties": {
-          "scope": {
-            "$ref": "#/components/schemas/ClientScope"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RosterRow"
-            },
-            "maxItems": 50
-          },
-          "nextCursor": {
-            "type": ["string", "null"],
-            "description": "Null on the last page."
-          },
-          "counts": {
-            "$ref": "#/components/schemas/RosterCounts"
-          }
-        },
-        "required": ["scope", "items", "nextCursor", "counts"]
-      },
-      "ClientScope": {
-        "type": "string",
-        "enum": ["mine", "all"],
-        "description": "mine: the signed-in coach's assigned clients. all: every client the principal's roles may list (a COACH-only principal still gets only their own)."
-      },
-      "RosterRow": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "goalPreset": {
-            "type": ["string", "null"],
-            "enum": ["LOSE", "GAIN", "MAINTAIN", "RECOMP", null],
-            "description": "Null without goal.read."
-          },
-          "status": {
-            "$ref": "#/components/schemas/RosterStatus"
-          },
-          "lastCheckInOn": {
-            "type": ["string", "null"],
-            "format": "date",
-            "description": "Scheduled date (YYYY-MM-DD) of the latest completed check-in. Null without checkin.read."
-          },
-          "lastAdherence": {
-            "type": ["integer", "null"],
-            "minimum": 1,
-            "maximum": 5,
-            "description": "That check-in's adherence rating, 1–5. Null without checkin.read."
-          },
-          "nextDueOn": {
-            "type": ["string", "null"],
-            "format": "date",
-            "description": "Scheduled date (YYYY-MM-DD) of the earliest due check-in. Null without checkin.read."
-          },
-          "weightKg": {
-            "type": ["number", "null"],
-            "description": "Latest recorded weight, in kg. Null without vitals.read."
-          },
-          "weightChangeKg": {
-            "type": ["number", "null"],
-            "description": "Latest weight minus the active goal's start weight, in kg. Null without vitals.read and goal.read."
-          },
-          "plan": {
-            "type": ["object", "null"],
-            "properties": {
-              "status": {
-                "type": "string",
-                "enum": ["DRAFT", "PUBLISHED", "NEEDS_REVIEW"]
-              },
-              "version": {
-                "type": "integer"
-              }
-            },
-            "required": ["status", "version"],
-            "description": "Latest plan version that is not superseded or archived. Null without plan.read."
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "goalPreset",
-          "status",
-          "lastCheckInOn",
-          "lastAdherence",
-          "nextDueOn",
-          "weightKg",
-          "weightChangeKg",
-          "plan"
-        ]
-      },
-      "RosterStatus": {
-        "type": ["object", "null"],
-        "properties": {
-          "code": {
-            "type": ["string", "null"],
-            "description": "The one reason the row shows (attentionStatus: RED_FLAG, CHECKIN_OVERDUE, OFF_TRACK, CHECKIN_DUE, NEW_CLIENT); null is on track. Check-in state is live, as on Today."
-          },
-          "needsAttention": {
-            "type": "boolean"
-          },
-          "daysOverdue": {
-            "type": ["integer", "null"],
-            "minimum": 1,
-            "description": "Days since the earliest due check-in, in its outlet's calendar; null when none is overdue."
-          }
-        },
-        "required": ["code", "needsAttention", "daysOverdue"],
-        "description": "Null without checkin.read."
-      },
-      "RosterCounts": {
-        "type": "object",
-        "properties": {
-          "all": {
-            "type": "integer"
-          },
-          "attention": {
-            "type": "integer"
-          },
-          "redFlag": {
-            "type": "integer"
-          },
-          "overdue": {
-            "type": "integer"
-          },
-          "new": {
-            "type": "integer"
-          },
-          "onTrack": {
-            "type": "integer"
-          }
-        },
-        "required": ["all", "attention", "redFlag", "overdue", "new", "onTrack"],
-        "description": "Rows per status chip for the scope and the search, whatever the status filter. redFlag equals Today's redFlags for the same scope."
-      },
-      "ClientIntake": {
-        "type": "object",
-        "properties": {
-          "signaturePngBase64": {
-            "type": "string",
-            "minLength": 40,
-            "maxLength": 2000000
-          },
-          "signedAt": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "heightDisplayUnit": {
-            "type": "string",
-            "enum": ["cm", "ft_in"]
-          }
-        }
-      },
-      "SignedClientIntake": {
-        "type": "object",
-        "properties": {
-          "signaturePngBase64": {
-            "type": "string",
-            "minLength": 40,
-            "maxLength": 2000000
-          },
-          "signedAt": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "heightDisplayUnit": {
-            "type": "string",
-            "enum": ["cm", "ft_in"]
-          }
-        },
-        "required": ["signaturePngBase64", "signedAt"]
       },
       "Today": {
         "type": "object",
@@ -1140,269 +1140,6 @@
                     }
                   },
                   "required": ["ok"]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/intake-drafts": {
-      "get": {
-        "operationId": "listIntakeDrafts",
-        "responses": {
-          "200": {
-            "description": "The coach's drafts",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IntakeDraftList"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "operationId": "createIntakeDraft",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IntakeDraftInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The saved draft",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IntakeDraft"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/intake-drafts/{draftId}": {
-      "get": {
-        "operationId": "getIntakeDraft",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "draftId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "One draft, with its fields",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IntakeDraft"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "updateIntakeDraft",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "draftId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IntakeDraftInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The autosave: step and fields replaced, last write wins",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IntakeDraft"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "discardIntakeDraft",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "draftId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Discarded"
-          },
-          "403": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Problem details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -2235,6 +1972,269 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/intake-drafts": {
+      "get": {
+        "operationId": "listIntakeDrafts",
+        "responses": {
+          "200": {
+            "description": "The coach's drafts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeDraftList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createIntakeDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntakeDraftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The saved draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeDraft"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/intake-drafts/{draftId}": {
+      "get": {
+        "operationId": "getIntakeDraft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "draftId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One draft, with its fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeDraft"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateIntakeDraft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "draftId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntakeDraftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The autosave: step and fields replaced, last write wins",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeDraft"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "discardIntakeDraft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "draftId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded"
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
