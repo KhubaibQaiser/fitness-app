@@ -187,7 +187,7 @@ export const deriveBrandTheme = (hex: unknown): BrandTheme => {
   }
   // step 3
   const on = contrast(WHITE, fill) >= contrast(INK, fill) ? WHITE : INK;
-  // step 4, away from the label: an ink label keeps its contrast on lighter steps (the owner's answer, F1b)
+  // step 4, away from the label: dark-label brands step lighter (rulings O69), so the label keeps its contrast
   const away = on === INK ? 1 : -1;
   const hover = shiftL(fill, away * 0.04);
   const pressed = shiftL(fill, away * 0.08);

@@ -51,7 +51,7 @@ describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
     },
   );
 
-  // The owner's answer: darker steps would lower an ink label's contrast (green's fell to 4.44:1 and 3.74:1).
+  // Dark-label brands step lighter (rulings O69): darker steps lowered green's label to 4.44:1 and 3.74:1.
   it.each(MODES)('steps an ink-labelled brand lighter in %s, so green keeps 4.5:1', (mode) => {
     const m = deriveBrandTheme(TENANTS.green.hex).modes[mode];
     expect(m.on).toBe(INK);
@@ -119,18 +119,21 @@ describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
     expect(d.log).toHaveLength(1);
   });
 
-  // Step 4 darkens by L 0.04 and 0.08, which goes below L 0 for these; it stops at black instead of throwing.
-  it.each(['#000000', '#010101'])(
-    'derives the near-black %s, with sane hover and pressed',
+  // Step 4 moves L by 0.04 and 0.08 away from the label, which leaves the range for these; it stops at black
+  // or white instead of throwing.
+  it.each(['#000000', '#010101', '#F5F5F5', '#FFFFFF'])(
+    'derives the extreme %s, with sane hover and pressed',
     (hex) => {
       const d = deriveBrandTheme(hex);
       for (const mode of MODES) {
         const m = d.modes[mode];
+        const away = m.on === INK ? 1 : -1;
         expect(m.hover).toMatch(/^#[0-9A-F]{6}$/);
         expect(m.pressed).toMatch(/^#[0-9A-F]{6}$/);
-        expect(luminance(m.hover)).toBeLessThanOrEqual(luminance(m.fill));
-        expect(luminance(m.pressed)).toBeLessThanOrEqual(luminance(m.hover));
-        expect(contrast(m.on, m.pressed)).toBeGreaterThanOrEqual(4.5);
+        expect(away * (luminance(m.hover) - luminance(m.fill))).toBeGreaterThanOrEqual(0);
+        expect(away * (luminance(m.pressed) - luminance(m.hover))).toBeGreaterThanOrEqual(0);
+        for (const state of ['hover', 'pressed'] as const)
+          expect(contrast(m.on, m[state]), `label on ${state}`).toBeGreaterThanOrEqual(4.5);
       }
     },
   );
