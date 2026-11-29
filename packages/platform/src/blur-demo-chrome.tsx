@@ -29,50 +29,50 @@ const TAB = floodlight.componentTokens.tabBar;
  */
 export const BlurDemoChrome = ({ demo }: { demo: BlurDemoState }) => (
   <>
-    {demo.phone ? (
-      <GlassSurface
-        surface="tabBar"
-        overlay={demo.overlay}
-        position="absolute"
-        bottom={0}
-        left={0}
-        right={0}
-        zIndex={1}
-        paddingBottom={demo.insets.bottom + 6}
-        paddingTop={6}
-      >
-        <XStack justifyContent="space-around" role="tablist">
-          {TABS.map(([label, Icon]) => {
-            const on = label === 'Clients';
-            return (
-              <YStack
-                key={label}
-                role="tab"
-                aria-selected={on}
-                minHeight={44}
-                minWidth={64}
-                paddingHorizontal="$3"
-                paddingVertical="$1"
-                gap="$0.5"
-                alignItems="center"
-                borderRadius={16}
-                backgroundColor={on ? TAB.indicator : 'transparent'}
+    {/* The tab bar is phone chrome: from 744 px the shells (F6) have none. */}
+    <GlassSurface
+      surface="tabBar"
+      overlay={demo.overlay}
+      position="absolute"
+      bottom={0}
+      left={0}
+      right={0}
+      zIndex={1}
+      display={demo.tabBar ? 'flex' : 'none'}
+      paddingBottom={demo.insets.bottom + 6}
+      paddingTop={6}
+    >
+      <XStack justifyContent="space-around" role="tablist">
+        {TABS.map(([label, Icon]) => {
+          const on = label === 'Clients';
+          return (
+            <YStack
+              key={label}
+              role="tab"
+              aria-selected={on}
+              minHeight={44}
+              minWidth={64}
+              paddingHorizontal="$3"
+              paddingVertical="$1"
+              gap="$0.5"
+              alignItems="center"
+              borderRadius={16}
+              backgroundColor={on ? TAB.indicator : 'transparent'}
+            >
+              {/* Icons take the theme key without its `$`. */}
+              <Icon size={20} color={(on ? TAB.itemSelected : TAB.item).slice(1)} />
+              <Text
+                color={on ? TAB.itemSelected : TAB.item}
+                fontSize={12}
+                fontWeight={on ? '600' : '500'}
               >
-                {/* Icons take the theme key without its `$`. */}
-                <Icon size={20} color={(on ? TAB.itemSelected : TAB.item).slice(1)} />
-                <Text
-                  color={on ? TAB.itemSelected : TAB.item}
-                  fontSize={12}
-                  fontWeight={on ? '600' : '500'}
-                >
-                  {label}
-                </Text>
-              </YStack>
-            );
-          })}
-        </XStack>
-      </GlassSurface>
-    ) : null}
+                {label}
+              </Text>
+            </YStack>
+          );
+        })}
+      </XStack>
+    </GlassSurface>
     <GlassSurface
       surface={demo.screen === 'list' ? 'topBar' : 'stickyHeader'}
       overlay={demo.overlay}
