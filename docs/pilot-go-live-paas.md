@@ -48,7 +48,7 @@ Repo → Settings → Environments → `production` (or repo Variables):
 
 ```bash
 DATABASE_URL=<direct> pnpm db:migrate
-DATABASE_URL=<direct> pnpm db:seed
+DATABASE_URL=<direct> PILOT_COACH_PASSWORD=<your own, 12+ characters> pnpm db:seed  # required, no default
 ```
 
 - [ ] Open the Vercel URL → sign in as `coach@pilot.local` (seed password)

@@ -63,7 +63,8 @@ mailbox does not need to exist. See [`runbooks/email-otp.md`](./runbooks/email-o
       runs migrations, ships compose+Caddyfile, and health-checks; failures
       auto-rollback.
 - [ ] Seed once: from your machine
-      `DATABASE_URL=<neon direct url> pnpm --filter @gymos/db db:seed`
+      `DATABASE_URL=<neon direct url> PILOT_COACH_PASSWORD=<your own, 12+ characters> pnpm --filter @gymos/db db:seed`
+      (required, no default)
 - [ ] Open `https://<host>/enter` and sign in as `coach@pilot.local` (seed password),
       or create an account at `/signup`. Add to home screen (PWA).
 
