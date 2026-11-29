@@ -1,0 +1,540 @@
+[
+  {
+    "file": "F3-web-list-light.png",
+    "mode": "light",
+    "emulate": "none",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(252, 253, 255, 0.66)",
+        "filter": "blur(20px) saturate(1.6)",
+        "edge": "rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 2"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(252, 253, 255, 0.66)",
+        "filter": "blur(20px) saturate(1.6)",
+        "edge": "rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 2"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-hub-sheet-light.png",
+    "mode": "light",
+    "emulate": "none",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(252, 253, 255, 0.66)",
+        "filter": "blur(20px) saturate(1.6)",
+        "edge": "rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 2"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(252, 253, 255, 0.91)",
+        "filter": "blur(20px) saturate(1.6)",
+        "edge": "rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 2"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-side-sheet-1440-light.png",
+    "mode": "light",
+    "emulate": "none",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "none",
+        "look": "glass",
+        "bg": "rgba(252, 253, 255, 0.66)",
+        "filter": "blur(20px) saturate(1.6)",
+        "edge": "rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 2"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(252, 253, 255, 0.66)",
+        "filter": "blur(20px) saturate(1.6)",
+        "edge": "rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 2"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(252, 253, 255, 0.91)",
+        "filter": "blur(32px) saturate(1.6)",
+        "edge": "rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 2"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-palette-1440-light.png",
+    "mode": "light",
+    "emulate": "none",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "none",
+        "look": "solid",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "scrim",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.4)",
+        "filter": "blur(20px) saturate(1.6)",
+        "edge": "none"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-no-backdrop-filter-light.png",
+    "mode": "light",
+    "emulate": "no-backdrop-filter",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-reduced-transparency-light.png",
+    "mode": "light",
+    "emulate": "reduced-transparency",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-contrast-more-light.png",
+    "mode": "light",
+    "emulate": "contrast-more",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(80, 86, 96) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(80, 86, 96) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(80, 86, 96) 0px 0px 0px 1px"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-solid-bars-light.png",
+    "mode": "light",
+    "emulate": "solid-bars",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(252, 253, 255)",
+        "filter": "none",
+        "edge": "rgb(219, 224, 231) 0px 0px 0px 1px"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-focus-light.png",
+    "mode": "light",
+    "emulate": "focus",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(252, 253, 255, 0.66)",
+        "filter": "blur(20px) saturate(1.6)",
+        "edge": "rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 2"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(252, 253, 255, 0.66)",
+        "filter": "blur(20px) saturate(1.6)",
+        "edge": "rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 2"
+      }
+    ],
+    "focused": {
+      "label": "More",
+      "outline": "2px solid rgb(57, 83, 242)",
+      "halo": "rgb(252, 253, 255) 0px 0px 0px 2px"
+    },
+    "errors": []
+  },
+  {
+    "file": "F3-web-list-dark.png",
+    "mode": "dark",
+    "emulate": "none",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.76)",
+        "filter": "blur(20px) saturate(1.3)",
+        "edge": "rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset, rgba(255, 25"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.76)",
+        "filter": "blur(20px) saturate(1.3)",
+        "edge": "rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset, rgba(255, 25"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-hub-sheet-dark.png",
+    "mode": "dark",
+    "emulate": "none",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.76)",
+        "filter": "blur(20px) saturate(1.3)",
+        "edge": "rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset, rgba(255, 25"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.83)",
+        "filter": "blur(20px) saturate(1.3)",
+        "edge": "rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset, rgba(255, 25"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-side-sheet-1440-dark.png",
+    "mode": "dark",
+    "emulate": "none",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "none",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.76)",
+        "filter": "blur(20px) saturate(1.3)",
+        "edge": "rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset, rgba(255, 25"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.76)",
+        "filter": "blur(20px) saturate(1.3)",
+        "edge": "rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset, rgba(255, 25"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.83)",
+        "filter": "blur(32px) saturate(1.3)",
+        "edge": "rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset, rgba(255, 25"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-palette-1440-dark.png",
+    "mode": "dark",
+    "emulate": "none",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "none",
+        "look": "solid",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "scrim",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(12, 15, 25, 0.6)",
+        "filter": "blur(20px) saturate(1.3)",
+        "edge": "none"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-no-backdrop-filter-dark.png",
+    "mode": "dark",
+    "emulate": "no-backdrop-filter",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-reduced-transparency-dark.png",
+    "mode": "dark",
+    "emulate": "reduced-transparency",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-contrast-more-dark.png",
+    "mode": "dark",
+    "emulate": "contrast-more",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(168, 174, 184) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(168, 174, 184) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "sheet",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(168, 174, 184) 0px 0px 0px 1px"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-solid-bars-dark.png",
+    "mode": "dark",
+    "emulate": "solid-bars",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "solid",
+        "bg": "rgb(36, 41, 53)",
+        "filter": "none",
+        "edge": "rgb(51, 56, 68) 0px 0px 0px 1px"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "file": "F3-web-focus-dark.png",
+    "mode": "dark",
+    "emulate": "focus",
+    "surfaces": [
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.76)",
+        "filter": "blur(20px) saturate(1.3)",
+        "edge": "rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset, rgba(255, 25"
+      },
+      {
+        "tier": "chrome",
+        "display": "flex",
+        "look": "glass",
+        "bg": "rgba(23, 27, 40, 0.76)",
+        "filter": "blur(20px) saturate(1.3)",
+        "edge": "rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset, rgba(255, 25"
+      }
+    ],
+    "focused": {
+      "label": "More",
+      "outline": "2px solid rgb(145, 178, 255)",
+      "halo": "rgb(23, 27, 40) 0px 0px 0px 2px"
+    },
+    "errors": []
+  }
+]
