@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, lte, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { err, ok, type Result } from '@gymos/core';
-import { iso, parseDbTimestamp, schema as s, toStrictIso, type Db } from '@gymos/db';
+import { iso, parseDbTimestamp, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
 
 /** Rulings O7: a draft lives this many days after its last save. */
 export const INTAKE_DRAFT_TTL_DAYS = 30;
@@ -131,9 +131,12 @@ export const updateIntakeDraft = async (
   return row === undefined ? err({ code: 'NOT_FOUND' }) : ok(toDraft(row));
 };
 
-/** Discards a live draft of the coach's; false when there was none to discard. */
+/**
+ * Discards a live draft of the coach's; false when there was none to discard. Onboarding calls it
+ * inside its transaction, so another coach's or an expired draft survives a create too.
+ */
 export const discardIntakeDraft = async (
-  db: Db,
+  db: DbOrTx,
   coachId: string,
   draftId: string,
 ): Promise<boolean> => {

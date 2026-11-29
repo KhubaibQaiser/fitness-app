@@ -406,6 +406,42 @@ describe('onboarding with draftId', () => {
     expect((await call('GET', `/v1/intake-drafts/${theirs.id}`, tokenB)).status).toBe(200);
   });
 
+  it("creates the client and leaves the coach's own expired draft for the nightly run", async () => {
+    const draft = await create(tokenA, 'Onboard expired');
+    await savedAgo(draft.id, { days: 30, minutes: 1 });
+    const res = await call(
+      'POST',
+      '/v1/clients/onboard',
+      tokenA,
+      onboardBody('Onboard expired', draft.id),
+    );
+    expect(res.status).toBe(200);
+    expect(await stored(draft.id)).toBeDefined();
+  });
+
+  it('keeps the draft when onboarding fails inside its transaction', async () => {
+    const draft = await create(tokenA, 'Onboard refused');
+    const body = onboardBody('Onboard refused', draft.id);
+    // Valid input, but no diet fits: the protein and fat minimums for 200 kg exceed the energy
+    // a 70% body fat client burns, so the goal step refuses it and the transaction rolls back.
+    const res = await call('POST', '/v1/clients/onboard', tokenA, {
+      ...body,
+      client: { ...body.client, activityLevel: 1.2 },
+      vitals: { weightKg: 200 },
+      goal: {
+        preset: 'LOSE',
+        rate: 'STANDARD',
+        startWeightKg: 200,
+        targetWeightKg: 150,
+        bodyFatPct: 70,
+      },
+    });
+    expect(res.status).toBe(422);
+    expect(problem.parse(await res.json()).code).toBe('NUTRITION_REFUSAL');
+    expect(await stored(draft.id)).toBeDefined();
+    expect((await call('GET', `/v1/intake-drafts/${draft.id}`, tokenA)).status).toBe(200);
+  });
+
   it('creates the client when the draft is already gone', async () => {
     const res = await call(
       'POST',

@@ -6,6 +6,7 @@ import { writeDietaryProfileTx, type RestrictionInput } from '../nutrition/dieta
 import { writeAudit } from '../shared/audit';
 import { type TenantManifest } from '../tenancy';
 import { createGoalTx, type CreateGoalInput, type GoalError } from './goals';
+import { discardIntakeDraft } from './intake-drafts';
 import { recordVitals, type RecordVitalsInput } from './vitals';
 
 export type { ClientIntake, SignedClientIntake };
@@ -259,15 +260,8 @@ export const onboardClient = async (
       await writeDietaryProfileTx(tx, principal, client.id, input.dietary ?? []);
 
       if (input.draftId !== undefined) {
-        // Another coach's id, or one already gone, deletes nothing and doesn't stop the create.
-        await tx
-          .delete(s.intakeDrafts)
-          .where(
-            and(
-              eq(s.intakeDrafts.id, input.draftId),
-              eq(s.intakeDrafts.coachId, principal.coachId),
-            ),
-          );
+        // Another coach's, an expired or a missing draft deletes nothing and doesn't stop the create.
+        await discardIntakeDraft(tx, principal.coachId, input.draftId);
       }
 
       return ok({ client, vitals, goal: goalResult.value });
