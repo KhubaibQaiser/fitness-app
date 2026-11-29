@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { THEME_MODE_KEY, type ThemeMode } from '@gymos/platform';
+import { SYSTEM_SCHEME_KEY, THEME_MODE_KEY, type ThemeMode } from '@gymos/platform';
 import type * as WebHook from '../../../../packages/platform/src/theme-mode-hooks/use-theme-preference';
 
 /**
@@ -77,6 +77,23 @@ describe('web theme mode', () => {
 
     await unmount();
     expect(query.removeEventListener).toHaveBeenCalledWith('change', listener);
+  });
+
+  // Otherwise the next full load's SSR paints the OS mode from before the change (review 2, N4).
+  it.each([
+    [true, 'dark'],
+    [false, 'light'],
+  ] as const)('rewrites the hint when the OS changes to dark=%s', async (matches, os) => {
+    query.matches = !matches;
+    await mount();
+    const listener = query.addEventListener.mock.calls[0]?.[1];
+    if (!listener) throw new Error('No change listener');
+
+    await act(() => listener({ matches }));
+
+    expect(cookieWrites).toEqual([
+      `${SYSTEM_SCHEME_KEY}=${os}; Path=/; Max-Age=31536000; SameSite=Lax`,
+    ]);
   });
 
   it('persists setMode to the cookie and stops following the OS', async () => {

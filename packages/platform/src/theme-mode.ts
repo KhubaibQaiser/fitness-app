@@ -57,3 +57,9 @@ export const persistThemePreferenceCookie = (preference: ThemePreference): void 
   if (typeof document === 'undefined') return;
   document.cookie = `${THEME_MODE_KEY}=${preference}${COOKIE_ATTRIBUTES}`;
 };
+
+/** Keeps the hint current after a live OS change, so the next full load's SSR paints the new mode. */
+export const persistSystemSchemeCookie = (os: ThemeMode): void => {
+  if (typeof document === 'undefined') return;
+  document.cookie = `${SYSTEM_SCHEME_KEY}=${os}${COOKIE_ATTRIBUTES}`;
+};

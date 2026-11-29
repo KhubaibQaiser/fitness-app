@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 import {
   applyThemeToDocument,
+  persistSystemSchemeCookie,
   persistThemePreferenceCookie,
   resolveThemeMode,
   type ThemeMode,
@@ -27,7 +28,10 @@ export const useThemePreference = (
   useLayoutEffect(() => {
     const query = window.matchMedia(DARK_QUERY);
     setPrefersDark(query.matches);
-    const onChange = (event: MediaQueryListEvent) => setPrefersDark(event.matches);
+    const onChange = (event: MediaQueryListEvent) => {
+      setPrefersDark(event.matches);
+      persistSystemSchemeCookie(event.matches ? 'dark' : 'light');
+    };
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, []);
