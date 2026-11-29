@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const root = path.resolve(import.meta.dirname, '..');
 
-// Before the password check existed, this process booted and served forever; the timeout makes that a failure.
+// A process that starts serving never exits on its own; the timeout makes that a failure.
 const startInMemoryApi = (extraEnv: Record<string, string>) =>
   new Promise<{ code: number | null; output: string }>((resolve, reject) => {
     const child = spawn(process.execPath, ['--import', 'tsx', 'src/dev-pglite.ts'], {
