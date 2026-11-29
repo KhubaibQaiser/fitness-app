@@ -28,7 +28,7 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
 5. **Desktop right rail** (4 of 12 columns): "This week" (check-ins done 0/5 as a plain bar with numbers) and recent activity (plans published, clients added).
 6. **Keyboard on web:** `J`/`K` move, `Enter` opens, `C` starts a check-in. `⌘K` comes from F6.
 7. **Phone and native:**
-   - Large title "Today", with the bell trailing (F6).
+   - Large title "Today", with the bell trailing (F6). The bell pushes the inbox onto Today's stack, and Today stays the active tab there (O71).
    - The chip row is pinned under the title and scrolls horizontally.
    - The queue fills the screen.
    - Pull to refresh, with no haptic.
