@@ -71,7 +71,7 @@ Serial. One PR each, in order, each rebased on the last. Measured breakage comes
 - **Keep it a migration:** no visual redesign here. The current look stays (F1 replaces it).
 - **Done when:**
   - The global conditions hold.
-  - `tamagui check --strict` passes.
+  - The dependency half of `tamagui check --strict` passes. The style half cannot run in this workspace; see #160.
   - Screenshots of every route on web (1440, 390) and iOS match the pre-upgrade captures except for known, listed differences. Compare with the audit screenshots.
   - The iOS JS bundle drops by at least 1 MB (icons).
   - Native smoke on iOS and Android.
