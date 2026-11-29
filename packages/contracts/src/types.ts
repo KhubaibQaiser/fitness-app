@@ -150,7 +150,7 @@ export type RosterQuery = {
   sort?: RosterSort;
   dir?: 'asc' | 'desc';
   status?: RosterStatusFilter;
-  /** The previous page's `nextCursor`, for the same sort and dir. */
+  /** The previous page's `nextCursor`, for the same sort and dir; 422 once its row has left the list. */
   cursor?: string;
 };
 

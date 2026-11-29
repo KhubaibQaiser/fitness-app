@@ -343,7 +343,8 @@ export const rosterQuery = clientScopeQuery.extend({
       'Only the rows whose status matches this chip. Rows whose status the role may not read match none.',
   }),
   cursor: z.string().max(1024).optional().openapi({
-    description: "The previous page's nextCursor, issued for the same sort and dir.",
+    description:
+      "The previous page's nextCursor, issued for the same sort and dir. 422 INVALID_CURSOR when its row has left the list: reload from the first page.",
   }),
 });
 

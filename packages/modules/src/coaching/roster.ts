@@ -113,25 +113,11 @@ const compareKeys =
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   };
 
-const VALUE_TYPE: Record<RosterSort, 'object' | 'string' | 'number'> = {
-  status: 'object',
-  name: 'string',
-  lastCheckIn: 'string',
-  nextDue: 'string',
-  weight: 'number',
-  weightChange: 'number',
-  adherence: 'number',
-};
+/** The sort, the direction and the last row's id: no sort value. */
+const cursorSchema = z.tuple([z.enum(ROSTER_SORTS), z.enum(['asc', 'desc']), z.uuid()]);
 
-const cursorSchema = z.tuple([
-  z.enum(ROSTER_SORTS),
-  z.enum(['asc', 'desc']),
-  z.union([z.string(), z.number(), z.tuple([z.number().int(), z.string()]), z.null()]),
-  z.uuid(),
-]);
-
-const encodeCursor = (sort: RosterSort, dir: RosterSortDir, key: SortKey): string =>
-  Buffer.from(JSON.stringify([sort, dir, key.value, key.id])).toString('base64url');
+const encodeCursor = (sort: RosterSort, dir: RosterSortDir, id: string): string =>
+  Buffer.from(JSON.stringify([sort, dir, id])).toString('base64url');
 
 const parseJson = (text: string): unknown => {
   try {
@@ -142,15 +128,12 @@ const parseJson = (text: string): unknown => {
   }
 };
 
-/** The cursor's key, or null when it is malformed or was issued for another sort. */
-const decodeCursor = (raw: string, sort: RosterSort, dir: RosterSortDir): SortKey | null => {
+/** The cursor's row id, or null when it is malformed or was issued for another sort. */
+const decodeCursor = (raw: string, sort: RosterSort, dir: RosterSortDir): string | null => {
   const parsed = cursorSchema.safeParse(parseJson(Buffer.from(raw, 'base64url').toString('utf8')));
   if (!parsed.success) return null;
-  const [cursorSort, cursorDir, value, id] = parsed.data;
-  if (cursorSort !== sort || cursorDir !== dir) return null;
-  if (value !== null && typeof value !== VALUE_TYPE[sort]) return null;
-  if (value === null && sort === 'name') return null;
-  return { value, id };
+  const [cursorSort, cursorDir, id] = parsed.data;
+  return cursorSort === sort && cursorDir === dir ? id : null;
 };
 
 const isRosterPlanStatus = (status: string): status is RosterPlanStatus =>
@@ -215,8 +198,9 @@ const inFilter = (row: RosterRow, filter: RosterStatusFilter): boolean =>
 /**
  * One page of the roster for `scope` (`resolveClientScope`, as Today uses). One query reads every
  * active client the scope bounds that matches the search; the scope's per-row rule keeps the
- * clients the principal may list, each field is kept only with its own grant, and the page is
- * cut after the cursor's key in the sort's total order, so pages never repeat or skip a row.
+ * clients the principal may list, each field is kept only with its own grant, and the page
+ * starts right after the cursor's row in the sort's total order. The cursor holds only the sort,
+ * the direction and that row's id; a cursor whose row has left the list is INVALID_CURSOR.
  * Sorts, the status filter and the counts read the gated fields, so they never use a value the
  * role may not read: such a row sorts with the empty values and matches no status filter.
  */
@@ -372,15 +356,17 @@ export const listRoster = async (
     .map((row) => ({ row, key: keyOf(row) }))
     .sort((a, b) => compare(a.key, b.key));
 
-  const start = after === null ? 0 : sorted.findIndex(({ key }) => compare(key, after) > 0);
-  const rest = start === -1 ? [] : sorted.slice(start);
+  // The page starts right after the cursor's row; if that row has left the list, the client reloads.
+  const at = after === null ? -1 : sorted.findIndex(({ row }) => row.id === after);
+  if (after !== null && at === -1) return err({ code: 'INVALID_CURSOR' });
+  const rest = sorted.slice(at + 1);
   const page = rest.slice(0, ROSTER_PAGE_SIZE);
   const last = page.at(-1);
   return ok({
     items: page.map(({ row }) => row),
     nextCursor:
       rest.length > ROSTER_PAGE_SIZE && last !== undefined
-        ? encodeCursor(query.sort, query.dir, last.key)
+        ? encodeCursor(query.sort, query.dir, last.row.id)
         : null,
     counts,
   });

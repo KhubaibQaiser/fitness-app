@@ -853,10 +853,10 @@
             "schema": {
               "type": "string",
               "maxLength": 1024,
-              "description": "The previous page's nextCursor, issued for the same sort and dir."
+              "description": "The previous page's nextCursor, issued for the same sort and dir. 422 INVALID_CURSOR when its row has left the list: reload from the first page."
             },
             "required": false,
-            "description": "The previous page's nextCursor, issued for the same sort and dir.",
+            "description": "The previous page's nextCursor, issued for the same sort and dir. 422 INVALID_CURSOR when its row has left the list: reload from the first page.",
             "name": "cursor",
             "in": "query"
           }

@@ -455,6 +455,18 @@ describe('GET /v1/roster pagination', () => {
     });
   });
 
+  it.each(cases)(
+    'sort=%s dir=%s: the paging cursor holds only the sort, direction and row id',
+    async (sort, dir) => {
+      const pages = await walk(token.pilot, { scope: 'all', sort, dir });
+      for (const page of pages.slice(0, -1)) {
+        const text = Buffer.from(page.nextCursor ?? '', 'base64url').toString('utf8');
+        expect(JSON.parse(text)).toEqual([sort, dir, page.items.at(-1)?.id]);
+        for (const row of page.items) expect(text).not.toContain(row.name);
+      }
+    },
+  );
+
   it('defaults to the status sort, most urgent first', async () => {
     const byDefault = await getPage(token.pilot);
     const explicit = await getPage(token.pilot, { sort: 'status', dir: 'asc' });
@@ -760,6 +772,32 @@ describe('GET /v1/roster scope and roles', () => {
 });
 
 describe('GET /v1/roster keyset', () => {
+  it.each(['name', 'status', 'weight'])(
+    'sort=%s: a cursor whose row has left the list answers 422',
+    async (sort) => {
+      const first = await getPage(token.pilot, { sort });
+      const last = first.items.at(-1);
+      if (last === undefined || first.nextCursor === null) throw new Error('no first page');
+      await db.update(s.clients).set({ status: 'archived' }).where(eq(s.clients.id, last.id));
+      try {
+        const res = await roster(token.pilot, { sort, cursor: first.nextCursor });
+        expect(res.status).toBe(422);
+        expect(((await res.json()) as { code: string }).code).toBe('INVALID_CURSOR');
+      } finally {
+        await db.update(s.clients).set({ status: 'active' }).where(eq(s.clients.id, last.id));
+      }
+      // Back in the list, the same cursor works again.
+      expect((await roster(token.pilot, { sort, cursor: first.nextCursor })).status).toBe(200);
+    },
+  );
+
+  it('a cursor whose row the status filter leaves out answers 422', async () => {
+    const first = await getPage(token.pilot, { status: 'onTrack' });
+    if (first.nextCursor === null) throw new Error('no first page');
+    const res = await roster(token.pilot, { status: 'attention', cursor: first.nextCursor });
+    expect(res.status).toBe(422);
+  });
+
   it.each(['name', 'status'])(
     'sort=%s neither repeats nor skips a row when the list changes between pages',
     async (sort) => {
