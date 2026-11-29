@@ -1,7 +1,12 @@
 export { storage, hydrateStorage } from './storage';
 export { ThemeModeProvider, useThemeMode } from './theme-mode-provider';
 export type { ThemeMode } from './theme-mode-provider';
-export { parseThemeMode, themeBootstrapScript, THEME_MODE_KEY } from './theme-mode';
+export {
+  parseThemeMode,
+  SYSTEM_SCHEME_KEY,
+  themeBootstrapScript,
+  THEME_MODE_KEY,
+} from './theme-mode';
 export { useDebouncedValue } from './use-debounced-value';
 export { downloadBlob } from './download-blob';
 export { useSafeAreaInsets } from './safe-area';

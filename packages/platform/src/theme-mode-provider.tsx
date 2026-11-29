@@ -16,12 +16,15 @@ const ThemeModeContext = createContext<ThemeModeState | null>(null);
 export const ThemeModeProvider = ({
   children,
   initialMode,
+  systemScheme,
 }: {
   children: ReactNode;
   /** Web: the forced mode from the cookie, if any. Ignored on native. */
-  initialMode?: ThemeMode;
+  initialMode?: ThemeMode | undefined;
+  /** Web: the OS mode from the first-paint script's hint cookie, if any. Ignored on native. */
+  systemScheme?: ThemeMode | undefined;
 }) => {
-  const value = useThemePreference(initialMode);
+  const value = useThemePreference(initialMode, systemScheme);
   return (
     <ThemeModeContext.Provider value={value}>
       <Theme name={value.mode}>{children}</Theme>

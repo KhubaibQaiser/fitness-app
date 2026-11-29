@@ -5,6 +5,7 @@ import {
   parseThemePreference,
   persistThemePreferenceCookie,
   resolveThemeMode,
+  SYSTEM_SCHEME_KEY,
   THEME_MODE_KEY,
   themeBootstrapScript,
 } from './theme-mode';
@@ -45,16 +46,44 @@ const bootstrap = (cookie: string, prefersDark: boolean) => {
       remove: (...cs: string[]) => cs.forEach((c) => classes.delete(c)),
     },
   };
-  const document = { cookie, documentElement: root };
+  // Reads return the request's cookies; each write is recorded, as a browser sets one cookie per write.
+  const writes: string[] = [];
+  const document = {
+    get cookie() {
+      return cookie;
+    },
+    set cookie(value: string) {
+      writes.push(value);
+    },
+    documentElement: root,
+  };
   const window = { matchMedia: () => ({ matches: prefersDark }) };
   runInNewContext(themeBootstrapScript(), { document, window });
-  return { mode: root.dataset.theme, classes: [...classes], cookie: document.cookie };
+  return { mode: root.dataset.theme, classes: [...classes], writes };
 };
 
+const hint = (os: 'light' | 'dark') =>
+  `${SYSTEM_SCHEME_KEY}=${os}; Path=/; Max-Age=31536000; SameSite=Lax`;
+
 describe('first-paint script', () => {
-  it('follows the system when nothing is stored, and writes no cookie', () => {
-    expect(bootstrap('', true)).toEqual({ mode: 'dark', classes: ['t_dark'], cookie: '' });
-    expect(bootstrap('', false)).toEqual({ mode: 'light', classes: ['t_light'], cookie: '' });
+  it('follows the system when nothing is stored', () => {
+    expect(bootstrap('', true)).toMatchObject({ mode: 'dark', classes: ['t_dark'] });
+    expect(bootstrap('', false)).toMatchObject({ mode: 'light', classes: ['t_light'] });
+  });
+
+  // SSR reads the hint on the next load, so a System user's first paint matches the OS (review B1).
+  it.each(['', `${THEME_MODE_KEY}=system`, `${THEME_MODE_KEY}=light`, `${THEME_MODE_KEY}=dark`])(
+    'writes the OS mode to the hint cookie and leaves the preference cookie alone (cookie %j)',
+    (cookie) => {
+      expect(bootstrap(cookie, true).writes).toEqual([hint('dark')]);
+      expect(bootstrap(cookie, false).writes).toEqual([hint('light')]);
+    },
+  );
+
+  // A new key with no migration: every visitor starts on System (the owner's answer, F1b).
+  it('ignores the old theme cookie', () => {
+    expect(THEME_MODE_KEY).not.toBe('gymos.themeMode');
+    expect(bootstrap('gymos.themeMode=dark', false).mode).toBe('light');
   });
 
   it('follows the system for a stored System', () => {

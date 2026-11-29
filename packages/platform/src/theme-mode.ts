@@ -13,7 +13,12 @@ export type ThemeModeState = {
 };
 
 /** Cookie name on web, storage key on native. SSR and the blocking first-paint script both read it. */
-export const THEME_MODE_KEY = 'gymos.themeMode';
+export const THEME_MODE_KEY = 'gymos.themePreference';
+
+/** Web: the OS mode the first-paint script last saw. SSR reads it, since it can't see the OS itself. */
+export const SYSTEM_SCHEME_KEY = 'gymos.systemScheme';
+
+const COOKIE_ATTRIBUTES = '; Path=/; Max-Age=31536000; SameSite=Lax';
 
 /** A forced mode, or null when the stored value is `system`, missing or unknown. */
 export const parseThemeMode = (value: string | null | undefined): ThemeMode | null =>
@@ -31,12 +36,13 @@ export const resolveThemeMode = ({
 }): ThemeMode => (preference === 'system' ? (prefersDark ? 'dark' : 'light') : preference);
 
 /**
- * Runs before hydration. A forced mode in the cookie wins; otherwise the OS preference. It writes no cookie,
- * so a first visit keeps following the system. Its catch is on purpose: a failed read must not block the
- * page, and ThemeModeProvider applies the mode after hydration anyway.
+ * Runs before hydration. A forced mode in the preference cookie wins; otherwise the OS preference. It never
+ * writes the preference, so System stays System, but it writes the OS mode to the hint cookie for the next
+ * load's SSR. Its catch is on purpose: a failed read must not block the page, and ThemeModeProvider applies
+ * the mode after hydration anyway.
  */
 export const themeBootstrapScript = (): string =>
-  `(function(){try{var mode=null;var m=document.cookie.match(/(?:^|; )gymos\\.themeMode=(light|dark)/);if(m)mode=m[1];if(!mode){mode=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}var r=document.documentElement;r.dataset.theme=mode;r.style.colorScheme=mode;r.classList.remove("t_light","t_dark");r.classList.add(mode==="dark"?"t_dark":"t_light")}catch(e){}})();`;
+  `(function(){try{var os=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var m=document.cookie.match(/(?:^|; )gymos\\.themePreference=(light|dark)/);document.cookie="${SYSTEM_SCHEME_KEY}="+os+"${COOKIE_ATTRIBUTES}";var mode=m?m[1]:os;var r=document.documentElement;r.dataset.theme=mode;r.style.colorScheme=mode;r.classList.remove("t_light","t_dark");r.classList.add(mode==="dark"?"t_dark":"t_light")}catch(e){}})();`;
 
 export const applyThemeToDocument = (mode: ThemeMode): void => {
   if (typeof document === 'undefined') return;
@@ -49,5 +55,5 @@ export const applyThemeToDocument = (mode: ThemeMode): void => {
 
 export const persistThemePreferenceCookie = (preference: ThemePreference): void => {
   if (typeof document === 'undefined') return;
-  document.cookie = `${THEME_MODE_KEY}=${preference}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  document.cookie = `${THEME_MODE_KEY}=${preference}${COOKIE_ATTRIBUTES}`;
 };

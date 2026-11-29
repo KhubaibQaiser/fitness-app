@@ -14,10 +14,15 @@ const DARK_QUERY = '(prefers-color-scheme: dark)';
  * Web: the preference comes from the cookie (SSR passes a forced mode; none means System) and System follows
  * `prefers-color-scheme`, live.
  */
-export const useThemePreference = (initialMode?: ThemeMode): ThemeModeState => {
+export const useThemePreference = (
+  initialMode?: ThemeMode,
+  /** The OS mode from the first-paint script's hint cookie, if a previous load wrote it. */
+  systemScheme?: ThemeMode,
+): ThemeModeState => {
   const [preference, setPreference] = useState<ThemePreference>(initialMode ?? 'system');
-  // SSR can't see the OS; the first-paint script already set the right class, and this syncs before paint.
-  const [prefersDark, setPrefersDark] = useState(false);
+  // SSR can't see the OS, so SSR and the first client render both start from the hint. If the OS changed
+  // since that hint, the server's paint shows the old mode until the effect below corrects it on hydration.
+  const [prefersDark, setPrefersDark] = useState(systemScheme === 'dark');
 
   useLayoutEffect(() => {
     const query = window.matchMedia(DARK_QUERY);
