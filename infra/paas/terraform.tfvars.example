@@ -4,7 +4,8 @@ git_production_branch = "main"
 neon_org_id           = "org-replace-with-your-neon-org-id"
 neon_region_id        = "aws-ap-southeast-1"
 neon_pg_version       = 17
-api_origin            = "https://gymos-api.khubaibqaiser.com"   # required: the Vercel API origin
+# Required: must be the deployed API's https origin (no trailing slash); this value is a placeholder.
+api_origin            = "https://api.example.invalid"
 
 # API secrets arrive as TF_VAR_* from CI secrets (see README "Deploy from CI only").
 # Seed (laptop / CI) also needs PILOT_COACH_PASSWORD (≥12 chars) for coach@pilot.local.

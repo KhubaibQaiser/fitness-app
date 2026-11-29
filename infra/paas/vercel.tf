@@ -24,7 +24,7 @@ resource "vercel_project" "web" {
 }
 
 # API_ORIGIN is its own resource (adopted by the import block below) because the project's inline
-# `environment` cannot adopt a variable that already exists. This is the cutover switch (api_origin).
+# `environment` cannot adopt a variable that already exists. Its value is the required api_origin.
 resource "vercel_project_environment_variable" "web_api_origin" {
   project_id = vercel_project.web.id
   team_id    = var.vercel_team_id != "" ? var.vercel_team_id : null

@@ -1,14 +1,15 @@
 # docs/specs/vercel-api-hosting.md
 
 Decision record: [ADR-0016](../adr/0016-vercel-api-hosting-and-cron-worker.md). Not a feature spec for users;
-it defines the acceptance for moving the API to Vercel while Render stays live. Phase labels below are this
+it defined the acceptance for moving the API to Vercel while Render stayed live. The cutover is done and the
+API now runs on Vercel; the Render deploy pipeline is removed (section G). Phase labels below are this
 migration's own (Phase 0–4), not the alignment-initiative phases.
 
 ## Invariant
 
-1. Render keeps serving production, unchanged in behaviour, until the cutover step is executed. Every change
-   that merges to `main` before then must pass the existing CI **and** leave the Node entry (`src/index.ts`) and
-   the Docker image working.
+1. (Held until cutover; cutover is done.) Render kept serving production, unchanged in behaviour, until the
+   cutover step was executed. Every change that merged to `main` before then had to pass the existing CI **and**
+   leave the Node entry (`src/index.ts`) and the Docker image working.
 2. No production data is read or written by the Vercel API before cutover; it uses a Neon branch.
 3. Migrations stay additive (no drops or renames) until Render is retired, so rollback never needs a schema
    change.
@@ -33,7 +34,8 @@ Out: AI hosting (stays `AI_MODE=fallback`), mobile feature work, any change to n
 - Mobile reads `process.env.EXPO_PUBLIC_API_URL` in `apps/mobile/src/configure-mobile-api.ts`. Expo inlines
   `EXPO_PUBLIC_*` at build time, so **the API URL is baked into each mobile build**.
 - Web proxies `/v1`, `/gate`, `/health` through `API_ORIGIN` (`apps/web/next.config.mjs`) and is already on
-  Vercel (`infra/paas/vercel.tf`, `var.render_api_url`).
+  Vercel (`infra/paas/vercel.tf`; before this migration `API_ORIGIN` came from `var.render_api_url`, now
+  removed in favour of the required `var.api_origin`).
 - ESLint boundaries (`eslint.config.mjs`) let `app-worker` import `modules`, `db`, `core`, `contracts`, `ai`;
   job bodies must live in a package, not in `apps/api`, to stay shareable.
 
@@ -87,8 +89,9 @@ Out: AI hosting (stays `AI_MODE=fallback`), mobile feature work, any change to n
   Node 22, the Git link and all environment variables; secrets are marked sensitive; no secret value is
   committed.
 - Given `infra/paas`, Then a `neon_branch` resource exists for the test database.
-- Given `render_api_url`, Then it is renamed to a host-neutral `api_origin`; `API_ORIGIN` keeps its production
-  value (Render URL) until the cutover change.
+- Given `render_api_url`, Then it is replaced by a host-neutral `api_origin`. (Past: `API_ORIGIN` kept the Render
+  URL until the cutover change.) Now `render_api_url` is removed and `api_origin`, the Vercel API origin, is
+  required.
 - Given state, Then OpenTofu state is on a Cloudflare R2 S3 backend following the `demo-infra` pattern
   (separate key, lock test passes, client-side encryption), and `terraform.tfstate*` / `terraform.tfvars`
   remain untracked.
@@ -127,8 +130,9 @@ Acceptance:
 
 - Given cutover, When a user who was logged in before it makes a request, Then they are still authenticated
   (same secrets) and nothing needs re-login.
-- Given a problem after cutover, When `api_origin` is set back to the Render URL and applied, Then production
-  web serves from Render again within minutes with no data migration.
+- (Past, cutover window only) Given a problem after cutover, When `api_origin` was set back to the Render URL and
+  applied, Then production web served from Render again within minutes with no data migration. With the Render
+  pipeline removed (section G), rollback is a revert of the change plus setting `api_origin` to a live origin.
 - Given mobile, Then builds released **after** cutover set `EXPO_PUBLIC_API_URL` to
   `https://gymos-api.khubaibqaiser.com`. Builds already in users' hands keep calling Render, so **Render is not
   retired until those builds are replaced or confirmed unused.**
