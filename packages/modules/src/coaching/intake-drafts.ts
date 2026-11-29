@@ -34,37 +34,34 @@ const t = s.intakeDrafts;
 const liveFor = (coachId: string, now: DateTime) =>
   and(eq(t.coachId, coachId), gt(t.updatedAt, iso(now.minus({ days: INTAKE_DRAFT_TTL_DAYS }))));
 
+/** `data.client.name`, trimmed; null when it is missing or blank. */
+const nameOf = (raw: unknown): string | null => {
+  const name = typeof raw === 'string' ? raw.trim() : '';
+  return name === '' ? null : name;
+};
+
 const summaryColumns = {
   id: t.id,
-  clientName: sql<string | null>`nullif(btrim(${t.data} #>> '{client,name}'), '')`,
+  name: sql<string | null>`${t.data} #>> '{client,name}'`,
   step: t.step,
   updatedAt: t.updatedAt,
 };
 
 const toSummary = (row: {
   id: string;
-  clientName: string | null;
+  name: unknown;
   step: number;
   updatedAt: string;
 }): IntakeDraftSummary => ({
   id: row.id,
-  clientName: row.clientName,
+  clientName: nameOf(row.name),
   step: row.step,
   updatedAt: toStrictIso(row.updatedAt),
   expiresAt: iso(parseDbTimestamp(row.updatedAt).toUTC().plus({ days: INTAKE_DRAFT_TTL_DAYS })),
 });
 
 const toDraft = (row: typeof t.$inferSelect): IntakeDraft => ({
-  ...toSummary({
-    id: row.id,
-    clientName: (() => {
-      const client = row.data.client as { name?: unknown } | undefined;
-      const name = typeof client?.name === 'string' ? client.name.trim() : '';
-      return name === '' ? null : name;
-    })(),
-    step: row.step,
-    updatedAt: row.updatedAt,
-  }),
+  ...toSummary({ ...row, name: (row.data.client as { name?: unknown } | undefined)?.name }),
   data: row.data,
 });
 

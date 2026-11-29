@@ -108,6 +108,13 @@ describe('intake drafts after the real migrations', () => {
     expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(older.id));
   });
 
+  it('gives a blank name as null, in the list and in a read alike', async () => {
+    const draft = await create('\t\n ');
+    expect(draft.clientName).toBeNull();
+    const listed = (await listIntakeDrafts(db, seeded.coachId)).find((d) => d.id === draft.id);
+    expect(listed?.clientName).toBeNull();
+  });
+
   it('refuses data over 32 KB and stores nothing', async () => {
     const before = (await listIntakeDrafts(db, seeded.coachId)).length;
     const big = { client: { name: 'x'.repeat(INTAKE_DRAFT_MAX_BYTES) } };
