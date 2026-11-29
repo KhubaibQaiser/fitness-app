@@ -2481,6 +2481,11 @@
       .sn.acct.on .grow span {
         color: var(--brandWashText);
       }
+      /* The Account row has an avatar, not an icon: the ring is its non-colour cue (Part A 13). */
+      .sn.acct.on .av {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
       .mainc {
         position: absolute;
         inset: 0 0 0 248px;
@@ -7959,7 +7964,7 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av5">D6</span
+                        <span class="av av4">D6</span
                         ><span class="grow"
                           ><b>Demo client 63</b
                           ><span>On track · next check‑in Sat 5 Dec</span></span
@@ -7978,7 +7983,7 @@
                         </svg>
                       </div>
                       <div class="qr">
-                        <span class="av av2">D7</span
+                        <span class="av av1">D7</span
                         ><span class="grow"
                           ><b>Demo client 70</b><span>Draft plan, version 1</span></span
                         ><svg
@@ -13294,10 +13299,12 @@
               </li>
               <li>
                 <strong>A cue beyond colour on the selected item:</strong> the selected tab's or
-                sidebar item's icon draws bolder, at a 2.75 px stroke, beside the 600 label
-                (recommended: the wash pill is only 1.1 to 1.3:1 against its bar, while the icon
-                itself is 4.5:1 or more; on native, the filled SF Symbol or Material symbol does the
-                same job). Alternative: F3's approved rule alone, the pill and the 600 weight.
+                sidebar item's icon draws bolder, at a 2.75 px stroke, beside the 600 label, and the
+                Account row, which has an avatar instead of an icon, rings the avatar in 2 px
+                <code>brand.text</code> (recommended: the wash pill is only 1.1 to 1.3:1 against its
+                bar, while the icon itself is 4.5:1 or more; on native, the filled SF Symbol or
+                Material symbol does the same job). Alternative: F3's approved rule alone, the pill
+                and the 600 weight.
               </li>
             </ol>
             <h3>Part B: as drawn</h3>
@@ -13308,7 +13315,8 @@
                 the top bar, tab bars, sticky client header, sheets and the palette scrim (F3).
               </li>
               <li>
-                The active item has a wash fill in the wash-text tone, a bolder icon, weight 600 and
+                The active item has a wash fill in the wash-text tone, a bolder icon (on the Account
+                row, a 2 px <code>brand.text</code> ring around the avatar), weight 600 and
                 <code>aria-current="page"</code>; the others are <code>fg.primary</code> at weight
                 500 with <code>fg.secondary</code> icons.
               </li>
