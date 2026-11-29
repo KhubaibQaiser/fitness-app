@@ -5,6 +5,7 @@ import {
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
+import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
 
 /** Request/response DTOs — the OpenAPI contract source. */
 
@@ -503,5 +504,40 @@ export const pulseResponse = z
     }),
   })
   .openapi('Pulse');
+
+const paceByRate = z.object({
+  CONSERVATIVE: z.number().optional(),
+  STANDARD: z.number().optional(),
+  AGGRESSIVE: z.number().optional(),
+});
+
+/** Matches the contracts' `PublicConfig`. */
+export const publicConfigResponse = z
+  .object({
+    appName: z.string(),
+    colors: z.object({ primary: z.string(), accent: z.string() }),
+    radius: z.enum(['sharp', 'soft', 'round']),
+    terminology: z.record(z.string(), z.string()),
+    locales: z.object({ default: z.enum(LOCALE_CODES), enabled: z.array(z.enum(LOCALE_CODES)) }),
+    units: z.enum(['metric', 'imperial']),
+    unitPrefs: unitPrefsSchema,
+    defaultCountry: z.string(),
+    currency: z.enum(CURRENCY_CODES),
+    currencies: z.array(z.enum(CURRENCY_CODES)),
+    nutrition: z
+      .object({
+        weeklyDeltaKg: z
+          .object({
+            LOSE: paceByRate.optional(),
+            GAIN: paceByRate.optional(),
+            MAINTAIN: paceByRate.optional(),
+            RECOMP: paceByRate.optional(),
+          })
+          .optional(),
+      })
+      .optional()
+      .openapi({ description: "The tenant's fixed kg/week pace overrides, when it sets any." }),
+  })
+  .openapi('PublicConfig');
 
 export type MacroTargets = z.infer<typeof macroTargetsSchema>;

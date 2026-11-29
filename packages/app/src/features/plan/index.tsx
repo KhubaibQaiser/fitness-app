@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ApiError, type PlanSummary } from '@gymos/contracts';
+import { ApiError } from '@gymos/contracts';
 import {
   ArrowLeft,
   Body,
@@ -14,7 +14,7 @@ import {
   SegmentedControl,
   YStack,
 } from '@gymos/ui';
-import { useClientDetail, useGeneratePlan, usePlan } from '../../api';
+import { pickPreferredPlanId, useClientDetail, useGeneratePlan, usePlan } from '../../api';
 import { Link } from '../../lib/link';
 import { AppScreen } from '../shell/app-screen';
 import { OverridePrompt } from './override-prompt';
@@ -26,16 +26,6 @@ const MEAL_COUNT_OPTIONS = [
   { value: 4, label: '+1 snack' },
   { value: 5, label: '+2 snacks' },
 ] as const;
-
-const pickPreferredPlanId = (plans: PlanSummary[]): string | null => {
-  const preferred =
-    plans.find((p) => p.status === 'NEEDS_REVIEW') ??
-    plans.find((p) => p.status === 'DRAFT') ??
-    plans.find((p) => p.status === 'PUBLISHED') ??
-    plans[0] ??
-    null;
-  return preferred?.id ?? null;
-};
 
 /** Plan view + editor: generate, tune portions, publish, download PDF. */
 export const PlanScreen = ({ clientId }: { clientId: string }) => {

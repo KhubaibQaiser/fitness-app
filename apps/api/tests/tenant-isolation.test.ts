@@ -22,7 +22,10 @@ const COACH_PASSWORD = 'pilot-coach-test-password';
 let app: App;
 let db: Db;
 let accessToken = '';
+let otherCoachToken = '';
 let orgId = '';
+let demoClientId = '';
+let demoPlanId = '';
 
 const manifest = tenantManifestSchema.parse(
   JSON.parse(
@@ -45,6 +48,39 @@ beforeAll(async () => {
     tenantSlug: manifest.slug,
   });
   orgId = seeded.orgId;
+  demoClientId = seeded.demoClientId;
+  const [plan] = await db
+    .insert(schema.mealPlans)
+    .values({
+      clientId: demoClientId,
+      coachId: seeded.coachId,
+      outletId: seeded.outletId,
+      version: 1,
+      status: 'DRAFT',
+      targets: { kcal: 2000, proteinG: 150, fatG: 65, carbsG: 180, fiberG: 28 },
+    })
+    .returning();
+  if (!plan) throw new Error('plan insert failed');
+  demoPlanId = plan.id;
+
+  // A COACH-only coach in the same outlet, with no clients assigned: the demo client is not theirs.
+  const [otherCoachUser] = await db
+    .insert(schema.users)
+    .values({
+      email: 'coach-b@pilot.local',
+      name: 'Coach B',
+      locale: 'en',
+      passwordHash: await hashPassword(COACH_PASSWORD),
+    })
+    .returning();
+  if (!otherCoachUser) throw new Error('coach B insert failed');
+  await db.insert(schema.memberships).values({
+    userId: otherCoachUser.id,
+    role: 'COACH',
+    orgId,
+    outletId: seeded.outletId,
+  });
+  await db.insert(schema.coaches).values({ userId: otherCoachUser.id });
 
   // Second org + outlet + client — must never appear in the pilot coach's roster.
   const [otherOrg] = await db
@@ -70,14 +106,25 @@ beforeAll(async () => {
     env: { JWT_ACCESS_SECRET: JWT_SECRET, AI_MODE: 'fallback' },
   });
 
-  const login = await app.request('/v1/auth/login', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: 'coach@pilot.local', password: COACH_PASSWORD }),
-  });
-  const body = (await login.json()) as { accessToken: string };
-  accessToken = body.accessToken;
+  const login = async (email: string) => {
+    const res = await app.request('/v1/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password: COACH_PASSWORD }),
+    });
+    return ((await res.json()) as { accessToken: string }).accessToken;
+  };
+  accessToken = await login('coach@pilot.local');
+  otherCoachToken = await login('coach-b@pilot.local');
 });
+
+/** Every GET the web client-route prefetch helpers (apps/web/lib/prefetch-client.ts) make. */
+const clientRouteReads = () => [
+  `/v1/clients/${demoClientId}`,
+  `/v1/clients/${demoClientId}/vitals`,
+  `/v1/clients/${demoClientId}/check-ins`,
+  `/v1/meal-plans/${demoPlanId}`,
+];
 
 describe('tenant isolation', () => {
   it('listClients never returns clients from another organization', async () => {
@@ -125,6 +172,18 @@ describe('tenant isolation', () => {
     const fromDb = await getManifestForOrg(db, orgId);
     expect(fromDb.slug).toBe('pilot');
     expect(fromDb.branding.appName).toBe(manifest.branding.appName);
+  });
+
+  it('answers 404 to another coach on every read the client routes prefetch, with no body leak', async () => {
+    for (const url of clientRouteReads()) {
+      const own = await app.request(url, { headers: { authorization: `Bearer ${accessToken}` } });
+      expect(own.status, url).toBe(200);
+      const res = await app.request(url, {
+        headers: { authorization: `Bearer ${otherCoachToken}` },
+      });
+      expect(res.status, url).toBe(404);
+      expect(await res.text(), url).not.toContain('Adnan');
+    }
   });
 
   it('public config resolves by slug from the registry', async () => {
