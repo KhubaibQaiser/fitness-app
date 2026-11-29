@@ -61,7 +61,8 @@ describe('the generated token module', () => {
     const script = fileURLToPath(new URL('../../scripts/generate-tokens.mjs', import.meta.url));
     // Throws, failing the test, when the generator's --check exits non-zero.
     execFileSync(process.execPath, [script, '--check'], { stdio: 'pipe' });
-  });
+    // Starting node and prettier under CI's parallel test load can pass the default 5 s.
+  }, 30_000);
 
   const source = new URL(
     '../../../../docs/revamp/reference/tokens.floodlight.json',
