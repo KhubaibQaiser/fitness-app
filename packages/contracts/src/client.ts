@@ -145,7 +145,7 @@ const refreshAccessToken = (): Promise<boolean> => {
 
 /** One authenticated call, refreshing once on a 401. The caller reads the status. */
 const send = async (
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
   options: RequestOptions = {},
@@ -441,6 +441,21 @@ export const api = {
       ),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
+  },
+
+  /** The signed-in coach's unfinished intakes (F7.9). */
+  intakeDrafts: {
+    list: () => request<{ items: T.IntakeDraftSummary[] }>('GET', '/v1/intake-drafts'),
+    get: (draftId: string) => request<T.IntakeDraft>('GET', `/v1/intake-drafts/${draftId}`),
+    create: (input: T.IntakeDraftInput) =>
+      request<T.IntakeDraft>('POST', '/v1/intake-drafts', input),
+    update: (draftId: string, input: T.IntakeDraftInput) =>
+      request<T.IntakeDraft>('PUT', `/v1/intake-drafts/${draftId}`, input),
+    /** Answers 204 with no body. */
+    discard: async (draftId: string): Promise<void> => {
+      const response = await send('DELETE', `/v1/intake-drafts/${draftId}`);
+      if (!response.ok) await throwApiError(response);
+    },
   },
 
   /** Without `scope` the server picks its default (see `ClientScope`). */
