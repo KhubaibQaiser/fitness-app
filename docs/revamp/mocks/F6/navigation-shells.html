@@ -3320,15 +3320,16 @@
           background: var(--bgSurface);
         }
         .rtable td {
-          display: grid;
-          grid-template-columns: 120px minmax(0, 1fr);
-          gap: 8px;
-          padding: 6px 12px;
+          position: relative;
+          padding: 6px 12px 6px 144px;
           border-block-end: 0;
           overflow-wrap: anywhere;
         }
         .rtable td::before {
           content: attr(data-l);
+          position: absolute;
+          inset-inline-start: 12px;
+          width: 120px;
           font-size: var(--caption-fs);
           line-height: var(--body-lh);
           color: var(--fgSecondary);
@@ -12250,7 +12251,7 @@
           </div>
 
           <h3 class="sub">Every pre-revamp URL</h3>
-          <p class="small">On a narrow screen the table scrolls sideways.</p>
+          <p class="small">On a narrow screen each row becomes a card.</p>
           <div class="rtable-wrap" role="region" aria-label="Route table" tabindex="0">
             <table class="rtable">
               <thead>
