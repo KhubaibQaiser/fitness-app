@@ -60,16 +60,16 @@ export const ProgressRing = ({
       </Svg>
       <YStack position="absolute" alignItems="center" gap={2}>
         <Text
-          fontFamily="$mono"
+          fontFamily="mono"
           fontSize={size > 100 ? 24 : 18}
           fontWeight="700"
-          color="$color"
-          letterSpacing={-0.5}
+          color="color"
+          letterSpacing="-0.5px"
         >
           {Math.round(pct * 100)}%
         </Text>
         {label ? (
-          <Muted fontSize={10} textTransform="uppercase" letterSpacing={0.8}>
+          <Muted fontSize={10} textTransform="uppercase" letterSpacing="0.8px">
             {label}
           </Muted>
         ) : null}
