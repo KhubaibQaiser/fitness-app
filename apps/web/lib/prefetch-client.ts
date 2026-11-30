@@ -66,9 +66,15 @@ export const dehydrateClientRecord = (input: ClientPrefetchInput) =>
 export const dehydrateClientOverview = (input: ClientPrefetchInput) =>
   dehydrateReads(input, hubReads(input.clientId));
 
-/** Progress, which the Journey and History tabs show today: the record, vitals and check-ins. */
+/**
+ * Progress: the progress series (`useClientProgress`), plus the record, vitals and check-ins that
+ * the Journey and History tabs read until S05 moves them onto the series.
+ */
 export const dehydrateClientProgress = (input: ClientPrefetchInput) =>
-  dehydrateReads(input, hubReads(input.clientId));
+  dehydrateReads(input, [
+    ...hubReads(input.clientId),
+    { queryKey: qk.progress(input.clientId), path: `/v1/clients/${input.clientId}/progress` },
+  ]);
 
 /** Profile: the hub's identity and contact facts all come from the record. */
 export const dehydrateClientProfile = (input: ClientPrefetchInput) =>

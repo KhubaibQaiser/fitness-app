@@ -1,5 +1,6 @@
 import { z } from '@hono/zod-openapi';
 import {
+  PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
   ROSTER_PLAN_STATUSES,
   ROSTER_SORTS,
@@ -617,6 +618,112 @@ export const pulseResponse = z
     }),
   })
   .openapi('Pulse');
+
+const GOAL_PRESETS = ['LOSE', 'GAIN', 'MAINTAIN', 'RECOMP'] as const;
+const GOAL_RATES = ['CONSERVATIVE', 'STANDARD', 'AGGRESSIVE'] as const;
+const VERDICT_TYPES = [
+  'INSUFFICIENT_DATA',
+  'HOLD',
+  'ADHERENCE_FOCUS',
+  'PLATEAU_PROTOCOL',
+  'ADJUST_TARGETS',
+  'REFER_REVIEW',
+] as const;
+
+/** Matches the contracts' `Goal`. */
+export const progressGoal = z
+  .object({
+    id: z.uuid(),
+    preset: z.enum(GOAL_PRESETS),
+    rate: z.enum(GOAL_RATES),
+    startDate: z.iso.date(),
+    startWeightKg: z.number(),
+    targetWeightKg: z.number().nullable(),
+    targetDate: z.iso.date().nullable(),
+    expectedWeeklyDeltaKg: z.number(),
+    targetKcal: z.number().int().nullable(),
+    initialTargets: macroTargetsSchema.nullable(),
+    tdeeEstimate: z.number().int().nullable(),
+    checkinWeekday: z.number().int().min(0).max(6),
+    status: z.enum(['ACTIVE', 'ACHIEVED', 'ABANDONED', 'SUPERSEDED']),
+  })
+  .openapi('ProgressGoal');
+
+const nullableNumber = z.number().nullable();
+
+export const progressEventSchema = z
+  .discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('CHECK_IN'),
+      id: z.uuid(),
+      goalId: z.uuid(),
+      date: z.iso.date().openapi({
+        description: "The check-in's own day (scheduledFor), never the day it was submitted.",
+      }),
+      status: z.enum(['DUE', 'COMPLETED', 'SKIPPED']),
+      completedAt: isoInstant.nullable(),
+      weightKg: nullableNumber.openapi({ description: 'From the linked vitals entry, in kg.' }),
+      changeKg: nullableNumber.openapi({
+        description:
+          "weightKg minus the previous weighed check-in of the same goal (the goal's start weight for its first), in kg. Null without a weight.",
+      }),
+      adherenceRating: z.number().int().min(1).max(5).nullable(),
+      verdict: z.enum(VERDICT_TYPES).nullable(),
+      coachNotes: z.string().nullable(),
+    }),
+    z
+      .object({
+        kind: z.literal('VITALS'),
+        id: z.uuid(),
+        date: z.iso.date().openapi({ description: "The reading's day in the client's outlet." }),
+        recordedAt: isoInstant,
+        weightKg: nullableNumber,
+        bodyFatPct: nullableNumber,
+        muscleMassKg: nullableNumber,
+        chestCm: nullableNumber,
+        waistCm: nullableNumber,
+        hipCm: nullableNumber,
+        armCm: nullableNumber,
+        armLeftCm: nullableNumber,
+        armRightCm: nullableNumber,
+        thighCm: nullableNumber,
+        thighLeftCm: nullableNumber,
+        thighRightCm: nullableNumber,
+        restingHr: z.number().int().nullable(),
+        bpSystolic: z.number().int().nullable(),
+        bpDiastolic: z.number().int().nullable(),
+        notes: z.string().nullable(),
+      })
+      .openapi({
+        description: 'A vitals entry no check-in links to (a linked one is its weight).',
+      }),
+    z.object({
+      kind: z.literal('PLAN_PUBLISHED'),
+      id: z.uuid().openapi({ description: 'The plan version.' }),
+      version: z.number().int(),
+      status: z.enum(['DRAFT', 'PUBLISHED', 'SUPERSEDED', 'NEEDS_REVIEW', 'ARCHIVED']).openapi({
+        description: "The version's status now.",
+      }),
+      publishedAt: isoInstant.openapi({ description: "The version's last publish." }),
+      date: z.iso.date().openapi({ description: "That publish's day in the client's outlet." }),
+    }),
+  ])
+  .openapi('ProgressEvent');
+
+export const progressResponse = z
+  .object({
+    today: z.iso.date().openapi({
+      description: "Today in the client's outlet, for the Today rule and overdue check-ins.",
+    }),
+    goal: progressGoal.nullable().openapi({ description: 'The active goal; null without one.' }),
+    events: z.array(progressEventSchema).openapi({
+      description: `Oldest first; on one day, plan publishes, then vitals, then check-ins. Reads the newest ${PROGRESS_LIMIT} check-ins and the newest ${PROGRESS_LIMIT} vitals entries, and every plan version.`,
+    }),
+  })
+  .openapi('ProgressSeries', {
+    description:
+      "One client's progress on one time axis. Dates are YYYY-MM-DD in the client's outlet; instants are ISO 8601 with an offset.",
+  });
 
 const paceByRate = z.object({
   CONSERVATIVE: z.number().optional(),

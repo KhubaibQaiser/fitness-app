@@ -6,6 +6,7 @@ export * from './credentials';
 export * from './goals';
 export * from './intake-drafts';
 export * from './notes';
+export * from './progress';
 export * from './roster';
 export * from './today';
 export * from './vitals';

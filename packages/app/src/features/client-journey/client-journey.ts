@@ -238,7 +238,7 @@ const checkInNode = (clientId: string, checkIn: CheckIn): JourneyNode => {
     kind: 'CHECK_IN',
     state: checkIn.status === 'SKIPPED' ? 'skipped' : 'past',
     title: checkIn.status === 'SKIPPED' ? 'Check-in skipped' : 'Check-in complete',
-    date: checkIn.completedAt?.slice(0, 10) ?? checkIn.scheduledFor,
+    date: checkIn.scheduledFor,
     weightKg: checkIn.weightKg ?? null,
     projected: false,
     detail: notes !== undefined && notes.length > 0 ? notes : (presentation?.hint ?? null),

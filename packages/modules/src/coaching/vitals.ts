@@ -1,5 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
 import { nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
+import { outletDayOf } from './outlet-day';
 
 export type RecordVitalsInput = {
   recordedAt?: string | undefined;
@@ -23,13 +24,20 @@ export type RecordVitalsInput = {
 
 export const listVitals = async (db: Db, clientId: string, limit = 200) => {
   const rows = await db
-    .select()
+    .select({ row: s.vitals, timezone: s.outlets.timezone })
     .from(s.vitals)
+    .innerJoin(s.clients, eq(s.clients.id, s.vitals.clientId))
+    .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
     .where(eq(s.vitals.clientId, clientId))
     .orderBy(desc(s.vitals.recordedAt))
     .limit(limit);
-  // Drivers emit SQL-format timestamps; clients get strict ISO, always.
-  return rows.map((row) => ({ ...row, recordedAt: toStrictIso(row.recordedAt) }));
+  // Drivers emit SQL-format timestamps; clients get strict ISO, always. `recordedOn` is the
+  // reading's day in the client's outlet, so a UI can show it without knowing that zone.
+  return rows.map(({ row, timezone }) => ({
+    ...row,
+    recordedAt: toStrictIso(row.recordedAt),
+    recordedOn: outletDayOf(row.recordedAt, timezone),
+  }));
 };
 
 export const recordVitals = async (
