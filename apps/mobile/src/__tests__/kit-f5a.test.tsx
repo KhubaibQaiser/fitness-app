@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactNode } from 'react';
+import { Profiler, type ReactNode } from 'react';
 import {
   ActionSheetIOS,
   StyleSheet,
@@ -21,6 +21,7 @@ import {
   ltrIsolate,
   Menu,
   NotificationRow,
+  OutlineButton,
   PrimaryButton,
   QueueRow,
   SegmentedControl,
@@ -28,6 +29,7 @@ import {
   tamaguiConfig,
   TamaguiProvider,
   Text,
+  XStack,
 } from '@gymos/ui';
 
 /** F5a on native (jest's default platform is iOS): each component's role, name and states (kit sheet §9). */
@@ -174,9 +176,9 @@ describe('switch, segmented control and menu', () => {
     const week = { value: 'w', label: 'Week' };
     await render(control([week, { value: 'm', label: 'Month' }, { value: 'y', label: 'Year' }]));
     await measure(['Week', 'Month', 'Year'], 60);
-    // The track's layout reaches the radiogroup from a radio, in either form.
+    // The radiogroup is the track in either form, and measures itself.
     const track = (width: number) =>
-      fireEvent(screen.getByRole('radio', { name: 'Week' }), 'layout', layout(width));
+      fireEvent(screen.getByLabelText('Range'), 'layout', layout(width));
     await track(100);
     expect(asSegments()).toBe(false);
     await track(400);
@@ -280,20 +282,48 @@ describe('rows, avatar and text', () => {
     );
     await fireEvent.press(screen.getByRole('link', { name: 'Demo client 22' }));
     expect(onPress).toHaveBeenCalledTimes(1);
-    // The row's own layout picks its height: a layout event fired on the name reaches the row's onLayout.
+    // The row's own layout picks its height: the row is the name's nearest ancestor with a minimum height.
+    const minHeight = (node: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>)?.minHeight;
+    const row = () => {
+      let node: ReturnType<typeof screen.getByRole> | null = screen.getByRole('link', {
+        name: 'Demo client 22',
+      });
+      while (node && minHeight(node) === undefined) node = node.parent;
+      if (!node) throw new Error('no row');
+      return node;
+    };
     const rowHeight = async (width: number) => {
-      const name = screen.getByRole('link', { name: 'Demo client 22' });
-      await fireEvent(name, 'layout', { nativeEvent: { layout: { width, height: 64 } } });
-      let node: typeof name | null = screen.getByRole('link', { name: 'Demo client 22' });
-      while (
-        node &&
-        StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>)?.minHeight === undefined
-      )
-        node = node.parent;
-      return StyleSheet.flatten(node?.props.style as StyleProp<ViewStyle>)?.minHeight;
+      await fireEvent(row(), 'layout', { nativeEvent: { layout: { width, height: 64 } } });
+      return minHeight(row());
     };
     expect(await rowHeight(560)).toBe(64);
+    // N8: the wide row's reason is one line, cut with an ellipsis.
+    expect(screen.getByText('Weighed 84.5 kg on 6 Aug').props.numberOfLines).toBe(1);
     expect(await rowHeight(559)).toBe(72);
+  });
+
+  it('keeps controls off the row group on native, where no row draws a hover border', async () => {
+    // A control that listens to a row group makes the group commit again, to wire its press for the child.
+    const commits = async (child: ReactNode) => {
+      const onRender = jest.fn();
+      await ui(
+        <Profiler id="row" onRender={onRender}>
+          <XStack group="row">{child}</XStack>
+        </Profiler>,
+      );
+      return onRender.mock.calls.length;
+    };
+    const bare = await commits(<Text>Message</Text>);
+    expect(
+      await commits(
+        <>
+          <OutlineButton onPress={jest.fn()}>Message</OutlineButton>
+          <FilterChip label="Flag" pressed={false} onPress={jest.fn()} />
+          <IosSwitch checked={false} onCheckedChange={jest.fn()} aria-label="Remind" />
+        </>,
+      ),
+    ).toBe(bare);
   });
 
   it('hides the avatar beside a name and names it when alone', async () => {

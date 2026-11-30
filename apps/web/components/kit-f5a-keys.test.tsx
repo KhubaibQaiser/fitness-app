@@ -170,6 +170,43 @@ describe('B1: the keyboard presses each div-drawn control on web', () => {
     expect(onChange.mock.calls).toEqual([['y'], ['y'], ['w'], ['w']]);
   });
 
+  it('swaps left and right in the segments in right to left', async () => {
+    vi.spyOn(console, 'error').mockImplementation(vi.fn());
+    // jsdom doesn't inherit `direction` from a dir="rtl" ancestor, as a browser does; supply it.
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo);
+      if (!el.closest('[dir="rtl"]')) return style;
+      return new Proxy(style, {
+        get: (target, key) => {
+          if (key === 'direction') return 'rtl';
+          const value: unknown = Reflect.get(target, key);
+          return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
+        },
+      });
+    });
+    const onChange = vi.fn();
+    const options = [
+      { value: 'w', label: 'Week' },
+      { value: 'm', label: 'Month' },
+      { value: 'y', label: 'Year' },
+    ];
+    await mount(
+      <div dir="rtl">
+        <ui.SegmentedControl options={options} value="m" onChange={onChange} ariaLabel="Range" />
+      </div>,
+    );
+    const radios = [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
+    // ArrowRight goes back to Week, the right-hand segment in right to left; ArrowLeft goes on to Year.
+    await press(must(radios[1]), 'ArrowRight');
+    expect(document.activeElement).toBe(radios[0]);
+    await press(must(radios[1]), 'ArrowLeft');
+    expect(document.activeElement).toBe(radios[2]);
+    // Up and down keep their order.
+    await press(must(radios[1]), 'ArrowDown');
+    expect(onChange.mock.calls).toEqual([['w'], ['y'], ['y']]);
+  });
+
   it('opens rows with Enter, as links do, and leaves Space and nested keys alone', async () => {
     vi.spyOn(console, 'error').mockImplementation(vi.fn());
     const list = vi.fn();
@@ -208,6 +245,9 @@ describe('the menu on web (N7)', () => {
     await click(trigger);
     await press(role('menuitem'), 'Enter');
     expect(edit).toHaveBeenCalledTimes(2);
+    await click(trigger);
+    expect((await press(role('menuitem'), ' ')).defaultPrevented).toBe(true);
+    expect(edit).toHaveBeenCalledTimes(3);
   });
 
   it('opens as a bottom sheet named by its title below 744 px', async () => {
@@ -256,36 +296,101 @@ describe('queue row presses on web (N5)', () => {
   });
 });
 
+describe('a control in a pressable list or notification row on web', () => {
+  it("is the control's alone, by click and by Enter, while the rest of the row still opens it", async () => {
+    vi.spyOn(console, 'error').mockImplementation(vi.fn());
+    const list = vi.fn();
+    const note = vi.fn();
+    const own = vi.fn();
+    await mount(
+      <>
+        <ui.ListRow
+          title="Units"
+          onPress={list}
+          trailing={
+            <button type="button" onClick={own}>
+              Change
+            </button>
+          }
+        />
+        <ui.NotificationRow
+          title="Demo client 22 checked in"
+          time="2 h ago"
+          onPress={note}
+          trailing={
+            <button type="button" onClick={own}>
+              Dismiss
+            </button>
+          }
+        />
+        <ui.ListRow title="Plan" onPress={list} trailing={<span>Draft</span>} />
+      </>,
+    );
+    for (const name of ['Change', 'Dismiss']) {
+      const button = must(
+        [...document.querySelectorAll('button')].find((b) => b.textContent === name),
+      );
+      await click(button);
+      // A browser turns Enter on a real button into a click on it, which bubbles; jsdom doesn't, so send both.
+      await press(button, 'Enter');
+      await click(button);
+    }
+    expect(own).toHaveBeenCalledTimes(4);
+    expect([list, note].map((fn) => fn.mock.calls.length)).toEqual([0, 0]);
+    // Words in the trailing slot aren't a control: a click there opens the row.
+    await click(
+      must([...document.querySelectorAll('span')].find((s) => s.textContent === 'Draft')),
+    );
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('B2: controls on a hovered or pressed row (web, static)', () => {
-  it('gives a secondary button in a row the strong border on the row hover and press, by CSS only', async () => {
+  it('gives the secondary button, chip, icon button and switch track in a row the strong border on the row hover and press, by CSS only', async () => {
     vi.spyOn(console, 'error').mockImplementation(vi.fn());
     await mount(
       <ui.ListRow
         title="Demo client 22"
         onPress={vi.fn()}
         trailing={
-          <ui.OutlineButton density="sm" onPress={vi.fn()}>
-            Message
-          </ui.OutlineButton>
+          <>
+            <ui.OutlineButton density="sm" onPress={vi.fn()}>
+              Message
+            </ui.OutlineButton>
+            <ui.FilterChip label="Flag" pressed={false} onPress={vi.fn()} />
+            <ui.IconButton tone="ghost" aria-label="Close" onPress={vi.fn()} />
+            <ui.IosSwitch checked={false} onCheckedChange={vi.fn()} aria-label="Remind" />
+          </>
         }
       />,
     );
     const row = role('link', 'Demo client 22');
     // ponytail: Tamagui's internal group class; this line fails if an upgrade renames it.
     expect(row.classList).toContain('t_group_row');
-    const button = must(row.querySelector('[role="button"]'));
     const rules = [...document.styleSheets].flatMap((sheet) =>
       [...sheet.cssRules].map((rule) => rule.cssText),
     );
-    const strong = (state: string) =>
-      rules.filter(
+    // The border may sit on the control's own element or, for the switch, on its track inside.
+    const strong = (control: HTMLElement, state: string) => {
+      const classes = [control, ...control.querySelectorAll('*')].flatMap((el) => [
+        ...el.classList,
+      ]);
+      return rules.filter(
         (rule) =>
           rule.includes(`.t_group_row${state}`) &&
           rule.includes('borderControlStrong') &&
-          [...button.classList].some((c) => rule.includes(`.${c}`)),
+          classes.some((c) => rule.includes(`.${c}`)),
       );
-    expect(strong(':hover')).toHaveLength(1);
-    expect(strong(':active')).toHaveLength(1);
+    };
+    for (const control of [
+      role('button', 'Message'),
+      role('button', 'Flag'),
+      role('button', 'Close'),
+      role('switch', 'Remind'),
+    ]) {
+      expect(strong(control, ':hover')).toHaveLength(1);
+      expect(strong(control, ':active')).toHaveLength(1);
+    }
   });
 
   it('keeps rows static: a hovered row holding a control commits no more than a bare row', async () => {

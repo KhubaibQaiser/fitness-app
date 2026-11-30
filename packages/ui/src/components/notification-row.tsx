@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 import { LINK_KEYS, pressKeys } from './key-press';
-import { ROW_GROUP_CLASS, RowCaption, RowFrame, RowTitle } from './row-styles';
+import { ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress, RowTitle } from './row-styles';
 
 type NotificationRowProps = {
   title: string;
@@ -42,7 +42,7 @@ export const NotificationRow = ({
         ? {
             role: 'link' as const,
             tabIndex: 0,
-            onPress,
+            onPress: rowPress(onPress),
             ...pressKeys(onPress, LINK_KEYS),
             className: ROW_GROUP_CLASS,
           }

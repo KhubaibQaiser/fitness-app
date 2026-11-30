@@ -4,7 +4,7 @@ import { YStack } from 'tamagui';
 import { ChevronRight } from '../icons';
 import { Icon } from './icon';
 import { LINK_KEYS, pressKeys } from './key-press';
-import { ROW_GROUP_CLASS, RowCaption, RowFrame, RowTitle } from './row-styles';
+import { ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress, RowTitle } from './row-styles';
 
 /**
  * A list row: title, an optional value or subtitle, and a trailing chevron that mirrors in right to left, on
@@ -33,7 +33,7 @@ export const ListRow = ({
       ? {
           role: 'link' as const,
           tabIndex: 0,
-          onPress,
+          onPress: rowPress(onPress),
           ...pressKeys(onPress, LINK_KEYS),
           className: ROW_GROUP_CLASS,
           'aria-label': subtitle ? `${title}, ${subtitle}` : title,
