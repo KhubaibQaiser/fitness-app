@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState, useTransition } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { Link } from 'solito/link';
-import { useRouter } from 'solito/navigation';
 import { api } from '@gymos/contracts';
 import {
   AppErrorBoundary,
@@ -21,6 +20,7 @@ import {
 import { qk } from '../../api';
 import { AuthFormCard } from '../auth/auth-form-card';
 import { setSessionPresence } from '../shell/session-presence';
+import { useAfterSessionChange } from '../shell/use-after-session-change';
 import {
   afterFieldEdit,
   describeLoginFailure,
@@ -35,7 +35,7 @@ export const LoginScreen = () => (
 );
 
 const LoginForm = () => {
-  const router = useRouter();
+  const afterSessionChange = useAfterSessionChange();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -57,7 +57,7 @@ const LoginForm = () => {
       setSessionPresence(true);
       queryClient.setQueryData(qk.me, result.me);
       startTransition(() => {
-        router.replace('/');
+        afterSessionChange('/');
       });
     } catch (e) {
       setSessionPresence(false);

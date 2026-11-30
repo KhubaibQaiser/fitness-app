@@ -1,8 +1,8 @@
 import { storage } from '@gymos/platform';
+import { accountKey } from './account-storage';
 
 export type RecentClient = { id: string; name: string };
 
-const KEY = 'gymos.palette.recentClients';
 const MAX = 5;
 
 /** The palette's recent clients, newest first, one entry per client (F6 requirement 1). */
@@ -15,16 +15,21 @@ const isRecent = (v: unknown): v is RecentClient =>
   typeof (v as RecentClient).id === 'string' &&
   typeof (v as RecentClient).name === 'string';
 
-export const readRecentClients = (): RecentClient[] => {
-  const raw = storage.getItem(KEY);
+/** This account's recent clients on this device. */
+export const readRecentClients = (userId: string): RecentClient[] => {
+  const key = accountKey('gymos.palette.recentClients', userId);
+  const raw = storage.getItem(key);
   if (raw === null) return [];
   const parsed: unknown = JSON.parse(raw);
   if (!Array.isArray(parsed) || !parsed.every(isRecent)) {
-    throw new Error(`${KEY} holds something other than a list of recent clients`);
+    throw new Error(`${key} holds something other than a list of recent clients`);
   }
   return parsed;
 };
 
-export const rememberClient = (entry: RecentClient): void => {
-  storage.setItem(KEY, JSON.stringify(pushRecent(readRecentClients(), entry)));
+export const rememberClient = (userId: string, entry: RecentClient): void => {
+  storage.setItem(
+    accountKey('gymos.palette.recentClients', userId),
+    JSON.stringify(pushRecent(readRecentClients(userId), entry)),
+  );
 };
