@@ -124,7 +124,7 @@ export const HomeScreen = () => {
                     <Link key={client.id} href={`/clients/${client.id}`}>
                       <Card interactive padding="4" minWidth={240}>
                         <XStack alignItems="flex-start" gap="3">
-                          <Avatar name={client.name} size={40} />
+                          <Avatar id={client.id} name={client.name} size={40} />
                           <YStack flex={1} minWidth={0} gap="1-5">
                             <Text
                               fontFamily="heading"
@@ -186,7 +186,7 @@ export const HomeScreen = () => {
                 <Link key={item.id} href={`/clients/${item.clientId}/check-in`}>
                   <Card interactive padding="3-5">
                     <XStack alignItems="center" gap="3">
-                      <Avatar name={item.clientName} size={40} />
+                      <Avatar id={item.clientId} name={item.clientName} size={40} />
                       <YStack flex={1} minWidth={0} gap={2}>
                         <Text
                           fontFamily="heading"

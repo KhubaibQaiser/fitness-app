@@ -27,7 +27,6 @@ export const ClientHubHeader = ({
   name,
   phone,
   email,
-  status,
   tab,
   onTabChange,
   signed,
@@ -54,7 +53,7 @@ export const ClientHubHeader = ({
         paddingHorizontal="16px md:24px"
         paddingBottom="md"
       >
-        <Avatar name={name} size={40} tone={status === 'attention' ? 'primary' : 'accent'} />
+        <Avatar id={clientId} name={name} size={40} />
 
         <YStack flex={1} minWidth={0} gap={2}>
           <Text

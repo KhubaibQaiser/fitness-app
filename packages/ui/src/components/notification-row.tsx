@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
+import { RowCaption, RowFrame, RowTitle } from './row-styles';
 
 type NotificationRowProps = {
   title: string;
@@ -11,8 +12,13 @@ type NotificationRowProps = {
   priority?: 'high' | 'normal';
   icon?: ReactNode;
   trailing?: ReactNode;
+  onPress?: () => void;
 };
 
+/**
+ * A notification row: the unread dot in `brand.text`, a 600-weight sentence when unread, and "Unread." first
+ * for screen readers (O66; closes the unread-dot part of #211). With `onPress` it is a link.
+ */
 export const NotificationRow = ({
   title,
   time,
@@ -21,71 +27,48 @@ export const NotificationRow = ({
   priority = 'normal',
   icon,
   trailing,
+  onPress,
 }: NotificationRowProps) => {
   const high = priority === 'high';
-
   return (
-    <XStack
-      alignItems="center"
-      gap={12}
-      paddingHorizontal="2"
-      paddingVertical="2-5"
-      borderRadius={12}
-      backgroundColor={high ? 'alertWash' : unread ? 'surfaceHover' : 'transparent'}
-      borderInlineStartWidth={high ? 3 : 0}
-      borderInlineStartStyle="solid"
-      borderInlineStartColor="danger"
+    <RowFrame
+      alignItems="flex-start"
+      paddingHorizontal={8}
+      paddingVertical={12}
       minHeight={44}
-      accessibilityLabel={`${high ? 'High priority. ' : ''}${unread ? 'Unread. ' : ''}${title}. ${time}`}
+      pressable={onPress !== undefined}
+      {...(onPress ? { role: 'link' as const, tabIndex: 0, onPress } : {})}
+      aria-label={`${unread ? 'Unread. ' : ''}${high ? 'High priority. ' : ''}${title}. ${time}`}
     >
       <YStack
-        width={32}
-        height={32}
-        borderRadius={999}
+        aria-hidden
+        width={8}
+        height={8}
+        marginTop={16}
+        borderRadius={4}
+        flexShrink={0}
+        backgroundColor={unread ? 'actionText' : 'transparent'}
+      />
+      <YStack
+        aria-hidden
+        width={40}
+        height={40}
+        borderRadius={20}
         alignItems="center"
         justifyContent="center"
         flexShrink={0}
-        backgroundColor={high ? 'dangerMuted' : 'coachAccentWash'}
+        backgroundColor={high ? 'statusDangerWash' : 'bgHover'}
       >
         {icon}
       </YStack>
-      <YStack flex={1} minWidth={0} gap={2}>
-        <Text
-          fontFamily="heading"
-          fontSize={14}
-          lineHeight="20px"
-          fontWeight={unread ? '600' : '500'}
-          color="color"
-          numberOfLines={1}
-        >
+      <YStack flex={1} minWidth={0} gap={4}>
+        <RowTitle fontWeight={unread ? '600' : '400'} numberOfLines={2}>
           {title}
-        </Text>
-        {subtitle ? (
-          <Text
-            fontFamily="body"
-            fontSize={12}
-            lineHeight="16px"
-            color="textMuted"
-            numberOfLines={1}
-          >
-            {subtitle}
-          </Text>
-        ) : null}
-        <Text fontFamily="body" fontSize={12} lineHeight="16px" color="textFaint" numberOfLines={1}>
-          {time}
-        </Text>
+        </RowTitle>
+        {subtitle ? <RowCaption>{subtitle}</RowCaption> : null}
+        <RowCaption>{time}</RowCaption>
       </YStack>
-      {trailing}
-      {unread ? (
-        <YStack
-          width={8}
-          height={8}
-          borderRadius={999}
-          backgroundColor="primary"
-          flexShrink={0}
-          accessibilityLabel="Unread"
-        />
-      ) : null}
-    </XStack>
+      {trailing ? <XStack alignSelf="center">{trailing}</XStack> : null}
+    </RowFrame>
   );
 };

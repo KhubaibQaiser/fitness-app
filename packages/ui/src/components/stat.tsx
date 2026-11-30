@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 import { Muted } from './typography';
 
@@ -94,79 +93,3 @@ export const DeltaChip = ({
     </XStack>
   );
 };
-
-export const avatarInitials = (name: string): string =>
-  name
-    .split(/\s+/)
-    .map((part) => part.replace(/[^\p{L}]/gu, ''))
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-
-export const Avatar = ({
-  name,
-  size = 40,
-  tone = 'neutral',
-}: {
-  name: string;
-  size?: number;
-  tone?: 'neutral' | 'coach' | 'client' | 'primary' | 'accent';
-}) => {
-  const initials = avatarInitials(name);
-  const bg =
-    tone === 'neutral'
-      ? 'elevatedBg'
-      : tone === 'client' || tone === 'accent'
-        ? 'accent'
-        : 'primary';
-  const fg =
-    tone === 'neutral'
-      ? 'textMuted'
-      : tone === 'client' || tone === 'accent'
-        ? 'accentFg'
-        : 'primaryFg';
-  return (
-    <XStack
-      width={size}
-      height={size}
-      borderRadius={999}
-      backgroundColor={bg}
-      alignItems="center"
-      justifyContent="center"
-      flexShrink={0}
-      accessibilityLabel={`${name} avatar`}
-    >
-      <Text color={fg} fontFamily="heading" fontWeight="700" fontSize={size * 0.32}>
-        {initials || '?'}
-      </Text>
-    </XStack>
-  );
-};
-
-export const ListRow = ({
-  title,
-  subtitle,
-  trailing,
-  leading,
-}: {
-  title: string;
-  subtitle?: string | null;
-  trailing?: ReactNode;
-  leading?: ReactNode;
-}) => (
-  <XStack alignItems="center" gap="3" minHeight={56} width="100%">
-    {leading}
-    <YStack flex={1} gap={2} minWidth={0}>
-      <Text fontFamily="heading" fontWeight="600" fontSize={14} color="color" numberOfLines={1}>
-        {title}
-      </Text>
-      {subtitle ? (
-        <Muted numberOfLines={2} fontSize={12}>
-          {subtitle}
-        </Muted>
-      ) : null}
-    </YStack>
-    {trailing}
-  </XStack>
-);
