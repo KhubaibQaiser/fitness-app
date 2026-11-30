@@ -124,9 +124,16 @@ export const putProfile = async (
   clientId: string,
   restrictions: RestrictionInput[],
 ): Promise<PutProfileResult> => {
-  const profile = await db.transaction(async (tx) =>
-    writeDietaryProfileTx(tx, principal, clientId, restrictions),
-  );
+  const profile = await db.transaction(async (tx) => {
+    // Locks the client's row, as publishPlan does: a profile write and a publish for one client
+    // run one after the other.
+    await tx
+      .select({ id: s.clients.id })
+      .from(s.clients)
+      .where(eq(s.clients.id, clientId))
+      .for('update');
+    return writeDietaryProfileTx(tx, principal, clientId, restrictions);
+  });
 
   // Immediate re-validation of the published plan against the NEW restrictions.
   let planFlagged = false;

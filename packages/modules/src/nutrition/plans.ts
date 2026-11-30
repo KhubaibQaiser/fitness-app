@@ -19,7 +19,7 @@ import {
   type SolvedDay,
   type SolverError,
 } from '@gymos/core/nutrition';
-import { iso, nowIso, schema as s, toStrictIso, type Db } from '@gymos/db';
+import { iso, nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
@@ -468,7 +468,7 @@ const isMealCount = (value: unknown): value is 3 | 4 | 5 =>
  * Plan rows with their generation's meal pattern and the check-in whose adjustment made them, and
  * timestamps as strict ISO (Hermes rejects the SQL form, B6).
  */
-const selectPlans = async (db: Db, where: SQL | undefined) => {
+const selectPlans = async (db: DbOrTx, where: SQL | undefined) => {
   const rows = await db
     .select({
       plan: s.mealPlans,
@@ -498,7 +498,7 @@ const selectPlans = async (db: Db, where: SQL | undefined) => {
 export const listPlans = async (db: Db, clientId: string) =>
   selectPlans(db, and(eq(s.mealPlans.clientId, clientId), ne(s.mealPlans.status, 'ARCHIVED')));
 
-export const getPlanWithItems = async (db: Db, planId: string) => {
+export const getPlanWithItems = async (db: DbOrTx, planId: string) => {
   const [plan] = await selectPlans(db, eq(s.mealPlans.id, planId));
   if (!plan) return null;
   const rows = await db
@@ -904,7 +904,7 @@ export type RestrictionConflict = {
  * restriction codes the generation filtered the catalog on before solving.
  */
 export const planRestrictionCheck = async (
-  db: Db,
+  db: DbOrTx,
   plan: { clientId: string; generationId: string | null },
   items: readonly {
     id: string;
@@ -1040,101 +1040,118 @@ export const publishPlan = async (
     return err({ code: 'REVIEW_REQUIRED' });
   }
 
-  const withItems = await getPlanWithItems(db, planId);
-  if (!withItems) return err({ code: 'PLAN_NOT_FOUND' });
-  const { plan, items } = withItems;
-  if (plan.status !== 'DRAFT' && plan.status !== 'NEEDS_REVIEW') {
-    return err({ code: 'PLAN_NOT_PUBLISHABLE', status: plan.status });
-  }
-  // A plan with no items at all can't be published, even with the drift acknowledgement.
-  if (items.length === 0) return err({ code: 'PLAN_EMPTY' });
+  const published = await db.transaction(
+    async (tx): Promise<Result<typeof s.mealPlans.$inferSelect, PublishError>> => {
+      const [owner] = await tx
+        .select({ clientId: s.mealPlans.clientId })
+        .from(s.mealPlans)
+        .where(eq(s.mealPlans.id, planId));
+      if (!owner) return err({ code: 'PLAN_NOT_FOUND' });
+      // Locks the client's row, as putProfile does: publishes and dietary profile writes for one
+      // client run one after the other, so the checks and the status change below see one profile
+      // and one set of versions.
+      await tx
+        .select({ id: s.clients.id })
+        .from(s.clients)
+        .where(eq(s.clients.id, owner.clientId))
+        .for('update');
 
-  // Publish checks the plan against the client's current dietary profile; no acknowledgement
-  // overrides it.
-  const { conflicts } = await planRestrictionCheck(db, plan, items);
-  if (conflicts.length > 0) return err({ code: 'ALLERGEN_CONFLICT', conflicts });
+      const withItems = await getPlanWithItems(tx, planId);
+      if (!withItems) return err({ code: 'PLAN_NOT_FOUND' });
+      const { plan, items } = withItems;
+      if (plan.status !== 'DRAFT' && plan.status !== 'NEEDS_REVIEW') {
+        return err({ code: 'PLAN_NOT_PUBLISHABLE', status: plan.status });
+      }
+      // A plan with no items at all can't be published, even with the drift acknowledgement.
+      if (items.length === 0) return err({ code: 'PLAN_EMPTY' });
 
-  // Off-target days, empty ones included (O17).
-  const drift = planDrift(plan.targets, items, tolerances)
-    .days.filter((d) => !d.inBand)
-    .map((d) => d.day);
-  if (drift.length > 0 && options.acknowledgeDrift !== true) {
-    return err({
-      code: 'DRIFT_ACK_REQUIRED',
-      days: drift,
-      kcalTolerancePct: tolerances.kcalTolerancePct,
-      macroTolerancePct: tolerances.macroTolerancePct,
-    });
-  }
+      // Publish checks the plan against the client's current dietary profile; no acknowledgement
+      // overrides it.
+      const { conflicts } = await planRestrictionCheck(tx, plan, items);
+      if (conflicts.length > 0) return err({ code: 'ALLERGEN_CONFLICT', conflicts });
 
-  const published = await db.transaction(async (tx) => {
-    // The new live version replaces the old one, and any older version waiting for review.
-    await tx
-      .update(s.mealPlans)
-      .set({ status: 'SUPERSEDED' })
-      .where(
-        and(
-          eq(s.mealPlans.clientId, plan.clientId),
-          inArray(s.mealPlans.status, ['PUBLISHED', 'NEEDS_REVIEW']),
-          ne(s.mealPlans.id, planId),
-        ),
-      );
-    const [row] = await tx
-      .update(s.mealPlans)
-      .set({ status: 'PUBLISHED', publishedAt: nowIso() })
-      .where(eq(s.mealPlans.id, planId))
-      .returning();
-    if (!row) throw new Error('publish failed');
+      // Off-target days, empty ones included (O17).
+      const drift = planDrift(plan.targets, items, tolerances)
+        .days.filter((d) => !d.inBand)
+        .map((d) => d.day);
+      if (drift.length > 0 && options.acknowledgeDrift !== true) {
+        return err({
+          code: 'DRIFT_ACK_REQUIRED',
+          days: drift,
+          kcalTolerancePct: tolerances.kcalTolerancePct,
+          macroTolerancePct: tolerances.macroTolerancePct,
+        });
+      }
 
-    const [editEvent] = await tx
-      .select({ id: s.aiFeedbackEvents.id })
-      .from(s.aiFeedbackEvents)
-      .where(
-        and(
-          eq(s.aiFeedbackEvents.planId, planId),
-          inArray(s.aiFeedbackEvents.kind, ['EDIT', 'SWAP']),
-        ),
-      )
-      .limit(1);
+      // The new live version replaces the old one, and any older version waiting for review.
+      await tx
+        .update(s.mealPlans)
+        .set({ status: 'SUPERSEDED' })
+        .where(
+          and(
+            eq(s.mealPlans.clientId, plan.clientId),
+            inArray(s.mealPlans.status, ['PUBLISHED', 'NEEDS_REVIEW']),
+            ne(s.mealPlans.id, planId),
+          ),
+        );
+      const [row] = await tx
+        .update(s.mealPlans)
+        .set({ status: 'PUBLISHED', publishedAt: nowIso() })
+        .where(eq(s.mealPlans.id, planId))
+        .returning();
+      if (!row) throw new Error('publish failed');
 
-    if (!editEvent) {
-      const day1Foods = items
-        .filter((i) => i.day === 1)
-        .map((i) => ({ foodId: i.foodId, slot: i.mealSlot }));
-      await tx.insert(s.aiFeedbackEvents).values({
-        planId,
-        coachId: principal.coachId,
-        ...(plan.generationId !== null ? { generationId: plan.generationId } : {}),
-        kind: 'PUBLISH_UNCHANGED',
-        payload: { foods: day1Foods },
+      const [editEvent] = await tx
+        .select({ id: s.aiFeedbackEvents.id })
+        .from(s.aiFeedbackEvents)
+        .where(
+          and(
+            eq(s.aiFeedbackEvents.planId, planId),
+            inArray(s.aiFeedbackEvents.kind, ['EDIT', 'SWAP']),
+          ),
+        )
+        .limit(1);
+
+      if (!editEvent) {
+        const day1Foods = items
+          .filter((i) => i.day === 1)
+          .map((i) => ({ foodId: i.foodId, slot: i.mealSlot }));
+        await tx.insert(s.aiFeedbackEvents).values({
+          planId,
+          coachId: principal.coachId,
+          ...(plan.generationId !== null ? { generationId: plan.generationId } : {}),
+          kind: 'PUBLISH_UNCHANGED',
+          payload: { foods: day1Foods },
+        });
+      }
+
+      await writeAudit(tx, {
+        actorUserId: principal.userId,
+        actorRole: 'COACH',
+        action: 'plan.publish',
+        resourceType: 'meal_plan',
+        resourceId: planId,
+        after: {
+          version: row.version,
+          reviewed: true,
+          acknowledgeDrift: options.acknowledgeDrift === true,
+          driftedDays: drift,
+          publishSignal: editEvent ? 'EDITED' : 'PUBLISH_UNCHANGED',
+        },
       });
-    }
-
-    await writeAudit(tx, {
-      actorUserId: principal.userId,
-      actorRole: 'COACH',
-      action: 'plan.publish',
-      resourceType: 'meal_plan',
-      resourceId: planId,
-      after: {
-        version: row.version,
-        reviewed: true,
-        acknowledgeDrift: options.acknowledgeDrift === true,
-        driftedDays: drift,
-        publishSignal: editEvent ? 'EDITED' : 'PUBLISH_UNCHANGED',
-      },
-    });
-    return row;
-  });
+      return ok(row);
+    },
+  );
+  if (!published.ok) return published;
 
   await notify(db, {
     recipientUserId: principal.userId,
     type: 'PLAN_PUBLISHED',
-    payload: { clientId: plan.clientId, planId, version: plan.version },
-    deepLink: `/clients/${plan.clientId}/plan`,
+    payload: { clientId: published.value.clientId, planId, version: published.value.version },
+    deepLink: `/clients/${published.value.clientId}/plan`,
   });
 
-  return ok(published);
+  return published;
 };
 
 export type PlanDiffEntry = {
