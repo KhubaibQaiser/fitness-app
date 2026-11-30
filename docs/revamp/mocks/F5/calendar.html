@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>F5 calendar mock</title>
+    <!-- One calendar the app draws itself, identical on web, iPhone and Android (owner ruling, 2026-11-30).
+     Mock only, no component code. Tokens are copied from docs/revamp/mocks/F5/kit-sheet.html (Floodlight, Sunflower
+     brand, rulings O94 and O101). Inter is not embedded here to keep the page small: the kit's own stack
+     (Inter, then the system font) applies. All names and dates are synthetic. The demo "today" is Mon 23 Nov 2026,
+     the same day the kit sheet uses. The calendar is built by the script at the end from one function per view. -->
+    <style>
+      :root {
+        --radiusXs: 4px;
+        --radiusSm: 6px;
+        --radiusMd: 10px;
+        --radiusLg: 14px;
+        --radiusXl: 20px;
+        --radiusFull: 999px;
+      }
+      .t-light {
+        --bgCanvas: #f3f6fa;
+        --bgSurface: #fcfdff;
+        --bgRaised: #fcfdff;
+        --bgField: #fcfdff;
+        --fgPrimary: #171b28;
+        --fgSecondary: #505660;
+        --fgFaint: #656b74;
+        --fgDisabled: #a8aeb8;
+        --borderSubtle: #dbe0e7;
+        --borderControl: #868d96;
+        --borderControlStrong: #505660;
+        --statusDangerText: #c51c2e;
+        --statusDangerBorder: #e2333e;
+        --brandFill: #facc15;
+        --brandOn: #171b28;
+        --brandText: #886d00;
+        --brandBorder: #886d00;
+        --brandWash: #fceec3;
+        --scrim: rgba(23, 27, 40, 0.4);
+        --elevOverlay: 0 12px 32px -8px rgba(22, 26, 32, 0.22);
+        --elevCard: 0 1px 2px rgba(22, 26, 32, 0.06), 0 0 0 1px rgba(22, 26, 32, 0.02);
+        color-scheme: light;
+      }
+      .t-dark {
+        --bgCanvas: #0c0f19;
+        --bgSurface: #171b28;
+        --bgRaised: #242935;
+        --bgField: #0c0f19;
+        --fgPrimary: #f3f6fa;
+        --fgSecondary: #a8aeb8;
+        --fgFaint: #868d96;
+        --fgDisabled: #505660;
+        --borderSubtle: #333844;
+        --borderControl: #656b74;
+        --borderControlStrong: #a8aeb8;
+        --statusDangerText: #ff9089;
+        --statusDangerBorder: #ff5b5b;
+        --brandFill: #facc15;
+        --brandOn: #171b28;
+        --brandText: #facc15;
+        --brandBorder: transparent;
+        --brandWash: #362a02;
+        --scrim: rgba(12, 15, 25, 0.6);
+        --elevOverlay: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
+        --elevCard: none;
+        color-scheme: dark;
+      }
+      /* Type roles: the kit's web-mobile roles by default, the web (744 and up) roles inside .desk. */
+      :root {
+        --title-fs: 18px;
+        --title-lh: 24px;
+        --headline-fs: 16px;
+        --headline-lh: 22px;
+        --label-fs: 14px;
+        --label-lh: 18px;
+        --caption-fs: 12px;
+        --caption-lh: 16px;
+        --input-fs: 16px;
+        --input-lh: 24px;
+      }
+      .desk {
+        --title-fs: 20px;
+        --title-lh: 26px;
+        --label-fs: 13px;
+        --label-lh: 16px;
+        --input-fs: 14px;
+        --input-lh: 20px;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6fa;
+        color: #171b28;
+        font-family:
+          Inter,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        font-size: 15px;
+        line-height: 22px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .page {
+        min-width: 1488px;
+        padding: 24px;
+      }
+      .page > header h1 {
+        font-size: 26px;
+        line-height: 32px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      .page > header p {
+        max-width: 880px;
+        color: #505660;
+      }
+      .theme {
+        margin-top: 32px;
+        padding: 24px;
+        border-radius: var(--radiusXl);
+        background: var(--bgCanvas);
+        color: var(--fgPrimary);
+        border: 1px solid var(--borderSubtle);
+      }
+      .theme > h2 {
+        font-size: 20px;
+        line-height: 26px;
+        font-weight: 700;
+      }
+      .block-h {
+        margin: 24px 0 12px;
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 600;
+      }
+      .block-h span {
+        font-weight: 400;
+        color: var(--fgSecondary);
+      }
+      .ic {
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .ic-mirror {
+        /* in RTL the previous and next chevrons swap sides and flip */
+      }
+      [dir='rtl'] .ic-mirror {
+        transform: scaleX(-1);
+      }
+
+      /* ---------- frames */
+      .desk {
+        width: 1440px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        padding: 24px;
+        border-radius: var(--radiusLg);
+        background: var(--bgCanvas);
+        border: 1px solid var(--borderSubtle);
+      }
+      .cell h3 {
+        font-size: var(--headline-fs);
+        line-height: var(--headline-lh);
+        font-weight: 600;
+      }
+      .cell .cap {
+        margin: 2px 0 12px;
+        min-height: 48px;
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+        color: var(--fgSecondary);
+      }
+      .form {
+        width: 100%;
+        max-width: 420px;
+        min-height: 520px;
+        padding: 16px;
+        border-radius: var(--radiusLg);
+        background: var(--bgSurface);
+        border: 1px solid var(--borderSubtle);
+      }
+      .phones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+      }
+      .phone-wrap {
+        width: 390px;
+      }
+      .phone-wrap h3 {
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 600;
+      }
+      .phone-wrap .cap {
+        margin: 2px 0 12px;
+        min-height: 48px;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--fgSecondary);
+      }
+      .phone {
+        position: relative;
+        width: 390px;
+        height: 760px;
+        overflow: hidden;
+        border-radius: 28px;
+        background: var(--bgCanvas);
+        border: 1px solid var(--borderControl);
+        padding: 56px 16px 16px;
+      }
+      .phone .screen-title {
+        margin-bottom: 16px;
+        font-size: var(--title-fs);
+        line-height: var(--title-lh);
+        font-weight: 600;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: var(--scrim);
+      }
+      .sheet {
+        --ctlBorder: var(--borderControlStrong);
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0;
+        padding: 8px 16px 28px;
+        border-radius: var(--radiusXl) var(--radiusXl) 0 0;
+        background: var(--bgRaised);
+        box-shadow: var(--elevOverlay);
+      }
+      .grabber {
+        width: 36px;
+        height: 4px;
+        margin: 0 auto 4px;
+        border-radius: 2px;
+        background: var(--borderControl);
+      }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 44px;
+      }
+      .sheet-head .t {
+        font-size: var(--headline-fs);
+        line-height: var(--headline-lh);
+        font-weight: 600;
+      }
+      .pop {
+        --ctlBorder: var(--borderControlStrong);
+        width: 332px;
+        margin-top: 8px;
+        padding: 0 12px 12px;
+        border-radius: var(--radiusLg);
+        background: var(--bgRaised);
+        border: 1px solid var(--borderSubtle);
+        box-shadow: var(--elevOverlay);
+      }
+
+      /* ---------- form field (kit §2: label, box, helper, error with icon) */
+      .field {
+        display: grid;
+        gap: 6px;
+        width: 100%;
+        max-width: 360px;
+      }
+      .field + .field {
+        margin-top: 20px;
+      }
+      .f-label {
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 500;
+      }
+      .fbox {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        border: 1px solid var(--borderControl);
+        border-radius: var(--radiusMd);
+        background: var(--bgField);
+      }
+      .fbox.is-focus {
+        outline: 2px solid var(--brandText);
+        outline-offset: 2px;
+      }
+      .fbox.is-error {
+        border-color: var(--statusDangerBorder);
+      }
+      .fbox .val {
+        flex: 1;
+        padding: 0 12px;
+        font-size: var(--input-fs);
+        line-height: var(--input-lh);
+      }
+      .fbox .ib {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        color: var(--fgSecondary);
+      }
+      .f-help {
+        font-size: var(--caption-fs);
+        line-height: var(--caption-lh);
+        color: var(--fgSecondary);
+      }
+      .f-err {
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+        color: var(--statusDangerText);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 500;
+      }
+      .f-err .ic {
+        width: 16px;
+        height: 16px;
+        margin-block-start: 1px;
+      }
+
+      /* ---------- the calendar */
+      .cal-head {
+        display: flex;
+        align-items: center;
+        height: 52px;
+      }
+      .cal-head .mid {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        gap: 4px;
+      }
+      .nav,
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radiusMd);
+        background: transparent;
+      }
+      .pill {
+        gap: 4px;
+        padding: 0 10px;
+        font-size: var(--headline-fs);
+        line-height: var(--headline-lh);
+        font-weight: 600;
+      }
+      .pill .ic {
+        width: 16px;
+        height: 16px;
+        color: var(--fgSecondary);
+      }
+      .cal-body {
+        height: 296px;
+      }
+      .wk {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        height: 32px;
+        align-items: center;
+        text-align: center;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 600;
+        color: var(--fgSecondary);
+      }
+      .days {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+      }
+      .d {
+        display: grid;
+        place-items: center;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 15px;
+        line-height: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .d > span {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radiusFull);
+      }
+      .d.out {
+        color: var(--fgSecondary);
+      }
+      .d.dis {
+        color: var(--fgDisabled);
+        text-decoration: line-through;
+      }
+      .d.today > span {
+        box-shadow: inset 0 0 0 2px var(--brandText);
+      }
+      /* Selected: Sunflower fill, ink label, and the dark-yellow 1px edge in light mode (O94, O101). */
+      .d.sel > span,
+      .m.sel,
+      .y.sel {
+        background: var(--brandFill);
+        color: var(--brandOn);
+        font-weight: 600;
+        box-shadow: inset 0 0 0 1px var(--brandBorder);
+      }
+      .grid3,
+      .grid4 {
+        display: grid;
+        height: 100%;
+      }
+      .grid3 {
+        grid-template-columns: repeat(3, 1fr);
+        grid-auto-rows: 64px;
+        gap: 8px;
+        align-content: center;
+      }
+      .m,
+      .y {
+        height: 44px;
+        align-self: center;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radiusMd);
+        background: transparent;
+        font-size: 15px;
+        line-height: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .m {
+        height: 56px;
+      }
+      .y.dis {
+        color: var(--fgDisabled);
+        text-decoration: line-through;
+      }
+      .yscroll {
+        position: relative;
+        height: 100%;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--borderControl) transparent;
+      }
+      .grid4 {
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: 52px;
+        height: auto;
+      }
+      .yfade {
+        position: absolute;
+        inset-inline: 0;
+        height: 12px;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .yfade.top {
+        top: 0;
+        background: linear-gradient(var(--bgRaised), transparent);
+      }
+      .yfade.bot {
+        bottom: 0;
+        background: linear-gradient(transparent, var(--bgRaised));
+      }
+      .yclip {
+        position: relative;
+        height: 100%;
+      }
+
+      /* ---------- notes */
+      .notes {
+        margin-top: 32px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+      }
+      .notes section,
+      .contrast {
+        padding: 16px;
+        border-radius: var(--radiusLg);
+        background: #fcfdff;
+        border: 1px solid #dbe0e7;
+      }
+      .notes h2,
+      .contrast h2 {
+        margin-bottom: 8px;
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 600;
+      }
+      .notes ul {
+        margin: 0;
+        padding-inline-start: 18px;
+      }
+      .notes li {
+        margin-bottom: 4px;
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .contrast {
+        margin-top: 24px;
+      }
+      .contrast table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .contrast th,
+      .contrast td {
+        padding: 6px 8px;
+        text-align: start;
+        border-bottom: 1px solid #dbe0e7;
+      }
+      .contrast td.n {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <h1>The kit calendar, one drawing on every platform</h1>
+        <p>
+          The date field opens one calendar the app draws itself: no browser date input, no system
+          picker. It looks and behaves the same on web, iPhone and Android. Desktop shows it as a
+          popover under the field, phone as a bottom sheet. Demo today is Mon 23 Nov 2026; the field
+          below is a date of birth, so the latest allowed day is yesterday, 22 Nov 2026.
+        </p>
+      </header>
+
+      <div class="theme t-light" id="light">
+        <h2>Light</h2>
+        <h3 class="block-h">
+          Web desktop <span>1440 frame, the field in a form column, popover under the field</span>
+        </h3>
+        <div class="desk" id="light-desktop"></div>
+        <h3 class="block-h">Phone <span>390 frame, bottom sheet</span></h3>
+        <div class="phones" id="light-phone"></div>
+      </div>
+
+      <div class="theme t-dark" id="dark">
+        <h2>Dark</h2>
+        <h3 class="block-h">
+          Web desktop <span>1440 frame, the field in a form column, popover under the field</span>
+        </h3>
+        <div class="desk" id="dark-desktop"></div>
+        <h3 class="block-h">Phone <span>390 frame, bottom sheet</span></h3>
+        <div class="phones" id="dark-phone"></div>
+      </div>
+
+      <div class="notes">
+        <section>
+          <h2>Keyboard</h2>
+          <ul>
+            <li>
+              Arrow keys move one day or one week; Page Up and Page Down move one month (Shift: one
+              year).
+            </li>
+            <li>Home and End go to the start and end of the week.</li>
+            <li>
+              Enter or Space picks the day and closes; Escape closes and returns focus to the field.
+            </li>
+            <li>
+              Disabled days are skipped by the arrows. One day is in the tab order (roving focus).
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h2>Screen reader</h2>
+          <ul>
+            <li>Each day is a button named in full: "Thursday, 14 March 1991, selected".</li>
+            <li>Today adds "today"; a disabled day says "unavailable, after the latest date".</li>
+            <li>
+              The month and year buttons say "Choose month, March" and "Choose year, 1991". The
+              popover or sheet is a labelled dialog; the open state is announced.
+            </li>
+            <li>
+              Selected, today and disabled never rely on colour alone: fill, ring and
+              strike-through.
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h2>Right to left</h2>
+          <ul>
+            <li>
+              Previous and next swap sides and the chevrons flip (<code>dir="rtl"</code> on the
+              page).
+            </li>
+            <li>The week starts on the right; the weekday row and the grid mirror together.</li>
+            <li>
+              The calendar icon sits at the start edge of the box, as the unit does in the kit.
+            </li>
+            <li>
+              Digits and the date text keep the locale's numerals; arrows follow the visual
+              direction.
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="contrast">
+        <h2>Contrast (WCAG 2.1, computed from the token values above)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Mark</th>
+              <th>Light</th>
+              <th>Dark</th>
+              <th>Needs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Selected day: ink label <code>#171B28</code> on Sunflower <code>#FACC15</code>
+              </td>
+              <td class="n">11.20 : 1</td>
+              <td class="n">11.20 : 1</td>
+              <td>4.5 : 1</td>
+            </tr>
+            <tr>
+              <td>
+                Today ring and light selected edge: <code>#886D00</code> (light),
+                <code>#FACC15</code> (dark) on the sheet
+              </td>
+              <td class="n">4.87 : 1</td>
+              <td class="n">9.50 : 1</td>
+              <td>3 : 1</td>
+            </tr>
+            <tr>
+              <td>Sunflower fill against the sheet (why light mode gets the edge)</td>
+              <td class="n">1.50 : 1</td>
+              <td class="n">9.50 : 1</td>
+              <td>3 : 1</td>
+            </tr>
+            <tr>
+              <td>Day numbers on the sheet</td>
+              <td class="n">16.86 : 1</td>
+              <td class="n">13.42 : 1</td>
+              <td>4.5 : 1</td>
+            </tr>
+            <tr>
+              <td>Outside-month days and weekday initials (secondary)</td>
+              <td class="n">7.26 : 1</td>
+              <td class="n">6.52 : 1</td>
+              <td>4.5 : 1</td>
+            </tr>
+            <tr>
+              <td>Error text on the canvas</td>
+              <td class="n">5.41 : 1</td>
+              <td class="n">8.75 : 1</td>
+              <td>4.5 : 1</td>
+            </tr>
+            <tr>
+              <td>Field edge on the field</td>
+              <td class="n">3.29 : 1</td>
+              <td class="n">3.56 : 1</td>
+              <td>3 : 1</td>
+            </tr>
+            <tr>
+              <td>Disabled days (exempt, and struck through so they do not rely on colour)</td>
+              <td class="n">2.19 : 1</td>
+              <td class="n">1.97 : 1</td>
+              <td>exempt</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      const MON = [
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
+      ];
+      const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const key = (y, m, d) => Date.UTC(y, m, d);
+      const TODAY = key(2026, 10, 23);
+      const MAX = key(2026, 10, 22); // yesterday: a date of birth is before today
+      const MAX_YEAR = 2026;
+      const MIN_YEAR = 1906; // earliest allowed date: about 120 years back for a date of birth
+      const ic = {
+        calendar:
+          '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+        left: '<path d="m15 18-6-6 6-6"/>',
+        right: '<path d="m9 18 6-6-6-6"/>',
+        down: '<path d="m6 9 6 6 6-6"/>',
+        alert:
+          '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+        x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      };
+      const svg = (n, cls = '') =>
+        `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ic[n]}</svg>`;
+
+      function dayName(t, extra) {
+        const d = new Date(t);
+        return `${DOW[d.getUTCDay()]}, ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}${extra}`;
+      }
+      function days(y, m, sel) {
+        const lead = (new Date(key(y, m, 1)).getUTCDay() + 6) % 7; // Monday first
+        let h =
+          '<div class="wk" aria-hidden="true">' +
+          'MTWTFSS'
+            .split('')
+            .map((c) => `<span>${c}</span>`)
+            .join('') +
+          '</div><div class="days" role="grid">';
+        for (let i = 0; i < 42; i++) {
+          const t = key(y, m, 1 - lead + i);
+          const dt = new Date(t);
+          const cls = ['d'];
+          let extra = '';
+          if (dt.getUTCMonth() !== m) cls.push('out');
+          if (t > MAX) {
+            cls.push('dis');
+            extra += ', unavailable';
+          }
+          if (t === TODAY) {
+            cls.push('today');
+            extra += ', today';
+          }
+          if (t === sel) {
+            cls.push('sel');
+            extra += ', selected';
+          }
+          h += `<button class="${cls.join(' ')}" tabindex="-1" aria-label="${dayName(t, extra)}"${t > MAX ? ' aria-disabled="true"' : ''}><span>${dt.getUTCDate()}</span></button>`;
+        }
+        return h + '</div>';
+      }
+      function head(view, y, m) {
+        const nav = (dir, label) =>
+          `<button class="nav" aria-label="${label}">${svg(dir, 'ic-mirror')}</button>`;
+        if (view === 'year')
+          return '<div class="cal-head"><div class="mid"><span class="pill" style="pointer-events:none">Choose a year</span></div></div>';
+        if (view === 'month')
+          return `<div class="cal-head">${nav('left', 'Previous year')}<div class="mid"><button class="pill" aria-label="Choose year, ${y}">${y}${svg('down')}</button></div>${nav('right', 'Next year')}</div>`;
+        return `<div class="cal-head">${nav('left', 'Previous month')}<div class="mid"><button class="pill" aria-label="Choose month, ${MON[m]}">${MON[m]}${svg('down')}</button><button class="pill" aria-label="Choose year, ${y}">${y}${svg('down')}</button></div>${nav('right', 'Next month')}</div>`;
+      }
+      function body(view, y, m, sel) {
+        if (view === 'month')
+          return (
+            '<div class="grid3">' +
+            MON.map(
+              (n, i) =>
+                `<button class="m${i === m ? ' sel' : ''}" aria-label="${n} ${y}${i === m ? ', selected' : ''}">${n.slice(0, 3)}</button>`,
+            ).join('') +
+            '</div>'
+          );
+        if (view === 'year') {
+          let ys = '';
+          for (let yr = MIN_YEAR; yr <= MAX_YEAR; yr++) {
+            const c = ['y'];
+            if (yr === y) c.push('sel');
+            if (yr > MAX_YEAR) c.push('dis');
+            ys += `<button class="${c.join(' ')}" aria-label="${yr}${yr === y ? ', selected' : ''}${yr > MAX_YEAR ? ', unavailable' : ''}"${yr > MAX_YEAR ? ' aria-disabled="true"' : ''}>${yr}</button>`;
+          }
+          return `<div class="yclip"><div class="yscroll" data-scroll="${m}"><div class="grid4">${ys}</div></div><div class="yfade top"></div><div class="yfade bot"></div></div>`;
+        }
+        return days(y, m, sel);
+      }
+      function cal(view, y, m, sel) {
+        return head(view, y, m) + `<div class="cal-body">${body(view, y, m, sel)}</div>`;
+      }
+
+      let uid = 0;
+      function field({ value, help, err, open }) {
+        const id = 'f' + ++uid;
+        return `<div class="field"><label class="f-label" id="${id}">Date of birth</label>
+          <div class="fbox${open ? ' is-focus' : ''}${err ? ' is-error' : ''}" role="button" aria-labelledby="${id}" aria-haspopup="dialog" aria-expanded="${!!open}"${err ? ' aria-invalid="true"' : ''}>
+            <span class="val">${value}</span><span class="ib">${svg('calendar')}</span></div>
+          ${err ? `<p class="f-err">${svg('alert')}<span>${err}</span></p>` : `<p class="f-help">${help}</p>`}</div>`;
+      }
+      const okField = (open) =>
+        field({ value: '14 Mar 1991', help: '14 March 1991 · 35 years old', open });
+      const nowField = (open) =>
+        field({ value: '20 Nov 2026', help: '20 November 2026 · 3 days ago', open });
+      const errField = field({ value: '14 Mar 2027', err: 'Enter a date of birth before today' });
+
+      const SEL91 = key(1991, 2, 14);
+      const SEL26 = key(2026, 10, 20);
+      const states = [
+        {
+          t: '1 · Closed, and error',
+          c: 'The field shut with its helper line in words, then the error state: label role, error icon, red edge.',
+          fields: () => okField(false) + errField,
+        },
+        {
+          t: '2 · Open, day grid',
+          c: 'March 1991. Selected 14 (Sunflower, ink label). Days outside the month are muted but still pickable.',
+          fields: () => okField(true),
+          v: () => cal('days', 1991, 2, SEL91),
+        },
+        {
+          t: '3 · Open, day grid in the latest month',
+          c: 'November 2026. Selected 20, today 23 ringed, every day after the latest date is unavailable and struck through, 23 to 30 Nov and 1 to 6 Dec alike, and none can be picked.',
+          fields: () => nowField(true),
+          v: () => cal('days', 2026, 10, SEL26),
+        },
+        {
+          t: '4 · Month view',
+          c: 'Reached by tapping the month name. Twelve months, March selected; the year button goes to the year view.',
+          fields: () => okField(true),
+          v: () => cal('month', 1991, 2, SEL91),
+        },
+        {
+          t: '5 · Year view',
+          c: 'Reached by tapping the year. A scrolling grid from the earliest allowed year (1906, about 120 years back) to the latest (2026), opened centred on the selected year 1991.',
+          fields: () => okField(true),
+          v: () => cal('year', 1991, 'mid', SEL91),
+        },
+        {
+          t: '6 · Year view, scrolled to the end',
+          c: 'Same grid at the bottom: the list stops at 2026, the latest allowed year, so no later year is offered. It starts at 1906 the same way.',
+          fields: () => okField(true),
+          v: () => cal('year', 1991, 'end', SEL91),
+        },
+      ];
+
+      function desktop(host) {
+        host.innerHTML = states
+          .map(
+            (s) =>
+              `<div class="cell"><h3>${s.t}</h3><p class="cap">${s.c}</p><div class="form">${s.fields()}${s.v ? `<div class="pop" role="dialog" aria-label="Choose date of birth">${s.v()}</div>` : ''}</div></div>`,
+          )
+          .join('');
+      }
+      function phone(host) {
+        host.innerHTML = states
+          .map(
+            (s) =>
+              `<div class="phone-wrap"><h3>${s.t}</h3><p class="cap">${s.c}</p><div class="phone"><p class="screen-title">Add client</p>${s.fields()}${
+                s.v
+                  ? `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Choose date of birth"><div class="grabber"></div><div class="sheet-head"><span class="t">Date of birth</span><button class="nav" aria-label="Close">${svg('x')}</button></div>${s.v()}</div>`
+                  : ''
+              }</div></div>`,
+          )
+          .join('');
+      }
+      for (const th of ['light', 'dark']) {
+        desktop(document.getElementById(th + '-desktop'));
+        phone(document.getElementById(th + '-phone'));
+      }
+      // Scroll each year grid: centred on 1991, or to the very end.
+      document.querySelectorAll('.yscroll').forEach((el) => {
+        if (el.dataset.scroll === 'end') el.scrollTop = el.scrollHeight;
+        else {
+          const sel = el.querySelector('.y.sel');
+          el.scrollTop = sel.offsetTop - el.clientHeight / 2 + sel.offsetHeight / 2;
+        }
+      });
+    </script>
+  </body>
+</html>
