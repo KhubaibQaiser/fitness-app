@@ -5,7 +5,7 @@ import { adherenceScoreTone } from './client-journey';
 
 const TONE = {
   danger: { background: 'dangerMuted', foreground: 'danger', border: 'danger' },
-  warning: { background: 'warningMuted', foreground: 'warning', border: 'warning' },
+  warning: { background: 'warningMuted', foreground: 'statusWarningWashText', border: 'warning' },
   success: { background: 'successMuted', foreground: 'success', border: 'success' },
 } as const;
 

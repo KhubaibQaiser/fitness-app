@@ -29,7 +29,7 @@ export const Stat = ({
       : tone === 'success'
         ? 'success'
         : tone === 'warning'
-          ? 'warning'
+          ? 'statusWarningText'
           : 'color';
   const deltaColor =
     deltaTone === 'danger' ? 'danger' : deltaTone === 'success' ? 'success' : 'textMuted';

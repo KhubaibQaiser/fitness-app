@@ -160,6 +160,8 @@ const HERO_AFTER = 'actionText color danger statusWarningText success';
 const VERDICT_BEFORE = 'danger success textMuted warning';
 const VERDICT_AFTER = 'danger statusWarningWashText success textMuted';
 const WARN_WASH = 'statusWarningWash';
+const STAT_AFTER = 'color danger statusWarningText success';
+const ADHERENCE = `${APP}client-journey/journey-adherence-score.tsx`;
 
 type Place = [file: string, name: string, before: string, after: string, on: string, bar: number];
 // Rulings O94, O97 and O98 and the owner's answers on F1c: each place's theme keys before and after (space
@@ -185,6 +187,8 @@ const MOVED: Place[] = [
   [HERO, 'valueColor', HERO_BEFORE, HERO_AFTER, 'bgHover', 4.5],
   [`${APP}check-in/index.tsx`, 'VERDICT_ICON_FG', VERDICT_BEFORE, VERDICT_AFTER, WARN_WASH, 3],
   [`${APP}check-in/detail.tsx`, 'VERDICT_ICON_FG', VERDICT_BEFORE, VERDICT_AFTER, WARN_WASH, 3],
+  [`${UI}stat.tsx`, 'valueColor', 'color danger success warning', STAT_AFTER, 'bgSurface', 4.5],
+  [ADHERENCE, 'foreground', 'warning', 'statusWarningWashText', WARN_WASH, 4.5],
 ];
 
 describe('the labels, selection marks and warning texts F1c moves', () => {
@@ -201,6 +205,44 @@ describe('the labels, selection marks and warning texts F1c moves', () => {
         contrast(t[gained] ?? '', t[on] ?? ''),
         `${gained} on ${on}, ${mode}`,
       ).toBeGreaterThanOrEqual(bar);
+    }
+  });
+
+  // The owner's answer on the roster filter: the selected pill keeps the fill and its ink label and gains the
+  // border tone as a 1px edge; every pill reserves that 1px (padding 13px to 12px), so nothing moves.
+  it('edges the selected roster filter pill without moving any pill', () => {
+    const file = `${APP}roster/index.tsx`;
+    const sf = ts.createSourceFile(
+      file,
+      readFileSync(new URL(file, REPO), 'utf8'),
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TSX,
+    );
+    const pills: Record<string, string>[] = [];
+    const visit = (n: ts.Node): void => {
+      if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
+        const attrs = Object.fromEntries(
+          n.attributes.properties.flatMap((a) =>
+            ts.isJsxAttribute(a) && a.initializer
+              ? [[a.name.getText(sf), a.initializer.getText(sf)]]
+              : [],
+          ),
+        );
+        if (attrs.role === '"tab"') pills.push(attrs);
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(sf);
+    expect(pills).toHaveLength(1);
+    expect(pills[0]).toMatchObject({
+      borderWidth: '{1}',
+      paddingHorizontal: '"xl"',
+      borderColor: "{selected ? 'actionBorder' : 'transparent'}",
+    });
+    for (const mode of ['light', 'dark'] as const) {
+      const t = shipped(mode);
+      expect(contrast(t.actionBorder ?? '', t.bgHover ?? ''), mode).toBeGreaterThanOrEqual(3);
     }
   });
 });
