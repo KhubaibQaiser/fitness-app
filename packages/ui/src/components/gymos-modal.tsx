@@ -3,7 +3,9 @@
 import type { ReactNode } from 'react';
 import { Dialog, XStack } from 'tamagui';
 import { X } from '../icons';
+import { RaisedSurface } from './field-css';
 import { IconButton } from './icon-button';
+import { TYPE_ROLE_STYLES } from './typography';
 
 type GymosModalProps = {
   open: boolean;
@@ -23,39 +25,34 @@ export const GymosModal = ({ open, onClose, title, children }: GymosModalProps) 
     <Dialog.Portal>
       <Dialog.Overlay
         key="overlay"
-        backgroundColor="rgba(0,0,0,0.5)"
+        backgroundColor="$scrim"
         opacity="enter:0 exit:0"
         onPress={onClose}
       />
+      {/* Solid `bg.raised` with the overlay shadow: on web only sheets are glass (O66). */}
       <Dialog.Content
         key="content"
-        bordered
-        elevate
-        backgroundColor="surface"
-        borderColor="border-color"
-        borderRadius={16}
+        backgroundColor="$bgRaised"
+        borderRadius={14}
         padding="5"
-        width="100%"
+        width="92%"
         maxWidth={400}
         maxHeight="85%"
         gap="3"
-        shadowColor="rgba(0,0,0,0.18)"
-        shadowOffset={{ width: 0, height: 8 }}
-        shadowRadius={24}
-        shadowOpacity={1}
+        boxShadow="0 12px 32px -8px rgba(22,26,32,0.22)"
       >
         <XStack alignItems="center" justifyContent="space-between" gap="3">
           {/* Dialog.Title (not a bare Text) so the primitive wires aria-labelledby. */}
-          <Dialog.Title fontFamily="heading" fontWeight="600" fontSize={16} color="color" flex={1}>
+          <Dialog.Title {...TYPE_ROLE_STYLES.label} fontWeight="600" color="$fgPrimary" flex={1}>
             {title}
           </Dialog.Title>
           <IconButton
             aria-label="Close"
             onPress={onClose}
-            icon={<X size={16} color="textMuted" />}
+            icon={<X size={18} color="$fgPrimary" />}
           />
         </XStack>
-        {children}
+        <RaisedSurface.Provider value>{children}</RaisedSurface.Provider>
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog>

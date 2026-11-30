@@ -2,11 +2,19 @@
 
 import { useState } from 'react';
 import { parseWeight } from '@gymos/core/units';
-import { AlertBanner, Card, FormField, Stat, useFocusChain, XStack, YStack } from '@gymos/ui';
+import {
+  AlertBanner,
+  Card,
+  FormField,
+  HeightField,
+  Stat,
+  useFocusChain,
+  XStack,
+  YStack,
+} from '@gymos/ui';
 import { useMe, usePublicConfig } from '../../api';
 import { parsePositive, resolveHeightCmInput } from '../../lib/height-units';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
-import { HeightFields } from '../height-fields';
 
 type BmiCategory = {
   label: string;
@@ -66,7 +74,7 @@ export const ToolsBmi = () => {
           />
         </YStack>
         <YStack flex={1} minWidth={prefs.height === 'cm' ? 140 : 200}>
-          <HeightFields
+          <HeightField
             unit={prefs.height}
             valueCm={heightCmInput}
             valueFt={heightFt}

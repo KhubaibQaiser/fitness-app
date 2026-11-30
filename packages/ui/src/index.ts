@@ -31,7 +31,23 @@ export type { AlertBannerTone } from './components/alert-banner';
 export { LoadingState, EmptyState, ErrorState } from './components/states';
 export { Skeleton, SkeletonCircle, SkeletonRegion } from './components/skeleton';
 export { FormField, FormSection } from './components/form-field';
-export type { FormFieldHandle } from './components/form-field';
+export type { FormFieldHandle, FormFieldProps } from './components/form-field';
+export { GramsStepper } from './components/grams-stepper';
+export type { GramsStepperProps } from './components/grams-stepper';
+export type { KitHaptic } from './components/use-grams-stepper';
+export { PhoneField } from './components/phone-field';
+export type { PhoneCountry, PhoneFieldProps } from './components/phone-field-types';
+export { HeightField } from './components/height-field';
+export type { HeightFieldProps } from './components/height-field';
+export { SignaturePad } from './components/signature-pad';
+export type {
+  SignaturePadProps,
+  SignatureSurface,
+  SignatureSurfaceProps,
+} from './components/signature-pad-types';
+export { ConfirmDialog } from './components/confirm-dialog';
+export type { ConfirmDialogProps } from './components/confirm-dialog-types';
+export { GymosSideSheet } from './components/gymos-side-sheet';
 export { useFocusChain } from './components/use-focus-chain';
 export type { FocusChainBind, UseFocusChainOptions } from './components/use-focus-chain';
 export { FormKeyboardRoot } from './components/form-keyboard-root';

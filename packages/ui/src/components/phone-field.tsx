@@ -1,0 +1,49 @@
+'use client';
+
+import { XStack, YStack } from 'tamagui';
+import { CountryCodeSelect } from './country-code-select';
+import { FieldLabel } from './field-label';
+import { FormField } from './form-field';
+import type { PhoneFieldProps } from './phone-field-types';
+
+/** Two boxes, country code and number (O66): the code is a combobox, the number a phone-pad textbox. */
+export const PhoneField = ({
+  label,
+  countries,
+  country,
+  onCountryChange,
+  number,
+  onNumberChange,
+  error = null,
+  hint = null,
+  required = false,
+  field,
+}: PhoneFieldProps) => (
+  <YStack gap="1-5" width="100%">
+    <FieldLabel>
+      {label}
+      {required ? ' *' : ''}
+    </FieldLabel>
+    <XStack gap={8} alignItems="flex-start" width="100%">
+      <CountryCodeSelect
+        countries={countries}
+        country={country}
+        onCountryChange={onCountryChange}
+      />
+      <YStack flex={1} minWidth={0}>
+        <FormField
+          label={label}
+          hideLabel
+          accessibilityLabel={label}
+          value={number}
+          onChangeText={onNumberChange}
+          inputMode="tel"
+          required={required}
+          error={error}
+          hint={hint}
+          {...(field ?? {})}
+        />
+      </YStack>
+    </XStack>
+  </YStack>
+);
