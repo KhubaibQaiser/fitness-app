@@ -299,7 +299,13 @@ describe('rollCheckIns with nobody to notify', () => {
     try {
       const results = await runNightly(db, ZONE);
       expect(results).toEqual(
-        ['checkins-roll', 'attention-refresh', 'ranking-refresh', 'cleanup'].map((job) => ({
+        [
+          'checkins-roll',
+          'attention-refresh',
+          'ranking-refresh',
+          'cleanup',
+          'intake-drafts-cleanup',
+        ].map((job) => ({
           job,
           ok: true,
         })),

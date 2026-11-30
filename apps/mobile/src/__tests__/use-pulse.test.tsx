@@ -14,7 +14,7 @@ import { api, type Pulse } from '@gymos/contracts';
 const pulse = (etag: string): Pulse => ({
   scope: 'mine',
   unreadCount: 0,
-  counts: { redFlags: 0, plansBlocked: 0, overdue: 1, dueToday: 0, drafts: 0 },
+  counts: { redFlags: 0, plansBlocked: 0, overdue: 1, dueToday: 0, drafts: 0, intakeDrafts: 0 },
   etag,
 });
 

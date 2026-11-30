@@ -4,6 +4,7 @@ import { type Action } from '@gymos/core/rbac';
 import { schema as s, toStrictIso, type Db } from '@gymos/db';
 import { attentionStatus } from './attention';
 import { type ClientScope } from './client-scope';
+import { listIntakeDrafts, type IntakeDraftSummary } from './intake-drafts';
 import { daysBetween, outletToday } from './outlet-day';
 
 /** Why a client is in the queue, as data: the UI phrases it ("Check-in 10 days overdue"). */
@@ -22,17 +23,17 @@ export type TodayItem = {
   reason: TodayReason;
 };
 
-/**
- * The queue in urgency order (S02). F7.9 adds `intakeDrafts` after `drafts` (rulings O7);
- * `TodayCounts` then asks for its count.
- */
-export type TodayGroups = {
+/** The client groups of the queue, in urgency order (S02). */
+export type TodayClientGroups = {
   redFlags: TodayItem[];
   plansBlocked: TodayItem[];
   overdue: TodayItem[];
   dueToday: TodayItem[];
   drafts: TodayItem[];
 };
+
+/** The queue: the client groups, then the signed-in coach's own intake drafts (rulings O7). */
+export type TodayGroups = TodayClientGroups & { intakeDrafts: IntakeDraftSummary[] };
 
 export type TodayCounts = Record<keyof TodayGroups, number>;
 
@@ -79,7 +80,7 @@ const sinceOf = (i: TodayItem) => (i.reason.kind === 'RED_FLAG' ? i.reason.since
 const daysOf = (i: TodayItem) => (i.reason.kind === 'CHECKIN_OVERDUE' ? i.reason.daysOverdue : 0);
 
 /** Each group in display order, whatever order the rows came in (the pulse ETag hashes it). */
-export const orderTodayGroups = (groups: TodayGroups): TodayGroups => ({
+export const orderTodayGroups = (groups: TodayClientGroups): TodayClientGroups => ({
   redFlags: [...groups.redFlags].sort(
     (a, b) => sinceOf(a).localeCompare(sinceOf(b)) || byName(a, b),
   ),
@@ -92,14 +93,16 @@ export const orderTodayGroups = (groups: TodayGroups): TodayGroups => ({
 /**
  * The work queue: red flags, plans blocked for review, overdue check-ins (most days first),
  * check-ins due today, and drafts awaiting publish, for the active clients in `scope`
- * (`resolveClientScope`). "Today" is each client's outlet calendar day.
+ * (`resolveClientScope`). "Today" is each client's outlet calendar day. Intake drafts are
+ * `coachId`'s own whatever the scope, since only the coach who started one can resume it; none
+ * without a coach profile.
  */
 export const getTodayQueue = async (
   db: Db,
-  opts: { scope: ClientScope; now?: DateTime },
+  opts: { scope: ClientScope; coachId: string | null; now?: DateTime },
 ): Promise<TodayQueue> => {
   const now = opts.now ?? DateTime.utc();
-  const { scope } = opts;
+  const { scope, coachId } = opts;
   const scopedIds = db.select({ id: s.clients.id }).from(s.clients).where(scope.where);
 
   // One lateral lookup per client: half the cost of two correlated subqueries at 170 clients.
@@ -115,7 +118,7 @@ export const getTodayQueue = async (
     .limit(1)
     .as('last_weight');
 
-  const [clients, dueCheckIns, plans] = await Promise.all([
+  const [clients, dueCheckIns, plans, intakeDrafts] = await Promise.all([
     db
       .select({
         id: s.clients.id,
@@ -158,6 +161,7 @@ export const getTodayQueue = async (
           inArray(s.mealPlans.status, ['DRAFT', 'NEEDS_REVIEW']),
         ),
       ),
+    coachId === null ? [] : listIntakeDrafts(db, coachId, now),
   ]);
 
   // Only active clients that pass the scope's per-row rule reach the queue.
@@ -232,7 +236,10 @@ export const getTodayQueue = async (
       : [],
   );
 
-  const groups = orderTodayGroups({ redFlags, plansBlocked, overdue, dueToday, drafts });
+  const groups: TodayGroups = {
+    ...orderTodayGroups({ redFlags, plansBlocked, overdue, dueToday, drafts }),
+    intakeDrafts,
+  };
   return {
     groups,
     counts: {
@@ -241,6 +248,7 @@ export const getTodayQueue = async (
       overdue: groups.overdue.length,
       dueToday: groups.dueToday.length,
       drafts: groups.drafts.length,
+      intakeDrafts: groups.intakeDrafts.length,
     },
     nextDueOn,
   };

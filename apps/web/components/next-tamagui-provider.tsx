@@ -1,40 +1,23 @@
-'use client';
-
-import { useServerInsertedHTML } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { type ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
-import { TamaguiProvider } from 'tamagui';
-import { ThemeModeProvider, type ThemeMode } from '@gymos/platform';
-import { tamaguiConfig } from '@gymos/ui';
+import { parseThemeMode, SYSTEM_SCHEME_KEY, type ThemeMode } from '@gymos/platform';
+import { NextTamaguiClientProvider } from './next-tamagui-provider-client';
 
-/** react-native-web's getSheet() is not in the public RN types. */
-const rnwStyleSheet = StyleSheet as unknown as {
-  getSheet: () => { id: string; textContent: string };
-};
-
-/** Tamagui + react-native-web SSR style insertion (per the Tamagui Next guide). */
-export const NextTamaguiProvider = ({
+/**
+ * Server half: reads the OS mode the first-paint script left in its hint cookie, so SSR renders a System
+ * user's mode instead of light. `initialTheme` is the forced preference the root layout reads.
+ */
+export const NextTamaguiProvider = async ({
   children,
   initialTheme,
 }: {
   children: ReactNode;
   initialTheme?: ThemeMode;
 }) => {
-  useServerInsertedHTML(() => {
-    const sheet = rnwStyleSheet.getSheet();
-    return (
-      <>
-        <style dangerouslySetInnerHTML={{ __html: sheet.textContent }} id={sheet.id} />
-        <style dangerouslySetInnerHTML={{ __html: tamaguiConfig.getCSS() }} id="tamagui-css" />
-      </>
-    );
-  });
-
+  const systemScheme = parseThemeMode((await cookies()).get(SYSTEM_SCHEME_KEY)?.value) ?? undefined;
   return (
-    <TamaguiProvider config={tamaguiConfig} defaultTheme={initialTheme ?? 'light'} disableInjectCSS>
-      <ThemeModeProvider {...(initialTheme !== undefined ? { initialMode: initialTheme } : {})}>
-        {children}
-      </ThemeModeProvider>
-    </TamaguiProvider>
+    <NextTamaguiClientProvider initialTheme={initialTheme} systemScheme={systemScheme}>
+      {children}
+    </NextTamaguiClientProvider>
   );
 };

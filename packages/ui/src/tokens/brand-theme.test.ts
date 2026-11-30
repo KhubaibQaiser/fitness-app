@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest';
+import { BRAND_KEYS, brandThemeKeys, deriveBrandTheme, withTenantBrand } from './brand-theme';
+import { contrast, luminance } from './contrast';
+import { primitiveColors, themes } from './floodlight.generated';
+
+const MODES = ['light', 'dark'] as const;
+const WHITE = primitiveColors.white;
+const INK = themes.light.fgPrimary;
+
+// tokens.md §2.4's sample tenants: label colour, policy and the light border flag from its table. (Its text-safe
+// and wash hexes were computed on Option 1's neutrals, so they are checked here by ratio, not by value.)
+const TENANTS = {
+  pilot: { hex: '#1D4ED8', on: WHITE, policy: 'brand-actions', borderOnLight: false },
+  rose: { hex: '#E11D48', on: null, policy: 'inverse-actions', borderOnLight: false },
+  sunflower: { hex: '#FACC15', on: INK, policy: 'brand-actions', borderOnLight: true },
+  green: { hex: '#16A34A', on: INK, policy: 'brand-actions', borderOnLight: false },
+  teal: { hex: '#0F766E', on: WHITE, policy: 'brand-actions', borderOnLight: false },
+  blush: { hex: '#F9A8D4', on: INK, policy: 'brand-actions', borderOnLight: true },
+  black: { hex: '#111111', on: WHITE, policy: 'brand-actions', borderOnLight: false },
+  orange: { hex: '#F97316', on: INK, policy: 'brand-actions', borderOnLight: true },
+} as const;
+const NAMES = Object.keys(TENANTS) as (keyof typeof TENANTS)[];
+
+describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
+  it.each(NAMES)('%s: keeps the tenant colour, picks its label and policy', (name) => {
+    const t = TENANTS[name];
+    const d = deriveBrandTheme(t.hex);
+    expect(d.policy).toBe(t.policy);
+    expect(d.modes.light.border).toBe(t.borderOnLight);
+    expect(d.log).toEqual([]);
+    if (t.on === null) return;
+    for (const mode of MODES) {
+      expect(d.modes[mode].fill).toBe(t.hex);
+      expect(d.modes[mode].on).toBe(t.on);
+    }
+  });
+
+  it.each(NAMES.flatMap((name) => MODES.map((mode) => [name, mode] as const)))(
+    '%s in %s: every derived pair reaches its bar',
+    (name, mode) => {
+      const m = deriveBrandTheme(TENANTS[name].hex).modes[mode];
+      const { bgSurface, bgCanvas } = themes[mode];
+      expect(contrast(m.on, m.fill), 'label on fill').toBeGreaterThanOrEqual(4.5);
+      for (const state of ['hover', 'pressed'] as const)
+        expect(contrast(m.on, m[state]), `label on ${state}`).toBeGreaterThanOrEqual(4.5);
+      for (const bg of [bgSurface, bgCanvas])
+        expect(contrast(m.text, bg), 'text-safe tone and focus ring').toBeGreaterThanOrEqual(4.5);
+      expect(contrast(m.washText, m.wash), 'wash text on wash').toBeGreaterThanOrEqual(4.5);
+      // Step 7: a fill under 3:1 on the surface gets a 1px border in the text-safe tone instead.
+      expect(m.border).toBe(contrast(m.fill, bgSurface) < 3);
+    },
+  );
+
+  // Dark-label brands step lighter (rulings O69): darker steps lowered green's label to 4.44:1 and 3.74:1.
+  it.each(MODES)('steps an ink-labelled brand lighter in %s, so green keeps 4.5:1', (mode) => {
+    const m = deriveBrandTheme(TENANTS.green.hex).modes[mode];
+    expect(m.on).toBe(INK);
+    expect(luminance(m.hover)).toBeGreaterThan(luminance(m.fill));
+    expect(luminance(m.pressed)).toBeGreaterThan(luminance(m.hover));
+    expect(contrast(INK, m.hover), 'label on hover').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(INK, m.pressed), 'label on pressed').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(MODES)('still steps a white-labelled brand darker in %s', (mode) => {
+    const m = deriveBrandTheme(TENANTS.pilot.hex).modes[mode];
+    expect(luminance(m.hover)).toBeLessThan(luminance(m.fill));
+    expect(luminance(m.pressed)).toBeLessThan(luminance(m.hover));
+  });
+
+  // Components read the border like any colour: it disappears into the fill when the flag is off.
+  it.each([
+    ['pilot', 'light', '#1D4ED8'],
+    ['pilot', 'dark', '#457BFF'],
+    ['sunflower', 'light', '#886D00'],
+    ['sunflower', 'dark', '#FACC15'],
+  ] as const)('gives %s in %s the action border %s', (name, mode, hex) => {
+    const d = deriveBrandTheme(TENANTS[name].hex);
+    const m = d.modes[mode];
+    expect(brandThemeKeys(d, mode).actionBorder).toBe(m.border ? m.text : m.fill);
+    expect(brandThemeKeys(d, mode).actionBorder).toBe(hex);
+  });
+
+  it('gives Sunflower the approved token sheet values (section 3)', () => {
+    const d = deriveBrandTheme('#facc15');
+    expect(d.brand).toBe('#FACC15');
+    expect(d.modes.light).toMatchObject({
+      fill: '#FACC15',
+      on: INK,
+      text: '#886D00',
+      wash: '#FCEEC3',
+      border: true,
+    });
+    expect(d.modes.dark).toMatchObject({ fill: '#FACC15', text: '#FACC15', border: false });
+    expect(contrast(INK, '#FACC15').toFixed(1)).toBe('11.2');
+  });
+
+  // F1a left the dark primary fill at 2.56:1 on the surface; step 7 answers it with the border.
+  it('flags the border on the dark surface for the pilot blue', () => {
+    const { dark } = deriveBrandTheme('#1D4ED8').modes;
+    expect(contrast(dark.fill, themes.dark.bgSurface)).toBeLessThan(3);
+    expect(dark.border).toBe(true);
+    expect(contrast(dark.text, themes.dark.bgSurface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('reports the Delta E from every status fill under normal and colour-blind vision', () => {
+    const d = deriveBrandTheme('#16A34A');
+    expect(d.collisions.map((c) => c.status)).toEqual(['success', 'warning', 'danger', 'info']);
+    const success = d.collisions.find((c) => c.status === 'success');
+    expect(success?.normal).toBeGreaterThan(0);
+    expect(success?.protan).toBeGreaterThan(0);
+    expect(success?.deutan).toBeGreaterThan(0);
+  });
+
+  it('darkens a mid-tone brand whose best label is under 4.5:1, and logs it', () => {
+    const d = deriveBrandTheme('#808080');
+    expect(d.modes.light.fill).not.toBe('#808080');
+    expect(d.modes.light.on).toBe(WHITE);
+    expect(contrast(WHITE, d.modes.light.fill)).toBeGreaterThanOrEqual(4.5);
+    expect(d.log).toHaveLength(1);
+  });
+
+  // Step 4 moves L by 0.04 and 0.08 away from the label, which leaves the range for these; it stops at black
+  // or white instead of throwing.
+  it.each(['#000000', '#010101', '#F5F5F5', '#FFFFFF'])(
+    'derives the extreme %s, with sane hover and pressed',
+    (hex) => {
+      const d = deriveBrandTheme(hex);
+      for (const mode of MODES) {
+        const m = d.modes[mode];
+        const away = m.on === INK ? 1 : -1;
+        expect(m.hover).toMatch(/^#[0-9A-F]{6}$/);
+        expect(m.pressed).toMatch(/^#[0-9A-F]{6}$/);
+        expect(away * (luminance(m.hover) - luminance(m.fill))).toBeGreaterThanOrEqual(0);
+        expect(away * (luminance(m.pressed) - luminance(m.hover))).toBeGreaterThanOrEqual(0);
+        for (const state of ['hover', 'pressed'] as const)
+          expect(contrast(m.on, m[state]), `label on ${state}`).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+});
+
+describe('red-brand policy (T5)', () => {
+  it('logs no fill adjustment, since its actions never use the fill', () => {
+    const d = deriveBrandTheme('#FF0000');
+    expect(d.policy).toBe('inverse-actions');
+    expect(d.log).toEqual([]);
+  });
+
+  it.each(MODES)('switches %s actions to the inverse neutrals for a red brand', (mode) => {
+    const d = deriveBrandTheme('#E11D48');
+    const t = themes[mode];
+    expect(d.collisions.find((c) => c.status === 'danger')?.normal).toBeLessThan(15);
+    expect(d.modes[mode]).toMatchObject({
+      fill: t.bgInverse,
+      on: t.fgInverse,
+      text: t.fgPrimary,
+      wash: t.bgHover,
+      washText: t.fgPrimary,
+      border: false,
+    });
+  });
+});
+
+describe('the manifest boundary', () => {
+  it.each(['#FACC1', 'FACC15', '#FACC1G', '', '#FACC15 ', 'red', undefined, null, 0xfacc15])(
+    'throws on %j',
+    (bad) => {
+      expect(() => deriveBrandTheme(bad)).toThrow(/Invalid tenant brand colour/);
+    },
+  );
+});
+
+describe('guardrails (F1 requirement 5)', () => {
+  it.each([
+    'bgCanvas',
+    'fgPrimary',
+    'borderControl',
+    'statusDangerSolid',
+    'accentAquaFill',
+    'vizCategorical1',
+    'glassChrome',
+    'chromeBg',
+    'scrim',
+  ])('a tenant cannot set %s', (key) => {
+    expect(() => withTenantBrand(themes.light, { [key]: '#FF0000' })).toThrow(/cannot set/);
+  });
+
+  it.each(NAMES)('%s changes only the brand keys', (name) => {
+    for (const mode of MODES) {
+      const branded = withTenantBrand(
+        themes[mode],
+        brandThemeKeys(deriveBrandTheme(TENANTS[name].hex), mode),
+      );
+      const changed = Object.keys(themes[mode]).filter(
+        (k) => Reflect.get(branded, k) !== Reflect.get(themes[mode], k),
+      );
+      const allowed: readonly string[] = BRAND_KEYS;
+      expect(changed.filter((k) => !allowed.includes(k))).toEqual([]);
+    }
+  });
+
+  it('makes the focus ring the text-safe tone', () => {
+    const keys = brandThemeKeys(deriveBrandTheme('#FACC15'), 'light');
+    expect(keys.focusRing).toBe(keys.actionText);
+    expect(keys.focusRing).toBe('#886D00');
+  });
+});
