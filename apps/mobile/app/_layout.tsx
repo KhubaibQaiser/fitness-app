@@ -1,5 +1,5 @@
 import 'react-native-gesture-handler';
-import { router, Stack, type Href } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -31,8 +31,9 @@ if (Platform.OS === 'android') {
 }
 
 // Solito's links and pushes go through Expo Router, so a pushed screen lands in its own tab's stack
-// with a back button and edge-swipe back (F6 device bug A).
-const NAVIGATION = { useLinkTo: () => (href: string) => router.navigate(href as Href) };
+// with a back button and edge-swipe back (F6 device bug A). `never`: Href is a literal union where the
+// router's generated types exist and plain string in CI, so a cast to Href is a no-op there.
+const NAVIGATION = { useLinkTo: () => (href: string) => router.navigate(href as never) };
 
 export default function RootLayout() {
   const signedIn = useSessionPresence();

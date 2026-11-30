@@ -114,7 +114,11 @@ describe("a task screen's Close (N4, N8)", () => {
       </Providers>,
     );
     // The task's Close comes first; the open dialog adds its own.
-    const taskClose = () => screen.getAllByLabelText('Close')[0];
+    const taskClose = () => {
+      const [close] = screen.getAllByLabelText('Close');
+      if (close === undefined) throw new Error('no Close button');
+      return close;
+    };
     await fireEvent.press(taskClose());
     expect(mockBack).not.toHaveBeenCalled();
     expect(screen.getByText('Discard your changes?')).toBeTruthy();
