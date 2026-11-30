@@ -16,12 +16,12 @@ const BADGE_BG: Record<BadgeTone, string> = {
 
 const BADGE_FG: Record<BadgeTone, string> = {
   danger: 'danger',
-  warning: 'warning',
-  success: 'success',
+  warning: 'statusWarningWashText',
+  success: 'statusSuccessWashText',
   neutral: 'textMuted',
-  primary: 'primary',
-  accent: 'primary',
-  milestone: 'milestoneText',
+  primary: 'actionWashText',
+  accent: 'actionWashText',
+  milestone: 'accentAquaWashText',
   alert: 'danger',
 };
 

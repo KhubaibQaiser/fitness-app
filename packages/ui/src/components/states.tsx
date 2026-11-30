@@ -14,7 +14,7 @@ export const LoadingState = ({ label = 'Loading…' }: { label?: string }) => (
     aria-live="polite"
     aria-busy
   >
-    <Spinner size="large" color="primary" />
+    <Spinner size="large" color="actionText" />
     <Muted>{label}</Muted>
   </YStack>
 );

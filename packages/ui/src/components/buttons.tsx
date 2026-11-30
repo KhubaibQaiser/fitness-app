@@ -63,7 +63,8 @@ export const PrimaryButton = styled(Button, {
   ...baseButton,
   backgroundColor: 'primary hover:primaryHover press:primaryHover',
   color: 'primaryFg',
-  borderWidth: 0,
+  borderWidth: 1,
+  borderColor: 'actionBorder',
   opacity: 'hover:1 press:1 disabled:0.4',
 });
 

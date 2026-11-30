@@ -432,13 +432,23 @@ export const componentTokens = {
       font: 'label',
     },
     secondary: {
-      bg: '$bgSurface',
+      bg: 'transparent',
       fg: '$fgPrimary',
       border: '$borderControl',
-      bgHover: '$bgHover',
+      bgHover: { base: '$fgPrimary', alpha: 0.08 },
+      bgPressed: { base: '$fgPrimary', alpha: 0.14 },
     },
-    ghost: { bg: 'transparent', fg: '$actionText', bgHover: '$actionWash' },
-    destructive: { bg: '$statusDangerSolid', fg: '$statusDangerOnSolid' },
+    ghost: {
+      bg: 'transparent',
+      fg: '$fgPrimary',
+      bgHover: { base: '$fgPrimary', alpha: 0.08 },
+      bgPressed: { base: '$fgPrimary', alpha: 0.14 },
+    },
+    destructive: {
+      bg: '$statusDangerSolid',
+      fg: '$statusDangerOnSolid',
+      border: '$statusDangerBorder',
+    },
     disabled: {
       bg: '$bgSunken',
       fg: '$fgDisabled',
@@ -481,7 +491,8 @@ export const componentTokens = {
       fg: '$statusDangerOnSolid',
       icon: 'octagon-alert',
       radius: 6,
-      rule: 'The only solid red chip in the system. Never tenant-coloured, never glass, always visible on task screens where food is edited.',
+      borderDark: '1px $statusDangerBorder',
+      rule: 'The only solid red chip in the system. Never tenant-coloured, never glass, always visible on task screens where food is edited. In dark it carries borderDark, because its fill is under 3:1 on bg.surface.',
     },
   },
   input: {
