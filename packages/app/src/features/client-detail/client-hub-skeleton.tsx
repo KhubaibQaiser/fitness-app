@@ -142,7 +142,7 @@ export const ClientHubJourneySkeleton = () => (
         position="absolute"
         top={JOURNEY_SPINE_INSET}
         bottom={JOURNEY_SPINE_INSET}
-        left={JOURNEY_SPINE_LEFT}
+        start={JOURNEY_SPINE_LEFT}
         width={2}
         backgroundColor="track"
         zIndex={0}

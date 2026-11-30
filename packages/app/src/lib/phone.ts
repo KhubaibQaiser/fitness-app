@@ -1,4 +1,5 @@
 import { AsYouType, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
+import { formatPhone } from './format/phone';
 
 export type { CountryCode };
 
@@ -15,9 +16,7 @@ export const toE164 = (raw: string, country: CountryCode): string | null => {
   return parsed.number;
 };
 
-export const formatInternational = (e164: string): string => {
-  const parsed = parsePhoneNumberFromString(e164);
-  return parsed?.formatInternational() ?? e164;
-};
+/** The display text only (logged when unparseable); S04 switches the hub to `formatPhone` and its note. */
+export const formatInternational = (e164: string): string => formatPhone(e164).text;
 
 export const whatsappDigits = (phone: string): string => phone.replace(/[^\d]/g, '');

@@ -1,11 +1,12 @@
-import { render, screen } from '@testing-library/react-native';
-import { useFonts } from 'expo-font';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { loadAsync } from 'expo-font';
 import { type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { MobileProviders } from '../mobile-providers';
+import { FONT_LOAD_TIMEOUT_MS, fontsFor, fontsSettled } from '../use-font-gate';
 
 jest.mock('expo-font', () => ({
-  useFonts: jest.fn(),
+  loadAsync: jest.fn(),
 }));
 
 jest.mock('@gymos/app/provider', () => ({
@@ -21,32 +22,106 @@ jest.mock('@gymos/platform', () => ({
   ThemeModeProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-const mockedUseFonts = jest.mocked(useFonts);
+const mockedLoadAsync = jest.mocked(loadAsync);
 
-describe('MobileProviders', () => {
-  it('keeps Tamagui theme context while fonts load', async () => {
-    mockedUseFonts.mockReturnValue([false, null]);
+const mount = () =>
+  // RNTL 14's render is async; a render error rejects and fails the test.
+  render(
+    <MobileProviders>
+      <Text>first screen</Text>
+    </MobileProviders>,
+  );
 
-    // RNTL 14's render is async; a render error rejects and fails the test.
-    await render(
-      <MobileProviders>
-        <Text>child</Text>
-      </MobileProviders>,
-    );
+afterEach(() => {
+  jest.restoreAllMocks();
+  mockedLoadAsync.mockReset();
+});
+
+describe('fontsFor', () => {
+  it('loads the Urdu faces only for the Urdu locale', () => {
+    const urdu = ['NotoNastaliqUrdu', 'NotoNastaliqUrdu-SemiBold', 'NotoNaskhArabic'];
+    expect(Object.keys(fontsFor('en-PK'))).not.toEqual(expect.arrayContaining([urdu[0]]));
+    expect(Object.keys(fontsFor('ur-PK'))).toEqual(expect.arrayContaining(urdu));
+    expect(Object.keys(fontsFor('ur'))).toEqual(expect.arrayContaining(urdu));
+    expect(Object.keys(fontsFor('uz-UZ'))).not.toEqual(expect.arrayContaining([urdu[0]]));
+  });
+});
+
+describe('MobileProviders font gate (N8)', () => {
+  it('holds the first screen until Inter has loaded, inside the Tamagui theme', async () => {
+    mockedLoadAsync.mockReturnValue(new Promise<void>(() => undefined));
+
+    await mount();
 
     expect(screen.getByText('Loading…')).toBeTruthy();
-    expect(screen.getByText('child')).toBeTruthy();
+    expect(screen.queryByText('first screen')).toBeNull();
+    const faces = Object.keys(mockedLoadAsync.mock.calls[0]?.[0] ?? {});
+    expect(faces).toEqual([
+      'Inter',
+      'Inter-Medium',
+      'Inter-SemiBold',
+      'Inter-Bold',
+      'Inter-ExtraBold',
+      'archivo-wdth112-700',
+      'archivo-wdth125-700',
+    ]);
   });
 
-  it('renders children after fonts load', async () => {
-    mockedUseFonts.mockReturnValue([true, null]);
+  it('renders the first screen once the fonts load', async () => {
+    mockedLoadAsync.mockResolvedValue(undefined);
 
-    await render(
-      <MobileProviders>
-        <Text>ready</Text>
-      </MobileProviders>,
-    );
+    await mount();
 
-    expect(screen.getByText('ready')).toBeTruthy();
+    expect(await screen.findByText('first screen')).toBeTruthy();
+  });
+
+  it('logs a failed load and shows it with a retry, never silently', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockedLoadAsync.mockRejectedValueOnce(new Error('asset missing'));
+
+    await mount();
+
+    expect(await screen.findByText("The app's fonts didn't load.")).toBeTruthy();
+    expect(screen.queryByText('first screen')).toBeNull();
+    const call = error.mock.calls[0] as unknown as [string, { error: unknown }];
+    expect(call[0]).toBe('[fonts] loading the app fonts failed');
+    expect(call[1].error).toBeInstanceOf(Error);
+
+    // The splash (app/_layout.tsx) waits for this, and a failure releases it.
+    await expect(fontsSettled()).resolves.toBe(true);
+
+    mockedLoadAsync.mockResolvedValueOnce(undefined);
+    await fireEvent.press(screen.getByText('Try again'));
+
+    expect(await screen.findByText('first screen')).toBeTruthy();
+  });
+
+  it('times out a hung load: logged, shown with a retry, and the splash is released', async () => {
+    jest.useFakeTimers();
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockedLoadAsync.mockReturnValue(new Promise<void>(() => undefined));
+
+    await mount();
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    let released = false;
+    void fontsSettled().then(() => {
+      released = true;
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(FONT_LOAD_TIMEOUT_MS - 1);
+      await Promise.resolve();
+    });
+    expect(released).toBe(false);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("The app's fonts didn't load.")).toBeTruthy();
+    expect(released).toBe(true);
+    expect(error.mock.calls[0]?.[0]).toBe('[fonts] loading the app fonts timed out');
+    expect(FONT_LOAD_TIMEOUT_MS).toBe(10_000);
+    jest.useRealTimers();
   });
 });

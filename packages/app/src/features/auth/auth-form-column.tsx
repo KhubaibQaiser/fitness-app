@@ -18,7 +18,7 @@ export const AuthFormColumn = ({
   setPanel,
 }: AuthFormColumnProps) => (
   <YStack flex={1} minHeight={0} overflow="hidden" backgroundColor="screenBg" maxWidth="md:560px">
-    <XStack justifyContent="flex-end" paddingTop="3" paddingRight="3">
+    <XStack justifyContent="flex-end" paddingTop="3" paddingEnd="3">
       <AuthThemeToggle />
     </XStack>
     <YStack flex={1} minHeight={0} overflow="hidden" position="relative">

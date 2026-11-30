@@ -147,7 +147,7 @@ const TickTooltip = ({
 }) => (
   <YStack
     position="absolute"
-    left={`${pct}%`}
+    start={`${pct}%`}
     top={OVERLAY + HIT / 2}
     x="-50%"
     alignItems="center"
@@ -228,11 +228,11 @@ const TrackMarker = ({
     id={markerDomId}
     {...{ 'data-pace-marker': 'true' }}
     position="absolute"
-    left={`${pct}%`}
+    start={`${pct}%`}
     top="50%"
     width={MARKER}
     height={MARKER}
-    marginLeft={-MARKER / 2}
+    marginStart={-MARKER / 2}
     marginTop={-MARKER / 2}
     alignItems="center"
     justifyContent="center"
@@ -632,7 +632,7 @@ export const PaceSlider = ({
           >
             <YStack
               position="absolute"
-              left={0}
+              start={0}
               width={`${t * 100}%`}
               height={TRACK_H}
               backgroundColor={fill}
@@ -643,10 +643,10 @@ export const PaceSlider = ({
           <YStack
             position="absolute"
             top={(HIT - THUMB) / 2}
-            left={`${t * 100}%`}
+            start={`${t * 100}%`}
             width={THUMB}
             height={THUMB}
-            marginLeft={-THUMB / 2}
+            marginStart={-THUMB / 2}
             borderRadius={999}
             backgroundColor="surface"
             borderWidth={2}
@@ -661,7 +661,7 @@ export const PaceSlider = ({
           {dragging ? (
             <YStack
               position="absolute"
-              left={`${t * 100}%`}
+              start={`${t * 100}%`}
               top={-OVERLAY + 4}
               x="-50%"
               paddingHorizontal="2"
@@ -677,14 +677,7 @@ export const PaceSlider = ({
           ) : null}
         </YStack>
 
-        <YStack
-          position="absolute"
-          top={OVERLAY}
-          right={0}
-          bottom={0}
-          left={0}
-          pointerEvents="none"
-        >
+        <YStack position="absolute" top={OVERLAY} end={0} bottom={0} start={0} pointerEvents="none">
           {marks.map((mark) => {
             const id = tickTooltipId(mark.value);
             return (

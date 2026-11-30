@@ -21,8 +21,8 @@ export const SkeletonCrossfade = ({ loading, skeleton, children }: SkeletonCross
           className="gymos-motion-crossfade-out"
           position="absolute"
           top={0}
-          left={0}
-          right={0}
+          start={0}
+          end={0}
           pointerEvents="none"
           aria-hidden
         >

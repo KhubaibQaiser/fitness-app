@@ -1,8 +1,9 @@
+/** start and end are SVG x (the y-axis labels sit at the start); F9 decides how charts read in RTL. */
 export type ChartPad = {
   top: number;
-  right: number;
+  end: number;
   bottom: number;
-  left: number;
+  start: number;
 };
 
 /** Fallback viewBox width before the chart has been measured. */
@@ -11,9 +12,9 @@ export const CHART_VIEW_WIDTH = 640;
 /** Padding sized for Mono/Body 14 axis labels and Caption 13 milestone labels. */
 export const CHART_PAD: ChartPad = {
   top: 28,
-  right: 20,
+  end: 20,
   bottom: 36,
-  left: 56,
+  start: 56,
 };
 
 /** Design system Mono/Body — every numeric axis tick. */

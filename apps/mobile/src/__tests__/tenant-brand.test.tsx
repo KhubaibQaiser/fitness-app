@@ -21,7 +21,8 @@ import { MobileProviders } from '../mobile-providers';
  * mounts, so no frame shows the compiled brand, and a second tenant recolours the same build.
  */
 
-jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
+// F2's font gate loads with loadAsync; the faces load at once here.
+jest.mock('expo-font', () => ({ loadAsync: () => Promise.resolve() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual<object>('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );

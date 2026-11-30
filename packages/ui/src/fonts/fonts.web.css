@@ -1,0 +1,119 @@
+/**
+ * Web typography — bundled via Fontsource (no build-time Google fetch).
+ * Import from apps/web/globals.css: @import '@gymos/ui/fonts.css';
+ * Native loads the same faces in apps/mobile/src/use-font-gate.ts.
+ * Roboto Mono is gone (T8): numbers use Inter's tabular figures.
+ *
+ * A browser downloads a face only when text on the page uses its family and has characters in its
+ * unicode-range, so Archivo loads with the first display text and the Urdu faces only for Urdu text.
+ */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/inter/800.css';
+
+/*
+ * Archivo, display and hero numbers (F2): the variable font pinned to width 112 and 125 at weight 700.
+ * A single-value font-stretch descriptor clamps the wdth axis, so each family renders at its own width.
+ * Latin and Latin Extended only; anything else falls through to Inter.
+ */
+@font-face {
+  font-family: 'Archivo SemiExpanded';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  font-stretch: 112%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Archivo SemiExpanded';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  font-stretch: 112%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo Expanded';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  font-stretch: 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Archivo Expanded';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  font-stretch: 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+/*
+ * Urdu (tokens.md §10.2): Noto Nastaliq Urdu for reading and headings, Noto Naskh Arabic for dense UI.
+ * Arabic script only, so digits and Latin stay in Inter (T7), and English pages never fetch them.
+ */
+@font-face {
+  font-family: 'Noto Nastaliq Urdu';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/noto-nastaliq-urdu/files/noto-nastaliq-urdu-arabic-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/noto-naskh-arabic/files/noto-naskh-arabic-arabic-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+:root {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * `fontFamily="mono"` (today's number styles) takes Inter's tabular figures, as Roboto Mono's digits were
+ * (O52: tables and stats). Tamagui marks text that names its font family with the class font_<name>.
+ */
+.font_mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The Urdu locale (`<html lang="ur-PK">`): dense UI in Naskh by default, which fits fixed-height
+ * controls; reading and heading roles take Nastaliq through --font-urdu-reading (urduMetrics' family).
+ */
+:root:lang(ur) {
+  --font-sans: 'Noto Naskh Arabic', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-urdu-reading:
+    'Noto Nastaliq Urdu', 'Noto Naskh Arabic', 'Inter', ui-sans-serif, sans-serif;
+}

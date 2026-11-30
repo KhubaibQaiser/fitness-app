@@ -215,8 +215,8 @@ export const FormField = forwardRef<FormFieldHandle, FormFieldProps>(function Fo
             color="color"
             placeholderTextColor="placeholder-color"
             borderRadius={12}
-            paddingHorizontal="3"
-            paddingRight={unit ? 44 : undefined}
+            paddingStart="3"
+            paddingEnd={unit ? 44 : '3'}
             fontFamily="body"
             fontSize={15}
             {...(secureTextEntry
@@ -232,7 +232,7 @@ export const FormField = forwardRef<FormFieldHandle, FormFieldProps>(function Fo
           {unit ? (
             <Text
               position="absolute"
-              right={12}
+              end={12}
               fontFamily="mono"
               fontSize={14}
               color="textMuted"

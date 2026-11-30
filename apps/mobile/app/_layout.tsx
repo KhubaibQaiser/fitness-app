@@ -6,9 +6,11 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setSessionPresence } from '@gymos/app/features/shell/session-presence';
 import { useSessionPresence } from '@gymos/app/features/shell/use-session-presence';
+import { brandSettled } from '@gymos/app/provider/use-tenant-brand';
 import { hydrateStorage } from '@gymos/platform';
 import { configureMobileApiClient, hasStoredMobileSession } from '../src/configure-mobile-api';
 import { MobileProviders } from '../src/mobile-providers';
+import { fontsSettled } from '../src/use-font-gate';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -24,7 +26,8 @@ export default function RootLayout() {
       });
       const hasSession = await hasStoredMobileSession();
       setSessionPresence(hasSession);
-      if (!cancelled) {
+      // The splash waits for the font gate (F2) and the tenant's brand (F1r); both resolve true in every outcome.
+      if (!cancelled && (await Promise.all([fontsSettled(), brandSettled()])).every(Boolean)) {
         await SplashScreen.hideAsync();
       }
     };
