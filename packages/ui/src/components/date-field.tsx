@@ -171,7 +171,7 @@ export const DateField = ({
             {/* opacity 1: Tamagui 3's Sheet.Overlay skin defaults to 0.45, which thinned the backdrop. */}
             <Sheet.Overlay opacity={1} backgroundColor="shadow-color" />
             <Sheet.Handle />
-            <Sheet.Container paddingTop="3" paddingRight="3" paddingLeft="3" paddingBottom="5">
+            <Sheet.Container paddingTop="3" paddingEnd="3" paddingStart="3" paddingBottom="5">
               <Sheet.Background
                 backgroundColor="cardBg"
                 borderTopWidth={1}
