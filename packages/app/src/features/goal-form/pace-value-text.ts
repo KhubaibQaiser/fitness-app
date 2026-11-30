@@ -8,15 +8,16 @@ const WEEKLY = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 });
 
 /**
  * The slider's value in words, as the kit sheet draws it: "Standard · 0.5 kg a week · 1,890 kcal a day".
- * The weekly change is in the coach's unit; a pace with no change leaves that part out.
+ * At the floor it drops the pace name, as drawn: "0.85 kg a week · 1,500 kcal a day". The weekly change
+ * is in the coach's unit; a pace with no change leaves that part out.
  */
 export const paceValueText = (
-  pace: Pick<PaceControlView, 'label' | 'value' | 'expectedWeeklyDeltaKg'>,
+  pace: Pick<PaceControlView, 'label' | 'value' | 'expectedWeeklyDeltaKg' | 'sexFloorKcal'>,
   unit: WeightUnit,
 ): string => {
   const weekly = formatWeight(Math.abs(pace.expectedWeeklyDeltaKg), unit, 2);
   const parts = [
-    pace.label,
+    pace.value === pace.sexFloorKcal ? null : pace.label,
     weekly.value === 0 ? null : `${WEEKLY.format(weekly.value)}${NBSP}${weekly.unit} a week`,
     `${KCAL.format(pace.value)}${NBSP}kcal a day`,
   ];

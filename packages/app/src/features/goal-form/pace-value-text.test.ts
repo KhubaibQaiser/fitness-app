@@ -25,8 +25,26 @@ describe('the pace slider’s value line, as drawn (F5b review B7)', () => {
   });
 
   it('leaves the weekly part out when the pace changes nothing', () => {
-    expect(paceValueText({ label: 'Standard', value: 2310, expectedWeeklyDeltaKg: 0 }, 'kg')).toBe(
-      `Standard · 2,310${NBSP}kcal a day`,
+    expect(
+      paceValueText(
+        { label: 'Standard', value: 2310, expectedWeeklyDeltaKg: 0, sexFloorKcal: 1500 },
+        'kg',
+      ),
+    ).toBe(`Standard · 2,310${NBSP}kcal a day`);
+  });
+
+  // Review 2, non-blocking 2: the kit sheet draws the at-floor line with no pace name.
+  it('drops the pace name at the floor: "0.85 kg a week · 1,500 kcal a day"', () => {
+    const view = buildPaceControlView({ ...input, preset: 'LOSE', targetKcal: 1500 });
+    expect(view.value).toBe(view.sexFloorKcal);
+    expect(paceValueText(view, 'kg')).toMatch(
+      new RegExp(`^[\\d.]+${NBSP}kg a week · 1,500${NBSP}kcal a day$`),
     );
+    expect(
+      paceValueText(
+        { label: 'Custom', value: 1500, expectedWeeklyDeltaKg: -0.85, sexFloorKcal: 1500 },
+        'kg',
+      ),
+    ).toBe(`0.85${NBSP}kg a week · 1,500${NBSP}kcal a day`);
   });
 });

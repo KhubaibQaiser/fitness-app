@@ -105,6 +105,21 @@ describe('pace slider messages (review B6 and B7)', () => {
     expect(paceMessage({ ...base, value: 1100, warning: 'floor' })?.kind).toBe('error');
   });
 
+  // Review 2, non-blocking 3: on GAIN and MAINTAIN the view clamps the value up into its range, so only
+  // its "floor" warning shows the target went under; main's message must not be lost.
+  it.each([
+    ['GAIN', 2310],
+    ['MAINTAIN', 2125],
+  ])(
+    'keeps main’s "below the minimum" error on %s, where the value is clamped',
+    (_preset, value) => {
+      expect(paceMessage({ ...base, floorInRange: false, value, warning: 'floor' })).toEqual({
+        kind: 'error',
+        text: 'Below the 1,500 kcal minimum for this client. Not recommended.',
+      });
+    },
+  );
+
   it('keeps main’s "beyond" and "custom" warnings', () => {
     expect(paceMessage({ ...base, value: 1600, warning: 'beyond' })).toEqual({
       kind: 'warning',

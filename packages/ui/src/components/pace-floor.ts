@@ -63,15 +63,20 @@ export const paceMessage = (state: {
   furthestLabel: string;
 }): PaceMessage | null => {
   const { value, floor, floorText } = state;
-  if (floor !== undefined && value < floor)
-    return {
-      kind: 'error',
-      text: `Below the ${floorText} minimum for this client. Not recommended.`,
-    };
   if (floor !== undefined && value === floor && state.floorInRange)
     return {
       kind: 'error',
       text: `At the floor. A faster pace would put the target under ${floorText} a day.`,
+    };
+  // The view's own "floor" warning counts too: it clamps the value up to its range on GAIN and MAINTAIN,
+  // so the value alone can't show it went under (review 2, non-blocking 3).
+  if ((floor !== undefined && value < floor) || state.warning === 'floor')
+    return {
+      kind: 'error',
+      text:
+        floor === undefined
+          ? 'Below the calorie minimum for this client. Not recommended.'
+          : `Below the ${floorText} minimum for this client. Not recommended.`,
     };
   if (state.warning === 'beyond')
     return {

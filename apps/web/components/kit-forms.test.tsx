@@ -169,8 +169,10 @@ describe('kit forms and overlays on web (F5b)', () => {
       />,
     );
     expect(out).toContain('role="slider"');
-    // Named by its visible "Pace" label alone; an aria-label would have overridden nothing (non-blocking 8).
-    expect(out).toMatch(/role="slider"[^>]*aria-labelledby="[^"]+"/);
+    // Named by its visible "Pace" label alone (non-blocking 8): aria-labelledby points at that label's id.
+    const labelId = /id="([^"]+)"[^>]*>Pace</.exec(out)?.[1];
+    expect(labelId).toBeDefined();
+    expect(out).toMatch(new RegExp(`role="slider"[^>]*aria-labelledby="${labelId ?? 'none'}"`));
     expect(out).not.toMatch(/role="slider"[^>]*aria-label=/);
     expect(out).toContain('aria-valuetext="0.85 kg a week · 1,500 kcal a day, at the floor"');
     expect(out).toContain('At the floor.');

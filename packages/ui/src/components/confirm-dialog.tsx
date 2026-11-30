@@ -10,8 +10,8 @@ import { useOverlayShadow } from './use-overlay-shadow';
 /**
  * Web confirm (kit sheet §7): solid `bg.raised` with the mode's overlay shadow over the scrim (never glass),
  * an alertdialog named by its question with the body as its description. Focus starts on Cancel, the safe
- * action; the destructive action sits at the inline end. Escape or a press on the scrim is the only path to
- * `onCancel` besides Cancel itself. Phones: the system alert (`.native.tsx`).
+ * action; the destructive action sits at the inline end. Escape is the only path to `onCancel` besides Cancel
+ * itself: an alertdialog ignores presses outside it. Phones: the system alert (`.native.tsx`).
  */
 export const ConfirmDialog = ({
   open,
