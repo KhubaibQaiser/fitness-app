@@ -189,6 +189,10 @@ const MOVED: Place[] = [
   [`${APP}check-in/detail.tsx`, 'VERDICT_ICON_FG', VERDICT_BEFORE, VERDICT_AFTER, WARN_WASH, 3],
   [`${UI}stat.tsx`, 'valueColor', 'color danger success warning', STAT_AFTER, 'bgSurface', 4.5],
   [ADHERENCE, 'foreground', 'warning', 'statusWarningWashText', WARN_WASH, 4.5],
+  // The owner's answer "every status colour": the same rule for success and danger text on their washes.
+  [`${UI}alert-banner.tsx`, 'fg', 'success', 'statusSuccessWashText', 'statusSuccessWash', 4.5],
+  [ADHERENCE, 'foreground', 'success', 'statusSuccessWashText', 'statusSuccessWash', 4.5],
+  [ADHERENCE, 'foreground', 'danger', 'statusDangerWashText', 'statusDangerWash', 4.5],
 ];
 
 describe('the labels, selection marks and warning texts F1c moves', () => {

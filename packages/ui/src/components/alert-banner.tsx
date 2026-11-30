@@ -8,7 +8,7 @@ export type AlertBannerTone = 'danger' | 'warning' | 'success';
 const TONE = {
   danger: { bg: 'dangerMuted', bar: 'danger', fg: 'danger' },
   warning: { bg: 'warningMuted', bar: 'warning', fg: 'statusWarningWashText' },
-  success: { bg: 'successMuted', bar: 'success', fg: 'success' },
+  success: { bg: 'successMuted', bar: 'success', fg: 'statusSuccessWashText' },
 } as const;
 
 export const AlertBanner = ({
