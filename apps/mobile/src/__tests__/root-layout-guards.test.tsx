@@ -1,5 +1,5 @@
 import { Slot } from 'expo-router';
-import { act, renderRouter, screen } from 'expo-router/testing-library';
+import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { setSessionPresence } from '@gymos/app/features/shell/session-presence';
@@ -10,11 +10,22 @@ import RootLayout from '../../app/_layout';
 // hydrates, and sign-out from a coach screen.
 
 let mockStoredSession = false;
+const mockHideAsync = jest.fn(() => Promise.resolve(true));
+// The splash waits on the font gate; each test decides when the fonts settle.
+let mockFontsAwaited = false;
+let mockSettleFonts: (settled: boolean) => void = () => undefined;
 
 jest.mock('react-native-gesture-handler', () => ({}));
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: () => Promise.resolve(true),
-  hideAsync: () => Promise.resolve(true),
+  hideAsync: () => mockHideAsync(),
+}));
+jest.mock('../use-font-gate', () => ({
+  fontsSettled: () =>
+    new Promise<boolean>((resolve) => {
+      mockFontsAwaited = true;
+      mockSettleFonts = resolve;
+    }),
 }));
 jest.mock('@gymos/platform', () => {
   const values = new Map<string, string>();
@@ -53,6 +64,20 @@ describe('root layout session guards', () => {
   beforeEach(() => {
     mockStoredSession = false;
     setSessionPresence(false);
+    mockHideAsync.mockClear();
+    mockFontsAwaited = false;
+  });
+
+  it('keeps the splash up until the fonts settle', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await waitFor(() => expect(mockFontsAwaited).toBe(true));
+    expect(mockHideAsync).not.toHaveBeenCalled();
+
+    await act(() => {
+      mockSettleFonts(true);
+    });
+
+    await waitFor(() => expect(mockHideAsync).toHaveBeenCalledTimes(1));
   });
 
   it('opens Sign in on a signed-out launch', async () => {
