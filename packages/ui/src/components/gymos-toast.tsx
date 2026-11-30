@@ -70,7 +70,7 @@ export const GymosToast = ({
           </Text>
           {action ? (
             <GhostButton
-              color={snackbar ? 'fgInverse' : 'actionText'}
+              color={snackbar ? 'fgInverse' : 'actionWashText'}
               fontWeight="600"
               onFocus={pause}
               onBlur={resume}

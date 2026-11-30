@@ -54,7 +54,7 @@ export const IconButton = styled(Button, {
     active: {
       true: {
         backgroundColor: 'primaryMuted hover:primaryMuted press:primaryMuted',
-        color: 'primary',
+        color: 'actionText',
         opacity: 'hover:1 press:0.92 disabled:0.4',
         scale: 'press:1',
       },

@@ -144,7 +144,10 @@ export const RosterScreen = () => {
                 flexShrink={1}
                 flexBasis="auto"
                 height={36}
-                paddingHorizontal="3"
+                // Every pill reserves the selected pill's 1px edge (13px padding less 1px), so none moves.
+                paddingHorizontal="xl"
+                borderWidth={1}
+                borderColor={selected ? 'actionBorder' : 'transparent'}
                 justifyContent="center"
                 backgroundColor={`${selected ? 'primary' : 'transparent'} hover:${selected ? 'primary' : 'cardBg'}`}
                 cursor="pointer"

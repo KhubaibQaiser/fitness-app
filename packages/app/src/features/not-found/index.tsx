@@ -81,7 +81,7 @@ const MissedMark = () => (
         fontFamily="mono"
         fontSize={48}
         fontWeight="700"
-        color="primary"
+        color="actionText"
         letterSpacing="-1.2px"
         lineHeight="52px"
       >

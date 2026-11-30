@@ -39,7 +39,7 @@ const CURRENCIES = ['PKR', 'USD', 'EUR', 'GBP', 'AED', 'SAR'];
 /** Today's 200 bodies, byte for byte (key order included). */
 const pilotBody = JSON.stringify({
   appName: 'GymOS Coach',
-  colors: { primary: '#1D4ED8', accent: '#2563EB' },
+  colors: { primary: '#FACC15', accent: '#2563EB' },
   radius: 'soft',
   terminology: {},
   locales: { default: 'en', enabled: ['en', 'ur'] },

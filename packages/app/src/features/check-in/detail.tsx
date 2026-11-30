@@ -42,7 +42,7 @@ const VERDICT_ICON_BG = {
 
 const VERDICT_ICON_FG = {
   success: 'success',
-  warning: 'warning',
+  warning: 'statusWarningWashText',
   danger: 'danger',
   neutral: 'textMuted',
 } as const;
