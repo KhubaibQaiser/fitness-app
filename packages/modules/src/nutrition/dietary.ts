@@ -114,6 +114,30 @@ export const writeDietaryProfileTx = async (
 };
 
 /**
+ * Moves a plan to NEEDS_REVIEW and raises the HIGH notification, only while it is still PUBLISHED.
+ * Returns whether it changed; a plan a newer publish has superseded since keeps its status.
+ */
+export const flagPlanForReview = async (
+  db: Db,
+  input: { planId: string; clientId: string; recipientUserId: string; violation: unknown },
+): Promise<boolean> => {
+  const changed = await db
+    .update(s.mealPlans)
+    .set({ status: 'NEEDS_REVIEW' })
+    .where(and(eq(s.mealPlans.id, input.planId), eq(s.mealPlans.status, 'PUBLISHED')))
+    .returning({ id: s.mealPlans.id });
+  if (changed.length === 0) return false;
+  await notify(db, {
+    recipientUserId: input.recipientUserId,
+    type: 'PLAN_NEEDS_REVIEW',
+    priority: 'HIGH',
+    payload: { clientId: input.clientId, planId: input.planId, violation: input.violation },
+    deepLink: `/clients/${input.clientId}/plan`,
+  });
+  return true;
+};
+
+/**
  * Safety-critical write path (spec FR-M4, coach-authored in the pilot):
  * new version → immediate re-validation of the PUBLISHED plan → violation
  * blocks the plan (NEEDS_REVIEW) and raises a HIGH-priority notification.
@@ -163,17 +187,11 @@ export const putProfile = async (
       restrictedAllergenCodes(restrictions),
     );
     if (!check.ok) {
-      planFlagged = true;
-      await db
-        .update(s.mealPlans)
-        .set({ status: 'NEEDS_REVIEW' })
-        .where(eq(s.mealPlans.id, published.id));
-      await notify(db, {
+      planFlagged = await flagPlanForReview(db, {
+        planId: published.id,
+        clientId,
         recipientUserId: principal.userId,
-        type: 'PLAN_NEEDS_REVIEW',
-        priority: 'HIGH',
-        payload: { clientId, planId: published.id, violation: check.error },
-        deepLink: `/clients/${clientId}/plan`,
+        violation: check.error,
       });
     }
   }
