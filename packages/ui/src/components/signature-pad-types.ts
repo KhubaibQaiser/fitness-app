@@ -1,7 +1,14 @@
 import type { ComponentType } from 'react';
 
-/** A native drawing surface from packages/app: it reports the PNG and remounts empty when `key` changes. */
-export type SignatureSurfaceProps = { onChange: (pngBase64: string | null) => void };
+/**
+ * A native drawing surface from packages/app: it reports the PNG and remounts empty when `key` changes.
+ * It draws on the theme's `paper` (`bg.field`) in its `ink` (`fg.primary`), which the kit passes in.
+ */
+export type SignatureSurfaceProps = {
+  onChange: (pngBase64: string | null) => void;
+  paper: string;
+  ink: string;
+};
 export type SignatureSurface = ComponentType<SignatureSurfaceProps>;
 
 export type SignaturePadProps = {
