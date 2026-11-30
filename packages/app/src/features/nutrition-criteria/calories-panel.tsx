@@ -72,7 +72,7 @@ export const CaloriesPanel = () => (
             minHeight={44}
           >
             <Body fontWeight="600">{ACTIVITY_LABELS[level]}</Body>
-            <Text fontFamily="heading" fontWeight="800" color="primary">
+            <Text fontFamily="heading" fontWeight="800" color="actionWashText">
               × {level}
             </Text>
           </XStack>

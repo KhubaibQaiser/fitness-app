@@ -46,8 +46,10 @@ export const DietaryChips = ({
             backgroundColor={
               selectedDanger ? 'dangerMuted' : selectedNeutral ? 'coachAccentWash' : 'surface'
             }
-            color={selectedDanger ? 'danger' : selectedNeutral ? 'coachAccentText' : 'color'}
-            borderColor={selectedDanger ? 'danger' : selectedNeutral ? 'primary' : 'border-color'}
+            color={selectedDanger ? 'danger' : selectedNeutral ? 'actionWashText' : 'color'}
+            borderColor={
+              selectedDanger ? 'danger' : selectedNeutral ? 'actionBorder' : 'border-color'
+            }
             aria-pressed={active}
           >
             {formatRestrictionLabel(code)}

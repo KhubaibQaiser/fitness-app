@@ -91,7 +91,7 @@ export const MobileTabBar = () => {
     >
       {PRIMARY_NAV.map(({ href, label }) => {
         const active = isNavActive(pathname, href);
-        const iconColor = active ? 'primary' : 'textMuted';
+        const iconColor = active ? 'actionText' : 'textMuted';
         return (
           <Link key={href} href={href} style={{ flex: 1 }}>
             <YStack
@@ -112,7 +112,7 @@ export const MobileTabBar = () => {
                 fontSize={10}
                 fontFamily="heading"
                 fontWeight={active ? '600' : '400'}
-                color={active ? 'primary' : 'textMuted'}
+                color={active ? 'actionText' : 'textMuted'}
               >
                 {label}
               </Text>
@@ -162,7 +162,7 @@ export const SideNav = () => {
           <Body
             fontWeight={active ? '600' : '400'}
             fontSize={13.5}
-            color={active ? 'coachAccentText' : 'textMuted'}
+            color={active ? 'actionWashText' : 'textMuted'}
             flex={1}
           >
             {label}

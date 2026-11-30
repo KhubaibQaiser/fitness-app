@@ -51,6 +51,28 @@ describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
     },
   );
 
+  // Rulings O96: brand text on the hover grey (the calorie multipliers, the iOS keyboard toolbar) takes the
+  // wash text tone, so that tone reaches 4.5:1 on bg.hover as well as on the wash, for any brand.
+  const SPREAD = [
+    ...Object.values(TENANTS).map((t) => t.hex),
+    '#7C3AED',
+    '#06B6D4',
+    '#84CC16',
+    '#FDE68A',
+    '#A3E635',
+    '#F5F5F5',
+    '#38BDF8',
+    '#FB7185',
+  ];
+  it.each(SPREAD.flatMap((hex) => MODES.map((mode) => [hex, mode] as const)))(
+    '%s in %s: the wash text tone reaches 4.5:1 on the wash and on bg.hover',
+    (hex, mode) => {
+      const m = deriveBrandTheme(hex).modes[mode];
+      expect(contrast(m.washText, m.wash), 'on the wash').toBeGreaterThanOrEqual(4.5);
+      expect(contrast(m.washText, themes[mode].bgHover), 'on bg.hover').toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   // Rulings O73: darker, unless that drops the label under 4.5:1 (green's ink label fell to 4.44:1 and 3.74:1)
   // or can't show (pure black); then both lighter.
   const stepsDarker = (m: { fill: string; hover: string; pressed: string }) =>

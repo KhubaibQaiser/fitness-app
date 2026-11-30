@@ -11,20 +11,6 @@ const TARGET = 'packages/ui/src/tokens/floodlight.generated.ts';
 const MODES = ['light', 'dark'];
 const STATUSES = ['success', 'warning', 'danger', 'info'];
 
-// Changes from the approved token sheet (rulings O52), applied on top of the reference JSON, which stays as
-// the research left it. docs/revamp/mocks/F1/token-sheet.html applies the same ones.
-const APPROVED = {
-  // D1: volt appears only under viz.*; the milestone highlight uses accent.aqua.*.
-  dropPrefixes: ['accent.volt.'],
-  // D1: warning fills use amber step 500 or darker, in both modes.
-  semantic: { 'status.warning.solid': '{primitive.color.amber.500}' },
-  // The brand text on the wash is under 4.5:1, so the selected tab uses the wash-text tone (F3's mock).
-  component: { 'tabBar.itemSelected': '{action.washText}' },
-  // The JSON gives the dark overlay colour only in its $description; the approved F5 kit sheet (O66, Part C)
-  // draws this shadow.
-  darkOverlay: '0 12px 32px -8px rgba(0,0,0,0.65)',
-};
-
 // The theme keys that switch between solid and glass (tokens.md §2.2). Solid themes use the bg/border values.
 const CHROME_KEYS = {
   chromeBg: { glass: 'chrome', solid: 'bg.surface' },
@@ -125,11 +111,9 @@ function primitives(json) {
 function semanticTheme(json, mode) {
   const out = {};
   for (const [path, token] of leaves(json.semantic[mode].color)) {
-    if (APPROVED.dropPrefixes.some((prefix) => path.startsWith(prefix))) continue;
     if (path === 'scrim') checkScrim(json, mode, token);
-    const approved = APPROVED.semantic[path];
-    const hex = resolveColor(json, mode, approved ?? token.$value);
-    if (!approved) checkResolved(`semantic.${mode}.color.${path}`, token, hex);
+    const hex = resolveColor(json, mode, token.$value);
+    checkResolved(`semantic.${mode}.color.${path}`, token, hex);
     out[camel(path)] = hex;
   }
   for (const [path, token] of leaves(json.glass[mode].color)) {
@@ -171,9 +155,14 @@ function glassValues(json) {
 // iOS uses no card shadows in either mode.
 function elevation(json) {
   const shadow = (name) => at(json, `primitive.elevation.${name}`).$value;
+  const darkOverlay = at(json, 'primitive.elevation.overlay.$extensions.dark');
+  if (typeof darkOverlay !== 'string')
+    throw new Error(
+      `${SOURCE}: primitive.elevation.overlay needs its dark shadow in $extensions.dark`,
+    );
   return {
     light: { card: shadow('card'), overlay: shadow('overlay'), sheet: shadow('sheet') },
-    dark: { card: null, overlay: APPROVED.darkOverlay, sheet: null },
+    dark: { card: null, overlay: darkOverlay, sheet: null },
     ios: { card: null },
   };
 }
@@ -203,14 +192,10 @@ function componentTokens(json, themeKeys) {
         .filter(([k]) => !k.startsWith('$'))
         .map(([k, v]) => {
           const path = prefix ? `${prefix}.${k}` : k;
-          const raw = APPROVED.component[path] ?? v;
-          if (raw !== null && typeof raw === 'object') return [k, walk(raw, path)];
-          if (typeof raw === 'string' && raw.includes('<name>'))
-            return [
-              k,
-              Object.fromEntries(STATUSES.map((s) => [s, value(raw.replace('<name>', s))])),
-            ];
-          return [k, value(raw)];
+          if (v !== null && typeof v === 'object') return [k, walk(v, path)];
+          if (typeof v === 'string' && v.includes('<name>'))
+            return [k, Object.fromEntries(STATUSES.map((s) => [s, value(v.replace('<name>', s))]))];
+          return [k, value(v)];
         }),
     );
   return walk(json.component, '');

@@ -25,7 +25,7 @@ const ToolButton = ({
     style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
   >
     <Text
-      color={disabled ? 'textMuted' : 'primary'}
+      color={disabled ? 'textMuted' : 'actionWashText'}
       fontFamily="heading"
       fontWeight={bold ? '700' : '500'}
       fontSize={16}

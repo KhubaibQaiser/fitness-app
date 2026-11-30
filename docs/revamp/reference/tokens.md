@@ -67,7 +67,7 @@ A tenant supplies one hex (`brand.primary`, already in `infra/tenants/pilot.json
 3. **On-colour**: white or ink (`fg.primary`), whichever contrasts more. Always 4.5:1 or better by construction.
 4. **Hover and pressed**: L minus 0.04 and 0.08.
 5. **Text-safe tone per mode** (links, selected labels, the focus ring): start at the brand and move L away from the surface (darker in light mode, lighter in dark) until it reaches 4.5:1 on both surface and canvas.
-6. **Wash per mode** (selected row, selected tab pill): L 0.95 light / 0.29 dark at a third of the brand's chroma, with a wash-text tone stepped until 4.5:1.
+6. **Wash per mode** (selected row, selected tab pill): L 0.95 light / 0.29 dark at a third of the brand's chroma, with a wash-text tone stepped until it reaches 4.5:1 on the wash and on `bg.hover`, since brand text also sits on the hover grey (rulings O96, ADR-0019 decision 4).
 7. **Boundary check**: if the fill is under 3:1 against the surface (a pale or yellow brand), buttons get a 1px border in the text-safe tone (WCAG 1.4.11).
 8. **Collision check** against the reserved status colours, by Oklab Delta E under normal vision and under protan/deutan simulation.
 
@@ -408,7 +408,7 @@ References read `family.step`; `/0.40` means 40 percent opacity. The resolved he
 | `status.success.wash`     | emerald.100 #D8F7E4                 | emerald.950 #003320                 |
 | `status.success.washText` | emerald.800 #006643                 | emerald.300 #88E3B2                 |
 | `status.success.border`   | emerald.600 #009864                 | emerald.500 #00B879                 |
-| `status.warning.solid`    | amber.400 #F1A12E                   | amber.400 #F1A12E                   |
+| `status.warning.solid`    | amber.500 #D78600                   | amber.500 #D78600                   |
 | `status.warning.onSolid`  | neutral.900 #171B28                 | neutral.900 #171B28                 |
 | `status.warning.text`     | amber.700 #9B5A00                   | amber.400 #F1A12E                   |
 | `status.warning.wash`     | amber.100 #FFEBCF                   | amber.950 #422000                   |
@@ -426,12 +426,6 @@ References read `family.step`; `/0.40` means 40 percent opacity. The resolved he
 | `status.info.wash`        | sky.100 #DDF1FF                     | sky.950 #052D48                     |
 | `status.info.washText`    | sky.800 #025A8B                     | sky.300 #96D5FF                     |
 | `status.info.border`      | sky.600 #1D88C6                     | sky.500 #40A5E3                     |
-| `accent.volt.fill`        | volt.400 #A1C500                    | volt.400 #A1C500                    |
-| `accent.volt.onFill`      | neutral.900 #171B28                 | neutral.900 #171B28                 |
-| `accent.volt.strong`      | volt.600 #6E8E00                    | volt.500 #88AB00                    |
-| `accent.volt.text`        | volt.700 #5A7800                    | volt.300 #BEDB66                    |
-| `accent.volt.washText`    | volt.800 #456000                    | volt.300 #BEDB66                    |
-| `accent.volt.wash`        | volt.100 #E9F3CC                    | volt.950 #1F3000                    |
 | `accent.aqua.fill`        | aqua.400 #24CDCD                    | aqua.400 #24CDCD                    |
 | `accent.aqua.onFill`      | neutral.900 #171B28                 | neutral.900 #171B28                 |
 | `accent.aqua.strong`      | aqua.600 #009395                    | aqua.500 #00B1B3                    |
@@ -626,7 +620,7 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `status.warning.text` on `bg.surface`              | #9B5A00 / #FCFDFF | 5.35:1   | 75.5    | 4.5    | pass              |
 | `status.warning.text` on `bg.canvas`               | #9B5A00 / #F3F6FA | 5.02:1   | 71.2    | 4.5    | pass              |
 | `status.warning.washText` on `status.warning.wash` | #7D4600 / #FFEBCF | 6.56:1   | 75.8    | 4.5    | pass              |
-| `status.warning.onSolid` on `status.warning.solid` | #171B28 / #F1A12E | 8.07:1   | 60.6    | 4.5    | pass              |
+| `status.warning.onSolid` on `status.warning.solid` | #171B28 / #D78600 | 5.96:1   | 47.5    | 4.5    | pass              |
 | `status.warning.border` on `bg.surface`            | #B56D00 / #FCFDFF | 4.00:1   | 66.3    | 3.0    | pass              |
 | `status.danger.text` on `bg.surface`               | #C51C2E / #FCFDFF | 5.76:1   | 76.1    | 4.5    | pass              |
 | `status.danger.text` on `bg.canvas`                | #C51C2E / #F3F6FA | 5.41:1   | 71.8    | 4.5    | pass              |
@@ -638,10 +632,6 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `status.info.washText` on `status.info.wash`       | #025A8B / #DDF1FF | 6.38:1   | 75.1    | 4.5    | pass              |
 | `status.info.onSolid` on `status.info.solid`       | #FFFFFF / #0572AC | 5.24:1   | -80.8   | 4.5    | pass              |
 | `status.info.border` on `bg.surface`               | #1D88C6 / #FCFDFF | 3.83:1   | 64.7    | 3.0    | pass              |
-| `accent.volt.onFill` on `accent.volt.fill`         | #171B28 / #A1C500 | 8.58:1   | 63.4    | 4.5    | pass              |
-| `accent.volt.text` on `bg.surface`                 | #5A7800 / #FCFDFF | 5.01:1   | 73.7    | 4.5    | pass              |
-| `accent.volt.washText` on `accent.volt.wash`       | #456000 / #E9F3CC | 6.20:1   | 74.8    | 4.5    | pass              |
-| `accent.volt.strong` on `bg.surface`               | #6E8E00 / #FCFDFF | 3.73:1   | 64.0    | 3.0    | pass              |
 | `accent.aqua.onFill` on `accent.aqua.fill`         | #171B28 / #24CDCD | 8.73:1   | 64.6    | 4.5    | pass              |
 | `accent.aqua.text` on `bg.surface`                 | #007B7E / #FCFDFF | 4.99:1   | 73.3    | 4.5    | pass              |
 | `accent.aqua.washText` on `accent.aqua.wash`       | #006265 / #D4F6F4 | 6.23:1   | 74.9    | 4.5    | pass              |
@@ -671,6 +661,7 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `border.control` on `bg.surface`                   | #656B74 / #171B28 | 3.19:1   | -23.4   | 3.0    | pass              |
 | `border.control` on `bg.field`                     | #656B74 / #0C0F19 | 3.56:1   | -24.6   | 3.0    | pass              |
 | `border.control` on `bg.canvas`                    | #656B74 / #0C0F19 | 3.56:1   | -24.6   | 3.0    | pass              |
+| `border.controlStrong` on `bg.raised`              | #A8AEB8 / #242935 | 6.52:1   | -54.5   | 3.0    | pass              |
 | `action.fg` on `action.bg`                         | #FFFFFF / #3953F2 | 5.69:1   | -82.9   | 4.5    | pass              |
 | `action.fg` on `action.bgHover`                    | #FFFFFF / #2F3FC4 | 7.99:1   | -91.6   | 4.5    | pass              |
 | `action.fg` on `action.bgPressed`                  | #FFFFFF / #242F95 | 10.96:1  | -98.6   | 4.5    | pass              |
@@ -689,7 +680,7 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `status.warning.text` on `bg.surface`              | #F1A12E / #171B28 | 8.07:1   | -59.3   | 4.5    | pass              |
 | `status.warning.text` on `bg.canvas`               | #F1A12E / #0C0F19 | 9.00:1   | -60.5   | 4.5    | pass              |
 | `status.warning.washText` on `status.warning.wash` | #FCBF71 / #422000 | 8.92:1   | -70.9   | 4.5    | pass              |
-| `status.warning.onSolid` on `status.warning.solid` | #171B28 / #F1A12E | 8.07:1   | 60.6    | 4.5    | pass              |
+| `status.warning.onSolid` on `status.warning.solid` | #171B28 / #D78600 | 5.96:1   | 47.5    | 4.5    | pass              |
 | `status.warning.border` on `bg.surface`            | #D78600 / #171B28 | 5.96:1   | -45.7   | 3.0    | pass              |
 | `status.danger.text` on `bg.surface`               | #FF9089 / #171B28 | 7.85:1   | -58.0   | 4.5    | pass              |
 | `status.danger.text` on `bg.canvas`                | #FF9089 / #0C0F19 | 8.75:1   | -59.1   | 4.5    | pass              |
@@ -701,10 +692,6 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `status.info.washText` on `status.info.wash`       | #96D5FF / #052D48 | 8.99:1   | -72.4   | 4.5    | pass              |
 | `status.info.onSolid` on `status.info.solid`       | #FFFFFF / #0572AC | 5.24:1   | -80.8   | 4.5    | pass              |
 | `status.info.border` on `bg.surface`               | #40A5E3 / #171B28 | 6.30:1   | -47.9   | 3.0    | pass              |
-| `accent.volt.onFill` on `accent.volt.fill`         | #171B28 / #A1C500 | 8.58:1   | 63.4    | 4.5    | pass              |
-| `accent.volt.text` on `bg.surface`                 | #BEDB66 / #171B28 | 11.04:1  | -76.2   | 4.5    | pass              |
-| `accent.volt.washText` on `accent.volt.wash`       | #BEDB66 / #1F3000 | 9.12:1   | -73.6   | 4.5    | pass              |
-| `accent.volt.strong` on `bg.surface`               | #88AB00 / #171B28 | 6.43:1   | -48.7   | 3.0    | pass              |
 | `accent.aqua.onFill` on `accent.aqua.fill`         | #171B28 / #24CDCD | 8.73:1   | 64.6    | 4.5    | pass              |
 | `accent.aqua.text` on `bg.surface`                 | #77E0DF / #171B28 | 11.04:1  | -76.3   | 4.5    | pass              |
 | `accent.aqua.washText` on `accent.aqua.wash`       | #77E0DF / #003134 | 9.08:1   | -73.5   | 4.5    | pass              |

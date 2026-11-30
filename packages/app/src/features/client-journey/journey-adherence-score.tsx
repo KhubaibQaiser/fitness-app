@@ -4,9 +4,9 @@ import { Text, YStack } from '@gymos/ui';
 import { adherenceScoreTone } from './client-journey';
 
 const TONE = {
-  danger: { background: 'dangerMuted', foreground: 'danger', border: 'danger' },
-  warning: { background: 'warningMuted', foreground: 'warning', border: 'warning' },
-  success: { background: 'successMuted', foreground: 'success', border: 'success' },
+  danger: { background: 'dangerMuted', foreground: 'statusDangerWashText', border: 'danger' },
+  warning: { background: 'warningMuted', foreground: 'statusWarningWashText', border: 'warning' },
+  success: { background: 'successMuted', foreground: 'statusSuccessWashText', border: 'success' },
 } as const;
 
 export const JourneyAdherenceScore = ({ score }: { score: number }) => {
@@ -40,7 +40,6 @@ export const JourneyAdherenceScore = ({ score }: { score: number }) => {
           fontSize={9}
           lineHeight="11px"
           color={tone.foreground}
-          opacity={0.8}
         >
           /10
         </Text>
