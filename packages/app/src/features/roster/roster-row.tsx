@@ -39,7 +39,7 @@ export const RosterRow = ({ client, desktop }: Props) => {
       <Link href={`/clients/${client.id}`}>
         <Card interactive paddingHorizontal="4" paddingVertical="3-5" gap="2">
           <XStack alignItems="center" gap="3">
-            <Avatar name={client.name} size={32} tone={attention ? 'primary' : 'accent'} />
+            <Avatar id={client.id} name={client.name} size={32} />
             <YStack flex={1} minWidth={0} gap={2}>
               <XStack alignItems="center" gap="2" flexWrap="wrap">
                 <Text
@@ -92,7 +92,7 @@ export const RosterRow = ({ client, desktop }: Props) => {
       >
         {/* Client — flex 1 */}
         <XStack flex={1} alignItems="center" gap="3" minWidth={0}>
-          <Avatar name={client.name} size={32} tone={attention ? 'primary' : 'accent'} />
+          <Avatar id={client.id} name={client.name} size={32} />
           <YStack flex={1} minWidth={0} gap={2}>
             <Text
               fontFamily="heading"
