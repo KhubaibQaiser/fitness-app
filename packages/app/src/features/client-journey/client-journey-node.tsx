@@ -142,7 +142,7 @@ export const ClientJourneyNode = ({
     <Card
       interactive={node.href !== undefined}
       backgroundColor={isCurrent ? 'primaryMuted' : 'cardBg'}
-      borderColor={isDanger ? 'danger' : isCurrent ? 'primary' : 'border-color'}
+      borderColor={isDanger ? 'danger' : isCurrent ? 'actionBorder' : 'border-color'}
       borderStyle={node.projected ? 'dashed' : 'solid'}
       gap="3"
       width="100%"

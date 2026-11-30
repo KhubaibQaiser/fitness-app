@@ -162,7 +162,7 @@ export const SideNav = () => {
           <Body
             fontWeight={active ? '600' : '400'}
             fontSize={13.5}
-            color={active ? 'coachAccentText' : 'textMuted'}
+            color={active ? 'actionWashText' : 'textMuted'}
             flex={1}
           >
             {label}
