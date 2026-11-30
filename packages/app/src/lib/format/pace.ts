@@ -3,14 +3,15 @@ import { recommendedKcalForPace, type GoalRate, type Sex } from '@gymos/core/nut
 import { formatWeight, type WeightUnit } from '@gymos/core/units';
 
 /**
- * The one label source for a goal's pace (Gentle · Standard · Faster · Custom) and its weekly change.
+ * The one label source for a goal's pace (Gentle · Standard · Aggressive · Custom) and its weekly change.
  * The goal form, the Plan tab, intake and Tools read it (`pace-control.ts` builds the slider on it).
+ * The owner chose "Aggressive" throughout (2026-11-30), where the F2 spec says "Faster".
  */
 
 export const PACE_WORDS: Record<GoalRate, string> = {
   CONSERVATIVE: 'Gentle',
   STANDARD: 'Standard',
-  AGGRESSIVE: 'Faster',
+  AGGRESSIVE: 'Aggressive',
 };
 export const CUSTOM_PACE = 'Custom';
 

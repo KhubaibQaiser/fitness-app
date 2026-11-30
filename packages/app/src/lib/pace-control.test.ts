@@ -4,7 +4,7 @@ import { buildPaceControlView, rateFromSliderKcal } from './pace-control';
 const loseTicks = [
   { value: 2200, label: 'Gentle', rate: 'CONSERVATIVE' },
   { value: 2000, label: 'Standard', rate: 'STANDARD' },
-  { value: 1875, label: 'Faster', rate: 'AGGRESSIVE' },
+  { value: 1875, label: 'Aggressive', rate: 'AGGRESSIVE' },
 ] as const;
 
 describe('pace control view', () => {
@@ -42,7 +42,7 @@ describe('pace control view', () => {
     expect(view.ticks.map((tick) => [tick.label, tick.rate])).toEqual([
       ['Gentle', 'CONSERVATIVE'],
       ['Standard', 'STANDARD'],
-      ['Faster', 'AGGRESSIVE'],
+      ['Aggressive', 'AGGRESSIVE'],
     ]);
     expect(view.label).toBe('Standard');
   });
@@ -54,7 +54,7 @@ describe('rateFromSliderKcal', () => {
       rateFromSliderKcal(2500, [
         { value: 2500, label: 'Gentle', rate: 'CONSERVATIVE' },
         { value: 2500, label: 'Standard', rate: 'STANDARD' },
-        { value: 2500, label: 'Faster', rate: 'AGGRESSIVE' },
+        { value: 2500, label: 'Aggressive', rate: 'AGGRESSIVE' },
       ]),
     ).toBe('STANDARD');
   });

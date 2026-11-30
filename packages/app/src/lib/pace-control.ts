@@ -35,7 +35,7 @@ export type PaceControlView = {
   value: number;
   ticks: { value: number; label: string; rate: GoalRate }[];
   suggestedValue: number;
-  /** The pace label every entry point shows (`format/pace.ts`): Gentle, Standard, Faster or Custom. */
+  /** The pace label every entry point shows (`format/pace.ts`): Gentle, Standard, Aggressive or Custom. */
   label: string;
   tone: PaceSliderTone;
   hint: string;

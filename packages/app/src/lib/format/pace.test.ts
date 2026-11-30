@@ -107,7 +107,7 @@ describe('pace words', () => {
     expect(['CONSERVATIVE', 'STANDARD', 'AGGRESSIVE'].map(paceWord)).toEqual([
       'Gentle',
       'Standard',
-      'Faster',
+      'Aggressive',
     ]);
     expect(paceLabel('AGGRESSIVE', true)).toBe('Custom');
     expect(() => paceWord('TURBO')).toThrow(/Unknown goal rate/);
