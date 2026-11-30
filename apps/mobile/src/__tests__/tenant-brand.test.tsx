@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { usePublicConfig } from '@gymos/app/api';
-import { LAST_BRAND_KEY } from '@gymos/app/provider/use-tenant-brand';
+import { setSessionPresence } from '@gymos/app/features/shell/session-presence';
+import { brandSettled, LAST_BRAND_KEY } from '@gymos/app/provider/use-tenant-brand';
 import { api, configureApiClient, type PublicConfig } from '@gymos/contracts';
 import { storage, THEME_MODE_KEY } from '@gymos/platform';
 import {
@@ -55,26 +56,53 @@ beforeEach(async () => {
   publicConfig.mockReset().mockRejectedValue(new Error('unarranged read'));
 });
 
+// AppProviders clears its query cache on sign-out, so no 5-minute garbage-collection timer of a seeded config
+// query outlives the render. Call it before any unmount.
+const signOut = () =>
+  act(() => {
+    setSessionPresence(false);
+    return Promise.resolve();
+  });
+/** Lets pending promise callbacks and the renders they cause run. */
+const settleRenders = () => act(() => Promise.resolve());
+
+/** Whether brandSettled() has resolved true by now; called after the render that starts the launch. */
+const watchSettled = () => {
+  const seen = { settled: false };
+  void brandSettled().then((value) => (seen.settled = value));
+  return seen;
+};
+
 describe('the tenant brand at runtime (native)', () => {
+  afterEach(async () => {
+    jest.useRealTimers();
+    await signOut();
+  });
+
   it('shows no frame of the app, or of the compiled brand, before the tenant brand applies', async () => {
     let resolve: (value: PublicConfig) => void = () => undefined;
     publicConfig.mockReturnValueOnce(new Promise((r) => (resolve = r)));
 
     await render(<App />);
+    const gate = watchSettled();
 
-    // First frame: only the neutral loading overlay.
+    // First frame: only the neutral loading overlay, and the splash may not lift yet.
     expect(screen.queryByTestId('cta')).toBeNull();
     expect(screen.getByLabelText('Loading…')).toBeTruthy();
     expect(JSON.stringify(screen.toJSON())).not.toContain(COMPILED_BRAND);
+    await settleRenders();
+    expect(gate.settled).toBe(false);
 
     resolve(config('#16A34A'));
     await waitFor(() => expect(bg('cta')).toBe('#16A34A'));
+    expect(gate.settled).toBe(true);
   });
 
   it('recolours for a second tenant without a rebuild', async () => {
     publicConfig.mockResolvedValueOnce(config('#FACC15'));
     await render(<App />);
     await waitFor(() => expect(bg('cta')).toBe('#FACC15'));
+    await signOut();
     await screen.unmount();
 
     // Another tenant's install: nothing stored.
@@ -98,31 +126,68 @@ describe('the tenant brand at runtime (native)', () => {
     expect(bg('canvas')).toBe(floodlight.themes.dark.bgCanvas);
   });
 
-  it('keeps the brand it read, and applies it at once on the next cold start', async () => {
+  // The owner's ruling "fresh brand at launch": a read that lands within 2 s applies at that launch.
+  it('applies a read that lands in time at this launch, over the stored brand, and keeps it', async () => {
     publicConfig.mockResolvedValueOnce(config('#16A34A'));
     await render(<App />);
     await waitFor(() => expect(bg('cta')).toBe('#16A34A'));
+    await signOut();
     await screen.unmount();
     expect(await AsyncStorage.getItem(LAST_BRAND_KEY)).toBe('#16A34A');
 
-    // A cold start: an empty in-memory mirror over the persisted key, and an API that never answers.
+    // A cold start: an empty in-memory mirror over the persisted key, and the API now serving teal.
     storage.removeItem(LAST_BRAND_KEY);
     await AsyncStorage.setItem(LAST_BRAND_KEY, '#16A34A');
+    publicConfig.mockResolvedValueOnce(config('#0F766E'));
+    await render(<App />);
+    await waitFor(() => expect(bg('cta')).toBe('#0F766E'));
+    expect(storage.getItem(LAST_BRAND_KEY)).toBe('#0F766E');
+  });
+
+  it('shows the stored brand after a late read, and keeps the late answer for the next launch', async () => {
+    jest.useFakeTimers();
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    storage.setItem(LAST_BRAND_KEY, '#16A34A');
     let answer: (value: PublicConfig) => void = () => undefined;
     publicConfig.mockReturnValueOnce(new Promise((r) => (answer = r)));
     await render(<App />);
-    // waitFor gives up after 1 s, well inside the read's 2 s limit: the app didn't wait on the network.
-    await waitFor(() => expect(bg('cta')).toBe('#16A34A'));
-    answer(config('#16A34A'));
-    await waitFor(() => expect(publicConfig).toHaveBeenCalledTimes(2));
+    const gate = watchSettled();
+    await act(() => jest.advanceTimersByTimeAsync(BRAND_READ_TIMEOUT_MS - 1));
+    expect(screen.queryByTestId('cta')).toBeNull();
+    expect(gate.settled).toBe(false);
+    await act(() => jest.advanceTimersByTimeAsync(1));
+    expect(bg('cta')).toBe('#16A34A');
+    expect(gate.settled).toBe(true);
+    expect(error.mock.calls).toEqual([
+      [
+        'Tenant brand (native start): GET http://api.test/v1/config/public failed: no answer within 2000 ms; using the last good brand #16A34A',
+      ],
+    ]);
+
+    answer(config('#0F766E'));
+    await settleRenders();
+    expect(storage.getItem(LAST_BRAND_KEY)).toBe('#0F766E');
+    expect(bg('cta')).toBe('#16A34A');
+    error.mockRestore();
   });
 
-  it("refreshes the stored brand for the next launch, without remounting this one's", async () => {
+  it('holds the app while the read is out, then shows the stored brand when it fails', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     storage.setItem(LAST_BRAND_KEY, '#16A34A');
-    publicConfig.mockResolvedValueOnce(config('#0F766E'));
+    let fail: (reason: Error) => void = () => undefined;
+    publicConfig.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
     await render(<App />);
-    await waitFor(() => expect(storage.getItem(LAST_BRAND_KEY)).toBe('#0F766E'));
-    expect(bg('cta')).toBe('#16A34A');
+    await settleRenders();
+    expect(screen.queryByTestId('cta')).toBeNull();
+
+    fail(new Error('Network request failed'));
+    await waitFor(() => expect(bg('cta')).toBe('#16A34A'));
+    expect(error.mock.calls).toEqual([
+      [
+        'Tenant brand (native start): GET http://api.test/v1/config/public failed: Network request failed; using the last good brand #16A34A',
+      ],
+    ]);
+    error.mockRestore();
   });
 
   it('seeds the query cache with the config it read, so usePublicConfig reads nothing more', async () => {
@@ -150,6 +215,23 @@ describe('the tenant brand at runtime (native)', () => {
         `Tenant brand (native start): applying the brand from http://api.test failed: updateTheme failed; using the built-in brand ${COMPILED_BRAND}`,
       ],
     ]);
+    error.mockRestore();
+  });
+
+  it('forgets a stored brand that throws, logs the storage read, and opens on the built-in brand', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    storage.setItem(LAST_BRAND_KEY, 'red');
+    await render(<App />);
+    const gate = watchSettled();
+    await waitFor(() => expect(bg('cta')).toBe(COMPILED_BRAND));
+    expect(gate.settled).toBe(true);
+    expect(error.mock.calls).toEqual([
+      [
+        `Tenant brand (native start): reading the stored brand failed: Invalid tenant brand colour "red": expected #RRGGBB; using the built-in brand ${COMPILED_BRAND}`,
+      ],
+    ]);
+    expect(storage.getItem(LAST_BRAND_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(LAST_BRAND_KEY)).toBeNull();
     error.mockRestore();
   });
 
@@ -185,12 +267,14 @@ describe('the tenant brand at runtime (native)', () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     publicConfig.mockReturnValueOnce(new Promise(() => undefined));
     await render(<App />);
+    const gate = watchSettled();
     await act(() => jest.advanceTimersByTimeAsync(BRAND_READ_TIMEOUT_MS - 1));
     expect(screen.queryByTestId('cta')).toBeNull();
+    expect(gate.settled).toBe(false);
     await act(() => jest.advanceTimersByTimeAsync(1));
     expect(bg('cta')).toBe(COMPILED_BRAND);
+    expect(gate.settled).toBe(true);
     expect(error.mock.calls).toEqual([[logLine('no answer within 2000 ms')]]);
     error.mockRestore();
-    jest.useRealTimers();
   });
 });
