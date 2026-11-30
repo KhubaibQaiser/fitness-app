@@ -53,14 +53,19 @@ describe('type scale', () => {
 describe('Urdu metrics', () => {
   it('adds 1 px on desktop and 2 px elsewhere, with the per-script line height', () => {
     const cases = [
-      ['body', 'desktop', 'nastaliq', 15, 30],
-      ['body', 'ios', 'nastaliq', 19, 38],
-      ['title', 'phone', 'nastaliq', 20, 36],
-      ['label', 'android', 'naskh', 16, 26],
+      ['body', 'desktop', 'nastaliq', 15, '30px'],
+      ['body', 'ios', 'nastaliq', 19, '38px'],
+      ['title', 'phone', 'nastaliq', 20, '36px'],
+      ['label', 'android', 'naskh', 16, '26px'],
     ] as const;
     for (const [role, platform, family, fontSize, lineHeight] of cases) {
       expect(urduMetrics(role, platform)).toEqual({ family, fontSize, lineHeight });
     }
-    expect(urduMetrics('chip', 'phone')).toEqual({ family: 'naskh', fontSize: 14, lineHeight: 21 });
+    // A px string, not a bare number: Tamagui 3 on native would multiply a number by the font size.
+    expect(urduMetrics('chip', 'phone')).toEqual({
+      family: 'naskh',
+      fontSize: 14,
+      lineHeight: '21px',
+    });
   });
 });

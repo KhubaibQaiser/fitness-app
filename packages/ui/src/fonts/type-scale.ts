@@ -181,8 +181,10 @@ const URDU_STYLE: Readonly<Record<TypeRole, UrduStyle>> = {
 export const urduMetrics = (
   role: TypeRole,
   platform: TypePlatform,
-): { family: 'nastaliq' | 'naskh'; fontSize: number; lineHeight: number } => {
+): { family: 'nastaliq' | 'naskh'; fontSize: number; lineHeight: `${number}px` } => {
   const style = URDU_STYLE[role];
   const fontSize = TYPE_SCALE[role][platform][0] + (platform === 'desktop' ? 1 : 2);
-  return { family: style.family, fontSize, lineHeight: Math.round(fontSize * style.lineHeight) };
+  // px, as the roles pass it: Tamagui 3 on native reads a bare lineHeight as a multiple of the font size.
+  const lineHeight = `${Math.round(fontSize * style.lineHeight)}px` as const;
+  return { family: style.family, fontSize, lineHeight };
 };
