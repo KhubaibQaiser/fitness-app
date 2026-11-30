@@ -48,13 +48,10 @@ html[data-theme='dark'] body {
   color-scheme: dark;
 }
 
+/* The theme's focus ring (the brand's text-safe tone): it follows light, dark and the tenant's brand. */
 *:focus-visible {
-  outline: 2px solid #1d4ed8;
+  outline: 2px solid var(--focusRing);
   outline-offset: 2px;
-}
-
-html[data-theme='dark'] *:focus-visible {
-  outline-color: #60a5fa;
 }
 
 * {
