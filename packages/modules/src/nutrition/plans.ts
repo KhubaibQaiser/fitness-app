@@ -1068,10 +1068,17 @@ export const publishPlan = async (
   }
 
   const published = await db.transaction(async (tx) => {
+    // The new live version replaces the old one, and any older version waiting for review.
     await tx
       .update(s.mealPlans)
       .set({ status: 'SUPERSEDED' })
-      .where(and(eq(s.mealPlans.clientId, plan.clientId), eq(s.mealPlans.status, 'PUBLISHED')));
+      .where(
+        and(
+          eq(s.mealPlans.clientId, plan.clientId),
+          inArray(s.mealPlans.status, ['PUBLISHED', 'NEEDS_REVIEW']),
+          ne(s.mealPlans.id, planId),
+        ),
+      );
     const [row] = await tx
       .update(s.mealPlans)
       .set({ status: 'PUBLISHED', publishedAt: nowIso() })

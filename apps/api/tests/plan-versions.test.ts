@@ -859,3 +859,40 @@ describe("publish checks the plan against the client's current dietary profile",
     });
   });
 });
+
+describe('publish and older versions waiting for review', () => {
+  it("supersedes the needs-review version, and only that client's", async () => {
+    const week = [1, 2, 3, 4, 5, 6, 7];
+    const clientId = await addAssignedClient(
+      'Older review client',
+      seeded.outletId,
+      seeded.coachId,
+    );
+    const older = await addPlan({ clientId, version: 1, status: 'NEEDS_REVIEW' }, { days: week });
+    const draft = await addPlan({ clientId, version: 2 }, { days: week });
+    const otherClient = await addAssignedClient(
+      'Untouched client',
+      seeded.outletId,
+      seeded.coachId,
+    );
+    const untouched = await addPlan(
+      { clientId: otherClient, version: 1, status: 'NEEDS_REVIEW' },
+      { days: week },
+    );
+
+    const res = await call(tokenCoach, `/v1/meal-plans/${draft}/publish`, { reviewed: true });
+    expect(res.status).toBe(200);
+    expect((await versionsOf(clientId)).map((v) => [v.version, v.status])).toEqual([
+      [2, 'PUBLISHED'],
+      [1, 'SUPERSEDED'],
+    ]);
+    expect((await versionsOf(otherClient))[0]?.status).toBe('NEEDS_REVIEW');
+
+    const today = (await okJson(await call(tokenCoach, '/v1/today'))) as {
+      groups: { plansBlocked: { reason: { planId: string } }[] };
+    };
+    const blocked = today.groups.plansBlocked.map((i) => i.reason.planId);
+    expect(blocked).not.toContain(older);
+    expect(blocked).toContain(untouched);
+  });
+});
