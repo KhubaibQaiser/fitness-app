@@ -408,7 +408,7 @@ References read `family.step`; `/0.40` means 40 percent opacity. The resolved he
 | `status.success.wash`     | emerald.100 #D8F7E4                 | emerald.950 #003320                 |
 | `status.success.washText` | emerald.800 #006643                 | emerald.300 #88E3B2                 |
 | `status.success.border`   | emerald.600 #009864                 | emerald.500 #00B879                 |
-| `status.warning.solid`    | amber.400 #F1A12E                   | amber.400 #F1A12E                   |
+| `status.warning.solid`    | amber.500 #D78600                   | amber.500 #D78600                   |
 | `status.warning.onSolid`  | neutral.900 #171B28                 | neutral.900 #171B28                 |
 | `status.warning.text`     | amber.700 #9B5A00                   | amber.400 #F1A12E                   |
 | `status.warning.wash`     | amber.100 #FFEBCF                   | amber.950 #422000                   |
@@ -426,12 +426,6 @@ References read `family.step`; `/0.40` means 40 percent opacity. The resolved he
 | `status.info.wash`        | sky.100 #DDF1FF                     | sky.950 #052D48                     |
 | `status.info.washText`    | sky.800 #025A8B                     | sky.300 #96D5FF                     |
 | `status.info.border`      | sky.600 #1D88C6                     | sky.500 #40A5E3                     |
-| `accent.volt.fill`        | volt.400 #A1C500                    | volt.400 #A1C500                    |
-| `accent.volt.onFill`      | neutral.900 #171B28                 | neutral.900 #171B28                 |
-| `accent.volt.strong`      | volt.600 #6E8E00                    | volt.500 #88AB00                    |
-| `accent.volt.text`        | volt.700 #5A7800                    | volt.300 #BEDB66                    |
-| `accent.volt.washText`    | volt.800 #456000                    | volt.300 #BEDB66                    |
-| `accent.volt.wash`        | volt.100 #E9F3CC                    | volt.950 #1F3000                    |
 | `accent.aqua.fill`        | aqua.400 #24CDCD                    | aqua.400 #24CDCD                    |
 | `accent.aqua.onFill`      | neutral.900 #171B28                 | neutral.900 #171B28                 |
 | `accent.aqua.strong`      | aqua.600 #009395                    | aqua.500 #00B1B3                    |
