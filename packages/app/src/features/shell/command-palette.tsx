@@ -52,6 +52,7 @@ export const CommandPalette = ({ onClose }: { onClose: () => void }) => {
         onPress={onClose}
       />
       <YStack
+        id={p.dialogId}
         role="dialog"
         aria-modal
         aria-label={NAME}
@@ -74,6 +75,8 @@ export const CommandPalette = ({ onClose }: { onClose: () => void }) => {
         >
           <Icon icon={Search} size={20} color="fgSecondary" />
           <Input
+            // The ring sits inside the field, so the dialog's top edge can't clip it (N9).
+            className="gymos-palette-input"
             flex={1}
             borderWidth={0}
             backgroundColor="transparent"

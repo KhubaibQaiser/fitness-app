@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'solito/navigation';
 import { useDebouncedValue } from '@gymos/platform';
-import { useRoster } from '../../api';
+import { useMe, useRoster } from '../../api';
+import { trapTab } from './focus-trap';
 import { paletteOptions, type PaletteOption } from './palette-options';
 import { readRecentClients, rememberClient } from './recent-clients';
 import { PALETTE_MEDIA } from './shell-layout';
@@ -59,9 +60,26 @@ export const usePaletteShortcut = () => {
 export const useCommandPalette = (onClose: () => void) => {
   const router = useRouter();
   const listId = useId();
+  const dialogId = useId();
   const [query, setQuery] = useState('');
+  // A modal dialog keeps Tab and Shift Tab inside it while it is open (F6 N5).
+  useEffect(() => {
+    const onTab = (e: KeyboardEvent) => {
+      const dialog = document.getElementById(dialogId);
+      if (e.key !== 'Tab' || dialog === null) return;
+      const next = trapTab(dialog, document.activeElement, e.shiftKey);
+      if (next === null) return;
+      e.preventDefault();
+      next.focus();
+    };
+    document.addEventListener('keydown', onTab);
+    return () => {
+      document.removeEventListener('keydown', onTab);
+    };
+  }, [dialogId]);
   const [index, setIndex] = useState(0);
-  const [recent] = useState(readRecentClients);
+  const userId = useMe().data?.userId;
+  const [recent] = useState(() => (userId === undefined ? [] : readRecentClients(userId)));
   const q = useDebouncedValue(query.trim(), 200);
   const roster = useRoster(q ? { q } : {});
   const found = (roster.data?.pages[0]?.items ?? [])
@@ -80,7 +98,7 @@ export const useCommandPalette = (onClose: () => void) => {
   const active = options[Math.min(index, options.length - 1)];
 
   const choose = (option: PaletteOption) => {
-    if (option.client) rememberClient(option.client);
+    if (option.client && userId !== undefined) rememberClient(userId, option.client);
     onClose();
     router.push(option.href);
   };
@@ -109,6 +127,7 @@ export const useCommandPalette = (onClose: () => void) => {
     activeId: active ? `${listId}-${active.id}` : undefined,
     activeOptionId: active?.id,
     listId,
+    dialogId,
     choose,
     onKey,
     retry: () => void roster.refetch(),

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMe } from '../../api';
-import { breadcrumbs } from './route-map';
+import { breadcrumbs, matchRoute } from './route-map';
 import { useAppChrome } from './use-app-chrome';
 import { useBell } from './use-bell';
 import { usePaletteShortcut } from './use-command-palette';
@@ -16,6 +16,8 @@ export const useAppShell = () => {
   return {
     chrome,
     crumbs: breadcrumbs(pathname),
+    // The phone top bar's title: the route's label, or null for the client the route is about.
+    title: matchRoute(pathname)?.label,
     // On a client route the second segment is the client id; its crumb is the client's name.
     clientId: pathname.split('/')[2] ?? '',
     coachName: me.data?.name ?? 'Coach',

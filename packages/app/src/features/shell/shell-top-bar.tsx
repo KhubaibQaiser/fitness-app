@@ -2,11 +2,23 @@
 
 import type { ReactNode } from 'react';
 import { GlassSurface } from '@gymos/platform';
-import { XStack, YStack, type GlassOverlay } from '@gymos/ui';
+import { Text, XStack, YStack, type GlassOverlay } from '@gymos/ui';
+import { ClientName } from './client-name';
 import { PaletteSearchField } from './palette-search-field';
 import type { Crumb } from './route-map';
 import { ShellBreadcrumbs } from './shell-breadcrumbs';
 import { TaskCloseButton } from './task-close-button';
+
+// The mock's top-bar title: the title role on a read screen, the headline role on a task.
+const titleText = (task: boolean) =>
+  ({
+    flex: 1,
+    color: 'fgPrimary',
+    fontWeight: '600',
+    fontSize: task ? 'headline' : 'title',
+    lineHeight: task ? 'headline' : 'title',
+    numberOfLines: 1,
+  }) as const;
 
 /**
  * The glass top bar (F6 requirements 1 and 2). From 744 px: breadcrumbs, the search field and the bell.
@@ -16,6 +28,7 @@ export const ShellTopBar = ({
   overlay,
   clientId,
   crumbs,
+  title,
   task,
   shortcut,
   onSearch,
@@ -24,6 +37,8 @@ export const ShellTopBar = ({
   overlay: GlassOverlay;
   clientId: string;
   crumbs: Crumb[];
+  /** The route's label; null is the client the route is about. */
+  title: string | null | undefined;
   task: boolean;
   shortcut: string;
   onSearch: () => void;
@@ -45,10 +60,15 @@ export const ShellTopBar = ({
     {/* GlassSurface owns its class name (F3), so the inset sits on a spacer inside it. */}
     <YStack className="gymos-safe-top" />
     <XStack alignItems="center" gap="3" minHeight={56} paddingHorizontal="4">
-      {/* Phones: no title here, because every screen still draws its own page header. */}
-      <XStack className="gymos-below-tablet" flex={1} alignItems="center" minWidth={0}>
+      {/* Phones: the screen's title as the mock draws it, a headline beside Close on a task (N3). */}
+      <XStack className="gymos-below-tablet" flex={1} alignItems="center" minWidth={0} gap="1">
         {task && crumbs.length > 1 ? (
           <TaskCloseButton parentHref={crumbs[crumbs.length - 2]?.href ?? '/'} />
+        ) : null}
+        {title === null ? (
+          <ClientName clientId={clientId} {...titleText(task)} />
+        ) : title ? (
+          <Text {...titleText(task)}>{title}</Text>
         ) : null}
       </XStack>
       <XStack className="gymos-from-tablet" flex={1} minWidth={0}>

@@ -34,6 +34,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
             overlay={s.overlay}
             clientId={s.clientId}
             crumbs={s.crumbs}
+            title={s.title}
             task={!allowMobileTabBar}
             shortcut={s.palette.shortcut}
             onSearch={s.palette.show}
@@ -41,7 +42,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           />
           <GlassTarget style={{ minHeight: 0 }}>
             <ViewTransition default={s.transition}>
-              <YStack id="main" tabIndex={-1} flex={1} minHeight={0} overflow="hidden">
+              <YStack id="main" role="main" tabIndex={-1} flex={1} minHeight={0} overflow="hidden">
                 {children}
               </YStack>
             </ViewTransition>
