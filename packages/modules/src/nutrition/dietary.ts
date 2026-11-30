@@ -126,12 +126,13 @@ export const putProfile = async (
 ): Promise<PutProfileResult> => {
   const profile = await db.transaction(async (tx) => {
     // Locks the client's row, as publishPlan does: a profile write and a publish for one client
-    // run one after the other.
+    // run one after the other. NO KEY UPDATE, because two of these exclude each other while a
+    // foreign-key insert pointing at the client doesn't wait on it.
     await tx
       .select({ id: s.clients.id })
       .from(s.clients)
       .where(eq(s.clients.id, clientId))
-      .for('update');
+      .for('no key update');
     return writeDietaryProfileTx(tx, principal, clientId, restrictions);
   });
 

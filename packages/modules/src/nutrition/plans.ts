@@ -1049,12 +1049,13 @@ export const publishPlan = async (
       if (!owner) return err({ code: 'PLAN_NOT_FOUND' });
       // Locks the client's row, as putProfile does: publishes and dietary profile writes for one
       // client run one after the other, so the checks and the status change below see one profile
-      // and one set of versions.
+      // and one set of versions. NO KEY UPDATE, because two of these exclude each other while a
+      // foreign-key insert pointing at the client (a new plan version) doesn't wait on it.
       await tx
         .select({ id: s.clients.id })
         .from(s.clients)
         .where(eq(s.clients.id, owner.clientId))
-        .for('update');
+        .for('no key update');
 
       const withItems = await getPlanWithItems(tx, planId);
       if (!withItems) return err({ code: 'PLAN_NOT_FOUND' });
