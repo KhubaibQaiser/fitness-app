@@ -101,7 +101,7 @@ const labOf = (hex: string, sim?: keyof typeof CVD): Vec => {
   );
 };
 /** Oklab Delta E, scaled by 100. */
-const deltaE = (a: string, b: string, sim?: keyof typeof CVD) => {
+export const deltaE = (a: string, b: string, sim?: keyof typeof CVD) => {
   const [p, q] = [labOf(a, sim), labOf(b, sim)];
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * 100;
 };
@@ -149,13 +149,39 @@ const stepUntil = (brand: string, dir: number, ok: (hex: string) => boolean) => 
   throw new Error(`No tone of ${brand} reaches 4.5:1`);
 };
 
+// Oklab's just-noticeable difference is about 0.02, so 2 on deltaE's scale.
+const VISIBLE_DELTA_E = 2;
+
+/** L moved by `dL`, or further in steps of 0.005 until it shows against `prev`; null if it never does. */
+const visibleStep = (fill: string, prev: string, dL: number) => {
+  const dir = Math.sign(dL);
+  for (let d = dL; Math.abs(d) <= 1; d += dir * 0.005) {
+    const hex = shiftL(fill, d);
+    if (deltaE(prev, hex) >= VISIBLE_DELTA_E) return hex;
+  }
+  return null;
+};
+
+/**
+ * Step 4, rulings O73: hover and pressed step darker by L 0.04 and 0.08, unless that drops the label under
+ * 4.5:1 or can't show (pure black); then both step lighter together, so a press is always visible.
+ */
+const actionSteps = (fill: string, on: string) => {
+  for (const dir of [-1, 1]) {
+    const hover = visibleStep(fill, fill, dir * 0.04);
+    const pressed = hover && visibleStep(fill, hover, dir * 0.08);
+    if (hover && pressed && contrast(on, hover) >= 4.5 && contrast(on, pressed) >= 4.5)
+      return { hover, pressed };
+  }
+  throw new Error(`No hover and pressed step of ${fill} keeps its label at 4.5:1`);
+};
+
 const inverseActions = (mode: Mode): BrandModeTheme => {
   const t = themes[mode];
   return {
     fill: t.bgInverse,
     on: t.fgInverse,
-    hover: shiftL(t.bgInverse, -0.04),
-    pressed: shiftL(t.bgInverse, -0.08),
+    ...actionSteps(t.bgInverse, t.fgInverse),
     text: t.fgPrimary,
     wash: t.bgHover,
     washText: t.fgPrimary,
@@ -187,10 +213,8 @@ export const deriveBrandTheme = (hex: unknown): BrandTheme => {
   }
   // step 3
   const on = contrast(WHITE, fill) >= contrast(INK, fill) ? WHITE : INK;
-  // step 4, away from the label: dark-label brands step lighter (rulings O69), so the label keeps its contrast
-  const away = on === INK ? 1 : -1;
-  const hover = shiftL(fill, away * 0.04);
-  const pressed = shiftL(fill, away * 0.08);
+  // step 4 (rulings O73)
+  const { hover, pressed } = actionSteps(fill, on);
 
   // step 8, first: the policy decides what the per-mode keys are
   const collisions = STATUSES.map((status) => {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BRAND_KEYS, brandThemeKeys, deriveBrandTheme, withTenantBrand } from './brand-theme';
+import {
+  BRAND_KEYS,
+  brandThemeKeys,
+  deltaE,
+  deriveBrandTheme,
+  withTenantBrand,
+} from './brand-theme';
 import { contrast, luminance } from './contrast';
 import { primitiveColors, themes } from './floodlight.generated';
 
@@ -51,20 +57,47 @@ describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
     },
   );
 
-  // Dark-label brands step lighter (rulings O69): darker steps lowered green's label to 4.44:1 and 3.74:1.
-  it.each(MODES)('steps an ink-labelled brand lighter in %s, so green keeps 4.5:1', (mode) => {
+  // Rulings O73: darker, unless that drops the label under 4.5:1 (green's ink label fell to 4.44:1 and 3.74:1)
+  // or can't show (pure black); then both lighter.
+  const stepsDarker = (m: { fill: string; hover: string; pressed: string }) =>
+    luminance(m.hover) < luminance(m.fill) && luminance(m.pressed) < luminance(m.hover);
+  const stepsLighter = (m: { fill: string; hover: string; pressed: string }) =>
+    luminance(m.hover) > luminance(m.fill) && luminance(m.pressed) > luminance(m.hover);
+
+  it.each(MODES)(
+    'keeps the approved sheet hover and pressed for Sunflower in %s (darker, ink label)',
+    (mode) => {
+      const m = deriveBrandTheme(TENANTS.sunflower.hex).modes[mode];
+      expect(m).toMatchObject({ on: INK, hover: '#EBBF00', pressed: '#DCB300' });
+    },
+  );
+
+  it.each(MODES)('steps green lighter in %s, so its ink label keeps 4.5:1', (mode) => {
     const m = deriveBrandTheme(TENANTS.green.hex).modes[mode];
     expect(m.on).toBe(INK);
-    expect(luminance(m.hover)).toBeGreaterThan(luminance(m.fill));
-    expect(luminance(m.pressed)).toBeGreaterThan(luminance(m.hover));
+    expect(stepsLighter(m)).toBe(true);
     expect(contrast(INK, m.hover), 'label on hover').toBeGreaterThanOrEqual(4.5);
     expect(contrast(INK, m.pressed), 'label on pressed').toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(MODES)('still steps a white-labelled brand darker in %s', (mode) => {
-    const m = deriveBrandTheme(TENANTS.pilot.hex).modes[mode];
-    expect(luminance(m.hover)).toBeLessThan(luminance(m.fill));
-    expect(luminance(m.pressed)).toBeLessThan(luminance(m.hover));
+    expect(stepsDarker(deriveBrandTheme(TENANTS.pilot.hex).modes[mode])).toBe(true);
+  });
+
+  it.each([
+    ['#000000', 'lighter'],
+    ['#010101', 'lighter'],
+    ['#FFFFFF', 'darker'],
+    ['#F5F5F5', 'darker'],
+  ] as const)('steps %s %s, visibly, with the label at 4.5:1', (hex, way) => {
+    for (const mode of MODES) {
+      const m = deriveBrandTheme(hex).modes[mode];
+      expect((way === 'darker' ? stepsDarker : stepsLighter)(m)).toBe(true);
+      expect(deltaE(m.fill, m.hover), 'hover shows').toBeGreaterThanOrEqual(2);
+      expect(deltaE(m.hover, m.pressed), 'pressed shows').toBeGreaterThanOrEqual(2);
+      for (const state of ['hover', 'pressed'] as const)
+        expect(contrast(m.on, m[state]), `label on ${state}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   // Components read the border like any colour: it disappears into the fill when the flag is off.
@@ -118,25 +151,6 @@ describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
     expect(contrast(WHITE, d.modes.light.fill)).toBeGreaterThanOrEqual(4.5);
     expect(d.log).toHaveLength(1);
   });
-
-  // Step 4 moves L by 0.04 and 0.08 away from the label, which leaves the range for these; it stops at black
-  // or white instead of throwing.
-  it.each(['#000000', '#010101', '#F5F5F5', '#FFFFFF'])(
-    'derives the extreme %s, with sane hover and pressed',
-    (hex) => {
-      const d = deriveBrandTheme(hex);
-      for (const mode of MODES) {
-        const m = d.modes[mode];
-        const away = m.on === INK ? 1 : -1;
-        expect(m.hover).toMatch(/^#[0-9A-F]{6}$/);
-        expect(m.pressed).toMatch(/^#[0-9A-F]{6}$/);
-        expect(away * (luminance(m.hover) - luminance(m.fill))).toBeGreaterThanOrEqual(0);
-        expect(away * (luminance(m.pressed) - luminance(m.hover))).toBeGreaterThanOrEqual(0);
-        for (const state of ['hover', 'pressed'] as const)
-          expect(contrast(m.on, m[state]), `label on ${state}`).toBeGreaterThanOrEqual(4.5);
-      }
-    },
-  );
 });
 
 describe('red-brand policy (T5)', () => {
