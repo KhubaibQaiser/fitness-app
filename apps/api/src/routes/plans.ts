@@ -6,6 +6,7 @@ import {
   listFoods,
   listPlans,
   patchPlan,
+  planDrift,
   publishPlan,
   regenerateMeal,
 } from '@gymos/modules/nutrition';
@@ -44,12 +45,15 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       path: '/v1/clients/{clientId}/meal-plans',
       operationId: 'listPlans',
       request: { params: dto.clientIdParam },
-      responses: { 200: { description: 'Plan versions (desc)', ...json(dto.objectList) } },
+      responses: {
+        200: { description: 'Plan versions, newest first', ...json(dto.planVersionList) },
+        ...problemDocs(404),
+      },
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'plan.read', clientId);
-      return c.json({ items: await listPlans(db, clientId) });
+      return c.json({ items: await listPlans(db, clientId) }, 200);
     },
   );
 
@@ -60,7 +64,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       operationId: 'getPlan',
       request: { params: dto.idParam },
       responses: {
-        200: { description: 'Plan with items', ...json(dto.anyObject) },
+        200: { description: 'Plan with items', ...json(dto.planWithItems) },
         ...problemDocs(404),
       },
     }),
@@ -68,7 +72,31 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const result = await getPlanWithItems(db, c.req.valid('param').id);
       if (!result) throw notFound();
       await authorizeClient(c, 'plan.read', result.plan.clientId);
-      return c.json(result);
+      return c.json(result, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/v1/meal-plans/{id}/drift',
+      operationId: 'getPlanDrift',
+      request: { params: dto.idParam },
+      responses: {
+        200: {
+          description: "Each day's totals against the targets",
+          ...json(dto.planDriftResponse),
+        },
+        ...problemDocs(404),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const result = await getPlanWithItems(db, id);
+      if (!result) throw notFound();
+      await authorizeClient(c, 'plan.read', result.plan.clientId);
+      const { aiConfig } = await resolveTenantManifest(c.get('principal'));
+      return c.json({ planId: id, ...planDrift(result.plan.targets, result.items, aiConfig) }, 200);
     },
   );
 

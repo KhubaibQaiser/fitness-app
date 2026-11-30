@@ -368,7 +368,38 @@ export type PlanItem = {
   position: number;
 };
 
-export type PlanWithItems = { plan: PlanSummary & { clientId: string }; items: PlanItem[] };
+/** A version as the versions list and the plan reads send it (F7.5). */
+export type PlanVersion = PlanSummary & {
+  clientId: string;
+  /** ISO 8601 with 'T' and an offset, as publishedAt here. */
+  createdAt: string;
+  /** Meals per day, from the version's generation; null without one. */
+  mealCount: 3 | 4 | 5 | null;
+  /** The check-in whose adjustment produced this version; null when generated from the goal. */
+  checkIn: { id: string; scheduledFor: string } | null;
+};
+
+export type PlanWithItems = { plan: PlanVersion; items: PlanItem[] };
+
+/** A day's totals against the plan's targets. A day with no items is never in band (O17). */
+export type PlanDayDrift = {
+  day: number;
+  kcal: number;
+  proteinG: number;
+  fatG: number;
+  carbsG: number;
+  empty: boolean;
+  inBand: boolean;
+};
+
+/** Days 1–7 of a version against its targets; publish needs acknowledgeDrift while any is off. */
+export type PlanDrift = {
+  planId: string;
+  kcalTolerancePct: number;
+  macroTolerancePct: number;
+  days: PlanDayDrift[];
+  daysInBand: number;
+};
 
 export type CheckIn = {
   id: string;

@@ -725,6 +725,96 @@ export const progressResponse = z
       "One client's progress on one time axis. Dates are YYYY-MM-DD in the client's outlet; instants are ISO 8601 with an offset.",
   });
 
+const PLAN_STATUSES = ['DRAFT', 'PUBLISHED', 'SUPERSEDED', 'NEEDS_REVIEW', 'ARCHIVED'] as const;
+const itemMacros = z.object({
+  kcal: z.number(),
+  proteinG: z.number(),
+  fatG: z.number(),
+  carbsG: z.number(),
+});
+
+/** Matches the contracts' `PlanVersion`. */
+export const planVersion = z
+  .object({
+    id: z.uuid(),
+    clientId: z.uuid(),
+    coachId: z.uuid(),
+    outletId: z.uuid(),
+    version: z.number().int(),
+    title: z.string().nullable(),
+    status: z.enum(PLAN_STATUSES).openapi({
+      description: 'PUBLISHED is the live version; the client has at most one.',
+    }),
+    targets: macroTargetsSchema,
+    generationId: z.uuid().nullable(),
+    startsOn: z.iso.date().nullable(),
+    publishedAt: isoInstant.nullable().openapi({
+      description: "The version's last publish; a superseded version keeps it.",
+    }),
+    createdAt: isoInstant,
+    updatedAt: isoInstant,
+    mealCount: z
+      .union([z.literal(3), z.literal(4), z.literal(5)])
+      .nullable()
+      .openapi({ description: "Meals per day, from the version's generation; null without one." }),
+    checkIn: z.object({ id: z.uuid(), scheduledFor: z.iso.date() }).nullable().openapi({
+      description:
+        'The check-in whose adjustment produced this version; null when it was generated from the goal.',
+    }),
+  })
+  .openapi('PlanVersion');
+
+export const planVersionList = z
+  .object({ items: z.array(planVersion) })
+  .openapi('PlanVersionList', {
+    description: 'Every version, newest first.',
+  });
+
+export const planWithItems = z
+  .object({
+    plan: planVersion,
+    items: z.array(
+      z.object({
+        id: z.uuid(),
+        planId: z.uuid(),
+        day: z.number().int().min(1).max(7),
+        mealIndex: z.number().int(),
+        mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+        mealName: z.string(),
+        foodId: z.uuid(),
+        foodName: z.string(),
+        portionGrams: z.number(),
+        macros: itemMacros,
+        macrosSource: z.enum(['food_db', 'coach_override']),
+        prepNotes: z.string().nullable(),
+        position: z.number().int(),
+      }),
+    ),
+  })
+  .openapi('PlanWithItems', { description: 'Items ordered by day, meal and position.' });
+
+export const planDriftResponse = z
+  .object({
+    planId: z.uuid(),
+    kcalTolerancePct: z.number(),
+    macroTolerancePct: z.number(),
+    days: z.array(
+      itemMacros.extend({
+        day: z.number().int().min(1).max(7),
+        empty: z.boolean().openapi({ description: 'The day has no items.' }),
+        inBand: z.boolean().openapi({
+          description:
+            'kcal within kcalTolerancePct of the target and each targeted macro within macroTolerancePct. An empty day is never in band.',
+        }),
+      }),
+    ),
+    daysInBand: z.number().int().min(0).max(7),
+  })
+  .openapi('PlanDrift', {
+    description:
+      "Each day's totals against the plan's targets, days 1–7. Publish needs acknowledgeDrift while any day is out of band.",
+  });
+
 const paceByRate = z.object({
   CONSERVATIVE: z.number().optional(),
   STANDARD: z.number().optional(),

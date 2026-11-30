@@ -416,12 +416,12 @@ export const api = {
   },
 
   plans: {
+    /** Every version, newest first (F7.5). */
     list: (clientId: string) =>
-      request<{ items: (T.PlanSummary & { clientId: string })[] }>(
-        'GET',
-        `/v1/clients/${clientId}/meal-plans`,
-      ),
+      request<{ items: T.PlanVersion[] }>('GET', `/v1/clients/${clientId}/meal-plans`),
     get: (planId: string) => request<T.PlanWithItems>('GET', `/v1/meal-plans/${planId}`),
+    /** Each day of the version against its targets (F7.5). */
+    drift: (planId: string) => request<T.PlanDrift>('GET', `/v1/meal-plans/${planId}/drift`),
     generate: (clientId: string, body?: { override?: { reason: string }; mealCount?: 3 | 4 | 5 }) =>
       request<T.PlanWithItems & { generationId: string }>(
         'POST',
