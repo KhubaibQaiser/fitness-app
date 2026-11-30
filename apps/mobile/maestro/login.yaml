@@ -16,5 +16,5 @@ appId: app.gymos.coach
 - inputText: ${PILOT_COACH_PASSWORD}
 - tapOn: 'Sign in'
 - extendedWaitUntil:
-    visible: 'Home'
+    visible: 'Today'
     timeout: 20000
