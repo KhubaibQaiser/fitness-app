@@ -42,6 +42,7 @@ let otherCoachClientId = '';
 let otherCoachPlanId = '';
 let otherOrgClientId = '';
 let otherOrgPlanId = '';
+let otherOrgCoachId = '';
 
 const addUser = async (
   email: string,
@@ -70,7 +71,7 @@ type PlanRow = Partial<typeof s.mealPlans.$inferInsert> & { clientId: string; ve
 /** A plan row, its generation (when `mealCount` is given) and one on-target item per `days`. */
 const addPlan = async (
   row: PlanRow,
-  opts: { days?: number[]; mealCount?: number; checkInId?: string; outletId?: string } = {},
+  opts: { days?: number[]; mealCount?: number; checkInId?: string } = {},
 ) => {
   const [client] = await db
     .select({ outletId: s.clients.outletId })
@@ -200,7 +201,7 @@ beforeAll(async () => {
     .values({ orgId: otherOrg.id, name: 'Other Branch', timezone: 'Asia/Karachi' })
     .returning();
   if (!otherOutlet) throw new Error('outlet insert failed');
-  const otherOrgCoachId = await addUser('admin@other.local', [
+  otherOrgCoachId = await addUser('admin@other.local', [
     { role: 'COACH', orgId: otherOrg.id, outletId: otherOutlet.id },
     { role: 'ORG_ADMIN', orgId: otherOrg.id },
   ]);
@@ -497,5 +498,99 @@ describe('generated versions of the demo client', () => {
       [2, 'DRAFT'],
       [1, 'PUBLISHED'],
     ]);
+  });
+});
+
+describe('DELETE /v1/meal-plans/{id} (discard)', () => {
+  const discard = (token: string, planId: string) =>
+    app.request(`/v1/meal-plans/${planId}`, {
+      method: 'DELETE',
+      headers: { authorization: `Bearer ${token}` },
+    });
+  const statusOf = async (planId: string) =>
+    (
+      await db
+        .select({ status: s.mealPlans.status })
+        .from(s.mealPlans)
+        .where(eq(s.mealPlans.id, planId))
+    )[0]?.status;
+
+  it('archives a draft, keeps its items, audits it and leaves it out of the version list', async () => {
+    const clientId = await addAssignedClient('Discard client', seeded.outletId, seeded.coachId);
+    const live = await addPlan(
+      { clientId, version: 1, status: 'PUBLISHED', publishedAt: '2026-08-06T09:00:00Z' },
+      { days: [1] },
+    );
+    const draft = await addPlan({ clientId, version: 2 }, { days: [1, 2] });
+
+    const res = await discard(tokenCoach, draft);
+    expect(res.status).toBe(204);
+    expect((await versionsOf(clientId)).map((v) => v.id)).toEqual([live]);
+    const read = planWithItems.parse(
+      await okJson(await call(tokenCoach, `/v1/meal-plans/${draft}`)),
+    );
+    expect(read.plan.status).toBe('ARCHIVED');
+    expect(read.items).toHaveLength(2);
+    const audit = await db
+      .select({ before: s.auditLog.before, after: s.auditLog.after })
+      .from(s.auditLog)
+      .where(and(eq(s.auditLog.resourceId, draft), eq(s.auditLog.action, 'plan.discard')));
+    expect(audit).toEqual([
+      { before: { status: 'DRAFT', version: 2 }, after: { status: 'ARCHIVED' } },
+    ]);
+  });
+
+  it.each(['PUBLISHED', 'SUPERSEDED', 'NEEDS_REVIEW', 'ARCHIVED'] as const)(
+    'refuses a %s version and leaves it as it is',
+    async (status) => {
+      const clientId = await addAssignedClient(
+        `Discard ${status}`,
+        seeded.outletId,
+        seeded.coachId,
+      );
+      const planId = await addPlan({ clientId, version: 1, status }, { days: [1] });
+      const res = await discard(tokenCoach, planId);
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject({
+        code: 'PLAN_NOT_DISCARDABLE',
+        detail: `status=${status}`,
+      });
+      expect(await statusOf(planId)).toBe(status);
+    },
+  );
+
+  it("answers another coach's and another organization's draft 404, as a missing one", async () => {
+    const clientId = await addAssignedClient('Discard scope', seeded.outletId, seeded.coachId);
+    const draft = await addPlan({ clientId, version: 1 }, { days: [1] });
+    const otherOrgDraft = await addPlan(
+      { clientId: otherOrgClientId, coachId: otherOrgCoachId, version: 2 },
+      { days: [1] },
+    );
+    for (const [token, planId] of [
+      [tokenOtherCoach, draft],
+      [tokenOtherOrg, draft],
+      [tokenCoach, otherOrgDraft],
+    ] as const) {
+      const res = await discard(token, planId);
+      expect(res.status).toBe(404);
+      expect(await problemOf(res)).toEqual(
+        await problemOf(await discard(token, crypto.randomUUID())),
+      );
+    }
+    expect(await statusOf(draft)).toBe('DRAFT');
+    expect(await statusOf(otherOrgDraft)).toBe('DRAFT');
+  });
+
+  it('numbers the next generated version after a discarded draft', async () => {
+    const before = await versionsOf(seeded.demoClientId);
+    const newest = before[0];
+    if (newest?.status !== 'DRAFT') throw new Error('the demo client has no draft to discard');
+    expect((await discard(tokenCoach, newest.id)).status).toBe(204);
+    const res = await call(tokenCoach, `/v1/clients/${seeded.demoClientId}/meal-plans/generate`, {
+      mealCount: 3,
+    });
+    const { plan } = planWithItems.parse(await okJson(res));
+    expect(plan.version).toBe(newest.version + 1);
+    expect((await versionsOf(seeded.demoClientId)).map((v) => v.id)).not.toContain(newest.id);
   });
 });

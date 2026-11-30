@@ -444,6 +444,11 @@ export const api = {
       ),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
+    /** Only a draft; answers 204 with no body (F7.5). */
+    discard: async (planId: string): Promise<void> => {
+      const response = await send('DELETE', `/v1/meal-plans/${planId}`);
+      if (!response.ok) await throwApiError(response);
+    },
   },
 
   /** The signed-in coach's unfinished intakes (F7.9). */

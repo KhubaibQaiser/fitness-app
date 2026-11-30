@@ -1,5 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  discardPlan,
   generatePlan,
   getDietPlanPdfData,
   getPlanWithItems,
@@ -337,6 +338,40 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         throw new ProblemError(422, result.error.code, 'Plan cannot be published');
       }
       return c.json(result.value);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'delete',
+      path: '/v1/meal-plans/{id}',
+      operationId: 'discardPlan',
+      request: { params: dto.idParam },
+      responses: {
+        204: { description: 'Discarded: the draft is archived and leaves the version list' },
+        ...problemDocs(403, 404),
+        422: {
+          description: 'Problem details. PLAN_NOT_DISCARDABLE: only a DRAFT can be discarded.',
+          ...json(dto.problem),
+        },
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const existing = await getPlanWithItems(db, id);
+      if (!existing) throw notFound();
+      await authorizeClient(c, 'plan.edit', existing.plan.clientId);
+      const result = await discardPlan(db, asCoach(c.get('principal')), id);
+      if (!result.ok) {
+        if (result.error.code === 'PLAN_NOT_FOUND') throw notFound();
+        throw new ProblemError(
+          422,
+          'PLAN_NOT_DISCARDABLE',
+          'Only a draft can be discarded',
+          `status=${result.error.status}`,
+        );
+      }
+      return c.body(null, 204);
     },
   );
 };

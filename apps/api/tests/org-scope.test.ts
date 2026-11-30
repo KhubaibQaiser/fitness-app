@@ -125,6 +125,8 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
     body: { reviewed: true, acknowledgeDrift: true },
     ownStatus: [200],
   },
+  // After publish, so the own plan is no longer a draft and stays as it is.
+  { method: 'DELETE', route: '/v1/meal-plans/{planId}', ownStatus: [422] },
   { method: 'PATCH', route: '/v1/goals/{goalId}', body: { status: 'ACHIEVED' }, ownStatus: [200] },
 ];
 

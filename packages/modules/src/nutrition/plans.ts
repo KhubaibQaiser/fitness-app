@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import {
   narrate,
@@ -468,7 +468,7 @@ const isMealCount = (value: unknown): value is 3 | 4 | 5 =>
  * Plan rows with their generation's meal pattern and the check-in whose adjustment made them, and
  * timestamps as strict ISO (Hermes rejects the SQL form, B6).
  */
-const selectPlans = async (db: Db, where: SQL) => {
+const selectPlans = async (db: Db, where: SQL | undefined) => {
   const rows = await db
     .select({
       plan: s.mealPlans,
@@ -494,9 +494,9 @@ const selectPlans = async (db: Db, where: SQL) => {
   }));
 };
 
-/** Every version of the client's plan, newest first. */
+/** Every version of the client's plan, newest first, except discarded drafts (ARCHIVED). */
 export const listPlans = async (db: Db, clientId: string) =>
-  selectPlans(db, eq(s.mealPlans.clientId, clientId));
+  selectPlans(db, and(eq(s.mealPlans.clientId, clientId), ne(s.mealPlans.status, 'ARCHIVED')));
 
 export const getPlanWithItems = async (db: Db, planId: string) => {
   const [plan] = await selectPlans(db, eq(s.mealPlans.id, planId));
@@ -666,6 +666,36 @@ export const patchPlan = async (
   if (!updated) return err({ code: 'PLAN_NOT_FOUND' });
   return ok(updated);
 };
+
+export type DiscardError =
+  { code: 'PLAN_NOT_FOUND' } | { code: 'PLAN_NOT_DISCARDABLE'; status: string };
+
+/** Discards a draft: it becomes ARCHIVED, keeps its items, and leaves the version list. */
+export const discardPlan = async (
+  db: Db,
+  principal: { userId: string },
+  planId: string,
+): Promise<Result<{ id: string; version: number }, DiscardError>> =>
+  db.transaction(async (tx) => {
+    const [plan] = await tx
+      .select({ status: s.mealPlans.status, version: s.mealPlans.version })
+      .from(s.mealPlans)
+      .where(eq(s.mealPlans.id, planId))
+      .for('update');
+    if (!plan) return err({ code: 'PLAN_NOT_FOUND' });
+    if (plan.status !== 'DRAFT') return err({ code: 'PLAN_NOT_DISCARDABLE', status: plan.status });
+    await tx.update(s.mealPlans).set({ status: 'ARCHIVED' }).where(eq(s.mealPlans.id, planId));
+    await writeAudit(tx, {
+      actorUserId: principal.userId,
+      actorRole: 'COACH',
+      action: 'plan.discard',
+      resourceType: 'meal_plan',
+      resourceId: planId,
+      before: { status: 'DRAFT', version: plan.version },
+      after: { status: 'ARCHIVED' },
+    });
+    return ok({ id: planId, version: plan.version });
+  });
 
 export type RegenerateMealError =
   | { code: 'PLAN_NOT_FOUND' }

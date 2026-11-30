@@ -357,6 +357,18 @@ export const useRegenerateMeal = (planId: string, clientId: string) => {
   });
 };
 
+/** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
+export const useDiscardPlan = (planId: string, clientId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.plans.discard(planId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
+      invalidateClient(queryClient, clientId);
+    },
+  });
+};
+
 export const useDownloadDietPlanPdf = (planId: string) =>
   useMutation({
     mutationFn: () => api.plans.dietPlanPdf(planId),
