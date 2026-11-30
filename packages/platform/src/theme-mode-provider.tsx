@@ -1,73 +1,38 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useLayoutEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Theme } from 'tamagui';
-import {
-  applyThemeToDocument,
-  parseThemeMode,
-  persistThemeModeCookie,
-  type ThemeMode,
-} from './theme-mode';
+import type { ThemeMode, ThemeModeState } from './theme-mode';
+import { useThemePreference } from './theme-mode-hooks/use-theme-preference';
 
-export type { ThemeMode } from './theme-mode';
+export type { ThemeMode, ThemePreference } from './theme-mode';
 
-type ThemeModeContextValue = {
-  mode: ThemeMode;
-  setMode: (mode: ThemeMode) => void;
-  toggle: () => void;
-};
-
-const ThemeModeContext = createContext<ThemeModeContextValue | null>(null);
-
-const persist = (mode: ThemeMode): void => {
-  persistThemeModeCookie(mode);
-  applyThemeToDocument(mode);
-};
+const ThemeModeContext = createContext<ThemeModeState | null>(null);
 
 /**
- * Cookie-seeded light/dark mode. Wraps Tamagui `Theme` so `$token` colors match
- * the blocking first-paint script. No localStorage-after-mount flip.
+ * Theme preference: System (the default), Light or Dark, stored in a cookie on web and in app storage on
+ * native. Wraps Tamagui `Theme` so `$token` colors follow it, and follows the OS while it is System.
  */
 export const ThemeModeProvider = ({
   children,
   initialMode,
+  systemScheme,
 }: {
   children: ReactNode;
-  initialMode?: ThemeMode;
+  /** Web: the forced mode from the cookie, if any. Ignored on native. */
+  initialMode?: ThemeMode | undefined;
+  /** Web: the OS mode from the first-paint script's hint cookie, if any. Ignored on native. */
+  systemScheme?: ThemeMode | undefined;
 }) => {
-  const [mode, setModeState] = useState<ThemeMode>(initialMode ?? 'light');
-
-  useLayoutEffect(() => {
-    const fromDom = parseThemeMode(document.documentElement.dataset.theme);
-    if (fromDom === null) return;
-    setModeState(fromDom);
-    persist(fromDom);
-  }, []);
-
-  const setMode = useCallback((next: ThemeMode) => {
-    setModeState(next);
-    persist(next);
-  }, []);
-
-  const toggle = useCallback(() => {
-    setMode(mode === 'light' ? 'dark' : 'light');
-  }, [mode, setMode]);
-
+  const value = useThemePreference(initialMode, systemScheme);
   return (
-    <ThemeModeContext.Provider value={{ mode, setMode, toggle }}>
-      <Theme name={mode}>{children}</Theme>
+    <ThemeModeContext.Provider value={value}>
+      <Theme name={value.mode}>{children}</Theme>
     </ThemeModeContext.Provider>
   );
 };
 
-export const useThemeMode = (): ThemeModeContextValue => {
+export const useThemeMode = (): ThemeModeState => {
   const ctx = useContext(ThemeModeContext);
   if (ctx === null) {
     throw new Error('useThemeMode must be used within ThemeModeProvider');

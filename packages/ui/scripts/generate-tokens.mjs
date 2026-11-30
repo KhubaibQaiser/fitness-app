@@ -20,6 +20,9 @@ const APPROVED = {
   semantic: { 'status.warning.solid': '{primitive.color.amber.500}' },
   // The brand text on the wash is under 4.5:1, so the selected tab uses the wash-text tone (F3's mock).
   component: { 'tabBar.itemSelected': '{action.washText}' },
+  // The JSON gives the dark overlay colour only in its $description; the approved F5 kit sheet (O66, Part C)
+  // draws this shadow.
+  darkOverlay: '0 12px 32px -8px rgba(0,0,0,0.65)',
 };
 
 // The theme keys that switch between solid and glass (tokens.md §2.2). Solid themes use the bg/border values.
@@ -164,12 +167,13 @@ function glassValues(json) {
 }
 
 // tokens.md §11 and F1 requirement 8: light cards get border.subtle plus a soft shadow; dark separates
-// layers by surface step, with no shadows; iOS uses no card shadows in either mode.
+// cards and sheets by surface step, with no shadows, and only floating overlays (menus, popovers) cast one;
+// iOS uses no card shadows in either mode.
 function elevation(json) {
   const shadow = (name) => at(json, `primitive.elevation.${name}`).$value;
   return {
     light: { card: shadow('card'), overlay: shadow('overlay'), sheet: shadow('sheet') },
-    dark: { card: null, overlay: null, sheet: null },
+    dark: { card: null, overlay: APPROVED.darkOverlay, sheet: null },
     ios: { card: null },
   };
 }

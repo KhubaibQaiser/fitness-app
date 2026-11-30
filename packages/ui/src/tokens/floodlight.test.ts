@@ -211,13 +211,18 @@ describe('elevation (F1 requirement 8)', () => {
     expect(componentTokens.card.border).toBe('$borderSubtle');
   });
 
-  it('uses no shadows in dark, where surfaces step up instead', () => {
-    expect(Object.values(elevation.dark)).toEqual([null, null, null]);
+  it('uses no card or sheet shadows in dark, where surfaces step up instead', () => {
+    expect([elevation.dark.card, elevation.dark.sheet]).toEqual([null, null]);
     const [canvas, surface, raised] = ['bg.canvas', 'bg.surface', 'bg.raised'].map((k) =>
       luminance(hexOf('dark', k)),
     );
     expect(canvas).toBeLessThan(surface ?? 0);
     expect(surface).toBeLessThan(raised ?? 0);
+  });
+
+  // The JSON's $description gives the dark colour; the approved F5 kit sheet draws it (O66, Part C).
+  it('gives floating overlays a real dark shadow', () => {
+    expect(elevation.dark.overlay).toBe('0 12px 32px -8px rgba(0,0,0,0.65)');
   });
 
   it('uses no card shadows on iOS', () => {

@@ -415,7 +415,7 @@ export const elevation = {
     overlay: '0 12px 32px -8px rgba(22,26,32,0.22)',
     sheet: '0 -8px 32px -8px rgba(22,26,32,0.18)',
   },
-  dark: { card: null, overlay: null, sheet: null },
+  dark: { card: null, overlay: '0 12px 32px -8px rgba(0,0,0,0.65)', sheet: null },
   ios: { card: null },
 } as const;
 
