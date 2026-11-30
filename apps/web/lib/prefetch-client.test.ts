@@ -1,6 +1,13 @@
 import { hydrate, QueryClient, type QueryKey } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useClientCheckIns, useClientDetail, usePlan, useVitals } from '@gymos/app/api';
+import {
+  qk,
+  useClientCheckIns,
+  useClientDetail,
+  useClientProgress,
+  usePlan,
+  useVitals,
+} from '@gymos/app/api';
 import {
   dehydrateClientOverview,
   dehydrateClientPlan,
@@ -27,6 +34,7 @@ const bodies: Record<string, unknown> = {
   [`/v1/clients/${ID}`]: { client: { id: ID, name: 'Adnan' }, plans },
   [`/v1/clients/${ID}/vitals`]: { items: [{ id: 'v1', weightKg: 88 }] },
   [`/v1/clients/${ID}/check-ins`]: { items: [{ id: 'c1' }] },
+  [`/v1/clients/${ID}/progress`]: { today: '2026-11-30', goal: null, events: [] },
   [`/v1/meal-plans/${REVIEW_PLAN}`]: { plan: { id: REVIEW_PLAN }, items: [] },
 };
 
@@ -62,7 +70,7 @@ const hub = () => [useClientDetail(ID), useVitals(ID), useClientCheckIns(ID)];
 const helpers: [string, Helper, () => unknown[]][] = [
   ['record', dehydrateClientRecord, record],
   ['hub overview', dehydrateClientOverview, hub],
-  ['progress', dehydrateClientProgress, hub],
+  ['progress', dehydrateClientProgress, () => [...hub(), useClientProgress(ID)]],
   ['profile', dehydrateClientProfile, record],
   // The plan PlanScreen opens first: NEEDS_REVIEW over PUBLISHED (pickPreferredPlanId).
   ['plan', dehydrateClientPlan, () => [useClientDetail(ID), usePlan(REVIEW_PLAN)]],
@@ -91,6 +99,14 @@ describe('client route prefetch helpers', () => {
       }
     },
   );
+
+  it('progress: the series hook reads its own path under a key per client', async () => {
+    expect(await hookRead(useClientProgress(ID))).toEqual({
+      queryKey: ['progress', ID],
+      path: `/v1/clients/${ID}/progress`,
+    });
+    expect(qk.progress('a')).not.toEqual(qk.progress('b'));
+  });
 
   it.each(helpers)('%s: fetches nothing without a session cookie', async (_name, helper) => {
     const state = await run(

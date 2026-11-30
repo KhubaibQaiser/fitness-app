@@ -323,6 +323,9 @@ export const api = {
     onboard: (input: T.OnboardClientInput) =>
       request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, { idempotent: true }),
     detail: (clientId: string) => request<T.ClientDetail>('GET', `/v1/clients/${clientId}`),
+    /** Check-ins, vitals and plan publishes on one time axis, with the goal (F7.4). */
+    progress: (clientId: string) =>
+      request<T.ProgressSeries>('GET', `/v1/clients/${clientId}/progress`),
     update: (clientId: string, input: Record<string, unknown>) =>
       request<T.Client>('PATCH', `/v1/clients/${clientId}`, input),
     credentialsPdf: (clientId: string): Promise<Blob> =>
