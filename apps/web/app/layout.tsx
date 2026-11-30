@@ -23,13 +23,18 @@ export const viewport: Viewport = {
   ],
 };
 
+// The formatters' locale (packages/app/src/lib/format). Urdu (ur-PK) turns the page right to left.
+const LOCALE = 'en-PK';
+const DIRECTION = LOCALE.startsWith('ur') ? 'rtl' : 'ltr';
+
 const RootLayout = async ({ children }: { children: ReactNode }) => {
   const jar = await cookies();
   const initialTheme = parseThemeMode(jar.get(THEME_MODE_KEY)?.value);
 
   return (
     <html
-      lang="en"
+      lang={LOCALE}
+      dir={DIRECTION}
       suppressHydrationWarning
       {...(initialTheme !== null ? { 'data-theme': initialTheme } : {})}
       style={initialTheme !== null ? { colorScheme: initialTheme } : undefined}
