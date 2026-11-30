@@ -77,6 +77,9 @@ describe('calendar focus', () => {
     // Previous and Next keep focus on themselves.
     await act(() => hook.result.current.step(-12));
     expect(cell.focus).toHaveBeenCalledTimes(3);
+    // An arrow key moves the roving focus to the next day (review 3, non-blocking 1).
+    await act(() => hook.result.current.onDayKeyDown({ key: 'ArrowRight' }));
+    expect(cell.focus).toHaveBeenCalledTimes(4);
   });
 });
 

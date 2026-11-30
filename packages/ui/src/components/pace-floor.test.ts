@@ -120,6 +120,21 @@ describe('pace slider messages (review B6 and B7)', () => {
     },
   );
 
+  it('names no number when the view warns "floor" without a floor (review 3, non-blocking 2)', () => {
+    expect(
+      paceMessage({
+        ...base,
+        floor: undefined,
+        floorInRange: false,
+        value: 2310,
+        warning: 'floor',
+      }),
+    ).toEqual({
+      kind: 'error',
+      text: 'Below the calorie minimum for this client. Not recommended.',
+    });
+  });
+
   it('keeps main’s "beyond" and "custom" warnings', () => {
     expect(paceMessage({ ...base, value: 1600, warning: 'beyond' })).toEqual({
       kind: 'warning',
