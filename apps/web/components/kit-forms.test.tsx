@@ -137,7 +137,8 @@ describe('kit forms and overlays on web (F5b)', () => {
     expect(out).toContain('aria-valuetext="0.85 kg a week · 1,500 kcal a day, at the floor"');
     expect(out).toContain('At the floor.');
     expect(out).toContain('Aggressive');
-    expect(out).toMatch(/<bdi dir="ltr">1,500 kcal<\/bdi>/);
+    // F2's grouping with a no-break space, isolated LTR (issues #201 and #202).
+    expect(out).toContain('<bdi dir="ltr">1,500 kcal</bdi>');
   });
 
   it('data table: a named region and caption, aria-sort on the sorted column only', () => {

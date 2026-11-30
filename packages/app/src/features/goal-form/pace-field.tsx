@@ -5,6 +5,9 @@ import { haptic } from '@gymos/platform';
 import { Body, PaceSlider, YStack } from '@gymos/ui';
 import { rateFromSliderKcal, type PaceControlView } from '../../lib/pace-control';
 
+// The same grouping as `lib/format` (en-PK), not the runtime's default locale (issue #201).
+const KCAL = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
+
 export const PaceField = ({
   pace,
   onChange,
@@ -23,7 +26,7 @@ export const PaceField = ({
         value={pace.value}
         ticks={pace.ticks}
         tone={pace.tone}
-        valueText={`${pace.label} · ${pace.value.toLocaleString('en-US')} kcal a day`}
+        valueText={`${pace.label} · ${KCAL.format(pace.value)} kcal a day`}
         hint={pace.hint}
         warning={pace.warning}
         floor={pace.sexFloorKcal}

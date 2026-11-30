@@ -34,6 +34,8 @@ type Props = {
   onHaptic?: (event: KitHaptic) => void;
 };
 
+const KCAL = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
+
 /** A number-and-unit run in an LTR isolate: `<bdi dir="ltr">` on web, U+2066 … U+2069 on native. */
 const isolated = (text: string) =>
   isWeb ? createElement('bdi', { dir: 'ltr' }, text) : ltrIsolate(text);
@@ -60,7 +62,8 @@ export const PaceSlider = ({
   const invert = tone === 'deficit';
   const slider = usePaceSlider({ min, max, value, onChange, ticks, floor, invert, onHaptic });
   const atFloor = stopAtFloor(value, min, max, floor).atFloor;
-  const floorText = floor === undefined ? '' : `${floor.toLocaleString('en-US')} kcal`;
+  // F2's grouping (en-PK, as `lib/format` uses), never the runtime's default locale (issue #201).
+  const floorText = floor === undefined ? '' : `${KCAL.format(floor)} kcal`;
   const message = atFloor
     ? `At the floor. A faster pace would put the target under ${floorText} a day.`
     : (hint ?? (floor === undefined ? null : `The floor for this client is ${floorText} a day.`));
