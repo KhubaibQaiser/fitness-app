@@ -1,0 +1,47 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+// Themed icons (`@tamagui/helpers-icon`) look a colour up by its theme key; a `$`-prefixed key resolves to
+// nothing on web, so the icon draws no stroke. F5b's screenshots caught every kit icon missing that way.
+
+/** The icon names a file imports from the icon modules. */
+const iconsIn = (source: string): string[] =>
+  [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*'(?:\.\.\/icons|\.\/form-icons)'/g)].flatMap(
+    (match) =>
+      (match[1] ?? '')
+        .split(',')
+        .map(
+          (name) =>
+            name
+              .trim()
+              .split(/\s+as\s+/)
+              .pop() ?? '',
+        )
+        .filter((name) => /^[A-Z]/.test(name)),
+  );
+
+/** Every `<Icon … color="$…">`, wherever `color` sits in the element and across lines. */
+const dollarIconColours = (source: string): string[] => {
+  const names = iconsIn(source);
+  if (names.length === 0) return [];
+  const element = new RegExp(`<(${names.join('|')})\\b[^>]*?\\bcolor=["'{]\\$`, 'gs');
+  return [...source.matchAll(element)].map((match) => match[0].replace(/\s+/g, ' '));
+};
+
+describe('kit icons name their colour by theme key', () => {
+  it('catches a $ colour anywhere in an icon element (non-blocking 11)', () => {
+    const source = `import { X } from '../icons';\nconst a = <X\n  color="$fgPrimary"\n  size={18}\n/>;`;
+    expect(dollarIconColours(source)).toHaveLength(1);
+    expect(dollarIconColours(source.replace('$fgPrimary', 'fgPrimary'))).toEqual([]);
+  });
+
+  it('never pass a $-prefixed colour to an icon', () => {
+    const dir = new URL('.', import.meta.url);
+    const offenders = readdirSync(dir)
+      .filter((name) => name.endsWith('.tsx'))
+      .flatMap((name) =>
+        dollarIconColours(readFileSync(new URL(name, dir), 'utf8')).map((hit) => `${name}: ${hit}`),
+      );
+    expect(offenders).toEqual([]);
+  });
+});

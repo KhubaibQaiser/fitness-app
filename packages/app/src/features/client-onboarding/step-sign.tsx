@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Body,
   SectionTitle,
+  SignaturePad,
   StaggerItem,
   Text,
   YStack,
@@ -17,7 +18,8 @@ import { GoalEnergySummary } from './goal-energy-summary';
 import { OnboardingClientSummary } from './onboarding-client-summary';
 import { OnboardingGoalSummary } from './onboarding-goal-summary';
 import type { OnboardingDraft } from './onboarding-types';
-import { SignaturePad } from './signature-pad';
+import { SignatureSurface } from './signature-surface';
+import { useFocusOnError } from './use-focus-on-error';
 import { resolveWeightKg } from './validate-step';
 
 export const StepSign = ({
@@ -35,6 +37,7 @@ export const StepSign = ({
   onPatch: (partial: Partial<OnboardingDraft>) => void;
   onClearError: (key: string) => void;
 }) => {
+  const padRef = useFocusOnError(errors.signature, errors);
   const startWeightKg =
     resolveWeightKg(draft.startWeightKg, prefs) ?? resolveWeightKg(draft.weightKg, prefs);
   const targetWeightKg = resolveWeightKg(draft.targetWeightKg, prefs);
@@ -120,16 +123,14 @@ export const StepSign = ({
           </Body>
         </YStack>
         <SignaturePad
+          ref={padRef}
+          surface={SignatureSurface}
+          error={errors.signature ?? null}
           onChange={(signaturePngBase64) => {
             onPatch({ signaturePngBase64 });
             onClearError('signature');
           }}
         />
-        {errors.signature ? (
-          <Body color="danger" role="alert">
-            {errors.signature}
-          </Body>
-        ) : null}
       </YStack>
     </YStack>
   );

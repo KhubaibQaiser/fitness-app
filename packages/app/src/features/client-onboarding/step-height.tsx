@@ -1,8 +1,7 @@
 'use client';
 
 import type { UnitPrefs } from '@gymos/core/units';
-import { useFocusChain } from '@gymos/ui';
-import { HeightFields } from '../height-fields';
+import { HeightField, useFocusChain } from '@gymos/ui';
 import type { OnboardingDraft } from './onboarding-types';
 
 export const StepHeight = ({
@@ -27,7 +26,7 @@ export const StepHeight = ({
   return (
     <>
       {chain.toolbar}
-      <HeightFields
+      <HeightField
         unit={prefs.height}
         valueCm={draft.heightCm}
         valueFt={draft.heightFt}

@@ -148,7 +148,11 @@ const shipped = (mode: 'light' | 'dark'): Record<string, string> =>
 
 const UI = 'packages/ui/src/components/';
 const APP = 'packages/app/src/features/';
-const DATE = `${UI}date-field.tsx`;
+// The owner's ruling on F5b Q1 replaced the date picker with the kit calendar: its day, month and year
+// cells carry O94's ink label and O101's border tone now.
+const DAY = `${UI}calendar-day.tsx`;
+const MONTH = `${UI}calendar-months.tsx`;
+const YEAR = `${UI}calendar-years.tsx`;
 const CHIPS = `${APP}dietary/dietary-chips.tsx`;
 const CHIP_BEFORE = 'coachAccentText color danger';
 const SWITCH = `${UI}ios-switch.tsx`;
@@ -170,14 +174,29 @@ const SUCCESS_WT = 'statusSuccessWashText';
 type Place = [file: string, name: string, before: string, after: string, on: string, bar: number];
 // Rulings O94, O97 and O98 and the owner's answers on F1c: each place's theme keys before and after (space
 // separated), and the key it gains, checked on what it is drawn against with Sunflower in light and dark.
+// F1c's date picker rows. The picker's file is gone, and the calendar's files are new with no "before"
+// to rule out, so these rows check only that the place carries the brand key and that the key passes on
+// what it is drawn against (review of PR 224: invented "before" sets could never fail).
+type NewPlace = [
+  file: string,
+  name: string,
+  keys: string,
+  brandKey: string,
+  on: string,
+  bar: number,
+];
+const CALENDAR: NewPlace[] = [
+  // The selected day, month and year labels: O94's ink on the Sunflower fill.
+  [DAY, 'color', 'actionFg fgDisabled fgPrimary fgSecondary', 'actionFg', 'actionBg', 4.5],
+  [MONTH, 'color', 'actionFg fgDisabled fgPrimary', 'actionFg', 'actionBg', 4.5],
+  [YEAR, 'color', 'actionFg fgPrimary', 'actionFg', 'actionBg', 4.5],
+  // The selected cells' edge and the today ring: O101's border tone on the calendar's bg.raised.
+  [DAY, 'borderColor', 'actionBorder', 'actionBorder', 'bgRaised', 3],
+  [MONTH, 'borderColor', 'actionBorder', 'actionBorder', 'bgRaised', 3],
+  [YEAR, 'borderColor', 'actionBorder', 'actionBorder', 'bgRaised', 3],
+];
+
 const MOVED: Place[] = [
-  [DATE, 'selected_label', '', 'actionFg', 'actionBg', 4.5],
-  [DATE, 'selected_month_label', '', 'actionFg', 'actionBg', 4.5],
-  [DATE, 'selected_year_label', '', 'actionFg', 'actionBg', 4.5],
-  [DATE, 'selected', 'primary', 'actionBorder primary', 'bgSurface', 3],
-  [DATE, 'selected_month', 'primary', 'actionBorder primary', 'bgSurface', 3],
-  [DATE, 'selected_year', 'primary', 'actionBorder primary', 'bgSurface', 3],
-  [DATE, 'today', 'primary', 'actionBorder', 'bgSurface', 3],
   [`${UI}segmented-control.tsx`, 'borderBottomColor', 'primary', 'actionBorder', 'bgSurface', 3],
   [SWITCH, 'backgroundColor', 'elevatedBg primary', 'actionBorder elevatedBg', 'bgSurface', 3],
   [CHIPS, 'borderColor', 'danger primary', 'actionBorder danger', 'bgSurface', 3],
@@ -217,6 +236,17 @@ describe('the labels, selection marks and warning texts F1c moves', () => {
       expect(
         contrast(t[gained] ?? '', t[on] ?? ''),
         `${gained} on ${on}, ${mode}`,
+      ).toBeGreaterThanOrEqual(bar);
+    }
+  });
+
+  it.each(CALENDAR)('%s %s (the kit calendar)', (file, name, list, brandKey, on, bar) => {
+    expect(keySets(file, name)).toContainEqual(list.split(' ').filter(Boolean));
+    for (const mode of ['light', 'dark'] as const) {
+      const t = shipped(mode);
+      expect(
+        contrast(t[brandKey] ?? '', t[on] ?? ''),
+        `${brandKey} on ${on}, ${mode}`,
       ).toBeGreaterThanOrEqual(bar);
     }
   });
