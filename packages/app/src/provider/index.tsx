@@ -18,7 +18,7 @@ export const AppProviders = ({
   dehydratedState,
 }: {
   children: ReactNode;
-  dehydratedState?: DehydratedState;
+  dehydratedState?: DehydratedState | undefined;
 }) => {
   const [queryClient] = useState(
     () =>

@@ -9,6 +9,7 @@ export {
   tenantBrandFrom,
 } from './theme/tenant-brand';
 export { applyTenantBrand } from './theme/apply-tenant-brand';
+export { deriveBrandTheme } from './tokens/brand-theme';
 export { createThemeStyleFlush } from './theme/theme-style-flush';
 
 export { Screen } from './components/screen';

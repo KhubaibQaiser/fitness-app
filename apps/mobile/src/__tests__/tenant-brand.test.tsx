@@ -1,7 +1,18 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { usePublicConfig } from '@gymos/app/api';
+import { LAST_BRAND_KEY } from '@gymos/app/provider/use-tenant-brand';
 import { api, configureApiClient, type PublicConfig } from '@gymos/contracts';
-import { BRAND_READ_TIMEOUT_MS, COMPILED_BRAND, View } from '@gymos/ui';
+import { storage, THEME_MODE_KEY } from '@gymos/platform';
+import {
+  applyTenantBrand,
+  BRAND_READ_TIMEOUT_MS,
+  COMPILED_BRAND,
+  deriveBrandTheme,
+  floodlight,
+  View,
+} from '@gymos/ui';
 import { MobileProviders } from '../mobile-providers';
 
 /**
@@ -13,6 +24,11 @@ jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual<object>('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+// The real one, wrapped so a test can make it throw.
+jest.mock('@gymos/ui', () => {
+  const actual = jest.requireActual<{ applyTenantBrand: (brand: never) => string }>('@gymos/ui');
+  return { ...actual, applyTenantBrand: jest.fn(actual.applyTenantBrand) };
+});
 const publicConfig = jest.spyOn(api, 'publicConfig');
 const config = (primary: string) =>
   ({ appName: 'GymOS', colors: { primary, accent: '#000000' } }) as unknown as PublicConfig;
@@ -30,6 +46,14 @@ const App = () => (
 
 // After mobile-providers' own configure call, so the log names a host.
 beforeAll(() => configureApiClient({ baseUrl: 'http://api.test' }));
+// Each test is a fresh install on the built-in themes, unless it stores a brand itself; a read nobody arranged
+// fails loudly.
+beforeEach(async () => {
+  for (const key of [LAST_BRAND_KEY, THEME_MODE_KEY]) storage.removeItem(key);
+  await AsyncStorage.clear();
+  applyTenantBrand(deriveBrandTheme(COMPILED_BRAND));
+  publicConfig.mockReset().mockRejectedValue(new Error('unarranged read'));
+});
 
 describe('the tenant brand at runtime (native)', () => {
   it('shows no frame of the app, or of the compiled brand, before the tenant brand applies', async () => {
@@ -53,6 +77,8 @@ describe('the tenant brand at runtime (native)', () => {
     await waitFor(() => expect(bg('cta')).toBe('#FACC15'));
     await screen.unmount();
 
+    // Another tenant's install: nothing stored.
+    storage.removeItem(LAST_BRAND_KEY);
     publicConfig.mockResolvedValueOnce(config('#0F766E'));
     await render(<App />);
     await waitFor(() => expect(bg('cta')).toBe('#0F766E'));
@@ -65,9 +91,66 @@ describe('the tenant brand at runtime (native)', () => {
       colors: { primary: '#16A34A', accent: '#000000', bgCanvas: '#FF0000' },
     };
     publicConfig.mockResolvedValueOnce(extra);
+    storage.setItem(THEME_MODE_KEY, 'dark');
     await render(<App />);
     await waitFor(() => expect(bg('cta')).toBe('#16A34A'));
-    expect(bg('canvas')).not.toBe('#FF0000');
+    // The real value, so the test also fails if the brand update dropped the rest of the theme.
+    expect(bg('canvas')).toBe(floodlight.themes.dark.bgCanvas);
+  });
+
+  it('keeps the brand it read, and applies it at once on the next cold start', async () => {
+    publicConfig.mockResolvedValueOnce(config('#16A34A'));
+    await render(<App />);
+    await waitFor(() => expect(bg('cta')).toBe('#16A34A'));
+    await screen.unmount();
+    expect(await AsyncStorage.getItem(LAST_BRAND_KEY)).toBe('#16A34A');
+
+    // A cold start: an empty in-memory mirror over the persisted key, and an API that never answers.
+    storage.removeItem(LAST_BRAND_KEY);
+    await AsyncStorage.setItem(LAST_BRAND_KEY, '#16A34A');
+    let answer: (value: PublicConfig) => void = () => undefined;
+    publicConfig.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    await render(<App />);
+    // waitFor gives up after 1 s, well inside the read's 2 s limit: the app didn't wait on the network.
+    await waitFor(() => expect(bg('cta')).toBe('#16A34A'));
+    answer(config('#16A34A'));
+    await waitFor(() => expect(publicConfig).toHaveBeenCalledTimes(2));
+  });
+
+  it("refreshes the stored brand for the next launch, without remounting this one's", async () => {
+    storage.setItem(LAST_BRAND_KEY, '#16A34A');
+    publicConfig.mockResolvedValueOnce(config('#0F766E'));
+    await render(<App />);
+    await waitFor(() => expect(storage.getItem(LAST_BRAND_KEY)).toBe('#0F766E'));
+    expect(bg('cta')).toBe('#16A34A');
+  });
+
+  it('seeds the query cache with the config it read, so usePublicConfig reads nothing more', async () => {
+    const AppName = () => <Text testID="app-name">{usePublicConfig().data?.appName ?? '…'}</Text>;
+    publicConfig.mockResolvedValueOnce(config('#16A34A'));
+    await render(
+      <MobileProviders>
+        <AppName />
+      </MobileProviders>,
+    );
+    await waitFor(() => expect(screen.getByTestId('app-name')).toHaveTextContent('GymOS'));
+    expect(publicConfig).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a throw while applying the brand, and opens on the built-in brand', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.mocked(applyTenantBrand).mockImplementationOnce(() => {
+      throw new Error('updateTheme failed');
+    });
+    publicConfig.mockResolvedValueOnce(config('#16A34A'));
+    await render(<App />);
+    await waitFor(() => expect(bg('cta')).toBe(COMPILED_BRAND));
+    expect(error.mock.calls).toEqual([
+      [
+        `Tenant brand (native start): applying the brand from http://api.test failed: updateTheme failed; using the built-in brand ${COMPILED_BRAND}`,
+      ],
+    ]);
+    error.mockRestore();
   });
 
   // The owner's answer to F1r: the built-in brand, with the cause logged on one line.
