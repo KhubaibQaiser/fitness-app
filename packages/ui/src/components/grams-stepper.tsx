@@ -62,7 +62,7 @@ export const GramsStepper = ({
           aria-label="Decrease by 10 g"
           onPress={decrease}
           {...edge}
-          icon={<Minus size={20} color="$fgPrimary" />}
+          icon={<Minus size={20} color="fgPrimary" />}
         />
         <FieldBox invalid={Boolean(error)} width={112}>
           <Input
@@ -95,7 +95,7 @@ export const GramsStepper = ({
           aria-label="Increase by 10 g"
           onPress={increase}
           {...edge}
-          icon={<Plus size={20} color="$fgPrimary" />}
+          icon={<Plus size={20} color="fgPrimary" />}
         />
       </XStack>
       <FieldMessage errorId={ids.error} hintId={ids.hint} error={error} hint={parts.hint} />

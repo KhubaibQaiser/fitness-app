@@ -30,7 +30,7 @@ export const CountryCodeSelect = ({
           <Text {...inputText}>
             {selected ? `${selected.label} +${selected.callingCode}` : country}
           </Text>
-          <ChevronDown size={16} color="$fgSecondary" />
+          <ChevronDown size={16} color="fgSecondary" />
         </Select.Trigger>
         <Adapt platform="touch">
           <Sheet modal snapPoints={[60]} dismissOnSnapToBottom>

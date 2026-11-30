@@ -43,7 +43,7 @@ export const CountryCodeSelect = ({
       ),
     )}
     <YStack position="absolute" end={10} pointerEvents="none">
-      <ChevronDown size={16} color="$fgSecondary" />
+      <ChevronDown size={16} color="fgSecondary" />
     </YStack>
   </FieldBox>
 );

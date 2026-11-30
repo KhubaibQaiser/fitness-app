@@ -33,6 +33,6 @@ export const CalendarPill = ({
     onPress={onPress}
   >
     <Text {...calendarPillText}>{text}</Text>
-    <ChevronDown size={16} color="$fgSecondary" />
+    <ChevronDown size={16} color="fgSecondary" />
   </XStack>
 );

@@ -26,6 +26,6 @@ export const SheetHeader = ({
     >
       {title}
     </Text>
-    <IconButton aria-label="Close" onPress={onClose} icon={<X size={18} color="$fgPrimary" />} />
+    <IconButton aria-label="Close" onPress={onClose} icon={<X size={18} color="fgPrimary" />} />
   </XStack>
 );

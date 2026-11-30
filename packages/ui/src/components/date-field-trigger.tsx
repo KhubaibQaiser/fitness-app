@@ -56,7 +56,7 @@ export const DateFieldTrigger = ({
         {value ? shortDate(value) : 'Select date'}
       </Text>
       <YStack width={44} height={42} alignItems="center" justifyContent="center">
-        <CalendarIcon size={18} color="$fgSecondary" />
+        <CalendarIcon size={18} color="fgSecondary" />
       </YStack>
     </XStack>
   </FieldBox>

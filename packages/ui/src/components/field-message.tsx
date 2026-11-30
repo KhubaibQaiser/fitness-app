@@ -19,7 +19,7 @@ export const FieldMessage = ({
   error ? (
     <XStack gap={6} alignItems="flex-start">
       <YStack marginTop={1} flexShrink={0}>
-        <CircleAlert size={16} color="$statusDangerText" />
+        <CircleAlert size={16} color="statusDangerText" />
       </YStack>
       <Text id={errorId} {...TYPE_ROLE_STYLES.label} color="$statusDangerText" flex={1}>
         {error}

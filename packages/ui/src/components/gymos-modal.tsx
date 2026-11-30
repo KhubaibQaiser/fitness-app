@@ -49,7 +49,7 @@ export const GymosModal = ({ open, onClose, title, children }: GymosModalProps) 
           <IconButton
             aria-label="Close"
             onPress={onClose}
-            icon={<X size={18} color="$fgPrimary" />}
+            icon={<X size={18} color="fgPrimary" />}
           />
         </XStack>
         <RaisedSurface.Provider value>{children}</RaisedSurface.Provider>

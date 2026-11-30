@@ -132,7 +132,7 @@ export const PaceSlider = ({
       </YStack>
       {message === null ? null : (
         <XStack gap={6} alignItems="flex-start" marginTop={4}>
-          {atFloor ? <AlertTriangle size={16} color="$statusDangerText" /> : null}
+          {atFloor ? <AlertTriangle size={16} color="statusDangerText" /> : null}
           <Text
             id={messageId}
             flex={1}

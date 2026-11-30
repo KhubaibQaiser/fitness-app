@@ -41,7 +41,7 @@ export const CalendarHeader = ({
   return (
     <XStack height={52} alignItems="center">
       <CalendarNav label={`Previous ${unit}`} enabled={canPrev} onPress={() => onStep(-months)}>
-        <ChevronLeft size={18} color="$fgPrimary" />
+        <ChevronLeft size={18} color="fgPrimary" />
       </CalendarNav>
       <XStack flex={1} justifyContent="center" gap={4}>
         {view === 'days' ? (
@@ -54,7 +54,7 @@ export const CalendarHeader = ({
         />
       </XStack>
       <CalendarNav label={`Next ${unit}`} enabled={canNext} onPress={() => onStep(months)}>
-        <ChevronRight size={18} color="$fgPrimary" />
+        <ChevronRight size={18} color="fgPrimary" />
       </CalendarNav>
     </XStack>
   );

@@ -98,9 +98,9 @@ export const DataTable = <Row,>({
                     >
                       {column.header}
                       {direction === 'ascending' ? (
-                        <ArrowUp size={14} color="$fgPrimary" />
+                        <ArrowUp size={14} color="fgPrimary" />
                       ) : direction === 'descending' ? (
-                        <ArrowDown size={14} color="$fgPrimary" />
+                        <ArrowDown size={14} color="fgPrimary" />
                       ) : null}
                     </button>
                   ) : (
