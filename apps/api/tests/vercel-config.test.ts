@@ -29,13 +29,20 @@ describe('Vercel Build Output config (ADR-0016)', () => {
   });
 
   it.each(['web', 'api'])(
-    'the %s project creates no deployment for docs/ branches, and still deploys main',
+    'the %s project deploys only the production branch, never a preview',
     (app) => {
       const file = readFileSync(path.resolve(root, `../${app}/vercel.json`), 'utf8');
       const config = JSON.parse(file) as { git: { deploymentEnabled: unknown } };
-      // An object, never `false` (that would stop production too), and its only pattern is under docs/,
-      // so it cannot match main. Vercel's Ignored Build Step would not help: its skipped builds still count.
-      expect(config.git.deploymentEnabled).toEqual({ 'docs/**': false });
+      // Vercel matches these with minimatch, and a branch matching several rules deploys if any is true:
+      // `**` (every branch, slashes included) is off, and `main` turns production back on. Never the
+      // boolean `false`, which would stop production too. An Ignored Build Step would not help: its
+      // skipped builds still count against the daily deployment limit.
+      expect(config.git.deploymentEnabled).toEqual({ '**': false, main: true });
     },
   );
+
+  it('turns deployments back on for exactly the branch Terraform names as production', () => {
+    const tf = readFileSync(path.resolve(root, '../../infra/paas/variables.tf'), 'utf8');
+    expect(tf).toMatch(/variable "git_production_branch"[^}]*default\s*=\s*"main"/);
+  });
 });
