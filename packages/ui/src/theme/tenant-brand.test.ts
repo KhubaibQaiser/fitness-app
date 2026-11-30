@@ -123,12 +123,25 @@ describe('readTenantBrand and tenantBrandFrom (the built-in brand, cause logged)
         ],
       });
     });
+
+    it('hands back the late answer, so a phone can keep it for the next launch', async () => {
+      vi.useFakeTimers();
+      let answer: (value: { ok: true; data: unknown }) => void = () => undefined;
+      const pending = readTenantBrand<unknown>(() => new Promise((resolve) => (answer = resolve)));
+      await vi.advanceTimersByTimeAsync(BRAND_READ_TIMEOUT_MS);
+      const read = await pending;
+      expect(read).toMatchObject({ error: new Error('no answer within 2000 ms') });
+      answer({ ok: true, data: payload(GREEN) });
+      expect('late' in read && (await read.late)).toMatchObject({ brand: { brand: GREEN } });
+    });
   });
 
   it('falls back to the brand it is given, and says so', async () => {
-    const { brand, logged } = await brandOf(() => Promise.reject(new Error('Network')), SUNFLOWER);
-    expect(brand).toBe(SUNFLOWER);
-    expect(logged[0]?.[0]).toMatch(/failed: Network; using the last good brand #FACC15$/);
+    // Never the built-in brand (F1c makes that Sunflower), so the line always says "last good".
+    expect(GREEN).not.toBe(COMPILED_BRAND);
+    const { brand, logged } = await brandOf(() => Promise.reject(new Error('Network')), GREEN);
+    expect(brand).toBe(GREEN);
+    expect(logged[0]?.[0]).toMatch(/failed: Network; using the last good brand #16A34A$/);
   });
 });
 
