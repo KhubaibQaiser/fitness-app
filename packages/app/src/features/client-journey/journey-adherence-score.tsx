@@ -40,7 +40,6 @@ export const JourneyAdherenceScore = ({ score }: { score: number }) => {
           fontSize={9}
           lineHeight="11px"
           color={tone.foreground}
-          opacity={0.8}
         >
           /10
         </Text>

@@ -212,6 +212,12 @@ describe('the labels, selection marks and warning texts F1c moves', () => {
     }
   });
 
+  // At 80% opacity the 9px "/10" stayed under 4.5:1 even in the wash text tones (4.05 success, 4.21 warning).
+  it('draws the adherence score at full opacity, so its "/10" keeps the wash text tone', () => {
+    const { checks } = sites(readFileSync(new URL(ADHERENCE, REPO), 'utf8'), ADHERENCE);
+    expect(checks.filter(([, name]) => name === 'opacity')).toEqual([]);
+  });
+
   // The owner's answer on the roster filter: the selected pill keeps the fill and its ink label and gains the
   // border tone as a 1px edge; every pill reserves that 1px (padding 13px to 12px), so nothing moves.
   it('edges the selected roster filter pill without moving any pill', () => {
