@@ -10,8 +10,15 @@ const jsonResponse = (status: number, body: unknown): Response =>
 
 const today = {
   scope: 'mine',
-  groups: { redFlags: [], plansBlocked: [], overdue: [], dueToday: [], drafts: [] },
-  counts: { redFlags: 0, plansBlocked: 0, overdue: 0, dueToday: 0, drafts: 0 },
+  groups: {
+    redFlags: [],
+    plansBlocked: [],
+    overdue: [],
+    dueToday: [],
+    drafts: [],
+    intakeDrafts: [],
+  },
+  counts: { redFlags: 0, plansBlocked: 0, overdue: 0, dueToday: 0, drafts: 0, intakeDrafts: 0 },
   nextDueOn: '2026-11-30',
 };
 

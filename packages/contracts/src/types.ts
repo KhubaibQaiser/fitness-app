@@ -279,7 +279,37 @@ export type OnboardClientInput = {
     targetKcal?: number;
   };
   dietary?: Restriction[];
+  /** The intake draft this finishes: deleted with the create when it is the coach's own. */
+  draftId?: string;
 };
+
+/**
+ * What an intake draft holds (F7.9): the onboarding fields saved so far, every one optional.
+ * The server refuses unknown fields, so the signature never goes in a draft.
+ */
+export type IntakeDraftData = {
+  client?: Partial<Omit<OnboardClientInput['client'], 'intake'>> & {
+    intake?: { heightDisplayUnit?: 'cm' | 'ft_in' };
+  };
+  vitals?: Partial<OnboardClientInput['vitals']>;
+  goal?: Partial<OnboardClientInput['goal']>;
+  dietary?: Restriction[];
+};
+
+/** POST and PUT /v1/intake-drafts. `data` is at most 32 KB as JSON. */
+export type IntakeDraftInput = { step: number; data: IntakeDraftData };
+
+/** A coach's own draft. `updatedAt` is the last save; it is gone at `expiresAt` (30 days on). */
+export type IntakeDraftSummary = {
+  id: string;
+  /** `data.client.name`, trimmed; null while it is empty. */
+  clientName: string | null;
+  step: number;
+  updatedAt: string;
+  expiresAt: string;
+};
+
+export type IntakeDraft = IntakeDraftSummary & { data: IntakeDraftData };
 
 export type OnboardClientResult = {
   client: Client;
@@ -391,6 +421,8 @@ export type Today = {
     overdue: TodayItem[];
     dueToday: TodayItem[];
     drafts: TodayItem[];
+    /** The signed-in coach's own intake drafts, newest save first, whatever the scope. */
+    intakeDrafts: IntakeDraftSummary[];
   };
   counts: TodayCounts;
   /** The soonest check-in due after today (YYYY-MM-DD), for the all-clear state; null when none. */

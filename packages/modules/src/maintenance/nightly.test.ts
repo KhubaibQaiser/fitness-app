@@ -3,11 +3,13 @@ import { PGlite } from '@electric-sql/pglite';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { DateTime } from 'luxon';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { schema as s, seed, type Db } from '@gymos/db';
+import { iso, schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { runNightly } from './nightly';
 
 let db: Db;
+let seeded: SeedResult;
 
 const snapshot = async () => ({
   checkIns: (await db.select().from(s.checkIns)).map((r) => `${r.id}:${r.status}`).sort(),
@@ -25,7 +27,7 @@ beforeAll(async () => {
     migrationsFolder: path.resolve(import.meta.dirname, '../../../db/migrations'),
   });
   db = pglite as unknown as Db;
-  await seed(db, { coachPasswordHash: 'test-hash' });
+  seeded = await seed(db, { coachPasswordHash: 'test-hash' });
   // Make the DUE check-in long overdue so the +3 day escalation fires.
   await db
     .update(s.checkIns)
@@ -60,7 +62,35 @@ describe('runNightly', () => {
       'attention-refresh',
       'ranking-refresh',
       'cleanup',
+      'intake-drafts-cleanup',
     ]);
     expect(results.some((r) => !r.ok)).toBe(true);
+  });
+
+  it('deletes intake drafts last saved over 30 days ago and keeps the rest', async () => {
+    const draft = async (ago: { days: number; minutes?: number }) => {
+      const [row] = await db
+        .insert(s.intakeDrafts)
+        .values({
+          coachId: seeded.coachId,
+          outletId: seeded.outletId,
+          step: 2,
+          data: {},
+          updatedAt: iso(DateTime.utc().minus(ago)),
+        })
+        .returning();
+      if (!row) throw new Error('draft insert failed');
+      return row.id;
+    };
+    const expired = await draft({ days: 30, minutes: 1 });
+    const recent = await draft({ days: 29 });
+    const results = await runNightly(db, 'Asia/Karachi');
+    expect(results.find((r) => r.job === 'intake-drafts-cleanup')).toEqual({
+      job: 'intake-drafts-cleanup',
+      ok: true,
+    });
+    const left = (await db.select({ id: s.intakeDrafts.id }).from(s.intakeDrafts)).map((r) => r.id);
+    expect(left).toContain(recent);
+    expect(left).not.toContain(expired);
   });
 });

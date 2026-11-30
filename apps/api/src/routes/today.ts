@@ -24,7 +24,10 @@ export const registerTodayRoutes = (app: GymosApp, bind: RouteBind): void => {
     if (!scope.ok) {
       throw new ProblemError(403, 'COACH_REQUIRED', 'My clients needs a coach account');
     }
-    const queue = await getTodayQueue(db, { scope: scope.value });
+    const queue = await getTodayQueue(db, {
+      scope: scope.value,
+      coachId: c.get('principal').coachId,
+    });
     return { scope: scope.value.choice, ...queue };
   };
 

@@ -145,6 +145,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
           vitals: body.vitals,
           goal: body.goal,
           ...(body.dietary !== undefined ? { dietary: body.dietary } : {}),
+          ...(body.draftId !== undefined ? { draftId: body.draftId } : {}),
         },
         tenant,
       );

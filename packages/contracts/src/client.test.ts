@@ -332,7 +332,7 @@ describe('contracts client — pulse', () => {
   const pulse = {
     scope: 'mine',
     unreadCount: 2,
-    counts: { redFlags: 0, plansBlocked: 0, overdue: 3, dueToday: 1, drafts: 0 },
+    counts: { redFlags: 0, plansBlocked: 0, overdue: 3, dueToday: 1, drafts: 0, intakeDrafts: 0 },
     etag: '"abc"',
   };
   const sentHeaders: Record<string, string>[] = [];

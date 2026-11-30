@@ -4,6 +4,7 @@ export * from './client-scope';
 export * from './clients';
 export * from './credentials';
 export * from './goals';
+export * from './intake-drafts';
 export * from './notes';
 export * from './roster';
 export * from './today';

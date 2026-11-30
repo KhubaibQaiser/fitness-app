@@ -15,6 +15,8 @@ export const qk = {
   dueCheckIns: ['check-ins', 'due'] as const,
   clientCheckIns: (clientId: string) => ['check-ins', clientId] as const,
   checkIn: (id: string) => ['check-ins', 'one', id] as const,
+  intakeDrafts: ['intake-drafts', 'list'] as const,
+  intakeDraft: (id: string) => ['intake-drafts', 'one', id] as const,
   plans: (clientId: string) => ['plans', clientId] as const,
   plan: (planId: string) => ['plan', planId] as const,
   foods: (q?: string) => ['foods', q ?? ''] as const,

@@ -252,7 +252,14 @@ describe('GET /v1/today', () => {
 
     const b = todayResponse.parse(await (await get('/v1/today', tokenB)).json());
     expect(names(b)).toEqual(['Coach B Client']);
-    expect(b.counts).toEqual({ redFlags: 0, plansBlocked: 0, overdue: 1, dueToday: 0, drafts: 0 });
+    expect(b.counts).toEqual({
+      redFlags: 0,
+      plansBlocked: 0,
+      overdue: 1,
+      dueToday: 0,
+      drafts: 0,
+      intakeDrafts: 0,
+    });
     expect(b.nextDueOn).toBeNull();
 
     const pulseB = pulseResponse.parse(await (await get('/v1/pulse', tokenB)).json());
@@ -274,6 +281,7 @@ describe('GET /v1/today', () => {
       overdue: 1,
       dueToday: 0,
       drafts: 0,
+      intakeDrafts: 0,
     });
     expect(other.nextDueOn).toBeNull();
 
@@ -368,7 +376,7 @@ describe('scope: my clients or all', () => {
     expect(
       Object.values(desk.groups)
         .flat()
-        .every((i) => i.lastWeight === null),
+        .every((i) => !('lastWeight' in i) || i.lastWeight === null),
     ).toBe(true);
     expect(desk.groups.plansBlocked).toEqual([]);
     expect(desk.groups.drafts).toEqual([]);
