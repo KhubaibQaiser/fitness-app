@@ -2889,6 +2889,11 @@
         font-size: var(--phone-body-fs);
         line-height: var(--phone-body-lh);
       }
+      /* The iOS stat (25 px line) and caption (18 px line) need a 43 px readout row, not the web phone's 40. */
+      .p-ios .wc-body:not(.is-table) {
+        grid-template-rows: 48px 43px calc(var(--plotH) + var(--extraH));
+        height: calc(48px + 43px + 16px + var(--plotH) + var(--extraH));
+      }
       .p-ios .wc-body > .seg {
         justify-self: stretch;
       }
@@ -3485,7 +3490,8 @@
                   card's frame, shared out when the card is wider), the sticky 44 px header, and the
                   date column stays put if it ever scrolls sideways. It scrolls inside F5's 440 px
                   frame. On phone web it stays a table, unlike F5's roster, because its three
-                  columns fit the 322 px frame.
+                  columns fit the 390 card. On narrower phones (360 and 375) it scrolls up to 30 px,
+                  with the date column fixed.
                 </dd>
                 <dt>Order</dt>
                 <dd>The chart's order, with no sort buttons (Part A 16).</dd>
@@ -4518,8 +4524,10 @@
                 <strong>Table order:</strong> the chart's order, oldest first, with no sort buttons
                 (recommended: the table is the chart's accessible twin, so it reads in the order the
                 line is drawn, and the range switch already narrows it to at most 17 rows of one
-                client's weigh‑ins). Alternative: F5's approved sortable headers with
-                <code>aria-sort</code>, as on the roster.
+                client's weigh‑ins). Cost: it departs from F5's approved sortable data table.
+                Alternative: F5's approved sortable headers with <code>aria-sort</code>, as on the
+                roster. Cost: it adds sort state, and a sorted table no longer reads in the order
+                the line is drawn.
               </li>
             </ol>
             <h3>Part B: as drawn</h3>
@@ -4579,7 +4587,8 @@
                 and date column, in F5's 440 px scroll frame. It lists date (a row header), weight
                 and change, oldest first, filtered by the range, with the projected goal as its last
                 row, in the order Part A 16 picks. On phone web it stays a table, unlike F5's
-                roster, because its three columns fit the 390 card's 322 px frame.
+                roster, because its three columns fit the 390 card's 322 px frame. On narrower
+                phones (360 and 375) the table scrolls up to 30 px, with the date column fixed.
               </li>
               <li>
                 Single weigh‑in: one marker, the projection at the goal's planned pace, and one
@@ -4600,6 +4609,8 @@
                 One iOS frame draws the phone card on the hub in F6's approved chrome, as a drawing,
                 at every window width: the 180 px plot, 2.5 px markers with no ring, the phone's
                 body text, F5's segments with the range at full width, and no card shadow on iOS.
+                The card mixes type sets on purpose: the web phone's 15/22 body text with the iOS
+                title, stat and caption roles, because the brief asked for the 390 card's body text.
               </li>
             </ol>
             <h4>Motion, goal progress and macros (sections 5 to 7)</h4>
