@@ -16,7 +16,7 @@ type CalendarDayProps = {
 
 /**
  * One day: a 44 pt button named in full. Selected is the Sunflower fill with the ink label and, in light
- * mode, the dark-yellow edge (O94, O101); today is a ring in the brand's text-safe tone; unavailable is
+ * mode, the dark-yellow edge (O94, O101); today is a ring in that same border tone; unavailable is
  * struck through. None of them rely on colour alone.
  */
 export const CalendarDay = ({
@@ -53,7 +53,7 @@ export const CalendarDay = ({
       {...(selected
         ? { backgroundColor: '$actionBg', borderWidth: 1, borderColor: '$actionBorder' }
         : today
-          ? { borderWidth: 2, borderColor: '$actionText' }
+          ? { borderWidth: 2, borderColor: '$actionBorder' }
           : {})}
     >
       <Text
