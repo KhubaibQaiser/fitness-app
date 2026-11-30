@@ -177,7 +177,7 @@
       }
       .cell .cap {
         margin: 2px 0 12px;
-        min-height: 32px;
+        min-height: 48px;
         font-size: var(--caption-fs);
         line-height: var(--caption-lh);
         color: var(--fgSecondary);
@@ -207,7 +207,7 @@
       }
       .phone-wrap .cap {
         margin: 2px 0 12px;
-        min-height: 32px;
+        min-height: 48px;
         font-size: 12px;
         line-height: 16px;
         color: var(--fgSecondary);
@@ -414,9 +414,6 @@
       .d.dis {
         color: var(--fgDisabled);
         text-decoration: line-through;
-      }
-      .d.out.dis {
-        text-decoration: none;
       }
       .d.today > span {
         box-shadow: inset 0 0 0 2px var(--brandText);
@@ -632,6 +629,7 @@
       const TODAY = key(2026, 10, 23);
       const MAX = key(2026, 10, 22); // yesterday: a date of birth is before today
       const MAX_YEAR = 2026;
+      const MIN_YEAR = 1906; // earliest allowed date: about 120 years back for a date of birth
       const ic = {
         calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
         left: '<path d="m15 18-6-6 6-6"/>',
@@ -684,7 +682,7 @@
           return '<div class="grid3">' + MON.map((n, i) => `<button class="m${i === m ? ' sel' : ''}" aria-label="${n} ${y}${i === m ? ', selected' : ''}">${n.slice(0, 3)}</button>`).join('') + '</div>';
         if (view === 'year') {
           let ys = '';
-          for (let yr = 1960; yr <= 2031; yr++) {
+          for (let yr = MIN_YEAR; yr <= MAX_YEAR; yr++) {
             const c = ['y'];
             if (yr === y) c.push('sel');
             if (yr > MAX_YEAR) c.push('dis');
@@ -715,10 +713,10 @@
       const states = [
         { t: '1 · Closed, and error', c: 'The field shut with its helper line in words, then the error state: label role, error icon, red edge.', fields: () => okField(false) + errField },
         { t: '2 · Open, day grid', c: 'March 1991. Selected 14 (Sunflower, ink label). Days outside the month are muted but still pickable.', fields: () => okField(true), v: () => cal('days', 1991, 2, SEL91) },
-        { t: '3 · Open, day grid in the latest month', c: 'November 2026. Selected 20, today 23 ringed, 23 to 30 unavailable (after the latest date, struck through).', fields: () => nowField(true), v: () => cal('days', 2026, 10, SEL26) },
+        { t: '3 · Open, day grid in the latest month', c: 'November 2026. Selected 20, today 23 ringed, every day after the latest date is unavailable and struck through, 23 to 30 Nov and 1 to 6 Dec alike, and none can be picked.', fields: () => nowField(true), v: () => cal('days', 2026, 10, SEL26) },
         { t: '4 · Month view', c: 'Reached by tapping the month name. Twelve months, March selected; the year button goes to the year view.', fields: () => okField(true), v: () => cal('month', 1991, 2, SEL91) },
-        { t: '5 · Year view', c: 'Reached by tapping the year. A scrolling grid, 1960 onward, opened centred on the selected year 1991.', fields: () => okField(true), v: () => cal('year', 1991, 'mid', SEL91) },
-        { t: '6 · Year view, scrolled to the end', c: 'Same grid at the bottom: 2027 and later are beyond the latest date, unavailable and struck through.', fields: () => okField(true), v: () => cal('year', 1991, 'end', SEL91) },
+        { t: '5 · Year view', c: 'Reached by tapping the year. A scrolling grid from the earliest allowed year (1906, about 120 years back) to the latest (2026), opened centred on the selected year 1991.', fields: () => okField(true), v: () => cal('year', 1991, 'mid', SEL91) },
+        { t: '6 · Year view, scrolled to the end', c: 'Same grid at the bottom: the list stops at 2026, the latest allowed year, so no later year is offered. It starts at 1906 the same way.', fields: () => okField(true), v: () => cal('year', 1991, 'end', SEL91) },
       ];
 
       function desktop(host) {
