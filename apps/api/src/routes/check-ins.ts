@@ -182,6 +182,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
         {
           kind: 'ADJUSTMENT',
           targetsOverride: verdict.newTargets as dto.MacroTargets,
+          checkInId: checkIn.id,
           ai: resolveAiConfig(tenant),
         },
       );

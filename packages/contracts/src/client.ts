@@ -416,12 +416,14 @@ export const api = {
   },
 
   plans: {
+    /** Every version, newest first (F7.5). */
     list: (clientId: string) =>
-      request<{ items: (T.PlanSummary & { clientId: string })[] }>(
-        'GET',
-        `/v1/clients/${clientId}/meal-plans`,
-      ),
+      request<{ items: T.PlanVersion[] }>('GET', `/v1/clients/${clientId}/meal-plans`),
     get: (planId: string) => request<T.PlanWithItems>('GET', `/v1/meal-plans/${planId}`),
+    /** Each day of the version against its targets (F7.5). */
+    drift: (planId: string) => request<T.PlanDrift>('GET', `/v1/meal-plans/${planId}/drift`),
+    /** The version against the client's live version (F7.5). */
+    diff: (planId: string) => request<T.PlanDiff>('GET', `/v1/meal-plans/${planId}/diff`),
     generate: (clientId: string, body?: { override?: { reason: string }; mealCount?: 3 | 4 | 5 }) =>
       request<T.PlanWithItems & { generationId: string }>(
         'POST',
@@ -444,6 +446,11 @@ export const api = {
       ),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
+    /** Only a draft; answers 204 with no body (F7.5). */
+    discard: async (planId: string): Promise<void> => {
+      const response = await send('DELETE', `/v1/meal-plans/${planId}`);
+      if (!response.ok) await throwApiError(response);
+    },
   },
 
   /** The signed-in coach's unfinished intakes (F7.9). */

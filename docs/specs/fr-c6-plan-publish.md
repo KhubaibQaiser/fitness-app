@@ -2,22 +2,28 @@
 
 ## Invariant
 
-Generation always creates a `DRAFT` (or leaves `NEEDS_REVIEW` when a later dietary write invalidates a published plan). The LLM never writes kcal or macros. Publish requires `reviewed: true` on the request body and at least one item. Off-target day totals require `acknowledgeDrift: true`.
+Generation always creates a `DRAFT` (or leaves `NEEDS_REVIEW` when a later dietary write invalidates a published plan). The LLM never writes kcal or macros. Publish requires `reviewed: true` on the request body and at least one item, and checks the plan against the client's current dietary profile (FR-C7). A day off target or with no items requires `acknowledgeDrift: true`. A client has at most one live (`PUBLISHED`) version.
 
 ## Acceptance
 
 - Given a successful generate, When the row is read, Then status is `DRAFT` and item macros come from `food_db` (or an audited `coach_override`), not from Layer-3 output.
 - Given generate with `AI_MODE=fallback` or a Layer-3 timeout/guardrail fail, When generate returns, Then meal names come from `fallbackNarrative` and a `DRAFT` still exists (`fellBack` / template path). Generation must not fail solely because the LLM failed.
+- Given the client's newest version is a `DRAFT` with no items, When generate succeeds, Then that draft is filled in place (same id, version and creation date) and no second `DRAFT` is left (O17). Any other newest version gets a new version after it.
 - Given a `DRAFT`, When `POST /v1/meal-plans/{id}/publish` omits `reviewed: true`, Then 400 (Zod: `publishBody.reviewed` is `z.literal(true)`). Domain `REVIEW_REQUIRED` is 422 if the service is called with `reviewed: false`.
-- Given a `DRAFT` whose day totals sit outside tenant kcal/macro tolerance, When publish without `acknowledgeDrift: true`, Then 422 `DRIFT_ACK_REQUIRED`.
+- Given a `DRAFT` with a day (1–7) whose totals sit outside tenant kcal/macro tolerance, or a day with no items, When publish without `acknowledgeDrift: true`, Then 422 `DRIFT_ACK_REQUIRED` with those days in `detail` (O17).
 - Given a `DRAFT` or `NEEDS_REVIEW` plan with no items, When publish (even with `acknowledgeDrift: true`), Then 422 problem+json `PLAN_EMPTY` and the plan keeps its status. The coach editor offers no Publish while the plan has no items.
-- Given the coach editor, When it lays out meal sections, Then it infers the plan's meal pattern from the solver template the items fit (the largest, when several fit), or from the meals-per-day choice when there are no items. It has to infer it because `PlanSummary` doesn't expose the generation's `mealCount`; F7.5 will expose it and remove the guess.
+- Given a publish succeeds, When the client's other versions are read, Then the old live version and any `NEEDS_REVIEW` version are `SUPERSEDED`.
+- Given a version, When `GET /v1/meal-plans/{id}/drift`, Then each day 1–7 has its kcal, macros and fiber, whether it is in band (the rule publish applies; an empty day never is), and the days in band, plus the dietary-profile check publish runs.
+- Given a version, When `GET /v1/meal-plans/{id}/diff`, Then it lists the changes from the client's live version (`diffPlanItems`); without a live version, `live` is null and there are no entries.
+- Given a `DRAFT`, When `DELETE /v1/meal-plans/{id}`, Then 204, the plan becomes `ARCHIVED` with its items kept, an audit entry is written, and the version list leaves it out. Any other status answers 422 `PLAN_NOT_DISCARDABLE`.
+- Given the plan reads (`GET /v1/clients/{clientId}/meal-plans`, `GET /v1/meal-plans/{id}`), Then each version carries the generation's `mealCount` and the check-in it came from (`checkIn`, null when generated from the goal), with ISO timestamps.
+- Given `regenerateMeal`, When it picks the meal's template, Then it uses the generation's `mealCount`, and any meal of that pattern can be regenerated, an empty one included. The coach editor still infers the pattern from the items until S06 moves onto `mealCount`.
 - Given a `PUBLISHED` plan, When `PATCH /v1/meal-plans/{id}`, Then 422 `PLAN_NOT_EDITABLE`.
 - Given a swap on a `DRAFT`, When the food exists, Then macros are recomputed as `per100g × grams` and an `ai_feedback_events` row of kind `SWAP` is written.
 
 ## Proven by
 
-- `packages/modules/src/nutrition/plans.ts` (`generatePlan`, `publishPlan`, `patchPlan`)
+- `packages/modules/src/nutrition/plans.ts` (`generatePlan`, `publishPlan`, `patchPlan`, `planDrift`, `diffAgainstLive`, `discardPlan`)
 - `packages/ai/src/narrate.ts` (fail-closed fallback)
-- `apps/api/tests/pilot-loop.test.ts`
+- `apps/api/tests/pilot-loop.test.ts`, `apps/api/tests/plan-versions.test.ts`
 - `packages/modules/src/nutrition/plan-ops.test.ts` (if present) / `plan-ops.ts`
