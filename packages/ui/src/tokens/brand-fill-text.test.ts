@@ -121,6 +121,7 @@ describe('text and icons never take the brand fill colour', () => {
     expect(fillTextColours(source)).toHaveLength(count);
   });
 
+  // It parses every source file, which took 5.3 s on a busy CI runner (vitest's default limit is 5 s).
   it('holds in packages/ui and packages/app', () => {
     const found = [
       new URL('../', import.meta.url),
@@ -131,7 +132,7 @@ describe('text and icons never take the brand fill colour', () => {
       ),
     );
     expect(found).toEqual([]);
-  });
+  }, 30_000);
 });
 
 const REPO = new URL('../../../../', import.meta.url);
