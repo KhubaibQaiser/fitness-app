@@ -22,11 +22,12 @@ const policy = (from, allowedTypes) => ({
 const PHYSICAL =
   'marginLeft|marginRight|paddingLeft|paddingRight|left|right|borderLeft.*|borderRight.*|border(Top|Bottom)(Left|Right)Radius';
 const PHYSICAL_MESSAGE =
-  'Physical direction prop: use the logical one (marginStart, paddingEnd, start, end, borderInlineStartWidth, borderTopStartRadius) so layouts mirror right to left.';
+  'Physical direction prop: use the logical one (marginStart, paddingEnd, start, end, borderInlineStartWidth and its Style, borderTopStartRadius) so layouts mirror right to left.';
 // One spelling for logical borders: borderInlineStart/End, which Tamagui 3.3.3 maps to React Native's
-// borderStart/End on native. It adds the solid edge style on native only, so web needs the style named.
+// borderStart/End on native. On web Tamagui writes the solid edge style only for the physical widths, not
+// the logical inline ones (native's fixStyles adds it), so web needs the style named.
 const LOGICAL_BORDER_MESSAGE =
-  'Use borderInlineStartWidth/Style/Color or borderInlineEndWidth/Style/Color, and name the Style: Tamagui adds a solid edge on native only, so web draws no border without it.';
+  'Use borderInlineStartWidth/Style/Color or borderInlineEndWidth/Style/Color, and name the Style: on web Tamagui adds a solid edge only for physical widths, so a logical edge draws no border without it.';
 const physicalDirection = [
   {
     selector: 'JSXAttribute > JSXIdentifier.name[name=/^border(Start|End)(Width|Color|Style)$/]',

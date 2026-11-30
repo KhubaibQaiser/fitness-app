@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Tamagui 3.3.3 adds the solid edge style for a border width on native only, so on web a logical edge with
-// no style named draws nothing (F2 review B1). One spelling, borderInlineStart/End; the lint rule bans the other.
+// On web Tamagui 3.3.3 adds the solid edge style only for the physical border widths, not the logical inline
+// ones (native's fixStyles adds it), so on web a logical edge with no style named draws nothing (F2 review B1).
+// One spelling, borderInlineStart/End; the lint rule bans the other.
 const ROOTS = ['../../app/src', '.'].map((dir) => fileURLToPath(new URL(dir, import.meta.url)));
 const BANNED = /\bborder(Start|End)(Width|Color|Style)\b/;
 
