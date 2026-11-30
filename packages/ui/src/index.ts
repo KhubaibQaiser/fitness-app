@@ -48,6 +48,10 @@ export type {
 export { ConfirmDialog } from './components/confirm-dialog';
 export type { ConfirmDialogProps } from './components/confirm-dialog-types';
 export { GymosSideSheet } from './components/gymos-side-sheet';
+export type { TamaguiElement } from 'tamagui';
+export { DataTable } from './components/data-table';
+export { DATA_TABLE_ROW_HEIGHT } from './components/data-table-model';
+export type { DataTableColumn, DataTableSort } from './components/data-table-model';
 export { useFocusChain } from './components/use-focus-chain';
 export type { FocusChainBind, UseFocusChainOptions } from './components/use-focus-chain';
 export { FormKeyboardRoot } from './components/form-keyboard-root';

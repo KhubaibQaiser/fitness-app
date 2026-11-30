@@ -152,7 +152,6 @@ export const FormField = forwardRef<FormFieldHandle, FormFieldProps>(function Fo
 
   // The box draws the edge and the focus ring; the input inside is bare.
   const bare = {
-    unstyled: true,
     size: false,
     value,
     onChangeText,

@@ -19,6 +19,7 @@ import { OnboardingClientSummary } from './onboarding-client-summary';
 import { OnboardingGoalSummary } from './onboarding-goal-summary';
 import type { OnboardingDraft } from './onboarding-types';
 import { SignatureSurface } from './signature-surface';
+import { useFocusOnError } from './use-focus-on-error';
 import { resolveWeightKg } from './validate-step';
 
 export const StepSign = ({
@@ -36,6 +37,7 @@ export const StepSign = ({
   onPatch: (partial: Partial<OnboardingDraft>) => void;
   onClearError: (key: string) => void;
 }) => {
+  const padRef = useFocusOnError(errors.signature);
   const startWeightKg =
     resolveWeightKg(draft.startWeightKg, prefs) ?? resolveWeightKg(draft.weightKg, prefs);
   const targetWeightKg = resolveWeightKg(draft.targetWeightKg, prefs);
@@ -121,6 +123,7 @@ export const StepSign = ({
           </Body>
         </YStack>
         <SignaturePad
+          ref={padRef}
           surface={SignatureSurface}
           error={errors.signature ?? null}
           onChange={(signaturePngBase64) => {
