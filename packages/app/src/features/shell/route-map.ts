@@ -74,6 +74,32 @@ export const routeTitle = (routeName: string): string =>
   matchRoute(`/${routeName.replace(/(^|\/)index$/, '')}`)?.label ?? '';
 
 /**
+ * A native stack screen's own URL from its route name and params ("clients/[clientId]/vitals/new" and
+ * `{ clientId: 'c1' }` give "/clients/c1/vitals/new"), so each mounted screen reads its own route.
+ */
+export const routePath = (routeName: string, params: object | undefined): string => {
+  const values = (params ?? {}) as Record<string, unknown>;
+  const path = routeName.replace(/(^|\/)index$/, '').replace(/\[([^\]]+)\]/g, (_, key: string) => {
+    const value = values[key];
+    if (typeof value !== 'string') throw new Error(`Route ${routeName} has no "${key}" param`);
+    return value;
+  });
+  return `/${path}`;
+};
+
+/** Where a task screen's Close goes: the level above it (section 7), or Today. */
+export const parentHref = (pathname: string): string => {
+  const crumbs = breadcrumbs(pathname);
+  return crumbs[crumbs.length - 2]?.href ?? '/';
+};
+
+/** The client a path is about: the second segment of a client route, other than intake. */
+export const clientIdOf = (pathname: string): string | null => {
+  const [section, id] = segments(pathname);
+  return section === 'clients' && id !== undefined && id !== 'new' ? id : null;
+};
+
+/**
  * Breadcrumbs (F6 requirement 1): the tab's root, then each ancestor that is a screen of its own, then
  * the page. None on a tab root. A null label is the client, named by the caller.
  */

@@ -1,19 +1,29 @@
 import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
-import { routeTitle } from '@gymos/app/features/shell/route-map';
+import { ClientName } from '@gymos/app/features/shell/client-name';
+import { parentHref, routePath, routeTitle } from '@gymos/app/features/shell/route-map';
+import { ScreenPath } from '@gymos/app/features/shell/screen-path';
+import { TaskCloseButton } from '@gymos/app/features/shell/task-close-button';
 
 // The roster sits under a deep-linked hub, so Back returns to it (section 7).
 export const unstable_settings = { initialRouteName: 'clients/index' };
 
 // Task screens (section 7): a form sheet on iOS, a full-screen dialog on Android. Full height, because
-// the screens' footers sit at the bottom of their own scroll view.
+// the screens' footers sit at the bottom of their own scroll view. The iOS sheet can't be swiped away
+// until screens report unsaved edits (N4): Close, which asks first, is the way out.
 const TASK: {
   presentation: 'formSheet' | 'fullScreenModal';
   sheetAllowedDetents?: number[];
   sheetGrabberVisible?: boolean;
+  gestureEnabled?: boolean;
 } =
   Platform.OS === 'ios'
-    ? { presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }
+    ? {
+        presentation: 'formSheet',
+        sheetAllowedDetents: [1],
+        sheetGrabberVisible: false,
+        gestureEnabled: false,
+      }
     : { presentation: 'fullScreenModal' };
 const TASK_ROUTES = [
   'clients/[clientId]/check-in',
@@ -23,14 +33,34 @@ const TASK_ROUTES = [
   'clients/[clientId]/dietary',
 ];
 
+type Route = { name: string; params?: object | undefined };
+
+const taskOptions = ({ route }: { route: Route }) => ({
+  ...TASK,
+  headerBackVisible: false,
+  headerLeft: () => (
+    <TaskCloseButton parentHref={parentHref(routePath(route.name, route.params))} />
+  ),
+});
+
+const hubOptions = ({ route }: { route: Route }) => {
+  const id = (route.params as { clientId?: unknown } | undefined)?.clientId;
+  if (typeof id !== 'string') throw new Error('The client hub has no clientId param');
+  return { headerTitle: () => <ClientName clientId={id} current /> };
+};
+
 /** Clients' stack: the roster, intake as a full-screen modal, the hub and its tasks; the plan editor pushes. */
 export default function ClientsStack() {
   return (
-    <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name) })}>
+    <Stack
+      screenLayout={ScreenPath}
+      screenOptions={({ route }) => ({ title: routeTitle(route.name) })}
+    >
       <Stack.Screen name="clients/index" options={{ headerLargeTitleEnabled: true }} />
       <Stack.Screen name="clients/new" options={{ presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="clients/[clientId]/index" options={hubOptions} />
       {TASK_ROUTES.map((name) => (
-        <Stack.Screen key={name} name={name} options={TASK} />
+        <Stack.Screen key={name} name={name} options={taskOptions} />
       ))}
     </Stack>
   );

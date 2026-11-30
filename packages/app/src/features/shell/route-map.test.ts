@@ -7,7 +7,7 @@ import { navTransition } from './nav-transition';
 import { paletteOptions } from './palette-options';
 import { activeNavHref, PRIMARY_NAV } from './primary-nav';
 import { getAppRouteChromePolicy } from './route-chrome-policy';
-import { breadcrumbs, matchRoute, ROUTE_MAP, routeTitle } from './route-map';
+import { breadcrumbs, matchRoute, parentHref, ROUTE_MAP, routePath, routeTitle } from './route-map';
 import { BAR_MEDIA, locksPortrait, webShellNav } from './shell-layout';
 
 // The kit's barrel pulls react-native, which vitest can't parse; these are O8's width edges as it exports them.
@@ -55,7 +55,7 @@ describe('navigation config', () => {
       'wrench.and.screwdriver',
       'person.crop.circle',
     ]);
-    expect(PRIMARY_NAV.map(({ md }) => md.default)).toEqual([
+    expect(PRIMARY_NAV.map(({ md }) => md)).toEqual([
       'checklist',
       'group',
       'build',
@@ -174,6 +174,14 @@ describe('route map (section 7)', () => {
     expect(locksPortrait(402, 874)).toBe(true);
     expect(locksPortrait(874, 402)).toBe(true);
     expect(locksPortrait(820, 1180)).toBe(false);
+    // Android's sw600dp line (N1): a 600 to 743 dp tablet rotates; under 600 stays portrait.
+    expect(locksPortrait(600, 960)).toBe(false);
+    expect(locksPortrait(599, 960)).toBe(true);
+    expect(routePath('clients/[clientId]/vitals/new', { clientId: 'c1' })).toBe(
+      '/clients/c1/vitals/new',
+    );
+    expect(routePath('settings/index', undefined)).toBe('/settings');
+    expect(parentHref('/clients/c1/vitals/new')).toBe('/clients/c1');
     expect(locksPortrait(1280, 800)).toBe(false);
   });
 

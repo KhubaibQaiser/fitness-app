@@ -5,9 +5,13 @@ export type PrimaryNavItem = {
   label: string;
   /** The tab's own native stack: the Expo Router group under `apps/mobile/app/(coach)/`. */
   stack: '(today)' | '(clients)' | '(tools)' | '(account)';
-  /** SF Symbols (iOS) and Material Symbols (Android); the selected icon draws filled where one exists. */
+  /** SF Symbols (iOS): the selected icon draws filled where one exists. */
   sf: { default: string; selected: string };
-  md: { default: string; selected: string };
+  /**
+   * Material Symbols (Android). expo-symbols 58 has no filled glyphs, so the selected tab draws this
+   * symbol at the bold weight instead (requirement 8's bolder icon; the coach layout's `src` icons).
+   */
+  md: string;
 };
 
 /** The four tabs (A6, F6 requirement 4). Home is labelled Today and Settings Account; the URLs stay. */
@@ -18,28 +22,28 @@ export const PRIMARY_NAV: readonly PrimaryNavItem[] = [
     stack: '(today)',
     // SF Symbols has no filled checklist; the 600 label carries the selection there.
     sf: { default: 'checklist', selected: 'checklist' },
-    md: { default: 'checklist', selected: 'checklist' },
+    md: 'checklist',
   },
   {
     href: '/clients',
     label: 'Clients',
     stack: '(clients)',
     sf: { default: 'person.2', selected: 'person.2.fill' },
-    md: { default: 'group', selected: 'group' },
+    md: 'group',
   },
   {
     href: '/tools',
     label: 'Tools',
     stack: '(tools)',
     sf: { default: 'wrench.and.screwdriver', selected: 'wrench.and.screwdriver.fill' },
-    md: { default: 'build', selected: 'build' },
+    md: 'build',
   },
   {
     href: '/settings',
     label: 'Account',
     stack: '(account)',
     sf: { default: 'person.crop.circle', selected: 'person.crop.circle.fill' },
-    md: { default: 'account_circle', selected: 'account_circle' },
+    md: 'account_circle',
   },
 ];
 

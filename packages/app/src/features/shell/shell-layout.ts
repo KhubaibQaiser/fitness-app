@@ -13,12 +13,17 @@ export const webShellNav = (width: number, height: number): WebShellNav => {
   return height >= width ? 'bar' : 'sidebar';
 };
 
+/** Android's own tablet line (`sw600dp`): a device whose shorter side reaches it is a tablet. */
+export const TABLET_MIN_SHORT_SIDE_DP = 600;
+
 /**
- * Phones stay portrait and tablets rotate (O8). A device is a tablet when its shorter side reaches the
- * tablet range, so it draws the tablet layout in portrait. Android applies this at runtime.
+ * Phones stay portrait and tablets rotate (O8). O8 and the spec name no orientation number: the
+ * 744 px range picks the shell's layout from the window, not whether a device may rotate, so a
+ * 600 to 743 dp Android tablet rotates and draws the phone shell until it is 744 wide. Android
+ * applies this at runtime (Android 16 may ignore the lock on large screens anyway).
  */
 export const locksPortrait = (screenWidth: number, screenHeight: number): boolean =>
-  Math.min(screenWidth, screenHeight) < TABLET_RANGE_MIN_PX;
+  Math.min(screenWidth, screenHeight) < TABLET_MIN_SHORT_SIDE_DP;
 
 // The 0.02 px gap matches tamagui.config's ranges, so a fractional width (page zoom) can't fall between.
 const BELOW_TABLET = `(max-width: ${TABLET_RANGE_MIN_PX - 0.02}px)`;
