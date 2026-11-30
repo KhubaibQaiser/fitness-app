@@ -195,7 +195,7 @@ describe('cards, banners and states', () => {
     const retry = jest.fn();
     await ui(<ErrorState message="Couldn't load clients" retry={retry} />);
     expect(withRole('alert').length).toBeGreaterThan(0);
-    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
     await ui(<LoadingState label="Loading clients" />);
     expect(screen.getByLabelText('Loading clients')).toBeOnTheScreen();

@@ -2,7 +2,7 @@ import { Text, YStack } from 'tamagui';
 import { OutlineButton } from './outline-button';
 import { TYPE_ROLE_STYLES } from './typography';
 
-/** Error: an alert with the message in the danger wash text, and Retry as a button. */
+/** Error: an alert with the message in the danger wash text, and a retry button named by its label. */
 export const ErrorState = ({ message, retry }: { message: string; retry?: () => void }) => (
   <YStack
     role="alert"
@@ -23,6 +23,6 @@ export const ErrorState = ({ message, retry }: { message: string; retry?: () => 
     >
       {message}
     </Text>
-    {retry ? <OutlineButton onPress={retry}>Retry</OutlineButton> : null}
+    {retry ? <OutlineButton onPress={retry}>Try again</OutlineButton> : null}
   </YStack>
 );
