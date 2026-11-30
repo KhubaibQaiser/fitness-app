@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -36,6 +36,8 @@ let app: App;
 let db: Db;
 let seeded: SeedResult;
 let foodId = '';
+/** `foodId`'s catalog fiber per 100 g, so one 100 g item carries exactly this much. */
+let foodFiberG = 0;
 /** The seeded coach: COACH and org-wide ORG_ADMIN, assigned the demo client. */
 let tokenCoach = '';
 /** A COACH-only coach in the same outlet, assigned one client of their own. */
@@ -186,9 +188,14 @@ beforeAll(async () => {
     tenantManifest: manifest as unknown as Record<string, unknown>,
     tenantSlug: manifest.slug,
   });
-  const [food] = await db.select({ id: s.foods.id }).from(s.foods).limit(1);
-  if (!food) throw new Error('seed has no foods');
+  const [food] = await db
+    .select({ id: s.foods.id, per100g: s.foods.per100g })
+    .from(s.foods)
+    .where(sql`${s.foods.allergenTags} = '{}' and (${s.foods.per100g}->>'fiberG')::float8 > 0`)
+    .limit(1);
+  if (!food) throw new Error('seed has no allergen-free food with fiber');
   foodId = food.id;
+  foodFiberG = food.per100g.fiberG;
 
   const { orgId, outletId } = seeded;
   const otherCoachId = await addUser('coach-b@pilot.local', [{ role: 'COACH', orgId, outletId }]);
@@ -345,7 +352,28 @@ describe('GET /v1/meal-plans/{id}/drift', () => {
       [7, false, true],
     ]);
     expect(drift.days[5]).toMatchObject({ kcal: 2500, proteinG: 150 });
-    expect(drift.days[6]).toMatchObject({ kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 });
+    expect(drift.days[6]).toMatchObject({ kcal: 0, proteinG: 0, fatG: 0, carbsG: 0, fiberG: 0 });
+  });
+
+  it("sums each day's fiber from the catalog by grams", async () => {
+    const drift = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
+    for (const day of drift.days.slice(0, 6)) expect(day.fiberG).toBeCloseTo(foodFiberG, 6);
+    // Two more items on day 1 add their fiber to that day only.
+    await db.insert(s.mealPlanItems).values(
+      [50, 250].map((portionGrams) => ({
+        planId,
+        day: 1,
+        mealIndex: 1,
+        mealSlot: 'dinner' as const,
+        mealName: 'Dinner',
+        foodId,
+        portionGrams,
+        macros: { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 },
+      })),
+    );
+    const after = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
+    expect(after.days[0]?.fiberG).toBeCloseTo(foodFiberG * 4, 6);
+    expect(after.days[1]?.fiberG).toBeCloseTo(foodFiberG, 6);
   });
 
   it('answers 404 for a plan that does not exist', async () => {

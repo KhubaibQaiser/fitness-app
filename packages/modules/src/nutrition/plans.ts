@@ -908,8 +908,25 @@ export type DayTotals = {
   carbsG: number;
 };
 
-/** A day's totals against the plan's targets. A day with no items is off target (O17). */
-export type DayDrift = DayTotals & { empty: boolean; inBand: boolean };
+/**
+ * A day's totals against the plan's targets. A day with no items is off target (O17). Fiber is
+ * shown against its target but isn't part of the band.
+ */
+export type DayDrift = DayTotals & { fiberG: number; empty: boolean; inBand: boolean };
+
+/** Each day's fiber from the catalog (items carry no fiber), in one aggregate query. */
+export const planFiberByDay = async (db: Db, planId: string): Promise<Map<number, number>> => {
+  const rows = await db
+    .select({
+      day: s.mealPlanItems.day,
+      fiberG: sql<number>`sum(${s.mealPlanItems.portionGrams}::float8 * (${s.foods.per100g}->>'fiberG')::float8 / 100)::float8`,
+    })
+    .from(s.mealPlanItems)
+    .innerJoin(s.foods, eq(s.foods.id, s.mealPlanItems.foodId))
+    .where(eq(s.mealPlanItems.planId, planId))
+    .groupBy(s.mealPlanItems.day);
+  return new Map(rows.map((r) => [r.day, r.fiberG]));
+};
 
 export type PlanDrift = {
   kcalTolerancePct: number;
@@ -926,6 +943,7 @@ export const planDrift = (
   targets: s.PlanTargets,
   items: readonly { day: number; macros: s.ItemMacros }[],
   { kcalTolerancePct, macroTolerancePct }: { kcalTolerancePct: number; macroTolerancePct: number },
+  fiberByDay: ReadonlyMap<number, number> = new Map(),
 ): PlanDrift => {
   const macroInBand = (value: number, target: number) =>
     target <= 0 || pctOff(value, target) <= macroTolerancePct;
@@ -945,7 +963,8 @@ export const planDrift = (
       macroInBand(totals.proteinG, targets.proteinG) &&
       macroInBand(totals.fatG, targets.fatG) &&
       macroInBand(totals.carbsG, targets.carbsG);
-    return { ...totals, empty, inBand };
+    // A day without items has no fiber.
+    return { ...totals, fiberG: fiberByDay.get(day) ?? 0, empty, inBand };
   });
   return {
     kcalTolerancePct,

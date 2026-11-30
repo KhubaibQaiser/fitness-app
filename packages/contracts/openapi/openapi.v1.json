@@ -908,6 +908,10 @@
                   "minimum": 1,
                   "maximum": 7
                 },
+                "fiberG": {
+                  "type": "number",
+                  "description": "From the catalog's fiber per 100 g; shown against the target, not banded."
+                },
                 "empty": {
                   "type": "boolean",
                   "description": "The day has no items."
@@ -917,7 +921,7 @@
                   "description": "kcal within kcalTolerancePct of the target and each targeted macro within macroTolerancePct. An empty day is never in band."
                 }
               },
-              "required": ["kcal", "proteinG", "fatG", "carbsG", "day", "empty", "inBand"]
+              "required": ["kcal", "proteinG", "fatG", "carbsG", "day", "fiberG", "empty", "inBand"]
             }
           },
           "daysInBand": {

@@ -388,6 +388,8 @@ export type PlanDayDrift = {
   proteinG: number;
   fatG: number;
   carbsG: number;
+  /** From the catalog's fiber per 100 g; shown against the target, not part of the band. */
+  fiberG: number;
   empty: boolean;
   inBand: boolean;
 };

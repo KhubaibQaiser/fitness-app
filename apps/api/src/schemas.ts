@@ -801,6 +801,9 @@ export const planDriftResponse = z
     days: z.array(
       itemMacros.extend({
         day: z.number().int().min(1).max(7),
+        fiberG: z.number().openapi({
+          description: "From the catalog's fiber per 100 g; shown against the target, not banded.",
+        }),
         empty: z.boolean().openapi({ description: 'The day has no items.' }),
         inBand: z.boolean().openapi({
           description:

@@ -9,6 +9,7 @@ import {
   listPlans,
   patchPlan,
   planDrift,
+  planFiberByDay,
   publishPlan,
   regenerateMeal,
 } from '@gymos/modules/nutrition';
@@ -97,8 +98,12 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const result = await getPlanWithItems(db, id);
       if (!result) throw notFound();
       await authorizeClient(c, 'plan.read', result.plan.clientId);
-      const { aiConfig } = await resolveTenantManifest(c.get('principal'));
-      return c.json({ planId: id, ...planDrift(result.plan.targets, result.items, aiConfig) }, 200);
+      const [{ aiConfig }, fiberByDay] = await Promise.all([
+        resolveTenantManifest(c.get('principal')),
+        planFiberByDay(db, id),
+      ]);
+      const drift = planDrift(result.plan.targets, result.items, aiConfig, fiberByDay);
+      return c.json({ planId: id, ...drift }, 200);
     },
   );
 
