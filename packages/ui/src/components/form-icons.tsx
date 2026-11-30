@@ -38,3 +38,9 @@ export const ChevronDown = lucide(['m6 9 6 6 6-6']);
 export const CircleAlert = lucide(['M12 8v4', 'M12 16h.01'], true);
 export const ArrowUp = lucide(['m5 12 7-7 7 7', 'M12 19V5']);
 export const ArrowDown = lucide(['M12 5v14', 'm19 12-7 7-7-7']);
+export const CalendarIcon = lucide([
+  'M8 2v4',
+  'M16 2v4',
+  'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  'M3 10h18',
+]);

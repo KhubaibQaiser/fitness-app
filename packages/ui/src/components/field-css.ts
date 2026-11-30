@@ -9,6 +9,7 @@ export const RaisedSurface = createContext(false);
 
 export const FIELD_CLASS = 'gymos-fbox';
 export const INPUT_CLASS = 'gymos-input';
+export const MIRROR_CLASS = 'gymos-mirror';
 
 /**
  * Web field rules. The box draws the one focus ring, so the input inside draws none. Inputs are 16 px on
@@ -19,6 +20,7 @@ export const fieldWebCss =
   `:root .${FIELD_CLASS}:focus-within{outline:2px solid var(--focusRing);outline-offset:2px}` +
   `:root .${FIELD_CLASS} :is(input,textarea,select):focus-visible{outline:none}` +
   `:root :is(input,textarea,select,span).${INPUT_CLASS}{font-size:16px;line-height:24px}` +
+  `[dir="rtl"] .${MIRROR_CLASS}{transform:scaleX(-1)}` +
   `@media (min-width:${TABLET_RANGE_MIN_PX}px) and (hover:hover) and (pointer:fine){:root :is(input,textarea,select,span).${INPUT_CLASS}{font-size:14px;line-height:20px}}`;
 
 const [nativeSize, nativeLeading] = TYPE_SCALE.input[TYPE_PLATFORM];
