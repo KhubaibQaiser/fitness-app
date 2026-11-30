@@ -401,6 +401,22 @@ export type PlanDrift = {
   macroTolerancePct: number;
   days: PlanDayDrift[];
   daysInBand: number;
+  /** The check publish runs against the client's current dietary profile. */
+  allergens: {
+    /** Codes the generation filtered the catalog on before solving; null without a generation. */
+    solvedWith: string[] | null;
+    /** The current profile's allergen codes, checked against every item now. */
+    checkedAgainst: string[];
+    /** Publish answers 422 ALLERGEN_CONFLICT while this is not empty. */
+    conflicts: {
+      itemId: string;
+      foodId: string;
+      foodName: string;
+      day: number;
+      mealIndex: number;
+      allergen: string;
+    }[];
+  };
 };
 
 export type CheckIn = {

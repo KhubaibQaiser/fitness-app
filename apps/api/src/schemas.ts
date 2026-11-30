@@ -812,6 +812,30 @@ export const planDriftResponse = z
       }),
     ),
     daysInBand: z.number().int().min(0).max(7),
+    allergens: z
+      .object({
+        solvedWith: z.array(z.string()).nullable().openapi({
+          description:
+            "The restriction codes the version's generation filtered the catalog on before solving; null without a generation.",
+        }),
+        checkedAgainst: z.array(z.string()).openapi({
+          description:
+            "The allergen codes of the client's current dietary profile, checked against every item now (the check publish runs).",
+        }),
+        conflicts: z.array(
+          z.object({
+            itemId: z.uuid(),
+            foodId: z.uuid(),
+            foodName: z.string(),
+            day: z.number().int().min(1).max(7),
+            mealIndex: z.number().int(),
+            allergen: z.string(),
+          }),
+        ),
+      })
+      .openapi('PlanAllergenCheck', {
+        description: 'Publish answers 422 ALLERGEN_CONFLICT while conflicts is not empty.',
+      }),
   })
   .openapi('PlanDrift', {
     description:

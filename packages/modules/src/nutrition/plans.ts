@@ -888,11 +888,66 @@ export type PublishOptions = {
   acknowledgeDrift?: boolean;
 };
 
+/** An item whose food carries an allergen of the client's current dietary profile. */
+export type RestrictionConflict = {
+  itemId: string;
+  foodId: string;
+  foodName: string;
+  day: number;
+  mealIndex: number;
+  allergen: string;
+};
+
+/**
+ * The plan's items checked against the client's current dietary profile, with the same post-solve
+ * check generation uses, item by item so every conflicting item is named. `solvedWith` is the
+ * restriction codes the generation filtered the catalog on before solving.
+ */
+export const planRestrictionCheck = async (
+  db: Db,
+  plan: { clientId: string; generationId: string | null },
+  items: readonly {
+    id: string;
+    foodId: string;
+    foodName: string;
+    day: number;
+    mealIndex: number;
+  }[],
+) => {
+  const [profile, foods, generation] = await Promise.all([
+    getActiveProfile(db, plan.clientId),
+    foodsById(db, [...new Set(items.map((i) => i.foodId))]),
+    plan.generationId === null
+      ? undefined
+      : db
+          .select({ inputs: s.planGenerations.inputs })
+          .from(s.planGenerations)
+          .where(eq(s.planGenerations.id, plan.generationId))
+          .then(([row]) => row),
+  ]);
+  const checkedAgainst = restrictedAllergenCodes(profile?.restrictions ?? []);
+  const conflicts = items.flatMap((item): RestrictionConflict[] => {
+    const check = assertNoRestrictedFoods([item], foods, checkedAgainst);
+    if (check.ok) return [];
+    const { id: itemId, foodId, foodName, day, mealIndex } = item;
+    return [{ itemId, foodId, foodName, day, mealIndex, allergen: check.error.allergen }];
+  });
+  const codes = generation?.inputs.restrictionCodes;
+  return {
+    solvedWith: Array.isArray(codes)
+      ? codes.filter((c): c is string => typeof c === 'string')
+      : null,
+    checkedAgainst,
+    conflicts,
+  };
+};
+
 export type PublishError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_NOT_PUBLISHABLE'; status: string }
   | { code: 'PLAN_EMPTY' }
   | { code: 'REVIEW_REQUIRED' }
+  | { code: 'ALLERGEN_CONFLICT'; conflicts: RestrictionConflict[] }
   | {
       code: 'DRIFT_ACK_REQUIRED';
       days: number[];
@@ -993,6 +1048,11 @@ export const publishPlan = async (
   }
   // A plan with no items at all can't be published, even with the drift acknowledgement.
   if (items.length === 0) return err({ code: 'PLAN_EMPTY' });
+
+  // Publish checks the plan against the client's current dietary profile; no acknowledgement
+  // overrides it.
+  const { conflicts } = await planRestrictionCheck(db, plan, items);
+  if (conflicts.length > 0) return err({ code: 'ALLERGEN_CONFLICT', conflicts });
 
   // Off-target days, empty ones included (O17).
   const drift = planDrift(plan.targets, items, tolerances)

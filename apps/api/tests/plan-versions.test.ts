@@ -77,7 +77,12 @@ type PlanRow = Partial<typeof s.mealPlans.$inferInsert> & { clientId: string; ve
 /** A plan row, its generation (when `mealCount` is given) and one on-target item per `days`. */
 const addPlan = async (
   row: PlanRow,
-  opts: { days?: number[]; mealCount?: number; checkInId?: string } = {},
+  opts: {
+    days?: number[];
+    mealCount?: number;
+    checkInId?: string;
+    restrictionCodes?: string[];
+  } = {},
 ) => {
   const [client] = await db
     .select({ outletId: s.clients.outletId })
@@ -95,7 +100,12 @@ const addPlan = async (
             outletId: client.outletId,
             coachId,
             status: 'SUCCEEDED',
-            inputs: opts.checkInId === undefined ? {} : { checkInId: opts.checkInId },
+            inputs: {
+              ...(opts.checkInId === undefined ? {} : { checkInId: opts.checkInId }),
+              ...(opts.restrictionCodes === undefined
+                ? {}
+                : { restrictionCodes: opts.restrictionCodes }),
+            },
             config: { mealCount: opts.mealCount },
           })
           .returning();
@@ -710,5 +720,142 @@ describe('DELETE /v1/meal-plans/{id} (discard)', () => {
     const { plan } = planWithItems.parse(await okJson(res));
     expect(plan.version).toBe(newest.version + 1);
     expect((await versionsOf(seeded.demoClientId)).map((v) => v.id)).not.toContain(newest.id);
+  });
+});
+
+describe("publish checks the plan against the client's current dietary profile", () => {
+  let egg = { id: '', name: '' };
+
+  beforeAll(async () => {
+    const [food] = await db
+      .select({ id: s.foods.id, name: s.foods.name })
+      .from(s.foods)
+      .where(sql`'egg' = any(${s.foods.allergenTags})`)
+      .limit(1);
+    if (!food) throw new Error('seed has no egg food');
+    egg = food;
+  });
+
+  const setAllergies = async (clientId: string, codes: string[]) => {
+    const res = await app.request(`/v1/clients/${clientId}/dietary-profile`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        restrictions: codes.map((code) => ({ type: 'ALLERGY_SEVERE', code })),
+      }),
+    });
+    expect(res.status).toBe(200);
+    return (await res.json()) as { planFlagged: boolean };
+  };
+  /** A zero-macro egg item at dinner, so the day's band doesn't move. */
+  const addEggItem = async (planId: string, day: number) => {
+    const [item] = await db
+      .insert(s.mealPlanItems)
+      .values({
+        planId,
+        day,
+        mealIndex: 1,
+        mealSlot: 'dinner',
+        mealName: 'Dinner',
+        foodId: egg.id,
+        portionGrams: 50,
+        macros: { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 },
+      })
+      .returning();
+    if (!item) throw new Error('item insert failed');
+    return item.id;
+  };
+  const publish = (planId: string, acknowledgeDrift = false) =>
+    call(tokenCoach, `/v1/meal-plans/${planId}/publish`, {
+      reviewed: true,
+      ...(acknowledgeDrift ? { acknowledgeDrift } : {}),
+    });
+  const statusOf = async (planId: string) =>
+    (
+      await db
+        .select({ status: s.mealPlans.status })
+        .from(s.mealPlans)
+        .where(eq(s.mealPlans.id, planId))
+    )[0]?.status;
+  const WEEK = [1, 2, 3, 4, 5, 6, 7];
+
+  it('refuses to publish a draft generated before a dietary profile change', async () => {
+    const clientId = await addAssignedClient(
+      'Profile change client',
+      seeded.outletId,
+      seeded.coachId,
+    );
+    const planId = await addPlan({ clientId, version: 1 }, { days: WEEK, mealCount: 3 });
+    const items = [await addEggItem(planId, 1), await addEggItem(planId, 3)];
+    await setAllergies(clientId, ['allergen:egg']);
+
+    // The drift acknowledgement doesn't override it.
+    const res = await publish(planId, true);
+    expect(res.status).toBe(422);
+    const problem = (await res.json()) as { code: string; detail: string };
+    expect(problem.code).toBe('ALLERGEN_CONFLICT');
+    for (const [i, day] of [
+      [items[0], 1],
+      [items[1], 3],
+    ] as const) {
+      expect(problem.detail).toContain(`${egg.name} (egg, day ${day}, item ${i})`);
+    }
+    expect(await statusOf(planId)).toBe('DRAFT');
+  });
+
+  it('refuses to publish a needs-review plan unchanged, and publishes it once the item is removed', async () => {
+    const clientId = await addAssignedClient(
+      'Needs review client',
+      seeded.outletId,
+      seeded.coachId,
+    );
+    const planId = await addPlan({ clientId, version: 1 }, { days: WEEK, mealCount: 3 });
+    const itemId = await addEggItem(planId, 2);
+    expect((await publish(planId)).status).toBe(200);
+    expect((await setAllergies(clientId, ['allergen:egg'])).planFlagged).toBe(true);
+    expect(await statusOf(planId)).toBe('NEEDS_REVIEW');
+
+    const refused = await publish(planId);
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ code: 'ALLERGEN_CONFLICT' });
+    expect(await statusOf(planId)).toBe('NEEDS_REVIEW');
+
+    const removed = await app.request(`/v1/meal-plans/${planId}`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ ops: [{ op: 'remove', itemId }] }),
+    });
+    expect(removed.status).toBe(200);
+    expect((await publish(planId)).status).toBe(200);
+    expect(await statusOf(planId)).toBe('PUBLISHED');
+  });
+
+  it('reports the check with the drift: codes at solve, codes now, and each conflict', async () => {
+    const clientId = await addAssignedClient(
+      'Check report client',
+      seeded.outletId,
+      seeded.coachId,
+    );
+    const planId = await addPlan(
+      { clientId, version: 1 },
+      { days: WEEK, mealCount: 3, restrictionCodes: ['religious:halal'] },
+    );
+    const before = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
+    expect(before.allergens).toEqual({
+      solvedWith: ['religious:halal'],
+      checkedAgainst: [],
+      conflicts: [],
+    });
+
+    const itemId = await addEggItem(planId, 4);
+    await setAllergies(clientId, ['allergen:egg', 'allergen:peanut']);
+    const after = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
+    expect(after.allergens).toEqual({
+      solvedWith: ['religious:halal'],
+      checkedAgainst: ['egg', 'peanut'],
+      conflicts: [
+        { itemId, foodId: egg.id, foodName: egg.name, day: 4, mealIndex: 1, allergen: 'egg' },
+      ],
+    });
   });
 });

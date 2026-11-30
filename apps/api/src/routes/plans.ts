@@ -10,6 +10,7 @@ import {
   patchPlan,
   planDrift,
   planFiberByDay,
+  planRestrictionCheck,
   publishPlan,
   regenerateMeal,
 } from '@gymos/modules/nutrition';
@@ -98,12 +99,13 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const result = await getPlanWithItems(db, id);
       if (!result) throw notFound();
       await authorizeClient(c, 'plan.read', result.plan.clientId);
-      const [{ aiConfig }, fiberByDay] = await Promise.all([
+      const [{ aiConfig }, fiberByDay, allergens] = await Promise.all([
         resolveTenantManifest(c.get('principal')),
         planFiberByDay(db, id),
+        planRestrictionCheck(db, result.plan, result.items),
       ]);
       const drift = planDrift(result.plan.targets, result.items, aiConfig, fiberByDay);
-      return c.json({ planId: id, ...drift }, 200);
+      return c.json({ planId: id, ...drift, allergens }, 200);
     },
   );
 
@@ -319,7 +321,12 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.idParam, body: json(dto.publishBody) },
       responses: {
         200: { description: 'Published plan', ...json(dto.anyObject) },
-        ...problemDocs(404, 422),
+        ...problemDocs(404),
+        422: {
+          description:
+            "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when a day is out of band or has no items; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
+          ...json(dto.problem),
+        },
       },
     }),
     async (c) => {
@@ -345,6 +352,16 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'PLAN_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
+        if (result.error.code === 'ALLERGEN_CONFLICT') {
+          throw new ProblemError(
+            422,
+            'ALLERGEN_CONFLICT',
+            "This plan has a food with an allergen in the client's dietary profile",
+            result.error.conflicts
+              .map((i) => `${i.foodName} (${i.allergen}, day ${i.day}, item ${i.itemId})`)
+              .join('; '),
+          );
+        }
         if (result.error.code === 'DRIFT_ACK_REQUIRED') {
           throw new ProblemError(
             422,
@@ -365,7 +382,8 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         }
         throw new ProblemError(422, result.error.code, 'Plan cannot be published');
       }
-      return c.json(result.value);
+      // Explicit status: 422 has its own typed entry, as on PATCH.
+      return c.json(result.value, 200);
     },
   );
 

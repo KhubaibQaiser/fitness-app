@@ -928,10 +928,72 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 7
+          },
+          "allergens": {
+            "$ref": "#/components/schemas/PlanAllergenCheck"
           }
         },
-        "required": ["planId", "kcalTolerancePct", "macroTolerancePct", "days", "daysInBand"],
+        "required": [
+          "planId",
+          "kcalTolerancePct",
+          "macroTolerancePct",
+          "days",
+          "daysInBand",
+          "allergens"
+        ],
         "description": "Each day's totals against the plan's targets, days 1–7. Publish needs acknowledgeDrift while any day is out of band."
+      },
+      "PlanAllergenCheck": {
+        "type": "object",
+        "properties": {
+          "solvedWith": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "description": "The restriction codes the version's generation filtered the catalog on before solving; null without a generation."
+          },
+          "checkedAgainst": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The allergen codes of the client's current dietary profile, checked against every item now (the check publish runs)."
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "allergen": {
+                  "type": "string"
+                }
+              },
+              "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "allergen"]
+            }
+          }
+        },
+        "required": ["solvedWith", "checkedAgainst", "conflicts"],
+        "description": "Publish answers 422 ALLERGEN_CONFLICT while conflicts is not empty."
       },
       "PlanDiff": {
         "type": "object",
@@ -4731,7 +4793,7 @@
             }
           },
           "422": {
-            "description": "Problem details",
+            "description": "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when a day is out of band or has no items; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {
