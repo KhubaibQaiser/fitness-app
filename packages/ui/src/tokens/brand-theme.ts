@@ -2,7 +2,7 @@
 // ring out, in OKLCH at the tenant's hue. The colour math is the approved token sheet's
 // (docs/revamp/mocks/F1/token-sheet.html): Oklab by Ottosson, colour-vision simulation by Machado 2009 at
 // severity 1.0, gamut mapping by chroma at fixed L and H.
-import { channels, contrast } from './contrast';
+import { channels, contrast, luminance } from './contrast';
 import { primitiveColors, themes } from './floodlight.generated';
 
 type Mode = 'light' | 'dark';
@@ -149,22 +149,28 @@ const stepUntil = (brand: string, dir: number, ok: (hex: string) => boolean) => 
   throw new Error(`No tone of ${brand} reaches 4.5:1`);
 };
 
-// Oklab's just-noticeable difference is about 0.02, so 2 on deltaE's scale.
-const VISIBLE_DELTA_E = 2;
+/** CIELAB L*, 0 to 100. Unlike Oklab's L, it has a linear toe, so equal steps look equal near black too. */
+export const lightnessLStar = (hex: string) => {
+  const y = luminance(hex);
+  return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : (y * 24389) / 27;
+};
+// A state change is visible at 3 L* or more. Oklab Delta E 2 passed #000000 to #010101 (0.27 L*).
+const VISIBLE_L_STAR = 3;
 
 /** L moved by `dL`, or further in steps of 0.005 until it shows against `prev`; null if it never does. */
 const visibleStep = (fill: string, prev: string, dL: number) => {
   const dir = Math.sign(dL);
   for (let d = dL; Math.abs(d) <= 1; d += dir * 0.005) {
     const hex = shiftL(fill, d);
-    if (deltaE(prev, hex) >= VISIBLE_DELTA_E) return hex;
+    if (Math.abs(lightnessLStar(hex) - lightnessLStar(prev)) >= VISIBLE_L_STAR) return hex;
   }
   return null;
 };
 
 /**
  * Step 4, rulings O73: hover and pressed step darker by L 0.04 and 0.08, unless that drops the label under
- * 4.5:1 or can't show (pure black); then both step lighter together, so a press is always visible.
+ * 4.5:1 or can't move 3 L* from the step before (pure black, #050505, #111111); then both step lighter
+ * together, so a press is visible on every brand.
  */
 const actionSteps = (fill: string, on: string) => {
   for (const dir of [-1, 1]) {

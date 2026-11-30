@@ -38,14 +38,14 @@ export const MobileProviders = ({ children }: { children: ReactNode }) => {
     'RobotoMono-SemiBold': RobotoMono_600SemiBold,
     'RobotoMono-Bold': RobotoMono_700Bold,
   });
-  const brand = useTenantBrand();
+  const { brand, queries } = useTenantBrand();
 
   // Keyed by the brand: only a provider mounted after the update reads it, so nothing of the app mounts, or
   // shows the compiled brand, until the tenant's is applied.
   return (
     <TamaguiProvider key={brand ?? 'pending'} config={tamaguiConfig} defaultTheme="dark">
       <ThemeModeProvider>
-        <AppProviders>
+        <AppProviders dehydratedState={queries}>
           {brand !== null ? children : null}
           {brand === null || !loaded ? (
             <YStack

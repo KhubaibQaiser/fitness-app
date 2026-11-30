@@ -220,7 +220,13 @@ export type SaveActiveGoalInput = {
 
 export type Vitals = {
   id: string;
+  /** ISO 8601 instant. */
   recordedAt: string;
+  /**
+   * The reading's day (YYYY-MM-DD) in the client's outlet. `GET .../vitals` always sends it;
+   * optional only so fixtures written before it compile.
+   */
+  recordedOn?: string;
   weightKg: number | null;
   bodyFatPct: number | null;
   muscleMassKg: number | null;
@@ -377,6 +383,52 @@ export type CheckIn = {
   status: 'DUE' | 'COMPLETED' | 'SKIPPED';
   /** Linked vitals weight when present on list or GET /v1/check-ins/{id}. */
   weightKg?: number | null;
+};
+
+/** A check-in on the progress axis. `date` is its own day (`scheduledFor`), not the submit day. */
+export type ProgressCheckIn = {
+  kind: 'CHECK_IN';
+  id: string;
+  goalId: string;
+  date: string;
+  status: CheckIn['status'];
+  /** ISO 8601 instant, or null until completed. */
+  completedAt: string | null;
+  weightKg: number | null;
+  /** weightKg minus the previous weighed check-in of the same goal (its start weight for the first). */
+  changeKg: number | null;
+  /** 1–5. */
+  adherenceRating: number | null;
+  verdict: Verdict['type'] | null;
+  coachNotes: string | null;
+};
+
+/** A vitals entry no check-in links to (a linked entry is that check-in's weight). */
+export type ProgressVitals = Omit<Vitals, 'recordedOn'> & { kind: 'VITALS'; date: string };
+
+/** A plan version's last publish. `status` is the version's status now. */
+export type ProgressPlanPublished = {
+  kind: 'PLAN_PUBLISHED';
+  id: string;
+  version: number;
+  status: PlanSummary['status'];
+  /** ISO 8601 instant. */
+  publishedAt: string;
+  date: string;
+};
+
+export type ProgressEvent = ProgressCheckIn | ProgressVitals | ProgressPlanPublished;
+
+/**
+ * GET /v1/clients/{clientId}/progress (F7.4). Dates are YYYY-MM-DD in the client's outlet.
+ * Events come oldest first; on one day, plan publishes, then vitals, then check-ins.
+ */
+export type ProgressSeries = {
+  /** Today in the client's outlet, for the Today rule and overdue check-ins. */
+  today: string;
+  /** The active goal; null without one. */
+  goal: Goal | null;
+  events: ProgressEvent[];
 };
 
 export type DueCheckIn = {

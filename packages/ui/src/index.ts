@@ -1,8 +1,15 @@
 export { config as tamaguiConfig } from './tamagui.config';
 export { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
 export * as floodlight from './tokens/floodlight.generated';
-export { COMPILED_BRAND, parseTenantBrand, tenantBrandFrom } from './theme/tenant-brand';
+export {
+  BRAND_READ_TIMEOUT_MS,
+  COMPILED_BRAND,
+  parseTenantBrand,
+  readTenantBrand,
+  tenantBrandFrom,
+} from './theme/tenant-brand';
 export { applyTenantBrand } from './theme/apply-tenant-brand';
+export { deriveBrandTheme } from './tokens/brand-theme';
 export { createThemeStyleFlush } from './theme/theme-style-flush';
 
 export { Screen } from './components/screen';
@@ -86,6 +93,27 @@ export type {
 } from './motion/types';
 export * from './icons';
 export type { GymosIcon } from './icons';
+export {
+  GLASS_SURFACES,
+  MAX_GLASS_LAYERS,
+  PHONE_BLUR_MAX_PX,
+  glassBlurPx,
+  glassPaint,
+  isSolidUnder,
+  resolveGlassLook,
+  tierOf,
+} from './glass/rules';
+export type {
+  GlassLook,
+  GlassOverlay,
+  GlassPaint,
+  GlassSignals,
+  GlassSurfaceKind,
+  GlassTier,
+} from './glass/rules';
+export { GLASS_CLASS, GLASS_STYLE_HREF, glassWebCss } from './glass/web-css';
+export type { GlassCssKey } from './glass/web-css';
+export { GlassLink, OpaquePill } from './glass/styles';
 
 export {
   Adapt,
