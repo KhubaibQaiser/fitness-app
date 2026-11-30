@@ -1,6 +1,6 @@
 'use client';
 
-import { Text, XStack } from '@gymos/ui';
+import { Icon, Search, Text, XStack } from '@gymos/ui';
 
 const hint = (key: string) => (
   <Text
@@ -34,6 +34,12 @@ export const PaletteSearchField = ({
     tabIndex={0}
     aria-label={`Search clients and actions (${shortcut})`}
     onPress={onPress}
+    // A div with role="button" gets no keyboard activation of its own.
+    onKeyDown={(e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      onPress();
+    }}
     alignItems="center"
     gap="2"
     width={320}
@@ -46,7 +52,7 @@ export const PaletteSearchField = ({
     borderColor="borderControlStrong"
     cursor="pointer"
   >
-    {/* Interim: no Search glyph in the kit yet (see nav-icon.tsx). */}
+    <Icon icon={Search} size={18} color="fgSecondary" />
     <Text flex={1} fontSize={14} color="fgSecondary" numberOfLines={1}>
       Search clients and actions
     </Text>

@@ -17,6 +17,8 @@ export const SHELL_CSS = [
   `@media ${PALETTE_MEDIA}{.gymos-from-tablet{display:flex!important}.gymos-below-tablet{display:none!important}}`,
   // Installed to the home screen, both bars pad by the safe-area insets (viewport-fit=cover).
   '.gymos-safe-top{padding-top:env(safe-area-inset-top)}',
+  // Content scrolls under the glass top bar: AppScreen's first row is the bar's height (56 + inset).
+  '.gymos-top-spacer{flex-shrink:0;height:calc(56px + env(safe-area-inset-top))}',
   '.gymos-safe-bottom{padding-bottom:env(safe-area-inset-bottom)}',
   '.gymos-nav-link{text-decoration:none;display:flex}',
   // Rows and items take the inset ring (F5), so a list never clips it.

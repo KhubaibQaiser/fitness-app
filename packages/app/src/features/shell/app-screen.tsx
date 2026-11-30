@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComponentProps, ReactNode } from 'react';
+import { isWeb } from '@gymos/platform';
 import { FormKeyboardRoot, ScrollView, Screen as UiScreen, YStack } from '@gymos/ui';
 import { useAppChrome } from './use-app-chrome';
 
@@ -29,7 +30,11 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
           minHeight={0}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
+          // iOS: the native large title collapses as this scrolls (F6 requirement 4).
+          contentInsetAdjustmentBehavior="automatic"
         >
+          {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}
+          {isWeb ? <YStack className="gymos-top-spacer" aria-hidden /> : null}
           <UiScreen
             chrome={chrome}
             flex={0}

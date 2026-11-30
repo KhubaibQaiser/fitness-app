@@ -13,6 +13,13 @@ export const webShellNav = (width: number, height: number): WebShellNav => {
   return height >= width ? 'bar' : 'sidebar';
 };
 
+/**
+ * Phones stay portrait and tablets rotate (O8). A device is a tablet when its shorter side reaches the
+ * tablet range, so it draws the tablet layout in portrait. Android applies this at runtime.
+ */
+export const locksPortrait = (screenWidth: number, screenHeight: number): boolean =>
+  Math.min(screenWidth, screenHeight) < TABLET_RANGE_MIN_PX;
+
 // The 0.02 px gap matches tamagui.config's ranges, so a fractional width (page zoom) can't fall between.
 const BELOW_TABLET = `(max-width: ${TABLET_RANGE_MIN_PX - 0.02}px)`;
 const TABLET_PORTRAIT = `(min-width: ${TABLET_RANGE_MIN_PX}px) and (max-width: ${DESKTOP_RANGE_MIN_PX - 0.02}px) and (orientation: portrait)`;

@@ -29,10 +29,9 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           Skip to main content
         </a>
         <SideNav activeHref={activeHref} name={s.coachName} />
-        <YStack flex={1} minWidth={0} minHeight={0}>
+        <YStack flex={1} minWidth={0} minHeight={0} position="relative">
           <ShellTopBar
             overlay={s.overlay}
-            title={s.route?.label ?? null}
             clientId={s.clientId}
             crumbs={s.crumbs}
             task={!allowMobileTabBar}

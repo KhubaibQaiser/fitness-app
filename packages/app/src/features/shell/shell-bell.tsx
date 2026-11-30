@@ -37,7 +37,7 @@ export const ShellBell = ({
           justifyContent="center"
           aria-hidden
         >
-          <Text color="fgInverse" fontSize={11} lineHeight={14} fontWeight="700">
+          <Text color="fgInverse" fontSize={11} fontWeight="700">
             {badge}
           </Text>
         </YStack>

@@ -1,10 +1,13 @@
 import 'react-native-gesture-handler';
 import { Stack } from 'expo-router';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Dimensions, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setSessionPresence } from '@gymos/app/features/shell/session-presence';
+import { locksPortrait } from '@gymos/app/features/shell/shell-layout';
 import { useSessionPresence } from '@gymos/app/features/shell/use-session-presence';
 import { brandSettled } from '@gymos/app/provider/use-tenant-brand';
 import { hydrateStorage } from '@gymos/platform';
@@ -13,6 +16,15 @@ import { MobileProviders } from '../src/mobile-providers';
 import { fontsSettled } from '../src/use-font-gate';
 
 void SplashScreen.preventAutoHideAsync();
+
+// Phones stay portrait and tablets rotate (O8). iOS does it in app.json; Android's manifest has one
+// orientation for every device, so it is set once here at launch. A failed call rejects visibly.
+if (Platform.OS === 'android') {
+  const { width, height } = Dimensions.get('screen');
+  void (locksPortrait(width, height)
+    ? ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
+    : ScreenOrientation.unlockAsync());
+}
 
 export default function RootLayout() {
   const signedIn = useSessionPresence();
@@ -41,7 +53,8 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <MobileProviders>
         <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
+        {/* Signing in crossfades into the shell (motion.md §4.1); each group draws its own headers. */}
+        <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
           {/* expo-router 58 renders a failed guard as a redirect; (auth) has no index, so name the target. */}
           <Stack.Protected guard={signedIn} redirectTo="/login">
             <Stack.Screen name="(coach)" />

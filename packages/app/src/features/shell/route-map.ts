@@ -67,6 +67,13 @@ export const matchRoute = (pathname: string): RouteEntry | undefined =>
 export type Crumb = { href: string; label: string | null };
 
 /**
+ * A native stack screen's header title from its Expo Router route name ("clients/[clientId]/check-in").
+ * Empty for the hub, whose title is the client's name (F10), and for a name outside the map.
+ */
+export const routeTitle = (routeName: string): string =>
+  matchRoute(`/${routeName.replace(/(^|\/)index$/, '')}`)?.label ?? '';
+
+/**
  * Breadcrumbs (F6 requirement 1): the tab's root, then each ancestor that is a screen of its own, then
  * the page. None on a tab root. A null label is the client, named by the caller.
  */

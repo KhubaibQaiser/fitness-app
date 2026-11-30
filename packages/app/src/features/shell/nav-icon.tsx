@@ -1,16 +1,14 @@
 'use client';
 
-import { ClipboardList, Icon, Settings, Users, Wrench, type GymosIcon } from '@gymos/ui';
+import { CircleUser, Icon, ListChecks, Users, Wrench, type GymosIcon } from '@gymos/ui';
 import type { PrimaryNavHref } from './primary-nav';
 
 // Web glyphs for the native symbols (O71): checklist, person.2, wrench.and.screwdriver, person.crop.circle.
-// Interim: the kit has no ListChecks or CircleUser yet; ClipboardList and Settings stand in until the
-// coordinator rules on adding the mock's glyphs to packages/ui (F6 report).
 const ICONS: Record<PrimaryNavHref, GymosIcon> = {
-  '/': ClipboardList,
+  '/': ListChecks,
   '/clients': Users,
   '/tools': Wrench,
-  '/settings': Settings,
+  '/settings': CircleUser,
 };
 
 export const NavIcon = ({

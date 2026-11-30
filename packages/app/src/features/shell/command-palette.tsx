@@ -2,7 +2,7 @@
 
 import { Input } from 'tamagui';
 import { GlassSurface } from '@gymos/platform';
-import { GhostButton, Skeleton, Text, XStack, YStack } from '@gymos/ui';
+import { GhostButton, Icon, Search, Skeleton, Text, XStack, YStack } from '@gymos/ui';
 import { PaletteOption } from './palette-option';
 import { useCommandPalette } from './use-command-palette';
 
@@ -72,6 +72,7 @@ export const CommandPalette = ({ onClose }: { onClose: () => void }) => {
           borderBottomWidth={1}
           borderBottomColor="borderSubtle"
         >
+          <Icon icon={Search} size={20} color="fgSecondary" />
           <Input
             flex={1}
             borderWidth={0}

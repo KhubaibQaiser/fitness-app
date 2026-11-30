@@ -7,8 +7,8 @@ import { navTransition } from './nav-transition';
 import { paletteOptions } from './palette-options';
 import { activeNavHref, PRIMARY_NAV } from './primary-nav';
 import { getAppRouteChromePolicy } from './route-chrome-policy';
-import { breadcrumbs, matchRoute, ROUTE_MAP } from './route-map';
-import { BAR_MEDIA, webShellNav } from './shell-layout';
+import { breadcrumbs, matchRoute, ROUTE_MAP, routeTitle } from './route-map';
+import { BAR_MEDIA, locksPortrait, webShellNav } from './shell-layout';
 
 // The kit's barrel pulls react-native, which vitest can't parse; these are O8's width edges as it exports them.
 vi.mock('@gymos/ui', () => ({ TABLET_RANGE_MIN_PX: 744, DESKTOP_RANGE_MIN_PX: 1200 }));
@@ -159,6 +159,22 @@ describe('route map (section 7)', () => {
     const mapped = new Set(ROUTE_MAP.map((r) => r.pattern));
     const coach = nativeRoutes.filter((r) => r.file.startsWith('(coach)'));
     expect(coach.filter((r) => !mapped.has(r.url))).toEqual([]);
+  });
+
+  it('titles native stack screens from their route names', () => {
+    expect(routeTitle('index')).toBe('Today');
+    expect(routeTitle('notifications/index')).toBe('Inbox');
+    expect(routeTitle('clients/index')).toBe('Clients');
+    expect(routeTitle('clients/[clientId]/check-in')).toBe('Check-in');
+    expect(routeTitle('settings/index')).toBe('Account');
+    expect(routeTitle('clients/[clientId]/index')).toBe('');
+  });
+
+  it('holds phones in portrait and lets tablets rotate', () => {
+    expect(locksPortrait(402, 874)).toBe(true);
+    expect(locksPortrait(874, 402)).toBe(true);
+    expect(locksPortrait(820, 1180)).toBe(false);
+    expect(locksPortrait(1280, 800)).toBe(false);
   });
 
   it('matches a dynamic segment to one URL segment only', () => {

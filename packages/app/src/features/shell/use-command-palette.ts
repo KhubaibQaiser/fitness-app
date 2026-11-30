@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'solito/navigation';
 import { useDebouncedValue } from '@gymos/platform';
 import { useRoster } from '../../api';
@@ -14,20 +14,37 @@ const isEditable = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
-/** `⌘K` (`Ctrl K` off Apple platforms) and `/` open the palette from 744 px; below it there's none (O71). */
+/**
+ * `⌘K` (`Ctrl K` off Apple platforms) and `/` open the palette from 744 px; below it there's none (O71).
+ * Closing returns focus to whatever opened it: the search field, or the element focused before the key.
+ */
 export const usePaletteShortcut = () => {
   const [open, setOpen] = useState(false);
   const [shortcut, setShortcut] = useState('⌘K');
+  const opener = useRef<HTMLElement | null>(null);
+  const show = () => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setOpen(true);
+  };
+  const hide = () => {
+    setOpen(false);
+    opener.current?.focus();
+    opener.current = null;
+  };
+  const toggle = useRef({ show, hide, open });
+  toggle.current = { show, hide, open };
   useEffect(() => {
     if (!/Mac|iPhone|iPad/.test(navigator.userAgent)) setShortcut('Ctrl K');
     const onKey = (e: KeyboardEvent) => {
       if (!window.matchMedia(PALETTE_MEDIA).matches) return;
+      const { show: openIt, hide: closeIt, open: isOpen } = toggle.current;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setOpen((was) => !was);
+        if (isOpen) closeIt();
+        else openIt();
       } else if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isEditable(e.target)) {
         e.preventDefault();
-        setOpen(true);
+        if (!isOpen) openIt();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -35,7 +52,7 @@ export const usePaletteShortcut = () => {
       window.removeEventListener('keydown', onKey);
     };
   }, []);
-  return { open, show: () => setOpen(true), hide: () => setOpen(false), shortcut };
+  return { open, show, hide, shortcut };
 };
 
 /** The palette's query, results (roster search, F7.2), selection and keys (O71). */

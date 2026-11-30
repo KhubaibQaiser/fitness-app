@@ -2,8 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { GlassSurface } from '@gymos/platform';
-import { Text, XStack, type GlassOverlay } from '@gymos/ui';
-import { ClientName } from './client-name';
+import { XStack, YStack, type GlassOverlay } from '@gymos/ui';
 import { PaletteSearchField } from './palette-search-field';
 import type { Crumb } from './route-map';
 import { ShellBreadcrumbs } from './shell-breadcrumbs';
@@ -15,7 +14,6 @@ import { TaskCloseButton } from './task-close-button';
  */
 export const ShellTopBar = ({
   overlay,
-  title,
   clientId,
   crumbs,
   task,
@@ -24,8 +22,6 @@ export const ShellTopBar = ({
   bell,
 }: {
   overlay: GlassOverlay;
-  /** Null: the client's own name. */
-  title: string | null;
   clientId: string;
   crumbs: Crumb[];
   task: boolean;
@@ -33,36 +29,33 @@ export const ShellTopBar = ({
   onSearch: () => void;
   bell: ReactNode;
 }) => (
+  // Over the content, which scrolls under it (AppScreen's top spacer).
   <GlassSurface
     surface="topBar"
     overlay={overlay}
-    className="gymos-safe-top"
     role="banner"
-    flexDirection="row"
-    alignItems="center"
-    gap="3"
-    minHeight={56}
-    paddingHorizontal="4"
+    position="absolute"
+    top={0}
+    start={0}
+    end={0}
     borderBottomWidth={1}
     borderBottomColor="borderSubtle"
     zIndex={10}
   >
-    <XStack className="gymos-below-tablet" flex={1} alignItems="center" gap="1" minWidth={0}>
-      {task && crumbs.length > 1 ? (
-        <TaskCloseButton parentHref={crumbs[crumbs.length - 2]?.href ?? '/'} />
-      ) : null}
-      {title === null ? (
-        <ClientName clientId={clientId} current />
-      ) : (
-        <Text fontSize={17} fontWeight="600" color="fgPrimary" numberOfLines={1}>
-          {title}
-        </Text>
-      )}
+    {/* GlassSurface owns its class name (F3), so the inset sits on a spacer inside it. */}
+    <YStack className="gymos-safe-top" />
+    <XStack alignItems="center" gap="3" minHeight={56} paddingHorizontal="4">
+      {/* Phones: no title here, because every screen still draws its own page header. */}
+      <XStack className="gymos-below-tablet" flex={1} alignItems="center" minWidth={0}>
+        {task && crumbs.length > 1 ? (
+          <TaskCloseButton parentHref={crumbs[crumbs.length - 2]?.href ?? '/'} />
+        ) : null}
+      </XStack>
+      <XStack className="gymos-from-tablet" flex={1} minWidth={0}>
+        <ShellBreadcrumbs crumbs={crumbs} clientId={clientId} />
+      </XStack>
+      <PaletteSearchField shortcut={shortcut} onPress={onSearch} />
+      {bell}
     </XStack>
-    <XStack className="gymos-from-tablet" flex={1} minWidth={0}>
-      <ShellBreadcrumbs crumbs={crumbs} clientId={clientId} />
-    </XStack>
-    <PaletteSearchField shortcut={shortcut} onPress={onSearch} />
-    {bell}
   </GlassSurface>
 );
