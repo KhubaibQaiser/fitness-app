@@ -35,7 +35,7 @@ export const CriteriaRow = ({
       fontFamily="heading"
       fontWeight="800"
       fontSize={15}
-      color="primary"
+      color="actionText"
       textAlign="right"
       flexShrink={0}
     >

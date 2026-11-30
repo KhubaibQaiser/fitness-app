@@ -135,7 +135,7 @@ export const ClientJourneyNode = ({
   const hasMetrics = shownWeight !== null || actualDelta !== null || expectedDelta !== null;
   const isCurrent = node.state === 'current';
   const isPast = node.state === 'past';
-  const markerColor = isCurrent || isPast ? 'primary' : 'textMuted';
+  const markerColor = isCurrent || isPast ? 'actionText' : 'textMuted';
   const linkHint = linkHintFor(node);
   const isDanger = node.verdictType === 'REFER_REVIEW';
   const content = (

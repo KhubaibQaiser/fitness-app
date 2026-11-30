@@ -19,8 +19,8 @@ const BADGE_FG: Record<BadgeTone, string> = {
   warning: 'warning',
   success: 'success',
   neutral: 'textMuted',
-  primary: 'primary',
-  accent: 'primary',
+  primary: 'actionWashText',
+  accent: 'actionWashText',
   milestone: 'milestoneText',
   alert: 'danger',
 };

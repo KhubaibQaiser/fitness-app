@@ -85,7 +85,7 @@ const DateFieldCalendar = ({ value, maxDate, minDate, onSelect }: DateFieldCalen
         selected_month: { backgroundColor: primary, borderRadius: 8 },
         selected_month_label: { color: '#ffffff' },
         today: { borderColor: primary, borderWidth: 1, borderRadius: 8 },
-        today_label: { color: primary },
+        today_label: { color: String(theme.actionText?.val) },
         day_label: { color },
         month_label: { color },
         year_label: { color },

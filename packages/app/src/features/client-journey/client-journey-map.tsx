@@ -47,7 +47,7 @@ export const ClientJourneyMap = ({
           justifyContent="center"
           backgroundColor="primaryMuted"
         >
-          <Activity size={20} color="primary" />
+          <Activity size={20} color="actionText" />
         </YStack>
       </XStack>
     ) : (

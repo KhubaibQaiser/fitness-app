@@ -93,7 +93,7 @@ export const ClientHubHeader = ({
               <IconButton
                 density="xs"
                 aria-label="Open WhatsApp"
-                icon={<MessageCircle size={14} color="primary" />}
+                icon={<MessageCircle size={14} color="actionText" />}
               />
             </Link>
           ) : null}
