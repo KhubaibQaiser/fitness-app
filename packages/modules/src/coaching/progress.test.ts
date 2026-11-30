@@ -288,6 +288,25 @@ describe('getProgressSeries', () => {
     expect(year?.today).toBe('2026-08-10');
   });
 
+  it('returns every vitals entry of a client with more than 200 of them', async () => {
+    const { coachUserId, outletId } = seeded;
+    const client = await insertOne(
+      db.insert(s.clients).values({ outletId, name: 'Daily', sex: 'F' }).returning(),
+    );
+    const start = DateTime.fromISO('2025-08-01T06:00:00Z');
+    await db.insert(s.vitals).values(
+      Array.from({ length: 250 }, (_, day) => ({
+        clientId: client.id,
+        outletId,
+        recordedAt: start.plus({ days: day }).toISO() ?? '',
+        recordedBy: coachUserId,
+        weightKg: 80,
+      })),
+    );
+    const daily = await getProgressSeries(db, client.id, NOW);
+    expect(daily?.events.filter((e) => e.kind === 'VITALS')).toHaveLength(250);
+  });
+
   it('is null for a client that does not exist', async () => {
     expect(await getProgressSeries(db, crypto.randomUUID(), NOW)).toBeNull();
   });
