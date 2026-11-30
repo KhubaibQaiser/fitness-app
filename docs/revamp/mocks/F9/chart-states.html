@@ -747,6 +747,10 @@
         --data-fs: 14px;
         --data-lh: 20px;
       }
+      :root {
+        --phone-body-fs: 15px;
+        --phone-body-lh: 22px;
+      }
       .r-displayHero {
         font-size: var(--displayHero-fs);
         line-height: var(--displayHero-lh);
@@ -1406,6 +1410,15 @@
       .wc svg {
         display: block;
         overflow: visible;
+      }
+      /* the hidden SVG text that measures chart labels (labelW in 00-chart.js) */
+      .wc.wc-meter {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+        visibility: hidden;
       }
       .wc-foot {
         display: grid;
@@ -2632,16 +2645,17 @@
       .dtable tbody th {
         font-weight: 400;
       }
-      /* Set column widths (O66), 324 px in all: the table fits a 390 phone's card, and a wider card shares
-   them out in the same proportions (table-layout: fixed). */
+      /* Set column widths (O66), 322 px in all: the client width of the 390 card's table frame (324 px less its
+   1 px border a side), so it never scrolls sideways there. The date column holds "~24 Jan 2027" (102 px)
+   in its 104 px content box. A wider card shares them out in the same proportions (table-layout: fixed). */
       .wt-table thead th:nth-child(1) {
-        width: 116px;
+        width: 120px;
       }
       .wt-table thead th:nth-child(2) {
-        width: 80px;
+        width: 78px;
       }
       .wt-table thead th:nth-child(3) {
-        width: 128px;
+        width: 124px;
       }
       .wt-table .t-proj th,
       .wt-table .t-proj td {
@@ -2862,13 +2876,29 @@
           box-shadow: 0 0 0 1px var(--borderControlStrong); /* O55 */
         }
       }
-      /* The chart card inside the iPhone: the phone sizes at any window width, and no card shadow on iOS (F5, N9). */
+      /* The chart card inside the iPhone is the phone card at any window width: the phone rules that 00-chart.css
+   keys to the window (below 744 px) are keyed to the frame here too. No card shadow on iOS (F5, N9). */
       .p-ios {
         --plotH: 180px;
         --footH: 70px;
       }
       .p-ios .card {
         box-shadow: none;
+      }
+      .p-ios .wcard {
+        font-size: var(--phone-body-fs);
+        line-height: var(--phone-body-lh);
+      }
+      .p-ios .wc-body > .seg {
+        justify-self: stretch;
+      }
+      .p-ios .wc-dot {
+        r: 2.5px;
+        stroke-width: 0;
+      }
+      .p-ios .wc-dot.is-last {
+        r: 4px;
+        stroke-width: 1.5px;
       }
     </style>
   </head>
@@ -2943,9 +2973,9 @@
         <p class="small">
           Every weight chart card is drawn as inline SVG, never scaled, at the width the app gives
           its column. Below 744 px that is the phone page's own column. From 744 px it is the
-          content column of F6's approved shells, measured in F6's page: 754 px at 834, 882 px at
-          1194 and 1128 px at 1440, with S04's main column at 8 of 12 from 1200 px. The sheet draws
-          no shell around them, and the goal lines (section 6) and macro bars (section 7) sit in a
+          content column of F6's web shells, measured in F6's page: 754 px at 834, 882 px at 1194
+          and 1128 px at 1440, with S04's main column at 8 of 12 from 1200 px. The sheet draws no
+          shell around them, and the goal lines (section 6) and macro bars (section 7) sit in a
           plain grid, not at app width. The sheet's "today" is Mon 19 Oct 2026, so the synthetic
           numbers agree with each other: Demo client 14 has four weigh‑ins from vitals entries from
           1 Jun, then 12 weekly check‑ins from the goal's start on 29 Jul, 87.9 kg to 84.5 kg, and
@@ -3085,10 +3115,10 @@
             </aside>
           </div>
           <p class="small wc-size">
-            Drawn at S04's real width. Measured in F6's approved shells, the content column is 754
-            px at 834 (tabs, 40 px a side), 882 px at 1194 and 1128 px at 1440 (the 248 px sidebar,
-            32 px a side). Below 1200 px the hub stacks, so the card takes the whole column; from
-            1200 px it takes 8 of 12, 741 px at 1440, beside the side area.
+            Drawn at S04's real width. Measured in F6's web shells, the content column is 754 px at
+            834 (tabs, 40 px a side), 882 px at 1194 and 1128 px at 1440 (the 248 px sidebar, 32 px
+            a side). Below 1200 px the hub stacks, so the card takes the whole column; from 1200 px
+            it takes 8 of 12, 741 px at 1440, beside the side area.
           </p>
           <p class="small wc-size" id="s1-size">The chart above is drawn at its column's width.</p>
 
@@ -3451,10 +3481,14 @@
               <dl class="state-list" style="margin-top: 16px">
                 <dt>Table</dt>
                 <dd>
-                  F5's data table (O66): fixed 56 px rows, set column widths (324 px in all, shared
-                  out when the card is wider), the sticky 44 px header, and the date column stays
-                  put if it scrolls sideways. It scrolls inside F5's 440 px frame.
+                  F5's data table (O66): fixed 56 px rows, set column widths (322 px in all, the 390
+                  card's frame, shared out when the card is wider), the sticky 44 px header, and the
+                  date column stays put if it ever scrolls sideways. It scrolls inside F5's 440 px
+                  frame. On phone web it stays a table, unlike F5's roster, because its three
+                  columns fit the 322 px frame.
                 </dd>
+                <dt>Order</dt>
+                <dd>The chart's order, with no sort buttons (Part A 16).</dd>
                 <dt>Columns</dt>
                 <dd>
                   Date (a row header), weight, and change since the weigh‑in before. Oldest first,
@@ -3497,7 +3531,7 @@
                   weight and change trailing, and the projected goal last. The alternative drops the
                   Table segment on native and keeps <code>weight-chart.tsx</code>'s one‑sentence
                   screen‑reader summary (“Weight journey from 87.9 kg to goal 80 kg, currently 84.5
-                  kg”). The frame shows the Chart view.
+                  kg”). Neither is drawn: the frame shows the Chart view.
                 </p>
               </div>
               <div class="frames">
@@ -3675,9 +3709,10 @@
                   </div>
                   <figcaption>
                     <b>A drawing, not the app.</b> iOS 26 on the hub, in F6's approved chrome. The
-                    card is the phone card: the 180 px plot, F5's segments for View and Range (three
-                    options stay segments on native), and no card shadow on iOS. Scrubbing is a
-                    horizontal pan with the <code>step</code> haptic (section 2).
+                    card is the phone card at every window width: the 180 px plot, 2.5 px markers
+                    with no ring, the phone's body text, F5's segments for View and Range at full
+                    width (three options stay segments on native), and no card shadow on iOS.
+                    Scrubbing is a horizontal pan with the <code>step</code> haptic (section 2).
                   </figcaption>
                 </figure>
               </div>
@@ -3989,11 +4024,12 @@
           <h2 id="h-s7">7. Macro bars</h2>
           <p class="muted">
             The bars that replace the macro rings and the donut: each shows the day's value against
-            its target, with the tolerance band the plan solver uses (calories 5%, protein, carbs
-            and fat 10%). Every state is a word with an icon; colour only names the macro. Fiber has
-            a target (Layer 1: 14 g per 1000 kcal, so 30 g on 2,150 kcal) but no band in the solver,
-            so it is drawn as Part A 11's option (c): its value against that target, with no band
-            and no state.
+            its target, with the tolerance band at the solver's defaults (calories 5%, protein,
+            carbs and fat 10%). The tolerances in force are each tenant's own; Part A 12 asks where
+            the edges come from. Every state is a word with an icon; colour only names the macro.
+            Fiber has a target (Layer 1: 14 g per 1000 kcal, so 30 g on 2,150 kcal) but no band in
+            the solver, so it is drawn as Part A 11's option (c): its value against that target,
+            with no band and no state.
           </p>
           <div class="grid">
             <div class="cell">
@@ -4440,6 +4476,21 @@
                 you pick (c), requirement 5 reads "fiber included, without a band".
               </li>
               <li>
+                <strong>Where the macro bars' band edges come from.</strong> The tolerances in force
+                are tenant config (<code>packages/modules/src/tenancy/manifest.ts</code>: 1–10% for
+                calories, 5–20% for the macros), passed to the solver in
+                <code>packages/modules/src/nutrition/plans.ts</code>; <code>solver.ts</code> holds
+                only the defaults, 5 and 10%. No exported Layer 1–2 function returns the band edges:
+                <code>withinTolerance</code> in <code>solver.ts</code> is private and returns only
+                true or false. The options: a small Layer 1–2 helper that returns each macro's band
+                edges from the plan's target and the tenant's tolerances, so the UI draws numbers it
+                is given (recommended: nutrition numbers stay in Layers 1–2, as AGENTS.md requires;
+                it is new code in <code>packages/core</code>, a CODEOWNERS path, so it needs your
+                own read). Alternative: the UI applies the tenant's percentage to the Layer‑1
+                target. That computes a nutrition number outside Layers 1–2, which AGENTS.md
+                forbids, so it would need you to change that rule.
+              </li>
+              <li>
                 <strong>WeaveLine colours:</strong> coach iris, client apricot (recommended: F1's
                 fifth and sixth chart slots, clear of the weight line's ultramarine; F5's avatar
                 hues include iris and apricot too, and the F10 header avatar sits on S04 and S05,
@@ -4460,12 +4511,20 @@
                 stays in one place everywhere, as item 5 says, and a list is the native table).
                 Alternative: no Table segment on native, and the plot keeps
                 <code>weight-chart.tsx</code>'s one‑sentence screen‑reader summary ("Weight journey
-                from 87.9 kg to goal 80 kg, currently 84.5 kg").
+                from 87.9 kg to goal 80 kg, currently 84.5 kg"). Neither is drawn: the iOS frame
+                shows the Chart view.
+              </li>
+              <li>
+                <strong>Table order:</strong> the chart's order, oldest first, with no sort buttons
+                (recommended: the table is the chart's accessible twin, so it reads in the order the
+                line is drawn, and the range switch already narrows it to at most 17 rows of one
+                client's weigh‑ins). Alternative: F5's approved sortable headers with
+                <code>aria-sort</code>, as on the roster.
               </li>
             </ol>
             <h3>Part B: as drawn</h3>
             <h4>The weight chart (sections 1 to 4)</h4>
-            <ol start="15">
+            <ol start="17">
               <li>
                 The window always ends 9 days past the projection's end, so the goal date is on
                 screen (bug 5), or 9 days past today with no goal. The range sets only where it
@@ -4473,10 +4532,9 @@
               </li>
               <li>
                 The plot is 180 px tall below 744 px and 240 px from 744 px, at its card's full
-                width. The card takes the app's content column, measured in F6's approved shells:
-                754 px at 834, 882 px at 1194 and 1128 px at 1440. S04 stacks below 1200 px and
-                gives the card 8 of 12 columns from 1200 px (741 px at 1440); S05 keeps the full
-                column.
+                width. The card takes the app's content column, measured in F6's web shells: 754 px
+                at 834, 882 px at 1194 and 1128 px at 1440. S04 stacks below 1200 px and gives the
+                card 8 of 12 columns from 1200 px (741 px at 1440); S05 keeps the full column.
               </li>
               <li>
                 Today is a 1 px <code>fg.secondary</code> rule with "Today" above the plot at weight
@@ -4485,8 +4543,9 @@
               <li>
                 The projection is a 2 px dashed <code>viz.categorical.1</code> line labelled
                 "projection", ending in a ring in the goal colour, with "80 kg ~24 Jan 2027" under
-                the goal line in <code>fg.primary</code> at weight 600, moved clear of the Today
-                rule.
+                the goal line in <code>fg.primary</code> at weight 600, ending at the ring. When the
+                Today or scrub rule would cut it there, it moves after Today; when it fits neither,
+                it drops the year beside its ring.
               </li>
               <li>
                 The goal is F1's 1.5 px dashed <code>viz.goalLine</code> with the goal band below
@@ -4495,9 +4554,9 @@
               </li>
               <li>
                 From 744 px, check‑in markers are 3.5 px, the latest 5 px, each ringed in 2 px of
-                <code>bg.surface</code>. Below 744 px they are 2.5 px with no ring, and the latest 4
-                px with a 1.5 px ring, so the line between them reads solid. No area fill under the
-                line.
+                <code>bg.surface</code>. Below 744 px, and in the iOS frame at any width, they are
+                2.5 px with no ring, and the latest 4 px with a 1.5 px ring, so the line between
+                them reads solid. No area fill under the line.
               </li>
               <li>
                 Weights every 2 kg ("84 kg"); months along the bottom with the year on January,
@@ -4519,7 +4578,8 @@
                 The table is F5's data table: fixed 56 px rows, set column widths, the sticky header
                 and date column, in F5's 440 px scroll frame. It lists date (a row header), weight
                 and change, oldest first, filtered by the range, with the projected goal as its last
-                row. It keeps the chart's order, so it has no sort buttons.
+                row, in the order Part A 16 picks. On phone web it stays a table, unlike F5's
+                roster, because its three columns fit the 390 card's 322 px frame.
               </li>
               <li>
                 Single weigh‑in: one marker, the projection at the goal's planned pace, and one
@@ -4537,12 +4597,13 @@
                 every state.
               </li>
               <li>
-                One iOS frame draws the phone card on the hub in F6's approved chrome, as a drawing:
-                the 180 px plot, F5's segments, and no card shadow on iOS.
+                One iOS frame draws the phone card on the hub in F6's approved chrome, as a drawing,
+                at every window width: the 180 px plot, 2.5 px markers with no ring, the phone's
+                body text, F5's segments with the range at full width, and no card shadow on iOS.
               </li>
             </ol>
             <h4>Motion, goal progress and macros (sections 5 to 7)</h4>
-            <ol start="29">
+            <ol start="31">
               <li>
                 Draw‑in: the line in 600 ms, each marker popping in 160 ms as the line passes, then
                 Today, and the projection fading in over 220 ms, about 820 ms in all. Reduced motion
@@ -4571,14 +4632,14 @@
               </li>
             </ol>
             <h4>The WeaveLine and colours (sections 8 and 9)</h4>
-            <ol start="34">
+            <ol start="36">
               <li>
                 The WeaveLine is 30 px under the chart's month labels, inside the chart card at
                 S05's width, with 2.5 px threads crossing at each check‑in (not at vitals
                 weigh‑ins). When a check‑in is overdue the threads stay woven to its due date, then
                 slack is two straight <code>fg.faint</code> lines from there to today. It is hidden
-                from screen readers, draws in with the line and is static under reduced motion. The
-                loading pulse retires.
+                from screen readers, draws in with the line from the same moving edge, and is static
+                under reduced motion. The loading pulse retires.
               </li>
               <li>
                 Every chart mark is a fixed <code>viz.*</code> or text token, never the brand. All
@@ -4587,7 +4648,7 @@
               </li>
             </ol>
             <h3>Part C: notes for F9's code (code checks, not decisions)</h3>
-            <ol start="36">
+            <ol start="38">
               <li>
                 Hoist the date formatter: <code>weight-chart.tsx:70</code> builds one per label (200
                 ms on the hub).
@@ -4612,13 +4673,9 @@
                 threshold would come from Layers 1–2 too.
               </li>
               <li>
-                The band edges come from the plan's tolerances in Layers 1–2 (<code
-                  >kcalTolerancePct</code
-                >
-                and <code>macroTolerancePct</code>, defaults 5 and 10 in
-                <code>solver.ts:91-99</code>), and the UI derives nothing, the under and over
-                amounts included. If no Layer 1–2 function returns them yet, adding one is a
-                <code>packages/core</code> change, a CODEOWNERS path.
+                The macro bars draw the band edges, and the under and over amounts, that they are
+                given: the UI derives no nutrition number (Part A 12 says where the edges come
+                from).
               </li>
               <li>
                 The projection's pace here is from the goal's start (29 Jul) to the latest weigh‑in;
@@ -4753,7 +4810,27 @@
         };
       }
 
-      // o: { data, range, w, h, scrub, input, draw (0..1), proj (0..1), today (bool), weave: 'on'|'slack', weaveDraw }
+      // A label's drawn width in the chart's own type (a hidden SVG text), cached per string. The cache is cleared
+      // and every chart redrawn once the embedded Inter has loaded (01-card.js), so no width is the fallback font's.
+      const LABEL_W = new Map();
+      function labelW(s) {
+        if (!LABEL_W.has(s)) {
+          let t = document.querySelector('.wc-meter text');
+          if (!t) {
+            const m = document.createElement('div');
+            m.className = 'wc wc-meter';
+            m.setAttribute('aria-hidden', 'true');
+            m.innerHTML = '<svg><text class="wc-endlab"></text></svg>';
+            document.body.append(m);
+            t = m.querySelector('text');
+          }
+          t.textContent = s;
+          LABEL_W.set(s, t.getComputedTextLength());
+        }
+        return LABEL_W.get(s);
+      }
+
+      // o: { data, range, w, h, scrub, input, draw (0..1), proj (0..1), today (bool), weave: 'on'|'slack' }
       function chartSvg(o) {
         const c = DATA[o.data];
         const { pts, goal, goalT, today } = c;
@@ -4836,6 +4913,14 @@
         }
         const draw = o.draw ?? 1;
         const last = pts[pts.length - 1];
+        // The line starts at the last weigh-in before the window. One x head, from the window's left edge, drives the
+        // draw-in of the line, its markers and the WeaveLine's threads, so nothing runs ahead of the line.
+        const run = pts.slice(Math.max(0, pts.findIndex((p) => p.t >= t0) - 1));
+        const x0 = Math.max(L, x(run[0].t));
+        const headX = x0 + (x(last.t) - x0) * draw;
+        s.push(
+          `<defs><clipPath id="${id}-d"><rect x="0" y="0" width="${draw < 1 ? headX : W}" height="${H}"/></clipPath></defs>`,
+        );
         // Today: a thin labelled rule, popping when the line reaches it during the draw-in.
         if (o.today !== false && draw >= 1) {
           s.push(`<line class="wc-today" x1="${xt}" x2="${xt}" y1="${T - 4}" y2="${yB}"/>`);
@@ -4857,16 +4942,11 @@
           const py = a[1] + (b[1] - a[1]) * f;
           s.push(`<text class="wc-note" x="${px + 4}" y="${py - 9}">projection</text></g>`);
         }
-        // The line starts at the last weigh-in before the window, so the draw-in covers only what is on screen.
-        const run = pts.slice(Math.max(0, pts.findIndex((p) => p.t >= t0) - 1));
         if (pts.length > 1) {
           const d = run.map((p, i) => `${i ? 'L' : 'M'}${r1(x(p.t))},${r1(y(p.w))}`).join('');
-          s.push(
-            `<path class="wc-line" d="${d}" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1 - draw}"/>`,
-          );
+          s.push(`<path class="wc-line" d="${d}" clip-path="url(#${id}-d)"/>`);
         }
-        // Markers pop as the line passes them (by x, close enough for a still). One per weigh-in, in data order.
-        const headX = x(run[0].t) + (x(last.t) - x(run[0].t)) * draw;
+        // Markers pop as the line's head passes them. One per weigh-in, in data order.
         pts.forEach((p, i) => {
           if (draw === 0 || x(p.t) > headX + 0.5) return;
           s.push(
@@ -4878,11 +4958,22 @@
           s.push(
             `<circle class="wc-end" cx="${x(goalT)}" cy="${y(goal)}" r="4.5" opacity="${proj}"/>`,
           );
-          // The end label (text-anchor end) moves clear of the Today rule: after it if it fits, else before it.
-          const lab = `${goal} kg ~${F_DAYY.format(goalT)}`;
-          const lw = lab.length * 6.9; // about 6.9 px a character at 12 px, weight 600
-          let ex = Math.min(x(goalT) + 4, W - 2);
-          if (xt > ex - lw - 6 && xt < ex + 2) ex = xt + 6 + lw <= W - 2 ? xt + 6 + lw : xt - 6;
+          // The end label (text-anchor end, measured) sits under the goal line, ending at its ring. If the Today or
+          // scrub rule would cut it there, it moves after Today; if it fits neither, it drops the year beside its ring.
+          // It never moves before Today, away from its ring.
+          const rules = [xt, ...(o.scrub != null ? [x(pts[o.scrub].t)] : [])];
+          const full = `${goal} kg ~${F_DAYY.format(goalT)}`;
+          const short = `${goal} kg ~${F_DAY.format(goalT)}`;
+          const atRing = Math.min(x(goalT) + 4, W - 2);
+          const clear = ([lab, end]) =>
+            end <= W - 2 && rules.every((r) => r < end - labelW(lab) - 4 || r > end + 4);
+          const slots = [
+            [full, atRing],
+            [full, xt + 6 + labelW(full)],
+            [short, atRing],
+            [short, xt + 6 + labelW(short)],
+          ];
+          const [lab, ex] = slots.find(clear) ?? slots[2];
           s.push(
             `<text class="wc-endlab" x="${ex}" y="${y(goal) + 17}" text-anchor="end" opacity="${proj}">${lab}</text>`,
           );
@@ -4907,7 +4998,7 @@
         }
         if (o.weave)
           s.push(
-            `<g clip-path="url(#${id}-c)">${weaveSvg(c, x, plotH, o.weave, o.weaveDraw ?? draw)}</g>`,
+            `<g clip-path="url(#${id}-c)"><g clip-path="url(#${id}-d)">${weaveSvg(c, x, plotH, o.weave, draw)}</g></g>`,
           );
         return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">${s.join('')}</svg>`;
       }
@@ -4932,8 +5023,8 @@
           k += `${i ? '' : `M${r1(a)},${mid}`} Q${r1(m)},${mid - 2 * amp * sgn} ${r1(b)},${mid}`;
           cl += `${i ? '' : `M${r1(a)},${mid}`} Q${r1(m)},${mid + 2 * amp * sgn} ${r1(b)},${mid}`;
         }
-        const dash = `pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1 - draw}"`;
-        let g = `<g class="wv"><path class="wv-coach" d="${k}" ${dash}/><path class="wv-client" d="${cl}" ${dash}/>`;
+        // The draw-in is the chart's x head clip (chartSvg), shared with the line.
+        let g = `<g class="wv"><path class="wv-coach" d="${k}"/><path class="wv-client" d="${cl}"/>`;
         if (overdue && draw >= 1) {
           const [a, b] = [x(due), x(today)];
           g += `<line class="wv-slack" x1="${a}" x2="${b}" y1="${mid - 4}" y2="${mid - 4}"/><line class="wv-slack" x1="${a}" x2="${b}" y1="${mid + 4}" y2="${mid + 4}"/>`;
@@ -4956,7 +5047,7 @@
             `At this window width the card above is ${Math.round(card)} px wide, and its chart is drawn ${Math.round(el.clientWidth)} by ${plotHeight()} px.`;
         }
       }
-      const drawAll = () => document.querySelectorAll('.wc').forEach(drawHost);
+      const drawAll = () => document.querySelectorAll('.wc[data-o]').forEach(drawHost);
 
       /* 01-card.js */
       // ---------- Chart cards, built from a descriptor: <div class="wcard-host" data-card='{...}'></div>.
@@ -5056,7 +5147,6 @@
             draw: o.draw,
             proj: o.proj,
             weave: o.weave,
-            weaveDraw: o.weaveDraw,
           };
           const plotAttrs = o.live
             ? ' tabindex="0" role="group" aria-label="Weight chart. Left and right arrows move between weigh‑ins; Escape returns to the latest." aria-describedby="' +
@@ -5150,6 +5240,11 @@
       document.querySelectorAll('.wcard-host').forEach(mountCard);
       drawAll();
       addEventListener('resize', drawAll);
+      // Labels are measured (labelW): measure again in Inter once it has loaded.
+      document.fonts.ready.then(() => {
+        LABEL_W.clear();
+        drawAll();
+      });
 
       /* 07-macros.js */
       // ---------- Macro bars (motion.md 5.5): value against target with the tolerance band. The band is the
