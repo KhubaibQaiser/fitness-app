@@ -90,8 +90,8 @@ export const monoFont = createFont({
 /**
  * Archivo expanded for display and hero numbers: width 112 (`display`) and 125 (`displayWide`), weight 700.
  * Native: the two static files in this folder (display-assets.native.ts), loaded by the font gate.
- * Web: the families below, which the @font-face rules in fonts.web.css define.
- * ponytail: until the owner's web font package lands, web has no such families and falls back to Inter.
+ * Web: the families below, which the @font-face rules in fonts.web.css pin to each width of the variable
+ * font (@fontsource-variable/archivo).
  */
 const displayFont = (width: 112 | 125) => {
   const native = `archivo-wdth${width}-700`;

@@ -3,6 +3,7 @@ import { loadAsync } from 'expo-font';
 import { type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { MobileProviders } from '../mobile-providers';
+import { fontsFor } from '../use-font-gate';
 
 jest.mock('expo-font', () => ({
   loadAsync: jest.fn(),
@@ -29,6 +30,16 @@ const mount = () =>
 afterEach(() => {
   jest.restoreAllMocks();
   mockedLoadAsync.mockReset();
+});
+
+describe('fontsFor', () => {
+  it('loads the Urdu faces only for the Urdu locale', () => {
+    const urdu = ['NotoNastaliqUrdu', 'NotoNastaliqUrdu-SemiBold', 'NotoNaskhArabic'];
+    expect(Object.keys(fontsFor('en-PK'))).not.toEqual(expect.arrayContaining([urdu[0]]));
+    expect(Object.keys(fontsFor('ur-PK'))).toEqual(expect.arrayContaining(urdu));
+    expect(Object.keys(fontsFor('ur'))).toEqual(expect.arrayContaining(urdu));
+    expect(Object.keys(fontsFor('uz-UZ'))).not.toEqual(expect.arrayContaining([urdu[0]]));
+  });
 });
 
 describe('MobileProviders font gate (N8)', () => {
@@ -68,7 +79,7 @@ describe('MobileProviders font gate (N8)', () => {
     expect(await screen.findByText("The app's fonts didn't load.")).toBeTruthy();
     expect(screen.queryByText('first screen')).toBeNull();
     const call = error.mock.calls[0] as unknown as [string, { error: unknown }];
-    expect(call[0]).toBe('[fonts] loading Inter failed');
+    expect(call[0]).toBe('[fonts] loading the app fonts failed');
     expect(call[1].error).toBeInstanceOf(Error);
 
     mockedLoadAsync.mockResolvedValueOnce(undefined);
