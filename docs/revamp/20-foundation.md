@@ -35,7 +35,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
      - An invalid hex throws at the manifest boundary.
      - The red-brand policy (T5) switches actions to inverse neutrals.
      - Apply it at runtime: verify Tamagui 3's runtime theme API, or use CSS variables on web. Record which one, with a working spike, in the PR.
-     - On a phone, a brand read that lands within 2 seconds is applied at that launch; otherwise the interim fallback shows (the last brand the phone read, else the built-in brand, with the cause logged; interim, pending the owner's plan for failed brand reads) and the read applies on the next launch; iOS may serve the cached answer for up to 5 minutes (the API's `max-age`), and web picks a change up on a page load within 5 minutes (the server's cache).
+     - On a phone, a brand read that lands within 2 seconds is applied at that launch; otherwise the interim fallback shows (the last brand the phone read, else the built-in brand, with the cause logged; interim until F1p ships, O131) and the read applies on the next launch; iOS may serve the cached answer for up to 5 minutes (the API's `max-age`), and web picks a change up on a page load within 5 minutes (the server's cache).
      - Component tokens follow the derived brand (F5 kit sheet notes, O66), in F1b: `component.button.primary.bg` is `{action.bg}`, ultramarine in the reference JSON, so F1b maps it and the other `action.*` keys to the derived brand values (ADR-0019 decision 3). `component.input.borderFocus` is `{focus.ring}`, and it follows F3's ring, the brand's text-safe tone, not ultramarine.
   5. **Guardrails** enforced in code and tested: a tenant cannot set `bg`, `fg`, `border`, `status`, `accent`, `viz`, `glass` or `scrim`.
   6. **Sunflower:**
@@ -58,6 +58,22 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
   - The `deriveBrandTheme` tests cover the sample tenants in `tokens.md` §2.4 (pilot, rose, sunflower, green, teal, blush, black, orange).
   - Screens still render through the legacy aliases (screenshot spot check of Home, hub and plan editor on web and iOS).
 - **Reviewer focus:** hand-typed colours, tenant overrides leaking into reserved tokens, a missing throw on an invalid hex, theme mode not following the system.
+
+## F1p: Brand reads that fail
+
+- **Goal:** when the app can't read a gym's brand colour, coaches keep seeing their own gym's brand through network blips, while definite problems stop being silent and every failure becomes visible (rulings O131, on the owner's plan in O108).
+- **Depends on:** F1r and F1c (merged). Built after F6, as its own task, when the owner says start, and before any second gym's brand goes live.
+- **Install:** none.
+- **Requirements:**
+  1. **Network blips keep the last brand.** No network, no answer within the 2-second limit, or a server error: a phone shows the last brand it read, retries quietly when the app returns to the foreground (at most every 5 minutes), and applies a good answer on the next launch (O107). The web server serves the last good answer for up to a day when a refresh fails, instead of the built-in brand.
+  2. **An unknown gym is an explicit error.** The public config answers an unknown slug with an explicit "no such gym" answer, not the built-in brand. The phone then shows the built-in brand and forgets its stored brand, because a wrong gym must never keep a real gym's brand. **A request that names no gym keeps working as today and gets the GymOS default** (every client sends none today).
+  3. **A bad colour can't ship.** The API refuses to start with a tenant manifest whose brand colour isn't `#RRGGBB`.
+  4. **Failures are reported.** Each failure is reported to a small GymOS API endpoint and kept as a count per gym per day, with no personal data: the gym, the cause and the app version. **The endpoint is rate-limited**, because a phone reports before sign-in. Server logs keep naming the operation, the gym or host and the cause, never secrets.
+  5. **A stored brand expires.** A phone drops a stored brand older than 30 days without a fresh read.
+  6. **Issue #220:** the splash signal is tied to its own launch, a late failure has a test and logs its cause chain, and the "never waits forever" wording is exact.
+- **Tests:** every failure case on phone and web (no network, timeout, server error, unknown gym, no gym named, malformed answer, invalid colour, unreadable or corrupt storage, a throw while applying, an expired stored brand, the foreground retry, the report's rate limit), with fixed clocks and an injected network; a negative test for the report endpoint's limit. It touches `packages/contracts`, so the whole workspace's checks run.
+- **Mock:** none (no visible change).
+- **Done when:** the global conditions hold; each requirement has a test that fails before; the PR names the contract change.
 
 ## F2: Typography, RTL readiness and formatters
 
