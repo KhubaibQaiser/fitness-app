@@ -13,6 +13,7 @@ import {
   Card,
   FormField,
   FormSection,
+  HeightField,
   Muted,
   SegmentedControl,
   Stat,
@@ -28,7 +29,6 @@ import { parsePositive, resolveHeightCmInput } from '../../lib/height-units';
 import { buildPaceControlView } from '../../lib/pace-control';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { PaceField } from '../goal-form/pace-field';
-import { HeightFields } from '../height-fields';
 
 type Activity = 1.2 | 1.375 | 1.55 | 1.725 | 1.9;
 
@@ -102,7 +102,7 @@ export const ToolsTdee = () => {
             />
           </YStack>
           <YStack flex={1} minWidth={prefs.height === 'cm' ? 120 : 200}>
-            <HeightFields
+            <HeightField
               unit={prefs.height}
               valueCm={heightCmInput}
               valueFt={heightFt}
@@ -171,6 +171,7 @@ export const ToolsTdee = () => {
 
         <PaceField
           pace={pace}
+          weightUnit={prefs.weight}
           emptyHint="Enter weight, height and age to set a calorie target."
           onChange={({ targetKcal: kcal, goalRate: rate }) => {
             setTargetKcal(kcal);

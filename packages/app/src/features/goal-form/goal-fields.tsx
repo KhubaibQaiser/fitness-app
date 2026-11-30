@@ -67,6 +67,7 @@ export const GoalFields = ({
 
     <PaceField
       pace={pace}
+      weightUnit={prefs.weight}
       onChange={({ targetKcal, goalRate }) => onChange({ targetKcal, goalRate })}
     />
 
