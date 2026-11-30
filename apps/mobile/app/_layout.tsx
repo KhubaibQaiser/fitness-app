@@ -34,12 +34,13 @@ if (Platform.OS === 'android') {
 // with a back button and edge-swipe back (F6 device bug A). Solito hands over plain strings; a guard,
 // not a cast, makes them Href, since typed routes narrow Href only where their types were generated.
 const isAppPath = (href: string): href is Extract<Href, string> => href.startsWith('/');
-const NAVIGATION = {
-  useLinkTo: () => (href: string) => {
-    if (!isAppPath(href)) throw new Error(`Solito link "${href}" is not an app path`);
-    router.navigate(href);
-  },
+const appPath = (link: string): Extract<Href, string> => {
+  // A second name, so the error still reads the string where Href is plain string (no typed routes).
+  const href = link;
+  if (isAppPath(href)) return href;
+  throw new Error(`Solito link "${link}" is not an app path`);
 };
+const NAVIGATION = { useLinkTo: () => (link: string) => router.navigate(appPath(link)) };
 
 export default function RootLayout() {
   const signedIn = useSessionPresence();
