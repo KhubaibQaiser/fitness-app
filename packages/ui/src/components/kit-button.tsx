@@ -9,7 +9,7 @@ import { TYPE_ROLE_STYLES } from './typography';
  * `lg` 52 px for the one main action at the foot of a phone task screen. Faces under 44 px keep a 44 px target.
  * Labels use the label role at weight 600. Highlight in place, never scale.
  */
-const ButtonFace = styled(Button, {
+export const ButtonFace = styled(Button, {
   name: 'KitButton',
   // No v3 control size: they read v6 font keys (sm, base) that config v4 doesn't have.
   size: false,
@@ -62,12 +62,13 @@ export const KitButton = ({
   children,
   density = 'md',
   spinner,
+  face: Face = ButtonFace,
   ...rest
-}: KitButtonProps & { spinner: string }) => {
+}: KitButtonProps & { spinner: string; face?: typeof ButtonFace }) => {
   const short = density === 'sm';
   const hit = short ? HIT_SM : HIT_MD;
   return (
-    <ButtonFace
+    <Face
       {...rest}
       density={density}
       {...(loading
@@ -84,6 +85,6 @@ export const KitButton = ({
           <Spinner color={spinner} />
         </YStack>
       ) : null}
-    </ButtonFace>
+    </Face>
   );
 };

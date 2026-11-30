@@ -52,6 +52,15 @@ type DateFieldCalendarProps = {
 const DateFieldCalendar = ({ value, maxDate, minDate, onSelect }: DateFieldCalendarProps) => {
   const theme = useTheme();
   const primary = String(theme.primary?.val ?? '#00A872');
+  const onPrimary = String(theme.actionFg?.val);
+  const edge = String(theme.actionBorder?.val);
+  // The brand's border tone edges the fill where the fill alone is under 3:1 (light Sunflower, 1.50:1).
+  const selectedCell = {
+    backgroundColor: primary,
+    borderColor: edge,
+    borderWidth: 1,
+    borderRadius: 8,
+  };
   const color = String(theme.color?.val ?? '#111111');
   const muted = String(theme.textMuted?.val ?? '#666666');
   const cardBg = String(theme.cardBg?.val ?? '#F3F5F9');
@@ -78,14 +87,14 @@ const DateFieldCalendar = ({ value, maxDate, minDate, onSelect }: DateFieldCalen
       }}
       styles={{
         ...defaultStyles,
-        selected: { backgroundColor: primary, borderRadius: 8 },
-        selected_label: { color: '#ffffff' },
-        selected_year: { backgroundColor: primary, borderRadius: 8 },
-        selected_year_label: { color: '#ffffff' },
-        selected_month: { backgroundColor: primary, borderRadius: 8 },
-        selected_month_label: { color: '#ffffff' },
-        today: { borderColor: primary, borderWidth: 1, borderRadius: 8 },
-        today_label: { color: primary },
+        selected: selectedCell,
+        selected_label: { color: onPrimary },
+        selected_year: selectedCell,
+        selected_year_label: { color: onPrimary },
+        selected_month: selectedCell,
+        selected_month_label: { color: onPrimary },
+        today: { borderColor: edge, borderWidth: 1, borderRadius: 8 },
+        today_label: { color: String(theme.actionText?.val) },
         day_label: { color },
         month_label: { color },
         year_label: { color },

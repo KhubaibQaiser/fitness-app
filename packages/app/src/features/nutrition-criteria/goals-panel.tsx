@@ -47,7 +47,7 @@ const RATE_LABELS: Record<GoalRate, string> = {
 
 const paceColor = (delta: number): string => {
   if (delta < 0) return 'danger';
-  if (delta > 0) return 'success';
+  if (delta > 0) return 'statusSuccessWashText';
   return 'color';
 };
 

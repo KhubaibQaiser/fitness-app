@@ -17,7 +17,17 @@
     },
     "@gymos/ui#test": {
       "outputs": ["coverage/**"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/revamp/reference/tokens.floodlight.json"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/revamp/reference/tokens.floodlight.json",
+        "$TURBO_ROOT$/docs/adr/0019-floodlight-tokens-and-glass.md",
+        "$TURBO_ROOT$/infra/tenants/pilot.json",
+        "$TURBO_ROOT$/packages/app/src/**"
+      ]
+    },
+    "@gymos/api#test": {
+      "outputs": ["coverage/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/infra/tenants/pilot.json"]
     }
   }
 }

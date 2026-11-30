@@ -106,7 +106,7 @@ export const HomeScreen = () => {
                 Needs attention
               </Text>
               <Link href="/clients">
-                <Text fontSize={12} color="primary" fontWeight="500">
+                <Text fontSize={12} color="actionText" fontWeight="500">
                   All clients →
                 </Text>
               </Link>

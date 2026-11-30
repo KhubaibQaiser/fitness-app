@@ -242,7 +242,7 @@ export const deriveBrandTheme = (hex: unknown): BrandTheme => {
   const modes = Object.fromEntries(
     MODES.map((mode): [Mode, BrandModeTheme] => {
       if (policy === 'inverse-actions') return [mode, inverseActions(mode)];
-      const { bgSurface: surface, bgCanvas: canvas } = themes[mode];
+      const { bgSurface: surface, bgCanvas: canvas, bgHover: hoverGrey } = themes[mode];
       const dir = mode === 'light' ? -1 : 1;
       // step 6
       const wash = fromOklch(mode === 'light' ? 0.95 : 0.29, C / 3, H);
@@ -260,7 +260,12 @@ export const deriveBrandTheme = (hex: unknown): BrandTheme => {
             (h) => contrast(h, surface) >= 4.5 && contrast(h, canvas) >= 4.5,
           ),
           wash,
-          washText: stepUntil(brand, dir, (h) => contrast(h, wash) >= 4.5),
+          // Also on bg.hover, where brand text sits on the hover grey (rulings O96).
+          washText: stepUntil(
+            brand,
+            dir,
+            (h) => contrast(h, wash) >= 4.5 && contrast(h, hoverGrey) >= 4.5,
+          ),
           // step 7
           border: contrast(fill, surface) < 3,
         },

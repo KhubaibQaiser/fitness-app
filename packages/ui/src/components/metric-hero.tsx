@@ -23,9 +23,9 @@ export const MetricHero = ({
       : tone === 'success'
         ? 'success'
         : tone === 'warning'
-          ? 'warning'
+          ? 'statusWarningText'
           : tone === 'primary'
-            ? 'primary'
+            ? 'actionText'
             : 'color';
 
   return (

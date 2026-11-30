@@ -28,7 +28,7 @@ export const Stat = ({
       : tone === 'success'
         ? 'success'
         : tone === 'warning'
-          ? 'warning'
+          ? 'statusWarningText'
           : 'color';
   const deltaColor =
     deltaTone === 'danger' ? 'danger' : deltaTone === 'success' ? 'success' : 'textMuted';
@@ -87,7 +87,12 @@ export const DeltaChip = ({
       paddingVertical="1-5"
       accessibilityLabel={`Change ${arrow} ${Math.abs(delta).toFixed(1)} ${unit}`}
     >
-      <Text color={isGood ? 'success' : 'danger'} fontSize={12} fontWeight="700" fontFamily="mono">
+      <Text
+        color={isGood ? 'statusSuccessWashText' : 'danger'}
+        fontSize={12}
+        fontWeight="700"
+        fontFamily="mono"
+      >
         {arrow} {Math.abs(delta).toFixed(1)} {unit}
       </Text>
     </XStack>
