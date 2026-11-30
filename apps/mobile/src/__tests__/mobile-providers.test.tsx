@@ -46,8 +46,8 @@ describe('MobileProviders font gate (N8)', () => {
       'Inter-SemiBold',
       'Inter-Bold',
       'Inter-ExtraBold',
-      'ArchivoSemiExpanded-Bold',
-      'ArchivoExpanded-Bold',
+      'archivo-wdth112-700',
+      'archivo-wdth125-700',
     ]);
   });
 

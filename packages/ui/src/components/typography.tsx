@@ -9,7 +9,8 @@ const familyOf = (role: TypeRole) => {
 
 const metrics = (role: TypeRole, [fontSize, lineHeight]: readonly [number, number]) => ({
   fontSize,
-  lineHeight,
+  // CSS reads a bare number as a multiple of the font size, so web needs pixels.
+  lineHeight: isWeb ? (`${lineHeight}px` as const) : lineHeight,
   ...(TYPE_SCALE[role].tracking !== undefined
     ? { letterSpacing: (TYPE_SCALE[role].tracking ?? 0) * fontSize }
     : {}),

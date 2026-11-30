@@ -94,7 +94,7 @@ export const monoFont = createFont({
  * ponytail: until the owner's web font package lands, web has no such families and falls back to Inter.
  */
 const displayFont = (width: 112 | 125) => {
-  const native = width === 125 ? 'ArchivoExpanded-Bold' : 'ArchivoSemiExpanded-Bold';
+  const native = `archivo-wdth${width}-700`;
   return createFont({
     family: isWeb
       ? `"${width === 125 ? 'Archivo Expanded' : 'Archivo SemiExpanded'}", ${familyWeb}`
