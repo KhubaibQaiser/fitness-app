@@ -55,6 +55,8 @@ describe('Sunflower, the GymOS default and pilot brand (ADR-0019 decision 3, rul
     expect(light.wash).toBe(lightWash);
     expect(lightWash).toBe('#FCEEC3');
     expect(dark.text).toBe(darkText);
+    // Rulings O96 adds bg.hover to the wash text tone's check; Sunflower's tones stay as they were.
+    expect([light.washText, dark.washText]).toEqual(['#836900', '#FACC15']);
   });
 
   it('requires the 1px border on light surfaces only', () => {
