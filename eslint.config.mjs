@@ -12,6 +12,26 @@ const policy = (from, allowedTypes) => ({
   allow: allowedTypes.map((type) => ({ to: { element: { type } } })),
 });
 
+/**
+ * Physical direction props break right-to-left layouts (F2). Covers JSX props, including Tamagui's
+ * ml/mr/pl/pr shorthands, and object keys (styles, styled() variants, layout objects). The shorthand
+ * names are JSX-only, so the shorthand table that defines them stays legal. Tamagui's l and r shorthands
+ * are left out: `r` is also an SVG circle's radius. textAlign values are outside
+ * the rule; Q3's RTL smoke checks text alignment.
+ */
+const PHYSICAL =
+  'marginLeft|marginRight|paddingLeft|paddingRight|left|right|borderLeft.*|borderRight.*|border(Top|Bottom)(Left|Right)Radius';
+const PHYSICAL_MESSAGE =
+  'Physical direction prop: use the logical one (marginStart, paddingEnd, start, end, borderStartWidth, borderTopStartRadius) so layouts mirror right to left.';
+const physicalDirection = [
+  {
+    selector: `JSXAttribute > JSXIdentifier.name[name=/^(${PHYSICAL}|ml|mr|pl|pr)$/]`,
+    message: PHYSICAL_MESSAGE,
+  },
+  { selector: `Property > Identifier.key[name=/^(${PHYSICAL})$/]`, message: PHYSICAL_MESSAGE },
+  { selector: `Property > Literal.key[value=/^(${PHYSICAL})$/]`, message: PHYSICAL_MESSAGE },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -182,7 +202,17 @@ export default tseslint.config(
           selector: "JSXOpeningElement[name.name='div']",
           message: 'Raw <div> is banned in packages/app — use RN primitives via @gymos/ui.',
         },
+        ...physicalDirection,
       ],
+    },
+  },
+
+  // RTL-ready (F2): logical direction props only in shared UI. packages/app gets the same selectors in
+  // its block above, because a second no-restricted-syntax entry for the same files would replace it.
+  {
+    files: ['packages/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', ...physicalDirection],
     },
   },
 
