@@ -435,9 +435,15 @@ export const componentTokens = {
       bg: 'transparent',
       fg: '$fgPrimary',
       border: '$borderControl',
-      bgHover: '$bgHover',
+      bgHover: { base: '$fgPrimary', alpha: 0.08 },
+      bgPressed: { base: '$fgPrimary', alpha: 0.14 },
     },
-    ghost: { bg: 'transparent', fg: '$fgPrimary', bgHover: '$bgHover' },
+    ghost: {
+      bg: 'transparent',
+      fg: '$fgPrimary',
+      bgHover: { base: '$fgPrimary', alpha: 0.08 },
+      bgPressed: { base: '$fgPrimary', alpha: 0.14 },
+    },
     destructive: {
       bg: '$statusDangerSolid',
       fg: '$statusDangerOnSolid',

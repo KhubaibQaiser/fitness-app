@@ -151,11 +151,17 @@ describe('the generated token module', () => {
     );
     expect(at('component.tabBar.itemSelected')).toBe('{action.washText}');
     expect(at('component.button.secondary.bg')).toBe('transparent');
+    // 20-foundation.md F5: an fg.primary layer at 8% on hover and 14% pressed, not bg.hover (= bg.raised in dark).
+    const layer = {
+      bgHover: { base: '{fg.primary}', alpha: 0.08 },
+      bgPressed: { base: '{fg.primary}', alpha: 0.14 },
+    };
     expect(at('component.button.ghost')).toEqual({
       bg: 'transparent',
       fg: '{fg.primary}',
-      bgHover: '{bg.hover}',
+      ...layer,
     });
+    expect(at('component.button.secondary')).toMatchObject(layer);
     expect(at('component.button.destructive.border')).toBe('{status.danger.border}');
     expect(at('component.chip.severeAllergy.borderDark')).toBe('1px {status.danger.border}');
   });
@@ -167,11 +173,12 @@ describe('the generated token module', () => {
 
   it('maps the kit sheet button and chip values to theme keys (O66)', () => {
     expect(componentTokens.button.secondary.bg).toBe('transparent');
-    expect(componentTokens.button.ghost).toEqual({
-      bg: 'transparent',
-      fg: '$fgPrimary',
-      bgHover: '$bgHover',
-    });
+    const layer = {
+      bgHover: { base: '$fgPrimary', alpha: 0.08 },
+      bgPressed: { base: '$fgPrimary', alpha: 0.14 },
+    };
+    expect(componentTokens.button.ghost).toEqual({ bg: 'transparent', fg: '$fgPrimary', ...layer });
+    expect(componentTokens.button.secondary).toMatchObject(layer);
     expect(componentTokens.button.destructive.border).toBe('$statusDangerBorder');
     expect(componentTokens.chip.severeAllergy.borderDark).toBe('1px $statusDangerBorder');
   });

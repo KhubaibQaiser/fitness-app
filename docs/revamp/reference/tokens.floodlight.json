@@ -2388,7 +2388,7 @@
     }
   },
   "component": {
-    "$description": "Component references like {action.bg} are relative to semantic.<mode>.color, so one component definition serves light, dark and glass. {primitive.*} paths are absolute.",
+    "$description": "Component references like {action.bg} are relative to semantic.<mode>.color, so one component definition serves light, dark and glass. {primitive.*} paths are absolute. A state layer is { base, alpha }, the base colour at that opacity, as on the scrim.",
     "button": {
       "primary": {
         "bg": "{action.bg}",
@@ -2403,12 +2403,14 @@
         "bg": "transparent",
         "fg": "{fg.primary}",
         "border": "{border.control}",
-        "bgHover": "{bg.hover}"
+        "bgHover": { "base": "{fg.primary}", "alpha": 0.08 },
+        "bgPressed": { "base": "{fg.primary}", "alpha": 0.14 }
       },
       "ghost": {
         "bg": "transparent",
         "fg": "{fg.primary}",
-        "bgHover": "{bg.hover}"
+        "bgHover": { "base": "{fg.primary}", "alpha": 0.08 },
+        "bgPressed": { "base": "{fg.primary}", "alpha": 0.14 }
       },
       "destructive": {
         "bg": "{status.danger.solid}",
