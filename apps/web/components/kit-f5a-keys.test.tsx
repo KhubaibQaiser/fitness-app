@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, Profiler, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
@@ -342,6 +343,41 @@ describe('a control in a pressable list or notification row on web', () => {
       must([...document.querySelectorAll('span')].find((s) => s.textContent === 'Draft')),
     );
     expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('never opens from a portal or a label inside the row, the way a menu, sheet or dialog renders', async () => {
+    vi.spyOn(console, 'error').mockImplementation(vi.fn());
+    const queue = vi.fn();
+    const list = vi.fn();
+    await mount(
+      <>
+        <ui.QueueRow
+          clientId="c22"
+          name="Demo client 22"
+          reason="Weighed"
+          onPress={queue}
+          action={createPortal(<p>Sheet title</p>, document.body)}
+        />
+        <ui.ListRow
+          title="Units"
+          onPress={list}
+          trailing={
+            <label>
+              <input type="checkbox" /> Metric
+            </label>
+          }
+        />
+      </>,
+    );
+    // React bubbles a portal's click through the row; the DOM walk never meets the row.
+    await click(
+      must([...document.querySelectorAll('p')].find((p) => p.textContent === 'Sheet title')),
+    );
+    expect(queue).not.toHaveBeenCalled();
+    await click(must(document.querySelector('label')));
+    expect(list).not.toHaveBeenCalled();
+    await click(role('link', 'Demo client 22'));
+    expect(queue).toHaveBeenCalledTimes(1);
   });
 });
 

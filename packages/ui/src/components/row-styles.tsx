@@ -16,25 +16,24 @@ export const ROW_CONTROL_BORDER = isWeb
   : 'borderControl';
 
 const NESTED_CONTROL =
-  'a, button, input, select, textarea, [tabindex], [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="menuitem"]';
+  'a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="menuitem"], [role="option"], [role="tab"], [role="radio"], [role="slider"]';
 
 /**
  * A pressable row's own press. Web: a click bubbles, so a click on a control inside the row, or Enter on a real
- * button there (which the browser turns into a click), is left to that control; a click anywhere else opens
- * the row (N5). Native presses already go to the innermost pressable.
+ * button there (which the browser turns into a click), is left to that control; a click anywhere else in the
+ * row opens it (N5). A click that React bubbles in from a portal (a menu, sheet or dialog opened from the row)
+ * never reaches the row in the DOM, so it doesn't open the row either. Native presses already go to the
+ * innermost pressable.
  */
 export const rowPress = (onPress: () => void) =>
   isWeb
     ? (e: GestureResponderEvent) => {
         const row = e.currentTarget as unknown;
-        for (
-          let el = e.target as unknown as Element | null;
-          el && el !== row;
-          el = el.parentElement
-        ) {
+        let el = e.target as unknown as Element | null;
+        for (; el && el !== row; el = el.parentElement) {
           if (el.matches(NESTED_CONTROL)) return;
         }
-        onPress();
+        if (el === row) onPress();
       }
     : onPress;
 
