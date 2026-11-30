@@ -368,7 +368,56 @@ export type PlanItem = {
   position: number;
 };
 
-export type PlanWithItems = { plan: PlanSummary & { clientId: string }; items: PlanItem[] };
+/** A version as the versions list and the plan reads send it (F7.5). */
+export type PlanVersion = PlanSummary & {
+  clientId: string;
+  /** ISO 8601 with 'T' and an offset, as publishedAt here. */
+  createdAt: string;
+  /** Meals per day, from the version's generation; null without one. */
+  mealCount: 3 | 4 | 5 | null;
+  /** The check-in whose adjustment produced this version; null when generated from the goal. */
+  checkIn: { id: string; scheduledFor: string } | null;
+};
+
+export type PlanWithItems = { plan: PlanVersion; items: PlanItem[] };
+
+/** A day's totals against the plan's targets. A day with no items is never in band (O17). */
+export type PlanDayDrift = {
+  day: number;
+  kcal: number;
+  proteinG: number;
+  fatG: number;
+  carbsG: number;
+  /** From the catalog's fiber per 100 g; shown against the target, not part of the band. */
+  fiberG: number;
+  empty: boolean;
+  inBand: boolean;
+};
+
+/** Days 1–7 of a version against its targets; publish needs acknowledgeDrift while any is off. */
+export type PlanDrift = {
+  planId: string;
+  kcalTolerancePct: number;
+  macroTolerancePct: number;
+  days: PlanDayDrift[];
+  daysInBand: number;
+  /** The check publish runs against the client's current dietary profile. */
+  allergens: {
+    /** Codes the generation filtered the catalog on before solving; null without a generation. */
+    solvedWith: string[] | null;
+    /** The current profile's allergen codes, checked against every item now. */
+    checkedAgainst: string[];
+    /** Publish answers 422 ALLERGEN_CONFLICT while this is not empty. */
+    conflicts: {
+      itemId: string;
+      foodId: string;
+      foodName: string;
+      day: number;
+      mealIndex: number;
+      allergen: string;
+    }[];
+  };
+};
 
 export type CheckIn = {
   id: string;
@@ -558,6 +607,14 @@ export type PlanDiffEntry = {
   fromGrams?: number;
   toGrams?: number;
   kcalDelta: number;
+};
+
+/** A version's changes from the client's live version (F7.5). */
+export type PlanDiff = {
+  planId: string;
+  /** Null without a live version; `entries` is then empty, as it is for the live version itself. */
+  live: { id: string; version: number } | null;
+  entries: PlanDiffEntry[];
 };
 
 export type ApplyResult = {
