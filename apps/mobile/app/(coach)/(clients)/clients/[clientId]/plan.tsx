@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
-import { GoalFormScreen } from '@gymos/app/features/goal-form';
+import { PlanScreen } from '@gymos/app/features/plan';
 import { paramId } from '../../../../../src/param-id';
 
-export default function GoalNewPage() {
+export default function PlanPage() {
   const params = useLocalSearchParams<{ clientId: string }>();
-  return <GoalFormScreen clientId={paramId(params.clientId)} />;
+  return <PlanScreen clientId={paramId(params.clientId)} />;
 }

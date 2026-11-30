@@ -1,0 +1,56 @@
+'use client';
+
+import { Text, XStack } from '@gymos/ui';
+
+const hint = (key: string) => (
+  <Text
+    key={key}
+    fontSize={12}
+    color="fgSecondary"
+    borderWidth={1}
+    borderColor="borderSubtle"
+    borderRadius={4}
+    paddingHorizontal={6}
+    aria-hidden
+  >
+    {key}
+  </Text>
+);
+
+/**
+ * A button shaped like a field (O71): its text on the opaque `bg.field`, its edge `border.controlStrong`
+ * (O55), with both hints. It opens the same palette as `/` and the shortcut.
+ */
+export const PaletteSearchField = ({
+  shortcut,
+  onPress,
+}: {
+  shortcut: string;
+  onPress: () => void;
+}) => (
+  <XStack
+    className="gymos-from-tablet"
+    role="button"
+    tabIndex={0}
+    aria-label={`Search clients and actions (${shortcut})`}
+    onPress={onPress}
+    alignItems="center"
+    gap="2"
+    width={320}
+    flexShrink={1}
+    minHeight={40}
+    paddingHorizontal="3"
+    borderRadius="radiusControl"
+    backgroundColor="bgField"
+    borderWidth={1}
+    borderColor="borderControlStrong"
+    cursor="pointer"
+  >
+    {/* Interim: no Search glyph in the kit yet (see nav-icon.tsx). */}
+    <Text flex={1} fontSize={14} color="fgSecondary" numberOfLines={1}>
+      Search clients and actions
+    </Text>
+    {hint('/')}
+    {hint(shortcut)}
+  </XStack>
+);

@@ -1,17 +1,16 @@
 import { Slot, usePathname } from 'expo-router';
-import { AppShell } from '@gymos/app/features/shell/app-shell';
 import { GateGuard } from '@gymos/app/features/shell/gate-guard';
 import { PathnameProvider } from '@gymos/platform';
 
+// WIP (F6): the web AppShell no longer renders here. The native tabs over the four stacks
+// ((today), (clients), (tools), (account)) land once the owner picks requirement 4's options.
 export default function CoachLayout() {
-  // Solito's pathname resolves to this layout's own route, so shared chrome reads Expo Router's.
+  // The B4 façade: shared chrome reads Expo Router's pathname, never Solito's (F6 requirement 7).
   const pathname = usePathname();
   return (
     <PathnameProvider pathname={pathname}>
       <GateGuard>
-        <AppShell>
-          <Slot />
-        </AppShell>
+        <Slot />
       </GateGuard>
     </PathnameProvider>
   );

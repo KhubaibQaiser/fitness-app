@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { DietaryScreen } from '@gymos/app/features/dietary';
-import { paramId } from '../../../../src/param-id';
+import { paramId } from '../../../../../src/param-id';
 
 export default function DietaryPage() {
   const params = useLocalSearchParams<{ clientId: string }>();

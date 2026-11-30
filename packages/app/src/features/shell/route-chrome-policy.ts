@@ -1,19 +1,16 @@
-import { isClientHubPath } from '../client-detail/client-hub-tabs';
-import { PRIMARY_NAV_PATHS } from './primary-nav';
+import { activeNavHref, type PrimaryNavHref } from './primary-nav';
+import { matchRoute } from './route-map';
 
 export type AppRouteChromePolicy = {
   pathname: string;
-  isPrimary: boolean;
-  /** Route is eligible to show the mobile bottom tabs on phone-sized viewports. */
+  /** The tab that owns the route: its item is the selected one. */
+  activeHref: PrimaryNavHref | null;
+  /** Only task screens hide the tab bar (F6 requirement 8, O71); read screens keep it. */
   allowMobileTabBar: boolean;
 };
 
-export const getAppRouteChromePolicy = (pathname: string): AppRouteChromePolicy => {
-  const isPrimary = PRIMARY_NAV_PATHS.has(pathname) || isClientHubPath(pathname);
-
-  return {
-    pathname,
-    isPrimary,
-    allowMobileTabBar: isPrimary,
-  };
-};
+export const getAppRouteChromePolicy = (pathname: string): AppRouteChromePolicy => ({
+  pathname,
+  activeHref: activeNavHref(pathname),
+  allowMobileTabBar: !(matchRoute(pathname)?.task ?? false),
+});

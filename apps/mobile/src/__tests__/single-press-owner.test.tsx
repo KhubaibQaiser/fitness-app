@@ -1,10 +1,8 @@
 import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Alert, Linking } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Card, IconButton, tamaguiConfig, TamaguiProvider, Text } from '@gymos/ui';
 import { ClientHubMoreMenu } from '../../../../packages/app/src/features/client-detail/client-hub-more-menu';
 import { RosterRow } from '../../../../packages/app/src/features/roster/roster-row';
-import { MobileTabBar, SideNav } from '../../../../packages/app/src/features/shell/app-shell';
 import { Link } from '../../../../packages/app/src/lib/link';
 
 /**
@@ -113,34 +111,7 @@ describe('one press owner per control', () => {
     expect(screen.getByLabelText('More actions').props['aria-expanded']).toBe(false);
   });
 
-  // U4: Tamagui 3 reads a focus-visible clause on native too. On a view with no press handler of
-  // its own, that made the view take the touch, so solito's Link around a nav item never fired.
-  it.each([
-    ['bottom tab bar', MobileTabBar],
-    ['side navigation', SideNav],
-  ])(
-    'a %s item owns no press of its own, so its Link opens the screen once',
-    async (_name, Nav) => {
-      const user = userEvent.setup();
-      await renderWithTheme(
-        <SafeAreaProvider
-          initialMetrics={{
-            frame: { x: 0, y: 0, width: 402, height: 874 },
-            insets: { top: 0, right: 0, bottom: 0, left: 0 },
-          }}
-        >
-          <Nav />
-        </SafeAreaProvider>,
-      );
-
-      // The side navigation is display:none below md (phone width, as here); the press path is the same.
-      const clients = screen.getByText('Clients', { includeHiddenElements: true });
-      expect(pressOwners(clients)).toBe(1);
-      await user.press(clients);
-      expect(mockPush).toHaveBeenCalledTimes(1);
-      expect(mockPush).toHaveBeenCalledWith('/clients', undefined, expect.anything());
-    },
-  );
+  // F6: the bottom bar and sidebar are web-only now; native draws Expo Router's native tabs.
 
   it('an external link opens the URL instead of pushing a route', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
