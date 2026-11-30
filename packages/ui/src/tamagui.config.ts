@@ -10,7 +10,7 @@ import {
   v4Shorthands,
   v4Tokens,
 } from './config-v4-values';
-import { bodyFont, headingFont, monoFont } from './fonts';
+import { fonts } from './fonts';
 import { brandThemeKeys, deriveBrandTheme, withTenantBrand } from './tokens/brand-theme';
 import { themes as floodlight, primitiveColors } from './tokens/floodlight.generated';
 import { withLegacyAliases } from './tokens/legacy-aliases';
@@ -113,11 +113,8 @@ export const config = createTamagui({
       pill: 999,
     },
   },
-  fonts: {
-    heading: headingFont,
-    body: bodyFont,
-    mono: monoFont,
-  },
+  // F2: the role scale, Inter for UI and numbers, Archivo for display (packages/ui/src/fonts).
+  fonts,
   themes: {
     light: withSkinKeys(modeTheme(v4LightTheme, 'light')),
     dark: withSkinKeys(modeTheme(v4DarkTheme, 'dark')),

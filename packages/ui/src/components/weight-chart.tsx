@@ -12,7 +12,7 @@ import {
   Svg,
   Text as SvgText,
 } from 'react-native-svg';
-import { isWeb, Text, useTheme, XStack, YStack } from 'tamagui';
+import { Text, useTheme, XStack, YStack } from 'tamagui';
 import { HitTarget } from './hit-target';
 import { Muted } from './typography';
 import {
@@ -62,7 +62,8 @@ type ChartLayout = {
 };
 
 const DRAW_MS = 700;
-const MONO = isWeb ? 'Roboto Mono' : 'RobotoMono';
+// Roboto Mono retired (T8): axis numbers are set in Inter, the face loaded on web and native.
+const MONO = 'Inter';
 const HIT_PX = 32;
 
 const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
