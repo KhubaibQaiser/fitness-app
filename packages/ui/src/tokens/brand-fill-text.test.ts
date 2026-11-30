@@ -162,6 +162,9 @@ const VERDICT_AFTER = 'danger statusWarningWashText success textMuted';
 const WARN_WASH = 'statusWarningWash';
 const STAT_AFTER = 'color danger statusWarningText success';
 const ADHERENCE = `${APP}client-journey/journey-adherence-score.tsx`;
+const GOALS = `${APP}nutrition-criteria/goals-panel.tsx`;
+const TOAST = `${UI}gymos-toast.tsx`;
+const SUCCESS_WT = 'statusSuccessWashText';
 
 type Place = [file: string, name: string, before: string, after: string, on: string, bar: number];
 // Rulings O94, O97 and O98 and the owner's answers on F1c: each place's theme keys before and after (space
@@ -193,6 +196,11 @@ const MOVED: Place[] = [
   [`${UI}alert-banner.tsx`, 'fg', 'success', 'statusSuccessWashText', 'statusSuccessWash', 4.5],
   [ADHERENCE, 'foreground', 'success', 'statusSuccessWashText', 'statusSuccessWash', 4.5],
   [ADHERENCE, 'foreground', 'danger', 'statusDangerWashText', 'statusDangerWash', 4.5],
+  [`${UI}stat.tsx`, 'color', 'danger success', `danger ${SUCCESS_WT}`, 'statusSuccessWash', 4.5],
+  [GOALS, 'paceColor', 'color danger success', `color danger ${SUCCESS_WT}`, 'bgHover', 4.5],
+  // O96's rule: brand text on the hover grey takes the wash text tone. The toast's action, resting and hovered.
+  [TOAST, 'color', 'actionText fgInverse', 'actionWashText fgInverse', 'bgRaised', 4.5],
+  [TOAST, 'color', 'actionText fgInverse', 'actionWashText fgInverse', 'bgHover', 4.5],
 ];
 
 describe('the labels, selection marks and warning texts F1c moves', () => {

@@ -67,7 +67,7 @@ A tenant supplies one hex (`brand.primary`, already in `infra/tenants/pilot.json
 3. **On-colour**: white or ink (`fg.primary`), whichever contrasts more. Always 4.5:1 or better by construction.
 4. **Hover and pressed**: L minus 0.04 and 0.08.
 5. **Text-safe tone per mode** (links, selected labels, the focus ring): start at the brand and move L away from the surface (darker in light mode, lighter in dark) until it reaches 4.5:1 on both surface and canvas.
-6. **Wash per mode** (selected row, selected tab pill): L 0.95 light / 0.29 dark at a third of the brand's chroma, with a wash-text tone stepped until 4.5:1.
+6. **Wash per mode** (selected row, selected tab pill): L 0.95 light / 0.29 dark at a third of the brand's chroma, with a wash-text tone stepped until it reaches 4.5:1 on the wash and on `bg.hover`, since brand text also sits on the hover grey (rulings O96, ADR-0019 decision 4).
 7. **Boundary check**: if the fill is under 3:1 against the surface (a pale or yellow brand), buttons get a 1px border in the text-safe tone (WCAG 1.4.11).
 8. **Collision check** against the reserved status colours, by Oklab Delta E under normal vision and under protan/deutan simulation.
 
