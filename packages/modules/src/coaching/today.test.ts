@@ -104,14 +104,14 @@ const addClient = async (f: Fixture): Promise<string> => {
   return client.id;
 };
 
-const names = (items: { clientName: string }[]) => items.map((i) => i.clientName);
+const names = (items: { clientName: string | null }[]) => items.map((i) => i.clientName);
 
 /** The queue as the API builds it: the user's principal, its resolved scope, a fixed clock. */
 const queueFor = async (userId: string, choice?: ClientScopeChoice, orgId?: string) => {
   const principal = await resolvePrincipal(db, userId);
   const scope = resolveClientScope({ ...principal, ...(orgId ? { orgId } : {}) }, choice);
   if (!scope.ok) throw new Error(scope.error.code);
-  return getTodayQueue(db, { scope: scope.value, now: NOW });
+  return getTodayQueue(db, { scope: scope.value, coachId: principal.coachId, now: NOW });
 };
 
 beforeAll(async () => {
@@ -209,6 +209,7 @@ describe('getTodayQueue', () => {
       'overdue',
       'dueToday',
       'drafts',
+      'intakeDrafts',
     ]);
     expect(names(queue.groups.redFlags)).toEqual(['Rana']);
     expect(names(queue.groups.plansBlocked)).toEqual(['Bilal']);
@@ -221,6 +222,7 @@ describe('getTodayQueue', () => {
       overdue: 3,
       dueToday: 1,
       drafts: 1,
+      intakeDrafts: 0,
     });
   });
 
@@ -289,6 +291,7 @@ describe('getTodayQueue', () => {
       overdue: 1,
       dueToday: 0,
       drafts: 0,
+      intakeDrafts: 0,
     });
   });
 

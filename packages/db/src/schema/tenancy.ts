@@ -5,6 +5,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  smallint,
   text,
   uniqueIndex,
   uuid,
@@ -197,6 +198,30 @@ export const coachNotes = pgTable(
     index('coach_notes_client_idx').on(t.clientId),
     index('coach_notes_outlet_idx').on(t.outletId),
   ],
+);
+
+/**
+ * A coach's unfinished intake (rulings O7): the onboarding fields saved so far, never the
+ * signature. Only the coach who started it can read it; it expires 30 days after its last save
+ * and is deleted when the client is created.
+ */
+export const intakeDrafts = pgTable(
+  'intake_drafts',
+  {
+    id: id(),
+    coachId: uuid('coach_id')
+      .notNull()
+      .references(() => coaches.id),
+    outletId: uuid('outlet_id')
+      .notNull()
+      .references(() => outlets.id),
+    /** S08's step, 1 to 5. */
+    step: smallint('step').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('intake_drafts_coach_updated_idx').on(t.coachId, t.updatedAt)],
 );
 
 export const isMetricPref = (pref: string | null): boolean => pref !== 'imperial';

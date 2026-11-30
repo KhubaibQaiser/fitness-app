@@ -5,12 +5,17 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
 import {
   api,
   type ClientScope,
+  type IntakeDraft,
+  type IntakeDraftInput,
+  type OnboardClientInput,
+  type OnboardClientResult,
   type PlanOp,
   type Restriction,
   type RosterQuery,
@@ -156,16 +161,66 @@ export const useCreateClient = () => {
   });
 };
 
-export const useOnboardClient = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: api.clients.onboard,
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: qk.clients() });
-      invalidateClient(queryClient, data.client.id);
-    },
+/** Onboarding's mutation; apart from the hook so tests can run it without React. */
+export const onboardClientOptions = (queryClient: QueryClient) => ({
+  mutationFn: api.clients.onboard,
+  onSuccess: (data: OnboardClientResult, input: OnboardClientInput) => {
+    void queryClient.invalidateQueries({ queryKey: qk.clients() });
+    invalidateClient(queryClient, data.client.id);
+    // The server deleted the draft with the client; Today and the pulse are refreshed above.
+    if (input.draftId !== undefined) {
+      queryClient.removeQueries({ queryKey: qk.intakeDraft(input.draftId) });
+    }
+    void queryClient.invalidateQueries({ queryKey: qk.intakeDrafts });
+  },
+});
+
+export const useOnboardClient = () => useMutation(onboardClientOptions(useQueryClient()));
+
+/** The signed-in coach's intake drafts, newest save first (F7.9). */
+export const useIntakeDrafts = () =>
+  useQuery({ queryKey: qk.intakeDrafts, queryFn: api.intakeDrafts.list });
+
+/** One draft with its fields, to resume it; idle while `draftId` is null. */
+export const useIntakeDraft = (draftId: string | null) =>
+  useQuery({
+    queryKey: qk.intakeDraft(draftId ?? 'none'),
+    queryFn: () => api.intakeDrafts.get(draftId ?? ''),
+    enabled: draftId !== null,
   });
+
+/** Drafts show in their list, on Today and in the pulse counts. */
+const invalidateDraftViews = (queryClient: QueryClient) => {
+  void queryClient.invalidateQueries({ queryKey: qk.intakeDrafts });
+  void queryClient.invalidateQueries({ queryKey: qk.today() });
+  void queryClient.invalidateQueries({ queryKey: qk.pulse() });
 };
+
+/** Without `draftId` it creates the draft; with one it autosaves it (last write wins). */
+export type SaveIntakeDraftVars = IntakeDraftInput & { draftId?: string };
+
+export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
+  mutationFn: ({ draftId, ...input }: SaveIntakeDraftVars) =>
+    draftId === undefined
+      ? api.intakeDrafts.create(input)
+      : api.intakeDrafts.update(draftId, input),
+  onSuccess: (draft: IntakeDraft) => {
+    queryClient.setQueryData(qk.intakeDraft(draft.id), draft);
+    invalidateDraftViews(queryClient);
+  },
+});
+
+export const useSaveIntakeDraft = () => useMutation(saveIntakeDraftOptions(useQueryClient()));
+
+export const discardIntakeDraftOptions = (queryClient: QueryClient) => ({
+  mutationFn: (draftId: string) => api.intakeDrafts.discard(draftId),
+  onSuccess: (_: unknown, draftId: string) => {
+    queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
+    invalidateDraftViews(queryClient);
+  },
+});
+
+export const useDiscardIntakeDraft = () => useMutation(discardIntakeDraftOptions(useQueryClient()));
 
 export const useDownloadCredentialsPdf = (clientId: string) =>
   useMutation({

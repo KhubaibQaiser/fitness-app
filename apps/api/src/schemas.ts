@@ -122,7 +122,115 @@ export const onboardClientBody = z.object({
     targetKcal: z.number().int().min(800).max(8000).optional(),
   }),
   dietary: z.array(restrictionSchema).max(50).optional(),
+  draftId: z.uuid().optional().openapi({
+    description:
+      "The intake draft this finishes. It is deleted with the create when it is the signed-in coach's; any other id deletes nothing and the create still succeeds.",
+  }),
 });
+
+const looseNumber = z.number().optional();
+
+/**
+ * What an intake draft holds: the onboarding fields, every one optional, with type and length
+ * checks only, so a half-typed value still saves. Unknown fields are refused, which keeps the
+ * signature (`signaturePngBase64`, `signedAt`) out: it goes straight to onboarding.
+ */
+export const intakeDraftData = z
+  .strictObject({
+    client: z
+      .strictObject({
+        name: z.string().max(120).optional(),
+        sex: z.enum(['F', 'M']).optional(),
+        dob: z.string().max(10).optional(),
+        phone: z.string().max(32).optional(),
+        email: z.string().max(254).optional(),
+        heightCm: looseNumber,
+        activityLevel: activityLevelSchema.optional(),
+        medicalFlags: z
+          .strictObject({
+            pregnant: z.boolean().optional(),
+            conditions: z.array(z.string()).optional(),
+            physicianClearanceRequired: z.boolean().optional(),
+          })
+          .optional(),
+        intake: z
+          .strictObject({ heightDisplayUnit: z.enum(['cm', 'ft_in']).optional() })
+          .optional(),
+      })
+      .optional(),
+    vitals: z
+      .strictObject({
+        weightKg: looseNumber,
+        bodyFatPct: looseNumber,
+        chestCm: looseNumber,
+        waistCm: looseNumber,
+        hipCm: looseNumber,
+        armCm: looseNumber,
+        armLeftCm: looseNumber,
+        armRightCm: looseNumber,
+        thighCm: looseNumber,
+        thighLeftCm: looseNumber,
+        thighRightCm: looseNumber,
+      })
+      .optional(),
+    goal: z
+      .strictObject({
+        preset: z.enum(['LOSE', 'GAIN', 'MAINTAIN', 'RECOMP']).optional(),
+        rate: z.enum(['CONSERVATIVE', 'STANDARD', 'AGGRESSIVE']).optional(),
+        startWeightKg: looseNumber,
+        targetWeightKg: looseNumber,
+        targetDate: z.string().max(10).optional(),
+        checkinWeekday: z.number().int().optional(),
+        bodyFatPct: looseNumber,
+        targetKcal: z.number().int().optional(),
+      })
+      .optional(),
+    dietary: z
+      .array(
+        z.strictObject({
+          type: restrictionSchema.shape.type,
+          code: z.string().max(80),
+          note: z.string().max(500).nullish(),
+        }),
+      )
+      .max(50)
+      .optional(),
+  })
+  .openapi('IntakeDraftData');
+
+export const intakeDraftBody = z
+  .strictObject({
+    step: z.number().int().min(1).max(5).openapi({ description: "S08's step, 1 to 5." }),
+    data: intakeDraftData,
+  })
+  .openapi('IntakeDraftInput', {
+    description: '`data` is at most 32 KB as JSON; a larger draft answers 422 DRAFT_TOO_LARGE.',
+  });
+
+export const draftIdParam = z.object({ draftId: z.uuid() });
+
+export const intakeDraftSummary = z
+  .object({
+    id: z.uuid(),
+    clientName: z
+      .string()
+      .nullable()
+      .openapi({ description: "The draft's client name, trimmed; null while it is empty." }),
+    step: z.number().int().min(1).max(5),
+    updatedAt: z.iso.datetime({ offset: true }).openapi({ description: 'The last save.' }),
+    expiresAt: z.iso
+      .datetime({ offset: true })
+      .openapi({ description: 'updatedAt plus 30 days; after it the draft is gone.' }),
+  })
+  .openapi('IntakeDraftSummary');
+
+export const intakeDraftResponse = intakeDraftSummary
+  .extend({ data: intakeDraftData })
+  .openapi('IntakeDraft');
+
+export const intakeDraftList = z
+  .object({ items: z.array(intakeDraftSummary) })
+  .openapi('IntakeDraftList', { description: "The signed-in coach's drafts, newest save first." });
 
 export const recordVitalsBody = z.object({
   recordedAt: z.iso.datetime({ offset: true }).optional(),
@@ -468,6 +576,7 @@ export const todayCountsSchema = z
     overdue: z.number().int(),
     dueToday: z.number().int(),
     drafts: z.number().int(),
+    intakeDrafts: z.number().int(),
   })
   .openapi('TodayCounts');
 
@@ -481,6 +590,10 @@ export const todayResponse = z
         overdue: z.array(todayItemSchema),
         dueToday: z.array(todayItemSchema),
         drafts: z.array(todayItemSchema),
+        intakeDrafts: z.array(intakeDraftSummary).openapi({
+          description:
+            "The signed-in coach's own intake drafts to resume, newest save first, whatever the scope; empty without a coach profile.",
+        }),
       })
       .openapi({
         description:

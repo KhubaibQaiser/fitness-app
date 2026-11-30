@@ -374,6 +374,272 @@
         },
         "required": ["signaturePngBase64", "signedAt"]
       },
+      "IntakeDraftList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeDraftSummary"
+            }
+          }
+        },
+        "required": ["items"],
+        "description": "The signed-in coach's drafts, newest save first."
+      },
+      "IntakeDraftSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientName": {
+            "type": ["string", "null"],
+            "description": "The draft's client name, trimmed; null while it is empty."
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last save."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "updatedAt plus 30 days; after it the draft is gone."
+          }
+        },
+        "required": ["id", "clientName", "step", "updatedAt", "expiresAt"]
+      },
+      "IntakeDraft": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/IntakeDraftSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/IntakeDraftData"
+              }
+            },
+            "required": ["data"]
+          }
+        ]
+      },
+      "IntakeDraftData": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "sex": {
+                "type": "string",
+                "enum": ["F", "M"]
+              },
+              "dob": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 254
+              },
+              "heightCm": {
+                "type": "number"
+              },
+              "activityLevel": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [1.2]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [1.375]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [1.55]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [1.725]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [1.9]
+                  }
+                ]
+              },
+              "medicalFlags": {
+                "type": "object",
+                "properties": {
+                  "pregnant": {
+                    "type": "boolean"
+                  },
+                  "conditions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "physicianClearanceRequired": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "intake": {
+                "type": "object",
+                "properties": {
+                  "heightDisplayUnit": {
+                    "type": "string",
+                    "enum": ["cm", "ft_in"]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "vitals": {
+            "type": "object",
+            "properties": {
+              "weightKg": {
+                "type": "number"
+              },
+              "bodyFatPct": {
+                "type": "number"
+              },
+              "chestCm": {
+                "type": "number"
+              },
+              "waistCm": {
+                "type": "number"
+              },
+              "hipCm": {
+                "type": "number"
+              },
+              "armCm": {
+                "type": "number"
+              },
+              "armLeftCm": {
+                "type": "number"
+              },
+              "armRightCm": {
+                "type": "number"
+              },
+              "thighCm": {
+                "type": "number"
+              },
+              "thighLeftCm": {
+                "type": "number"
+              },
+              "thighRightCm": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          },
+          "goal": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": ["LOSE", "GAIN", "MAINTAIN", "RECOMP"]
+              },
+              "rate": {
+                "type": "string",
+                "enum": ["CONSERVATIVE", "STANDARD", "AGGRESSIVE"]
+              },
+              "startWeightKg": {
+                "type": "number"
+              },
+              "targetWeightKg": {
+                "type": "number"
+              },
+              "targetDate": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "checkinWeekday": {
+                "type": "integer"
+              },
+              "bodyFatPct": {
+                "type": "number"
+              },
+              "targetKcal": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
+          "dietary": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "ALLERGY_SEVERE",
+                    "ALLERGY_MILD",
+                    "INTOLERANCE",
+                    "DISLIKE",
+                    "RELIGIOUS",
+                    "ETHICAL",
+                    "MEDICAL",
+                    "PREFERRED"
+                  ]
+                },
+                "code": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "note": {
+                  "type": ["string", "null"],
+                  "maxLength": 500
+                }
+              },
+              "required": ["type", "code"],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "IntakeDraftInput": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "S08's step, 1 to 5."
+          },
+          "data": {
+            "$ref": "#/components/schemas/IntakeDraftData"
+          }
+        },
+        "required": ["step", "data"],
+        "additionalProperties": false,
+        "description": "`data` is at most 32 KB as JSON; a larger draft answers 422 DRAFT_TOO_LARGE."
+      },
       "Today": {
         "type": "object",
         "properties": {
@@ -412,9 +678,23 @@
                 "items": {
                   "$ref": "#/components/schemas/TodayItem"
                 }
+              },
+              "intakeDrafts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IntakeDraftSummary"
+                },
+                "description": "The signed-in coach's own intake drafts to resume, newest save first, whatever the scope; empty without a coach profile."
               }
             },
-            "required": ["redFlags", "plansBlocked", "overdue", "dueToday", "drafts"],
+            "required": [
+              "redFlags",
+              "plansBlocked",
+              "overdue",
+              "dueToday",
+              "drafts",
+              "intakeDrafts"
+            ],
             "description": "In urgency order. Overdue is sorted by days overdue, most first; red flags by oldest flag. Items the role may not read (check-ins without checkin.read, plans without plan.read) are left out, and the counts follow."
           },
           "counts": {
@@ -567,9 +847,12 @@
           },
           "drafts": {
             "type": "integer"
+          },
+          "intakeDrafts": {
+            "type": "integer"
           }
         },
-        "required": ["redFlags", "plansBlocked", "overdue", "dueToday", "drafts"]
+        "required": ["redFlags", "plansBlocked", "overdue", "dueToday", "drafts", "intakeDrafts"]
       },
       "Pulse": {
         "type": "object",
@@ -1364,6 +1647,11 @@
                       "required": ["type", "code"]
                     },
                     "maxItems": 50
+                  },
+                  "draftId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The intake draft this finishes. It is deleted with the create when it is the signed-in coach's; any other id deletes nothing and the create still succeeds."
                   }
                 },
                 "required": ["client", "vitals", "goal"]
@@ -1684,6 +1972,269 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/intake-drafts": {
+      "get": {
+        "operationId": "listIntakeDrafts",
+        "responses": {
+          "200": {
+            "description": "The coach's drafts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeDraftList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createIntakeDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntakeDraftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The saved draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeDraft"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/intake-drafts/{draftId}": {
+      "get": {
+        "operationId": "getIntakeDraft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "draftId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One draft, with its fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeDraft"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateIntakeDraft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "draftId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntakeDraftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The autosave: step and fields replaced, last write wins",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeDraft"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "discardIntakeDraft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "draftId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded"
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
