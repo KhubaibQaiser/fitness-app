@@ -4,7 +4,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as Rbac from '@gymos/core/rbac';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
 import {
@@ -19,6 +20,16 @@ import {
   planVersionList,
   planWithItems,
 } from '../src/schemas';
+
+/** Actions `can` refuses whatever the role, so a test can take away one grant at a time. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@gymos/core/rbac', async (importOriginal) => {
+  const actual = await importOriginal<typeof Rbac>();
+  return {
+    ...actual,
+    can: (...args: Parameters<typeof actual.can>) => !denied.has(args[1]) && actual.can(...args),
+  };
+});
 
 const JWT_SECRET = 'a-test-jwt-access-secret-that-is-long-enough';
 const PASSWORD = 'plan-versions-test-password';
@@ -707,6 +718,24 @@ describe('DELETE /v1/meal-plans/{id} (discard)', () => {
     }
     expect(await statusOf(draft)).toBe('DRAFT');
     expect(await statusOf(otherOrgDraft)).toBe('DRAFT');
+  });
+
+  // No real role passes plan.read on a client without plan.edit, so `can` refuses plan.edit alone.
+  it('answers 404 without plan.edit, though plan.read still reads the plan', async () => {
+    const clientId = await addAssignedClient('Discard grant', seeded.outletId, seeded.coachId);
+    const draft = await addPlan({ clientId, version: 1 }, { days: [1] });
+    try {
+      denied.add('plan.edit');
+      expect((await call(tokenCoach, `/v1/meal-plans/${draft}`)).status).toBe(200);
+      const res = await discard(tokenCoach, draft);
+      expect(res.status).toBe(404);
+      expect(await problemOf(res)).toEqual(
+        await problemOf(await discard(tokenCoach, crypto.randomUUID())),
+      );
+    } finally {
+      denied.clear();
+    }
+    expect(await statusOf(draft)).toBe('DRAFT');
   });
 
   it('numbers the next generated version after a discarded draft', async () => {
