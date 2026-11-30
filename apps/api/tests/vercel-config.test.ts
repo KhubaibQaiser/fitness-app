@@ -43,6 +43,8 @@ describe('Vercel Build Output config (ADR-0016)', () => {
 
   it('turns deployments back on for exactly the branch Terraform names as production', () => {
     const tf = readFileSync(path.resolve(root, '../../infra/paas/variables.tf'), 'utf8');
-    expect(tf).toMatch(/variable "git_production_branch"[^}]*default\s*=\s*"main"/);
+    // The block runs to the first `}` at the start of a line, so a brace inside its description can't end it early.
+    const block = /^variable "git_production_branch" \{\n([\s\S]*?)^\}/m.exec(tf)?.[1];
+    expect(block).toMatch(/^\s*default\s*=\s*"main"\s*$/m);
   });
 });
