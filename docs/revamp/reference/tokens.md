@@ -671,6 +671,7 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `border.control` on `bg.surface`                   | #656B74 / #171B28 | 3.19:1   | -23.4   | 3.0    | pass              |
 | `border.control` on `bg.field`                     | #656B74 / #0C0F19 | 3.56:1   | -24.6   | 3.0    | pass              |
 | `border.control` on `bg.canvas`                    | #656B74 / #0C0F19 | 3.56:1   | -24.6   | 3.0    | pass              |
+| `border.controlStrong` on `bg.raised`              | #A8AEB8 / #242935 | 6.52:1   | -54.5   | 3.0    | pass              |
 | `action.fg` on `action.bg`                         | #FFFFFF / #3953F2 | 5.69:1   | -82.9   | 4.5    | pass              |
 | `action.fg` on `action.bgHover`                    | #FFFFFF / #2F3FC4 | 7.99:1   | -91.6   | 4.5    | pass              |
 | `action.fg` on `action.bgPressed`                  | #FFFFFF / #242F95 | 10.96:1  | -98.6   | 4.5    | pass              |
