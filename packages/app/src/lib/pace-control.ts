@@ -11,8 +11,11 @@ import {
   type Sex,
 } from '@gymos/core/nutrition';
 import type { PaceSliderTone, PaceSliderWarning } from '@gymos/ui';
-import { GOAL_RATE_OPTIONS } from './goal-options';
+import { PACE_WORDS, paceLabel } from './format/pace';
 import { formatPaceKgPerWeek } from './goal-pace';
+
+const RATES = ['CONSERVATIVE', 'STANDARD', 'AGGRESSIVE'] as const satisfies readonly GoalRate[];
+const kcalNumber = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
 export type PaceControlInput = {
   sex: Sex;
@@ -30,8 +33,10 @@ export type PaceControlView = {
   min: number;
   max: number;
   value: number;
-  ticks: { value: number; label: string }[];
+  ticks: { value: number; label: string; rate: GoalRate }[];
   suggestedValue: number;
+  /** The pace label every entry point shows (`format/pace.ts`): Gentle, Standard, Faster or Custom. */
+  label: string;
   tone: PaceSliderTone;
   hint: string;
   helper: string;
@@ -64,14 +69,10 @@ export const buildPaceControlView = (input: PaceControlInput): PaceControlView =
     };
   };
   const bounds = paceSliderBounds(tdeeKcal, input.preset);
-  const ticks = GOAL_RATE_OPTIONS.map((option) => ({
-    value: recommendedKcalForPace(
-      tdeeKcal,
-      input.preset,
-      option.value,
-      energyInputFor(option.value),
-    ),
-    label: option.label,
+  const ticks = RATES.map((rate) => ({
+    value: recommendedKcalForPace(tdeeKcal, input.preset, rate, energyInputFor(rate)),
+    label: PACE_WORDS[rate],
+    rate,
   }));
   const suggestedValue = recommendedKcalForPace(
     tdeeKcal,
@@ -103,12 +104,11 @@ export const buildPaceControlView = (input: PaceControlInput): PaceControlView =
 
   let helper = 'Suggested for this goal.';
   if (warning === 'custom') {
-    helper = `Custom target · suggested is ${suggestedValue.toLocaleString()} kcal.`;
+    helper = `Custom target · suggested is ${kcalNumber.format(suggestedValue)} kcal.`;
   } else if (warning === 'beyond') {
-    helper =
-      'Beyond the recommended Aggressive pace. This may not be healthy for every client. Review at check-in.';
+    helper = `Beyond the recommended ${PACE_WORDS.AGGRESSIVE} pace. This may not be healthy for every client. Review at check-in.`;
   } else if (warning === 'floor') {
-    helper = `Below the ${sexFloorKcal.toLocaleString()} kcal minimum for this client. This may not be healthy. Review at check-in.`;
+    helper = `Below the ${kcalNumber.format(sexFloorKcal)} kcal minimum for this client. This may not be healthy. Review at check-in.`;
   }
 
   return {
@@ -117,6 +117,7 @@ export const buildPaceControlView = (input: PaceControlInput): PaceControlView =
     value,
     ticks,
     suggestedValue,
+    label: paceLabel(nearestRate, energy.kcalOverridden),
     tone: bounds.tone,
     hint: formatPaceKgPerWeek(energy.expectedWeeklyDeltaKg),
     helper,
@@ -140,8 +141,7 @@ export const rateFromSliderKcal = (
   if (unique.size <= 1) return 'STANDARD';
   const first = ticks[0];
   if (first === undefined) return 'STANDARD';
-  const nearest = ticks.reduce((best, tick) =>
+  return ticks.reduce((best, tick) =>
     Math.abs(tick.value - kcal) < Math.abs(best.value - kcal) ? tick : best,
-  );
-  return GOAL_RATE_OPTIONS.find((option) => option.label === nearest.label)?.value ?? 'AGGRESSIVE';
+  ).rate;
 };
