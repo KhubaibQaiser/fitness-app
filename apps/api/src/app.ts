@@ -34,6 +34,7 @@ import { registerIntakeDraftRoutes } from './routes/intake-drafts';
 import { registerMeRoutes } from './routes/me';
 import { registerNotificationRoutes } from './routes/notifications';
 import { registerPlanRoutes } from './routes/plans';
+import { registerProgressRoutes } from './routes/progress';
 import { registerTodayRoutes } from './routes/today';
 import { registerVitalsGoalRoutes } from './routes/vitals-goals';
 
@@ -308,6 +309,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   registerVitalsGoalRoutes(app, bind);
   registerCheckInRoutes(app, bind);
   registerPlanRoutes(app, bind);
+  registerProgressRoutes(app, bind);
   registerCoachInstructionsRoutes(app, bind);
   registerTodayRoutes(app, bind);
   registerCronRoutes(app, bind);

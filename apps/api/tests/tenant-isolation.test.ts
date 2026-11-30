@@ -166,6 +166,7 @@ const clientRouteReads = (clientId = demoClientId, planId = demoPlanId) => [
   `/v1/clients/${clientId}`,
   `/v1/clients/${clientId}/vitals`,
   `/v1/clients/${clientId}/check-ins`,
+  `/v1/clients/${clientId}/progress`,
   `/v1/meal-plans/${planId}`,
 ];
 

@@ -102,6 +102,10 @@ export const useClientCheckIns = (clientId: string) =>
     queryFn: () => api.checkIns.forClient(clientId),
   });
 
+/** Progress (S05): check-ins, vitals and plan publishes on one time axis, with the goal. */
+export const useClientProgress = (clientId: string) =>
+  useQuery({ queryKey: qk.progress(clientId), queryFn: () => api.clients.progress(clientId) });
+
 export const useCheckIn = (checkInId: string) =>
   useQuery({
     queryKey: qk.checkIn(checkInId),
@@ -142,6 +146,7 @@ const invalidateClient = (queryClient: ReturnType<typeof useQueryClient>, client
   void queryClient.invalidateQueries({ queryKey: qk.clients() });
   void queryClient.invalidateQueries({ queryKey: qk.rosterAll });
   void queryClient.invalidateQueries({ queryKey: qk.vitals(clientId) });
+  void queryClient.invalidateQueries({ queryKey: qk.progress(clientId) });
   void queryClient.invalidateQueries({ queryKey: qk.plans(clientId) });
   void queryClient.invalidateQueries({ queryKey: qk.clientCheckIns(clientId) });
   void queryClient.invalidateQueries({ queryKey: qk.dueCheckIns });

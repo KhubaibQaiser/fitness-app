@@ -245,6 +245,33 @@ describe('client journey', () => {
     });
   });
 
+  it('dates a check-in by its scheduled day, as History does, not the UTC day it was submitted (bug 4)', () => {
+    const late: CheckIn = {
+      id: 'late',
+      clientId: 'client-1',
+      goalId: goal.id,
+      scheduledFor: '2026-07-30',
+      // 06:30 on the 31st in Karachi, 21:30 on the 30th in New York: the 31st in UTC.
+      completedAt: '2026-07-31T01:30:00.000Z',
+      vitalsId: null,
+      adherenceRating: 4,
+      coachNotes: null,
+      engineOutput: null,
+      status: 'COMPLETED',
+      weightKg: 79.6,
+    };
+    const nodes = buildLiveJourney({
+      clientId: 'client-1',
+      goal,
+      checkIns: [late],
+      vitals: [],
+      latestWeightKg: 79.6,
+      today: new Date('2026-08-15T00:00:00Z'),
+    });
+
+    expect(nodes.find((node) => node.id === 'late')?.date).toBe('2026-07-30');
+  });
+
   it('shows a readable verdict on check-in cards instead of digit-stripped engine copy', () => {
     const checkIn: CheckIn = {
       id: 'thin-data',

@@ -640,6 +640,315 @@
         "additionalProperties": false,
         "description": "`data` is at most 32 KB as JSON; a larger draft answers 422 DRAFT_TOO_LARGE."
       },
+      "ProgressSeries": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "description": "Today in the client's outlet, for the Today rule and overdue check-ins."
+          },
+          "goal": {
+            "$ref": "#/components/schemas/ProgressGoal"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressEvent"
+            },
+            "description": "Oldest first; on one day, plan publishes, then vitals, then check-ins. Reads the newest 1000 check-ins and the newest 1000 vitals entries, and every plan version."
+          }
+        },
+        "required": ["today", "goal", "events"],
+        "description": "One client's progress on one time axis. Dates are YYYY-MM-DD in the client's outlet; instants are ISO 8601 with an offset."
+      },
+      "ProgressGoal": {
+        "type": ["object", "null"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "preset": {
+            "type": "string",
+            "enum": ["LOSE", "GAIN", "MAINTAIN", "RECOMP"]
+          },
+          "rate": {
+            "type": "string",
+            "enum": ["CONSERVATIVE", "STANDARD", "AGGRESSIVE"]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startWeightKg": {
+            "type": "number"
+          },
+          "targetWeightKg": {
+            "type": ["number", "null"]
+          },
+          "targetDate": {
+            "type": ["string", "null"],
+            "format": "date"
+          },
+          "expectedWeeklyDeltaKg": {
+            "type": "number"
+          },
+          "targetKcal": {
+            "type": ["integer", "null"]
+          },
+          "initialTargets": {
+            "type": ["object", "null"],
+            "properties": {
+              "kcal": {
+                "type": "number"
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fiberG": {
+                "type": "number"
+              }
+            },
+            "required": ["kcal", "proteinG", "fatG", "carbsG", "fiberG"]
+          },
+          "tdeeEstimate": {
+            "type": ["integer", "null"]
+          },
+          "checkinWeekday": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "ACHIEVED", "ABANDONED", "SUPERSEDED"]
+          }
+        },
+        "required": [
+          "id",
+          "preset",
+          "rate",
+          "startDate",
+          "startWeightKg",
+          "targetWeightKg",
+          "targetDate",
+          "expectedWeeklyDeltaKg",
+          "targetKcal",
+          "initialTargets",
+          "tdeeEstimate",
+          "checkinWeekday",
+          "status"
+        ],
+        "description": "The active goal; null without one."
+      },
+      "ProgressEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["CHECK_IN"]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "goalId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "date": {
+                "type": "string",
+                "format": "date",
+                "description": "The check-in's own day (scheduledFor), never the day it was submitted."
+              },
+              "status": {
+                "type": "string",
+                "enum": ["DUE", "COMPLETED", "SKIPPED"]
+              },
+              "completedAt": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              },
+              "weightKg": {
+                "type": ["number", "null"],
+                "description": "From the linked vitals entry, in kg."
+              },
+              "changeKg": {
+                "type": ["number", "null"],
+                "description": "weightKg minus the previous weighed check-in of the same goal (the goal's start weight for its first), in kg. Null without a weight."
+              },
+              "adherenceRating": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": 5
+              },
+              "verdict": {
+                "type": ["string", "null"],
+                "enum": [
+                  "INSUFFICIENT_DATA",
+                  "HOLD",
+                  "ADHERENCE_FOCUS",
+                  "PLATEAU_PROTOCOL",
+                  "ADJUST_TARGETS",
+                  "REFER_REVIEW",
+                  null
+                ]
+              },
+              "coachNotes": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "goalId",
+              "date",
+              "status",
+              "completedAt",
+              "weightKg",
+              "changeKg",
+              "adherenceRating",
+              "verdict",
+              "coachNotes"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["VITALS"]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "date": {
+                "type": "string",
+                "format": "date",
+                "description": "The reading's day in the client's outlet."
+              },
+              "recordedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "weightKg": {
+                "type": ["number", "null"]
+              },
+              "bodyFatPct": {
+                "type": ["number", "null"]
+              },
+              "muscleMassKg": {
+                "type": ["number", "null"]
+              },
+              "chestCm": {
+                "type": ["number", "null"]
+              },
+              "waistCm": {
+                "type": ["number", "null"]
+              },
+              "hipCm": {
+                "type": ["number", "null"]
+              },
+              "armCm": {
+                "type": ["number", "null"]
+              },
+              "armLeftCm": {
+                "type": ["number", "null"]
+              },
+              "armRightCm": {
+                "type": ["number", "null"]
+              },
+              "thighCm": {
+                "type": ["number", "null"]
+              },
+              "thighLeftCm": {
+                "type": ["number", "null"]
+              },
+              "thighRightCm": {
+                "type": ["number", "null"]
+              },
+              "restingHr": {
+                "type": ["integer", "null"]
+              },
+              "bpSystolic": {
+                "type": ["integer", "null"]
+              },
+              "bpDiastolic": {
+                "type": ["integer", "null"]
+              },
+              "notes": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "date",
+              "recordedAt",
+              "weightKg",
+              "bodyFatPct",
+              "muscleMassKg",
+              "chestCm",
+              "waistCm",
+              "hipCm",
+              "armCm",
+              "armLeftCm",
+              "armRightCm",
+              "thighCm",
+              "thighLeftCm",
+              "thighRightCm",
+              "restingHr",
+              "bpSystolic",
+              "bpDiastolic",
+              "notes"
+            ],
+            "description": "A vitals entry no check-in links to (a linked one is its weight)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["PLAN_PUBLISHED"]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The plan version."
+              },
+              "version": {
+                "type": "integer"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["DRAFT", "PUBLISHED", "SUPERSEDED", "NEEDS_REVIEW", "ARCHIVED"],
+                "description": "The version's status now."
+              },
+              "publishedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The version's last publish."
+              },
+              "date": {
+                "type": "string",
+                "format": "date",
+                "description": "That publish's day in the client's outlet."
+              }
+            },
+            "required": ["kind", "id", "version", "status", "publishedAt", "date"]
+          }
+        ]
+      },
       "Today": {
         "type": "object",
         "properties": {
@@ -2258,7 +2567,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Vitals history (desc)",
+            "description": "Vitals history (desc). Each item's recordedOn is its day (YYYY-MM-DD) in the client's outlet.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3943,6 +4252,44 @@
             }
           },
           "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/clients/{clientId}/progress": {
+      "get": {
+        "operationId": "getClientProgress",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Check-ins, vitals and plan publishes on one time axis, with the goal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSeries"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "Problem details",
             "content": {
               "application/json": {
