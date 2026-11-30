@@ -3,7 +3,8 @@ import { Platform } from 'react-native';
 import { YStack } from 'tamagui';
 import { ChevronRight } from '../icons';
 import { Icon } from './icon';
-import { RowCaption, RowFrame, RowTitle } from './row-styles';
+import { LINK_KEYS, pressKeys } from './key-press';
+import { ROW_GROUP_CLASS, RowCaption, RowFrame, RowTitle } from './row-styles';
 
 /**
  * A list row: title, an optional value or subtitle, and a trailing chevron that mirrors in right to left, on
@@ -33,6 +34,8 @@ export const ListRow = ({
           role: 'link' as const,
           tabIndex: 0,
           onPress,
+          ...pressKeys(onPress, LINK_KEYS),
+          className: ROW_GROUP_CLASS,
           'aria-label': subtitle ? `${title}, ${subtitle}` : title,
         }
       : {})}

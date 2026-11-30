@@ -1,4 +1,5 @@
 import { Text, XStack } from 'tamagui';
+import { pressKeys } from './key-press';
 import type { MenuItemSpec } from './menu-types';
 import { TYPE_ROLE_STYLES } from './typography';
 
@@ -30,6 +31,7 @@ export const MenuItem = ({
       outlineStyle="focus-visible:solid"
       outlineOffset="focus-visible:-2px"
       onPress={onSelect}
+      {...pressKeys(onSelect)}
     >
       {Glyph ? (
         <XStack aria-hidden>

@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
-import { RowCaption, RowFrame, RowTitle } from './row-styles';
+import { LINK_KEYS, pressKeys } from './key-press';
+import { ROW_GROUP_CLASS, RowCaption, RowFrame, RowTitle } from './row-styles';
 
 type NotificationRowProps = {
   title: string;
@@ -37,7 +38,15 @@ export const NotificationRow = ({
       paddingVertical={12}
       minHeight={44}
       pressable={onPress !== undefined}
-      {...(onPress ? { role: 'link' as const, tabIndex: 0, onPress } : {})}
+      {...(onPress
+        ? {
+            role: 'link' as const,
+            tabIndex: 0,
+            onPress,
+            ...pressKeys(onPress, LINK_KEYS),
+            className: ROW_GROUP_CLASS,
+          }
+        : {})}
       aria-label={`${unread ? 'Unread. ' : ''}${high ? 'High priority. ' : ''}${title}. ${time}`}
     >
       <YStack

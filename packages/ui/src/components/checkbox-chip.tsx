@@ -3,6 +3,7 @@
 import { YStack } from 'tamagui';
 import { Check } from '../icons';
 import { ChipFace, ChipLabel } from './chip-face';
+import { pressKeys } from './key-press';
 import { useStateLayer } from './use-state-layer';
 
 /**
@@ -19,13 +20,15 @@ export const CheckboxChip = ({
   onCheckedChange: (next: boolean) => void;
 }) => {
   const layer = useStateLayer();
+  const toggle = () => onCheckedChange(!checked);
   return (
     <ChipFace
       role="checkbox"
       aria-checked={checked}
       tabIndex={0}
       on={checked}
-      onPress={() => onCheckedChange(!checked)}
+      onPress={toggle}
+      {...pressKeys(toggle)}
       {...(checked
         ? {}
         : { backgroundColor: `transparent hover:${layer.hover} press:${layer.press}` })}

@@ -1,4 +1,5 @@
 import { Button, styled } from 'tamagui';
+import { ROW_CONTROL_BORDER } from './row-styles';
 
 const SQUARE = {
   width: 44,
@@ -41,7 +42,7 @@ export const IconFace = styled(Button, {
   variants: {
     tone: {
       // The secondary button's look: the control border.
-      ghost: { borderWidth: 1, borderColor: 'borderControl hover:borderControlStrong' },
+      ghost: { borderWidth: 1, borderColor: `${ROW_CONTROL_BORDER} hover:borderControlStrong` },
       bare: { borderWidth: 0 },
     },
     active: {

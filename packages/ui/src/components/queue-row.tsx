@@ -1,14 +1,18 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
+import { Platform, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 import { Avatar } from './avatar';
-import { RowCaption, RowFrame, RowTitle } from './row-styles';
+import { LINK_KEYS, pressKeys } from './key-press';
+import { ROW_GROUP_CLASS, RowCaption, RowFrame, RowTitle } from './row-styles';
 
 /** O66: the layout comes from the list's own width, so a tablet split view's list gets the phone row. */
 export const QUEUE_ROW_WIDE_PX = 560;
 const SIDE_COLUMN = 152;
+const stop = (e: GestureResponderEvent) => e.stopPropagation();
+// Web: a click bubbles, so the trailing action's own press must not also open the row (N5).
+const OWN_PRESS = Platform.OS === 'web' ? { onPress: stop } : {};
 
 /**
  * A queue row: avatar, the client's name (the row's link), the overdue chip, a one-line reason with an
@@ -37,7 +41,12 @@ export const QueueRow = ({
     <RowTitle
       role="link"
       tabIndex={0}
-      onPress={onPress}
+      onPress={(e: GestureResponderEvent) => {
+        // Web: the row's own click handler would otherwise press it a second time.
+        stop(e);
+        onPress();
+      }}
+      {...pressKeys(onPress, LINK_KEYS)}
       fontWeight="600"
       {...{ cursor: 'pointer' }}
     >
@@ -47,6 +56,7 @@ export const QueueRow = ({
   return (
     <RowFrame
       pressable
+      className={ROW_GROUP_CLASS}
       onPress={onPress}
       onLayout={onLayout}
       minHeight={wide ? 64 : 72}
@@ -58,10 +68,10 @@ export const QueueRow = ({
         <>
           <YStack flex={1} minWidth={0}>
             {title}
-            <RowCaption numberOfLines={2}>{reason}</RowCaption>
+            <RowCaption>{reason}</RowCaption>
           </YStack>
           <XStack width={SIDE_COLUMN}>{chip}</XStack>
-          <XStack width={SIDE_COLUMN} justifyContent="flex-end">
+          <XStack width={SIDE_COLUMN} justifyContent="flex-end" {...OWN_PRESS}>
             {action}
           </XStack>
         </>
@@ -71,7 +81,7 @@ export const QueueRow = ({
             <YStack flex={1} minWidth={0}>
               {title}
             </YStack>
-            {action}
+            {action ? <XStack {...OWN_PRESS}>{action}</XStack> : null}
           </XStack>
           <XStack alignItems="center" gap={8} minWidth={0}>
             {chip ? <XStack flexShrink={0}>{chip}</XStack> : null}

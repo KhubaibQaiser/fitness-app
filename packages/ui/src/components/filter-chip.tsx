@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { XStack } from 'tamagui';
 import { Check } from '../icons';
 import { ChipFace, ChipLabel } from './chip-face';
+import { pressKeys } from './key-press';
 import { Ltr } from './ltr';
 import { useStateLayer } from './use-state-layer';
 
@@ -31,6 +32,7 @@ export const FilterChip = ({
       tabIndex={0}
       on={pressed}
       onPress={onPress}
+      {...pressKeys(onPress)}
       {...(pressed
         ? {}
         : { backgroundColor: `transparent hover:${layer.hover} press:${layer.press}` })}

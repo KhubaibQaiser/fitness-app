@@ -55,6 +55,9 @@ const FILL = {
 /** The web target: 44 px around a 36 px (small) or 40 px (from 744 px) face; native uses `hitSlop`. */
 const HIT_SM = -5;
 const HIT_MD = '0px tablet:-3px desktop:-3px';
+/** Native: 44 pt around the small face, and around the 40 pt tablet face without an overflowing child (N9). */
+const SLOP_SM = { top: 4, bottom: 4 };
+const SLOP_MD = { top: 2, bottom: 2 };
 
 export const KitButton = ({
   loading = false,
@@ -76,7 +79,7 @@ export const KitButton = ({
         : onPress
           ? { onPress }
           : {})}
-      {...(short ? { hitSlop: { top: 4, bottom: 4 } } : {})}
+      {...(density === 'lg' ? {} : { hitSlop: short ? SLOP_SM : SLOP_MD })}
     >
       {density === 'lg' ? null : <YStack aria-hidden {...FILL} top={hit} bottom={hit} />}
       {children}

@@ -67,6 +67,14 @@ describe('buttons', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('slops the default button to 44 pt round its 40 pt tablet face, without an overflowing child (N9)', async () => {
+    await ui(<PrimaryButton onPress={jest.fn()}>Save plan</PrimaryButton>);
+    expect(screen.getByRole('button', { name: 'Save plan' }).props.hitSlop).toEqual({
+      top: 2,
+      bottom: 2,
+    });
+  });
+
   it('keeps a loading button enabled and busy, and ignores a second press', async () => {
     const onPress = jest.fn();
     await ui(
@@ -143,6 +151,44 @@ describe('switch, segmented control and menu', () => {
     expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
   });
 
+  it('switches to its list when the track narrows, back when it widens, and re-measures new labels (N4)', async () => {
+    const layout = (width: number) => ({ nativeEvent: { layout: { width, height: 20 } } });
+    const measure = async (labels: string[], width: number) => {
+      for (const label of labels) {
+        // The hidden fit-check copy comes first, in either form.
+        const [hidden] = screen.getAllByText(label, { includeHiddenElements: true });
+        if (!hidden) throw new Error(`no hidden "${label}"`);
+        await fireEvent(hidden, 'layout', layout(width));
+      }
+    };
+    // The segments stretch to share the track; the list's rows don't.
+    const asSegments = () =>
+      StyleSheet.flatten(
+        screen.getByRole('radio', { name: 'Week' }).props.style as StyleProp<ViewStyle>,
+      )?.flexGrow === 1;
+    const control = (options: { value: string; label: string }[]) => (
+      <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
+        <SegmentedControl options={options} value="w" onChange={jest.fn()} ariaLabel="Range" />
+      </TamaguiProvider>
+    );
+    const week = { value: 'w', label: 'Week' };
+    await render(control([week, { value: 'm', label: 'Month' }, { value: 'y', label: 'Year' }]));
+    await measure(['Week', 'Month', 'Year'], 60);
+    // The track's layout reaches the radiogroup from a radio, in either form.
+    const track = (width: number) =>
+      fireEvent(screen.getByRole('radio', { name: 'Week' }), 'layout', layout(width));
+    await track(100);
+    expect(asSegments()).toBe(false);
+    await track(400);
+    expect(asSegments()).toBe(true);
+    await track(100);
+    expect(asSegments()).toBe(false);
+    // Two new labels: three stale widths would keep the segments, though these don't fit either.
+    await screen.rerender(control([week, { value: 'q', label: 'Quarter' }]));
+    await measure(['Week', 'Quarter'], 60);
+    expect(asSegments()).toBe(false);
+  });
+
   it('opens the system action sheet on iOS, with Cancel and danger items', async () => {
     const show = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions');
     show.mockImplementation(jest.fn());
@@ -164,6 +210,9 @@ describe('switch, segmented control and menu', () => {
       cancelButtonIndex: 2,
       destructiveButtonIndex: [1],
       title: 'Demo client 14',
+      // The owner's interim choice: labels in fg.primary, the sheet in the app's mode (not system blue).
+      tintColor: (tamaguiConfig.themes.light as { fgPrimary: { val: string } }).fgPrimary.val,
+      userInterfaceStyle: 'light',
     });
     pick?.(1);
     expect(remove).toHaveBeenCalledTimes(1);
@@ -231,6 +280,20 @@ describe('rows, avatar and text', () => {
     );
     await fireEvent.press(screen.getByRole('link', { name: 'Demo client 22' }));
     expect(onPress).toHaveBeenCalledTimes(1);
+    // The row's own layout picks its height: a layout event fired on the name reaches the row's onLayout.
+    const rowHeight = async (width: number) => {
+      const name = screen.getByRole('link', { name: 'Demo client 22' });
+      await fireEvent(name, 'layout', { nativeEvent: { layout: { width, height: 64 } } });
+      let node: typeof name | null = screen.getByRole('link', { name: 'Demo client 22' });
+      while (
+        node &&
+        StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>)?.minHeight === undefined
+      )
+        node = node.parent;
+      return StyleSheet.flatten(node?.props.style as StyleProp<ViewStyle>)?.minHeight;
+    };
+    expect(await rowHeight(560)).toBe(64);
+    expect(await rowHeight(559)).toBe(72);
   });
 
   it('hides the avatar beside a name and names it when alone', async () => {
