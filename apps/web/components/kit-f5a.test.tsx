@@ -90,7 +90,8 @@ describe('the F5a kit on web', () => {
         ),
       ),
     ).toEqual([]);
-  });
+    // The first test loads and transforms the whole `@gymos/ui` barrel, which takes over 5 s on CI runners.
+  }, 30_000);
 
   it('maps names, roles and states to the DOM', async () => {
     vi.spyOn(console, 'error').mockImplementation(vi.fn());
@@ -115,5 +116,18 @@ describe('the F5a kit on web', () => {
       /role="img"[^>]*aria-label="Demo client 14"|aria-label="Demo client 14"[^>]*role="img"/,
     );
     expect(html).toContain('aria-haspopup="menu"');
-  });
+  }, 30_000);
+
+  it('draws the check glyph on the Material switch thumb only when on (the owner, Q15)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(vi.fn());
+    const ui = await import('@gymos/ui');
+    const draw = (checked: boolean) =>
+      renderToString(
+        <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+          <ui.IosSwitch checked={checked} onCheckedChange={vi.fn()} aria-label="Weekly summary" />
+        </ui.TamaguiProvider>,
+      );
+    expect(draw(true)).toContain('<svg');
+    expect(draw(false)).not.toContain('<svg');
+  }, 30_000);
 });

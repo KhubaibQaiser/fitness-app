@@ -1,6 +1,7 @@
 'use client';
 
 import { YStack } from 'tamagui';
+import { Check } from '../icons';
 
 export type SwitchProps = {
   checked: boolean;
@@ -12,7 +13,9 @@ export type SwitchProps = {
 /**
  * The kit switch, Material's form (O66): a 52×32 track; off has a control-border edge to reach 3:1 and a
  * 16 px thumb, on fills the track and grows the ink thumb to 24 px. F1c's light-mode rule (O101): the on track
- * takes the brand's border tone. Web and Android draw this; iOS draws the system switch (`ios-switch.ios.tsx`).
+ * takes the brand's border tone. On, the thumb carries the sheet's check in `actionText` (the owner, Q15; the fill
+ * rule keeps the brand fill off icons): 3.46:1 on the ink thumb in light, 11.20:1 in dark. Web and Android draw
+ * this; iOS draws the system switch (`ios-switch.ios.tsx`).
  */
 export const IosSwitch = ({
   checked,
@@ -55,8 +58,12 @@ export const IosSwitch = ({
         width={checked ? 24 : 16}
         height={checked ? 24 : 16}
         borderRadius={12}
+        alignItems="center"
+        justifyContent="center"
         backgroundColor={checked ? 'actionFg' : 'fgSecondary'}
-      />
+      >
+        {checked ? <Check size={16} color="actionText" /> : null}
+      </YStack>
     </YStack>
   </YStack>
 );
