@@ -728,14 +728,11 @@ export const regenerateMeal = async (
   }
 
   const dayItems = existing.items.filter((i) => i.day === day);
-  const mealItems = dayItems.filter((i) => i.mealIndex === mealIndex);
   // The generation's pattern, not the day's: a day missing a meal would pick the wrong template.
+  // Any meal of the pattern can be regenerated, an empty one included.
   const { mealCount } = existing.plan;
-  if (mealItems.length === 0 || mealCount === null) {
-    return err({ code: 'MEAL_NOT_FOUND', day, mealIndex });
-  }
-  const template = MEAL_TEMPLATES[mealCount][mealIndex];
-  if (!template) return err({ code: 'MEAL_NOT_FOUND', day, mealIndex });
+  const template = mealCount === null ? undefined : MEAL_TEMPLATES[mealCount][mealIndex];
+  if (!template || mealCount === null) return err({ code: 'MEAL_NOT_FOUND', day, mealIndex });
 
   const profile = await getActiveProfile(db, existing.plan.clientId);
   const restrictions = profile?.restrictions ?? [];

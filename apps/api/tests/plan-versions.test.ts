@@ -485,6 +485,27 @@ describe('generated versions of the demo client', () => {
     expect((await versionsOf(seeded.demoClientId))[0]?.mealCount).toBe(4);
   });
 
+  /** Regenerates one meal of the first plan and checks the template it was solved with. */
+  const expectRegeneratedAs = async (day: number, mealIndex: number, slot: string) => {
+    const res = await call(
+      tokenCoach,
+      `/v1/meal-plans/${firstPlanId}/days/${day}/meals/${mealIndex}/regenerate`,
+      {},
+    );
+    // The solve is seeded by the clock and may miss tolerance; its refusal still names the template.
+    if (res.status === 422) {
+      expect(await res.json()).toMatchObject({
+        code: 'SOLVER_FAILED',
+        detail: expect.stringContaining(`meal ${mealIndex} (${slot})`) as unknown,
+      });
+      return;
+    }
+    const body = planWithItems.parse(await okJson(res));
+    const meal = body.items.filter((i) => i.day === day && i.mealIndex === mealIndex);
+    expect(meal.length).toBeGreaterThan(0);
+    expect(new Set(meal.map((i) => i.mealSlot))).toEqual(new Set([slot]));
+  };
+
   it('regenerates a meal from the plan pattern when its day is missing another meal', async () => {
     // Day 2 without its lunch holds 3 meals; inferring the pattern would rebuild the snack as dinner.
     await db
@@ -496,23 +517,18 @@ describe('generated versions of the demo client', () => {
           eq(s.mealPlanItems.mealIndex, 1),
         ),
       );
-    const res = await call(
+    await expectRegeneratedAs(2, 2, 'snack');
+  });
+
+  it('regenerates an empty meal of the pattern, and refuses a meal outside it', async () => {
+    // Day 2's lunch (meal 1) has no items since the previous test.
+    await expectRegeneratedAs(2, 1, 'lunch');
+    const outside = await call(
       tokenCoach,
-      `/v1/meal-plans/${firstPlanId}/days/2/meals/2/regenerate`,
+      `/v1/meal-plans/${firstPlanId}/days/2/meals/4/regenerate`,
       {},
     );
-    // The solve is seeded by the clock and may miss tolerance; its refusal still names the template.
-    if (res.status === 422) {
-      expect(await res.json()).toMatchObject({
-        code: 'SOLVER_FAILED',
-        detail: expect.stringContaining('meal 2 (snack)') as unknown,
-      });
-      return;
-    }
-    const body = planWithItems.parse(await okJson(res));
-    const meal = body.items.filter((i) => i.day === 2 && i.mealIndex === 2);
-    expect(meal.length).toBeGreaterThan(0);
-    expect(new Set(meal.map((i) => i.mealSlot))).toEqual(new Set(['snack']));
+    expect(outside.status).toBe(404);
   });
 
   it('fills an empty draft in place instead of leaving a second empty DRAFT', async () => {
