@@ -61,6 +61,7 @@ export const DateField = ({
       <Popover open={field.open} onOpenChange={field.setOpen} placement="bottom-start" allowFlip>
         <Popover.Trigger>
           <DateFieldTrigger
+            ref={field.triggerRef}
             label={label}
             labelId={ids.label}
             value={value}
@@ -109,7 +110,7 @@ export const DateField = ({
           borderWidth={1}
           borderColor="$borderSubtle"
           backgroundColor="$bgRaised"
-          boxShadow="0 12px 32px -8px rgba(22,26,32,0.22)"
+          boxShadow={field.shadow}
           opacity="enter:0 exit:0"
         >
           {field.open ? (

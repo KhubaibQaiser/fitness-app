@@ -1,30 +1,34 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import type { ConfirmDialogProps } from './confirm-dialog-types';
 
 /**
  * Phones: the system alert. Cancel has the `cancel` style (bold on iOS) and the action the `destructive`
- * style (danger text), never the brand tint. Dismissing it counts as Cancel.
+ * style (danger text), never the brand tint. Dismissing it counts as Cancel. It shows once per open,
+ * whatever the parent re-renders: the texts and callbacks are read from a ref (review B3).
  */
-export const useNativeConfirm = ({
-  open,
-  title,
-  description,
-  confirmLabel,
-  cancelLabel = 'Cancel',
-  onConfirm,
-  onCancel,
-}: ConfirmDialogProps) => {
+export const useNativeConfirm = (props: ConfirmDialogProps) => {
+  const latest = useRef(props);
+  latest.current = props;
   useEffect(() => {
-    if (!open) return;
+    if (!props.open) return;
+    const p = latest.current;
     Alert.alert(
-      title,
-      description,
+      p.title,
+      p.description,
       [
-        { text: cancelLabel, style: 'cancel', onPress: onCancel },
-        { text: confirmLabel, style: 'destructive', onPress: onConfirm },
+        {
+          text: p.cancelLabel ?? 'Cancel',
+          style: 'cancel',
+          onPress: () => latest.current.onCancel(),
+        },
+        {
+          text: p.confirmLabel,
+          style: 'destructive',
+          onPress: () => latest.current.onConfirm(),
+        },
       ],
-      { cancelable: true, onDismiss: onCancel },
+      { cancelable: true, onDismiss: () => latest.current.onCancel() },
     );
-  }, [open, title, description, confirmLabel, cancelLabel, onConfirm, onCancel]);
+  }, [props.open]);
 };

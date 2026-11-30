@@ -1,61 +1,49 @@
 import { useEffect, useRef, useState } from 'react';
-import { drawStrokes, EXPORT_INK, EXPORT_PAPER, hasInk, type Stroke } from './signature-strokes';
+import { useThemeName } from 'tamagui';
+import { createSignatureController, type CanvasLike } from './signature-controller';
+import { EXPORT_INK } from './signature-strokes';
 
 type PointerLike = { clientX: number; clientY: number; preventDefault: () => void };
 
-/** Fit the canvas to its box at the device pixel ratio and repaint the strokes in the theme's ink. */
-const paint = (canvas: HTMLCanvasElement, strokes: readonly Stroke[]) => {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('SignaturePad: the browser gave no 2D canvas context');
-  const ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.floor(canvas.clientWidth * ratio);
-  canvas.height = Math.floor(canvas.clientHeight * ratio);
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-  drawStrokes(ctx, strokes, getComputedStyle(canvas).getPropertyValue('--fgPrimary') || EXPORT_INK);
-};
-
-/** The stored PNG: dark ink on white (signature-strokes.ts), as base64 without the data-URL prefix. */
-const exportPng = (canvas: HTMLCanvasElement, strokes: readonly Stroke[]): string => {
-  const out = document.createElement('canvas');
-  out.width = canvas.clientWidth;
-  out.height = canvas.clientHeight;
-  const ctx = out.getContext('2d');
-  if (!ctx) throw new Error('SignaturePad: the browser gave no 2D canvas context');
-  ctx.fillStyle = EXPORT_PAPER;
-  ctx.fillRect(0, 0, out.width, out.height);
-  drawStrokes(ctx, strokes, EXPORT_INK);
-  return out.toDataURL('image/png').split(',')[1] ?? '';
-};
-
-/** Web drawing: pointer strokes on a canvas, repainted on resize; Clear on an empty pad does nothing. */
+/**
+ * Web drawing: pointer strokes on a canvas through `createSignatureController`, repainted on resize and on
+ * a theme switch, so the ink follows the theme (non-blocking 6). Clear on an empty pad does nothing.
+ */
 export const useSignatureCanvas = (onChange: (pngBase64: string | null) => void) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const strokes = useRef<Stroke[]>([]);
-  const drawing = useRef(false);
+  const latestOnChange = useRef(onChange);
+  latestOnChange.current = onChange;
   const [signed, setSigned] = useState(false);
+  const theme = useThemeName();
+  const controller = useRef(
+    createSignatureController({
+      canvas: () => canvasRef.current as CanvasLike | null,
+      makeCanvas: () => document.createElement('canvas') as unknown as CanvasLike,
+      ink: (canvas) =>
+        getComputedStyle(canvas as unknown as Element).getPropertyValue('--fgPrimary') ||
+        EXPORT_INK,
+      ratio: () => window.devicePixelRatio || 1,
+      onChange: (png) => latestOnChange.current(png),
+      onSigned: setSigned,
+    }),
+  ).current;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
-    paint(canvas, strokes.current);
-    const observer = new ResizeObserver(() => paint(canvas, strokes.current));
+    controller.paint();
+    const observer = new ResizeObserver(() => controller.paint());
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, []);
+  }, [controller]);
+
+  useEffect(() => {
+    controller.paint();
+  }, [controller, theme]);
 
   const point = (event: PointerLike) => {
     const rect = canvasRef.current?.getBoundingClientRect();
     return rect ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : null;
-  };
-
-  const finish = () => {
-    const canvas = canvasRef.current;
-    if (!drawing.current || !canvas) return;
-    drawing.current = false;
-    const inked = hasInk(strokes.current);
-    setSigned(inked);
-    onChange(inked ? exportPng(canvas, strokes.current) : null);
   };
 
   const canvasProps = {
@@ -66,29 +54,17 @@ export const useSignatureCanvas = (onChange: (pngBase64: string | null) => void)
       const p = point(event);
       if (!p) return;
       event.preventDefault();
-      drawing.current = true;
-      strokes.current.push([p]);
+      controller.down(p);
     },
     onPointerMove: (event: PointerLike) => {
       const p = point(event);
-      const canvas = canvasRef.current;
-      if (!drawing.current || !p || !canvas) return;
+      if (!p) return;
       event.preventDefault();
-      strokes.current.at(-1)?.push(p);
-      paint(canvas, strokes.current);
+      controller.move(p);
     },
-    onPointerUp: finish,
-    onPointerLeave: finish,
+    onPointerUp: controller.up,
+    onPointerLeave: controller.up,
   };
 
-  const clear = () => {
-    const canvas = canvasRef.current;
-    if (!hasInk(strokes.current) || !canvas) return;
-    strokes.current = [];
-    paint(canvas, strokes.current);
-    setSigned(false);
-    onChange(null);
-  };
-
-  return { canvasProps, signed, clear };
+  return { canvasProps, signed, clear: controller.clear };
 };

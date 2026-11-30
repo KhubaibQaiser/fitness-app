@@ -1,7 +1,9 @@
 'use client';
 
-import { isWeb, Text, YStack, type TamaguiElement } from 'tamagui';
+import { isWeb, Text, YStack } from 'tamagui';
 import { dayLabel, parseIso, type Iso } from './calendar-math';
+import { pressable } from './field-css';
+import { CURRENT_CELL } from './use-calendar';
 
 type CalendarDayProps = {
   iso: Iso;
@@ -9,9 +11,9 @@ type CalendarDayProps = {
   today: boolean;
   selected: boolean;
   available: boolean;
+  /** The one day in the tab order (roving tabindex). */
   focusable: boolean;
   onPick: (iso: Iso) => void;
-  setRef: (iso: Iso, node: TamaguiElement | null) => void;
 };
 
 /**
@@ -27,10 +29,9 @@ export const CalendarDay = ({
   available,
   focusable,
   onPick,
-  setRef,
 }: CalendarDayProps) => (
   <YStack
-    ref={(node) => setRef(iso, node)}
+    {...pressable}
     width="14.2857%"
     height={44}
     alignItems="center"
@@ -39,7 +40,7 @@ export const CalendarDay = ({
     aria-label={dayLabel(iso, { today, selected, available })}
     aria-disabled={!available}
     {...(isWeb
-      ? { tabIndex: focusable ? 0 : -1 }
+      ? { tabIndex: focusable ? 0 : -1, ...(focusable ? { [CURRENT_CELL]: '' } : {}) }
       : { accessibilityState: { selected, disabled: !available } })}
     cursor={available ? 'pointer' : 'default'}
     onPress={() => onPick(iso)}

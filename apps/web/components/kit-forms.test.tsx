@@ -27,6 +27,7 @@ const { PaceSlider } = await import('../../../packages/ui/src/components/pace-sl
 const { DataTable } = await import('../../../packages/ui/src/components/data-table');
 const { CalendarPanel } = await import('../../../packages/ui/src/components/calendar-panel');
 const { DateField } = await import('../../../packages/ui/src/components/date-field');
+const { ConfirmActions } = await import('../../../packages/ui/src/components/confirm-actions');
 
 const errors: unknown[][] = [];
 beforeAll(() => {
@@ -116,10 +117,44 @@ describe('kit forms and overlays on web (F5b)', () => {
     expect(out).not.toMatch(/disabled=""/);
   });
 
-  it('pace slider: a slider read in words, stopped at the floor with its message', () => {
+  it('pace slider: keeps main’s "beyond" warning, and no floor marker off the track (B5, B6)', () => {
+    const ticks = [
+      { value: 2140, label: 'Gentle' },
+      { value: 1890, label: 'Standard' },
+      { value: 1640, label: 'Aggressive' },
+    ];
+    const beyond = html(
+      <PaceSlider
+        min={2400}
+        max={800}
+        value={1600}
+        onChange={noop}
+        ticks={ticks}
+        valueText="Custom · 1,600 kcal a day"
+        warning="beyond"
+        floor={1500}
+      />,
+    );
+    expect(beyond).toContain('Beyond the recommended Aggressive pace. Review with the client.');
+    const gain = html(
+      <PaceSlider
+        min={2310}
+        max={3003}
+        value={2541}
+        onChange={noop}
+        ticks={[{ value: 2541, label: 'Standard' }]}
+        tone="surplus"
+        valueText="Standard · 2,541 kcal a day"
+        floor={1500}
+      />,
+    );
+    expect(gain).not.toContain('Floor ·');
+    expect(gain).not.toContain('The floor for this client');
+  });
+
+  it('pace slider: a slider named "Pace", read in words, stopped at the floor with its message', () => {
     const out = html(
       <PaceSlider
-        ariaLabel="Target calories"
         min={2400}
         max={1200}
         value={1500}
@@ -134,6 +169,9 @@ describe('kit forms and overlays on web (F5b)', () => {
       />,
     );
     expect(out).toContain('role="slider"');
+    // Named by its visible "Pace" label alone; an aria-label would have overridden nothing (non-blocking 8).
+    expect(out).toMatch(/role="slider"[^>]*aria-labelledby="[^"]+"/);
+    expect(out).not.toMatch(/role="slider"[^>]*aria-label=/);
     expect(out).toContain('aria-valuetext="0.85 kg a week · 1,500 kcal a day, at the floor"');
     expect(out).toContain('At the floor.');
     expect(out).toContain('Aggressive');
@@ -191,13 +229,56 @@ describe('kit forms and overlays on web (F5b)', () => {
     expect(out).toContain('aria-label="Choose year, 2026"');
   });
 
-  it('date field: a labelled button that opens a dialog, never disabled', () => {
+  // Review B1: every control in the panel is a real button, so Tab reaches it and Enter and Space press it.
+  it('calendar: Previous, Next, the month and year buttons and every day are real buttons', () => {
+    const out = html(
+      <CalendarPanel
+        value="2026-11-20"
+        today="2026-11-23"
+        min="1906-01-01"
+        max="2026-11-22"
+        onPick={noop}
+      />,
+    );
+    for (const name of [
+      'Previous month',
+      'Next month',
+      'Choose month, November',
+      'Choose year, 2026',
+      'Friday, 20 November 2026, selected',
+    ])
+      expect(out).toMatch(new RegExp(`<button[^>]*aria-label="${name}"`));
+    expect(out.match(/<button/g)?.length).toBe(4 + 42);
+    // One day in the tab order, the focused one; the grid is a group named by its month.
+    expect(out.match(/tabindex="0"/gi)?.length).toBe(1);
+    expect(out).toMatch(/role="group"[^>]*aria-label="November 2026"/);
+    expect(out).not.toContain('role="grid"');
+  });
+
+  it('date field: a real button that opens a dialog, read with its value, never disabled', () => {
     const out = html(
       <DateField label="Date of birth" value="1991-03-14" onChange={noop} hint="14 March 1991" />,
     );
-    expect(out).toContain('aria-haspopup="dialog"');
-    expect(out).toContain('14 Mar 1991');
+    expect(out).toMatch(/<button[^>]*aria-haspopup="dialog"/);
+    const labelledBy = /<button[^>]*aria-labelledby="([^"]+)"/.exec(out)?.[1] ?? '';
+    const [labelId, valueId] = labelledBy.split(' ');
+    expect(valueId).toBe(`${labelId ?? ''}-value`);
+    expect(out).toMatch(new RegExp(`id="${valueId ?? 'none'}"[^>]*>14 Mar 1991`));
     expect(out).not.toMatch(/disabled=""/);
+  });
+
+  it('confirm dialog buttons: each named by its own label, never "Dialog Close" (B2)', () => {
+    const out = html(
+      <ConfirmActions
+        cancelLabel="Cancel"
+        confirmLabel="Delete draft"
+        onCancel={noop}
+        onConfirm={noop}
+      />,
+    );
+    expect(out).not.toContain('Dialog Close');
+    expect(out.indexOf('>Cancel<')).toBeGreaterThan(-1);
+    expect(out.indexOf('>Cancel<')).toBeLessThan(out.indexOf('>Delete draft<'));
   });
 
   it('logs no React warning, unknown props included', () => {

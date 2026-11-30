@@ -1,7 +1,9 @@
 'use client';
 
-import { Text, XStack, YStack } from 'tamagui';
+import { isWeb, Text, XStack, YStack } from 'tamagui';
 import { monthAvailable, MONTHS, type Iso } from './calendar-math';
+import { pressable } from './field-css';
+import { CURRENT_CELL } from './use-calendar';
 
 /** Twelve months in three columns; a month wholly outside the range is struck through and does nothing. */
 export const CalendarMonths = ({
@@ -24,6 +26,8 @@ export const CalendarMonths = ({
       return (
         <YStack key={name} width="33.333%" height={64} alignItems="center" justifyContent="center">
           <YStack
+            {...pressable}
+            {...(isWeb && selected ? { [CURRENT_CELL]: '' } : {})}
             role="button"
             aria-label={`${name} ${String(year)}${selected ? ', selected' : ''}${available ? '' : ', unavailable'}`}
             aria-disabled={!available}

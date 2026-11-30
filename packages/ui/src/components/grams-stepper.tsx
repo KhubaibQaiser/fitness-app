@@ -76,7 +76,8 @@ export const GramsStepper = ({
             minWidth={0}
             minHeight={42}
             paddingHorizontal={12}
-            textAlign="right"
+            // Logical end on web; React Native flips left and right itself in a right-to-left layout.
+            textAlign={isWeb ? 'end' : 'right'}
             backgroundColor="transparent"
             borderWidth={0}
             {...inputText}

@@ -14,6 +14,7 @@ export const PhoneField = ({
   onCountryChange,
   number,
   onNumberChange,
+  placeholder,
   error = null,
   hint = null,
   required = false,
@@ -38,6 +39,7 @@ export const PhoneField = ({
           value={number}
           onChangeText={onNumberChange}
           inputMode="tel"
+          {...(placeholder !== undefined ? { placeholder } : {})}
           required={required}
           error={error}
           hint={hint}

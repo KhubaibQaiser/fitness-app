@@ -2,6 +2,7 @@ import { createContext } from 'react';
 import { isWeb } from 'tamagui';
 import { TABLET_RANGE_MIN_PX } from '../breakpoints';
 import { TYPE_PLATFORM, TYPE_SCALE } from '../fonts';
+import { elevation } from '../tokens/floodlight.generated';
 import { TYPE_ROLE_STYLES } from './typography';
 
 /** In a sheet, dialog or raised card a field draws `border.controlStrong` (kit sheet §2, F3 requirement 5). */
@@ -22,6 +23,17 @@ export const fieldWebCss =
   `:root :is(input,textarea,select,span).${INPUT_CLASS}{font-size:16px;line-height:24px}` +
   `[dir="rtl"] .${MIRROR_CLASS}{transform:scaleX(-1)}` +
   `@media (min-width:${TABLET_RANGE_MIN_PX}px) and (hover:hover) and (pointer:fine){:root :is(input,textarea,select,span).${INPUT_CLASS}{font-size:14px;line-height:20px}}`;
+
+/**
+ * Web: a real `<button>`, so Tab reaches it and Enter and Space press it (review B1); the browser's own
+ * button look is cleared. Native keeps the element's accessibility role.
+ */
+export const pressable = isWeb
+  ? ({ render: 'button', borderWidth: 0, backgroundColor: 'transparent', padding: 0 } as const)
+  : ({} as const);
+
+/** The overlay shadow per mode (F1 requirement 8): dark keeps its own, never the light one (review B9). */
+export const overlayShadow = (mode: 'light' | 'dark'): string => elevation[mode].overlay;
 
 const [nativeSize, nativeLeading] = TYPE_SCALE.input[TYPE_PLATFORM];
 

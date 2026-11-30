@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { I18nManager, type GestureResponderEvent } from 'react-native';
 import { isWeb } from 'tamagui';
-import { paceHaptic, stopAtFloor } from './pace-floor';
-import { kcalToT, snapToTick, stepKcal, tFromClientX, tToKcal } from './pace-slider-math';
+import { floorPosition, keyStep, paceHaptic, stopAtFloor } from './pace-floor';
+import { kcalToT, snapToTick, tFromClientX, tToKcal } from './pace-slider-math';
 import type { KitHaptic } from './use-grams-stepper';
 
 type TrackNode = {
@@ -29,8 +29,9 @@ const rtlOf = (node: unknown): boolean =>
     : I18nManager.isRTL;
 
 /**
- * Dragging (pointer on web, responder on phones) and keys. Every change stops at the floor (O66) and
- * earns its haptic. In RTL the track runs right to left, so pointer and arrow keys follow what is seen.
+ * Dragging (pointer on web, responder on phones) and keys. A pointer snaps to a nearby named stop; a key
+ * steps 25 kcal from wherever the value is (review B4). Every change stops at the floor (O66) and earns
+ * its haptic. In RTL the track runs right to left, so pointer and arrow keys follow what is seen.
  */
 export const usePaceSlider = (options: Options) => {
   const { min, max, value, invert, floor } = options;
@@ -39,9 +40,8 @@ export const usePaceSlider = (options: Options) => {
   latest.current = options;
   const dragging = useRef(false);
 
-  const commit = (raw: number) => {
+  const commit = (kcal: number) => {
     const o = latest.current;
-    const { kcal } = stopAtFloor(snapToTick(raw, o.ticks, o.min, o.max), o.min, o.max, o.floor);
     const tick = paceHaptic(
       o.value,
       kcal,
@@ -57,7 +57,8 @@ export const usePaceSlider = (options: Options) => {
     const apply = (left: number, width: number) => {
       const t = tFromClientX(clientX, left, width);
       const o = latest.current;
-      commit(tToKcal(rtlOf(node) ? 1 - t : t, o.min, o.max, o.invert));
+      const raw = tToKcal(rtlOf(node) ? 1 - t : t, o.min, o.max, o.invert);
+      commit(stopAtFloor(snapToTick(raw, o.ticks, o.min, o.max), o.min, o.max, o.floor).kcal);
     };
     const rect = node?.getBoundingClientRect?.();
     if (rect) apply(rect.left, rect.width);
@@ -82,14 +83,11 @@ export const usePaceSlider = (options: Options) => {
     };
   }, []);
 
-  const step = (direction: 1 | -1, amount: number) => {
-    const { lo, hi } = { lo: Math.min(min, max), hi: Math.max(min, max) };
-    commit(stepKcal(value, lo, hi, invert, direction, amount));
-  };
+  const track = { min, max, invert, floor };
 
   return {
     t: kcalToT(value, min, max, invert),
-    floorT: floor === undefined ? null : kcalToT(floor, min, max, invert),
+    floorT: floorPosition(floor, min, max, invert),
     trackRef,
     handlers: {
       onPointerDown: (event: { clientX?: number; preventDefault?: () => void }) => {
@@ -118,10 +116,11 @@ export const usePaceSlider = (options: Options) => {
         const direction = moves[event.key ?? ''];
         if (direction !== undefined) {
           event.preventDefault?.();
-          step(direction, amount);
+          commit(keyStep(value, direction, amount, track));
         } else if (event.key === 'Home' || event.key === 'End') {
           event.preventDefault?.();
-          commit(tToKcal(event.key === 'Home' ? 0 : 1, min, max, invert));
+          const raw = tToKcal(event.key === 'Home' ? 0 : 1, min, max, invert);
+          commit(stopAtFloor(raw, min, max, floor).kcal);
         }
       },
     },

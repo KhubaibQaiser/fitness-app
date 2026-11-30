@@ -7,12 +7,42 @@ import {
   monthAvailable,
   monthGrid,
   moveFocus,
+  navBounds,
   parseIso,
   rangeFor,
   shortDate,
   todayIso,
   yearRange,
 } from './calendar-math';
+import { overlayShadow } from './field-css';
+import { CALENDAR_BODY, YEAR_ROW, yearOffset } from './use-year-scroll';
+
+describe('calendar navigation and overlays (review B9, non-blocking 5 and 9)', () => {
+  const DOB = { min: '1906-11-23', max: '2026-11-22' };
+
+  it('moves Previous and Next by month in the day view and by year in the month view', () => {
+    expect(navBounds('days', '2026-11-20', DOB.min, DOB.max)).toEqual({
+      canPrev: true,
+      canNext: false,
+    });
+    expect(navBounds('days', '2026-10-05', DOB.min, DOB.max).canNext).toBe(true);
+    // At the latest year, Next year can't move: the old month check allowed it and moved one month.
+    expect(navBounds('month', '2026-10-05', DOB.min, DOB.max).canNext).toBe(false);
+    expect(navBounds('month', '2025-10-05', DOB.min, DOB.max).canNext).toBe(true);
+    expect(navBounds('month', '1906-12-01', DOB.min, DOB.max).canPrev).toBe(false);
+    expect(navBounds('month', '1907-01-01', DOB.min, DOB.max).canPrev).toBe(true);
+  });
+
+  it('centres the selected year from the list’s start, whatever re-renders', () => {
+    expect(yearOffset(1906, 1906)).toBe(0);
+    expect(yearOffset(1906, 1991)).toBe(21 * YEAR_ROW - CALENDAR_BODY / 2 + YEAR_ROW / 2);
+  });
+
+  it('uses the dark overlay shadow in dark mode, never the light one', () => {
+    expect(overlayShadow('light')).toBe('0 12px 32px -8px rgba(22,26,32,0.22)');
+    expect(overlayShadow('dark')).toBe('0 12px 32px -8px rgba(0,0,0,0.65)');
+  });
+});
 
 // The mock's demo clock: Monday 23 November 2026, local noon.
 const NOW = new Date(2026, 10, 23, 12, 0, 0);

@@ -80,7 +80,13 @@ export const SignatureFrame = forwardRef<TamaguiElement, SignatureFrameProps>(
           {children}
         </YStack>
         {error ? (
-          <FieldMessage errorId={ids.error} hintId={ids.status} error={error} hint={null} />
+          <FieldMessage
+            errorId={ids.error}
+            hintId={ids.status}
+            error={error}
+            hint={null}
+            announce
+          />
         ) : (
           <Text id={ids.status} {...TYPE_ROLE_STYLES.caption} color="$fgSecondary">
             {status}

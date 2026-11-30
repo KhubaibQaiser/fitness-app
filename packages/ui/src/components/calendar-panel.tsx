@@ -21,7 +21,7 @@ type CalendarPanelProps = {
 export const CalendarPanel = ({ value, today, min, max, onPick }: CalendarPanelProps) => {
   const cal = useCalendar({ value, today, min, max, onPick });
   return (
-    <YStack onKeyDown={cal.onKeyDown}>
+    <YStack ref={cal.containerRef}>
       <CalendarHeader
         view={cal.view}
         year={cal.year}
@@ -43,7 +43,7 @@ export const CalendarPanel = ({ value, today, min, max, onPick }: CalendarPanelP
             min={min}
             max={max}
             onPick={cal.pickDay}
-            dayRefs={cal.dayRefs}
+            onKeyDown={cal.onDayKeyDown}
           />
         ) : cal.view === 'month' ? (
           <CalendarMonths

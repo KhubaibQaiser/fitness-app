@@ -171,6 +171,7 @@ export const ToolsTdee = () => {
 
         <PaceField
           pace={pace}
+          weightUnit={prefs.weight}
           emptyHint="Enter weight, height and age to set a calorie target."
           onChange={({ targetKcal: kcal, goalRate: rate }) => {
             setTargetKcal(kcal);

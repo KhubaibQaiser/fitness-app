@@ -1,6 +1,7 @@
 'use client';
 
 import { Text, XStack } from 'tamagui';
+import { pressable } from './field-css';
 import { ChevronDown } from './form-icons';
 
 export const calendarPillText = {
@@ -21,6 +22,7 @@ export const CalendarPill = ({
   onPress: () => void;
 }) => (
   <XStack
+    {...pressable}
     role="button"
     aria-label={label}
     minWidth={44}

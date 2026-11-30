@@ -1,9 +1,9 @@
 'use client';
 
 import { createElement, useId } from 'react';
-import { isWeb, Text, XStack, YStack } from 'tamagui';
-import { AlertTriangle } from '../icons';
-import { ltrIsolate, stopAtFloor } from './pace-floor';
+import { isWeb, Text, YStack } from 'tamagui';
+import { labelRows, ltrIsolate, paceMessage } from './pace-floor';
+import { PaceMessageLine } from './pace-message-line';
 import { kcalToT, positionedTicks, type PaceSliderWarning } from './pace-slider-math';
 import { PaceTrack } from './pace-track';
 import { TYPE_ROLE_STYLES } from './typography';
@@ -24,12 +24,10 @@ type Props = {
   tone?: PaceSliderTone;
   /** The value in words, also read as `aria-valuetext`: "Standard · 0.5 kg a week · 1,890 kcal a day". */
   valueText: string;
-  /** The line under the slider when not at the floor. */
-  hint?: string;
+  /** The pace view's warning: "beyond" the furthest named stop, or a "custom" pace. */
   warning?: PaceSliderWarning;
   /** The client's calorie floor: the thumb stops there (O66). */
   floor?: number;
-  ariaLabel: string;
   /** `select` and `bound` ticks (F4); the app passes `haptic` from `@gymos/platform`. */
   onHaptic?: (event: KitHaptic) => void;
 };
@@ -41,8 +39,10 @@ const isolated = (text: string) =>
   isWeb ? createElement('bdi', { dir: 'ltr' }, text) : ltrIsolate(text);
 
 /**
- * The pace slider (kit sheet §2): label, the value in words, the labelled floor marker, the track and its
- * labelled stops, and the floor message. The thumb stops at the floor; the coach can't go past it.
+ * The pace slider (kit sheet §2): its "Pace" label (also its accessible name), the value in words, the
+ * labelled floor marker when the floor is on the track, the track and its labelled stops, and one message:
+ * the floor as the field error, main's "beyond" and "custom" warnings, or the helper naming the floor.
+ * The thumb stops at the floor; the coach can't go past it.
  */
 export const PaceSlider = ({
   min,
@@ -52,22 +52,31 @@ export const PaceSlider = ({
   ticks,
   tone = 'deficit',
   valueText,
-  hint,
+  warning = 'none',
   floor,
-  ariaLabel,
   onHaptic,
 }: Props) => {
   const labelId = useId();
   const messageId = useId();
   const invert = tone === 'deficit';
   const slider = usePaceSlider({ min, max, value, onChange, ticks, floor, invert, onHaptic });
-  const atFloor = stopAtFloor(value, min, max, floor).atFloor;
   // F2's grouping (en-PK, as `lib/format` uses), never the runtime's default locale (issue #201).
   const floorText = floor === undefined ? '' : `${KCAL.format(floor)} kcal`;
-  const message = atFloor
-    ? `At the floor. A faster pace would put the target under ${floorText} a day.`
-    : (hint ?? (floor === undefined ? null : `The floor for this client is ${floorText} a day.`));
   const marks = positionedTicks(ticks, min, max, invert);
+  const rows = labelRows(marks.map((mark) => mark.t));
+  const furthest = marks.reduce<(typeof marks)[number] | undefined>(
+    (best, mark) => (best === undefined || mark.t > best.t ? mark : best),
+    undefined,
+  );
+  const message = paceMessage({
+    value,
+    floor,
+    floorInRange: slider.floorT !== null,
+    floorText,
+    warning,
+    furthestLabel: furthest?.label ?? '',
+  });
+  const atFloor = slider.floorT !== null && value === floor;
 
   return (
     <YStack gap={4} width="100%" maxWidth={480}>
@@ -104,8 +113,7 @@ export const PaceSlider = ({
         marginHorizontal={14}
         role="slider"
         tabIndex={0}
-        aria-labelledby={labelId}
-        aria-label={ariaLabel}
+        {...(isWeb ? { 'aria-labelledby': labelId } : { accessibilityLabel: 'Pace' })}
         aria-valuemin={Math.min(min, max)}
         aria-valuemax={Math.max(min, max)}
         aria-valuenow={value}
@@ -118,12 +126,13 @@ export const PaceSlider = ({
       >
         <PaceTrack t={slider.t} floorT={slider.floorT} stops={marks.map((mark) => mark.t)} />
       </YStack>
-      <YStack height={16} marginHorizontal={14} aria-hidden>
-        {marks.map((mark) => (
+      <YStack height={rows.includes(1) ? 32 : 16} marginHorizontal={14} aria-hidden>
+        {marks.map((mark, i) => (
           <YStack
             key={mark.label}
             position="absolute"
             start={`${kcalToT(mark.value, min, max, invert) * 100}%`}
+            top={rows[i] === 1 ? 16 : 0}
             width={0}
             alignItems="center"
           >
@@ -133,19 +142,7 @@ export const PaceSlider = ({
           </YStack>
         ))}
       </YStack>
-      {message === null ? null : (
-        <XStack gap={6} alignItems="flex-start" marginTop={4}>
-          {atFloor ? <AlertTriangle size={16} color="statusDangerText" /> : null}
-          <Text
-            id={messageId}
-            flex={1}
-            {...TYPE_ROLE_STYLES.caption}
-            color={atFloor ? '$statusDangerText' : '$fgSecondary'}
-          >
-            {message}
-          </Text>
-        </XStack>
-      )}
+      {message === null ? null : <PaceMessageLine id={messageId} message={message} />}
     </YStack>
   );
 };

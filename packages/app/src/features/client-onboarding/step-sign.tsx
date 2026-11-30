@@ -37,7 +37,7 @@ export const StepSign = ({
   onPatch: (partial: Partial<OnboardingDraft>) => void;
   onClearError: (key: string) => void;
 }) => {
-  const padRef = useFocusOnError(errors.signature);
+  const padRef = useFocusOnError(errors.signature, errors);
   const startWeightKg =
     resolveWeightKg(draft.startWeightKg, prefs) ?? resolveWeightKg(draft.weightKg, prefs);
   const targetWeightKg = resolveWeightKg(draft.targetWeightKg, prefs);

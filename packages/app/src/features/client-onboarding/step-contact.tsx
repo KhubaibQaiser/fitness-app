@@ -1,14 +1,9 @@
 'use client';
 
 import { FormField, PhoneField, useFocusChain, YStack } from '@gymos/ui';
-import {
-  isCountryCode,
-  joinPhone,
-  PHONE_COUNTRIES,
-  splitPhone,
-  type CountryCode,
-} from '../../lib/phone';
+import { PHONE_COUNTRIES } from '../../lib/phone';
 import type { OnboardingDraft } from './onboarding-types';
+import { usePhoneField } from './use-phone-field';
 
 export const StepContact = ({
   draft,
@@ -26,12 +21,14 @@ export const StepContact = ({
   onComplete: () => void;
 }) => {
   const chain = useFocusChain(['phone', 'email'], { onSubmit: onComplete });
-  const fallback: CountryCode = isCountryCode(defaultCountry) ? defaultCountry : 'PK';
-  const { country, number } = splitPhone(draft.phone, fallback);
-  const patchPhone = (nextCountry: CountryCode, nextNumber: string) => {
-    onPatch({ phone: joinPhone(nextCountry, nextNumber, fallback) });
-    onClearError('phone');
-  };
+  const phone = usePhoneField({
+    phone: draft.phone,
+    defaultCountry,
+    onPhone: (next) => {
+      onPatch({ phone: next });
+      onClearError('phone');
+    },
+  });
 
   return (
     <YStack gap="4">
@@ -39,12 +36,7 @@ export const StepContact = ({
       <PhoneField
         label="WhatsApp number"
         countries={PHONE_COUNTRIES}
-        country={country}
-        onCountryChange={(code) => {
-          if (isCountryCode(code)) patchPhone(code, number);
-        }}
-        number={number}
-        onNumberChange={(text) => patchPhone(country, text)}
+        {...phone}
         required
         error={errors.phone ?? null}
         hint="Preferred contact channel"

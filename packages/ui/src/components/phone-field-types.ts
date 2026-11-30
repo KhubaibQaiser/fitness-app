@@ -14,6 +14,8 @@ export type PhoneFieldProps = CountryCodeSelectProps & {
   /** The national number as typed (the app formats it). */
   number: string;
   onNumberChange: (text: string) => void;
+  /** The national number's shape, e.g. "0300 1234567" for Pakistan. */
+  placeholder?: string;
   error?: string | null;
   hint?: string | null;
   required?: boolean;

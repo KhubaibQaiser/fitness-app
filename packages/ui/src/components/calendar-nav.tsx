@@ -2,9 +2,10 @@
 
 import type { ReactNode } from 'react';
 import { YStack } from 'tamagui';
+import { pressable } from './field-css';
 import { RtlMirror } from './rtl-mirror';
 
-/** Previous or next: 44 pt, stays pressable at the range edge (it then does nothing) and says so. */
+/** Previous or next: a 44 pt button that stays pressable at the range edge (it then does nothing) and says so. */
 export const CalendarNav = ({
   label,
   enabled,
@@ -17,6 +18,7 @@ export const CalendarNav = ({
   children: ReactNode;
 }) => (
   <YStack
+    {...pressable}
     role="button"
     aria-label={label}
     aria-disabled={!enabled}

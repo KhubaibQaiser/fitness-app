@@ -79,6 +79,22 @@ export const monthGrid = (y: number, m: number): Iso[] => {
 export const monthAvailable = (y: number, m: number, min: Iso, max: Iso): boolean =>
   toIso(y, m, daysInMonth(y, m)) >= min && toIso(y, m, 1) <= max;
 
+/**
+ * Whether Previous and Next can move: by month in the day view, by year in the month view, so at the
+ * range edge Next year never moves just a month (review non-blocking 9).
+ */
+export const navBounds = (
+  view: 'days' | 'month' | 'year',
+  focus: Iso,
+  min: Iso,
+  max: Iso,
+): { canPrev: boolean; canNext: boolean } => {
+  const { y, m } = parts(focus);
+  return view === 'month'
+    ? { canPrev: toIso(y - 1, 11, 31) >= min, canNext: toIso(y + 1, 0, 1) <= max }
+    : { canPrev: toIso(y, m, 1) > min, canNext: toIso(y, m, daysInMonth(y, m)) < max };
+};
+
 /** The year list runs from the earliest allowed year to the latest (fix (a): not a fixed start). */
 export const yearRange = (min: Iso, max: Iso): number[] => {
   const [first, last] = [parts(min).y, parts(max).y];
