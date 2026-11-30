@@ -122,9 +122,9 @@ const buildLayout = ({
   const maxW = Math.max(...weights) + 0.6;
   const spanT = Math.max(1, tMax - tMin);
   const spanW = Math.max(0.1, maxW - minW);
-  const plotW = viewWidth - pad.left - pad.right;
+  const plotW = viewWidth - pad.start - pad.end;
   const plotH = viewHeight - pad.top - pad.bottom;
-  const x = (t: number) => pad.left + ((t - tMin) / spanT) * plotW;
+  const x = (t: number) => pad.start + ((t - tMin) / spanT) * plotW;
   const y = (w: number) => pad.top + ((maxW - w) / spanW) * plotH;
 
   if (expectedPoints.length < 2 && points.length < 1) return null;
@@ -327,9 +327,9 @@ export const WeightChart = ({
           <Defs>
             <LinearGradient
               id={strokeGradId}
-              x1={pad.left}
+              x1={pad.start}
               y1="0"
-              x2={viewWidth - pad.right}
+              x2={viewWidth - pad.end}
               y2="0"
               gradientUnits="userSpaceOnUse"
             >
@@ -349,8 +349,8 @@ export const WeightChart = ({
             return (
               <Line
                 key={`grid-${w}`}
-                x1={pad.left}
-                x2={viewWidth - pad.right}
+                x1={pad.start}
+                x2={viewWidth - pad.end}
                 y1={y}
                 y2={y}
                 stroke={grid}
@@ -368,7 +368,7 @@ export const WeightChart = ({
               <SvgText
                 key={`ylabel-${w}`}
                 // eslint-disable-next-line @typescript-eslint/no-deprecated -- SVG attribute
-                x={pad.left - 8}
+                x={pad.start - 8}
                 // eslint-disable-next-line @typescript-eslint/no-deprecated -- SVG attribute
                 y={y + AXIS_FONT_SIZE * 0.35}
                 fill={muted}
@@ -400,7 +400,7 @@ export const WeightChart = ({
           {endLabel !== undefined ? (
             <SvgText
               // eslint-disable-next-line @typescript-eslint/no-deprecated -- SVG attribute
-              x={viewWidth - pad.right}
+              x={viewWidth - pad.end}
               // eslint-disable-next-line @typescript-eslint/no-deprecated -- SVG attribute
               y={viewHeight - 10}
               fill={muted}
@@ -415,8 +415,8 @@ export const WeightChart = ({
 
           {goalY !== null ? (
             <Line
-              x1={pad.left}
-              x2={viewWidth - pad.right}
+              x1={pad.start}
+              x2={viewWidth - pad.end}
               y1={goalY}
               y2={goalY}
               stroke={goalStroke}
@@ -553,7 +553,7 @@ export const WeightChart = ({
           <HitTarget
             key={`hit-${p.t}`}
             position="absolute"
-            left={`${((p.x - HIT_PX / 2) / viewWidth) * 100}%`}
+            start={`${((p.x - HIT_PX / 2) / viewWidth) * 100}%`}
             top={0}
             width={`${(HIT_PX / viewWidth) * 100}%`}
             height="100%"
@@ -569,7 +569,7 @@ export const WeightChart = ({
         {activePoint !== undefined && activePoint !== null ? (
           <YStack
             position="absolute"
-            left={`${Math.min(72, Math.max(4, (activePoint.x / viewWidth) * 100 - 14))}%`}
+            start={`${Math.min(72, Math.max(4, (activePoint.x / viewWidth) * 100 - 14))}%`}
             top={`${Math.max(2, (activePoint.y / viewHeight) * 100 - 28)}%`}
             pointerEvents="none"
             backgroundColor="cardBg"

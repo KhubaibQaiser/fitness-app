@@ -32,8 +32,8 @@ export const NotificationRow = ({
       paddingVertical="2-5"
       borderRadius={12}
       backgroundColor={high ? 'alertWash' : unread ? 'surfaceHover' : 'transparent'}
-      borderLeftWidth={high ? 3 : 0}
-      borderLeftColor="danger"
+      borderStartWidth={high ? 3 : 0}
+      borderStartColor="danger"
       minHeight={44}
       accessibilityLabel={`${high ? 'High priority. ' : ''}${unread ? 'Unread. ' : ''}${title}. ${time}`}
     >
