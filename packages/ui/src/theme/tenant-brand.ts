@@ -42,8 +42,12 @@ export const BRAND_READ_TIMEOUT_MS = 2000;
 export const PUBLIC_CONFIG_MAX_AGE_S = 300;
 
 export type PublicConfigRead<T> = { ok: true; data: T } | { ok: false; status: number };
-/** A public-config read: its payload and the brand it carries, or why it gave none. */
-export type BrandRead<T = unknown> = { payload: T; brand: BrandTheme } | { error: unknown };
+/**
+ * A public-config read: its payload and the brand it carries, or why it gave none. A read that missed the
+ * timeout carries `late`, the same read's outcome when it lands (an aborted fetch lands as an error).
+ */
+export type BrandRead<T = unknown> =
+  { payload: T; brand: BrandTheme } | { error: unknown; late?: Promise<BrandRead<T>> };
 
 const causeOf = (error: unknown): string =>
   error instanceof Error
@@ -51,6 +55,17 @@ const causeOf = (error: unknown): string =>
       ? error.message
       : `${error.message}: ${causeOf(error.cause)}`
     : String(error);
+
+const outcomeOf = async <T>(read: Promise<PublicConfigRead<T>>): Promise<BrandRead<T>> => {
+  try {
+    const answer = await read;
+    if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+    return { payload: answer.data, brand: parseTenantBrand(answer.data) };
+  } catch (error) {
+    // Falling back is safe: a brand is only colours, and the built-in one is the API's no-tenant brand.
+    return { error };
+  }
+};
 
 /**
  * One public-config read, as its brand or its cause of failure: an HTTP error, a rejection, a payload that
@@ -61,30 +76,26 @@ export const readTenantBrand = async <T>(
   timeoutMs = BRAND_READ_TIMEOUT_MS,
 ): Promise<BrandRead<T>> => {
   const controller = new AbortController();
+  const outcome = outcomeOf((async () => get(controller.signal))());
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
+  const timeout = new Promise<BrandRead<T>>((resolve) => {
     timer = setTimeout(() => {
       const error = new Error(`no answer within ${timeoutMs} ms`);
       controller.abort(error);
-      reject(error);
+      resolve({ error, late: outcome });
     }, timeoutMs);
   });
   try {
-    const read = await Promise.race([get(controller.signal), timeout]);
-    if (!read.ok) throw new Error(`HTTP ${read.status}`);
-    return { payload: read.data, brand: parseTenantBrand(read.data) };
-  } catch (error) {
-    // Falling back is safe: a brand is only colours, and the built-in one is the API's no-tenant brand.
-    return { error };
+    return await Promise.race([outcome, timeout]);
   } finally {
     clearTimeout(timer);
   }
 };
 
 /**
- * The brand a read gives the themes (the owner's answer to F1r, "built-in brand, cause logged"). A read with no
- * brand is logged on one line, with the operation, the API host and the cause, and `fallback` is used: the
- * built-in brand, which the API serves for no tenant, or on native the last good one.
+ * The brand a read gives the themes. A read with no brand is logged on one line, with the operation, the API
+ * host and the cause, and `fallback` is used: the built-in brand, which the API serves for no tenant, or on
+ * native the last good one. Interim, pending the owner's plan for failed brand reads.
  */
 export const tenantBrandFrom = (
   read: BrandRead,
