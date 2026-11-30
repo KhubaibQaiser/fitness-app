@@ -1,5 +1,12 @@
 import { DateTime } from 'luxon';
-import { isoDate } from '@gymos/db';
+import { isoDate, parseDbTimestamp } from '@gymos/db';
+
+/** The calendar day (YYYY-MM-DD) of a stored instant in an outlet's timezone. */
+export const outletDayOf = (instant: string | Date, zone: string): string => {
+  const local = parseDbTimestamp(instant).setZone(zone);
+  if (!local.isValid) throw new Error(`invalid outlet timezone: ${zone}`);
+  return isoDate(local);
+};
 
 /** Whole days from `from` to `to`, both YYYY-MM-DD. */
 export const daysBetween = (from: string, to: string): number => {

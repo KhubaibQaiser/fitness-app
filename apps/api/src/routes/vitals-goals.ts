@@ -23,7 +23,13 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       path: '/v1/clients/{clientId}/vitals',
       operationId: 'listVitals',
       request: { params: dto.clientIdParam },
-      responses: { 200: { description: 'Vitals history (desc)', ...json(dto.objectList) } },
+      responses: {
+        200: {
+          description:
+            "Vitals history (desc). Each item's recordedOn is its day (YYYY-MM-DD) in the client's outlet.",
+          ...json(dto.objectList),
+        },
+      },
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
