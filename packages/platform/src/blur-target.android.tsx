@@ -6,6 +6,7 @@ import { GlassTargetContext } from './blur-target-context';
 /**
  * Android: the content under the glass, as the `BlurTargetView` the `GlassSurface`s under the same
  * `GlassProvider` blur (expo-blur on SDK 55+). Surfaces sit beside it, drawn above, not inside it.
+ * One provider holds one target; nest a provider per scrolling area.
  */
 export const GlassTarget = ({ style, children, ...rest }: ViewProps) => {
   const glass = useContext(GlassTargetContext);

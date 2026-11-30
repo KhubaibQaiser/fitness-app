@@ -22,12 +22,18 @@ const load = async () => ({
 
 type Loaded = Awaited<ReturnType<typeof load>>;
 
-/** A shell as F6 builds it: the provider around the content (the target) and its chrome, side by side. */
-const shell = ({ GlassProvider, GlassTarget, GlassSurface }: Loaded, withTarget = true) =>
+/**
+ * A shell as F6 builds it: the provider around the content (the target) and its chrome, side by side.
+ * `targets` are the keys of the targets to mount; a new key remounts the target in one commit.
+ */
+const shell = (
+  { GlassProvider, GlassTarget, GlassSurface }: Loaded,
+  targets: string[] = ['content'],
+) =>
   createElement(
     GlassProvider,
     null,
-    withTarget ? createElement(GlassTarget, null, createElement('Text', null, 'content')) : null,
+    ...targets.map((key) => createElement(GlassTarget, { key }, createElement('Text', null, key))),
     createElement(GlassSurface, { surface: 'topBar', overlay: 'none' }),
   );
 
@@ -40,6 +46,17 @@ const render = (element: ReturnType<typeof createElement>) => {
   });
   return root.container;
 };
+
+const rerender = (element: ReturnType<typeof createElement>) => {
+  act(() => {
+    root.render(element);
+  });
+  return root.container;
+};
+
+const blurTargetOf = (tree: Root['container']) =>
+  tree.queryAll((n) => n.type === 'BlurView')[0]?.props.blurTarget as
+    { current: unknown } | undefined;
 
 describe('Android glass reaches a sibling GlassTarget (review B1)', () => {
   beforeEach(() => {
@@ -81,24 +98,58 @@ describe('Android glass reaches a sibling GlassTarget (review B1)', () => {
   });
 
   it('is solid when no GlassTarget has mounted, so there is nothing to blur', async () => {
-    const tree = render(shell(await load(), false));
+    const tree = render(shell(await load(), []));
     expect(tree.queryAll((n) => n.type === 'BlurView')).toHaveLength(0);
+  });
+
+  it('hands the surface a new target when the target remounts in one commit (review NB1)', async () => {
+    const loaded = await load();
+    const before = blurTargetOf(render(shell(loaded, ['a'])));
+    const first = before?.current;
+    const after = blurTargetOf(rerender(shell(loaded, ['b'])));
+    // expo-blur re-resolves only when `blurTarget.current` differs from the previous props' value.
+    expect(after).not.toBe(before);
+    expect(after?.current).not.toBeNull();
+    expect(after?.current).not.toBe(first);
+    expect(before?.current).toBe(first);
+  });
+
+  it('turns solid when the target unmounts (review NB2)', async () => {
+    const loaded = await load();
+    render(shell(loaded));
+    const tree = rerender(shell(loaded, []));
+    expect(tree.queryAll((n) => n.type === 'BlurView')).toHaveLength(0);
+    expect(
+      tree.queryAll((n) => n.type === 'YStack' && n.props.backgroundColor === '$glassFallback'),
+    ).toHaveLength(1);
   });
 
   it('refuses a GlassTarget outside a GlassProvider', async () => {
     const { GlassTarget } = await load();
-    // React reports the render error to the root and rethrows it from act; collect it either way.
-    const errors: unknown[] = [];
-    root = createRoot({ onUncaughtError: (error) => errors.push(error) });
-    try {
-      act(() => {
-        root.render(createElement(GlassTarget, null));
-      });
-    } catch (error) {
-      errors.push(error);
-    }
-    expect(errors.length).toBeGreaterThan(0);
-    expect(errors[0]).toBeInstanceOf(Error);
-    expect((errors[0] as Error).message).toBe('GlassTarget must sit inside a GlassProvider');
+    expect(errorsOf(createElement(GlassTarget, null))).toEqual([
+      'GlassTarget must sit inside a GlassProvider',
+    ]);
+  });
+
+  it('refuses a second GlassTarget under one provider (review NB1)', async () => {
+    expect(errorsOf(shell(await load(), ['a', 'b']))).toEqual([
+      'GlassProvider holds one GlassTarget: nest a GlassProvider per scrolling area',
+    ]);
   });
 });
+
+/** The messages of the errors a render throws. React reports them to the root and rethrows from act. */
+const errorsOf = (element: ReturnType<typeof createElement>): string[] => {
+  const errors = new Set<string>();
+  const collect = (error: unknown) =>
+    errors.add(error instanceof Error ? error.message : String(error));
+  root = createRoot({ onUncaughtError: collect });
+  try {
+    act(() => {
+      root.render(element);
+    });
+  } catch (error) {
+    collect(error);
+  }
+  return [...errors];
+};

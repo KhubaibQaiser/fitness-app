@@ -13,12 +13,11 @@ const BLUR_API = typeof Platform.Version === 'number' && Platform.Version >= 31;
  * surface is solid: expo-blur would otherwise draw an unblurred tint.
  */
 export const useAndroidGlass = (surface: GlassSurfaceKind, overlay: GlassOverlay) => {
-  const glass = useContext(GlassTargetContext);
-  const ready = glass?.ready ?? false;
-  const { tier, look, mode } = useGlassSurface(surface, overlay, !BLUR_API || !ready);
+  const target = useContext(GlassTargetContext)?.target ?? null;
+  const { tier, look, mode } = useGlassSurface(surface, overlay, !BLUR_API || target === null);
   const { width } = useWindowDimensions();
   return {
-    target: ready ? (glass?.target ?? null) : null,
+    target,
     tier,
     look,
     mode,
