@@ -1,21 +1,17 @@
 import { cookies } from 'next/headers';
 import { type ReactNode } from 'react';
 import { parseThemeMode, SYSTEM_SCHEME_KEY, type ThemeMode } from '@gymos/platform';
-import { tenantBrandFrom } from '@gymos/ui/tenant-brand';
+import { brandServerFetch, readTenantBrand, tenantBrandFrom } from '@gymos/ui/tenant-brand';
 import { defaultOrigin, serverApiGet } from '../lib/prefetch-coach';
 import { NextTamaguiClientProvider } from './next-tamagui-provider-client';
 
-/** The tenant's brand, read from the API's public config on every server render. */
+/** The tenant's brand from the API's public config: at most 2 s, cached for the API's max-age. */
 const loadTenantBrand = async (): Promise<string> => {
-  const origin = defaultOrigin();
-  const outcome = await serverApiGet('/v1/config/public', '', fetch, origin).then(
-    (read) =>
-      read.ok
-        ? { payload: read.data }
-        : { error: new Error(`HTTP ${read.status} from ${origin}/v1/config/public`) },
-    (error: unknown) => ({ error }),
+  const host = defaultOrigin();
+  const read = await readTenantBrand((signal) =>
+    serverApiGet('/v1/config/public', '', brandServerFetch(fetch, signal), host),
   );
-  return tenantBrandFrom(outcome, 'web server render').brand;
+  return tenantBrandFrom(read, { operation: 'web server render', host }).brand;
 };
 
 /**

@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { api, type PublicConfig } from '@gymos/contracts';
-import { COMPILED_BRAND, View } from '@gymos/ui';
+import { api, configureApiClient, type PublicConfig } from '@gymos/contracts';
+import { BRAND_READ_TIMEOUT_MS, COMPILED_BRAND, View } from '@gymos/ui';
 import { MobileProviders } from '../mobile-providers';
 
 /**
@@ -27,6 +27,9 @@ const App = () => (
     <View testID="canvas" backgroundColor="$bgCanvas" />
   </MobileProviders>
 );
+
+// After mobile-providers' own configure call, so the log names a host.
+beforeAll(() => configureApiClient({ baseUrl: 'http://api.test' }));
 
 describe('the tenant brand at runtime (native)', () => {
   it('shows no frame of the app, or of the compiled brand, before the tenant brand applies', async () => {
@@ -67,18 +70,44 @@ describe('the tenant brand at runtime (native)', () => {
     expect(bg('canvas')).not.toBe('#FF0000');
   });
 
+  // The owner's answer to F1r: the built-in brand, with the cause logged on one line.
+  const logLine = (cause: string) =>
+    `Tenant brand (native start): GET http://api.test/v1/config/public failed: ${cause}; using the built-in brand ${COMPILED_BRAND}`;
+
   it.each([
-    ['an invalid brand', () => publicConfig.mockResolvedValueOnce(config('red'))],
-    ['an unreachable API', () => publicConfig.mockRejectedValueOnce(new Error('Network'))],
-  ])('logs %s with context and opens on the compiled brand', async (_, arrange) => {
+    [
+      'a failed validation',
+      () => publicConfig.mockResolvedValueOnce(config('red')),
+      'Public config: invalid tenant brand at colors.primary: Invalid tenant brand colour "red": expected #RRGGBB',
+    ],
+    [
+      'a failed read',
+      () => publicConfig.mockRejectedValueOnce(new Error('Network request failed')),
+      'Network request failed',
+    ],
+  ])(
+    'logs %s with its host and cause, and opens on the built-in brand',
+    async (_, arrange, cause) => {
+      const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      arrange();
+      await render(<App />);
+      await waitFor(() => expect(bg('cta')).toBe(COMPILED_BRAND));
+      expect(error.mock.calls).toEqual([[logLine(cause)]]);
+      error.mockRestore();
+    },
+  );
+
+  it('stops waiting after 2 s, logs the timeout and opens on the built-in brand', async () => {
+    jest.useFakeTimers();
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    arrange();
+    publicConfig.mockReturnValueOnce(new Promise(() => undefined));
     await render(<App />);
-    await waitFor(() => expect(bg('cta')).toBe(COMPILED_BRAND));
-    expect(error).toHaveBeenCalledWith(
-      expect.stringContaining('Tenant brand (native start)'),
-      expect.any(Error),
-    );
+    await act(() => jest.advanceTimersByTimeAsync(BRAND_READ_TIMEOUT_MS - 1));
+    expect(screen.queryByTestId('cta')).toBeNull();
+    await act(() => jest.advanceTimersByTimeAsync(1));
+    expect(bg('cta')).toBe(COMPILED_BRAND);
+    expect(error.mock.calls).toEqual([[logLine('no answer within 2000 ms')]]);
     error.mockRestore();
+    jest.useRealTimers();
   });
 });

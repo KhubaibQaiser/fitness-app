@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./fonts.css": "./src/fonts.web.css",
-    "./tenant-brand": "./src/theme/tenant-brand.ts"
+    "./tenant-brand": "./src/theme/tenant-brand.ts",
+    "./tamagui-config": "./src/tamagui.config.ts",
+    "./theme-style-flush": "./src/theme/theme-style-flush.tsx"
   },
   "scripts": {
     "test": "vitest run",

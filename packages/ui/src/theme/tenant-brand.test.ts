@@ -5,8 +5,12 @@ import { BRAND_KEYS, brandThemeKeys, deriveBrandTheme } from '../tokens/brand-th
 import { themes as floodlight } from '../tokens/floodlight.generated';
 import { legacyAliases, withLegacyAliases } from '../tokens/legacy-aliases';
 import {
+  BRAND_READ_TIMEOUT_MS,
+  brandServerFetch,
   COMPILED_BRAND,
   parseTenantBrand,
+  PUBLIC_CONFIG_MAX_AGE_S,
+  readTenantBrand,
   tenantBrandCss,
   tenantBrandFrom,
   tenantThemeKeys,
@@ -52,23 +56,99 @@ describe('parseTenantBrand (the client boundary)', () => {
   );
 });
 
-describe('tenantBrandFrom (provisional: logged, then the compiled brand)', () => {
-  it('uses a valid tenant brand and logs nothing', () => {
+describe('readTenantBrand and tenantBrandFrom (the built-in brand, cause logged)', () => {
+  const where = { operation: 'web server render', host: 'http://api.test' };
+  const ok = (data: unknown) => () => Promise.resolve({ ok: true as const, data });
+  /** The brand a read gives, and the one line it logged, if any. */
+  const brandOf = async (get: Parameters<typeof readTenantBrand>[0], fallback?: string) => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(tenantBrandFrom({ payload: payload(GREEN) }, 'test').brand).toBe(GREEN);
-    expect(error).not.toHaveBeenCalled();
+    const brand = tenantBrandFrom(await readTenantBrand(get), where, fallback).brand;
+    return { brand, logged: error.mock.calls };
+  };
+
+  it('uses a valid tenant brand, keeps its payload and logs nothing', async () => {
+    expect(await readTenantBrand(ok(payload(GREEN)))).toMatchObject({
+      payload: payload(GREEN),
+      brand: { brand: GREEN },
+    });
+    expect(await brandOf(ok(payload(GREEN)))).toEqual({ brand: GREEN, logged: [] });
   });
 
   it.each([
-    ['an unreachable API', { error: new Error('ECONNREFUSED') }],
-    ['an invalid brand', { payload: payload('red') }],
-  ])('logs %s with its context and uses the compiled brand', (_, outcome) => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(tenantBrandFrom(outcome, 'web server render').brand).toBe(COMPILED_BRAND);
-    expect(error).toHaveBeenCalledWith(
-      expect.stringContaining(`Tenant brand (web server render)`),
-      expect.any(Error),
+    ['an HTTP error', () => Promise.resolve({ ok: false as const, status: 503 }), 'HTTP 503'],
+    [
+      'a failed read',
+      () => Promise.reject(new TypeError('fetch failed', { cause: new Error('ECONNREFUSED') })),
+      'fetch failed: ECONNREFUSED',
+    ],
+    [
+      'a failed validation',
+      ok(payload('red')),
+      'Public config: invalid tenant brand at colors.primary: Invalid tenant brand colour "red": expected #RRGGBB',
+    ],
+  ])(
+    'logs %s on one line, with the host and cause, and uses the built-in brand',
+    async (_, get, cause) => {
+      expect(await brandOf(get)).toEqual({
+        brand: COMPILED_BRAND,
+        logged: [
+          [
+            `Tenant brand (web server render): GET http://api.test/v1/config/public failed: ${cause}; using the built-in brand ${COMPILED_BRAND}`,
+          ],
+        ],
+      });
+    },
+  );
+
+  describe('a read with no answer', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('gives up after 2 s, aborts the request, logs the timeout and uses the built-in brand', async () => {
+      vi.useFakeTimers();
+      let signal: AbortSignal | undefined;
+      const pending = brandOf((s) => {
+        signal = s;
+        return new Promise(() => undefined);
+      });
+      await vi.advanceTimersByTimeAsync(BRAND_READ_TIMEOUT_MS - 1);
+      expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(signal?.aborted).toBe(true);
+      expect(await pending).toEqual({
+        brand: COMPILED_BRAND,
+        logged: [
+          [
+            `Tenant brand (web server render): GET http://api.test/v1/config/public failed: no answer within 2000 ms; using the built-in brand ${COMPILED_BRAND}`,
+          ],
+        ],
+      });
+    });
+  });
+
+  it('falls back to the brand it is given, and says so', async () => {
+    const { brand, logged } = await brandOf(() => Promise.reject(new Error('Network')), SUNFLOWER);
+    expect(brand).toBe(SUNFLOWER);
+    expect(logged[0]?.[0]).toMatch(/failed: Network; using the last good brand #FACC15$/);
+  });
+});
+
+describe('brandServerFetch (web: bounded, and cached for the API max-age)', () => {
+  it("passes the read's signal and Next's 300 s revalidate, and drops serverApiGet's no-store", async () => {
+    const fetchImpl = vi.fn<Parameters<typeof brandServerFetch>[0]>(() =>
+      Promise.resolve(new Response('{}')),
     );
+    const signal = new AbortController().signal;
+    await brandServerFetch(fetchImpl, signal)('http://api.test/v1/config/public', {
+      headers: { 'x-client-platform': 'web' },
+      cache: 'no-store',
+    } as { headers: Record<string, string> });
+    expect(PUBLIC_CONFIG_MAX_AGE_S).toBe(300);
+    const [url, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(url).toBe('http://api.test/v1/config/public');
+    expect(Object.keys(init ?? {}).sort()).toEqual(['headers', 'next', 'signal']);
+    expect(init?.signal).toBe(signal);
+    expect(init?.next).toEqual({ revalidate: 300 });
+    expect(Object.fromEntries(init?.headers ?? [])).toEqual({ 'x-client-platform': 'web' });
   });
 });
 
