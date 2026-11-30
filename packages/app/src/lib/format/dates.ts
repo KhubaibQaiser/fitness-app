@@ -56,44 +56,44 @@ const parse = (value: string): Parsed => {
   return { date, dateOnly: false };
 };
 
-const partsOf = (formatter: Intl.DateTimeFormat, date: Date) => {
-  const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
-  for (const part of formatter.formatToParts(date)) parts[part.type] = part.value;
-  return parts;
-};
-
-// Today's ICU prints "Sept" for en-PK and en-GB; the approved samples use three letters ("16 Sep").
-const month = (value: string | undefined) => (value === 'Sept' ? 'Sep' : value);
+/*
+ * Built from format(), never formatToParts: Hermes on iOS labels the hour, minute and AM as literals
+ * (features/notifications/alert-time.ts), so part types can't be trusted. The text is normalised instead:
+ * no comma after the weekday, single spaces, and "Sep" where today's ICU prints "Sept" for en-PK and
+ * en-GB (the approved samples use three letters, "16 Sep").
+ */
+const tidy = (text: string) =>
+  text
+    .replace(/,/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\bSept\b/, 'Sep')
+    .trim();
 
 const pick = ({ date, dateOnly }: Parsed) => ({ date, set: dateOnly ? calendar : local });
 
 /** "6 Aug" */
 export const formatDate = (value: string): string => {
   const { date, set } = pick(parse(value));
-  const p = partsOf(set.dayMonth, date);
-  return `${p.day} ${month(p.month)}`;
+  return tidy(set.dayMonth.format(date));
 };
 
 /** "24 Jan 2027", for dates outside the current year (goal dates, history). */
 export const formatDateWithYear = (value: string): string => {
   const { date, set } = pick(parse(value));
-  const p = partsOf(set.dayMonthYear, date);
-  return `${p.day} ${month(p.month)} ${p.year}`;
+  return tidy(set.dayMonthYear.format(date));
 };
 
 /** "Thu 30 Jul" */
 export const formatWeekdayDate = (value: string): string => {
   const { date, set } = pick(parse(value));
-  const p = partsOf(set.weekday, date);
-  return `${p.weekday} ${p.day} ${month(p.month)}`;
+  return tidy(set.weekday.format(date));
 };
 
-/** "10:48 pm", in the device's time zone. A calendar date has no time, so it throws. */
+/** "10:48 pm", in the device's time zone, whatever spaces and am/pm case the engine uses. */
 export const formatTime = (value: string): string => {
   const parsed = parse(value);
   if (parsed.dateOnly) throw new Error(`A calendar date has no time: "${value}"`);
-  const p = partsOf(time, parsed.date);
-  return `${p.hour}:${p.minute}${NBSP}${p.dayPeriod?.toLowerCase()}`;
+  return tidy(time.format(parsed.date)).replace(' ', NBSP).toLowerCase();
 };
 
 const localDay = (date: Date) =>

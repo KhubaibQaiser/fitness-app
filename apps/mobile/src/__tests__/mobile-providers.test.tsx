@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { loadAsync } from 'expo-font';
 import { type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { MobileProviders } from '../mobile-providers';
-import { fontsFor } from '../use-font-gate';
+import { FONT_LOAD_TIMEOUT_MS, fontsFor, fontsSettled } from '../use-font-gate';
 
 jest.mock('expo-font', () => ({
   loadAsync: jest.fn(),
@@ -82,9 +82,41 @@ describe('MobileProviders font gate (N8)', () => {
     expect(call[0]).toBe('[fonts] loading the app fonts failed');
     expect(call[1].error).toBeInstanceOf(Error);
 
+    // The splash (app/_layout.tsx) waits for this, and a failure releases it.
+    await expect(fontsSettled()).resolves.toBe(true);
+
     mockedLoadAsync.mockResolvedValueOnce(undefined);
     await fireEvent.press(screen.getByText('Try again'));
 
     expect(await screen.findByText('first screen')).toBeTruthy();
+  });
+
+  it('times out a hung load: logged, shown with a retry, and the splash is released', async () => {
+    jest.useFakeTimers();
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockedLoadAsync.mockReturnValue(new Promise<void>(() => undefined));
+
+    await mount();
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    let released = false;
+    void fontsSettled().then(() => {
+      released = true;
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(FONT_LOAD_TIMEOUT_MS - 1);
+      await Promise.resolve();
+    });
+    expect(released).toBe(false);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("The app's fonts didn't load.")).toBeTruthy();
+    expect(released).toBe(true);
+    expect(error.mock.calls[0]?.[0]).toBe('[fonts] loading the app fonts timed out');
+    expect(FONT_LOAD_TIMEOUT_MS).toBe(10_000);
+    jest.useRealTimers();
   });
 });

@@ -10,7 +10,8 @@ import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-ur
 import { NotoNastaliqUrdu_600SemiBold } from '@expo-google-fonts/noto-nastaliq-urdu/600SemiBold';
 import { loadAsync } from 'expo-font';
 import { useCallback, useEffect, useState } from 'react';
-import { DISPLAY_FONT_ASSETS } from '@gymos/ui';
+// The fonts entry, not the whole kit: app/_layout.tsx imports this file for the splash.
+import { DISPLAY_FONT_ASSETS } from '@gymos/ui/fonts';
 
 // The face names packages/ui/src/fonts uses on native: Inter, and Archivo for display. Roboto Mono is
 // retired (T8).
@@ -37,10 +38,32 @@ export const fontsFor = (locale: string): Record<string, number> =>
 
 export type FontStatus = 'loading' | 'ready' | 'failed';
 
+/** A font load still pending after this long counts as failed (no endless spinner): 10 seconds. */
+export const FONT_LOAD_TIMEOUT_MS = 10_000;
+
+// The gate's latest status, for the splash screen in app/_layout.tsx (one gate per app).
+let latest: FontStatus = 'loading';
+const waiting = new Set<() => void>();
+const publish = (status: FontStatus) => {
+  latest = status;
+  if (status === 'loading') return;
+  for (const resolve of waiting) resolve();
+  waiting.clear();
+};
+
+/**
+ * Resolves true once the font gate has loaded, failed or timed out, so the splash never waits forever.
+ * Typed boolean so app/_layout.tsx can await it inside the splash condition.
+ */
+export const fontsSettled = (): Promise<boolean> =>
+  latest === 'loading'
+    ? new Promise<boolean>((resolve) => waiting.add(() => resolve(true)))
+    : Promise.resolve(true);
+
 /**
  * Font gate (N8): loads the locale's faces before the first screen mounts, so it never renders in the
- * system font. A failure is never silent: it is logged with its cause, and the status lets the screen
- * say so. en-PK is the app's one locale today; an Urdu locale passes ur-PK.
+ * system font. A failure or a timeout is never silent: it is logged with its cause, and the status lets
+ * the screen say so. en-PK is the app's one locale today; an Urdu locale passes ur-PK.
  */
 export const useFontGate = (locale = 'en-PK'): { status: FontStatus; retry: () => void } => {
   const [status, setStatus] = useState<FontStatus>('loading');
@@ -48,17 +71,35 @@ export const useFontGate = (locale = 'en-PK'): { status: FontStatus; retry: () =
 
   useEffect(() => {
     let live = true;
+    let done = false;
+    publish('loading');
+    const finish = (next: FontStatus) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      publish(next);
+      if (live) setStatus(next);
+    };
+    const timer = setTimeout(() => {
+      console.error('[fonts] loading the app fonts timed out', {
+        locale,
+        attempt,
+        timeoutMs: FONT_LOAD_TIMEOUT_MS,
+      });
+      finish('failed');
+    }, FONT_LOAD_TIMEOUT_MS);
     loadAsync(fontsFor(locale)).then(
       () => {
-        if (live) setStatus('ready');
+        finish('ready');
       },
       (error: unknown) => {
         console.error('[fonts] loading the app fonts failed', { locale, attempt, error });
-        if (live) setStatus('failed');
+        finish('failed');
       },
     );
     return () => {
       live = false;
+      clearTimeout(timer);
     };
   }, [locale, attempt]);
 

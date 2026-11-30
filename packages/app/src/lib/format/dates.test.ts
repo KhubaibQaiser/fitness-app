@@ -84,3 +84,37 @@ describe.each(['Asia/Karachi', 'UTC'])('date formatters under TZ=%s', (tz) => {
     expect(() => f.formatTime('2026-08-06')).toThrow(/no time/);
   });
 });
+
+// Hermes on iOS labels every part a literal and prints "PM" after a narrow no-break space
+// (features/notifications/alert-time.ts); the formatters must not depend on part types (review B2).
+describe.each(['Asia/Karachi', 'UTC'])('date formatters on a Hermes-like Intl, TZ=%s', (tz) => {
+  const RealDateTimeFormat = Intl.DateTimeFormat;
+  class HermesLike extends RealDateTimeFormat {
+    override format(date?: Date | number): string {
+      return super.format(date).replace(/\s(am|pm)$/i, (_, p: string) => ` ${p.toUpperCase()}`);
+    }
+    override formatToParts(date?: Date | number): Intl.DateTimeFormatPart[] {
+      return [{ type: 'literal', value: this.format(date) }];
+    }
+  }
+  let f: Dates;
+  beforeAll(async () => {
+    process.env.TZ = tz;
+    Intl.DateTimeFormat = HermesLike as unknown as typeof Intl.DateTimeFormat;
+    vi.resetModules();
+    f = await import('./dates');
+  });
+  afterAll(() => {
+    Intl.DateTimeFormat = RealDateTimeFormat;
+    process.env.TZ = initialTz;
+  });
+
+  it('gives the same text', () => {
+    expect(f.formatDate('2026-09-16')).toBe('16 Sep');
+    expect(f.formatWeekdayDate('2026-07-30')).toBe('Thu 30 Jul');
+    expect(f.formatDateWithYear('2027-01-24')).toBe('24 Jan 2027');
+    expect(f.formatTime('2026-08-06T17:48:12.345Z')).toBe(
+      tz === 'UTC' ? `5:48${NBSP}pm` : `10:48${NBSP}pm`,
+    );
+  });
+});

@@ -196,8 +196,8 @@ export const SideNav = () => {
       flexGrow={0}
       flexShrink={0}
       backgroundColor="cardBg"
-      borderEndWidth={1}
-      borderEndColor="border-color"
+      borderInlineEndWidth={1}
+      borderInlineEndColor="border-color"
       marginTop={insets.top}
       paddingVertical="4"
       paddingHorizontal="3"

@@ -9,6 +9,7 @@ import { useSessionPresence } from '@gymos/app/features/shell/use-session-presen
 import { hydrateStorage } from '@gymos/platform';
 import { configureMobileApiClient, hasStoredMobileSession } from '../src/configure-mobile-api';
 import { MobileProviders } from '../src/mobile-providers';
+import { fontsSettled } from '../src/use-font-gate';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -24,7 +25,7 @@ export default function RootLayout() {
       });
       const hasSession = await hasStoredMobileSession();
       setSessionPresence(hasSession);
-      if (!cancelled) {
+      if (!cancelled && (await fontsSettled())) {
         await SplashScreen.hideAsync();
       }
     };
