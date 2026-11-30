@@ -13,6 +13,11 @@ jest.mock('@gymos/app/provider', () => ({
   AppProviders: ({ children }: { children: ReactNode }) => children,
 }));
 
+// The tenant brand has applied; tenant-brand.test.tsx covers the wait before it.
+jest.mock('@gymos/app/provider/use-tenant-brand', () => ({
+  useTenantBrand: () => ({ brand: '#1D4ED8' }),
+}));
+
 jest.mock('@gymos/platform', () => ({
   ThemeModeProvider: ({ children }: { children: ReactNode }) => children,
 }));

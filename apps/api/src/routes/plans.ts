@@ -1,11 +1,16 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  diffAgainstLive,
+  discardPlan,
   generatePlan,
   getDietPlanPdfData,
   getPlanWithItems,
   listFoods,
   listPlans,
   patchPlan,
+  planDrift,
+  planFiberByDay,
+  planRestrictionCheck,
   publishPlan,
   regenerateMeal,
 } from '@gymos/modules/nutrition';
@@ -44,12 +49,15 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       path: '/v1/clients/{clientId}/meal-plans',
       operationId: 'listPlans',
       request: { params: dto.clientIdParam },
-      responses: { 200: { description: 'Plan versions (desc)', ...json(dto.objectList) } },
+      responses: {
+        200: { description: 'Plan versions, newest first', ...json(dto.planVersionList) },
+        ...problemDocs(404),
+      },
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'plan.read', clientId);
-      return c.json({ items: await listPlans(db, clientId) });
+      return c.json({ items: await listPlans(db, clientId) }, 200);
     },
   );
 
@@ -60,7 +68,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       operationId: 'getPlan',
       request: { params: dto.idParam },
       responses: {
-        200: { description: 'Plan with items', ...json(dto.anyObject) },
+        200: { description: 'Plan with items', ...json(dto.planWithItems) },
         ...problemDocs(404),
       },
     }),
@@ -68,7 +76,58 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const result = await getPlanWithItems(db, c.req.valid('param').id);
       if (!result) throw notFound();
       await authorizeClient(c, 'plan.read', result.plan.clientId);
-      return c.json(result);
+      return c.json(result, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/v1/meal-plans/{id}/drift',
+      operationId: 'getPlanDrift',
+      request: { params: dto.idParam },
+      responses: {
+        200: {
+          description: "Each day's totals against the targets",
+          ...json(dto.planDriftResponse),
+        },
+        ...problemDocs(404),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const result = await getPlanWithItems(db, id);
+      if (!result) throw notFound();
+      await authorizeClient(c, 'plan.read', result.plan.clientId);
+      const [{ aiConfig }, fiberByDay, allergens] = await Promise.all([
+        resolveTenantManifest(c.get('principal')),
+        planFiberByDay(db, id),
+        planRestrictionCheck(db, result.plan, result.items),
+      ]);
+      const drift = planDrift(result.plan.targets, result.items, aiConfig, fiberByDay);
+      return c.json({ planId: id, ...drift, allergens }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/v1/meal-plans/{id}/diff',
+      operationId: 'getPlanDiff',
+      request: { params: dto.idParam },
+      responses: {
+        200: {
+          description: "Changes from the client's live version",
+          ...json(dto.planDiffResponse),
+        },
+        ...problemDocs(404),
+      },
+    }),
+    async (c) => {
+      const result = await getPlanWithItems(db, c.req.valid('param').id);
+      if (!result) throw notFound();
+      await authorizeClient(c, 'plan.read', result.plan.clientId);
+      return c.json(await diffAgainstLive(db, result.plan, result.items), 200);
     },
   );
 
@@ -262,7 +321,12 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.idParam, body: json(dto.publishBody) },
       responses: {
         200: { description: 'Published plan', ...json(dto.anyObject) },
-        ...problemDocs(404, 422),
+        ...problemDocs(404),
+        422: {
+          description:
+            "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when a day is out of band or has no items; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
+          ...json(dto.problem),
+        },
       },
     }),
     async (c) => {
@@ -288,6 +352,16 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'PLAN_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
+        if (result.error.code === 'ALLERGEN_CONFLICT') {
+          throw new ProblemError(
+            422,
+            'ALLERGEN_CONFLICT',
+            "This plan has a food with an allergen in the client's dietary profile",
+            result.error.conflicts
+              .map((i) => `${i.foodName} (${i.allergen}, day ${i.day}, item ${i.itemId})`)
+              .join('; '),
+          );
+        }
         if (result.error.code === 'DRIFT_ACK_REQUIRED') {
           throw new ProblemError(
             422,
@@ -308,7 +382,42 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         }
         throw new ProblemError(422, result.error.code, 'Plan cannot be published');
       }
-      return c.json(result.value);
+      // Explicit status: 422 has its own typed entry, as on PATCH.
+      return c.json(result.value, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'delete',
+      path: '/v1/meal-plans/{id}',
+      operationId: 'discardPlan',
+      request: { params: dto.idParam },
+      responses: {
+        204: { description: 'Discarded: the draft is archived and leaves the version list' },
+        ...problemDocs(403, 404),
+        422: {
+          description: 'Problem details. PLAN_NOT_DISCARDABLE: only a DRAFT can be discarded.',
+          ...json(dto.problem),
+        },
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const existing = await getPlanWithItems(db, id);
+      if (!existing) throw notFound();
+      await authorizeClient(c, 'plan.edit', existing.plan.clientId);
+      const result = await discardPlan(db, asCoach(c.get('principal')), id);
+      if (!result.ok) {
+        if (result.error.code === 'PLAN_NOT_FOUND') throw notFound();
+        throw new ProblemError(
+          422,
+          'PLAN_NOT_DISCARDABLE',
+          'Only a draft can be discarded',
+          `status=${result.error.status}`,
+        );
+      }
+      return c.body(null, 204);
     },
   );
 };

@@ -35,6 +35,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
      - An invalid hex throws at the manifest boundary.
      - The red-brand policy (T5) switches actions to inverse neutrals.
      - Apply it at runtime: verify Tamagui 3's runtime theme API, or use CSS variables on web. Record which one, with a working spike, in the PR.
+     - On a phone, a brand read that lands within 2 seconds is applied at that launch; otherwise the interim fallback shows (the last brand the phone read, else the built-in brand, with the cause logged; interim, pending the owner's plan for failed brand reads) and the read applies on the next launch; iOS may serve the cached answer for up to 5 minutes (the API's `max-age`), and web picks a change up on a page load within 5 minutes (the server's cache).
      - Component tokens follow the derived brand (F5 kit sheet notes, O66), in F1b: `component.button.primary.bg` is `{action.bg}`, ultramarine in the reference JSON, so F1b maps it and the other `action.*` keys to the derived brand values (ADR-0019 decision 3). `component.input.borderFocus` is `{focus.ring}`, and it follows F3's ring, the brand's text-safe tone, not ultramarine.
   5. **Guardrails** enforced in code and tested: a tenant cannot set `bg`, `fg`, `border`, `status`, `accent`, `viz`, `glass` or `scrim`.
   6. **Sunflower:**

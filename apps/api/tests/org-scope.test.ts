@@ -50,6 +50,8 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   { method: 'GET', route: '/v1/clients/{clientId}/meal-plans', ownStatus: [200] },
   { method: 'GET', route: '/v1/check-ins/{checkInId}', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}', ownStatus: [200] },
+  { method: 'GET', route: '/v1/meal-plans/{planId}/drift', ownStatus: [200] },
+  { method: 'GET', route: '/v1/meal-plans/{planId}/diff', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}/diet-plan.pdf', ownStatus: [200] },
   { method: 'PATCH', route: '/v1/clients/{clientId}', body: { heightCm: 176 }, ownStatus: [200] },
   {
@@ -124,6 +126,8 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
     body: { reviewed: true, acknowledgeDrift: true },
     ownStatus: [200],
   },
+  // After publish, so the own plan is no longer a draft and stays as it is.
+  { method: 'DELETE', route: '/v1/meal-plans/{planId}', ownStatus: [422] },
   { method: 'PATCH', route: '/v1/goals/{goalId}', body: { status: 'ACHIEVED' }, ownStatus: [200] },
 ];
 

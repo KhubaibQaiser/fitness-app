@@ -1,6 +1,16 @@
 export { config as tamaguiConfig } from './tamagui.config';
 export { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
 export * as floodlight from './tokens/floodlight.generated';
+export {
+  BRAND_READ_TIMEOUT_MS,
+  COMPILED_BRAND,
+  parseTenantBrand,
+  readTenantBrand,
+  tenantBrandFrom,
+} from './theme/tenant-brand';
+export { applyTenantBrand } from './theme/apply-tenant-brand';
+export { deriveBrandTheme } from './tokens/brand-theme';
+export { createThemeStyleFlush } from './theme/theme-style-flush';
 
 export { Screen } from './components/screen';
 export { Card } from './components/card';

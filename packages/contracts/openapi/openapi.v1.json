@@ -640,6 +640,423 @@
         "additionalProperties": false,
         "description": "`data` is at most 32 KB as JSON; a larger draft answers 422 DRAFT_TOO_LARGE."
       },
+      "PlanVersionList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanVersion"
+            }
+          }
+        },
+        "required": ["items"],
+        "description": "Every version, newest first."
+      },
+      "PlanVersion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coachId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outletId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "title": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "PUBLISHED", "SUPERSEDED", "NEEDS_REVIEW", "ARCHIVED"],
+            "description": "PUBLISHED is the live version; the client has at most one."
+          },
+          "targets": {
+            "type": "object",
+            "properties": {
+              "kcal": {
+                "type": "number"
+              },
+              "proteinG": {
+                "type": "number"
+              },
+              "fatG": {
+                "type": "number"
+              },
+              "carbsG": {
+                "type": "number"
+              },
+              "fiberG": {
+                "type": "number"
+              }
+            },
+            "required": ["kcal", "proteinG", "fatG", "carbsG", "fiberG"]
+          },
+          "generationId": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "startsOn": {
+            "type": ["string", "null"],
+            "format": "date"
+          },
+          "publishedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "The version's last publish; a superseded version keeps it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mealCount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [3]
+              },
+              {
+                "type": "number",
+                "enum": [4]
+              },
+              {
+                "type": "number",
+                "enum": [5]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Meals per day, from the version's generation; null without one."
+          },
+          "checkIn": {
+            "type": ["object", "null"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "scheduledFor": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": ["id", "scheduledFor"],
+            "description": "The check-in whose adjustment produced this version; null when it was generated from the goal."
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "coachId",
+          "outletId",
+          "version",
+          "title",
+          "status",
+          "targets",
+          "generationId",
+          "startsOn",
+          "publishedAt",
+          "createdAt",
+          "updatedAt",
+          "mealCount",
+          "checkIn"
+        ]
+      },
+      "PlanWithItems": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/PlanVersion"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "planId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "mealSlot": {
+                  "type": "string",
+                  "enum": ["breakfast", "lunch", "dinner", "snack"]
+                },
+                "mealName": {
+                  "type": "string"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "portionGrams": {
+                  "type": "number"
+                },
+                "macros": {
+                  "type": "object",
+                  "properties": {
+                    "kcal": {
+                      "type": "number"
+                    },
+                    "proteinG": {
+                      "type": "number"
+                    },
+                    "fatG": {
+                      "type": "number"
+                    },
+                    "carbsG": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["kcal", "proteinG", "fatG", "carbsG"]
+                },
+                "macrosSource": {
+                  "type": "string",
+                  "enum": ["food_db", "coach_override"]
+                },
+                "prepNotes": {
+                  "type": ["string", "null"]
+                },
+                "position": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "planId",
+                "day",
+                "mealIndex",
+                "mealSlot",
+                "mealName",
+                "foodId",
+                "foodName",
+                "portionGrams",
+                "macros",
+                "macrosSource",
+                "prepNotes",
+                "position"
+              ]
+            }
+          }
+        },
+        "required": ["plan", "items"],
+        "description": "Items ordered by day, meal and position."
+      },
+      "PlanDrift": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kcalTolerancePct": {
+            "type": "number"
+          },
+          "macroTolerancePct": {
+            "type": "number"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kcal": {
+                  "type": "number"
+                },
+                "proteinG": {
+                  "type": "number"
+                },
+                "fatG": {
+                  "type": "number"
+                },
+                "carbsG": {
+                  "type": "number"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "fiberG": {
+                  "type": "number",
+                  "description": "From the catalog's fiber per 100 g; shown against the target, not banded."
+                },
+                "empty": {
+                  "type": "boolean",
+                  "description": "The day has no items."
+                },
+                "inBand": {
+                  "type": "boolean",
+                  "description": "kcal within kcalTolerancePct of the target and each targeted macro within macroTolerancePct. An empty day is never in band."
+                }
+              },
+              "required": ["kcal", "proteinG", "fatG", "carbsG", "day", "fiberG", "empty", "inBand"]
+            }
+          },
+          "daysInBand": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "allergens": {
+            "$ref": "#/components/schemas/PlanAllergenCheck"
+          }
+        },
+        "required": [
+          "planId",
+          "kcalTolerancePct",
+          "macroTolerancePct",
+          "days",
+          "daysInBand",
+          "allergens"
+        ],
+        "description": "Each day's totals against the plan's targets, days 1–7. Publish needs acknowledgeDrift while any day is out of band."
+      },
+      "PlanAllergenCheck": {
+        "type": "object",
+        "properties": {
+          "solvedWith": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "description": "The restriction codes the version's generation filtered the catalog on before solving; null without a generation."
+          },
+          "checkedAgainst": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The allergen codes of the client's current dietary profile, checked against every item now (the check publish runs)."
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "allergen": {
+                  "type": "string"
+                }
+              },
+              "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "allergen"]
+            }
+          }
+        },
+        "required": ["solvedWith", "checkedAgainst", "conflicts"],
+        "description": "Publish answers 422 ALLERGEN_CONFLICT while conflicts is not empty."
+      },
+      "PlanDiff": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "live": {
+            "type": ["object", "null"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": ["id", "version"],
+            "description": "The client's live (PUBLISHED) version; null without one."
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "slot": {
+                  "type": "string"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["portion", "added", "removed"]
+                },
+                "fromGrams": {
+                  "type": "number"
+                },
+                "toGrams": {
+                  "type": "number"
+                },
+                "kcalDelta": {
+                  "type": "number"
+                }
+              },
+              "required": ["day", "slot", "foodId", "foodName", "kind", "kcalDelta"]
+            },
+            "description": "Changes from the live version to this one, by day and meal slot. Empty when live is null, and for the live version itself."
+          }
+        },
+        "required": ["planId", "live", "entries"]
+      },
       "ProgressSeries": {
         "type": "object",
         "properties": {
@@ -3689,21 +4106,21 @@
         ],
         "responses": {
           "200": {
-            "description": "Plan versions (desc)",
+            "description": "Plan versions, newest first",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": {}
-                      }
-                    }
-                  },
-                  "required": ["items"]
+                  "$ref": "#/components/schemas/PlanVersionList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -3731,8 +4148,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/PlanWithItems"
                 }
               }
             }
@@ -3972,6 +4388,131 @@
           },
           "422": {
             "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "discardPlan",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded: the draft is archived and leaves the version list"
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details. PLAN_NOT_DISCARDABLE: only a DRAFT can be discarded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/drift": {
+      "get": {
+        "operationId": "getPlanDrift",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Each day's totals against the targets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDrift"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/diff": {
+      "get": {
+        "operationId": "getPlanDiff",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes from the client's live version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDiff"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
             "content": {
               "application/json": {
                 "schema": {
@@ -4252,7 +4793,7 @@
             }
           },
           "422": {
-            "description": "Problem details",
+            "description": "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when a day is out of band or has no items; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {

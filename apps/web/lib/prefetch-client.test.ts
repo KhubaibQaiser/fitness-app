@@ -6,6 +6,9 @@ import {
   useClientDetail,
   useClientProgress,
   usePlan,
+  usePlanDiff,
+  usePlanDrift,
+  usePlanVersions,
   useVitals,
 } from '@gymos/app/api';
 import {
@@ -35,7 +38,10 @@ const bodies: Record<string, unknown> = {
   [`/v1/clients/${ID}/vitals`]: { items: [{ id: 'v1', weightKg: 88 }] },
   [`/v1/clients/${ID}/check-ins`]: { items: [{ id: 'c1' }] },
   [`/v1/clients/${ID}/progress`]: { today: '2026-11-30', goal: null, events: [] },
+  [`/v1/clients/${ID}/meal-plans`]: { items: plans },
   [`/v1/meal-plans/${REVIEW_PLAN}`]: { plan: { id: REVIEW_PLAN }, items: [] },
+  [`/v1/meal-plans/${REVIEW_PLAN}/drift`]: { planId: REVIEW_PLAN, days: [], daysInBand: 0 },
+  [`/v1/meal-plans/${REVIEW_PLAN}/diff`]: { planId: REVIEW_PLAN, live: null, entries: [] },
 };
 
 const jsonResponse = (status: number, body: unknown): Response =>
@@ -73,7 +79,17 @@ const helpers: [string, Helper, () => unknown[]][] = [
   ['progress', dehydrateClientProgress, () => [...hub(), useClientProgress(ID)]],
   ['profile', dehydrateClientProfile, record],
   // The plan PlanScreen opens first: NEEDS_REVIEW over PUBLISHED (pickPreferredPlanId).
-  ['plan', dehydrateClientPlan, () => [useClientDetail(ID), usePlan(REVIEW_PLAN)]],
+  [
+    'plan',
+    dehydrateClientPlan,
+    () => [
+      useClientDetail(ID),
+      usePlanVersions(ID),
+      usePlan(REVIEW_PLAN),
+      usePlanDrift(REVIEW_PLAN),
+      usePlanDiff(REVIEW_PLAN),
+    ],
+  ],
 ];
 
 describe('client route prefetch helpers', () => {
@@ -106,6 +122,17 @@ describe('client route prefetch helpers', () => {
       path: `/v1/clients/${ID}/progress`,
     });
     expect(qk.progress('a')).not.toEqual(qk.progress('b'));
+  });
+
+  it("plan: drift and diff sit under the plan's key, and every plan under allPlans", async () => {
+    const client = new QueryClient();
+    const keys = [qk.planDrift('p1'), qk.planDiff('p1'), qk.planDrift('p2'), qk.planDiff('p2')];
+    for (const key of keys) client.setQueryData(key, {});
+    const invalidated = () => keys.map((key) => client.getQueryState(key)?.isInvalidated);
+    await client.invalidateQueries({ queryKey: qk.plan('p1') });
+    expect(invalidated()).toEqual([true, true, false, false]);
+    await client.invalidateQueries({ queryKey: qk.allPlans });
+    expect(invalidated()).toEqual([true, true, true, true]);
   });
 
   it.each(helpers)('%s: fetches nothing without a session cookie', async (_name, helper) => {
@@ -149,18 +176,25 @@ describe('client route prefetch helpers', () => {
 
   it('plan: without a record there is no plan to pick, and none is fetched', async () => {
     const { paths, fetchImpl } = serve({ [`/v1/clients/${ID}`]: 500 });
-    expect((await run(dehydrateClientPlan, fetchImpl)).queries).toEqual([]);
-    expect(paths).toEqual([`/v1/clients/${ID}`]);
+    const state = await run(dehydrateClientPlan, fetchImpl);
+    expect(state.queries.map((q) => q.queryKey)).toEqual([['plans', ID]]);
+    expect([...paths].sort()).toEqual([`/v1/clients/${ID}`, `/v1/clients/${ID}/meal-plans`]);
   });
 
-  it('plan: a client with no plans caches the record alone', async () => {
+  it('plan: a client with no plans caches the record and the empty version list', async () => {
     const paths: string[] = [];
     const state = await run(dehydrateClientPlan, (input) => {
       paths.push(input);
-      return Promise.resolve(jsonResponse(200, { client: { id: ID }, plans: [] }));
+      return Promise.resolve(jsonResponse(200, { client: { id: ID }, plans: [], items: [] }));
     });
-    expect(paths).toEqual([`${ORIGIN}/v1/clients/${ID}`]);
-    expect(state.queries.map((q) => q.queryKey)).toEqual([['clients', 'detail', ID]]);
+    expect([...paths].sort()).toEqual([
+      `${ORIGIN}/v1/clients/${ID}`,
+      `${ORIGIN}/v1/clients/${ID}/meal-plans`,
+    ]);
+    expect(state.queries.map((q) => q.queryKey)).toEqual([
+      ['clients', 'detail', ID],
+      ['plans', ID],
+    ]);
   });
 
   it('lets a rejected fetch reject the helper instead of hiding it', async () => {

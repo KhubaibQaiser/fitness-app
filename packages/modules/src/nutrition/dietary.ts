@@ -114,6 +114,30 @@ export const writeDietaryProfileTx = async (
 };
 
 /**
+ * Moves a plan to NEEDS_REVIEW and raises the HIGH notification, only while it is still PUBLISHED.
+ * Returns whether it changed; a plan a newer publish has superseded since keeps its status.
+ */
+export const flagPlanForReview = async (
+  db: Db,
+  input: { planId: string; clientId: string; recipientUserId: string; violation: unknown },
+): Promise<boolean> => {
+  const changed = await db
+    .update(s.mealPlans)
+    .set({ status: 'NEEDS_REVIEW' })
+    .where(and(eq(s.mealPlans.id, input.planId), eq(s.mealPlans.status, 'PUBLISHED')))
+    .returning({ id: s.mealPlans.id });
+  if (changed.length === 0) return false;
+  await notify(db, {
+    recipientUserId: input.recipientUserId,
+    type: 'PLAN_NEEDS_REVIEW',
+    priority: 'HIGH',
+    payload: { clientId: input.clientId, planId: input.planId, violation: input.violation },
+    deepLink: `/clients/${input.clientId}/plan`,
+  });
+  return true;
+};
+
+/**
  * Safety-critical write path (spec FR-M4, coach-authored in the pilot):
  * new version → immediate re-validation of the PUBLISHED plan → violation
  * blocks the plan (NEEDS_REVIEW) and raises a HIGH-priority notification.
@@ -124,9 +148,17 @@ export const putProfile = async (
   clientId: string,
   restrictions: RestrictionInput[],
 ): Promise<PutProfileResult> => {
-  const profile = await db.transaction(async (tx) =>
-    writeDietaryProfileTx(tx, principal, clientId, restrictions),
-  );
+  const profile = await db.transaction(async (tx) => {
+    // Locks the client's row, as publishPlan does: a profile write and a publish for one client
+    // run one after the other. NO KEY UPDATE, because two of these exclude each other while a
+    // foreign-key insert pointing at the client doesn't wait on it.
+    await tx
+      .select({ id: s.clients.id })
+      .from(s.clients)
+      .where(eq(s.clients.id, clientId))
+      .for('no key update');
+    return writeDietaryProfileTx(tx, principal, clientId, restrictions);
+  });
 
   // Immediate re-validation of the published plan against the NEW restrictions.
   let planFlagged = false;
@@ -155,17 +187,11 @@ export const putProfile = async (
       restrictedAllergenCodes(restrictions),
     );
     if (!check.ok) {
-      planFlagged = true;
-      await db
-        .update(s.mealPlans)
-        .set({ status: 'NEEDS_REVIEW' })
-        .where(eq(s.mealPlans.id, published.id));
-      await notify(db, {
+      planFlagged = await flagPlanForReview(db, {
+        planId: published.id,
+        clientId,
         recipientUserId: principal.userId,
-        type: 'PLAN_NEEDS_REVIEW',
-        priority: 'HIGH',
-        payload: { clientId, planId: published.id, violation: check.error },
-        deepLink: `/clients/${clientId}/plan`,
+        violation: check.error,
       });
     }
   }

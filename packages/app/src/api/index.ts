@@ -119,6 +119,26 @@ export const usePlan = (planId: string | null) =>
     enabled: planId !== null,
   });
 
+/** Every plan version of the client, newest first, with its status (F7.5). */
+export const usePlanVersions = (clientId: string) =>
+  useQuery({ queryKey: qk.plans(clientId), queryFn: () => api.plans.list(clientId) });
+
+/** Each day of the version against its targets, and the days within band (F7.5). */
+export const usePlanDrift = (planId: string | null) =>
+  useQuery({
+    queryKey: qk.planDrift(planId ?? 'none'),
+    queryFn: () => api.plans.drift(planId ?? ''),
+    enabled: planId !== null,
+  });
+
+/** The version's changes from the client's live version (F7.5). */
+export const usePlanDiff = (planId: string | null) =>
+  useQuery({
+    queryKey: qk.planDiff(planId ?? 'none'),
+    queryFn: () => api.plans.diff(planId ?? ''),
+    enabled: planId !== null,
+  });
+
 export const useFoods = (q?: string) =>
   useQuery({
     queryKey: qk.foods(q),
@@ -300,7 +320,11 @@ export const useGeneratePlan = (clientId: string) => {
         ...(input?.reason !== undefined ? { override: { reason: input.reason } } : {}),
         ...(input?.mealCount !== undefined ? { mealCount: input.mealCount } : {}),
       }),
-    onSuccess: () => invalidateClient(queryClient, clientId),
+    onSuccess: (data) => {
+      // An empty draft is filled in place, so its cached plan and drift are stale (O17).
+      void queryClient.invalidateQueries({ queryKey: qk.plan(data.plan.id) });
+      invalidateClient(queryClient, clientId);
+    },
   });
 };
 
@@ -310,6 +334,8 @@ export const usePatchPlan = (planId: string, clientId: string) => {
     mutationFn: (ops: PlanOp[]) => api.plans.patch(planId, ops),
     onSuccess: (data) => {
       queryClient.setQueryData(qk.plan(planId), data);
+      void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
+      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
       invalidateClient(queryClient, clientId);
     },
   });
@@ -321,7 +347,7 @@ export const usePublishPlan = (planId: string, clientId: string) => {
     mutationFn: (body: { reviewed: true; acknowledgeDrift?: boolean }) =>
       api.plans.publish(planId, body),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
+      void queryClient.invalidateQueries({ queryKey: qk.allPlans });
       invalidateClient(queryClient, clientId);
     },
   });
@@ -334,6 +360,20 @@ export const useRegenerateMeal = (planId: string, clientId: string) => {
       api.plans.regenerateMeal(planId, day, mealIndex),
     onSuccess: (data) => {
       queryClient.setQueryData(qk.plan(planId), data);
+      void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
+      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
+      invalidateClient(queryClient, clientId);
+    },
+  });
+};
+
+/** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
+export const useDiscardPlan = (planId: string, clientId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.plans.discard(planId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
       invalidateClient(queryClient, clientId);
     },
   });
