@@ -3,6 +3,7 @@ import { v4BodyFont, v4HeadingLetterSpacing } from '../config-v4-values';
 import { TYPE_PLATFORM } from './type-platform';
 import { TYPE_ROLES, TYPE_SCALE, type TypeRole } from './type-scale';
 
+export { DISPLAY_FONT_ASSETS } from './display-assets';
 export { TYPE_PLATFORM } from './type-platform';
 export { TYPE_ROLES, TYPE_SCALE, urduMetrics } from './type-scale';
 export type { RoleSpec, TypePlatform, TypeRole } from './type-scale';
@@ -88,21 +89,23 @@ export const monoFont = createFont({
 
 /**
  * Archivo expanded for display and hero numbers: width 112 (`display`) and 125 (`displayWide`), weight 700.
- * Web: the variable font, pinned to each width by the @font-face rules in fonts.web.css.
- * ponytail: until the Archivo files and packages land (the owner's command and download), both faces fall
- * back to Inter 700; then web reads the families below and native the two static files.
+ * Native: the two static files in this folder (display-assets.native.ts), loaded by the font gate.
+ * Web: the families below, which the @font-face rules in fonts.web.css define.
+ * ponytail: until the owner's web font package lands, web has no such families and falls back to Inter.
  */
-const displayFont = (width: 112 | 125) =>
-  createFont({
+const displayFont = (width: 112 | 125) => {
+  const native = width === 125 ? 'ArchivoExpanded-Bold' : 'ArchivoSemiExpanded-Bold';
+  return createFont({
     family: isWeb
       ? `"${width === 125 ? 'Archivo Expanded' : 'Archivo SemiExpanded'}", ${familyWeb}`
-      : familyNative,
+      : native,
     size: { ...v4BodyFont.size, ...byRole(size) },
     lineHeight: { ...v4BodyFont.lineHeight, ...byRole(leading) },
     weight: { ...v4BodyFont.weight, ...byRole(() => '700') },
     letterSpacing: byRole((role) => (TYPE_SCALE[role].tracking ?? 0) * size(role)),
-    face: { 700: { normal: 'Inter-Bold' }, bold: { normal: 'Inter-Bold' } },
+    face: { 700: { normal: native }, bold: { normal: native } },
   });
+};
 
 export const fonts = {
   heading: headingFont,

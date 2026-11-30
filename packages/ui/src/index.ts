@@ -4,7 +4,8 @@ export * as floodlight from './tokens/floodlight.generated';
 
 export { Screen } from './components/screen';
 export { Card } from './components/card';
-export { Title, Body, Muted, SectionTitle, Row } from './components/typography';
+export { Title, Body, Muted, SectionTitle, Row, TYPE_ROLE_STYLES } from './components/typography';
+export { DISPLAY_FONT_ASSETS, TYPE_SCALE, urduMetrics, type TypeRole } from './fonts';
 export {
   PrimaryButton,
   AccentButton,
