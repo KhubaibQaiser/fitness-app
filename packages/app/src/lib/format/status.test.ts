@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import type { Verdict } from '@gymos/contracts';
 import type * as StatusModule from './status';
 
 type Status = typeof StatusModule;
@@ -17,6 +18,7 @@ const dbEnum = (name: string): string[] => {
   if (body === undefined) throw new Error(`enum ${name} not found`);
   return [...body.matchAll(/'([A-Z_]+)'/g)].map((m) => String(m[1]));
 };
+// The contract's verdict union: typecheck fails here until a new verdict type is listed (and so has words).
 const VERDICTS = [
   'INSUFFICIENT_DATA',
   'HOLD',
@@ -24,7 +26,9 @@ const VERDICTS = [
   'PLATEAU_PROTOCOL',
   'ADJUST_TARGETS',
   'REFER_REVIEW',
-];
+] as const satisfies readonly Verdict['type'][];
+expectTypeOf<(typeof VERDICTS)[number]>().toEqualTypeOf<Verdict['type']>();
+// The roster's reason codes have no typed source: the contract types `RosterStatus.code` as a string.
 const ROSTER_CODES = ['RED_FLAG', 'CHECKIN_OVERDUE', 'OFF_TRACK', 'CHECKIN_DUE', 'NEW_CLIENT'];
 
 describe.each(['Asia/Karachi', 'UTC'])('status words under TZ=%s', (tz) => {

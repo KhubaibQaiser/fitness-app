@@ -20,7 +20,10 @@ const client = { sex: 'M', dob: '1994-03-14', heightCm: 175, activity: 1.55 } as
 const savedOn = new Date('2026-03-01T09:00:00Z');
 const today = new Date('2026-11-30T09:00:00Z');
 
-const saveGoal = (rate: Goal['rate'], targetKcal?: number): Goal => {
+const saveGoal = (
+  rate: Goal['rate'],
+  options?: { targetKcal?: number; weeklyDeltaKg?: number },
+): Goal => {
   const computed = computeTargets(
     {
       sex: client.sex,
@@ -31,7 +34,7 @@ const saveGoal = (rate: Goal['rate'], targetKcal?: number): Goal => {
     },
     'LOSE',
     rate,
-    targetKcal !== undefined ? { targetKcal } : undefined,
+    options,
   );
   if (!computed.ok) throw new Error('fixture goal did not compute');
   // As packages/modules/src/coaching/goals.ts stores it: the resolved kcal on every goal.
@@ -84,10 +87,21 @@ describe('bug 9: one pace label from every entry point', () => {
   });
 
   it('keeps a coach-set kcal "Custom" everywhere', () => {
-    const custom = saveGoal('STANDARD', (goal.targetKcal ?? 0) - 150);
+    const custom = saveGoal('STANDARD', { targetKcal: (goal.targetKcal ?? 0) - 150 });
     expect(isCustomGoalKcal(custom, context)).toBe(true);
     expect(savedGoalPace(custom, context).label).toBe('Custom');
     expect(formView(custom, goalFormTargetKcal(custom, context)).label).toBe('Custom');
+  });
+
+  it("judges a goal against the tenant's kg/week for its pace", () => {
+    const tenantWeekly = -0.75;
+    const tenantGoal = saveGoal('STANDARD', { weeklyDeltaKg: tenantWeekly });
+    const tenantContext = { ...context, weeklyDeltaKg: tenantWeekly };
+    expect(isCustomGoalKcal(tenantGoal, tenantContext)).toBe(false);
+    expect(savedGoalPace(tenantGoal, tenantContext).label).toBe('Standard');
+    expect(goalFormTargetKcal(tenantGoal, tenantContext)).toBeNull();
+    // Without the tenant's figure the same calories are not the default Standard pace.
+    expect(isCustomGoalKcal(tenantGoal, context)).toBe(true);
   });
 
   it('reads a goal saved before calorie override as its named pace', () => {
