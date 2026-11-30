@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Tamagui 3.3.3 gives borderInlineStart/EndWidth a solid edge style on web but not borderStart/EndWidth,
-// so those borders vanish on web (F2 review B1). The lint rule bans them too; this guards the source.
+// Tamagui 3.3.3 adds the solid edge style for a border width on native only, so on web a logical edge with
+// no style named draws nothing (F2 review B1). One spelling, borderInlineStart/End; the lint rule bans the other.
 const ROOTS = ['../../app/src', '.'].map((dir) => fileURLToPath(new URL(dir, import.meta.url)));
 const BANNED = /\bborder(Start|End)(Width|Color|Style)\b/;
 
@@ -21,5 +21,18 @@ describe('logical borders', () => {
       BANNED.test(readFileSync(file, 'utf8')),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it('names the edge style wherever a logical edge sets a width', () => {
+    const missing = ROOTS.flatMap(sources).flatMap((file) => {
+      const text = readFileSync(file, 'utf8');
+      return (['Start', 'End'] as const)
+        .filter(
+          (edge) =>
+            text.includes(`borderInline${edge}Width`) && !text.includes(`borderInline${edge}Style`),
+        )
+        .map((edge) => `${file}: borderInline${edge}Width`);
+    });
+    expect(missing).toEqual([]);
   });
 });
