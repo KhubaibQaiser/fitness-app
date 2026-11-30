@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./fonts.css": "./src/fonts.web.css",
+    "./fonts": "./src/fonts/index.ts",
+    "./fonts.css": "./src/fonts/fonts.web.css",
     "./tenant-brand": "./src/theme/tenant-brand.ts",
     "./tamagui-config": "./src/tamagui.config.ts",
     "./theme-style-flush": "./src/theme/theme-style-flush.tsx"
@@ -16,8 +17,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@fontsource-variable/noto-naskh-arabic": "^5.3.0",
+    "@fontsource-variable/noto-nastaliq-urdu": "^5.3.0",
     "@fontsource/inter": "^5.2.6",
-    "@fontsource/roboto-mono": "^5.3.0",
     "@tamagui/config": "^3.3.3",
     "@tamagui/helpers-icon": "3.3.3",
     "react": "^19.3.0",

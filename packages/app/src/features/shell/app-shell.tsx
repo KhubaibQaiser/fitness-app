@@ -60,7 +60,7 @@ const UnreadDot = ({ count }: { count: number }) =>
       justifyContent="center"
       position="absolute"
       top={-4}
-      right={-8}
+      end={-8}
     >
       <Text color="dangerFg" fontSize={9} fontWeight="800" fontFamily="heading">
         {count > 9 ? '9+' : count}
@@ -152,7 +152,7 @@ export const SideNav = () => {
               backgroundColor="primary"
               alignSelf="stretch"
               position="absolute"
-              left={0}
+              start={0}
               top={0}
               bottom={0}
               borderRadius={2}
@@ -196,8 +196,9 @@ export const SideNav = () => {
       flexGrow={0}
       flexShrink={0}
       backgroundColor="cardBg"
-      borderRightWidth={1}
-      borderRightColor="border-color"
+      borderInlineEndWidth={1}
+      borderInlineEndStyle="solid"
+      borderInlineEndColor="border-color"
       marginTop={insets.top}
       paddingVertical="4"
       paddingHorizontal="3"

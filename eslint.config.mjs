@@ -12,6 +12,39 @@ const policy = (from, allowedTypes) => ({
   allow: allowedTypes.map((type) => ({ to: { element: { type } } })),
 });
 
+/**
+ * Physical direction props break right-to-left layouts (F2). Covers JSX props, including Tamagui's
+ * ml/mr/pl/pr shorthands, and object keys (styles, styled() variants, layout objects). The shorthand
+ * names are JSX-only, so the shorthand table that defines them stays legal. Tamagui's l and r shorthands
+ * are left out: `r` is also an SVG circle's radius. textAlign values are outside
+ * the rule; Q3's RTL smoke checks text alignment.
+ */
+const PHYSICAL =
+  'marginLeft|marginRight|paddingLeft|paddingRight|left|right|borderLeft.*|borderRight.*|border(Top|Bottom)(Left|Right)Radius';
+const PHYSICAL_MESSAGE =
+  'Physical direction prop: use the logical one (marginStart, paddingEnd, start, end, borderInlineStartWidth and its Style, borderTopStartRadius) so layouts mirror right to left.';
+// One spelling for logical borders: borderInlineStart/End, which Tamagui 3.3.3 maps to React Native's
+// borderStart/End on native. On web Tamagui writes the solid edge style only for the physical widths, not
+// the logical inline ones (native's fixStyles adds it), so web needs the style named.
+const LOGICAL_BORDER_MESSAGE =
+  'Use borderInlineStartWidth/Style/Color or borderInlineEndWidth/Style/Color, and name the Style: on web Tamagui adds a solid edge only for physical widths, so a logical edge draws no border without it.';
+const physicalDirection = [
+  {
+    selector: 'JSXAttribute > JSXIdentifier.name[name=/^border(Start|End)(Width|Color|Style)$/]',
+    message: LOGICAL_BORDER_MESSAGE,
+  },
+  {
+    selector: 'Property > Identifier.key[name=/^border(Start|End)(Width|Color|Style)$/]',
+    message: LOGICAL_BORDER_MESSAGE,
+  },
+  {
+    selector: `JSXAttribute > JSXIdentifier.name[name=/^(${PHYSICAL}|ml|mr|pl|pr)$/]`,
+    message: PHYSICAL_MESSAGE,
+  },
+  { selector: `Property > Identifier.key[name=/^(${PHYSICAL})$/]`, message: PHYSICAL_MESSAGE },
+  { selector: `Property > Literal.key[value=/^(${PHYSICAL})$/]`, message: PHYSICAL_MESSAGE },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -182,7 +215,17 @@ export default tseslint.config(
           selector: "JSXOpeningElement[name.name='div']",
           message: 'Raw <div> is banned in packages/app — use RN primitives via @gymos/ui.',
         },
+        ...physicalDirection,
       ],
+    },
+  },
+
+  // RTL-ready (F2): logical direction props only in shared UI. packages/app gets the same selectors in
+  // its block above, because a second no-restricted-syntax entry for the same files would replace it.
+  {
+    files: ['packages/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', ...physicalDirection],
     },
   },
 

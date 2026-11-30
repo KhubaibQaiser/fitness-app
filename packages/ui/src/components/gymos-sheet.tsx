@@ -44,8 +44,8 @@ export const GymosSheet = ({ open, onClose, title, children }: GymosSheetProps) 
       maxHeight="85%"
     >
       <Sheet.Background
-        borderTopLeftRadius={gymosSheetFrameRadius}
-        borderTopRightRadius={gymosSheetFrameRadius}
+        borderTopStartRadius={gymosSheetFrameRadius}
+        borderTopEndRadius={gymosSheetFrameRadius}
         backgroundColor="surface"
         borderTopWidth={1}
         borderColor="border-color"

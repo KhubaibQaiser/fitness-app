@@ -38,8 +38,8 @@ export const GymosToast = ({
   return (
     <YStack
       position="absolute"
-      left={0}
-      right={0}
+      start={0}
+      end={0}
       bottom={`${bottomInset}px md:24px`}
       paddingHorizontal="4 md:6"
       alignItems="stretch md:flex-end"

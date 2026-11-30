@@ -32,7 +32,7 @@ const FieldBone = ({ label, unit }: { label: string; unit: string }) => (
       <Skeleton width="100%" height={48} />
       <Text
         position="absolute"
-        right={12}
+        end={12}
         fontFamily="mono"
         fontSize={14}
         color="textMuted"

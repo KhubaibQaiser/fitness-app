@@ -17,7 +17,7 @@ describe('weight chart layout', () => {
   it('keeps axis labels at body size and padding wide enough for them', () => {
     expect(AXIS_FONT_SIZE).toBeGreaterThanOrEqual(14);
     expect(MILESTONE_FONT_SIZE).toBeGreaterThanOrEqual(13);
-    expect(CHART_PAD.left).toBeGreaterThan(AXIS_FONT_SIZE * 3);
+    expect(CHART_PAD.start).toBeGreaterThan(AXIS_FONT_SIZE * 3);
     expect(CHART_PAD.bottom).toBeGreaterThan(AXIS_FONT_SIZE * 2);
   });
 });
