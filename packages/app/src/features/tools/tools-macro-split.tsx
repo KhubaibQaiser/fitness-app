@@ -56,6 +56,8 @@ export const ToolsMacroSplit = () => {
               key={p.id}
               interactive
               tone={selected ? 'accent' : 'default'}
+              // A hovered preset also takes bg.hover, so the selected one adds the selection border (N10).
+              borderColor={selected ? 'actionBorder' : 'borderSubtle'}
               onPress={() => setPresetId(p.id)}
               accessibilityRole="button"
               accessibilityState={{ selected }}

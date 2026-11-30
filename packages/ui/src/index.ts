@@ -15,17 +15,26 @@ export { createThemeStyleFlush } from './theme/theme-style-flush';
 export { Screen } from './components/screen';
 export { Card } from './components/card';
 export { Title, Body, Muted, SectionTitle, Row, TYPE_ROLE_STYLES } from './components/typography';
+export { KitText as Text } from './components/kit-text';
 export { DISPLAY_FONT_ASSETS, TYPE_SCALE, urduMetrics, type TypeRole } from './fonts';
-export {
-  PrimaryButton,
-  AccentButton,
-  GhostButton,
-  DangerButton,
-  OutlineButton,
-} from './components/buttons';
+export { PrimaryButton, GhostButton, DangerButton, OutlineButton } from './components/buttons';
+export type { KitButtonProps } from './components/buttons';
 export { IconButton } from './components/icon-button';
 export { Badge } from './components/badge';
 export type { BadgeTone } from './components/badge';
+export { StatusChip } from './components/status-chip';
+export type { StatusChipTone } from './components/status-chip';
+export { FilterChip } from './components/filter-chip';
+export { CheckboxChip } from './components/checkbox-chip';
+export { Avatar } from './components/avatar';
+export { avatarColors, avatarInitials, avatarSlot } from './components/avatar-color';
+export { Icon } from './components/icon';
+export { Ltr } from './components/ltr';
+export { ltrIsolate } from './components/bidi';
+export { ListRow } from './components/list-row';
+export { QueueRow } from './components/queue-row';
+export { Menu } from './components/menu';
+export type { MenuItemSpec, MenuProps } from './components/menu-types';
 export { AlertBanner } from './components/alert-banner';
 export type { AlertBannerTone } from './components/alert-banner';
 export { LoadingState, EmptyState, ErrorState } from './components/states';
@@ -45,7 +54,7 @@ export { IosSwitch } from './components/ios-switch';
 export { PageHeader } from './components/page-header';
 export { StickyFormFooter } from './components/sticky-form-footer';
 export { StickyHeader } from './components/sticky-header';
-export { Stat, DeltaChip, Avatar, ListRow } from './components/stat';
+export { Stat, DeltaChip } from './components/stat';
 export { StatPill } from './components/stat-pill';
 export { GoalTag } from './components/goal-tag';
 export { MetricHero } from './components/metric-hero';
@@ -129,7 +138,6 @@ export {
   Spinner,
   Switch,
   TamaguiProvider,
-  Text,
   TextArea,
   Theme,
   useMedia,
