@@ -20,6 +20,8 @@ export const qk = {
   intakeDraft: (id: string) => ['intake-drafts', 'one', id] as const,
   plans: (clientId: string) => ['plans', clientId] as const,
   plan: (planId: string) => ['plan', planId] as const,
+  /** Under the plan's key, so invalidating the plan also refreshes its drift. */
+  planDrift: (planId: string) => ['plan', planId, 'drift'] as const,
   foods: (q?: string) => ['foods', q ?? ''] as const,
   notifications: ['notifications'] as const,
   unread: ['notifications', 'unread'] as const,

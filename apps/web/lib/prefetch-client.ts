@@ -80,17 +80,29 @@ export const dehydrateClientProgress = (input: ClientPrefetchInput) =>
 export const dehydrateClientProfile = (input: ClientPrefetchInput) =>
   dehydrateReads(input, [recordRead(input.clientId)]);
 
-/** Plan: the record, then the plan `PlanScreen` opens first, picked by the same rule. */
+/**
+ * Plan: the record and the version list, then the plan `PlanScreen` opens first, picked by the
+ * same rule, with its drift.
+ */
 export const dehydrateClientPlan = async (input: ClientPrefetchInput): Promise<DehydratedState> => {
   const queryClient = new QueryClient();
   if (input.cookieHeader.trim() === '') return dehydrate(queryClient);
-  if (!(await load(queryClient, [recordRead(input.clientId)], input))) {
+  const versionsRead = {
+    queryKey: qk.plans(input.clientId),
+    path: `/v1/clients/${input.clientId}/meal-plans`,
+  };
+  if (!(await load(queryClient, [recordRead(input.clientId), versionsRead], input))) {
     return dehydrate(new QueryClient());
   }
   const detail = queryClient.getQueryData<ClientDetail>(qk.clientDetail(input.clientId));
   const planId = detail === undefined ? null : pickPreferredPlanId(detail.plans);
   const planRead =
-    planId === null ? [] : [{ queryKey: qk.plan(planId), path: `/v1/meal-plans/${planId}` }];
+    planId === null
+      ? []
+      : [
+          { queryKey: qk.plan(planId), path: `/v1/meal-plans/${planId}` },
+          { queryKey: qk.planDrift(planId), path: `/v1/meal-plans/${planId}/drift` },
+        ];
   if (!(await load(queryClient, planRead, input))) return dehydrate(new QueryClient());
   return dehydrate(queryClient);
 };
