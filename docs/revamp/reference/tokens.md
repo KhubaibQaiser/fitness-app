@@ -626,7 +626,7 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `status.warning.text` on `bg.surface`              | #9B5A00 / #FCFDFF | 5.35:1   | 75.5    | 4.5    | pass              |
 | `status.warning.text` on `bg.canvas`               | #9B5A00 / #F3F6FA | 5.02:1   | 71.2    | 4.5    | pass              |
 | `status.warning.washText` on `status.warning.wash` | #7D4600 / #FFEBCF | 6.56:1   | 75.8    | 4.5    | pass              |
-| `status.warning.onSolid` on `status.warning.solid` | #171B28 / #F1A12E | 8.07:1   | 60.6    | 4.5    | pass              |
+| `status.warning.onSolid` on `status.warning.solid` | #171B28 / #D78600 | 5.96:1   | 47.5    | 4.5    | pass              |
 | `status.warning.border` on `bg.surface`            | #B56D00 / #FCFDFF | 4.00:1   | 66.3    | 3.0    | pass              |
 | `status.danger.text` on `bg.surface`               | #C51C2E / #FCFDFF | 5.76:1   | 76.1    | 4.5    | pass              |
 | `status.danger.text` on `bg.canvas`                | #C51C2E / #F3F6FA | 5.41:1   | 71.8    | 4.5    | pass              |
@@ -638,10 +638,6 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `status.info.washText` on `status.info.wash`       | #025A8B / #DDF1FF | 6.38:1   | 75.1    | 4.5    | pass              |
 | `status.info.onSolid` on `status.info.solid`       | #FFFFFF / #0572AC | 5.24:1   | -80.8   | 4.5    | pass              |
 | `status.info.border` on `bg.surface`               | #1D88C6 / #FCFDFF | 3.83:1   | 64.7    | 3.0    | pass              |
-| `accent.volt.onFill` on `accent.volt.fill`         | #171B28 / #A1C500 | 8.58:1   | 63.4    | 4.5    | pass              |
-| `accent.volt.text` on `bg.surface`                 | #5A7800 / #FCFDFF | 5.01:1   | 73.7    | 4.5    | pass              |
-| `accent.volt.washText` on `accent.volt.wash`       | #456000 / #E9F3CC | 6.20:1   | 74.8    | 4.5    | pass              |
-| `accent.volt.strong` on `bg.surface`               | #6E8E00 / #FCFDFF | 3.73:1   | 64.0    | 3.0    | pass              |
 | `accent.aqua.onFill` on `accent.aqua.fill`         | #171B28 / #24CDCD | 8.73:1   | 64.6    | 4.5    | pass              |
 | `accent.aqua.text` on `bg.surface`                 | #007B7E / #FCFDFF | 4.99:1   | 73.3    | 4.5    | pass              |
 | `accent.aqua.washText` on `accent.aqua.wash`       | #006265 / #D4F6F4 | 6.23:1   | 74.9    | 4.5    | pass              |
@@ -690,7 +686,7 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `status.warning.text` on `bg.surface`              | #F1A12E / #171B28 | 8.07:1   | -59.3   | 4.5    | pass              |
 | `status.warning.text` on `bg.canvas`               | #F1A12E / #0C0F19 | 9.00:1   | -60.5   | 4.5    | pass              |
 | `status.warning.washText` on `status.warning.wash` | #FCBF71 / #422000 | 8.92:1   | -70.9   | 4.5    | pass              |
-| `status.warning.onSolid` on `status.warning.solid` | #171B28 / #F1A12E | 8.07:1   | 60.6    | 4.5    | pass              |
+| `status.warning.onSolid` on `status.warning.solid` | #171B28 / #D78600 | 5.96:1   | 47.5    | 4.5    | pass              |
 | `status.warning.border` on `bg.surface`            | #D78600 / #171B28 | 5.96:1   | -45.7   | 3.0    | pass              |
 | `status.danger.text` on `bg.surface`               | #FF9089 / #171B28 | 7.85:1   | -58.0   | 4.5    | pass              |
 | `status.danger.text` on `bg.canvas`                | #FF9089 / #0C0F19 | 8.75:1   | -59.1   | 4.5    | pass              |
@@ -702,10 +698,6 @@ The two numbers that most improve on today's app: status text on its wash now ru
 | `status.info.washText` on `status.info.wash`       | #96D5FF / #052D48 | 8.99:1   | -72.4   | 4.5    | pass              |
 | `status.info.onSolid` on `status.info.solid`       | #FFFFFF / #0572AC | 5.24:1   | -80.8   | 4.5    | pass              |
 | `status.info.border` on `bg.surface`               | #40A5E3 / #171B28 | 6.30:1   | -47.9   | 3.0    | pass              |
-| `accent.volt.onFill` on `accent.volt.fill`         | #171B28 / #A1C500 | 8.58:1   | 63.4    | 4.5    | pass              |
-| `accent.volt.text` on `bg.surface`                 | #BEDB66 / #171B28 | 11.04:1  | -76.2   | 4.5    | pass              |
-| `accent.volt.washText` on `accent.volt.wash`       | #BEDB66 / #1F3000 | 9.12:1   | -73.6   | 4.5    | pass              |
-| `accent.volt.strong` on `bg.surface`               | #88AB00 / #171B28 | 6.43:1   | -48.7   | 3.0    | pass              |
 | `accent.aqua.onFill` on `accent.aqua.fill`         | #171B28 / #24CDCD | 8.73:1   | 64.6    | 4.5    | pass              |
 | `accent.aqua.text` on `bg.surface`                 | #77E0DF / #171B28 | 11.04:1  | -76.3   | 4.5    | pass              |
 | `accent.aqua.washText` on `accent.aqua.wash`       | #77E0DF / #003134 | 9.08:1   | -73.5   | 4.5    | pass              |
