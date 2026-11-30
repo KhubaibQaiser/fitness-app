@@ -815,6 +815,34 @@ export const planDriftResponse = z
       "Each day's totals against the plan's targets, days 1–7. Publish needs acknowledgeDrift while any day is out of band.",
   });
 
+/** Matches the contracts' `PlanDiff`. */
+export const planDiffResponse = z
+  .object({
+    planId: z.uuid(),
+    live: z
+      .object({ id: z.uuid(), version: z.number().int() })
+      .nullable()
+      .openapi({ description: "The client's live (PUBLISHED) version; null without one." }),
+    entries: z
+      .array(
+        z.object({
+          day: z.number().int().min(1).max(7),
+          slot: z.string(),
+          foodId: z.uuid(),
+          foodName: z.string(),
+          kind: z.enum(['portion', 'added', 'removed']),
+          fromGrams: z.number().optional(),
+          toGrams: z.number().optional(),
+          kcalDelta: z.number(),
+        }),
+      )
+      .openapi({
+        description:
+          'Changes from the live version to this one, by day and meal slot. Empty when live is null, and for the live version itself.',
+      }),
+  })
+  .openapi('PlanDiff');
+
 const paceByRate = z.object({
   CONSERVATIVE: z.number().optional(),
   STANDARD: z.number().optional(),

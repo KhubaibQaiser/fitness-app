@@ -422,6 +422,8 @@ export const api = {
     get: (planId: string) => request<T.PlanWithItems>('GET', `/v1/meal-plans/${planId}`),
     /** Each day of the version against its targets (F7.5). */
     drift: (planId: string) => request<T.PlanDrift>('GET', `/v1/meal-plans/${planId}/drift`),
+    /** The version against the client's live version (F7.5). */
+    diff: (planId: string) => request<T.PlanDiff>('GET', `/v1/meal-plans/${planId}/diff`),
     generate: (clientId: string, body?: { override?: { reason: string }; mealCount?: 3 | 4 | 5 }) =>
       request<T.PlanWithItems & { generationId: string }>(
         'POST',

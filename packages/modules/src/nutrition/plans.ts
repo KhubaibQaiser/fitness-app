@@ -1116,3 +1116,20 @@ export const diffPlanItems = (
   }
   return entries.sort((x, y) => x.day - y.day || x.slot.localeCompare(y.slot));
 };
+
+/** A version's items against the client's live version; without a live version, no entries. */
+export const diffAgainstLive = async (
+  db: Db,
+  plan: { id: string; clientId: string },
+  items: readonly (typeof s.mealPlanItems.$inferSelect & { foodName: string })[],
+) => {
+  const [live] = await db
+    .select({ id: s.mealPlans.id, version: s.mealPlans.version })
+    .from(s.mealPlans)
+    .where(and(eq(s.mealPlans.clientId, plan.clientId), eq(s.mealPlans.status, 'PUBLISHED')));
+  if (!live) return { planId: plan.id, live: null, entries: [] };
+  const liveWithItems = await getPlanWithItems(db, live.id);
+  if (!liveWithItems) throw new Error(`diffAgainstLive: live plan ${live.id} vanished`);
+  const names = new Map([...liveWithItems.items, ...items].map((i) => [i.foodId, i.foodName]));
+  return { planId: plan.id, live, entries: diffPlanItems(liveWithItems.items, items, names) };
+};

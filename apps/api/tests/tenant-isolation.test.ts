@@ -170,6 +170,7 @@ const clientRouteReads = (clientId = demoClientId, planId = demoPlanId) => [
   `/v1/clients/${clientId}/meal-plans`,
   `/v1/meal-plans/${planId}`,
   `/v1/meal-plans/${planId}/drift`,
+  `/v1/meal-plans/${planId}/diff`,
 ];
 
 /** A problem body without its per-request id, to compare two answers. */

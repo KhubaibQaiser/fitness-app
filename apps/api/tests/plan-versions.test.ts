@@ -7,14 +7,18 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
-import { diffPlanItems } from '@gymos/modules/nutrition';
 import {
   resetManifestCache,
   resetRegistryCache,
   tenantManifestSchema,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
-import { planDriftResponse, planVersionList, planWithItems } from '../src/schemas';
+import {
+  planDiffResponse,
+  planDriftResponse,
+  planVersionList,
+  planWithItems,
+} from '../src/schemas';
 
 const JWT_SECRET = 'a-test-jwt-access-secret-that-is-long-enough';
 const PASSWORD = 'plan-versions-test-password';
@@ -357,6 +361,73 @@ describe('GET /v1/meal-plans/{id}/drift', () => {
   });
 });
 
+describe('GET /v1/meal-plans/{id}/diff', () => {
+  const diffUrl = (planId: string) => `/v1/meal-plans/${planId}/diff`;
+  const diffOf = async (planId: string) =>
+    planDiffResponse.parse(await okJson(await call(tokenCoach, diffUrl(planId))));
+  let live = '';
+  let draft = '';
+
+  beforeAll(async () => {
+    const clientId = await addAssignedClient('Diff client', seeded.outletId, seeded.coachId);
+    live = await addPlan(
+      { clientId, version: 1, status: 'PUBLISHED', publishedAt: '2026-08-06T09:00:00Z' },
+      { days: [1] },
+    );
+    draft = await addPlan({ clientId, version: 2 }, { days: [1, 2] });
+    await db
+      .update(s.mealPlanItems)
+      .set({ portionGrams: 150, macros: { ...ON_TARGET, kcal: 3000 } })
+      .where(and(eq(s.mealPlanItems.planId, draft), eq(s.mealPlanItems.day, 1)));
+  });
+
+  it('answers 200 with exactly the documented shape', async () => {
+    const body = await okJson(await call(tokenCoach, diffUrl(draft)));
+    expect(planDiffResponse.parse(body)).toEqual(body);
+  });
+
+  it('lists the changes from the live version, and none for the live version itself', async () => {
+    expect(await diffOf(draft)).toMatchObject({
+      planId: draft,
+      live: { id: live, version: 1 },
+      entries: [
+        {
+          day: 1,
+          slot: 'lunch',
+          foodId,
+          kind: 'portion',
+          fromGrams: 100,
+          toGrams: 150,
+          kcalDelta: 1000,
+        },
+        { day: 2, slot: 'lunch', foodId, kind: 'added', toGrams: 100, kcalDelta: 2000 },
+      ],
+    });
+    expect(await diffOf(live)).toEqual({
+      planId: live,
+      live: { id: live, version: 1 },
+      entries: [],
+    });
+  });
+
+  it('answers no live version and no entries for a client without one, whatever others publish', async () => {
+    const clientId = await addAssignedClient('No live client', seeded.outletId, seeded.coachId);
+    const only = await addPlan({ clientId, version: 1 }, { days: [1] });
+    expect(await diffOf(only)).toEqual({ planId: only, live: null, entries: [] });
+  });
+
+  it('answers 404 for a plan that does not exist', async () => {
+    expect((await call(tokenCoach, diffUrl(crypto.randomUUID()))).status).toBe(404);
+  });
+
+  it("answers another coach's plan and another organization's 404, as a missing one", async () => {
+    const missing = diffUrl(crypto.randomUUID());
+    await expectHidden(tokenOtherCoach, diffUrl(otherCoachPlanId), diffUrl(draft), missing);
+    await expectHidden(tokenOtherOrg, diffUrl(otherOrgPlanId), diffUrl(draft), missing);
+    await expectHidden(tokenCoach, diffUrl(draft), diffUrl(otherOrgPlanId), missing);
+  });
+});
+
 describe('POST /v1/meal-plans/{id}/publish with an empty day (O17)', () => {
   it('refuses without the drift acknowledgement and publishes with it', async () => {
     const clientId = await addAssignedClient('Empty day client', seeded.outletId, seeded.coachId);
@@ -453,7 +524,7 @@ describe('generated versions of the demo client', () => {
     expect(versions.map((v) => [v.version, v.status])).toEqual([[1, 'DRAFT']]);
   });
 
-  it('names the check-in a version came from, and its diff follows from two payloads', async () => {
+  it('names the check-in a version came from, and diffs it against the live version', async () => {
     const live = await call(tokenCoach, `/v1/meal-plans/${firstPlanId}/publish`, {
       reviewed: true,
       acknowledgeDrift: true,
@@ -480,13 +551,16 @@ describe('generated versions of the demo client', () => {
       checkIn: { id: checkIn.id, scheduledFor: checkIn.scheduledFor },
     });
 
-    // A client holding the live and draft payloads has every field the server's diff reads.
-    const read = async (id: string) =>
-      planWithItems.parse(await okJson(await call(tokenCoach, `/v1/meal-plans/${id}`))).items;
-    const [liveItems, draftItems] = await Promise.all([read(firstPlanId), read(applied.plan.id)]);
-    const names = new Map([...liveItems, ...draftItems].map((i) => [i.foodId, i.foodName]));
+    // The diff read answers what apply answered when it made the draft.
+    const diff = planDiffResponse.parse(
+      await okJson(await call(tokenCoach, `/v1/meal-plans/${applied.plan.id}/diff`)),
+    );
     expect(applied.diff.length).toBeGreaterThan(0);
-    expect(diffPlanItems(liveItems, draftItems, names)).toEqual(applied.diff);
+    expect(diff).toEqual({
+      planId: applied.plan.id,
+      live: { id: firstPlanId, version: 1 },
+      entries: applied.diff,
+    });
   });
 
   it('keeps a draft with items and generates a new version after it', async () => {

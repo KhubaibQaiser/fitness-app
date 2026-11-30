@@ -1,5 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  diffAgainstLive,
   discardPlan,
   generatePlan,
   getDietPlanPdfData,
@@ -98,6 +99,28 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       await authorizeClient(c, 'plan.read', result.plan.clientId);
       const { aiConfig } = await resolveTenantManifest(c.get('principal'));
       return c.json({ planId: id, ...planDrift(result.plan.targets, result.items, aiConfig) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/v1/meal-plans/{id}/diff',
+      operationId: 'getPlanDiff',
+      request: { params: dto.idParam },
+      responses: {
+        200: {
+          description: "Changes from the client's live version",
+          ...json(dto.planDiffResponse),
+        },
+        ...problemDocs(404),
+      },
+    }),
+    async (c) => {
+      const result = await getPlanWithItems(db, c.req.valid('param').id);
+      if (!result) throw notFound();
+      await authorizeClient(c, 'plan.read', result.plan.clientId);
+      return c.json(await diffAgainstLive(db, result.plan, result.items), 200);
     },
   );
 

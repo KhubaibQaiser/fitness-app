@@ -6,6 +6,7 @@ import {
   useClientDetail,
   useClientProgress,
   usePlan,
+  usePlanDiff,
   usePlanDrift,
   usePlanVersions,
   useVitals,
@@ -40,6 +41,7 @@ const bodies: Record<string, unknown> = {
   [`/v1/clients/${ID}/meal-plans`]: { items: plans },
   [`/v1/meal-plans/${REVIEW_PLAN}`]: { plan: { id: REVIEW_PLAN }, items: [] },
   [`/v1/meal-plans/${REVIEW_PLAN}/drift`]: { planId: REVIEW_PLAN, days: [], daysInBand: 0 },
+  [`/v1/meal-plans/${REVIEW_PLAN}/diff`]: { planId: REVIEW_PLAN, live: null, entries: [] },
 };
 
 const jsonResponse = (status: number, body: unknown): Response =>
@@ -85,6 +87,7 @@ const helpers: [string, Helper, () => unknown[]][] = [
       usePlanVersions(ID),
       usePlan(REVIEW_PLAN),
       usePlanDrift(REVIEW_PLAN),
+      usePlanDiff(REVIEW_PLAN),
     ],
   ],
 ];
@@ -121,13 +124,15 @@ describe('client route prefetch helpers', () => {
     expect(qk.progress('a')).not.toEqual(qk.progress('b'));
   });
 
-  it("plan: the drift sits under the plan's key, so invalidating the plan refreshes it", async () => {
+  it("plan: drift and diff sit under the plan's key, and every plan under allPlans", async () => {
     const client = new QueryClient();
-    client.setQueryData(qk.planDrift('p1'), { planId: 'p1' });
-    client.setQueryData(qk.planDrift('p2'), { planId: 'p2' });
+    const keys = [qk.planDrift('p1'), qk.planDiff('p1'), qk.planDrift('p2'), qk.planDiff('p2')];
+    for (const key of keys) client.setQueryData(key, {});
+    const invalidated = () => keys.map((key) => client.getQueryState(key)?.isInvalidated);
     await client.invalidateQueries({ queryKey: qk.plan('p1') });
-    expect(client.getQueryState(qk.planDrift('p1'))?.isInvalidated).toBe(true);
-    expect(client.getQueryState(qk.planDrift('p2'))?.isInvalidated).toBe(false);
+    expect(invalidated()).toEqual([true, true, false, false]);
+    await client.invalidateQueries({ queryKey: qk.allPlans });
+    expect(invalidated()).toEqual([true, true, true, true]);
   });
 
   it.each(helpers)('%s: fetches nothing without a session cookie', async (_name, helper) => {

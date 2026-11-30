@@ -51,6 +51,7 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   { method: 'GET', route: '/v1/check-ins/{checkInId}', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}/drift', ownStatus: [200] },
+  { method: 'GET', route: '/v1/meal-plans/{planId}/diff', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}/diet-plan.pdf', ownStatus: [200] },
   { method: 'PATCH', route: '/v1/clients/{clientId}', body: { heightCm: 176 }, ownStatus: [200] },
   {

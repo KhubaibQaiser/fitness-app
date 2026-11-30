@@ -591,6 +591,14 @@ export type PlanDiffEntry = {
   kcalDelta: number;
 };
 
+/** A version's changes from the client's live version (F7.5). */
+export type PlanDiff = {
+  planId: string;
+  /** Null without a live version; `entries` is then empty, as it is for the live version itself. */
+  live: { id: string; version: number } | null;
+  entries: PlanDiffEntry[];
+};
+
 export type ApplyResult = {
   plan: PlanSummary & { clientId: string };
   items: PlanItem[];

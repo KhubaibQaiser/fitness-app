@@ -131,6 +131,14 @@ export const usePlanDrift = (planId: string | null) =>
     enabled: planId !== null,
   });
 
+/** The version's changes from the client's live version (F7.5). */
+export const usePlanDiff = (planId: string | null) =>
+  useQuery({
+    queryKey: qk.planDiff(planId ?? 'none'),
+    queryFn: () => api.plans.diff(planId ?? ''),
+    enabled: planId !== null,
+  });
+
 export const useFoods = (q?: string) =>
   useQuery({
     queryKey: qk.foods(q),
@@ -327,6 +335,7 @@ export const usePatchPlan = (planId: string, clientId: string) => {
     onSuccess: (data) => {
       queryClient.setQueryData(qk.plan(planId), data);
       void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
+      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
       invalidateClient(queryClient, clientId);
     },
   });
@@ -338,7 +347,7 @@ export const usePublishPlan = (planId: string, clientId: string) => {
     mutationFn: (body: { reviewed: true; acknowledgeDrift?: boolean }) =>
       api.plans.publish(planId, body),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
+      void queryClient.invalidateQueries({ queryKey: qk.allPlans });
       invalidateClient(queryClient, clientId);
     },
   });
@@ -352,6 +361,7 @@ export const useRegenerateMeal = (planId: string, clientId: string) => {
     onSuccess: (data) => {
       queryClient.setQueryData(qk.plan(planId), data);
       void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
+      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
       invalidateClient(queryClient, clientId);
     },
   });

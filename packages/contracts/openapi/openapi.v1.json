@@ -929,6 +929,68 @@
         "required": ["planId", "kcalTolerancePct", "macroTolerancePct", "days", "daysInBand"],
         "description": "Each day's totals against the plan's targets, days 1–7. Publish needs acknowledgeDrift while any day is out of band."
       },
+      "PlanDiff": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "live": {
+            "type": ["object", "null"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": ["id", "version"],
+            "description": "The client's live (PUBLISHED) version; null without one."
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "slot": {
+                  "type": "string"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["portion", "added", "removed"]
+                },
+                "fromGrams": {
+                  "type": "number"
+                },
+                "toGrams": {
+                  "type": "number"
+                },
+                "kcalDelta": {
+                  "type": "number"
+                }
+              },
+              "required": ["day", "slot", "foodId", "foodName", "kind", "kcalDelta"]
+            },
+            "description": "Changes from the live version to this one, by day and meal slot. Empty when live is null, and for the live version itself."
+          }
+        },
+        "required": ["planId", "live", "entries"]
+      },
       "ProgressSeries": {
         "type": "object",
         "properties": {
@@ -4341,6 +4403,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlanDrift"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/diff": {
+      "get": {
+        "operationId": "getPlanDiff",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes from the client's live version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDiff"
                 }
               }
             }

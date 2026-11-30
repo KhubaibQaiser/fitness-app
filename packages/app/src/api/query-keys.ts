@@ -19,9 +19,12 @@ export const qk = {
   intakeDrafts: ['intake-drafts', 'list'] as const,
   intakeDraft: (id: string) => ['intake-drafts', 'one', id] as const,
   plans: (clientId: string) => ['plans', clientId] as const,
+  /** Every plan read; a publish changes each draft's diff against the live version. */
+  allPlans: ['plan'] as const,
   plan: (planId: string) => ['plan', planId] as const,
-  /** Under the plan's key, so invalidating the plan also refreshes its drift. */
+  /** Under the plan's key, so invalidating the plan also refreshes its drift and diff. */
   planDrift: (planId: string) => ['plan', planId, 'drift'] as const,
+  planDiff: (planId: string) => ['plan', planId, 'diff'] as const,
   foods: (q?: string) => ['foods', q ?? ''] as const,
   notifications: ['notifications'] as const,
   unread: ['notifications', 'unread'] as const,

@@ -82,7 +82,7 @@ export const dehydrateClientProfile = (input: ClientPrefetchInput) =>
 
 /**
  * Plan: the record and the version list, then the plan `PlanScreen` opens first, picked by the
- * same rule, with its drift.
+ * same rule, with its drift and its diff against the live version.
  */
 export const dehydrateClientPlan = async (input: ClientPrefetchInput): Promise<DehydratedState> => {
   const queryClient = new QueryClient();
@@ -102,6 +102,7 @@ export const dehydrateClientPlan = async (input: ClientPrefetchInput): Promise<D
       : [
           { queryKey: qk.plan(planId), path: `/v1/meal-plans/${planId}` },
           { queryKey: qk.planDrift(planId), path: `/v1/meal-plans/${planId}/drift` },
+          { queryKey: qk.planDiff(planId), path: `/v1/meal-plans/${planId}/diff` },
         ];
   if (!(await load(queryClient, planRead, input))) return dehydrate(new QueryClient());
   return dehydrate(queryClient);
