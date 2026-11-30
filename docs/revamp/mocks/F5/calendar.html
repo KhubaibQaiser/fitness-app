@@ -96,7 +96,13 @@
         margin: 0;
         background: #f3f6fa;
         color: #171b28;
-        font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-family:
+          Inter,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
         font-size: 15px;
         line-height: 22px;
       }
@@ -549,16 +555,18 @@
       <header>
         <h1>The kit calendar, one drawing on every platform</h1>
         <p>
-          The date field opens one calendar the app draws itself: no browser date input, no system picker. It looks
-          and behaves the same on web, iPhone and Android. Desktop shows it as a popover under the field, phone as a
-          bottom sheet. Demo today is Mon 23 Nov 2026; the field below is a date of birth, so the latest allowed day
-          is yesterday, 22 Nov 2026.
+          The date field opens one calendar the app draws itself: no browser date input, no system
+          picker. It looks and behaves the same on web, iPhone and Android. Desktop shows it as a
+          popover under the field, phone as a bottom sheet. Demo today is Mon 23 Nov 2026; the field
+          below is a date of birth, so the latest allowed day is yesterday, 22 Nov 2026.
         </p>
       </header>
 
       <div class="theme t-light" id="light">
         <h2>Light</h2>
-        <h3 class="block-h">Web desktop <span>1440 frame, the field in a form column, popover under the field</span></h3>
+        <h3 class="block-h">
+          Web desktop <span>1440 frame, the field in a form column, popover under the field</span>
+        </h3>
         <div class="desk" id="light-desktop"></div>
         <h3 class="block-h">Phone <span>390 frame, bottom sheet</span></h3>
         <div class="phones" id="light-phone"></div>
@@ -566,7 +574,9 @@
 
       <div class="theme t-dark" id="dark">
         <h2>Dark</h2>
-        <h3 class="block-h">Web desktop <span>1440 frame, the field in a form column, popover under the field</span></h3>
+        <h3 class="block-h">
+          Web desktop <span>1440 frame, the field in a form column, popover under the field</span>
+        </h3>
         <div class="desk" id="dark-desktop"></div>
         <h3 class="block-h">Phone <span>390 frame, bottom sheet</span></h3>
         <div class="phones" id="dark-phone"></div>
@@ -576,10 +586,17 @@
         <section>
           <h2>Keyboard</h2>
           <ul>
-            <li>Arrow keys move one day or one week; Page Up and Page Down move one month (Shift: one year).</li>
+            <li>
+              Arrow keys move one day or one week; Page Up and Page Down move one month (Shift: one
+              year).
+            </li>
             <li>Home and End go to the start and end of the week.</li>
-            <li>Enter or Space picks the day and closes; Escape closes and returns focus to the field.</li>
-            <li>Disabled days are skipped by the arrows. One day is in the tab order (roving focus).</li>
+            <li>
+              Enter or Space picks the day and closes; Escape closes and returns focus to the field.
+            </li>
+            <li>
+              Disabled days are skipped by the arrows. One day is in the tab order (roving focus).
+            </li>
           </ul>
         </section>
         <section>
@@ -587,17 +604,31 @@
           <ul>
             <li>Each day is a button named in full: "Thursday, 14 March 1991, selected".</li>
             <li>Today adds "today"; a disabled day says "unavailable, after the latest date".</li>
-            <li>The month and year buttons say "Choose month, March" and "Choose year, 1991". The popover or sheet is a labelled dialog; the open state is announced.</li>
-            <li>Selected, today and disabled never rely on colour alone: fill, ring and strike-through.</li>
+            <li>
+              The month and year buttons say "Choose month, March" and "Choose year, 1991". The
+              popover or sheet is a labelled dialog; the open state is announced.
+            </li>
+            <li>
+              Selected, today and disabled never rely on colour alone: fill, ring and
+              strike-through.
+            </li>
           </ul>
         </section>
         <section>
           <h2>Right to left</h2>
           <ul>
-            <li>Previous and next swap sides and the chevrons flip (<code>dir="rtl"</code> on the page).</li>
+            <li>
+              Previous and next swap sides and the chevrons flip (<code>dir="rtl"</code> on the
+              page).
+            </li>
             <li>The week starts on the right; the weekday row and the grid mirror together.</li>
-            <li>The calendar icon sits at the start edge of the box, as the unit does in the kit.</li>
-            <li>Digits and the date text keep the locale's numerals; arrows follow the visual direction.</li>
+            <li>
+              The calendar icon sits at the start edge of the box, as the unit does in the kit.
+            </li>
+            <li>
+              Digits and the date text keep the locale's numerals; arrows follow the visual
+              direction.
+            </li>
           </ul>
         </section>
       </div>
@@ -606,24 +637,87 @@
         <h2>Contrast (WCAG 2.1, computed from the token values above)</h2>
         <table>
           <thead>
-            <tr><th>Mark</th><th>Light</th><th>Dark</th><th>Needs</th></tr>
+            <tr>
+              <th>Mark</th>
+              <th>Light</th>
+              <th>Dark</th>
+              <th>Needs</th>
+            </tr>
           </thead>
           <tbody>
-            <tr><td>Selected day: ink label <code>#171B28</code> on Sunflower <code>#FACC15</code></td><td class="n">11.20 : 1</td><td class="n">11.20 : 1</td><td>4.5 : 1</td></tr>
-            <tr><td>Today ring and light selected edge: <code>#886D00</code> (light), <code>#FACC15</code> (dark) on the sheet</td><td class="n">4.87 : 1</td><td class="n">9.50 : 1</td><td>3 : 1</td></tr>
-            <tr><td>Sunflower fill against the sheet (why light mode gets the edge)</td><td class="n">1.50 : 1</td><td class="n">9.50 : 1</td><td>3 : 1</td></tr>
-            <tr><td>Day numbers on the sheet</td><td class="n">16.86 : 1</td><td class="n">13.42 : 1</td><td>4.5 : 1</td></tr>
-            <tr><td>Outside-month days and weekday initials (secondary)</td><td class="n">7.26 : 1</td><td class="n">6.52 : 1</td><td>4.5 : 1</td></tr>
-            <tr><td>Error text on the canvas</td><td class="n">5.41 : 1</td><td class="n">8.75 : 1</td><td>4.5 : 1</td></tr>
-            <tr><td>Field edge on the field</td><td class="n">3.29 : 1</td><td class="n">3.56 : 1</td><td>3 : 1</td></tr>
-            <tr><td>Disabled days (exempt, and struck through so they do not rely on colour)</td><td class="n">2.19 : 1</td><td class="n">1.97 : 1</td><td>exempt</td></tr>
+            <tr>
+              <td>
+                Selected day: ink label <code>#171B28</code> on Sunflower <code>#FACC15</code>
+              </td>
+              <td class="n">11.20 : 1</td>
+              <td class="n">11.20 : 1</td>
+              <td>4.5 : 1</td>
+            </tr>
+            <tr>
+              <td>
+                Today ring and light selected edge: <code>#886D00</code> (light),
+                <code>#FACC15</code> (dark) on the sheet
+              </td>
+              <td class="n">4.87 : 1</td>
+              <td class="n">9.50 : 1</td>
+              <td>3 : 1</td>
+            </tr>
+            <tr>
+              <td>Sunflower fill against the sheet (why light mode gets the edge)</td>
+              <td class="n">1.50 : 1</td>
+              <td class="n">9.50 : 1</td>
+              <td>3 : 1</td>
+            </tr>
+            <tr>
+              <td>Day numbers on the sheet</td>
+              <td class="n">16.86 : 1</td>
+              <td class="n">13.42 : 1</td>
+              <td>4.5 : 1</td>
+            </tr>
+            <tr>
+              <td>Outside-month days and weekday initials (secondary)</td>
+              <td class="n">7.26 : 1</td>
+              <td class="n">6.52 : 1</td>
+              <td>4.5 : 1</td>
+            </tr>
+            <tr>
+              <td>Error text on the canvas</td>
+              <td class="n">5.41 : 1</td>
+              <td class="n">8.75 : 1</td>
+              <td>4.5 : 1</td>
+            </tr>
+            <tr>
+              <td>Field edge on the field</td>
+              <td class="n">3.29 : 1</td>
+              <td class="n">3.56 : 1</td>
+              <td>3 : 1</td>
+            </tr>
+            <tr>
+              <td>Disabled days (exempt, and struck through so they do not rely on colour)</td>
+              <td class="n">2.19 : 1</td>
+              <td class="n">1.97 : 1</td>
+              <td>exempt</td>
+            </tr>
           </tbody>
         </table>
       </div>
     </div>
 
     <script>
-      const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const MON = [
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
+      ];
       const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const key = (y, m, d) => Date.UTC(y, m, d);
       const TODAY = key(2026, 10, 23);
@@ -631,11 +725,13 @@
       const MAX_YEAR = 2026;
       const MIN_YEAR = 1906; // earliest allowed date: about 120 years back for a date of birth
       const ic = {
-        calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+        calendar:
+          '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
         left: '<path d="m15 18-6-6 6-6"/>',
         right: '<path d="m9 18 6-6-6-6"/>',
         down: '<path d="m6 9 6 6 6-6"/>',
-        alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+        alert:
+          '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
         x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
       };
       const svg = (n, cls = '') =>
@@ -647,7 +743,13 @@
       }
       function days(y, m, sel) {
         const lead = (new Date(key(y, m, 1)).getUTCDay() + 6) % 7; // Monday first
-        let h = '<div class="wk" aria-hidden="true">' + 'MTWTFSS'.split('').map((c) => `<span>${c}</span>`).join('') + '</div><div class="days" role="grid">';
+        let h =
+          '<div class="wk" aria-hidden="true">' +
+          'MTWTFSS'
+            .split('')
+            .map((c) => `<span>${c}</span>`)
+            .join('') +
+          '</div><div class="days" role="grid">';
         for (let i = 0; i < 42; i++) {
           const t = key(y, m, 1 - lead + i);
           const dt = new Date(t);
@@ -671,15 +773,24 @@
         return h + '</div>';
       }
       function head(view, y, m) {
-        const nav = (dir, label) => `<button class="nav" aria-label="${label}">${svg(dir, 'ic-mirror')}</button>`;
-        if (view === 'year') return '<div class="cal-head"><div class="mid"><span class="pill" style="pointer-events:none">Choose a year</span></div></div>';
+        const nav = (dir, label) =>
+          `<button class="nav" aria-label="${label}">${svg(dir, 'ic-mirror')}</button>`;
+        if (view === 'year')
+          return '<div class="cal-head"><div class="mid"><span class="pill" style="pointer-events:none">Choose a year</span></div></div>';
         if (view === 'month')
           return `<div class="cal-head">${nav('left', 'Previous year')}<div class="mid"><button class="pill" aria-label="Choose year, ${y}">${y}${svg('down')}</button></div>${nav('right', 'Next year')}</div>`;
         return `<div class="cal-head">${nav('left', 'Previous month')}<div class="mid"><button class="pill" aria-label="Choose month, ${MON[m]}">${MON[m]}${svg('down')}</button><button class="pill" aria-label="Choose year, ${y}">${y}${svg('down')}</button></div>${nav('right', 'Next month')}</div>`;
       }
       function body(view, y, m, sel) {
         if (view === 'month')
-          return '<div class="grid3">' + MON.map((n, i) => `<button class="m${i === m ? ' sel' : ''}" aria-label="${n} ${y}${i === m ? ', selected' : ''}">${n.slice(0, 3)}</button>`).join('') + '</div>';
+          return (
+            '<div class="grid3">' +
+            MON.map(
+              (n, i) =>
+                `<button class="m${i === m ? ' sel' : ''}" aria-label="${n} ${y}${i === m ? ', selected' : ''}">${n.slice(0, 3)}</button>`,
+            ).join('') +
+            '</div>'
+          );
         if (view === 'year') {
           let ys = '';
           for (let yr = MIN_YEAR; yr <= MAX_YEAR; yr++) {
@@ -704,34 +815,69 @@
             <span class="val">${value}</span><span class="ib">${svg('calendar')}</span></div>
           ${err ? `<p class="f-err">${svg('alert')}<span>${err}</span></p>` : `<p class="f-help">${help}</p>`}</div>`;
       }
-      const okField = (open) => field({ value: '14 Mar 1991', help: '14 March 1991 · 35 years old', open });
-      const nowField = (open) => field({ value: '20 Nov 2026', help: '20 November 2026 · 3 days ago', open });
+      const okField = (open) =>
+        field({ value: '14 Mar 1991', help: '14 March 1991 · 35 years old', open });
+      const nowField = (open) =>
+        field({ value: '20 Nov 2026', help: '20 November 2026 · 3 days ago', open });
       const errField = field({ value: '14 Mar 2027', err: 'Enter a date of birth before today' });
 
       const SEL91 = key(1991, 2, 14);
       const SEL26 = key(2026, 10, 20);
       const states = [
-        { t: '1 · Closed, and error', c: 'The field shut with its helper line in words, then the error state: label role, error icon, red edge.', fields: () => okField(false) + errField },
-        { t: '2 · Open, day grid', c: 'March 1991. Selected 14 (Sunflower, ink label). Days outside the month are muted but still pickable.', fields: () => okField(true), v: () => cal('days', 1991, 2, SEL91) },
-        { t: '3 · Open, day grid in the latest month', c: 'November 2026. Selected 20, today 23 ringed, every day after the latest date is unavailable and struck through, 23 to 30 Nov and 1 to 6 Dec alike, and none can be picked.', fields: () => nowField(true), v: () => cal('days', 2026, 10, SEL26) },
-        { t: '4 · Month view', c: 'Reached by tapping the month name. Twelve months, March selected; the year button goes to the year view.', fields: () => okField(true), v: () => cal('month', 1991, 2, SEL91) },
-        { t: '5 · Year view', c: 'Reached by tapping the year. A scrolling grid from the earliest allowed year (1906, about 120 years back) to the latest (2026), opened centred on the selected year 1991.', fields: () => okField(true), v: () => cal('year', 1991, 'mid', SEL91) },
-        { t: '6 · Year view, scrolled to the end', c: 'Same grid at the bottom: the list stops at 2026, the latest allowed year, so no later year is offered. It starts at 1906 the same way.', fields: () => okField(true), v: () => cal('year', 1991, 'end', SEL91) },
+        {
+          t: '1 · Closed, and error',
+          c: 'The field shut with its helper line in words, then the error state: label role, error icon, red edge.',
+          fields: () => okField(false) + errField,
+        },
+        {
+          t: '2 · Open, day grid',
+          c: 'March 1991. Selected 14 (Sunflower, ink label). Days outside the month are muted but still pickable.',
+          fields: () => okField(true),
+          v: () => cal('days', 1991, 2, SEL91),
+        },
+        {
+          t: '3 · Open, day grid in the latest month',
+          c: 'November 2026. Selected 20, today 23 ringed, every day after the latest date is unavailable and struck through, 23 to 30 Nov and 1 to 6 Dec alike, and none can be picked.',
+          fields: () => nowField(true),
+          v: () => cal('days', 2026, 10, SEL26),
+        },
+        {
+          t: '4 · Month view',
+          c: 'Reached by tapping the month name. Twelve months, March selected; the year button goes to the year view.',
+          fields: () => okField(true),
+          v: () => cal('month', 1991, 2, SEL91),
+        },
+        {
+          t: '5 · Year view',
+          c: 'Reached by tapping the year. A scrolling grid from the earliest allowed year (1906, about 120 years back) to the latest (2026), opened centred on the selected year 1991.',
+          fields: () => okField(true),
+          v: () => cal('year', 1991, 'mid', SEL91),
+        },
+        {
+          t: '6 · Year view, scrolled to the end',
+          c: 'Same grid at the bottom: the list stops at 2026, the latest allowed year, so no later year is offered. It starts at 1906 the same way.',
+          fields: () => okField(true),
+          v: () => cal('year', 1991, 'end', SEL91),
+        },
       ];
 
       function desktop(host) {
         host.innerHTML = states
-          .map((s) => `<div class="cell"><h3>${s.t}</h3><p class="cap">${s.c}</p><div class="form">${s.fields()}${s.v ? `<div class="pop" role="dialog" aria-label="Choose date of birth">${s.v()}</div>` : ''}</div></div>`)
+          .map(
+            (s) =>
+              `<div class="cell"><h3>${s.t}</h3><p class="cap">${s.c}</p><div class="form">${s.fields()}${s.v ? `<div class="pop" role="dialog" aria-label="Choose date of birth">${s.v()}</div>` : ''}</div></div>`,
+          )
           .join('');
       }
       function phone(host) {
         host.innerHTML = states
           .map(
-            (s) => `<div class="phone-wrap"><h3>${s.t}</h3><p class="cap">${s.c}</p><div class="phone"><p class="screen-title">Add client</p>${s.fields()}${
-              s.v
-                ? `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Choose date of birth"><div class="grabber"></div><div class="sheet-head"><span class="t">Date of birth</span><button class="nav" aria-label="Close">${svg('x')}</button></div>${s.v()}</div>`
-                : ''
-            }</div></div>`,
+            (s) =>
+              `<div class="phone-wrap"><h3>${s.t}</h3><p class="cap">${s.c}</p><div class="phone"><p class="screen-title">Add client</p>${s.fields()}${
+                s.v
+                  ? `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Choose date of birth"><div class="grabber"></div><div class="sheet-head"><span class="t">Date of birth</span><button class="nav" aria-label="Close">${svg('x')}</button></div>${s.v()}</div>`
+                  : ''
+              }</div></div>`,
           )
           .join('');
       }
