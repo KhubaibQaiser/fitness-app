@@ -1,32 +1,40 @@
 import { isWeb, styled, Text, XStack } from 'tamagui';
-import { TYPE_PLATFORM, TYPE_ROLES, TYPE_SCALE, type TypeRole } from '../fonts';
+import { fonts, TYPE_PLATFORM, TYPE_ROLES, TYPE_SCALE, type TypeRole } from '../fonts';
 
 const familyOf = (role: TypeRole) => {
   const spec = TYPE_SCALE[role];
-  if (spec.face === 'ui') return '$body' as const;
-  return spec.width === 125 ? ('$displayWide' as const) : ('$display' as const);
+  const font = spec.face === 'ui' ? 'body' : spec.width === 125 ? 'displayWide' : 'display';
+  // Tamagui 3 web points a font token at its family only for a text's own fontFamily prop (the font_<name>
+  // class), never for a styled default, so web names the family itself.
+  return isWeb ? fonts[font].family : (`$${font}` as const);
 };
 
-const metrics = (role: TypeRole, [fontSize, lineHeight]: readonly [number, number]) => ({
-  fontSize,
-  // CSS reads a bare number as a multiple of the font size, so web needs pixels.
-  lineHeight: isWeb ? (`${lineHeight}px` as const) : lineHeight,
-  ...(TYPE_SCALE[role].tracking !== undefined
-    ? { letterSpacing: (TYPE_SCALE[role].tracking ?? 0) * fontSize }
-    : {}),
-});
+const px = (value: number) => `${Number(value.toFixed(2))}px` as const;
+/** Web: the phone value, and the desktop value from 744 px through Tamagui 3's tablet and desktop clauses (O52). */
+const fromTablet = (phone: number, desktop: number) =>
+  `${px(phone)} tablet:${px(desktop)} desktop:${px(desktop)}` as const;
 
 /** One role: its face, weight and size for this platform; web takes the desktop sizes from 744 px (O52). */
 const roleStyle = (role: TypeRole) => {
   const spec = TYPE_SCALE[role];
-  const desktop = metrics(role, spec.desktop);
+  const [size, leading] = spec[TYPE_PLATFORM];
+  const [desktopSize, desktopLeading] = spec.desktop;
+  const tracking = spec.tracking;
   return {
     fontFamily: familyOf(role),
     fontWeight: spec.weight,
-    ...metrics(role, spec[TYPE_PLATFORM]),
+    fontSize: isWeb ? fromTablet(size, desktopSize) : size,
+    // Pixels on both: CSS and Tamagui 3's native text metrics read a bare number as a multiple of the font size.
+    lineHeight: isWeb ? fromTablet(leading, desktopLeading) : px(leading),
+    ...(tracking !== undefined
+      ? {
+          letterSpacing: isWeb
+            ? fromTablet(tracking * size, tracking * desktopSize)
+            : tracking * size,
+        }
+      : {}),
     ...(spec.tabular ? { fontVariant: ['tabular-nums' as const] } : {}),
     ...(spec.maxScale !== undefined ? { maxFontSizeMultiplier: spec.maxScale } : {}),
-    ...(isWeb ? { $tablet: desktop, $desktop: desktop } : {}),
   };
 };
 
