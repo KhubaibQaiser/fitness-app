@@ -1,6 +1,5 @@
 import { animations } from '@tamagui/config/animations-css';
 import { createTamagui } from 'tamagui';
-import manifest from '../../../infra/tenants/pilot.json';
 import { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
 import {
   v4DarkTheme,
@@ -11,14 +10,16 @@ import {
   v4Tokens,
 } from './config-v4-values';
 import { bodyFont, headingFont, monoFont } from './fonts';
+import { COMPILED_BRAND } from './theme/tenant-brand';
 import { brandThemeKeys, deriveBrandTheme, withTenantBrand } from './tokens/brand-theme';
 import { themes as floodlight, primitiveColors } from './tokens/floodlight.generated';
 import { withLegacyAliases } from './tokens/legacy-aliases';
 
 type BaseTheme = { [Key in keyof typeof v4LightTheme]: string };
 
-// Derived when the app starts, from the tenant's one colour, so web SSR's CSS and native read the same keys.
-const brand = deriveBrandTheme(manifest.branding.colors.primary);
+// The compiled brand, from the bootstrap manifest. The tenant's own brand replaces it at runtime
+// (theme/tenant-brand.ts): CSS variables in the web server render, `updateTheme` on native.
+const brand = deriveBrandTheme(COMPILED_BRAND);
 for (const line of brand.log) console.warn(line);
 
 /**

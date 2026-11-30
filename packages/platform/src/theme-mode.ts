@@ -15,7 +15,10 @@ export type ThemeModeState = {
 /** Cookie name on web, storage key on native. SSR and the blocking first-paint script both read it. */
 export const THEME_MODE_KEY = 'gymos.themePreference';
 
-/** Web: the OS mode the first-paint script last saw. SSR reads it, since it can't see the OS itself. */
+/**
+ * Web: the OS mode the page last saw (the first-paint script and the live OS listener both write it). SSR
+ * reads it, since it can't see the OS itself.
+ */
 export const SYSTEM_SCHEME_KEY = 'gymos.systemScheme';
 
 const COOKIE_ATTRIBUTES = '; Path=/; Max-Age=31536000; SameSite=Lax';

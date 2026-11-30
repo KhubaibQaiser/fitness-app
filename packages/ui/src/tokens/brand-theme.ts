@@ -2,7 +2,7 @@
 // ring out, in OKLCH at the tenant's hue. The colour math is the approved token sheet's
 // (docs/revamp/mocks/F1/token-sheet.html): Oklab by Ottosson, colour-vision simulation by Machado 2009 at
 // severity 1.0, gamut mapping by chroma at fixed L and H.
-import { channels, contrast } from './contrast';
+import { channels, contrast, luminance } from './contrast';
 import { primitiveColors, themes } from './floodlight.generated';
 
 type Mode = 'light' | 'dark';
@@ -101,7 +101,7 @@ const labOf = (hex: string, sim?: keyof typeof CVD): Vec => {
   );
 };
 /** Oklab Delta E, scaled by 100. */
-const deltaE = (a: string, b: string, sim?: keyof typeof CVD) => {
+export const deltaE = (a: string, b: string, sim?: keyof typeof CVD) => {
   const [p, q] = [labOf(a, sim), labOf(b, sim)];
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * 100;
 };
@@ -149,13 +149,45 @@ const stepUntil = (brand: string, dir: number, ok: (hex: string) => boolean) => 
   throw new Error(`No tone of ${brand} reaches 4.5:1`);
 };
 
+/** CIELAB L*, 0 to 100. Unlike Oklab's L, it has a linear toe, so equal steps look equal near black too. */
+export const lightnessLStar = (hex: string) => {
+  const y = luminance(hex);
+  return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : (y * 24389) / 27;
+};
+// A state change is visible at 3 L* or more. Oklab Delta E 2 passed #000000 to #010101 (0.27 L*).
+const VISIBLE_L_STAR = 3;
+
+/** L moved by `dL`, or further in steps of 0.005 until it shows against `prev`; null if it never does. */
+const visibleStep = (fill: string, prev: string, dL: number) => {
+  const dir = Math.sign(dL);
+  for (let d = dL; Math.abs(d) <= 1; d += dir * 0.005) {
+    const hex = shiftL(fill, d);
+    if (Math.abs(lightnessLStar(hex) - lightnessLStar(prev)) >= VISIBLE_L_STAR) return hex;
+  }
+  return null;
+};
+
+/**
+ * Step 4, rulings O73: hover and pressed step darker by L 0.04 and 0.08, unless that drops the label under
+ * 4.5:1 or can't move 3 L* from the step before (pure black, #050505, #111111); then both step lighter
+ * together, so a press is visible on every brand.
+ */
+const actionSteps = (fill: string, on: string) => {
+  for (const dir of [-1, 1]) {
+    const hover = visibleStep(fill, fill, dir * 0.04);
+    const pressed = hover && visibleStep(fill, hover, dir * 0.08);
+    if (hover && pressed && contrast(on, hover) >= 4.5 && contrast(on, pressed) >= 4.5)
+      return { hover, pressed };
+  }
+  throw new Error(`No hover and pressed step of ${fill} keeps its label at 4.5:1`);
+};
+
 const inverseActions = (mode: Mode): BrandModeTheme => {
   const t = themes[mode];
   return {
     fill: t.bgInverse,
     on: t.fgInverse,
-    hover: shiftL(t.bgInverse, -0.04),
-    pressed: shiftL(t.bgInverse, -0.08),
+    ...actionSteps(t.bgInverse, t.fgInverse),
     text: t.fgPrimary,
     wash: t.bgHover,
     washText: t.fgPrimary,
@@ -187,10 +219,8 @@ export const deriveBrandTheme = (hex: unknown): BrandTheme => {
   }
   // step 3
   const on = contrast(WHITE, fill) >= contrast(INK, fill) ? WHITE : INK;
-  // step 4, away from the label: dark-label brands step lighter (rulings O69), so the label keeps its contrast
-  const away = on === INK ? 1 : -1;
-  const hover = shiftL(fill, away * 0.04);
-  const pressed = shiftL(fill, away * 0.08);
+  // step 4 (rulings O73)
+  const { hover, pressed } = actionSteps(fill, on);
 
   // step 8, first: the policy decides what the per-mode keys are
   const collisions = STATUSES.map((status) => {
