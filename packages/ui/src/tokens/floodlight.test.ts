@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { render } from '../../scripts/generate-tokens.mjs';
+import { COMPILED_BRAND } from '../theme/tenant-brand';
+import { brandThemeKeys, deriveBrandTheme, withTenantBrand } from './brand-theme';
 import { channels, contrast, luminance } from './contrast';
 import { componentTokens, elevation, glass, primitiveColors, themes } from './floodlight.generated';
 
@@ -19,6 +21,14 @@ const camel = (path: string) =>
 const hexOf = (mode: Mode, path: string) => {
   const value = theme(mode)[camel(path)];
   if (value === undefined) throw new Error(`No ${path} in the ${mode} theme`);
+  return value;
+};
+// What ships: the token data with the compiled brand (Sunflower) on the action keys, as tamagui.config.ts builds it.
+const shipped = (mode: Mode): Theme =>
+  withTenantBrand(themes[mode], brandThemeKeys(deriveBrandTheme(COMPILED_BRAND), mode));
+const shippedHex = (mode: Mode, path: string) => {
+  const value = shipped(mode)[camel(path)];
+  if (value === undefined) throw new Error(`No ${path} in the shipped ${mode} theme`);
   return value;
 };
 
@@ -109,6 +119,12 @@ describe('the generated token module', () => {
       /component token points at missing "action\.nope"/,
     ],
     [
+      'an overlay shadow without its dark value',
+      'primitive.elevation.overlay.$extensions',
+      {},
+      /unknown token path "primitive\.elevation\.overlay\.\$extensions\.dark"/,
+    ],
+    [
       'a key in one mode only',
       'semantic.dark.color.extra',
       { $value: '#FFFFFF' },
@@ -117,6 +133,47 @@ describe('the generated token module', () => {
   ];
   it.each(BROKEN)('fails to generate from %s', async (_, path, value, message) => {
     await expect(render(sourceWith(path, value))).rejects.toThrow(message);
+  });
+
+  // Rulings O62: the approved changes live in the JSON, so the generator only transforms it.
+  it('carries the approved token and kit sheet changes in the JSON itself (O52, O55, O66)', () => {
+    const json: unknown = JSON.parse(readFileSync(source, 'utf8'));
+    const at = (path: string): unknown =>
+      path.split('.').reduce<unknown>((node, k) => Reflect.get(Object(node), k), json);
+    for (const mode of MODES) {
+      expect(at(`semantic.${mode}.color.accent.volt`), mode).toBeUndefined();
+      expect(at(`semantic.${mode}.color.status.warning.solid.$value`), mode).toBe(
+        '{primitive.color.amber.500}',
+      );
+    }
+    expect(at('primitive.elevation.overlay.$extensions.dark')).toBe(
+      '0 12px 32px -8px rgba(0,0,0,0.65)',
+    );
+    expect(at('component.tabBar.itemSelected')).toBe('{action.washText}');
+    expect(at('component.button.secondary.bg')).toBe('transparent');
+    expect(at('component.button.ghost')).toEqual({
+      bg: 'transparent',
+      fg: '{fg.primary}',
+      bgHover: '{bg.hover}',
+    });
+    expect(at('component.button.destructive.border')).toBe('{status.danger.border}');
+    expect(at('component.chip.severeAllergy.borderDark')).toBe('1px {status.danger.border}');
+  });
+
+  it('passes JSON values through without an overlay', async () => {
+    const out = await render(sourceWith('component.tabBar.itemSelected', '{action.text}'));
+    expect(out).toContain("itemSelected: '$actionText'");
+  });
+
+  it('maps the kit sheet button and chip values to theme keys (O66)', () => {
+    expect(componentTokens.button.secondary.bg).toBe('transparent');
+    expect(componentTokens.button.ghost).toEqual({
+      bg: 'transparent',
+      fg: '$fgPrimary',
+      bgHover: '$bgHover',
+    });
+    expect(componentTokens.button.destructive.border).toBe('$statusDangerBorder');
+    expect(componentTokens.chip.severeAllergy.borderDark).toBe('1px $statusDangerBorder');
   });
 
   it('has the same semantic keys in light and dark', () => {
@@ -175,8 +232,9 @@ const d1Violations = (t: Theme) => [
 ];
 
 describe('rule D1', () => {
-  it.each(MODES)('holds in %s', (mode) => {
+  it.each(MODES)('holds in %s, in the token data and with the compiled brand', (mode) => {
     expect(d1Violations(theme(mode))).toEqual([]);
+    expect(d1Violations(shipped(mode))).toEqual([]);
   });
 
   it('fails on a volt UI token or a light warning fill', () => {
@@ -220,7 +278,7 @@ describe('elevation (F1 requirement 8)', () => {
     expect(surface).toBeLessThan(raised ?? 0);
   });
 
-  // The JSON's $description gives the dark colour; the approved F5 kit sheet draws it (O66, Part C).
+  // The approved F5 kit sheet draws the overlay shadow in dark too (O66, Part C).
   it('gives floating overlays a real dark shadow', () => {
     expect(elevation.dark.overlay).toBe('0 12px 32px -8px rgba(0,0,0,0.65)');
   });
@@ -253,8 +311,10 @@ const PAIRS: [string, string, number][] = [
   ['action.fg', 'action.bg', 4.5],
   ['action.fg', 'action.bgHover', 4.5],
   ['action.fg', 'action.bgPressed', 4.5],
-  ['action.bg', 'bg.surface', 3],
-  ['action.bg', 'bg.canvas', 3],
+  // A filled action's edge: the fill itself, or its 1px border when the fill is under 3:1 (tokens.md §2.4
+  // step 7). The border key equals the fill when no border is needed.
+  ['action.border', 'bg.surface', 3],
+  ['action.border', 'bg.canvas', 3],
   ['action.text', 'bg.surface', 4.5],
   ['action.text', 'bg.canvas', 4.5],
   ['action.washText', 'action.wash', 4.5],
@@ -276,13 +336,23 @@ const PAIRS: [string, string, number][] = [
   ['viz.goalLine', 'viz.goalBand', 3],
 ];
 
-describe('contrast', () => {
+describe('contrast, with the compiled brand on the action keys', () => {
   it.each(MODES.flatMap((mode) => PAIRS.map(([fg, bg, need]) => [mode, fg, bg, need] as const)))(
     '%s: %s on %s reaches %s:1',
     (mode, fg, bg, need) => {
-      expect(contrast(hexOf(mode, fg), hexOf(mode, bg))).toBeGreaterThanOrEqual(need);
+      expect(contrast(shippedHex(mode, fg), shippedHex(mode, bg))).toBeGreaterThanOrEqual(need);
     },
   );
+
+  // Sunflower's fill is 1.50:1 on the light surface, so light mode relies on the border (ADR-0019 decision 3).
+  it('draws the light edge with the border and the dark edge with the fill', () => {
+    const fillOn = (mode: Mode) =>
+      contrast(shippedHex(mode, 'action.bg'), shippedHex(mode, 'bg.surface'));
+    expect(fillOn('light')).toBeLessThan(3);
+    expect(shippedHex('light', 'action.border')).toBe(shippedHex('light', 'action.text'));
+    expect(fillOn('dark')).toBeGreaterThanOrEqual(3);
+    expect(shippedHex('dark', 'action.border')).toBe(shippedHex('dark', 'action.bg'));
+  });
 
   it.each(MODES)('separates %s fg.disabled from the surface without a minimum (exempt)', (mode) => {
     expect(contrast(hexOf(mode, 'fg.disabled'), hexOf(mode, 'bg.surface'))).toBeGreaterThan(1.5);
