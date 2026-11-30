@@ -43,6 +43,11 @@ describe('type scale', () => {
   it('keeps phone web inputs at 16 px so iOS Safari does not zoom', () => {
     expect(TYPE_SCALE.input.phone[0]).toBe(16);
   });
+
+  it('gives web text in the mono family tabular figures', () => {
+    const css = readFileSync(new URL('./fonts.web.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.font_mono\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
+  });
 });
 
 describe('Urdu metrics', () => {

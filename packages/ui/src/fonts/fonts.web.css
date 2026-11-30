@@ -101,6 +101,14 @@
 }
 
 /*
+ * `fontFamily="mono"` (today's number styles) takes Inter's tabular figures, as Roboto Mono's digits were
+ * (O52: tables and stats). Tamagui marks text that names its font family with the class font_<name>.
+ */
+.font_mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
  * The Urdu locale (`<html lang="ur-PK">`): dense UI in Naskh by default, which fits fixed-height
  * controls; reading and heading roles take Nastaliq through --font-urdu-reading (urduMetrics' family).
  */
