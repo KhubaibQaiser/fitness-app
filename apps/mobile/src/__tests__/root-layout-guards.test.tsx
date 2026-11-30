@@ -11,9 +11,17 @@ import RootLayout from '../../app/_layout';
 
 let mockStoredSession = false;
 const mockHideAsync = jest.fn(() => Promise.resolve(true));
-// The splash waits on the font gate; each test decides when the fonts settle.
-let mockFontsAwaited = false;
-let mockSettleFonts: (settled: boolean) => void = () => undefined;
+// The splash waits on the font gate and the tenant's brand; each test decides when each one settles.
+type MockGate = { awaited: boolean; settle: (settled: boolean) => void };
+const mockGates: Record<'fonts' | 'brand', MockGate> = {
+  fonts: { awaited: false, settle: () => undefined },
+  brand: { awaited: false, settle: () => undefined },
+};
+const mockWait = (gate: MockGate) =>
+  new Promise<boolean>((resolve) => {
+    gate.awaited = true;
+    gate.settle = resolve;
+  });
 
 jest.mock('react-native-gesture-handler', () => ({}));
 jest.mock('expo-splash-screen', () => ({
@@ -21,11 +29,10 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: () => mockHideAsync(),
 }));
 jest.mock('../use-font-gate', () => ({
-  fontsSettled: () =>
-    new Promise<boolean>((resolve) => {
-      mockFontsAwaited = true;
-      mockSettleFonts = resolve;
-    }),
+  fontsSettled: () => mockWait(mockGates.fonts),
+}));
+jest.mock('@gymos/app/provider/use-tenant-brand', () => ({
+  brandSettled: () => mockWait(mockGates.brand),
 }));
 jest.mock('@gymos/platform', () => {
   const values = new Map<string, string>();
@@ -65,18 +72,31 @@ describe('root layout session guards', () => {
     mockStoredSession = false;
     setSessionPresence(false);
     mockHideAsync.mockClear();
-    mockFontsAwaited = false;
+    mockGates.fonts.awaited = false;
+    mockGates.brand.awaited = false;
   });
 
-  it('keeps the splash up until the fonts settle', async () => {
+  it.each([
+    ['fonts', 'brand'],
+    ['brand', 'fonts'],
+  ] as const)('keeps the splash up until both settle: %s first, then %s', async (first, second) => {
     await renderRouter(routes, { initialUrl: '/' });
-    await waitFor(() => expect(mockFontsAwaited).toBe(true));
+    await waitFor(() => {
+      expect(mockGates.fonts.awaited).toBe(true);
+      expect(mockGates.brand.awaited).toBe(true);
+    });
+    expect(mockHideAsync).not.toHaveBeenCalled();
+
+    await act(async () => {
+      mockGates[first].settle(true);
+      // The boot runs on microtasks only (timers are fake here): flush well past its few awaits.
+      for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
+    });
     expect(mockHideAsync).not.toHaveBeenCalled();
 
     await act(() => {
-      mockSettleFonts(true);
+      mockGates[second].settle(true);
     });
-
     await waitFor(() => expect(mockHideAsync).toHaveBeenCalledTimes(1));
   });
 
