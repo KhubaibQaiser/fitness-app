@@ -1798,6 +1798,44 @@
         outline-offset: 2px;
       }
 
+      /* Below the client's floor (O137): the warning line, and the hatched stretch of track past the floor tick. */
+      .f-warn {
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+        margin: 0;
+        color: var(--statusWarningText);
+        font-size: var(--label-fs);
+        line-height: var(--label-lh);
+        font-weight: 500;
+      }
+      .f-warn .ic {
+        width: 16px;
+        height: 16px;
+        margin-block-start: 1px;
+      }
+      .pace.zoned {
+        --zone-w: calc((100% - 28px) * var(--zone-share) + 14px);
+        --zone-hatch: repeating-linear-gradient(
+          135deg,
+          var(--statusWarningBorder) 0 2px,
+          transparent 2px 5px
+        );
+        --zone-clear: linear-gradient(var(--bgSurface), var(--bgSurface));
+      }
+      .pace.zoned input[type='range']::-webkit-slider-runnable-track {
+        background:
+          var(--zone-hatch) right / var(--zone-w) 100% no-repeat,
+          var(--zone-clear) right / var(--zone-w) 100% no-repeat,
+          linear-gradient(90deg, var(--brandFill) var(--pct), transparent var(--pct));
+      }
+      .pace.zoned input[type='range']::-moz-range-track {
+        background:
+          var(--zone-hatch) right / var(--zone-w) 100% no-repeat,
+          var(--zone-clear) right / var(--zone-w) 100% no-repeat,
+          linear-gradient(90deg, var(--brandFill) var(--pct), transparent var(--pct));
+      }
+
       /* ---------- system date pickers (drawings) */
       .ios-pill {
         padding: 4px 10px;
@@ -5432,7 +5470,9 @@
                 <p class="small">
                   Labelled stops Gentle · Standard · Faster and a labelled floor marker. The value
                   is read out in words (<code>aria-valuetext</code>). On iOS and Android it ticks
-                  when it reaches a named stop or the floor.
+                  when it reaches a named stop or the floor. A coach can go past the floor, with a
+                  warning, down to 800 kcal a day (O137). Faster is the right end, so below the
+                  floor is the right of the floor tick.
                 </p>
               </div>
               <div class="stage stack">
@@ -5517,6 +5557,182 @@
                       <line x1="12" x2="12" y1="8" y2="12" />
                       <line x1="12" x2="12.01" y1="16" y2="16" /></svg
                     >At the floor. A faster pace would put the target under 1,500 kcal a day.
+                  </p>
+                </div>
+                <p class="small"><strong>Below the floor (coach override, O137)</strong></p>
+                <div class="pace zoned" style="--zone-share: 0.2">
+                  <label class="f-label" for="s2-pace-c">Pace</label>
+                  <output class="pace-out" for="s2-pace-c"
+                    >0.99 kg a week · 1,350 kcal a day</output
+                  >
+                  <div class="pace-scale" aria-hidden="true">
+                    <span class="pace-floor-lbl" style="--at: 80%">Floor · 1,500 kcal</span>
+                  </div>
+                  <div class="pace-track">
+                    <div class="pace-scale ticks" aria-hidden="true">
+                      <i style="--at: 0%"></i><i style="--at: 50%"></i
+                      ><i class="floor" style="--at: 80%"></i><i style="--at: 100%"></i>
+                    </div>
+                    <input
+                      id="s2-pace-c"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value="84"
+                      style="--pct: calc((100% - 28px) * 0.84 + 14px)"
+                      aria-valuetext="0.99 kg a week, 1,350 kcal a day, below the client's floor"
+                      aria-describedby="s2-pace-wc"
+                    />
+                  </div>
+                  <div class="pace-scale stops" aria-hidden="true">
+                    <span class="s-start" style="--at: 0%">Gentle</span
+                    ><span style="--at: 50%">Standard</span
+                    ><span class="s-end" style="--at: 100%">Faster</span>
+                  </div>
+                  <p class="f-warn" id="s2-pace-wc">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                      />
+                      <line x1="12" x2="12" y1="9" y2="13" />
+                      <line x1="12" x2="12.01" y1="17" y2="17" /></svg
+                    >Below the 1,500 kcal minimum for this client. Not recommended.
+                  </p>
+                </div>
+                <p class="small"><strong>At the lowest a coach can set (800 kcal)</strong></p>
+                <div class="pace zoned" style="--zone-share: 0.2">
+                  <label class="f-label" for="s2-pace-d">Pace</label>
+                  <output class="pace-out" for="s2-pace-d">1.48 kg a week · 800 kcal a day</output>
+                  <div class="pace-scale" aria-hidden="true">
+                    <span class="pace-floor-lbl" style="--at: 80%">Floor · 1,500 kcal</span>
+                  </div>
+                  <div class="pace-track">
+                    <div class="pace-scale ticks" aria-hidden="true">
+                      <i style="--at: 0%"></i><i style="--at: 50%"></i
+                      ><i class="floor" style="--at: 80%"></i><i style="--at: 100%"></i>
+                    </div>
+                    <input
+                      id="s2-pace-d"
+                      class="is-focus"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value="100"
+                      style="--pct: calc((100% - 28px) * 1 + 14px)"
+                      aria-valuetext="1.48 kg a week, 800 kcal a day, the lowest a coach can set"
+                      aria-describedby="s2-pace-wd"
+                    />
+                  </div>
+                  <div class="pace-scale stops" aria-hidden="true">
+                    <span class="s-start" style="--at: 0%">Gentle</span
+                    ><span style="--at: 50%">Standard</span
+                    ><span class="s-end" style="--at: 100%">Faster</span>
+                  </div>
+                  <p class="f-warn" id="s2-pace-wd">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                      />
+                      <line x1="12" x2="12" y1="9" y2="13" />
+                      <line x1="12" x2="12.01" y1="17" y2="17" /></svg
+                    >At 800 kcal, the lowest a coach can set. Still below the 1,500 kcal minimum for
+                    this client.
+                  </p>
+                </div>
+                <p class="small">
+                  <strong>Alternative to compare: red, track not hatched</strong> (choices 1(b) and
+                  2(b) below).
+                </p>
+                <div class="pace">
+                  <label class="f-label" for="s2-pace-e">Pace</label>
+                  <output class="pace-out" for="s2-pace-e"
+                    >0.99 kg a week · 1,350 kcal a day</output
+                  >
+                  <div class="pace-scale" aria-hidden="true">
+                    <span class="pace-floor-lbl" style="--at: 80%">Floor · 1,500 kcal</span>
+                  </div>
+                  <div class="pace-track">
+                    <div class="pace-scale ticks" aria-hidden="true">
+                      <i style="--at: 0%"></i><i style="--at: 50%"></i
+                      ><i class="floor" style="--at: 80%"></i><i style="--at: 100%"></i>
+                    </div>
+                    <input
+                      id="s2-pace-e"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value="84"
+                      style="--pct: calc((100% - 28px) * 0.84 + 14px)"
+                      aria-valuetext="0.99 kg a week, 1,350 kcal a day, below the client's floor"
+                      aria-describedby="s2-pace-we"
+                    />
+                  </div>
+                  <div class="pace-scale stops" aria-hidden="true">
+                    <span class="s-start" style="--at: 0%">Gentle</span
+                    ><span style="--at: 50%">Standard</span
+                    ><span class="s-end" style="--at: 100%">Faster</span>
+                  </div>
+                  <p class="f-err" id="s2-pace-we">
+                    <svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" x2="12" y1="8" y2="12" />
+                      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+                    >Below the 1,500 kcal minimum for this client. Not recommended.
+                  </p>
+                </div>
+                <div class="small">
+                  <p><strong>For the owner to decide (recommendation first)</strong></p>
+                  <ol>
+                    <li>
+                      <strong>Warning tone:</strong> (a) amber, as drawn: it is a warning the coach
+                      may accept, and red stays for the floor tick and a hard stop. (b) Red, the
+                      danger tone, as the alternative row shows.
+                    </li>
+                    <li>
+                      <strong>Track below the floor:</strong> (a) hatched, as drawn: the hatching
+                      carries the state without colour, and the fill stops at the floor. (b) Drawn
+                      like the rest of the track.
+                    </li>
+                  </ol>
+                  <p>
+                    <strong>Contrast</strong> (computed from the tokens, light / dark, on
+                    <code>bg.surface</code>). Warning text <code>status.warning.text</code>: 5.35 /
+                    8.07 (needs 4.5). Danger text, for the alternative: 5.76 / 7.85. Hatch lines
+                    <code>status.warning.border</code> against the surface: 4.00 / 5.96 (needs 3).
+                    Floor tick and label are unchanged. The fill is cleared under the hatching
+                    because hatch lines on the yellow fill would only reach 2.66 / 1.88. The scale
+                    is schematic: the 800 kcal end is drawn at the track's far end, and the real
+                    slider takes its range from the goal.
                   </p>
                 </div>
               </div>
@@ -12829,9 +13045,10 @@
                 own glass material. Alternative: glass dialogs and popovers on web.
               </li>
               <li>
-                <strong>Pace slider floor:</strong> the thumb stops at the floor, with a message.
-                Alternative: let the coach go past it with a warning. The owner decides now, as the
-                kit's slider sets it for every screen; the goal screen's spec follows.
+                <strong>Pace slider floor:</strong> a coach can set calories past the client's
+                floor, with a warning, down to 800 kcal a day (O137, replacing the thumb stopping at
+                the floor). The two open looks, the warning tone and the track below the floor, are
+                in section 2.
               </li>
               <li>
                 <strong>Queue row layout:</strong> picked from the list's own width, 64 px from 560
