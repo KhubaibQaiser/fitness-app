@@ -4,7 +4,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { and, count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as Nutrition from '@gymos/core/nutrition';
 import { nowIso, schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import {
   completeCheckIn,
@@ -14,7 +15,27 @@ import {
 } from './checkins';
 import { createClient } from './clients';
 import { createGoal } from './goals';
-import { recordVitals } from './vitals';
+import { getProgressSeries } from './progress';
+import { listVitals, recordVitals } from './vitals';
+
+/** Every input the adaptive engine is given, so a test can assert on the weigh-ins it reads. */
+const engineInputs = vi.hoisted((): Nutrition.AdaptiveInput[] => []);
+/** Set to make the engine's next call throw, so a test can fail a re-run after its vitals write. */
+const engineFailure = vi.hoisted(() => ({ next: false }));
+vi.mock('@gymos/core/nutrition', async (importOriginal) => {
+  const actual = await importOriginal<typeof Nutrition>();
+  return {
+    ...actual,
+    evaluateProgress: (input: Nutrition.AdaptiveInput) => {
+      engineInputs.push(input);
+      if (engineFailure.next) {
+        engineFailure.next = false;
+        throw new Error('engine failure (test)');
+      }
+      return actual.evaluateProgress(input);
+    },
+  };
+});
 
 const migrationsFolder = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -224,5 +245,174 @@ describe('adaptive engine data sufficiency', () => {
     expect(result.value.verdict.type, JSON.stringify(result.value.verdict)).not.toBe(
       'INSUFFICIENT_DATA',
     );
+  });
+});
+
+describe("a re-run replaces the check-in's weigh-in", () => {
+  const principal = () => ({
+    userId: seeded.coachUserId,
+    coachId: seeded.coachId,
+    outletId: seeded.outletId,
+  });
+
+  const newClient = (name: string) =>
+    createClient(db, principal(), {
+      name,
+      sex: 'M',
+      dob: '1994-05-01',
+      heightCm: 178,
+      activityLevel: 1.55,
+    });
+
+  /** A fresh client with two completed weekly check-ins, weighed at 90 and 89.6 kg. */
+  const clientWithTwoCheckIns = async (name: string) => {
+    const client = await newClient(name);
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'CONSERVATIVE',
+      startWeightKg: 90,
+      targetWeightKg: 82,
+    });
+    if (!goal.ok) throw new Error(`goal not created: ${goal.error.code}`);
+    const checkInIds: string[] = [];
+    for (const weightKg of [90, 89.6]) {
+      const result = await completeCheckIn(db, principal(), client.id, {
+        vitals: { weightKg },
+        adherenceRating: 4,
+      });
+      if (!result.ok) throw new Error(`check-in not completed: ${result.error.code}`);
+      checkInIds.push(result.value.checkInId);
+    }
+    const lastId = checkInIds[1];
+    if (lastId === undefined) throw new Error('second check-in missing');
+    return { clientId: client.id, lastId };
+  };
+
+  const vitalsOf = (clientId: string) =>
+    db.select().from(s.vitals).where(eq(s.vitals.clientId, clientId));
+
+  const linkedVitalsId = async (checkInId: string) => {
+    const [row] = await db
+      .select({ vitalsId: s.checkIns.vitalsId })
+      .from(s.checkIns)
+      .where(eq(s.checkIns.id, checkInId));
+    if (!row) throw new Error(`check-in ${checkInId} missing`);
+    return row.vitalsId;
+  };
+
+  const rerun = (checkInId: string, weightKg = 89.2) =>
+    updateAndRerunCheckIn(db, principal(), checkInId, {
+      vitals: { weightKg },
+      adherenceRating: 4,
+    });
+
+  it('adds a row that replaces the linked one and leaves the old row as it was', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Weigh-in');
+    const linkedBefore = await linkedVitalsId(lastId);
+    const oldRow = (await vitalsOf(clientId)).find((row) => row.id === linkedBefore);
+    expect(oldRow?.weightKg).toBe(89.6);
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.value.vitalsId).not.toBe(linkedBefore);
+    expect(await linkedVitalsId(lastId)).toBe(result.value.vitalsId);
+    const rows = await vitalsOf(clientId);
+    expect(rows).toHaveLength(3);
+    expect(rows.find((row) => row.id === result.value.vitalsId)).toMatchObject({
+      weightKg: 89.2,
+      replacesId: linkedBefore,
+    });
+    expect(rows.find((row) => row.id === linkedBefore)).toEqual(oldRow);
+  });
+
+  it('keeps the check-in on the new row when a later step fails', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Later Failure');
+    const linkedBefore = await linkedVitalsId(lastId);
+    const oldRow = (await vitalsOf(clientId)).find((row) => row.id === linkedBefore);
+
+    engineFailure.next = true;
+    await expect(rerun(lastId)).rejects.toThrow('engine failure (test)');
+
+    const rows = await vitalsOf(clientId);
+    const replacement = rows.find((row) => row.replacesId === linkedBefore);
+    expect(replacement?.weightKg).toBe(89.2);
+    expect(await linkedVitalsId(lastId)).toBe(replacement?.id);
+    expect(rows.find((row) => row.id === linkedBefore)).toEqual(oldRow);
+  });
+
+  it('lists the week once, with the new weight', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Vitals List');
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+
+    expect((await listVitals(db, clientId)).map((row) => row.weightKg)).toEqual([89.2, 90]);
+  });
+
+  it('replaces the newest row on a second re-run', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Twice');
+    const first = await rerun(lastId);
+    if (!first.ok) throw new Error(first.error.code);
+
+    const second = await rerun(lastId, 88.9);
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+
+    expect(await linkedVitalsId(lastId)).toBe(second.value.vitalsId);
+    const rows = await vitalsOf(clientId);
+    expect(rows.find((row) => row.id === second.value.vitalsId)?.replacesId).toBe(
+      first.value.vitalsId,
+    );
+    expect((await listVitals(db, clientId)).map((row) => row.weightKg)).toEqual([88.9, 90]);
+  });
+
+  it('gives the engine the week once', async () => {
+    const { lastId } = await clientWithTwoCheckIns('Re-run Engine Input');
+    engineInputs.length = 0;
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+
+    expect(engineInputs).toHaveLength(1);
+    const weighIns = [...(engineInputs[0]?.weighIns ?? [])].sort((a, b) => a.t - b.t);
+    expect(weighIns.map((w) => w.weightKg)).toEqual([90, 89.2]);
+  });
+
+  it('shows the week once in the progress series', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Progress Series');
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+
+    const series = await getProgressSeries(db, clientId);
+    const weighed = series?.events.flatMap((event) =>
+      event.kind !== 'PLAN_PUBLISHED' && event.weightKg !== null
+        ? [[event.kind, event.weightKg]]
+        : [],
+    );
+    expect(weighed).toEqual([
+      ['CHECK_IN', 90],
+      ['CHECK_IN', 89.2],
+    ]);
+  });
+
+  it('records and links a weigh-in when the check-in has none', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Unlinked');
+    await db.update(s.checkIns).set({ vitalsId: null }).where(eq(s.checkIns.id, lastId));
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.value.vitalsId).not.toBeNull();
+    expect(await linkedVitalsId(lastId)).toBe(result.value.vitalsId);
+    const rows = await vitalsOf(clientId);
+    expect(rows).toHaveLength(3);
+    expect(rows.find((row) => row.id === result.value.vitalsId)).toMatchObject({
+      weightKg: 89.2,
+      replacesId: null,
+    });
   });
 });

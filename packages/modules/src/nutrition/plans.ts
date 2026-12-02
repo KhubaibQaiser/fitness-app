@@ -171,7 +171,13 @@ export const generatePlan = async (
     const weightRows = await db
       .select({ weightKg: s.vitals.weightKg })
       .from(s.vitals)
-      .where(and(eq(s.vitals.clientId, clientId), sql`${s.vitals.weightKg} is not null`))
+      .where(
+        and(
+          eq(s.vitals.clientId, clientId),
+          sql`${s.vitals.weightKg} is not null`,
+          s.vitalsNotReplaced(s.vitals.id),
+        ),
+      )
       .orderBy(desc(s.vitals.recordedAt))
       .limit(1);
     const weightKg = weightRows[0]?.weightKg ?? goal.startWeightKg;

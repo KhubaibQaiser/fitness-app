@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
 import { outletDayOf } from './outlet-day';
 
@@ -28,7 +28,7 @@ export const listVitals = async (db: Db, clientId: string, limit = 200) => {
     .from(s.vitals)
     .innerJoin(s.clients, eq(s.clients.id, s.vitals.clientId))
     .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
-    .where(eq(s.vitals.clientId, clientId))
+    .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
     .orderBy(desc(s.vitals.recordedAt))
     .limit(limit);
   // Drivers emit SQL-format timestamps; clients get strict ISO, always. `recordedOn` is the
@@ -45,11 +45,14 @@ export const recordVitals = async (
   principal: { userId: string; outletId: string },
   clientId: string,
   input: RecordVitalsInput,
+  /** The row this reading replaces (a check-in re-run); that row is left as it is. */
+  replacesId: string | null = null,
 ) => {
   const [row] = await db
     .insert(s.vitals)
     .values({
       clientId,
+      replacesId,
       outletId: principal.outletId,
       recordedAt: input.recordedAt ?? nowIso(),
       recordedBy: principal.userId,
@@ -80,7 +83,7 @@ export const latestWeightKg = async (db: Db, clientId: string): Promise<number |
   const rows = await db
     .select({ weightKg: s.vitals.weightKg, recordedAt: s.vitals.recordedAt })
     .from(s.vitals)
-    .where(eq(s.vitals.clientId, clientId))
+    .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
     .orderBy(desc(s.vitals.recordedAt))
     .limit(50);
   for (const row of rows) {

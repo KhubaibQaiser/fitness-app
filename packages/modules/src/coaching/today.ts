@@ -113,7 +113,13 @@ export const getTodayQueue = async (
       at: sql<string | null>`${s.vitals.recordedAt}`.as('at'),
     })
     .from(s.vitals)
-    .where(and(eq(s.vitals.clientId, s.clients.id), isNotNull(s.vitals.weightKg)))
+    .where(
+      and(
+        eq(s.vitals.clientId, s.clients.id),
+        isNotNull(s.vitals.weightKg),
+        s.vitalsNotReplaced(s.vitals.id),
+      ),
+    )
     .orderBy(desc(s.vitals.recordedAt))
     .limit(1)
     .as('last_weight');

@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import {
   index,
   integer,
@@ -9,6 +9,7 @@ import {
   text,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import {
   checkInStatusEnum,
@@ -57,10 +58,23 @@ export const vitals = pgTable(
     bpSystolic: smallint('bp_systolic'),
     bpDiastolic: smallint('bp_diastolic'),
     notes: text('notes'),
+    /** The row this reading replaces (a check-in re-run); that row stays as it was. */
+    replacesId: uuid('replaces_id').references((): AnyPgColumn => vitals.id),
     createdAt: createdAt(),
   },
-  (t) => [index('vitals_client_time_idx').on(t.clientId, t.recordedAt.desc())],
+  (t) => [
+    index('vitals_client_time_idx').on(t.clientId, t.recordedAt.desc()),
+    // A row is replaced at most once; also serves `vitalsNotReplaced`.
+    uniqueIndex('vitals_replaces_id_key').on(t.replacesId),
+  ],
 );
+
+/**
+ * True for a vitals row that no other row replaces. Every reader that counts weigh-ins,
+ * trends them, shows the latest one or feeds the engine keeps only these rows.
+ */
+export const vitalsNotReplaced = (vitalsId: SQLWrapper): SQL =>
+  sql`not exists (select 1 from ${vitals} as replacement where replacement.replaces_id = ${vitalsId})`;
 
 export const progressPhotos = pgTable(
   'progress_photos',

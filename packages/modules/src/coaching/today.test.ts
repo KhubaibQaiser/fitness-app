@@ -353,3 +353,26 @@ describe('orderTodayGroups', () => {
     ]);
   });
 });
+
+describe('last weight with a replaced reading', () => {
+  it('skips a replaced vitals row', async () => {
+    // The latest reading by time (80 kg) is replaced by an earlier-dated 79 kg row.
+    const clientId = await addClient({ name: 'Today Replaced Weight', dueOn: '2026-11-26' });
+    const reading = { clientId, outletId: seeded.outletId, recordedBy: seeded.coachUserId };
+    const [replaced] = await db
+      .insert(s.vitals)
+      .values({ ...reading, recordedAt: '2026-11-25T07:00:00Z', weightKg: 80 })
+      .returning();
+    if (!replaced) throw new Error('vitals insert failed');
+    await db.insert(s.vitals).values({
+      ...reading,
+      recordedAt: '2026-11-24T07:00:00Z',
+      weightKg: 79,
+      replacesId: replaced.id,
+    });
+
+    const { groups } = await queueFor(seeded.coachUserId);
+    const item = groups.overdue.find((i) => i.clientId === clientId);
+    expect(item?.lastWeight).toEqual({ kg: 79, at: '2026-11-24T07:00:00.000Z' });
+  });
+});

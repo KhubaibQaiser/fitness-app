@@ -109,7 +109,7 @@ const loadVitalSamples = (db: Db, clientId: string) =>
       restingHr: s.vitals.restingHr,
     })
     .from(s.vitals)
-    .where(eq(s.vitals.clientId, clientId))
+    .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
     .orderBy(s.vitals.recordedAt);
 
 const loadCompletedCheckInWeights = (db: Db, clientId: string) =>
@@ -325,9 +325,13 @@ export const updateAndRerunCheckIn = async (
   const asOf = checkInAsOf(checkIn.scheduledFor);
   const asOfMs = asOf.toMillis();
 
-  const { id: vitalsId } = await recordVitals(db, principal, clientId, {
-    ...input.vitals,
-    recordedAt: input.vitals.recordedAt ?? iso(asOf),
+  const vitals = { ...input.vitals, recordedAt: input.vitals.recordedAt ?? iso(asOf) };
+  // The new row replaces the linked one, which stays as it was. Linking in the same
+  // transaction keeps the check-in on a row that nothing replaces.
+  const vitalsId = await db.transaction(async (tx) => {
+    const row = await recordVitals(tx, principal, clientId, vitals, checkIn.vitalsId);
+    await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
+    return row.id;
   });
 
   const history = await loadVitalSamples(db, clientId);

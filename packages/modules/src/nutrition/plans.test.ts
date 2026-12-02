@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
@@ -6,11 +7,16 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { schema as s, seed, type Db } from '@gymos/db';
-import { planDrift, publishPlan } from './plans';
+import { tenantManifestSchema } from '../tenancy';
+import { generatePlan, planDrift, publishPlan } from './plans';
 
 const migrationsFolder = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../../db/migrations',
+);
+const manifestPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../../infra/tenants/pilot.json',
 );
 
 let db: Db;
@@ -52,6 +58,71 @@ describe('publishPlan', () => {
       .from(s.mealPlans)
       .where(eq(s.mealPlans.id, plan.id));
     expect(after?.status).toBe('NEEDS_REVIEW');
+  });
+});
+
+describe('generatePlan weight', () => {
+  const principal = () => ({
+    userId: seeded.coachUserId,
+    coachId: seeded.coachId,
+    outletId: seeded.outletId,
+  });
+
+  /** An active client with an active goal; returns its id. */
+  const newClient = async (name: string) => {
+    const outletId = seeded.outletId;
+    const [client] = await db
+      .insert(s.clients)
+      .values({ outletId, name, sex: 'M', dob: '1990-01-01', heightCm: 178, activityLevel: 1.55 })
+      .returning();
+    if (!client) throw new Error('client insert failed');
+    await db.insert(s.clientGoals).values({
+      clientId: client.id,
+      outletId,
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startDate: '2026-10-01',
+      startWeightKg: 85,
+      expectedWeeklyDeltaKg: -0.5,
+    });
+    return client.id;
+  };
+
+  /** Records a reading for the client; returns its id. */
+  const weigh = async (clientId: string, kg: number, at: string, replacesId: string | null) => {
+    const [row] = await db
+      .insert(s.vitals)
+      .values({
+        clientId,
+        outletId: seeded.outletId,
+        recordedAt: at,
+        recordedBy: seeded.coachUserId,
+        weightKg: kg,
+        replacesId,
+      })
+      .returning();
+    if (!row) throw new Error('vitals insert failed');
+    return row.id;
+  };
+
+  const targetsOf = async (clientId: string) => {
+    const manifest = tenantManifestSchema.parse(JSON.parse(readFileSync(manifestPath, 'utf8')));
+    const result = await generatePlan(db, principal(), manifest, clientId, {
+      kind: 'INITIAL',
+      ai: { mode: 'fallback', verbosity: 'terse' },
+    });
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    return result.value.plan.targets;
+  };
+
+  it('computes targets from a reading that nothing replaces', async () => {
+    const plain = await newClient('Plan Weight Plain');
+    await weigh(plain, 79, '2026-11-01T12:00:00Z', null);
+    // The latest reading by time (100 kg) is replaced by an earlier-dated 79 kg row.
+    const replaced = await newClient('Plan Weight Replaced');
+    const latest = await weigh(replaced, 100, '2026-11-02T12:00:00Z', null);
+    await weigh(replaced, 79, '2026-11-01T12:00:00Z', latest);
+    expect(await targetsOf(replaced)).toEqual(await targetsOf(plain));
   });
 });
 
