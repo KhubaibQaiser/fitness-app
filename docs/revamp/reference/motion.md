@@ -429,7 +429,7 @@ The report drops the 330 px goal ring. Goal progress becomes a horizontal bar wi
 **Pace slider** (goal form)
 
 - **What moves:** the thumb tracks the finger 1:1. On release it snaps to the nearest named stop (Gentle · Standard · Aggressive; rulings O91) with the `snappy` spring and a `select` haptic.
-- **Safety floor:** the thumb stops at the labelled floor, with a message (F5 kit sheet, O66). Reaching it fires a `bound` haptic once and shifts the floor label's colour to danger over 140 ms. Nothing shakes.
+- **Safety floor:** the thumb can go past the labelled floor, with an amber warning over a hatched track, and stops at 800 kcal (O137, O138, reversing O66's stop at the floor). Reaching the floor fires a `bound` haptic once and shifts the floor label's colour to danger over 140 ms, as F5b ships it. Whether 800 also fires one is open for the owner with the slider PR. Nothing shakes.
 - **Live outcome card:** kcal, kg per week and goal date roll over 220 ms.
 - **Reduced:** the snap is instant; colour and haptic stay.
 - **API:** Gesture Handler plus Reanimated on native; pointer events plus CSS on web.

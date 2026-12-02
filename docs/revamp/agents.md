@@ -15,7 +15,7 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** (Opus)
    - its blocking rulings are answered;
    - for visual code, its mock is approved.
 
-   At most five builders run at once across both coordinators, each with its reviewer (rulings O28). For now each coordinator runs one agent at a time, builder or reviewer (rulings O54). Until U4 merges, Phase 1's coordinator runs U3, U4, F7.1 and F7.2 with at most three, and Phase 2's coordinator runs the mocks with at most two and owns `status.md` and `rulings.md` (O27). After the first wave of screens merges, report usage and rebase churn to the owner, who decides whether to raise it.
+   At most five builders run at once across both coordinators, each with its reviewer (rulings O28). For now each coordinator runs one code agent at a time, builder or reviewer (rulings O54), plus at most one mock designer beside it (O139). Until U4 merges, Phase 1's coordinator runs U3, U4, F7.1 and F7.2 with at most three, and Phase 2's coordinator runs the mocks with at most two and owns `status.md` and `rulings.md` (O27). After the first wave of screens merges, report usage and rebase churn to the owner, who decides whether to raise it.
 
 2. **Create one worktree and branch per task,** off the latest `main`. Worktrees sit outside the main checkout and outside `/tmp` (macOS clears `/private/tmp`), for example `<workspace>/fitness-app-wt/<task-id>`.
 
@@ -38,6 +38,12 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** (Opus)
    - A mock PR merges only on the owner's explicit approval.
    - Record approval or change requests in `status.md`, with the date.
    - A mock change that alters a spec also updates the spec, in a docs PR, the same day.
+   - **How a screen mock is made** (rulings O139):
+     - A designer agent on Opus draws it. It loads `khubaib:fe-quality-bar`, `impeccable:impeccable` and `ui-ux-pro-max:ui-ux-pro-max`, in that order, and says which rule won any clash.
+     - The shipped tokens, type, kit, approved shells, ADR-0019's chrome-only glass and the rulings are limits that no skill overrides. An idea that needs a limit broken is drawn to the limit and listed as a proposal.
+     - A separate pass runs `design:design-critique` and `design:accessibility-review` before the owner sees it. Its findings are fixed or listed.
+     - The mock's note to the owner says which skills were loaded.
+     - One mock designer may run beside the lane's one code builder.
 5. **When a builder reports "PR ready",** brief a fresh reviewer with the template below. The reviewer gets the diff and the spec, never the builder's reasoning.
 6. **Pass the reviewer's findings back to the builder as a fix list.** Repeat with a fresh reviewer until it reports `BLOCKERS: 0` and no unaddressed non-blocking item. A finding is fixed unless the builder shows with evidence that it is wrong; the parent decides.
 7. **Merge** (rulings R9 and O12) when all of these hold:
