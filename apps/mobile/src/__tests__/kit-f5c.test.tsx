@@ -104,6 +104,10 @@ describe('row C, the narrow queue row (F5c)', () => {
     await row({ coach: 'you' });
     await layout(390);
     expect(screen.getByText('Coach: you')).toBeOnTheScreen();
+    // The row's name carries the coach line too, in reading order (WCAG 1.3.1).
+    expect(
+      screen.getByRole('link', { name: 'Demo client 14, Coach: you, Red flag' }),
+    ).toBeOnTheScreen();
     await layout(560);
     expect(screen.queryByText('Coach: you')).toBeNull();
   });
@@ -113,6 +117,10 @@ describe('row C, the narrow queue row (F5c)', () => {
     expect((await layout(560)).minHeight).toBe(64);
     expect(screen.getByText(REASON).props.numberOfLines).toBe(1);
     expect(screen.getByText('Red flag')).toBeOnTheScreen();
+    // A quiet wide row shows its reason, so its name carries it, before the chip as drawn.
+    expect(
+      screen.getByRole('link', { name: `Demo client 14, ${REASON}, Red flag` }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Review check-in' })).toBeOnTheScreen();
   });
 

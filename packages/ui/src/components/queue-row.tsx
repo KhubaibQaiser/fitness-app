@@ -26,8 +26,7 @@ export type QueueRowEmphasis = 'quiet' | 'lead' | 'safety';
  * an ellipsis, the status chip in its own column and a trailing action that is its own link, 64 px.
  * Below 560 px, row C (O141, O142): the name wrapping to two lines with a chevron, an optional "Coach: name" line,
  * then the chip, 72 px; `emphasis` adds the full reason and, on the lead row, one full-width action.
- * On native the row is one element named by the name, the status and any reason it shows; the action stays
- * separate. On web the name is the link, and it points at the chip with `aria-describedby`.
+ * On native the row is one element named by every text it shows, in reading order; the action stays separate. On web the name is the link, and it points at the chip with `aria-describedby`.
  */
 export const QueueRow = ({
   clientId,
@@ -53,6 +52,15 @@ export const QueueRow = ({
   const chipId = useId();
   const reasonShown = emphasis !== 'quiet';
   const leadAction = action !== undefined && emphasis === 'lead';
+  const coachLine = coach ? `Coach: ${coach}` : undefined;
+  // Native names the row by every text it shows, in reading order (WCAG 1.3.1, Phase 2's call on F5c).
+  const label = (
+    wide
+      ? [name, reason, status?.label]
+      : [name, coachLine, status?.label, reasonShown ? reason : undefined]
+  )
+    .filter(Boolean)
+    .join(', ');
   const chip = status ? <StatusChip {...status} id={chipId} /> : null;
   const title = (
     <RowTitle
@@ -90,7 +98,7 @@ export const QueueRow = ({
           onPress,
           accessible: true,
           role: 'link' as const,
-          'aria-label': [name, status?.label, reasonShown && reason].filter(Boolean).join(', '),
+          'aria-label': label,
         })}
         width="auto"
         flex={1}
@@ -115,7 +123,7 @@ export const QueueRow = ({
                 <Icon icon={ChevronRight} size={18} mirrorInRtl />
               </XStack>
             </XStack>
-            {coach ? <RowCaption>{`Coach: ${coach}`}</RowCaption> : null}
+            {coachLine ? <RowCaption>{coachLine}</RowCaption> : null}
             {chip ? <XStack marginTop={coach ? 6 : 2}>{chip}</XStack> : null}
             {reasonShown ? (
               <Text {...TYPE_ROLE_STYLES.body} color="fgSecondary" marginTop={6}>
