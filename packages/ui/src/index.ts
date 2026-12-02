@@ -144,6 +144,21 @@ export type {
 export { GLASS_CLASS, GLASS_STYLE_HREF, glassWebCss } from './glass/web-css';
 export type { GlassCssKey } from './glass/web-css';
 export { GlassLink, OpaquePill } from './glass/styles';
+export {
+  AuthHero,
+  IllustrationError,
+  IllustrationInboxClear,
+  IllustrationNoClients,
+  IllustrationNoMatches,
+  IllustrationNoPlan,
+  IllustrationNotFound,
+} from './illustrations';
+export type {
+  AuthHeroProps,
+  AuthHeroVariant,
+  IllustrationProps,
+  IllustrationSize,
+} from './illustrations';
 
 export {
   Adapt,
