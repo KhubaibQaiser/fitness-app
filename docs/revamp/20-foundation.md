@@ -251,6 +251,39 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
   - The date picker dependency is gone from the bundle.
 - **Reviewer focus:** pre-disabled buttons, colour-only states, physical props, missing web ARIA mapping, per-render style objects in rows.
 
+## F5c: Kit additions for Today and Clients
+
+- **Goal:** the kit parts Today's approved mock needs, so S02 and S03 only compose kit parts and stay inside their owned paths (README §6).
+- **Depends on:** F5 (merged). In Phase 1's lane it comes after F8 and before S02 (O144).
+- **Evidence:** issue #238; rulings O140 to O142; the approved Today mock, [`mocks/S02/today.html`](mocks/S02/today.html).
+- **Requirements:**
+  1. **The status chip takes each status's own icon** from F2's status words (`StatusWords.icon`), not one glyph per tone (#238). Tones stay as they are. The icons follow the kit sheet (O66): overdue a clock, red flag a flag, due today a calendar, a blocked plan a triangle, a draft a pencil.
+  2. **F2's status map:**
+     - CHECKIN_OVERDUE moves to the warning tone with a clock, "Check-in 109 d overdue" (O140);
+     - a blocked plan reads "Plan blocked" (O140), and the blocked-plans filter "Plans blocked" (O142);
+     - a new intake-draft status reads "Intake, step 3 of 5", taking the step and the total from the draft.
+  3. **The queue row gets its narrow form, row C (O141, O142),** for lists under 560 px wide. It switches on the list's own width, not the device:
+     - a quiet row: avatar, name (wrapping to two lines before it's cut), the status chip and a chevron, 72 px, and a tap opens the hub;
+     - a lead row: the name, the status chip, the full reason in F2's body role, and one filled full-width action;
+     - a red-flag or blocked-plan row: the full reason under the status, in the body role;
+     - an optional quiet "Coach: name" line under the name, for "All coaches" (O142).
+       The wide row (O66) is unchanged, except that its chip column fits the widest chip ("Check-in 109 d overdue"), as the approved Today page draws it.
+  4. **Accessibility:**
+     - on native, a row is one element labelled with the name, the status and, on red-flag and blocked-plan rows, the reason, and the lead row's button stays separate;
+     - on web, the name link points at the chip with `aria-describedby`;
+     - targets are 44 pt, and 48 dp on Android.
+- **Mock:** the approved Today mock's phone frames (O142) for the narrow row, and the kit sheet (O66) for the chips and the wide row.
+- **Done when:**
+  - The global conditions hold.
+  - Tests:
+    - each status's chip shows its own icon and words;
+    - overdue is amber with a clock;
+    - the intake words;
+    - the narrow row's three forms and the coach line render under 560 px, and the wide row at 560 px and up;
+    - the accessible names above.
+  - Screenshots of the chip set and the narrow rows, in light and dark, on web phone and wide.
+  - The React guard's rules apply to new files (O135).
+
 ## F6: Navigation shells
 
 - **Goal:** the Today · Clients · Tools · Account IA (A6) as a real native app on iOS and Android, and a fast, keyboard-friendly web shell. Screens stay shared; only the shell splits (ADR-0020).
