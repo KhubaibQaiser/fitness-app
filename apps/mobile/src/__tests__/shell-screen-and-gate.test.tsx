@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { I18nManager, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppScreen } from '@gymos/app/features/shell/app-screen';
 import { GateGuard } from '@gymos/app/features/shell/gate-guard';
@@ -52,9 +52,15 @@ const METRICS = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-const renderAt = (pathname: string, node: ReactNode) =>
+// The iPad in landscape with the sidebar open: the tab's own provider reports its width on the left.
+const IPAD_SIDEBAR = {
+  frame: { x: 0, y: 0, width: 1210, height: 834 },
+  insets: { top: 24, left: 320, right: 12, bottom: 20 },
+};
+
+const renderAt = (pathname: string, node: ReactNode, metrics = METRICS) =>
   render(
-    <SafeAreaProvider initialMetrics={METRICS}>
+    <SafeAreaProvider initialMetrics={metrics}>
       <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
         <PathnameProvider pathname={pathname}>{node}</PathnameProvider>
       </TamaguiProvider>
@@ -136,6 +142,60 @@ describe('AppScreen on native (B3, N7)', () => {
       expect(root.props.automaticallyAdjustKeyboardInsets).toBe(avoidKeyboard);
     },
   );
+
+  const contentStyle = (node: Instance | undefined): ViewStyle | undefined =>
+    StyleSheet.flatten(node?.props.contentContainerStyle as StyleProp<ViewStyle>) as
+      ViewStyle | undefined;
+
+  // Fix round 4: a tab screen's content clears the iPad's open sidebar, and its scroll view stays root.
+  // Insets are physical; right to left, the sidebar sits on the right and the start side is the right.
+  const IPAD_SIDEBAR_RTL = {
+    ...IPAD_SIDEBAR,
+    insets: { ...IPAD_SIDEBAR.insets, left: 12, right: 320 },
+  };
+  it.each([
+    { device: 'iPad, sidebar open', metrics: IPAD_SIDEBAR, rtl: false, start: 320, end: 12 },
+    { device: 'iPad, right to left', metrics: IPAD_SIDEBAR_RTL, rtl: true, start: 320, end: 12 },
+    { device: 'phone, portrait', metrics: METRICS, rtl: false, start: 0, end: 0 },
+  ])('pads a tab screen by the side insets ($device)', async ({ metrics, rtl, start, end }) => {
+    const direction = jest.replaceProperty(I18nManager, 'isRTL', rtl);
+    try {
+      await renderAt(
+        '/clients',
+        <View testID="host">
+          <AppScreen>
+            <Text>Body</Text>
+          </AppScreen>
+        </View>,
+        metrics,
+      );
+      const root = screen.getByTestId('host').children[0];
+      if (root === undefined || typeof root === 'string') throw new Error('AppScreen drew no view');
+      expect(root.type).toBe('RCTScrollView');
+      expect(contentStyle(root)).toMatchObject({ paddingStart: start, paddingEnd: end });
+    } finally {
+      direction.restore();
+    }
+  });
+
+  it("pads a task screen's content and footer by the side insets", async () => {
+    await renderAt(
+      '/clients/c1/check-in',
+      <View testID="host">
+        <AppScreen footer={<Text>Save bar</Text>}>
+          <Text>Form</Text>
+        </AppScreen>
+      </View>,
+      IPAD_SIDEBAR,
+    );
+    const scroll = allNodes(screen.getByTestId('host')).find((n) => n.type === 'RCTScrollView');
+    expect(contentStyle(scroll)).toMatchObject({ paddingStart: 320, paddingEnd: 12 });
+    expect(styleOf(screen.getByText('Save bar').parent)).toMatchObject({
+      paddingStart: 320,
+      paddingEnd: 12,
+      paddingBottom: 20,
+    });
+  });
 });
 
 const PathProbe = () => <Text>{usePathname()}</Text>;

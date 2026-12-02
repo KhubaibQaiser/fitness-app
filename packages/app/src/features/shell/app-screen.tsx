@@ -18,7 +18,7 @@ type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
  * height, so every screen (with or without a footer) owns its scroll.
  */
 export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) => {
-  const { allowMobileTabBar, bottomInset, avoid, chrome, taskClientId } = useAppScreen(
+  const { allowMobileTabBar, bottomInset, sideInsets, avoid, chrome, taskClientId } = useAppScreen(
     footer !== undefined,
     avoidKeyboard,
   );
@@ -34,6 +34,8 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
       contentInsetAdjustmentBehavior="automatic"
       // iOS: with no footer the scroll view insets itself for the keyboard, so it can stay the root.
       automaticallyAdjustKeyboardInsets={avoid && footer === undefined}
+      // Native: the content clears the iPad's open sidebar in landscape.
+      contentContainerStyle={sideInsets}
     >
       {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}
       {isWeb ? <YStack className="gymos-top-spacer" aria-hidden /> : null}
@@ -69,7 +71,9 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
           // No tab bar on a task screen: the footer reaches the bottom edge past the home indicator.
           <YStack
             backgroundColor="elevatedBg"
-            {...(isWeb ? { className: 'gymos-safe-bottom' } : { paddingBottom: bottomInset })}
+            {...(isWeb
+              ? { className: 'gymos-safe-bottom' }
+              : { paddingBottom: bottomInset, ...sideInsets })}
           >
             {footer}
           </YStack>
