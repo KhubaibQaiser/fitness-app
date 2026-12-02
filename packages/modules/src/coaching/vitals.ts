@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
 import { outletDayOf } from './outlet-day';
 
@@ -40,39 +40,59 @@ export const listVitals = async (db: Db, clientId: string, limit = 200) => {
   }));
 };
 
+type VitalsPrincipal = { userId: string; outletId: string };
+
+const vitalsValues = (principal: VitalsPrincipal, input: RecordVitalsInput) => ({
+  outletId: principal.outletId,
+  recordedAt: input.recordedAt ?? nowIso(),
+  recordedBy: principal.userId,
+  source: 'coach' as const,
+  weightKg: input.weightKg ?? null,
+  bodyFatPct: input.bodyFatPct ?? null,
+  muscleMassKg: input.muscleMassKg ?? null,
+  chestCm: input.chestCm ?? null,
+  waistCm: input.waistCm ?? null,
+  hipCm: input.hipCm ?? null,
+  armCm: input.armCm ?? null,
+  armLeftCm: input.armLeftCm ?? null,
+  armRightCm: input.armRightCm ?? null,
+  thighCm: input.thighCm ?? null,
+  thighLeftCm: input.thighLeftCm ?? null,
+  thighRightCm: input.thighRightCm ?? null,
+  restingHr: input.restingHr ?? null,
+  bpSystolic: input.bpSystolic ?? null,
+  bpDiastolic: input.bpDiastolic ?? null,
+  notes: input.notes ?? null,
+});
+
 export const recordVitals = async (
   db: DbOrTx,
-  principal: { userId: string; outletId: string },
+  principal: VitalsPrincipal,
   clientId: string,
   input: RecordVitalsInput,
 ) => {
   const [row] = await db
     .insert(s.vitals)
-    .values({
-      clientId,
-      outletId: principal.outletId,
-      recordedAt: input.recordedAt ?? nowIso(),
-      recordedBy: principal.userId,
-      source: 'coach',
-      weightKg: input.weightKg ?? null,
-      bodyFatPct: input.bodyFatPct ?? null,
-      muscleMassKg: input.muscleMassKg ?? null,
-      chestCm: input.chestCm ?? null,
-      waistCm: input.waistCm ?? null,
-      hipCm: input.hipCm ?? null,
-      armCm: input.armCm ?? null,
-      armLeftCm: input.armLeftCm ?? null,
-      armRightCm: input.armRightCm ?? null,
-      thighCm: input.thighCm ?? null,
-      thighLeftCm: input.thighLeftCm ?? null,
-      thighRightCm: input.thighRightCm ?? null,
-      restingHr: input.restingHr ?? null,
-      bpSystolic: input.bpSystolic ?? null,
-      bpDiastolic: input.bpDiastolic ?? null,
-      notes: input.notes ?? null,
-    })
+    .values({ clientId, ...vitalsValues(principal, input) })
     .returning();
   if (!row) throw new Error('vitals insert failed');
+  return row;
+};
+
+/** Rewrites one of the client's vitals entries with `input`, stored as `recordVitals` stores it. */
+export const updateVitals = async (
+  db: DbOrTx,
+  principal: VitalsPrincipal,
+  clientId: string,
+  vitalsId: string,
+  input: RecordVitalsInput,
+) => {
+  const [row] = await db
+    .update(s.vitals)
+    .set(vitalsValues(principal, input))
+    .where(and(eq(s.vitals.id, vitalsId), eq(s.vitals.clientId, clientId)))
+    .returning();
+  if (!row) throw new Error(`vitals ${vitalsId} not found for client ${clientId}`);
   return row;
 };
 

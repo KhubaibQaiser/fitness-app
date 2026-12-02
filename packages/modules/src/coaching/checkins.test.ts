@@ -4,12 +4,27 @@ import { PGlite } from '@electric-sql/pglite';
 import { and, count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as Nutrition from '@gymos/core/nutrition';
 import { nowIso, schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { completeCheckIn, listCheckIns, updateAndRerunCheckIn } from './checkins';
 import { createClient } from './clients';
 import { createGoal } from './goals';
-import { recordVitals } from './vitals';
+import { getProgressSeries } from './progress';
+import { recordVitals, updateVitals } from './vitals';
+
+/** Every input the adaptive engine is given, so a test can assert on the weigh-ins it reads. */
+const engineInputs = vi.hoisted((): Nutrition.AdaptiveInput[] => []);
+vi.mock('@gymos/core/nutrition', async (importOriginal) => {
+  const actual = await importOriginal<typeof Nutrition>();
+  return {
+    ...actual,
+    evaluateProgress: (input: Nutrition.AdaptiveInput) => {
+      engineInputs.push(input);
+      return actual.evaluateProgress(input);
+    },
+  };
+});
 
 const migrationsFolder = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -203,5 +218,136 @@ describe('adaptive engine data sufficiency', () => {
     expect(result.value.verdict.type, JSON.stringify(result.value.verdict)).not.toBe(
       'INSUFFICIENT_DATA',
     );
+  });
+});
+
+describe("a re-run updates the check-in's weigh-in", () => {
+  const principal = () => ({
+    userId: seeded.coachUserId,
+    coachId: seeded.coachId,
+    outletId: seeded.outletId,
+  });
+
+  const newClient = (name: string) =>
+    createClient(db, principal(), {
+      name,
+      sex: 'M',
+      dob: '1994-05-01',
+      heightCm: 178,
+      activityLevel: 1.55,
+    });
+
+  /** A fresh client with two completed weekly check-ins, weighed at 90 and 89.6 kg. */
+  const clientWithTwoCheckIns = async (name: string) => {
+    const client = await newClient(name);
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'CONSERVATIVE',
+      startWeightKg: 90,
+      targetWeightKg: 82,
+    });
+    if (!goal.ok) throw new Error(`goal not created: ${goal.error.code}`);
+    const checkInIds: string[] = [];
+    for (const weightKg of [90, 89.6]) {
+      const result = await completeCheckIn(db, principal(), client.id, {
+        vitals: { weightKg },
+        adherenceRating: 4,
+      });
+      if (!result.ok) throw new Error(`check-in not completed: ${result.error.code}`);
+      checkInIds.push(result.value.checkInId);
+    }
+    const lastId = checkInIds[1];
+    if (lastId === undefined) throw new Error('second check-in missing');
+    return { clientId: client.id, lastId };
+  };
+
+  const vitalsOf = (clientId: string) =>
+    db.select().from(s.vitals).where(eq(s.vitals.clientId, clientId));
+
+  const linkedVitalsId = async (checkInId: string) => {
+    const [row] = await db
+      .select({ vitalsId: s.checkIns.vitalsId })
+      .from(s.checkIns)
+      .where(eq(s.checkIns.id, checkInId));
+    if (!row) throw new Error(`check-in ${checkInId} missing`);
+    return row.vitalsId;
+  };
+
+  const rerun = (checkInId: string) =>
+    updateAndRerunCheckIn(db, principal(), checkInId, {
+      vitals: { weightKg: 89.2 },
+      adherenceRating: 4,
+    });
+
+  it('keeps one linked weigh-in per check-in, holding the new weight', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Weigh-in');
+    const linkedBefore = await linkedVitalsId(lastId);
+    expect(linkedBefore).not.toBeNull();
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.value.vitalsId).toBe(linkedBefore);
+    expect(await linkedVitalsId(lastId)).toBe(linkedBefore);
+    const rows = await vitalsOf(clientId);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.id === linkedBefore)?.weightKg).toBe(89.2);
+  });
+
+  it('gives the engine the week once', async () => {
+    const { lastId } = await clientWithTwoCheckIns('Re-run Engine Input');
+    engineInputs.length = 0;
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+
+    expect(engineInputs).toHaveLength(1);
+    const weighIns = [...(engineInputs[0]?.weighIns ?? [])].sort((a, b) => a.t - b.t);
+    expect(weighIns.map((w) => w.weightKg)).toEqual([90, 89.2]);
+  });
+
+  it('shows the week once in the progress series', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Progress Series');
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+
+    const series = await getProgressSeries(db, clientId);
+    const weighed = series?.events.flatMap((event) =>
+      event.kind !== 'PLAN_PUBLISHED' && event.weightKg !== null
+        ? [[event.kind, event.weightKg]]
+        : [],
+    );
+    expect(weighed).toEqual([
+      ['CHECK_IN', 90],
+      ['CHECK_IN', 89.2],
+    ]);
+  });
+
+  it('records and links a weigh-in when the check-in has none', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Unlinked');
+    await db.update(s.checkIns).set({ vitalsId: null }).where(eq(s.checkIns.id, lastId));
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.value.vitalsId).not.toBeNull();
+    expect(await linkedVitalsId(lastId)).toBe(result.value.vitalsId);
+    const rows = await vitalsOf(clientId);
+    expect(rows).toHaveLength(3);
+    expect(rows.find((row) => row.id === result.value.vitalsId)?.weightKg).toBe(89.2);
+  });
+
+  it("updateVitals leaves another client's entry unchanged", async () => {
+    const owner = await newClient('Vitals Owner');
+    const other = await newClient('Vitals Other');
+    const row = await recordVitals(db, principal(), owner.id, { weightKg: 70 });
+
+    await expect(updateVitals(db, principal(), other.id, row.id, { weightKg: 71 })).rejects.toThrow(
+      'not found',
+    );
+    expect((await vitalsOf(owner.id)).map((entry) => entry.weightKg)).toEqual([70]);
   });
 });

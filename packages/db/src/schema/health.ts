@@ -22,7 +22,8 @@ import { createdAt, deletedAt, id, tstz } from './helpers';
 import { clients, outlets, users } from './tenancy';
 
 /**
- * Append-only vitals time series — rows are NEVER updated or deleted.
+ * Vitals time series. Rows are never deleted; a check-in re-run rewrites the entry that
+ * check-in links to (`updateVitals` in the coaching module), and every other row is append-only.
  * Monthly partitioning is deferred to P0 (single-tenant pilot volume
  * doesn't justify partition DDL yet; expand/contract migration planned).
  */

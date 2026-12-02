@@ -20,7 +20,7 @@ import {
 import { hasMedicalFlags } from '@gymos/db/schema';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
-import { recordVitals, type RecordVitalsInput } from './vitals';
+import { recordVitals, updateVitals, type RecordVitalsInput } from './vitals';
 
 export type CompleteCheckInInput = {
   vitals?: RecordVitalsInput | undefined;
@@ -332,10 +332,11 @@ export const updateAndRerunCheckIn = async (
 
   let vitalsId = checkIn.vitalsId;
   if (input.vitals) {
-    const row = await recordVitals(db, principal, clientId, {
-      ...input.vitals,
-      recordedAt: input.vitals.recordedAt ?? iso(asOf),
-    });
+    const vitals = { ...input.vitals, recordedAt: input.vitals.recordedAt ?? iso(asOf) };
+    const row =
+      vitalsId === null
+        ? await recordVitals(db, principal, clientId, vitals)
+        : await updateVitals(db, principal, clientId, vitalsId, vitals);
     vitalsId = row.id;
   }
 
