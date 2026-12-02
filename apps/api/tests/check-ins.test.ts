@@ -147,6 +147,26 @@ describe('check-in inputs are required (rulings O9, F7.8)', () => {
   });
 });
 
+describe('other routes keep their validation problem body', () => {
+  it('answers a two-issue vitals write with the same title, code and detail as before', async () => {
+    const res = await send('POST', `/v1/clients/${seeded.demoClientId}/vitals`, {
+      weightKg: 5,
+      bodyFatPct: 1,
+    });
+    expect(res.status).toBe(422);
+    expect(res.headers.get('content-type')).toBe('application/problem+json');
+    const { requestId: _requestId, ...body } = (await res.json()) as Record<string, unknown>;
+    expect(body).toEqual({
+      type: 'https://gymos.app/problems/validation-failed',
+      title: 'Request validation failed',
+      status: 422,
+      code: 'VALIDATION_FAILED',
+      detail:
+        'weightKg: Too small: expected number to be >=20; bodyFatPct: Too small: expected number to be >=2',
+    });
+  });
+});
+
 /** The reason code each verdict type carries (bug 8). */
 const REASON_CODE: Record<string, string> = {
   INSUFFICIENT_DATA: 'NOT_ENOUGH_WEIGH_INS',
