@@ -184,6 +184,9 @@ export type Client = {
   createdAt: string;
 };
 
+/** POST /v1/clients/{clientId}/signature (F7.7): the client signed, and `signedAt` as sent. */
+export type ClientSignature = { clientId: string; signedAt: string };
+
 export type MacroTargets = {
   kcal: number;
   proteinG: number;
