@@ -27,7 +27,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 const mockPush = jest.fn();
 type ScreenProps = { name: string; options?: { headerRight?: () => ReactElement } };
 const mockScreens: ScreenProps[] = [];
-const mockStacks: { screenLayout?: unknown }[] = [];
+const mockStacks: {
+  screenLayout?: unknown;
+  screenOptions?: (args: { route: { name: string } }) => object;
+}[] = [];
 jest.mock('expo-router', () => {
   const Stack = (props: { screenLayout?: unknown; children: ReactNode }) => {
     mockStacks.push(props);
@@ -109,6 +112,22 @@ describe('every tab stack gives each screen its own route (N7)', () => {
     mockStacks.length = 0;
     await render(<TabStack />);
     expect(mockStacks[0]?.screenLayout).toBe(ScreenPath);
+  });
+});
+
+describe("every tab stack's collapsed bar draws the system material (fix round 3)", () => {
+  // Without it the bar stays clear once the large title collapses, and content shows under it.
+  it.each([
+    ['Today', TodayStack, 'index'],
+    ['Clients', ClientsStack, 'clients/index'],
+    ['Tools', ToolsStack, 'tools/index'],
+    ['Account', AccountStack, 'settings/index'],
+  ])('%s', async (_tab, TabStack, root) => {
+    mockStacks.length = 0;
+    await render(<TabStack />);
+    expect(mockStacks[0]?.screenOptions?.({ route: { name: root } })).toMatchObject({
+      headerBlurEffect: 'systemChromeMaterial',
+    });
   });
 });
 

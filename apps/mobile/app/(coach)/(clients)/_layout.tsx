@@ -54,7 +54,11 @@ export default function ClientsStack() {
   return (
     <Stack
       screenLayout={ScreenPath}
-      screenOptions={({ route }) => ({ title: routeTitle(route.name) })}
+      // iOS: the collapsed bar draws the system material, so content never shows through it (F3).
+      screenOptions={({ route }) => ({
+        title: routeTitle(route.name),
+        headerBlurEffect: 'systemChromeMaterial',
+      })}
     >
       <Stack.Screen name="clients/index" options={{ headerLargeTitleEnabled: true }} />
       <Stack.Screen name="clients/new" options={{ presentation: 'fullScreenModal' }} />
