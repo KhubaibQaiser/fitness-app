@@ -8,6 +8,7 @@ import {
   trendWeights,
   weeklySlope,
   type AdaptiveInput,
+  type VerdictReason,
   type WeighIn,
 } from './adaptive';
 import { CALORIE_FLOOR_KCAL, MAX_DEFICIT_FRACTION } from './floors';
@@ -382,6 +383,199 @@ describe('evaluateProgress — safety properties', () => {
           return true;
         },
       ),
+    );
+  });
+});
+
+/** One input per verdict type, with the reason data each must carry (F7.8, bug 8). */
+const REASON_CASES: {
+  name: string;
+  input: AdaptiveInput;
+  /** The engine's whole output on main before F7.8, to show nothing else moved. */
+  before: Record<string, unknown>;
+  reasonData: VerdictReason[];
+}[] = [
+  {
+    name: 'INSUFFICIENT_DATA',
+    input: baseInput({ weighIns: daily(80, -0.1, 3) }),
+    before: {
+      type: 'INSUFFICIENT_DATA',
+      confidence: 0.44,
+      reasons: ['need ≥4 weigh-ins over ≥10 days; have 3 over 2'],
+    },
+    reasonData: [
+      { code: 'NOT_ENOUGH_WEIGH_INS', weighIns: 3, spanDays: 2, minWeighIns: 4, minSpanDays: 10 },
+    ],
+  },
+  {
+    name: 'HOLD',
+    input: baseInput(),
+    before: {
+      type: 'HOLD',
+      actualWeeklyDeltaKg: -0.45,
+      expectedWeeklyDeltaKg: -0.5,
+      observedTdeeEstimate: 2895,
+      confidence: 0.95,
+      reasons: ['on track: actual -0.45 vs expected -0.5 kg/wk (band ±0.15)'],
+    },
+    reasonData: [
+      { code: 'ON_TRACK', actualKgPerWeek: -0.45, expectedKgPerWeek: -0.5, bandKgPerWeek: 0.15 },
+    ],
+  },
+  {
+    name: 'ADJUST_TARGETS',
+    input: baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: [5, 5, 5] }),
+    before: {
+      type: 'ADJUST_TARGETS',
+      deltaKcalPerDay: -154,
+      newTargets: { kcal: 2246, proteinG: 176, fatG: 72, carbsG: 224, fiberG: 31 },
+      clampedBySafety: false,
+      actualWeeklyDeltaKg: -0.22,
+      expectedWeeklyDeltaKg: -0.5,
+      observedTdeeEstimate: 2642,
+      confidence: 0.99,
+      reasons: ['deviation 0.28 kg/wk ⇒ energy gap 308 kcal/day; damped step 154 kcal'],
+    },
+    reasonData: [
+      {
+        code: 'OFF_TARGET',
+        deviationKgPerWeek: 0.28,
+        energyGapKcalPerDay: 308,
+        stepKcalPerDay: 154,
+        clampedBySafety: false,
+      },
+    ],
+  },
+  {
+    name: 'ADJUST_TARGETS clamped into the safety band',
+    input: baseInput({
+      currentTargets: { ...TARGETS, kcal: 2200 },
+      weighIns: daily(80, 0.1 / 7, 21),
+      adherenceRatings: [5, 5, 5],
+    }),
+    before: {
+      type: 'ADJUST_TARGETS',
+      deltaKcalPerDay: -25,
+      newTargets: { kcal: 2175, proteinG: 176, fatG: 72, carbsG: 206, fiberG: 30 },
+      clampedBySafety: true,
+      actualWeeklyDeltaKg: 0.09,
+      expectedWeeklyDeltaKg: -0.5,
+      observedTdeeEstimate: 2101,
+      confidence: 0.99,
+      reasons: [
+        'deviation 0.59 kg/wk ⇒ energy gap 649 kcal/day; damped step 200 kcal (clamped into the safety band)',
+      ],
+    },
+    reasonData: [
+      {
+        code: 'OFF_TARGET',
+        deviationKgPerWeek: 0.59,
+        energyGapKcalPerDay: 649,
+        stepKcalPerDay: 200,
+        clampedBySafety: true,
+      },
+    ],
+  },
+  {
+    name: 'ADHERENCE_FOCUS',
+    input: baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: [2, 3, 2] }),
+    before: {
+      type: 'ADHERENCE_FOCUS',
+      meanAdherence: 2.33,
+      actualWeeklyDeltaKg: -0.22,
+      expectedWeeklyDeltaKg: -0.5,
+      observedTdeeEstimate: 2642,
+      confidence: 0.83,
+      reasons: [
+        "off track but mean adherence 2.33 < 3.5. Changing targets a client isn't following helps nobody",
+      ],
+    },
+    reasonData: [{ code: 'LOW_ADHERENCE', meanAdherence: 2.33, minAdherence: 3.5 }],
+  },
+  {
+    name: 'PLATEAU_PROTOCOL',
+    input: baseInput({ weighIns: daily(80, 0, 22), adherenceRatings: [4, 5, 4] }),
+    before: {
+      type: 'PLATEAU_PROTOCOL',
+      actualWeeklyDeltaKg: 0,
+      expectedWeeklyDeltaKg: -0.5,
+      observedTdeeEstimate: 2400,
+      confidence: 0.96,
+      reasons: [
+        'trend moved 0 kg over 21 days with adherence 4.33. Diet-break/refeed protocol suggested',
+      ],
+    },
+    reasonData: [{ code: 'PLATEAU', trendChangeKg: 0, spanDays: 21, meanAdherence: 4.33 }],
+  },
+  {
+    name: 'REFER_REVIEW with two flags',
+    input: baseInput({
+      vitals: { bpSystolic: 185, bpDiastolic: 95, restingHr: 75, baselineRestingHr: 58 },
+    }),
+    before: {
+      type: 'REFER_REVIEW',
+      flags: ['BP_CRISIS', 'RHR_SPIKE'],
+      actualWeeklyDeltaKg: -0.45,
+      expectedWeeklyDeltaKg: -0.5,
+      observedTdeeEstimate: 2895,
+      confidence: 0.95,
+      reasons: ['red flag: BP_CRISIS', 'red flag: RHR_SPIKE'],
+    },
+    reasonData: [
+      { code: 'RED_FLAG', flag: 'BP_CRISIS' },
+      { code: 'RED_FLAG', flag: 'RHR_SPIKE' },
+    ],
+  },
+  {
+    name: 'REFER_REVIEW for elevated BP with medical flags',
+    input: baseInput({ hasMedicalFlags: true, vitals: { bpSystolic: 145, bpDiastolic: 85 } }),
+    before: {
+      type: 'REFER_REVIEW',
+      flags: ['BP_ELEVATED_WITH_MEDICAL'],
+      actualWeeklyDeltaKg: -0.45,
+      expectedWeeklyDeltaKg: -0.5,
+      observedTdeeEstimate: 2895,
+      confidence: 0.95,
+      reasons: ['red flag: BP_ELEVATED_WITH_MEDICAL'],
+    },
+    reasonData: [{ code: 'RED_FLAG', flag: 'BP_ELEVATED_WITH_MEDICAL' }],
+  },
+  {
+    name: 'REFER_REVIEW for rapid loss',
+    input: baseInput({ weighIns: daily(80, -0.22, 21), adherenceRatings: [5, 5] }),
+    before: {
+      type: 'REFER_REVIEW',
+      flags: ['RAPID_LOSS'],
+      actualWeeklyDeltaKg: -1.37,
+      expectedWeeklyDeltaKg: -0.5,
+      observedTdeeEstimate: 3907,
+      confidence: 0.99,
+      reasons: ['red flag: RAPID_LOSS'],
+    },
+    reasonData: [{ code: 'RED_FLAG', flag: 'RAPID_LOSS' }],
+  },
+];
+
+describe('evaluateProgress — reasons as data (F7.8)', () => {
+  for (const { name, input, before, reasonData } of REASON_CASES) {
+    it(`${name}: carries its reason data and leaves the decision and every number as they were`, () => {
+      const { reasonData: actual, ...rest } = evaluateProgress(input);
+      expect(actual).toEqual(reasonData);
+      expect(rest).toEqual(before);
+    });
+  }
+
+  it('covers every verdict type', () => {
+    const types = new Set(REASON_CASES.map((c) => evaluateProgress(c.input).type));
+    expect([...types].sort()).toEqual(
+      [
+        'ADHERENCE_FOCUS',
+        'ADJUST_TARGETS',
+        'INSUFFICIENT_DATA',
+        'PLATEAU_PROTOCOL',
+        'REFER_REVIEW',
+        'HOLD',
+      ].sort(),
     );
   });
 });
