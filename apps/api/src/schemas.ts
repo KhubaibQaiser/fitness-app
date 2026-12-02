@@ -845,6 +845,15 @@ export const planWithItems = z
   })
   .openapi('PlanWithItems', { description: 'Items ordered by day, meal and position.' });
 
+const restrictionConflict = z.object({
+  itemId: z.uuid(),
+  foodId: z.uuid(),
+  foodName: z.string(),
+  day: z.number().int().min(1).max(7),
+  mealIndex: z.number().int(),
+  allergen: z.string(),
+});
+
 export const planDriftResponse = z
   .object({
     planId: z.uuid(),
@@ -874,16 +883,7 @@ export const planDriftResponse = z
           description:
             "The allergen codes of the client's current dietary profile, checked against every item now (the check publish runs).",
         }),
-        conflicts: z.array(
-          z.object({
-            itemId: z.uuid(),
-            foodId: z.uuid(),
-            foodName: z.string(),
-            day: z.number().int().min(1).max(7),
-            mealIndex: z.number().int(),
-            allergen: z.string(),
-          }),
-        ),
+        conflicts: z.array(restrictionConflict),
       })
       .openapi('PlanAllergenCheck', {
         description: 'Publish answers 422 ALLERGEN_CONFLICT while conflicts is not empty.',
@@ -892,6 +892,26 @@ export const planDriftResponse = z
   .openapi('PlanDrift', {
     description:
       "Each day's totals against the plan's targets, days 1–7. Publish needs acknowledgeDrift while any day is out of band.",
+  });
+
+/** Matches the contracts' `DietaryPreview`. */
+export const dietaryPreviewResponse = z
+  .object({
+    planFlagged: z.boolean().openapi({
+      description:
+        "Whether saving this body moves plan to NEEDS_REVIEW: the PUT's planFlagged for the same body.",
+    }),
+    plan: z.object({ id: z.uuid(), version: z.number().int() }).nullable().openapi({
+      description:
+        "The client's live (PUBLISHED) version, the only one a save re-checks; null without one.",
+    }),
+    conflicts: z.array(restrictionConflict).openapi({
+      description:
+        "The live version's items whose food carries an allergen of the new restrictions; empty when nothing is flagged.",
+    }),
+  })
+  .openapi('DietaryPreview', {
+    description: 'A dry run of PUT /v1/clients/{clientId}/dietary-profile. Writes nothing.',
   });
 
 /** Matches the contracts' `PlanDiff`. */
