@@ -287,6 +287,7 @@ describe('queue row presses on web (N5)', () => {
         name="Demo client 22"
         reason="Weighed"
         onPress={onPress}
+        emphasis="lead"
         action={<a href="#log">Log weight</a>}
       />,
     );
@@ -356,6 +357,7 @@ describe('a control in a pressable list or notification row on web', () => {
           name="Demo client 22"
           reason="Weighed"
           onPress={queue}
+          emphasis="lead"
           action={createPortal(<p>Sheet title</p>, document.body)}
         />
         <ui.ListRow

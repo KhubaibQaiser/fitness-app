@@ -222,6 +222,8 @@ const MOVED: Place[] = [
   // O96's rule: brand text on the hover grey takes the wash text tone. The toast's action, resting and hovered.
   [TOAST, 'color', 'actionText fgInverse', 'actionWashText fgInverse', 'bgRaised', 4.5],
   [TOAST, 'color', 'actionText fgInverse', 'actionWashText fgInverse', 'bgHover', 4.5],
+  // F5c (#238): the calm chip's words on a hovered or focused row (statusSuccessText was 4.28:1 in light).
+  [`${UI}status-chip.tsx`, 'fg', 'statusSuccessText', SUCCESS_WT, 'bgHover', 4.5],
 ];
 
 describe('the labels, selection marks and warning texts F1c moves', () => {

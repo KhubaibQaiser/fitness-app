@@ -7,13 +7,18 @@ import { formatDate } from './dates';
  * so a line never breaks after the hyphen (O52).
  */
 
-export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+/** `@gymos/ui`'s status chip tones, plus 'neutral' for words no chip draws (F5c, Phase 2's call). */
+export type StatusTone =
+  'calm' | 'warning' | 'danger' | 'info' | 'warningSolid' | 'draft' | 'neutral';
 /** Names from `@gymos/ui`'s icon set; F5's components draw them. */
 export type StatusIcon =
   | 'AlertTriangle'
   | 'Bell'
+  | 'Calendar'
   | 'Check'
   | 'ClipboardList'
+  | 'Clock'
+  | 'Flag'
   | 'Info'
   | 'Pencil'
   | 'Scale'
@@ -34,15 +39,30 @@ const lookup = <K extends string>(table: Record<K, StatusWords>, what: string, v
   return table[value as K];
 };
 
-const ON_TRACK: StatusWords = { label: 'On track', icon: 'Check', tone: 'success' };
+const ON_TRACK: StatusWords = { label: 'On track', icon: 'Check', tone: 'calm' };
+// The kit sheet's chips (O66, O140): overdue is amber with a clock, a red flag a flag, due today a calendar.
+const RED_FLAG: StatusWords = { label: 'Red flag', icon: 'Flag', tone: 'danger' };
+const CHECKIN_OVERDUE: StatusWords = {
+  label: `${CHECK_IN} overdue`,
+  icon: 'Clock',
+  tone: 'warning',
+};
+const CHECKIN_DUE: StatusWords = { label: `${CHECK_IN} due`, icon: 'Calendar', tone: 'calm' };
+const OFF_TRACK: StatusWords = { label: 'Off track', icon: 'Target', tone: 'warning' };
+// A blocked plan's chip reads "Plan blocked", the kit's word (O140).
+const PLAN_BLOCKED: StatusWords = {
+  label: 'Plan blocked',
+  icon: 'AlertTriangle',
+  tone: 'warningSolid',
+};
 
 // The roster's one reason code per client (packages/modules/src/coaching/attention.ts); null is on track.
 type ClientStatusCode = 'RED_FLAG' | 'CHECKIN_OVERDUE' | 'OFF_TRACK' | 'CHECKIN_DUE' | 'NEW_CLIENT';
 const CLIENT_STATUS: Record<ClientStatusCode, StatusWords> = {
-  RED_FLAG: { label: 'Red flag', icon: 'ShieldAlert', tone: 'danger' },
-  CHECKIN_OVERDUE: { label: `${CHECK_IN} overdue`, icon: 'AlertTriangle', tone: 'danger' },
-  OFF_TRACK: { label: 'Off track', icon: 'Target', tone: 'warning' },
-  CHECKIN_DUE: { label: `${CHECK_IN} due`, icon: 'ClipboardList', tone: 'info' },
+  RED_FLAG,
+  CHECKIN_OVERDUE,
+  OFF_TRACK,
+  CHECKIN_DUE,
   NEW_CLIENT: { label: 'New client', icon: 'UserPlus', tone: 'info' },
 };
 
@@ -68,18 +88,29 @@ export const verdictWords = (type: string): StatusWords =>
   lookup(VERDICT, 'check-in verdict', type);
 
 const PLAN_STATUS: Record<PlanSummary['status'], StatusWords> = {
-  DRAFT: { label: 'Draft', icon: 'Pencil', tone: 'warning' },
-  PUBLISHED: { label: 'Published', icon: 'Check', tone: 'success' },
-  NEEDS_REVIEW: { label: 'Needs review', icon: 'AlertTriangle', tone: 'danger' },
+  DRAFT: { label: 'Draft', icon: 'Pencil', tone: 'draft' },
+  PUBLISHED: { label: 'Published', icon: 'Check', tone: 'calm' },
+  NEEDS_REVIEW: PLAN_BLOCKED,
   SUPERSEDED: { label: 'Superseded', icon: 'Info', tone: 'neutral' },
   ARCHIVED: { label: 'Archived', icon: 'Info', tone: 'neutral' },
 };
 
-/** "Draft v2", "Published v3", "Needs review" */
+/** The blocked-plans filter and group (O142). */
+export const PLANS_BLOCKED = 'Plans blocked';
+
+/** "Draft v2", "Published v3", "Plan blocked" */
 export const planStatusWords = (status: string, version?: number): StatusWords => {
   const words = lookup(PLAN_STATUS, 'plan status', status);
   const versioned = (status === 'DRAFT' || status === 'PUBLISHED') && version !== undefined;
   return versioned ? { ...words, label: `${words.label} v${version}` } : words;
+};
+
+/** An intake draft's chip, "Intake, step 3 of 5", from the draft's step and its total. */
+export const intakeDraftWords = ({ step, total }: { step: number; total: number }): StatusWords => {
+  if (!Number.isInteger(step) || !Number.isInteger(total) || step < 1 || step > total) {
+    throw new Error(`Invalid intake step: ${step} of ${total}`);
+  }
+  return { label: `Intake, step ${step} of ${total}`, icon: 'Pencil', tone: 'draft' };
 };
 
 // The notification_type enum in packages/db/src/schema/enums.ts; the test reads it to stay exhaustive.
@@ -93,14 +124,15 @@ export const NOTIFICATION_KINDS = [
   'MILESTONE',
   'SYSTEM',
 ] as const;
+// A kind shares its client status's words, so one thing has one name on screen (Phase 2's call).
 const NOTIFICATION: Record<(typeof NOTIFICATION_KINDS)[number], StatusWords> = {
-  CHECKIN_DUE: { label: `${CHECK_IN} due`, icon: 'ClipboardList', tone: 'info' },
-  CHECKIN_OVERDUE: { label: `${CHECK_IN} overdue`, icon: 'AlertTriangle', tone: 'danger' },
-  OFF_TRACK: { label: 'Off track', icon: 'Target', tone: 'warning' },
-  RED_FLAG: { label: 'Red flag', icon: 'ShieldAlert', tone: 'danger' },
-  PLAN_NEEDS_REVIEW: { label: 'Plan needs review', icon: 'AlertTriangle', tone: 'danger' },
-  PLAN_PUBLISHED: { label: 'Plan published', icon: 'Check', tone: 'success' },
-  MILESTONE: { label: 'Milestone', icon: 'Target', tone: 'success' },
+  CHECKIN_DUE,
+  CHECKIN_OVERDUE,
+  OFF_TRACK,
+  RED_FLAG,
+  PLAN_NEEDS_REVIEW: PLAN_BLOCKED,
+  PLAN_PUBLISHED: { label: 'Plan published', icon: 'Check', tone: 'calm' },
+  MILESTONE: { label: 'Milestone', icon: 'Target', tone: 'calm' },
   SYSTEM: { label: 'Update', icon: 'Bell', tone: 'neutral' },
 };
 
@@ -110,7 +142,7 @@ export const notificationWords = (type: string): StatusWords =>
 
 type TrackStatus = 'ahead' | 'on-track' | 'behind';
 const TRACK: Record<TrackStatus, StatusWords> = {
-  ahead: { label: 'Ahead', icon: 'Check', tone: 'success' },
+  ahead: { label: 'Ahead', icon: 'Check', tone: 'calm' },
   'on-track': ON_TRACK,
   behind: { label: 'Behind', icon: 'Target', tone: 'warning' },
 };

@@ -7,15 +7,18 @@ import {
   AlertTriangle as AlertTriangleRaw,
   ArrowLeft as ArrowLeftRaw,
   Bell as BellRaw,
+  Calendar as CalendarRaw,
   Check as CheckRaw,
   ChevronLeft as ChevronLeftRaw,
   ChevronRight as ChevronRightRaw,
   CircleAlert as CircleAlertRaw,
   CircleUser as CircleUserRaw,
   ClipboardList as ClipboardListRaw,
+  Clock as ClockRaw,
   Compass as CompassRaw,
   Download as DownloadRaw,
   Dumbbell as DumbbellRaw,
+  Flag as FlagRaw,
   Home as HomeRaw,
   Inbox as InboxRaw,
   Info as InfoRaw,
@@ -64,15 +67,18 @@ export const Activity: GymosIcon = fromLucide(ActivityRaw);
 export const AlertTriangle: GymosIcon = fromLucide(AlertTriangleRaw);
 export const ArrowLeft: GymosIcon = fromLucide(ArrowLeftRaw);
 export const Bell: GymosIcon = fromLucide(BellRaw);
+export const Calendar: GymosIcon = fromLucide(CalendarRaw);
 export const Check: GymosIcon = fromLucide(CheckRaw);
 export const ChevronLeft: GymosIcon = fromLucide(ChevronLeftRaw);
 export const ChevronRight: GymosIcon = fromLucide(ChevronRightRaw);
 export const CircleAlert: GymosIcon = fromLucide(CircleAlertRaw);
 export const CircleUser: GymosIcon = fromLucide(CircleUserRaw);
 export const ClipboardList: GymosIcon = fromLucide(ClipboardListRaw);
+export const Clock: GymosIcon = fromLucide(ClockRaw);
 export const Compass: GymosIcon = fromLucide(CompassRaw);
 export const Download: GymosIcon = fromLucide(DownloadRaw);
 export const Dumbbell: GymosIcon = fromLucide(DumbbellRaw);
+export const Flag: GymosIcon = fromLucide(FlagRaw);
 export const Home: GymosIcon = fromLucide(HomeRaw);
 export const Inbox: GymosIcon = fromLucide(InboxRaw);
 export const Info: GymosIcon = fromLucide(InfoRaw);

@@ -23,7 +23,7 @@ export { IconButton } from './components/icon-button';
 export { Badge } from './components/badge';
 export type { BadgeTone } from './components/badge';
 export { StatusChip } from './components/status-chip';
-export type { StatusChipTone } from './components/status-chip';
+export type { StatusChipIcon, StatusChipTone } from './components/status-chip';
 export { FilterChip } from './components/filter-chip';
 export { CheckboxChip } from './components/checkbox-chip';
 export { Avatar } from './components/avatar';
