@@ -29,7 +29,7 @@ One pattern, three instances. Each sheet keeps the F10 client header, guards uns
      - Goal.
      - Target weight.
      - Start weight, read-only with a Change link.
-     - The pace slider with labelled stops and a labelled floor marker. The thumb stops at the floor, with a message (F5, O66).
+     - The pace slider with labelled stops and a labelled floor marker. The thumb can go past the floor, with an amber warning from the core's result over a hatched track, and stops at 800 kcal (F5, O137, O138).
    - **Right, a live outcome card:**
      - Daily kcal, P/C/F grams and weekly change.
      - **The projected goal date.**
