@@ -257,7 +257,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
 - **Depends on:** F5 (merged). In Phase 1's lane it comes after F8 and before S02 (O144).
 - **Evidence:** issue #238; rulings O140 to O142; the approved Today mock, [`mocks/S02/today.html`](mocks/S02/today.html).
 - **Requirements:**
-  1. **The status chip takes each status's own icon** from F2's status words (`StatusWords.icon`), not one glyph per tone (#238). Tones stay as they are. The icons follow the kit sheet (O66): overdue a clock, red flag a flag, due today a calendar, a blocked plan a triangle, a draft a pencil. Icons the kit's set lacks (Clock, Flag, Calendar) are added from Lucide, one file each, the way F6 and F8 added theirs (O129, O145), and F2's `StatusIcon` union grows to match.
+  1. **The status chip takes each status's own icon** from F2's status words (`StatusWords.icon`), not one glyph per tone (#238). Tones stay as they are. The icons follow the kit sheet (O66): overdue a clock, red flag a flag, due today a calendar, a blocked plan a triangle, a draft a pencil. Icons the kit's set lacks (Clock, Flag, Calendar) are added from Lucide, one file each with its export lines, the way F6 and F8 added theirs (O129, O145), and F2's `StatusIcon` union grows to match.
   2. **F2's status map:**
      - CHECKIN_OVERDUE moves to the warning tone with a clock, "Check-in 109 d overdue" (O140);
      - a red flag's icon becomes a flag, and check-in due's a calendar, as the kit draws them (O66);
@@ -395,7 +395,8 @@ The parent owns this lane. Each slice is its own small PR (`feature/data-<slice>
      - 404: `IllustrationNotFound`, neutral disc
      - Generic error: `IllustrationError`, danger wash
   3. Prefer theme-aware SVG. Where raster is needed, deliver AVIF or WebP at responsive sizes for web and WebP for native (approved, O52: a PNG of the painted hero is about 13 times heavier). F8 ships the sized variants as files (for the login hero, 435 KB today: AVIF and WebP at 648 and 864 px wide, the widths S01's layout uses, with `sizes="max(50vw, calc(100vw - 560px), 75vh)"` and no 432 px file, under `apps/web/public/auth/`). The screen that shows an image chooses where: S01 replaces the image at `auth-hero-column.tsx:8` with F8's hero component and adds no image files itself.
-  4. Re-export the 512×512 app icon (`apps/web/app/icon.png`, 385 KB, fetched on every page; and `apps/mobile/assets/icon.png`) with the same artwork, optimised.
+  4. The sign-in proxy lets only `.avif` files directly under `auth/` through signed out, so the hero's AVIF files load on the login page (O147).
+  5. Re-export the 512×512 app icon (`apps/web/app/icon.png`, 385 KB, fetched on every page; and `apps/mobile/assets/icon.png`) with the same artwork, optimised.
 - **Mock:** the interim slots and the sized hero on light and dark surfaces next to the Floodlight UI.
 - **Done when:**
   - The global conditions hold.
