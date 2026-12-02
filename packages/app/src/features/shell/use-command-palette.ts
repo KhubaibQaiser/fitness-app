@@ -1,0 +1,135 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+import { useRouter } from 'solito/navigation';
+import { useDebouncedValue } from '@gymos/platform';
+import { useMe, useRoster } from '../../api';
+import { trapTab } from './focus-trap';
+import { paletteOptions, type PaletteOption } from './palette-options';
+import { readRecentClients, rememberClient } from './recent-clients';
+import { PALETTE_MEDIA } from './shell-layout';
+
+export type PaletteStatus = 'recent' | 'loading' | 'ready' | 'empty' | 'error';
+
+const isEditable = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
+/**
+ * `⌘K` (`Ctrl K` off Apple platforms) and `/` open the palette from 744 px; below it there's none (O71).
+ * Closing returns focus to whatever opened it: the search field, or the element focused before the key.
+ */
+export const usePaletteShortcut = () => {
+  const [open, setOpen] = useState(false);
+  const [shortcut, setShortcut] = useState('⌘K');
+  const opener = useRef<HTMLElement | null>(null);
+  const show = () => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setOpen(true);
+  };
+  const hide = () => {
+    setOpen(false);
+    opener.current?.focus();
+    opener.current = null;
+  };
+  const toggle = useRef({ show, hide, open });
+  toggle.current = { show, hide, open };
+  useEffect(() => {
+    if (!/Mac|iPhone|iPad/.test(navigator.userAgent)) setShortcut('Ctrl K');
+    const onKey = (e: KeyboardEvent) => {
+      if (!window.matchMedia(PALETTE_MEDIA).matches) return;
+      const { show: openIt, hide: closeIt, open: isOpen } = toggle.current;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isOpen) closeIt();
+        else openIt();
+      } else if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isEditable(e.target)) {
+        e.preventDefault();
+        if (!isOpen) openIt();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+  return { open, show, hide, shortcut };
+};
+
+/** The palette's query, results (roster search, F7.2), selection and keys (O71). */
+export const useCommandPalette = (onClose: () => void) => {
+  const router = useRouter();
+  const listId = useId();
+  const dialogId = useId();
+  const [query, setQuery] = useState('');
+  // A modal dialog keeps Tab and Shift Tab inside it while it is open (F6 N5).
+  useEffect(() => {
+    const onTab = (e: KeyboardEvent) => {
+      const dialog = document.getElementById(dialogId);
+      if (e.key !== 'Tab' || dialog === null) return;
+      const next = trapTab(dialog, document.activeElement, e.shiftKey);
+      if (next === null) return;
+      e.preventDefault();
+      next.focus();
+    };
+    document.addEventListener('keydown', onTab);
+    return () => {
+      document.removeEventListener('keydown', onTab);
+    };
+  }, [dialogId]);
+  const [index, setIndex] = useState(0);
+  const userId = useMe().data?.userId;
+  const [recent] = useState(() => (userId === undefined ? [] : readRecentClients(userId)));
+  const q = useDebouncedValue(query.trim(), 200);
+  const roster = useRoster(q ? { q } : {});
+  const found = (roster.data?.pages[0]?.items ?? [])
+    .slice(0, 6)
+    .map(({ id, name }) => ({ id, name }));
+  const status: PaletteStatus = !q
+    ? 'recent'
+    : roster.isError
+      ? 'error'
+      : query.trim() !== q || roster.isPending || roster.isPlaceholderData
+        ? 'loading'
+        : found.length === 0
+          ? 'empty'
+          : 'ready';
+  const options = paletteOptions(status === 'recent' ? recent : status === 'ready' ? found : []);
+  const active = options[Math.min(index, options.length - 1)];
+
+  const choose = (option: PaletteOption) => {
+    if (option.client && userId !== undefined) rememberClient(userId, option.client);
+    onClose();
+    router.push(option.href);
+  };
+  const onKey = (key: string, preventDefault: () => void) => {
+    const step = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+    if (step !== 0) {
+      preventDefault();
+      setIndex((i) => (Math.min(i, options.length - 1) + step + options.length) % options.length);
+    } else if (key === 'Enter' && active) {
+      preventDefault();
+      choose(active);
+    } else if (key === 'Escape') {
+      preventDefault();
+      onClose();
+    }
+  };
+
+  return {
+    query,
+    setQuery: (next: string) => {
+      setQuery(next);
+      setIndex(0);
+    },
+    status,
+    options,
+    activeId: active ? `${listId}-${active.id}` : undefined,
+    activeOptionId: active?.id,
+    listId,
+    dialogId,
+    choose,
+    onKey,
+    retry: () => void roster.refetch(),
+  };
+};

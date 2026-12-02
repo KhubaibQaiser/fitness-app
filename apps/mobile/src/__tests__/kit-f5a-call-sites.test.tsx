@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DietaryScreen } from '@gymos/app/features/dietary';
 import { ToolsMacroSplit } from '@gymos/app/features/tools/tools-macro-split';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
@@ -27,6 +28,11 @@ jest.mock('@gymos/app/api', () => ({
   usePutDietary: () => ({ isPending: false, data: { planFlagged: true }, mutate: jest.fn() }),
 }));
 
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
 const actionBorder = (tamaguiConfig.themes.light as { actionBorder: { val: string } }).actionBorder
   .val;
 
@@ -53,10 +59,13 @@ const textUnderRole = (role: string) => {
 
 describe('F5a call sites', () => {
   it('announces the flagged-plan banner on the dietary screen (N6)', async () => {
+    // AppScreen pads a task footer by the bottom inset, as the root layout's provider gives it.
     await render(
-      <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
-        <DietaryScreen clientId="client-1" />
-      </TamaguiProvider>,
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
+          <DietaryScreen clientId="client-1" />
+        </TamaguiProvider>
+      </SafeAreaProvider>,
     );
     expect(textUnderRole('status')).toContain('The published plan violates the new restrictions.');
   });

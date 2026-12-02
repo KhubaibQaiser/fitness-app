@@ -1,0 +1,127 @@
+import type { PrimaryNavHref } from './primary-nav';
+
+export type RouteEntry = {
+  /** The URL, with `[param]` for one dynamic segment, as Next and Expo Router name their files. */
+  pattern: string;
+  /** The level's name in the breadcrumbs and the phone top bar. Null: the client's own name. */
+  label: string | null;
+  tab: PrimaryNavHref;
+  /** A task screen hides the tab bar (F6 requirement 8); pushed read screens keep it. */
+  task: boolean;
+  /** A task screen that pushes on native, where the others open as sheets or modals (the plan editor). */
+  pushes?: true;
+  /** No native route today (section 7). */
+  webOnly?: true;
+};
+
+/** The mock's section 7 table (O71): every pre-revamp URL inside the coach shell, and its tab. */
+export const ROUTE_MAP: readonly RouteEntry[] = [
+  { pattern: '/', label: 'Today', tab: '/', task: false },
+  // O72: the bell's screen is called Inbox everywhere; the URL stays.
+  { pattern: '/notifications', label: 'Inbox', tab: '/', task: false },
+  { pattern: '/clients', label: 'Clients', tab: '/clients', task: false },
+  { pattern: '/clients/new', label: 'New client', tab: '/clients', task: true },
+  { pattern: '/clients/[clientId]', label: null, tab: '/clients', task: false },
+  { pattern: '/clients/[clientId]/journey', label: 'Journey', tab: '/clients', task: false },
+  { pattern: '/clients/[clientId]/history', label: 'History', tab: '/clients', task: false },
+  { pattern: '/clients/[clientId]/meal-plan', label: 'Meal plan', tab: '/clients', task: false },
+  { pattern: '/clients/[clientId]/check-in', label: 'Check-in', tab: '/clients', task: true },
+  {
+    pattern: '/clients/[clientId]/check-ins/[checkInId]',
+    label: 'Check-in',
+    tab: '/clients',
+    task: true,
+  },
+  { pattern: '/clients/[clientId]/vitals/new', label: 'Vitals', tab: '/clients', task: true },
+  { pattern: '/clients/[clientId]/goal/new', label: 'Goal', tab: '/clients', task: true },
+  { pattern: '/clients/[clientId]/dietary', label: 'Dietary profile', tab: '/clients', task: true },
+  {
+    pattern: '/clients/[clientId]/plan',
+    label: 'Plan editor',
+    tab: '/clients',
+    task: true,
+    pushes: true,
+  },
+  { pattern: '/tools', label: 'Tools', tab: '/tools', task: false },
+  { pattern: '/tools/meals', label: 'How meals are planned', tab: '/tools', task: false },
+  { pattern: '/tools/targets', label: 'How targets work', tab: '/tools', task: false },
+  { pattern: '/settings', label: 'Account', tab: '/settings', task: false },
+  {
+    pattern: '/settings/meal-planner',
+    label: 'Meal planner',
+    tab: '/settings',
+    task: false,
+    webOnly: true,
+  },
+  // Still redirects to /tools/targets, so the coach never sees it under Account.
+  { pattern: '/settings/nutrition', label: 'How targets work', tab: '/tools', task: false },
+];
+
+const segments = (path: string) => path.split('/').filter(Boolean);
+
+const matches = (pattern: string, path: string) => {
+  const want = segments(pattern);
+  const have = segments(path);
+  return (
+    want.length === have.length &&
+    want.every((seg, i) => (seg.startsWith('[') && seg.endsWith(']')) || seg === have[i])
+  );
+};
+
+/** The section 7 row a path falls under, or undefined (the not-found screen). */
+export const matchRoute = (pathname: string): RouteEntry | undefined =>
+  ROUTE_MAP.find((entry) => matches(entry.pattern, pathname));
+
+export type Crumb = { href: string; label: string | null };
+
+/**
+ * A native stack screen's header title from its Expo Router route name ("clients/[clientId]/check-in").
+ * Empty for the hub, whose title is the client's name (F10), and for a name outside the map.
+ */
+export const routeTitle = (routeName: string): string =>
+  matchRoute(`/${routeName.replace(/(^|\/)index$/, '')}`)?.label ?? '';
+
+/**
+ * A native stack screen's own URL from its route name and params ("clients/[clientId]/vitals/new" and
+ * `{ clientId: 'c1' }` give "/clients/c1/vitals/new"), so each mounted screen reads its own route.
+ */
+export const routePath = (routeName: string, params: object | undefined): string => {
+  const values = (params ?? {}) as Record<string, unknown>;
+  const path = routeName.replace(/(^|\/)index$/, '').replace(/\[([^\]]+)\]/g, (_, key: string) => {
+    const value = values[key];
+    if (typeof value !== 'string') throw new Error(`Route ${routeName} has no "${key}" param`);
+    return value;
+  });
+  return `/${path}`;
+};
+
+/** Where a task screen's Close goes: the level above it (section 7), or Today. */
+export const parentHref = (pathname: string): string => {
+  const crumbs = breadcrumbs(pathname);
+  return crumbs[crumbs.length - 2]?.href ?? '/';
+};
+
+/** The client a path is about: the second segment of a client route, other than intake. */
+export const clientIdOf = (pathname: string): string | null => {
+  const [section, id] = segments(pathname);
+  return section === 'clients' && id !== undefined && id !== 'new' ? id : null;
+};
+
+/**
+ * Breadcrumbs (F6 requirement 1): the tab's root, then each ancestor that is a screen of its own, then
+ * the page. None on a tab root. A null label is the client, named by the caller.
+ */
+export const breadcrumbs = (pathname: string): Crumb[] => {
+  const entry = matchRoute(pathname);
+  if (!entry || entry.pattern === entry.tab) return [];
+  const parts = segments(pathname);
+  const trail = parts
+    .map((_, i) => `/${parts.slice(0, i + 1).join('/')}`)
+    .flatMap((href) => {
+      const hit = matchRoute(href);
+      return hit && href !== entry.tab ? [{ href, label: hit.label }] : [];
+    });
+  const root = matchRoute(entry.tab);
+  if (!root) throw new Error(`Route map has no row for the tab root ${entry.tab}`);
+  return [{ href: entry.tab, label: root.label }, ...trail];
+};

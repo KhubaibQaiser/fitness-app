@@ -10,17 +10,20 @@ import {
   Check as CheckRaw,
   ChevronLeft as ChevronLeftRaw,
   ChevronRight as ChevronRightRaw,
+  CircleUser as CircleUserRaw,
   ClipboardList as ClipboardListRaw,
   Download as DownloadRaw,
   Dumbbell as DumbbellRaw,
   Home as HomeRaw,
   Info as InfoRaw,
+  ListChecks as ListChecksRaw,
   MessageCircle as MessageCircleRaw,
   Moon as MoonRaw,
   MoreHorizontal as MoreHorizontalRaw,
   Pencil as PencilRaw,
   Plus as PlusRaw,
   Scale as ScaleRaw,
+  Search as SearchRaw,
   Settings as SettingsRaw,
   ShieldAlert as ShieldAlertRaw,
   Sun as SunRaw,
@@ -60,11 +63,13 @@ export const Bell: GymosIcon = fromLucide(BellRaw);
 export const Check: GymosIcon = fromLucide(CheckRaw);
 export const ChevronLeft: GymosIcon = fromLucide(ChevronLeftRaw);
 export const ChevronRight: GymosIcon = fromLucide(ChevronRightRaw);
+export const CircleUser: GymosIcon = fromLucide(CircleUserRaw);
 export const ClipboardList: GymosIcon = fromLucide(ClipboardListRaw);
 export const Download: GymosIcon = fromLucide(DownloadRaw);
 export const Dumbbell: GymosIcon = fromLucide(DumbbellRaw);
 export const Home: GymosIcon = fromLucide(HomeRaw);
 export const Info: GymosIcon = fromLucide(InfoRaw);
+export const ListChecks: GymosIcon = fromLucide(ListChecksRaw);
 export const MessageCircle: GymosIcon = fromLucide(MessageCircleRaw);
 export const Moon: GymosIcon = fromLucide(MoonRaw);
 export const MenuLines: GymosIcon = fromLucide(MenuLinesRaw);
@@ -72,6 +77,7 @@ export const MoreHorizontal: GymosIcon = fromLucide(MoreHorizontalRaw);
 export const Plus: GymosIcon = fromLucide(PlusRaw);
 export const Pencil: GymosIcon = fromLucide(PencilRaw);
 export const Scale: GymosIcon = fromLucide(ScaleRaw);
+export const Search: GymosIcon = fromLucide(SearchRaw);
 export const Settings: GymosIcon = fromLucide(SettingsRaw);
 export const ShieldAlert: GymosIcon = fromLucide(ShieldAlertRaw);
 export const Sun: GymosIcon = fromLucide(SunRaw);

@@ -30,7 +30,7 @@ export { Avatar } from './components/avatar';
 export { avatarColors, avatarInitials, avatarSlot } from './components/avatar-color';
 export { Icon } from './components/icon';
 export { Ltr } from './components/ltr';
-export { ltrIsolate } from './components/bidi';
+export { isRtl, ltrIsolate } from './components/bidi';
 export { ListRow } from './components/list-row';
 export { QueueRow } from './components/queue-row';
 export { Menu } from './components/menu';
