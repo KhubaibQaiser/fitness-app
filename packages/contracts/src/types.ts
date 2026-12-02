@@ -347,6 +347,16 @@ export type DietaryProfile = {
   restrictions: Restriction[];
 } | null;
 
+/** A dry run of a dietary profile save (F7.6). Writes nothing. */
+export type DietaryPreview = {
+  /** Whether saving these restrictions moves `plan` to NEEDS_REVIEW: the save's `planFlagged`. */
+  planFlagged: boolean;
+  /** The client's live (PUBLISHED) version, the only one a save re-checks; null without one. */
+  plan: { id: string; version: number } | null;
+  /** The live version's items whose food carries an allergen of the new restrictions. */
+  conflicts: PlanDrift['allergens']['conflicts'];
+};
+
 export type PlanSummary = {
   id: string;
   version: number;

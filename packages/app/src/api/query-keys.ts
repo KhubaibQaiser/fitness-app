@@ -1,4 +1,4 @@
-import { type ClientScope, type RosterQuery } from '@gymos/contracts';
+import { type ClientScope, type Restriction, type RosterQuery } from '@gymos/contracts';
 
 /** Query-key factory — the single vocabulary for cache identity. */
 export const qk = {
@@ -19,6 +19,9 @@ export const qk = {
   intakeDrafts: ['intake-drafts', 'list'] as const,
   intakeDraft: (id: string) => ['intake-drafts', 'one', id] as const,
   plans: (clientId: string) => ['plans', clientId] as const,
+  /** Under the client's plans, so every write that invalidates them also refreshes the answer. */
+  dietaryPreview: (clientId: string, restrictions: readonly Restriction[]) =>
+    ['plans', clientId, 'dietary-preview', restrictions] as const,
   /** Every plan read; a publish changes each draft's diff against the live version. */
   allPlans: ['plan'] as const,
   plan: (planId: string) => ['plan', planId] as const,

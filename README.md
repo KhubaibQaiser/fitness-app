@@ -181,15 +181,15 @@ Before `pnpm db:seed`, set `PILOT_COACH_PASSWORD` in `.env` to a value you choos
 
 Useful scripts:
 
-| Script                                      | What                               |
-| ------------------------------------------- | ---------------------------------- |
-| `pnpm dev`                                  | Turbo dev (loads root `.env`)      |
-| `pnpm lint`                                 | ESLint including module boundaries |
-| `pnpm typecheck`                            | `tsc --noEmit` across workspaces   |
-| `pnpm test`                                 | Vitest (unit + API integration)    |
-| `pnpm format:check`                         | Prettier                           |
-| `pnpm --filter @gymos/web build`            | Production web build               |
-| `pnpm --filter @gymos/api openapi:generate` | Refresh OpenAPI; CI diffs it       |
+| Script                                      | What                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`                                  | Turbo dev (loads root `.env`)                                    |
+| `pnpm lint`                                 | ESLint including module boundaries                               |
+| `pnpm typecheck`                            | `tsc --noEmit` across workspaces                                 |
+| `pnpm test`                                 | Vitest and Jest, two packages at a time (unit + API integration) |
+| `pnpm format:check`                         | Prettier                                                         |
+| `pnpm --filter @gymos/web build`            | Production web build                                             |
+| `pnpm --filter @gymos/api openapi:generate` | Refresh OpenAPI; CI diffs it                                     |
 
 Agent contract for every tool (where code may live, alignment rules, nutrition rules, merge gates): [`AGENTS.md`](AGENTS.md). Alignment phases: [`docs/alignment-initiative.md`](docs/alignment-initiative.md). UI/UX revamp (tasks, gates, file ownership): [`docs/revamp/`](docs/revamp/README.md). Design tokens: [`docs/design-system-reference.md`](docs/design-system-reference.md).
 

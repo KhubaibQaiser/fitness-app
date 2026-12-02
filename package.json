@@ -14,7 +14,7 @@
     "db:seed": "pnpm --filter @gymos/db exec node --env-file=\"$INIT_CWD/.env\" --import tsx src/cli/seed.ts",
     "typecheck": "turbo run typecheck",
     "lint": "eslint . --max-warnings 0",
-    "test": "turbo run test",
+    "test": "turbo run test --concurrency=2",
     "test:agent-hooks": "node --test \"scripts/agent-hooks/*.test.mjs\"",
     "test:pr-contract": "node --test \"scripts/pr-contract/*.test.mjs\"",
     "test:perf": "node --test \"scripts/perf/*.test.mjs\"",

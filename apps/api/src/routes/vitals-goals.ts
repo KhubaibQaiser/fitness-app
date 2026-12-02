@@ -8,7 +8,7 @@ import {
   saveActiveGoal,
   setGoalStatus,
 } from '@gymos/modules/coaching';
-import { getActiveProfile, putProfile } from '@gymos/modules/nutrition';
+import { getActiveProfile, previewProfile, putProfile } from '@gymos/modules/nutrition';
 import { json, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
 import { notFound } from '../rbac-http';
@@ -16,7 +16,7 @@ import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
 export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorizeClient, asCoach, resolveTenantManifest } = bind;
+  const { db, authorizeClient, asCoach, requireCoachId, resolveTenantManifest } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -98,6 +98,29 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
         c.req.valid('json').restrictions,
       );
       return c.json(result);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: '/v1/clients/{clientId}/dietary-profile/preview',
+      operationId: 'previewDietaryProfile',
+      request: { params: dto.clientIdParam, body: json(dto.putDietaryBody) },
+      responses: {
+        200: {
+          description: 'What saving this body would flag, without writing anything',
+          ...json(dto.dietaryPreviewResponse),
+        },
+        ...problemDocs(403, 404, 422),
+      },
+    }),
+    async (c) => {
+      const { clientId } = c.req.valid('param');
+      // Only someone who can save can preview a save: the PUT's action and its coach requirement.
+      await authorizeClient(c, 'dietary.write', clientId);
+      requireCoachId(c.get('principal'));
+      return c.json(await previewProfile(db, clientId, c.req.valid('json').restrictions), 200);
     },
   );
 
