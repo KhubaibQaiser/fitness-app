@@ -310,6 +310,19 @@ html[data-theme='dark'] body {
   transform: none;
 }
 
+/*
+ * ListRowMotion (F5e): a removed row fades out at `fast` with exit easing; the rows below close the gap,
+ * or make room for a row that grew, at `base` with standard easing. Reduced motion: 120 ms fade, no move.
+ */
+::view-transition-old(.gymos-row-exit) {
+  animation: gymos-motion-fade-out var(--motion-duration-fast) var(--motion-easing-exit) both;
+}
+
+::view-transition-group(.gymos-row-move) {
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-standard);
+}
+
 .gymos-visually-hidden {
   position: absolute;
   width: 1px;

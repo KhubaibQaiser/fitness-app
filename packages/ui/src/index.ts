@@ -114,6 +114,7 @@ export { Reveal } from './motion/reveal';
 export { Stamp } from './motion/stamp';
 export { PressScale } from './motion/press-scale';
 export { SkeletonCrossfade } from './motion/skeleton-crossfade';
+export { ListRowMotion } from './motion/list-row-motion';
 export type {
   DrawPathProps,
   PressScaleProps,
