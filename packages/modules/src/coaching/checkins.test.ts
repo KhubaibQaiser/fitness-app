@@ -15,12 +15,18 @@ import { listVitals, recordVitals } from './vitals';
 
 /** Every input the adaptive engine is given, so a test can assert on the weigh-ins it reads. */
 const engineInputs = vi.hoisted((): Nutrition.AdaptiveInput[] => []);
+/** Set to make the engine's next call throw, so a test can fail a re-run after its vitals write. */
+const engineFailure = vi.hoisted(() => ({ next: false }));
 vi.mock('@gymos/core/nutrition', async (importOriginal) => {
   const actual = await importOriginal<typeof Nutrition>();
   return {
     ...actual,
     evaluateProgress: (input: Nutrition.AdaptiveInput) => {
       engineInputs.push(input);
+      if (engineFailure.next) {
+        engineFailure.next = false;
+        throw new Error('engine failure (test)');
+      }
       return actual.evaluateProgress(input);
     },
   };
@@ -297,6 +303,21 @@ describe("a re-run replaces the check-in's weigh-in", () => {
       weightKg: 89.2,
       replacesId: linkedBefore,
     });
+    expect(rows.find((row) => row.id === linkedBefore)).toEqual(oldRow);
+  });
+
+  it('keeps the check-in on the new row when a later step fails', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Later Failure');
+    const linkedBefore = await linkedVitalsId(lastId);
+    const oldRow = (await vitalsOf(clientId)).find((row) => row.id === linkedBefore);
+
+    engineFailure.next = true;
+    await expect(rerun(lastId)).rejects.toThrow('engine failure (test)');
+
+    const rows = await vitalsOf(clientId);
+    const replacement = rows.find((row) => row.replacesId === linkedBefore);
+    expect(replacement?.weightKg).toBe(89.2);
+    expect(await linkedVitalsId(lastId)).toBe(replacement?.id);
     expect(rows.find((row) => row.id === linkedBefore)).toEqual(oldRow);
   });
 
