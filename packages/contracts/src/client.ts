@@ -348,6 +348,11 @@ export const api = {
         `/v1/clients/${clientId}/dietary-profile`,
         { restrictions },
       ),
+    /** What `put` with the same restrictions would flag, without writing (F7.6). */
+    preview: (clientId: string, restrictions: T.Restriction[]) =>
+      request<T.DietaryPreview>('POST', `/v1/clients/${clientId}/dietary-profile/preview`, {
+        restrictions,
+      }),
   },
 
   goals: {

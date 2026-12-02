@@ -139,6 +139,14 @@ export const usePlanDiff = (planId: string | null) =>
     enabled: planId !== null,
   });
 
+/** What saving `restrictions` would flag, without writing (F7.6); null fetches nothing. */
+export const useDietaryPreview = (clientId: string, restrictions: Restriction[] | null) =>
+  useQuery({
+    queryKey: qk.dietaryPreview(clientId, restrictions ?? []),
+    queryFn: () => api.dietary.preview(clientId, restrictions ?? []),
+    enabled: restrictions !== null,
+  });
+
 export const useFoods = (q?: string) =>
   useQuery({
     queryKey: qk.foods(q),
