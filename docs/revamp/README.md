@@ -153,6 +153,11 @@ Builder and reviewer briefs follow [`agents.md`](agents.md). The diagram shows R
    - 1440 and 390 px on web, plus iOS native chrome.
    - Tablet in portrait and landscape (rulings O8).
    - Real states: populated with overdue-heavy data, empty, loading, error.
+   - One image per state, theme and width.
+   - Real content behind the glass top bar and tab bar in at least one frame per width.
+   - A short "how it moves" strip naming the approved motion primitives (rulings O74).
+
+   An Opus designer draws screen mocks with the design skills, and a separate critique and accessibility pass checks them first ([`agents.md`](agents.md) §4, rulings O139).
 
    The owner approves. Mocks reach the owner as HTML in a docs PR, checked first by a fresh reviewer (rulings O29).
 
