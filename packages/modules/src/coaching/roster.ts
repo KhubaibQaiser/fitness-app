@@ -264,7 +264,13 @@ export const listRoster = async (
         weightKg: s.vitals.weightKg,
       })
       .from(s.vitals)
-      .where(and(isNotNull(s.vitals.weightKg), inArray(s.vitals.clientId, scopedIds)))
+      .where(
+        and(
+          isNotNull(s.vitals.weightKg),
+          inArray(s.vitals.clientId, scopedIds),
+          s.vitalsNotReplaced(s.vitals.id),
+        ),
+      )
       .orderBy(s.vitals.clientId, desc(s.vitals.recordedAt)),
   );
   const latestPlan = db.$with('latest_plan').as(

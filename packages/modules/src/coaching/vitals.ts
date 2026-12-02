@@ -28,7 +28,7 @@ export const listVitals = async (db: Db, clientId: string, limit = 200) => {
     .from(s.vitals)
     .innerJoin(s.clients, eq(s.clients.id, s.vitals.clientId))
     .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
-    .where(eq(s.vitals.clientId, clientId))
+    .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
     .orderBy(desc(s.vitals.recordedAt))
     .limit(limit);
   // Drivers emit SQL-format timestamps; clients get strict ISO, always. `recordedOn` is the
@@ -40,59 +40,42 @@ export const listVitals = async (db: Db, clientId: string, limit = 200) => {
   }));
 };
 
-type VitalsPrincipal = { userId: string; outletId: string };
-
-const vitalsValues = (principal: VitalsPrincipal, input: RecordVitalsInput) => ({
-  outletId: principal.outletId,
-  recordedAt: input.recordedAt ?? nowIso(),
-  recordedBy: principal.userId,
-  source: 'coach' as const,
-  weightKg: input.weightKg ?? null,
-  bodyFatPct: input.bodyFatPct ?? null,
-  muscleMassKg: input.muscleMassKg ?? null,
-  chestCm: input.chestCm ?? null,
-  waistCm: input.waistCm ?? null,
-  hipCm: input.hipCm ?? null,
-  armCm: input.armCm ?? null,
-  armLeftCm: input.armLeftCm ?? null,
-  armRightCm: input.armRightCm ?? null,
-  thighCm: input.thighCm ?? null,
-  thighLeftCm: input.thighLeftCm ?? null,
-  thighRightCm: input.thighRightCm ?? null,
-  restingHr: input.restingHr ?? null,
-  bpSystolic: input.bpSystolic ?? null,
-  bpDiastolic: input.bpDiastolic ?? null,
-  notes: input.notes ?? null,
-});
-
 export const recordVitals = async (
   db: DbOrTx,
-  principal: VitalsPrincipal,
+  principal: { userId: string; outletId: string },
   clientId: string,
   input: RecordVitalsInput,
+  /** The row this reading replaces (a check-in re-run); that row is left as it is. */
+  replacesId: string | null = null,
 ) => {
   const [row] = await db
     .insert(s.vitals)
-    .values({ clientId, ...vitalsValues(principal, input) })
+    .values({
+      clientId,
+      replacesId,
+      outletId: principal.outletId,
+      recordedAt: input.recordedAt ?? nowIso(),
+      recordedBy: principal.userId,
+      source: 'coach',
+      weightKg: input.weightKg ?? null,
+      bodyFatPct: input.bodyFatPct ?? null,
+      muscleMassKg: input.muscleMassKg ?? null,
+      chestCm: input.chestCm ?? null,
+      waistCm: input.waistCm ?? null,
+      hipCm: input.hipCm ?? null,
+      armCm: input.armCm ?? null,
+      armLeftCm: input.armLeftCm ?? null,
+      armRightCm: input.armRightCm ?? null,
+      thighCm: input.thighCm ?? null,
+      thighLeftCm: input.thighLeftCm ?? null,
+      thighRightCm: input.thighRightCm ?? null,
+      restingHr: input.restingHr ?? null,
+      bpSystolic: input.bpSystolic ?? null,
+      bpDiastolic: input.bpDiastolic ?? null,
+      notes: input.notes ?? null,
+    })
     .returning();
   if (!row) throw new Error('vitals insert failed');
-  return row;
-};
-
-/** Rewrites one of the client's vitals entries with `input`, stored as `recordVitals` stores it. */
-export const updateVitals = async (
-  db: DbOrTx,
-  principal: VitalsPrincipal,
-  clientId: string,
-  vitalsId: string,
-  input: RecordVitalsInput,
-) => {
-  const [row] = await db
-    .update(s.vitals)
-    .set(vitalsValues(principal, input))
-    .where(and(eq(s.vitals.id, vitalsId), eq(s.vitals.clientId, clientId)))
-    .returning();
-  if (!row) throw new Error(`vitals ${vitalsId} not found for client ${clientId}`);
   return row;
 };
 
@@ -100,7 +83,7 @@ export const latestWeightKg = async (db: Db, clientId: string): Promise<number |
   const rows = await db
     .select({ weightKg: s.vitals.weightKg, recordedAt: s.vitals.recordedAt })
     .from(s.vitals)
-    .where(eq(s.vitals.clientId, clientId))
+    .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
     .orderBy(desc(s.vitals.recordedAt))
     .limit(50);
   for (const row of rows) {

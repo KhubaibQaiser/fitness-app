@@ -20,7 +20,7 @@ import {
 import { hasMedicalFlags } from '@gymos/db/schema';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
-import { recordVitals, updateVitals, type RecordVitalsInput } from './vitals';
+import { recordVitals, type RecordVitalsInput } from './vitals';
 
 export type CompleteCheckInInput = {
   vitals?: RecordVitalsInput | undefined;
@@ -108,7 +108,7 @@ const loadVitalSamples = (db: Db, clientId: string) =>
       restingHr: s.vitals.restingHr,
     })
     .from(s.vitals)
-    .where(eq(s.vitals.clientId, clientId))
+    .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
     .orderBy(s.vitals.recordedAt);
 
 const loadCompletedCheckInWeights = (db: Db, clientId: string) =>
@@ -333,11 +333,13 @@ export const updateAndRerunCheckIn = async (
   let vitalsId = checkIn.vitalsId;
   if (input.vitals) {
     const vitals = { ...input.vitals, recordedAt: input.vitals.recordedAt ?? iso(asOf) };
-    const row =
-      vitalsId === null
-        ? await recordVitals(db, principal, clientId, vitals)
-        : await updateVitals(db, principal, clientId, vitalsId, vitals);
-    vitalsId = row.id;
+    // The new row replaces the linked one, which stays as it was. Linking in the same
+    // transaction keeps the check-in on a row that nothing replaces.
+    vitalsId = await db.transaction(async (tx) => {
+      const row = await recordVitals(tx, principal, clientId, vitals, checkIn.vitalsId);
+      await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
+      return row.id;
+    });
   }
 
   const history = await loadVitalSamples(db, clientId);

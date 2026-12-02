@@ -49,7 +49,7 @@ export type ProgressCheckIn = {
 
 export type ProgressVitals = Omit<
   VitalsRow,
-  'clientId' | 'outletId' | 'recordedBy' | 'source' | 'createdAt' | 'recordedOn'
+  'clientId' | 'outletId' | 'recordedBy' | 'source' | 'createdAt' | 'recordedOn' | 'replacesId'
 > & { kind: 'VITALS'; date: string };
 
 export type ProgressPlanPublished = {
@@ -154,6 +154,7 @@ export const getProgressSeries = async (
         recordedBy: _by,
         source: _source,
         createdAt: _created,
+        replacesId: _replaces,
         recordedOn,
         ...row
       }): ProgressVitals => ({ kind: 'VITALS', date: recordedOn, ...row }),

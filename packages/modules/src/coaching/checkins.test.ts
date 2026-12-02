@@ -11,7 +11,7 @@ import { completeCheckIn, listCheckIns, updateAndRerunCheckIn } from './checkins
 import { createClient } from './clients';
 import { createGoal } from './goals';
 import { getProgressSeries } from './progress';
-import { recordVitals, updateVitals } from './vitals';
+import { listVitals, recordVitals } from './vitals';
 
 /** Every input the adaptive engine is given, so a test can assert on the weigh-ins it reads. */
 const engineInputs = vi.hoisted((): Nutrition.AdaptiveInput[] => []);
@@ -221,7 +221,7 @@ describe('adaptive engine data sufficiency', () => {
   });
 });
 
-describe("a re-run updates the check-in's weigh-in", () => {
+describe("a re-run replaces the check-in's weigh-in", () => {
   const principal = () => ({
     userId: seeded.coachUserId,
     coachId: seeded.coachId,
@@ -273,26 +273,57 @@ describe("a re-run updates the check-in's weigh-in", () => {
     return row.vitalsId;
   };
 
-  const rerun = (checkInId: string) =>
+  const rerun = (checkInId: string, weightKg = 89.2) =>
     updateAndRerunCheckIn(db, principal(), checkInId, {
-      vitals: { weightKg: 89.2 },
+      vitals: { weightKg },
       adherenceRating: 4,
     });
 
-  it('keeps one linked weigh-in per check-in, holding the new weight', async () => {
+  it('adds a row that replaces the linked one and leaves the old row as it was', async () => {
     const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Weigh-in');
     const linkedBefore = await linkedVitalsId(lastId);
-    expect(linkedBefore).not.toBeNull();
+    const oldRow = (await vitalsOf(clientId)).find((row) => row.id === linkedBefore);
+    expect(oldRow?.weightKg).toBe(89.6);
 
     const result = await rerun(lastId);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    expect(result.value.vitalsId).toBe(linkedBefore);
-    expect(await linkedVitalsId(lastId)).toBe(linkedBefore);
+    expect(result.value.vitalsId).not.toBe(linkedBefore);
+    expect(await linkedVitalsId(lastId)).toBe(result.value.vitalsId);
     const rows = await vitalsOf(clientId);
-    expect(rows).toHaveLength(2);
-    expect(rows.find((row) => row.id === linkedBefore)?.weightKg).toBe(89.2);
+    expect(rows).toHaveLength(3);
+    expect(rows.find((row) => row.id === result.value.vitalsId)).toMatchObject({
+      weightKg: 89.2,
+      replacesId: linkedBefore,
+    });
+    expect(rows.find((row) => row.id === linkedBefore)).toEqual(oldRow);
+  });
+
+  it('lists the week once, with the new weight', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Vitals List');
+
+    const result = await rerun(lastId);
+    expect(result.ok).toBe(true);
+
+    expect((await listVitals(db, clientId)).map((row) => row.weightKg)).toEqual([89.2, 90]);
+  });
+
+  it('replaces the newest row on a second re-run', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Twice');
+    const first = await rerun(lastId);
+    if (!first.ok) throw new Error(first.error.code);
+
+    const second = await rerun(lastId, 88.9);
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+
+    expect(await linkedVitalsId(lastId)).toBe(second.value.vitalsId);
+    const rows = await vitalsOf(clientId);
+    expect(rows.find((row) => row.id === second.value.vitalsId)?.replacesId).toBe(
+      first.value.vitalsId,
+    );
+    expect((await listVitals(db, clientId)).map((row) => row.weightKg)).toEqual([88.9, 90]);
   });
 
   it('gives the engine the week once', async () => {
@@ -337,17 +368,9 @@ describe("a re-run updates the check-in's weigh-in", () => {
     expect(await linkedVitalsId(lastId)).toBe(result.value.vitalsId);
     const rows = await vitalsOf(clientId);
     expect(rows).toHaveLength(3);
-    expect(rows.find((row) => row.id === result.value.vitalsId)?.weightKg).toBe(89.2);
-  });
-
-  it("updateVitals leaves another client's entry unchanged", async () => {
-    const owner = await newClient('Vitals Owner');
-    const other = await newClient('Vitals Other');
-    const row = await recordVitals(db, principal(), owner.id, { weightKg: 70 });
-
-    await expect(updateVitals(db, principal(), other.id, row.id, { weightKg: 71 })).rejects.toThrow(
-      'not found',
-    );
-    expect((await vitalsOf(owner.id)).map((entry) => entry.weightKg)).toEqual([70]);
+    expect(rows.find((row) => row.id === result.value.vitalsId)).toMatchObject({
+      weightKg: 89.2,
+      replacesId: null,
+    });
   });
 });

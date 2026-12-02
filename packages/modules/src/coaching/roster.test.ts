@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { resolvePrincipal } from '../identity';
 import { resolveClientScope } from './client-scope';
+import { listClients } from './clients';
 import { listRoster, type RosterStatus } from './roster';
 
 const migrationsFolder = path.resolve(
@@ -44,6 +45,26 @@ const addDueClient = async (name: string, outletId: string, dueOn: string) => {
   await db
     .insert(s.checkIns)
     .values({ clientId: client.id, outletId, goalId: goal.id, scheduledFor: dueOn, status: 'DUE' });
+  return client.id;
+};
+
+/**
+ * The client's latest reading by time (80 kg) is replaced by an earlier-dated 79 kg row, so
+ * only the replaced-row skip shows 79 kg.
+ */
+const addReplacedLatestWeight = async (clientId: string) => {
+  const reading = { clientId, outletId: seeded.outletId, recordedBy: seeded.coachUserId };
+  const [replaced] = await db
+    .insert(s.vitals)
+    .values({ ...reading, recordedAt: '2026-11-02T12:00:00Z', weightKg: 80 })
+    .returning();
+  if (!replaced) throw new Error('vitals insert failed');
+  await db.insert(s.vitals).values({
+    ...reading,
+    recordedAt: '2026-11-01T12:00:00Z',
+    weightKg: 79,
+    replacesId: replaced.id,
+  });
 };
 
 /** Each matching row's status at the instant `now` (ISO 8601, UTC). */
@@ -101,5 +122,36 @@ describe('listRoster status on the outlet calendar day', () => {
       'Behind Current Day': DUE_TODAY,
       'Behind Previous Day': ONE_DAY_OVERDUE,
     });
+  });
+});
+
+describe('latest weight with a replaced reading', () => {
+  it('listRoster skips a replaced vitals row', async () => {
+    const clientId = await addDueClient('Roster Replaced Weight', seeded.outletId, '2026-12-10');
+    await addReplacedLatestWeight(clientId);
+
+    const principal = await resolvePrincipal(db, seeded.coachUserId);
+    const scope = resolveClientScope(principal, 'mine');
+    if (!scope.ok) throw new Error(scope.error.code);
+    const page = await listRoster(db, {
+      scope: scope.value,
+      query: { q: 'Roster Replaced Weight', sort: 'name', dir: 'asc' },
+      now: DateTime.fromISO('2026-12-10T06:00:00Z', { zone: 'utc' }),
+    });
+    if (!page.ok) throw new Error(page.error.code);
+    expect(page.value.items.map((row) => row.weightKg)).toEqual([79]);
+  });
+
+  it('listClients skips a replaced vitals row', async () => {
+    const clientId = await addDueClient('List Replaced Weight', seeded.outletId, '2026-12-10');
+    await addReplacedLatestWeight(clientId);
+
+    const principal = await resolvePrincipal(db, seeded.coachUserId);
+    const rows = await listClients(db, {
+      q: 'List Replaced Weight',
+      scope: principal.actor.scope,
+      orgId: principal.orgId,
+    });
+    expect(rows.map((row) => row.latestWeightKg)).toEqual([79]);
   });
 });
