@@ -4,11 +4,15 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 import { PortalProvider } from 'tamagui';
 import { PRIMARY_NAV } from '@gymos/app/features/shell/primary-nav';
+import { ScreenPath } from '@gymos/app/features/shell/screen-path';
 import { TaskCloseButton } from '@gymos/app/features/shell/task-close-button';
 import { useUnsavedEdits } from '@gymos/app/features/shell/unsaved-edits';
 import { PathnameProvider } from '@gymos/platform';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
+import AccountStack from '../../app/(coach)/(account)/_layout';
+import ClientsStack from '../../app/(coach)/(clients)/_layout';
 import TodayStack from '../../app/(coach)/(today)/_layout';
+import ToolsStack from '../../app/(coach)/(tools)/_layout';
 import type * as TabSymbols from '../tab-symbols.android';
 
 /**
@@ -23,8 +27,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 const mockPush = jest.fn();
 type ScreenProps = { name: string; options?: { headerRight?: () => ReactElement } };
 const mockScreens: ScreenProps[] = [];
+const mockStacks: { screenLayout?: unknown }[] = [];
 jest.mock('expo-router', () => {
-  const Stack = ({ children }: { children: ReactNode }) => children;
+  const Stack = (props: { screenLayout?: unknown; children: ReactNode }) => {
+    mockStacks.push(props);
+    return props.children;
+  };
   Stack.Screen = (props: ScreenProps) => {
     mockScreens.push(props);
     return null;
@@ -87,6 +95,20 @@ describe("Today's native bell (B1)", () => {
     );
     await fireEvent.press(screen.getByLabelText('Inbox, 3 unread'));
     expect(mockPush).toHaveBeenCalledWith('/notifications');
+  });
+});
+
+describe('every tab stack gives each screen its own route (N7)', () => {
+  // A background screen reading the focused URL would draw a task's client line under the sheet.
+  it.each([
+    ['Today', TodayStack],
+    ['Clients', ClientsStack],
+    ['Tools', ToolsStack],
+    ['Account', AccountStack],
+  ])('%s', async (_tab, TabStack) => {
+    mockStacks.length = 0;
+    await render(<TabStack />);
+    expect(mockStacks[0]?.screenLayout).toBe(ScreenPath);
   });
 });
 
