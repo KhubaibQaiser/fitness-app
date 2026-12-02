@@ -6,8 +6,10 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { DateTime } from 'luxon';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { type Action } from '@gymos/core/rbac';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { resolvePrincipal } from '../identity';
+import { writeDietaryProfileTx } from '../nutrition/dietary';
 import { resolveClientScope, type ClientScopeChoice } from './client-scope';
 import { getTodayQueue, orderTodayGroups, type TodayItem, type TodayQueue } from './today';
 
@@ -241,6 +243,8 @@ describe('getTodayQueue', () => {
         scheduledFor: '2026-11-17',
         daysOverdue: 10,
       },
+      coach: { name: 'Pilot Coach', isViewer: true },
+      detail: null,
     });
     expect(queue.groups.overdue.map((i) => i.reason)).toMatchObject([
       { daysOverdue: 10 },
@@ -321,6 +325,8 @@ describe('orderTodayGroups', () => {
     clientName: 'Twin Tariq',
     lastWeight: null,
     reason,
+    coach: null,
+    detail: null,
   });
   const due = (checkInId: string) =>
     item({ kind: 'CHECKIN_OVERDUE', checkInId, scheduledFor: '2026-11-22', daysOverdue: 4 });
@@ -374,5 +380,237 @@ describe('last weight with a replaced reading', () => {
     const { groups } = await queueFor(seeded.coachUserId);
     const item = groups.overdue.find((i) => i.clientId === clientId);
     expect(item?.lastWeight).toEqual({ kg: 79, at: '2026-11-24T07:00:00.000Z' });
+  });
+});
+
+/** The queue with one grant taken from the user's roles, to test each field's access rule. */
+const queueWithout = async (userId: string, denied: Action, choice?: ClientScopeChoice) => {
+  const principal = await resolvePrincipal(db, userId);
+  const resolved = resolveClientScope(principal, choice);
+  if (!resolved.ok) throw new Error(resolved.error.code);
+  const scope = resolved.value;
+  const allows: typeof scope.allows = (action, client) =>
+    action !== denied && scope.allows(action, client);
+  return getTodayQueue(db, {
+    scope: { ...scope, allows, includes: (c) => allows('client.list', c) && scope.includes(c) },
+    coachId: principal.coachId,
+    now: NOW,
+  });
+};
+
+const clientItems = (q: TodayQueue) => {
+  const { intakeDrafts: _drafts, ...groups } = q.groups;
+  return Object.values(groups).flat();
+};
+
+describe('F7.10: the coach, the reason detail, the week and recent activity', () => {
+  let flaggedId = '';
+  let blockedId = '';
+  let flagCheckInId = '';
+  let food = { id: '', name: '', allergen: '' };
+
+  beforeAll(async () => {
+    // A red flag whose latest REFER_REVIEW check-in names the flags.
+    flaggedId = await addClient({
+      name: 'Demo client 1',
+      reasons: [{ code: 'RED_FLAG', weight: 100, since: '2026-11-16T10:00:00Z' }],
+    });
+    const [goal] = await db
+      .insert(s.clientGoals)
+      .values({
+        clientId: flaggedId,
+        outletId: seeded.outletId,
+        preset: 'LOSE',
+        rate: 'STANDARD',
+        startDate: '2026-09-01',
+        startWeightKg: 80,
+        expectedWeeklyDeltaKg: -0.5,
+      })
+      .returning();
+    if (!goal) throw new Error('goal insert failed');
+    const done = (scheduledFor: string, flags: string[]) => ({
+      clientId: flaggedId,
+      outletId: seeded.outletId,
+      goalId: goal.id,
+      scheduledFor,
+      status: 'COMPLETED' as const,
+      completedAt: `${scheduledFor}T10:00:00Z`,
+      engineOutput: { type: 'REFER_REVIEW', flags },
+    });
+    const [, latest] = await db
+      .insert(s.checkIns)
+      .values([done('2026-11-09', ['RHR_SPIKE']), done('2026-11-16', ['BP_CRISIS'])])
+      .returning();
+    flagCheckInId = latest?.id ?? '';
+
+    // A blocked plan with a seeded food twice, against a severe allergy to its allergen.
+    const [tagged] = (
+      await db
+        .select({ id: s.foods.id, name: s.foods.name, tags: s.foods.allergenTags })
+        .from(s.foods)
+    ).filter((f) => f.tags.length > 0);
+    if (!tagged) throw new Error('no seeded food with an allergen tag');
+    food = { id: tagged.id, name: tagged.name, allergen: tagged.tags[0] ?? '' };
+    blockedId = await addClient({
+      name: 'Demo client 2',
+      plans: [{ version: 1, status: 'NEEDS_REVIEW' }],
+    });
+    const [plan] = await db
+      .update(s.mealPlans)
+      .set({ publishedAt: '2026-11-25T09:00:00Z' })
+      .where(eq(s.mealPlans.clientId, blockedId))
+      .returning();
+    if (!plan) throw new Error('plan update failed');
+    const meal = {
+      planId: plan.id,
+      mealIndex: 1,
+      mealSlot: 'lunch' as const,
+      mealName: 'Lunch',
+      foodId: food.id,
+      portionGrams: 100,
+      macros: { kcal: 300, proteinG: 20, fatG: 10, carbsG: 30 },
+    };
+    await db.insert(s.mealPlanItems).values([
+      { ...meal, day: 1 },
+      { ...meal, day: 2 },
+    ]);
+    await writeDietaryProfileTx(
+      db,
+      { userId: seeded.coachUserId, outletId: seeded.outletId },
+      blockedId,
+      [{ type: 'ALLERGY_SEVERE', code: `allergen:${food.allergen}` }],
+    );
+
+    // Activity: one client added in the window and one before it; a publish before the window,
+    // and one by coach B on the viewer's own client.
+    await db
+      .update(s.clients)
+      .set({ createdAt: '2026-11-24T08:00:00Z' })
+      .where(eq(s.clients.id, flaggedId));
+    await db
+      .update(s.clients)
+      .set({ createdAt: '2026-11-01T08:00:00Z' })
+      .where(eq(s.clients.id, blockedId));
+    const [coachB] = await db
+      .select({ id: s.coaches.id })
+      .from(s.coaches)
+      .where(eq(s.coaches.userId, coachBUserId));
+    if (!coachB) throw new Error('coach B missing');
+    const publish = (coachId: string, version: number, status: 'PUBLISHED' | 'SUPERSEDED') => ({
+      clientId: flaggedId,
+      outletId: seeded.outletId,
+      targets: TARGETS,
+      coachId,
+      version,
+      status,
+    });
+    await db.insert(s.mealPlans).values([
+      { ...publish(seeded.coachId, 1, 'SUPERSEDED'), publishedAt: '2026-11-10T09:00:00Z' },
+      { ...publish(coachB.id, 2, 'PUBLISHED'), publishedAt: '2026-11-26T12:00:00Z' },
+    ]);
+  });
+
+  it("names each item's coach, and the viewer as the viewer", async () => {
+    const all = clientItems(await queueFor(seeded.coachUserId, 'all'));
+    const coachOf = (name: string) => all.find((i) => i.clientName === name)?.coach;
+    expect(coachOf('Zara')).toEqual({ name: 'Pilot Coach', isViewer: true });
+    expect(coachOf('Coach B client')).toEqual({ name: 'Coach 1', isViewer: false });
+    expect(coachOf('Unassigned')).toBeNull();
+  });
+
+  it('gives no item, so no coach, to a role that may not list the client', async () => {
+    expect(clientItems(await queueWithout(seeded.coachUserId, 'client.list', 'all'))).toEqual([]);
+  });
+
+  it('gives the flags of the latest check-in that raised the red flag', async () => {
+    const { groups } = await queueFor(seeded.coachUserId);
+    const detailOf = (id: string) => groups.redFlags.find((i) => i.clientId === id)?.detail;
+    expect(detailOf(flaggedId)).toEqual({
+      kind: 'RED_FLAG',
+      checkInId: flagCheckInId,
+      scheduledFor: '2026-11-16',
+      flags: ['BP_CRISIS'],
+    });
+    // Rana's flag has no completed check-in behind it.
+    expect(detailOf(ids.Rana ?? '')).toBeNull();
+  });
+
+  it('gives no red flag, so no detail, to a role that may not read check-ins', async () => {
+    const { groups } = await queueWithout(seeded.coachUserId, 'checkin.read');
+    expect(groups.redFlags).toEqual([]);
+  });
+
+  it("names the blocked plan's clashing foods once each", async () => {
+    const { groups } = await queueFor(seeded.coachUserId);
+    const detailOf = (id: string) => groups.plansBlocked.find((i) => i.clientId === id)?.detail;
+    expect(detailOf(blockedId)).toEqual({
+      kind: 'PLAN_NEEDS_REVIEW',
+      conflicts: [{ foodName: food.name, allergen: food.allergen }],
+    });
+    expect(detailOf(ids.Bilal ?? '')).toEqual({ kind: 'PLAN_NEEDS_REVIEW', conflicts: [] });
+  });
+
+  it('keeps the blocked plan but no detail without dietary.read', async () => {
+    const { groups } = await queueWithout(seeded.coachUserId, 'dietary.read');
+    const item = groups.plansBlocked.find((i) => i.clientId === blockedId);
+    expect(item?.reason.kind).toBe('PLAN_NEEDS_REVIEW');
+    expect(item?.detail).toBeNull();
+  });
+
+  it("counts this week's check-ins in the scope, Monday to Sunday in the outlet", async () => {
+    // The 27th in Karachi: the week of 23 to 29 November. Rana, Ahmed and the demo client are due;
+    // beforeAll pins all the demo client's check-ins, its 7 completed ones too, to the 27th.
+    // Zara (the 17th) and Later (the 30th) fall outside the week.
+    expect(queue.week).toEqual({ done: 7, total: 10, endsOn: '2026-11-29' });
+    expect((await queueFor(coachBUserId)).week).toEqual({
+      done: 0,
+      total: 0,
+      endsOn: '2026-11-29',
+    });
+  });
+
+  it('gives no week to a role that may not read check-ins', async () => {
+    expect((await queueWithout(seeded.coachUserId, 'checkin.read')).week).toBeNull();
+  });
+
+  it("lists the week's publishes and new clients, never another coach's under mine", async () => {
+    const pilot = { name: 'Pilot Coach', isViewer: true };
+    const mine = [
+      {
+        kind: 'PLAN_PUBLISHED',
+        clientId: blockedId,
+        clientName: 'Demo client 2',
+        planVersion: 1,
+        at: '2026-11-25T09:00:00.000Z',
+        coach: pilot,
+      },
+      {
+        kind: 'CLIENT_ADDED',
+        clientId: flaggedId,
+        clientName: 'Demo client 1',
+        at: '2026-11-24T08:00:00.000Z',
+        coach: pilot,
+      },
+    ];
+    expect((await queueFor(seeded.coachUserId)).activity).toEqual(mine);
+    expect((await queueFor(seeded.coachUserId, 'all')).activity).toEqual([
+      {
+        kind: 'PLAN_PUBLISHED',
+        clientId: flaggedId,
+        clientName: 'Demo client 1',
+        planVersion: 2,
+        at: '2026-11-26T12:00:00.000Z',
+        coach: { name: 'Coach 1', isViewer: false },
+      },
+      ...mine,
+    ]);
+  });
+
+  it("shows coach B none of the viewer's activity, and no publishes without plan.read", async () => {
+    expect((await queueFor(coachBUserId)).activity).toEqual([]);
+    expect((await queueFor(coachBUserId, 'all')).activity).toEqual([]);
+    expect(
+      (await queueWithout(seeded.coachUserId, 'plan.read')).activity.map((a) => a.kind),
+    ).toEqual(['CLIENT_ADDED']);
   });
 });
