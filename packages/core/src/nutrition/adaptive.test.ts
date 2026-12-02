@@ -264,6 +264,15 @@ describe('evaluateProgress — verdicts', () => {
     expect(verdict.type).toBe('PLATEAU_PROTOCOL');
   });
 
+  it('does not run the plateau protocol when mean adherence is under 4', () => {
+    // A plateau in every way but adherence: mean 3.67 is under plateauMinAdherence (4), and at or
+    // above adherenceFocusBelow (3.5), so targets adjust.
+    const verdict = evaluateProgress(
+      baseInput({ weighIns: daily(80, 0, 22), adherenceRatings: [4, 4, 3] }),
+    );
+    expect(verdict.type).toBe('ADJUST_TARGETS');
+  });
+
   it('does not run the plateau protocol for GAIN goals', () => {
     const verdict = evaluateProgress(
       baseInput({
