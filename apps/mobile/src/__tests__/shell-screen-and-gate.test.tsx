@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppScreen } from '@gymos/app/features/shell/app-screen';
 import { GateGuard } from '@gymos/app/features/shell/gate-guard';
@@ -113,6 +113,29 @@ describe('AppScreen on native (B3, N7)', () => {
     const paddings = allNodes(root).map((n) => styleOf(n).paddingBottom);
     expect(paddings).not.toContain(96);
   });
+
+  // iOS collapses the large title only when the screen's root is its scroll view (fix round 3).
+  const TAB_ROOTS = ['/', '/clients', '/tools', '/settings'].flatMap((path) =>
+    [true, false].map((avoidKeyboard) => ({ path, avoidKeyboard })),
+  );
+
+  it.each(TAB_ROOTS)(
+    'keeps the scroll view as the root of $path (avoidKeyboard: $avoidKeyboard)',
+    async ({ path, avoidKeyboard }) => {
+      await renderAt(
+        path,
+        <View testID="host">
+          <AppScreen avoidKeyboard={avoidKeyboard}>
+            <Text>Body</Text>
+          </AppScreen>
+        </View>,
+      );
+      const root = screen.getByTestId('host').children[0];
+      if (root === undefined || typeof root === 'string') throw new Error('AppScreen drew no view');
+      expect(root.type).toBe('RCTScrollView');
+      expect(root.props.automaticallyAdjustKeyboardInsets).toBe(avoidKeyboard);
+    },
+  );
 });
 
 const PathProbe = () => <Text>{usePathname()}</Text>;

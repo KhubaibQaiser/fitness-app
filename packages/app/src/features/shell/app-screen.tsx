@@ -32,6 +32,8 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
       keyboardDismissMode="interactive"
       // iOS: the native large title collapses as this scrolls (F6 requirement 4).
       contentInsetAdjustmentBehavior="automatic"
+      // iOS: with no footer the scroll view insets itself for the keyboard, so it can stay the root.
+      automaticallyAdjustKeyboardInsets={avoid && footer === undefined}
     >
       {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}
       {isWeb ? <YStack className="gymos-top-spacer" aria-hidden /> : null}
@@ -53,14 +55,15 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
     </ScrollView>
   );
 
-  // iOS tracks the screen's first scroll view for the collapsing large title, so a plain screen is it.
-  if (footer === undefined && !avoid) return scroll;
+  // iOS tracks the screen's first scroll view for the collapsing large title, so without a footer
+  // it is the root, even when it avoids the keyboard.
+  if (footer === undefined) return scroll;
 
   return (
     <FormKeyboardRoot fill avoidKeyboard={avoid}>
       <YStack flex={1} minHeight={0} width="100%" backgroundColor="coachCanvas">
         {scroll}
-        {footer === undefined ? null : allowMobileTabBar ? (
+        {allowMobileTabBar ? (
           footer
         ) : (
           // No tab bar on a task screen: the footer reaches the bottom edge past the home indicator.
