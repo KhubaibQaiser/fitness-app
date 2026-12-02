@@ -285,10 +285,9 @@ describe('rows, avatar and text', () => {
     // The row's own layout picks its height: the row is the name's nearest ancestor with a minimum height.
     const minHeight = (node: { props: { style?: unknown } }) =>
       StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>)?.minHeight;
+    // From the name's text: a wide row's link name adds its reason (F5c, WCAG 1.3.1).
     const row = () => {
-      let node: ReturnType<typeof screen.getByRole> | null = screen.getByRole('link', {
-        name: 'Demo client 22',
-      });
+      let node: ReturnType<typeof screen.getByText> | null = screen.getByText('Demo client 22');
       while (node && minHeight(node) === undefined) node = node.parent;
       if (!node) throw new Error('no row');
       return node;
