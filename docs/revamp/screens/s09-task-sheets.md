@@ -57,7 +57,7 @@ For each sheet: empty, filled, validation errors, saving, saved, save failed, di
 
 ## Haptics
 
-`select` on chips and segments; `bound` when the pace thumb reaches the floor (O66; under O137 it can go past it, and the haptic at 800 is open with the slider PR); nothing on save.
+`select` on chips and segments; `bound` when the pace thumb crosses the floor and again at 800 kcal (O137, O143); nothing on save.
 
 ## Mock
 
