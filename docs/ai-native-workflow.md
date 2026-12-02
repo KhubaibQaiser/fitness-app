@@ -41,7 +41,7 @@ Runs when an agent says it is done. It runs `format:check`, `lint`, `typecheck` 
 
 ### Tests
 
-40 `node:test` tests cover both scripts and the Claude Code settings (29 guard, 7 stop, 4 settings). The guard tests include every bypass found in the 2026-11-23 review and its re-review, a timing test for long globs, and commit messages that must not be blocked. `pnpm test:agent-hooks` runs them, and CI runs them in the "Agent hook tests" step.
+42 `node:test` tests cover both scripts, the Claude Code settings and the root test script's concurrency cap (30 guard, 7 stop, 4 settings, 1 concurrency). The guard tests include every bypass found in the 2026-11-23 review and its re-review, a timing test for long globs, and commit messages that must not be blocked. `pnpm test:agent-hooks` runs them, and CI runs them in the "Agent hook tests" step.
 
 ## 3. Review: a second pair of eyes in a fresh context
 
@@ -70,7 +70,7 @@ Measured:
 | ----------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Claude Code instructions at session start | 276 lines (no contract) → 84 lines (with contract)                         | line counts                                                  |
 | `AGENTS.md`, always loaded                | 41 → 79 lines (now includes the alignment rules)                           | line counts                                                  |
-| Hook and settings tests                   | 40 pass, run in CI                                                         | `pnpm test:agent-hooks`                                      |
+| Hook and settings tests                   | 42 pass, run in CI                                                         | `pnpm test:agent-hooks`                                      |
 | Stop hook, full gates on this repo        | 26 seconds                                                                 | one run on the author's laptop, warm caches                  |
 | Production audit                          | 43 findings (5 critical, 16 high) → 13 (0 critical, 4 high, all 4 ignored) | `pnpm audit --prod --audit-level high`, before and after #67 |
 | Third-party action references             | 29, all pinned to a commit                                                 | `grep uses: .github/workflows`                               |
