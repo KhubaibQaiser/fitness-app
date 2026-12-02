@@ -3,6 +3,10 @@
 - **Status**: Accepted
 - **Date**: 2026-11-23
 
+## Amendment
+
+Amended 2026-12-02 (ruling O149). Screens are delivered one at a time, from mock to production, instead of in parallel. A screen PR merges only on the owner's approval of the built screen's screenshots; other revamp PRs keep the merge rule in this ADR.
+
 ## Context
 
 The 2026-11-23 audit ([report](https://claude.ai/artifact/6kqJfdnEayt5dLkbgyKwUn), owner-only; evidence in `docs/revamp/reference/`) found that the coach app looks plain and, more importantly, contradicts itself: Home says everyone is on track while every client is overdue, the plan editor dead-ends at Publish, and the native app draws under the status bar with no native navigation. The owner chose a full revamp and treats the app as greenfield for UI purposes.

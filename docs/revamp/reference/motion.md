@@ -197,7 +197,7 @@ These live behind a semantic wrapper in `packages/platform`: `haptic('select' | 
 | --------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------- |
 | `select`        | Filter chip, segmented control, chart range switch, pace slider snapping to a named stop | `selectionAsync()`                                    | `Segment_Tick` (API 34+)     |
 | `step`          | Grams stepper step, chart scrub crossing a weigh-in (throttled to 50 ms)                 | `selectionAsync()`                                    | `Segment_Frequent_Tick`      |
-| `bound`         | Stepper hits min or max; pace thumb reaches the safety floor                             | `impactAsync(ImpactFeedbackStyle.Rigid)`              | `Reject` (API 30+)           |
+| `bound`         | Stepper hits min or max; pace thumb crosses the floor or reaches 800 kcal (O143)         | `impactAsync(ImpactFeedbackStyle.Rigid)`              | `Reject` (API 30+)           |
 | `success`       | Plan published, verdict HOLD, intake signed, goal milestone crossed                      | `notificationAsync(NotificationFeedbackType.Success)` | `Confirm` (API 30+)          |
 | `attention`     | Verdict REFER_REVIEW, drift acknowledgement, destructive confirm                         | `notificationAsync(NotificationFeedbackType.Warning)` | `Reject`                     |
 | `error`         | Submit failed                                                                            | `notificationAsync(NotificationFeedbackType.Error)`   | `Reject`                     |
@@ -429,7 +429,7 @@ The report drops the 330 px goal ring. Goal progress becomes a horizontal bar wi
 **Pace slider** (goal form)
 
 - **What moves:** the thumb tracks the finger 1:1. On release it snaps to the nearest named stop (Gentle · Standard · Aggressive; rulings O91) with the `snappy` spring and a `select` haptic.
-- **Safety floor:** the thumb can go past the labelled floor, with an amber warning over a hatched track, and stops at 800 kcal (O137, O138, reversing O66's stop at the floor). Reaching the floor fires a `bound` haptic once and shifts the floor label's colour to danger over 140 ms, as F5b ships it. Whether 800 also fires one is open for the owner with the slider PR. Nothing shakes.
+- **Safety floor:** the thumb can go past the labelled floor, with an amber warning over a hatched track, and stops at 800 kcal (O137, O138, reversing O66's stop at the floor). Reaching the floor fires a `bound` haptic once and shifts the floor label's colour to danger over 140 ms, as F5b ships it. It fires again at 800 (O143). Nothing shakes.
 - **Live outcome card:** kcal, kg per week and goal date roll over 220 ms.
 - **Reduced:** the snap is instant; colour and haptic stay.
 - **API:** Gesture Handler plus Reanimated on native; pointer events plus CSS on web.

@@ -68,18 +68,67 @@ export type AdaptiveInput = {
 
 export type RedFlag = 'BP_CRISIS' | 'BP_ELEVATED_WITH_MEDICAL' | 'RHR_SPIKE' | 'RAPID_LOSS';
 
+/**
+ * A verdict's reason as data, for the UI to phrase (F7.8). Each number is the one the matching
+ * `reasons` string prints. Units are in the names; adherence is the 1–5 rating.
+ */
+export type VerdictReason =
+  | {
+      /** INSUFFICIENT_DATA: fewer weigh-ins or a shorter span than the engine needs. */
+      readonly code: 'NOT_ENOUGH_WEIGH_INS';
+      readonly weighIns: number;
+      readonly spanDays: number;
+      readonly minWeighIns: number;
+      readonly minSpanDays: number;
+    }
+  | {
+      /** REFER_REVIEW: one per red flag. */
+      readonly code: 'RED_FLAG';
+      readonly flag: RedFlag;
+    }
+  | {
+      /** HOLD: the trend is within the band around the expected rate. */
+      readonly code: 'ON_TRACK';
+      readonly actualKgPerWeek: number;
+      readonly expectedKgPerWeek: number;
+      readonly bandKgPerWeek: number;
+    }
+  | {
+      /** PLATEAU_PROTOCOL: the trend barely moved despite good adherence. */
+      readonly code: 'PLATEAU';
+      readonly trendChangeKg: number;
+      readonly spanDays: number;
+      readonly meanAdherence: number;
+    }
+  | {
+      /** ADHERENCE_FOCUS: off track, with adherence below the level that justifies new targets. */
+      readonly code: 'LOW_ADHERENCE';
+      readonly meanAdherence: number;
+      readonly minAdherence: number;
+    }
+  | {
+      /** ADJUST_TARGETS: off track; a positive step lowers kcal, a negative one raises them. */
+      readonly code: 'OFF_TARGET';
+      readonly deviationKgPerWeek: number;
+      readonly energyGapKcalPerDay: number;
+      readonly stepKcalPerDay: number;
+      readonly clampedBySafety: boolean;
+    };
+
 type VerdictBase = {
   readonly actualWeeklyDeltaKg: number;
   readonly expectedWeeklyDeltaKg: number;
   readonly observedTdeeEstimate: number;
   readonly confidence: number;
   readonly reasons: readonly string[];
+  readonly reasonData: readonly VerdictReason[];
 };
 
 export type AdjustmentRecommendation =
   | {
       readonly type: 'INSUFFICIENT_DATA';
       readonly reasons: readonly string[];
+      readonly reasonData: readonly VerdictReason[];
       readonly confidence: number;
     }
   | ({ readonly type: 'REFER_REVIEW'; readonly flags: readonly RedFlag[] } & VerdictBase)
@@ -230,6 +279,15 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
         `need ≥${ADAPTIVE.minWeighIns} weigh-ins over ≥${ADAPTIVE.minSpanDays} days; ` +
           `have ${sorted.length} over ${round2(spanDays)}`,
       ],
+      reasonData: [
+        {
+          code: 'NOT_ENOUGH_WEIGH_INS',
+          weighIns: sorted.length,
+          spanDays: round2(spanDays),
+          minWeighIns: ADAPTIVE.minWeighIns,
+          minSpanDays: ADAPTIVE.minSpanDays,
+        },
+      ],
     };
   }
 
@@ -254,6 +312,7 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
       flags,
       ...base,
       reasons: flags.map((f) => `red flag: ${f}`),
+      reasonData: flags.map((flag) => ({ code: 'RED_FLAG', flag })),
     };
   }
 
@@ -263,6 +322,14 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
       ...base,
       reasons: [
         `on track: actual ${actual} vs expected ${expected} kg/wk (band ±${ADAPTIVE.holdBandKgPerWeek})`,
+      ],
+      reasonData: [
+        {
+          code: 'ON_TRACK',
+          actualKgPerWeek: actual,
+          expectedKgPerWeek: expected,
+          bandKgPerWeek: ADAPTIVE.holdBandKgPerWeek,
+        },
       ],
     };
   }
@@ -284,6 +351,14 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
       reasons: [
         `trend moved ${round2(trendChangeKg)} kg over ${round2(spanDays)} days with adherence ${meanAdherence}. Diet-break/refeed protocol suggested`,
       ],
+      reasonData: [
+        {
+          code: 'PLATEAU',
+          trendChangeKg: round2(trendChangeKg),
+          spanDays: round2(spanDays),
+          meanAdherence,
+        },
+      ],
     };
   }
 
@@ -294,6 +369,9 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
       ...base,
       reasons: [
         `off track but mean adherence ${meanAdherence} < ${ADAPTIVE.adherenceFocusBelow}. Changing targets a client isn't following helps nobody`,
+      ],
+      reasonData: [
+        { code: 'LOW_ADHERENCE', meanAdherence, minAdherence: ADAPTIVE.adherenceFocusBelow },
       ],
     };
   }
@@ -319,6 +397,15 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
     reasons: [
       `deviation ${round2(deviation)} kg/wk ⇒ energy gap ${Math.round(gapKcalPerDay)} kcal/day; ` +
         `damped step ${Math.round(step)} kcal${clampedBySafety ? ' (clamped into the safety band)' : ''}`,
+    ],
+    reasonData: [
+      {
+        code: 'OFF_TARGET',
+        deviationKgPerWeek: round2(deviation),
+        energyGapKcalPerDay: Math.round(gapKcalPerDay),
+        stepKcalPerDay: Math.round(step),
+        clampedBySafety,
+      },
     ],
   };
 };

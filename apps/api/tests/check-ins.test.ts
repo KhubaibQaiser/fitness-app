@@ -1,0 +1,265 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { z } from '@hono/zod-openapi';
+import { and, eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
+import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
+import {
+  resetManifestCache,
+  resetRegistryCache,
+  tenantManifestSchema,
+} from '@gymos/modules/tenancy';
+import { buildApp, type App } from '../src/app';
+import { progressResponse, verdictReasonSchema } from '../src/schemas';
+
+const JWT_SECRET = 'a-test-jwt-access-secret-that-is-long-enough';
+const PASSWORD = 'check-ins-test-password';
+const REQUIRED_TITLE = "Enter today's weight and the week's adherence";
+
+const manifest = tenantManifestSchema.parse(
+  JSON.parse(
+    readFileSync(path.resolve(import.meta.dirname, '../../../infra/tenants/pilot.json'), 'utf8'),
+  ),
+);
+
+let app: App;
+let db: Db;
+let seeded: SeedResult;
+let token = '';
+let completedId = '';
+
+const send = (method: 'POST' | 'PATCH', url: string, body?: unknown) =>
+  app.request(url, {
+    method,
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+beforeAll(async () => {
+  resetManifestCache();
+  resetRegistryCache();
+  resetPrincipalCache();
+  const pglite = drizzle(new PGlite(), { schema: s });
+  await migrate(pglite, {
+    migrationsFolder: path.resolve(import.meta.dirname, '../../../packages/db/migrations'),
+  });
+  db = pglite as unknown as Db;
+  seeded = await seed(db, {
+    coachPasswordHash: await hashPassword(PASSWORD),
+    tenantManifest: manifest as unknown as Record<string, unknown>,
+    tenantSlug: manifest.slug,
+  });
+  const [completed] = await db
+    .select({ id: s.checkIns.id })
+    .from(s.checkIns)
+    .where(and(eq(s.checkIns.clientId, seeded.demoClientId), eq(s.checkIns.status, 'COMPLETED')))
+    .limit(1);
+  if (!completed) throw new Error('seed missing a completed check-in');
+  completedId = completed.id;
+
+  app = buildApp({ db, manifest, env: { JWT_ACCESS_SECRET: JWT_SECRET, AI_MODE: 'fallback' } });
+  const res = await app.request('/v1/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'coach@pilot.local', password: PASSWORD }),
+  });
+  expect(res.status).toBe(200);
+  token = ((await res.json()) as { accessToken: string }).accessToken;
+});
+
+/** Each body leaves out weight, adherence or both (rulings O9); `field` is what the detail names. */
+const MISSING: { name: string; body: unknown; fields: string[] }[] = [
+  { name: 'no vitals', body: { adherenceRating: 4 }, fields: ['vitals'] },
+  {
+    name: 'vitals without a weight',
+    body: { vitals: { waistCm: 90 }, adherenceRating: 4 },
+    fields: ['vitals.weightKg'],
+  },
+  {
+    name: 'a null weight',
+    body: { vitals: { weightKg: null }, adherenceRating: 4 },
+    fields: ['vitals.weightKg'],
+  },
+  { name: 'no adherence', body: { vitals: { weightKg: 84 } }, fields: ['adherenceRating'] },
+  {
+    name: 'neither',
+    body: { coachNotes: 'Notes only' },
+    fields: ['vitals', 'adherenceRating'],
+  },
+  { name: 'an empty object', body: {}, fields: ['vitals', 'adherenceRating'] },
+  { name: 'no body at all', body: undefined, fields: ['vitals', 'adherenceRating'] },
+];
+
+const routes = () =>
+  [
+    ['POST', `/v1/clients/${seeded.demoClientId}/check-ins`],
+    ['PATCH', `/v1/check-ins/${completedId}`],
+  ] as const;
+
+describe('check-in inputs are required (rulings O9, F7.8)', () => {
+  for (const { name, body, fields } of MISSING) {
+    it(`answers 422 with the sentence title on create and update: ${name}`, async () => {
+      for (const [method, url] of routes()) {
+        const res = await send(method, url, body);
+        expect(res.status, `${method} ${name}`).toBe(422);
+        const problem = (await res.json()) as { code: string; title: string; detail: string };
+        expect(problem.code, `${method} ${name}`).toBe('VALIDATION_FAILED');
+        expect(problem.title, `${method} ${name}`).toBe(REQUIRED_TITLE);
+        for (const field of fields) {
+          expect(problem.detail, `${method} ${name}`).toContain(`${field}:`);
+        }
+      }
+    });
+  }
+
+  it('keeps the general title for a value that is there but invalid', async () => {
+    for (const [method, url] of routes()) {
+      const res = await send(method, url, { vitals: { weightKg: 84 }, adherenceRating: 7 });
+      expect(res.status, method).toBe(422);
+      const problem = (await res.json()) as { title: string; detail: string };
+      expect(problem.title, method).toBe('Request validation failed');
+      expect(problem.detail, method).toContain('adherenceRating:');
+    }
+  });
+
+  it('keeps the general title for a bad path id', async () => {
+    const res = await send('PATCH', '/v1/check-ins/not-a-uuid', {
+      vitals: { weightKg: 84 },
+      adherenceRating: 4,
+    });
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { title: string }).title).toBe('Request validation failed');
+  });
+
+  it('accepts weight and adherence on update', async () => {
+    const res = await send('PATCH', `/v1/check-ins/${completedId}`, {
+      vitals: { weightKg: 84.2 },
+      adherenceRating: 4,
+    });
+    expect(res.status).toBe(200);
+  });
+});
+
+describe('other routes keep their validation problem body', () => {
+  it('answers a two-issue vitals write with the same title, code and detail as before', async () => {
+    const res = await send('POST', `/v1/clients/${seeded.demoClientId}/vitals`, {
+      weightKg: 5,
+      bodyFatPct: 1,
+    });
+    expect(res.status).toBe(422);
+    expect(res.headers.get('content-type')).toBe('application/problem+json');
+    const { requestId: _requestId, ...body } = (await res.json()) as Record<string, unknown>;
+    expect(body).toEqual({
+      type: 'https://gymos.app/problems/validation-failed',
+      title: 'Request validation failed',
+      status: 422,
+      code: 'VALIDATION_FAILED',
+      detail:
+        'weightKg: Too small: expected number to be >=20; bodyFatPct: Too small: expected number to be >=2',
+    });
+  });
+});
+
+/** The reason code each verdict type carries (bug 8). */
+const REASON_CODE: Record<string, string> = {
+  INSUFFICIENT_DATA: 'NOT_ENOUGH_WEIGH_INS',
+  REFER_REVIEW: 'RED_FLAG',
+  HOLD: 'ON_TRACK',
+  PLATEAU_PROTOCOL: 'PLATEAU',
+  ADHERENCE_FOCUS: 'LOW_ADHERENCE',
+  ADJUST_TARGETS: 'OFF_TARGET',
+};
+
+type StoredVerdict = { type: string; reasons: string[]; reasonData?: unknown[] };
+
+/** The reasons arrive as data the schema documents, coded for the verdict, beside the strings. */
+const expectReasonData = (verdict: StoredVerdict | null | undefined, where: string) => {
+  expect(verdict, where).toBeTruthy();
+  if (!verdict) return;
+  expect(verdict.reasons.length, where).toBeGreaterThan(0);
+  const data = z.array(verdictReasonSchema).min(1).parse(verdict.reasonData);
+  for (const reason of data) expect(reason.code, where).toBe(REASON_CODE[verdict.type]);
+};
+
+const get = (url: string) => app.request(url, { headers: { authorization: `Bearer ${token}` } });
+
+describe('verdict reasons as data on every response (F7.8, bug 8)', () => {
+  it('on create, update, detail, history and the progress series', async () => {
+    const created = await send('POST', `/v1/clients/${seeded.demoClientId}/check-ins`, {
+      vitals: { weightKg: 84 },
+      adherenceRating: 4,
+    });
+    expect(created.status).toBe(200);
+    const { checkInId, verdict } = (await created.json()) as {
+      checkInId: string;
+      verdict: StoredVerdict;
+    };
+    expectReasonData(verdict, 'POST');
+
+    const updated = await send('PATCH', `/v1/check-ins/${checkInId}`, {
+      vitals: { weightKg: 83.8 },
+      adherenceRating: 3,
+    });
+    expect(updated.status).toBe(200);
+    expectReasonData(((await updated.json()) as { verdict: StoredVerdict }).verdict, 'PATCH');
+
+    const detail = await get(`/v1/check-ins/${checkInId}`);
+    expect(detail.status).toBe(200);
+    expectReasonData(
+      ((await detail.json()) as { engineOutput: StoredVerdict | null }).engineOutput,
+      'GET detail',
+    );
+
+    const history = await get(`/v1/clients/${seeded.demoClientId}/check-ins`);
+    expect(history.status).toBe(200);
+    const items = (
+      (await history.json()) as {
+        items: { id: string; engineOutput: StoredVerdict | null }[];
+      }
+    ).items;
+    expectReasonData(items.find((row) => row.id === checkInId)?.engineOutput, 'GET history');
+
+    const series = await get(`/v1/clients/${seeded.demoClientId}/progress`);
+    expect(series.status).toBe(200);
+    const event = progressResponse
+      .parse(await series.json())
+      .events.find((e) => e.kind === 'CHECK_IN' && e.id === checkInId);
+    if (event?.kind !== 'CHECK_IN' || event.verdict === null) {
+      throw new Error('verdict missing from the series');
+    }
+    expect(event.verdictReasons?.length, 'GET progress').toBeGreaterThan(0);
+    for (const reason of event.verdictReasons ?? []) {
+      expect(reason.code, 'GET progress').toBe(REASON_CODE[event.verdict]);
+    }
+  });
+
+  it('a verdict stored before F7.8 has no reason data: the series says null, the row is as stored', async () => {
+    const [row] = await db
+      .select({ id: s.checkIns.id, engineOutput: s.checkIns.engineOutput })
+      .from(s.checkIns)
+      .where(and(eq(s.checkIns.clientId, seeded.demoClientId), eq(s.checkIns.status, 'COMPLETED')))
+      .limit(1);
+    if (!row?.engineOutput) throw new Error('seed missing a stored verdict');
+    const { reasonData: _dropped, ...older } = row.engineOutput;
+    await db.update(s.checkIns).set({ engineOutput: older }).where(eq(s.checkIns.id, row.id));
+
+    const series = progressResponse.parse(
+      await (await get(`/v1/clients/${seeded.demoClientId}/progress`)).json(),
+    );
+    const event = series.events.find((e) => e.kind === 'CHECK_IN' && e.id === row.id);
+    expect(event).toMatchObject({ verdict: older.type, verdictReasons: null });
+
+    const detail = (await (await get(`/v1/check-ins/${row.id}`)).json()) as {
+      engineOutput: StoredVerdict;
+    };
+    expect(detail.engineOutput.reasonData).toBeUndefined();
+    expect(detail.engineOutput.reasons.length).toBeGreaterThan(0);
+  });
+});

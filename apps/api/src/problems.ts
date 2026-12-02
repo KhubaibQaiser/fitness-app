@@ -36,3 +36,15 @@ export const problemResponse = (
   };
   return c.body(JSON.stringify(body), status, { 'content-type': 'application/problem+json' });
 };
+
+/** A 422 for a request that failed validation; the detail lists each issue as `path: message`. */
+export const validationProblem = (
+  issues: readonly { path: PropertyKey[]; message: string }[],
+  title = 'Request validation failed',
+): ProblemError =>
+  new ProblemError(
+    422,
+    'VALIDATION_FAILED',
+    title,
+    issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+  );

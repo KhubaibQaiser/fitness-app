@@ -38,6 +38,7 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** (Opus)
    - A mock PR merges only on the owner's explicit approval.
    - Record approval or change requests in `status.md`, with the date.
    - A mock change that alters a spec also updates the spec, in a docs PR, the same day.
+   - **One screen at a time** (rulings O149): a mock is drawn only for the current screen.
    - **How a screen mock is made** (rulings O139):
      - A designer agent on Opus draws it. It loads `khubaib:fe-quality-bar`, `impeccable:impeccable` and `ui-ux-pro-max:ui-ux-pro-max`, in that order, and says which rule won any clash.
      - The shipped tokens, type, kit, approved shells, ADR-0019's chrome-only glass and the rulings are limits that no skill overrides. An idea that needs a limit broken is drawn to the limit and listed as a proposal.
@@ -50,7 +51,8 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** (Opus)
    - The review is clean.
    - CI is green.
    - The owner has reviewed any CODEOWNERS paths.
-   - The PR carries no ADR, and for screen code the mock is approved.
+   - The PR carries no ADR and none of the other exceptions in rulings O149 (a CODEOWNERS path, a safety check, authorization, the sign-in proxy, health data schema, a file under `packages/db/migrations/`).
+   - It isn't a screen PR: a screen PR merges only on the owner's approval of the built screen's screenshots beside its approved mock, through his main session (O149).
    - Dependency order allows it.
 
    Use a merge commit. Then rebase every waiting branch that the merge affects and have its builder re-run verification. After a U task merges, close the Dependabot PRs it supersedes, with a comment naming it (rulings O3).

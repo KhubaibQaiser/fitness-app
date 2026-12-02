@@ -1,6 +1,6 @@
 # Phase 3: screens
 
-One builder and one reviewer per screen, all in parallel once their gates open ([README §4](../README.md#4-phases-and-dependency-graph)). Each spec below is the builder's whole brief together with [`agents.md`](../agents.md).
+One screen at a time (rulings O149): one builder and one reviewer for the current screen, once its gates open ([README §4](../README.md#4-phases-and-dependency-graph)). Each spec below is the builder's whole brief together with [`agents.md`](../agents.md).
 
 | Id                         | Screen                                  | Starts after | Data slice                        | Mock priority |
 | -------------------------- | --------------------------------------- | ------------ | --------------------------------- | ------------- |

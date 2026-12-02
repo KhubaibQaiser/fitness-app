@@ -230,7 +230,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
   | Avatar             | Initials; colour from a fixed set keyed by client id, never the brand. Approved (O66): six hues, ultra, iris, orchid, sky, aqua and apricot, with the fill at step 100 and initials at step 800 in light, reversed in dark. The slot is FNV-1a of the client id, modulo 6. Initials are the first character of the first and last words ("Demo client 14" is D1).                                                                                                                                                                                                                                                                                                                                                                                                                               |
   | Icon               | Project icon set (U4) with a mirror-in-RTL flag.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
   | Switch             | iOS switch on iOS, Material switch on Android and web. Approved (O66): the on state is the Sunflower fill on iOS and Material alike. On Material and web the off track has a control-border edge to reach 3:1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-  | Pace slider        | Labelled stops (Gentle · Standard · Aggressive; O91) and a labelled floor marker; `select` and `bound` haptics. The coach may go below the client's floor, with a warning from the core's result, and the thumb stops at 800 kcal (O137, replacing O66's stop at the floor); the below-the-floor state is approved on the kit sheet (O138): below the floor and at 800 the warning is amber with a triangle icon, and the track past the floor is hatched, with the fill stopping at the floor. The fill and thumb are Sunflower, the thumb with an ink ring; the floor tick and its label use `status.danger.text`.                                                                                                                                                                            |
+  | Pace slider        | Labelled stops (Gentle · Standard · Aggressive; O91) and a labelled floor marker; `select` and `bound` haptics. The coach may go below the client's floor, with a warning from the core's result, and the thumb stops at 800 kcal (O137, replacing O66's stop at the floor); the below-the-floor state is approved on the kit sheet (O138): below the floor and at 800 the warning is amber with a triangle icon, and the track past the floor is hatched, with the fill stopping at the floor. The `bound` haptic fires when the thumb crosses the floor and again at 800 (O143). The fill and thumb are Sunflower, the thumb with an ink ring; the floor tick and its label use `status.danger.text`.                                                                                         |
   | States             | Empty state with an F8 illustration slot; error with retry (`role="alert"`); loading (`role="status"`). Skeleton blocks use `bg.hover`, not `bg.sunken`, which reads as a hole in dark (O66).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 - **Kit-wide requirements:**
@@ -250,6 +250,40 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
   - The roster CPU profile is recorded before and after on the 170-client synthetic data (Q0 harness). F5a recorded `@tamagui/web`'s share at 54.3% after against 54.5% before, inside the noise, so the share isn't claimed as improved; S03 measures it again once the roster renders the kit's row (O123). The screen budget itself is enforced in S03.
   - The date picker dependency is gone from the bundle.
 - **Reviewer focus:** pre-disabled buttons, colour-only states, physical props, missing web ARIA mapping, per-render style objects in rows.
+
+## F5c: Kit additions for Today and Clients
+
+- **Goal:** the kit parts Today's approved mock needs, so S02 and S03 only compose kit parts and stay inside their owned paths (README §6).
+- **Depends on:** F5 (merged). In Phase 1's lane it comes after F8 and before S02 (O144).
+- **Evidence:** issue #238; rulings O140 to O142; the approved Today mock, [`mocks/S02/today.html`](mocks/S02/today.html).
+- **Requirements:**
+  1. **The status chip takes each status's own icon** from F2's status words (`StatusWords.icon`), not one glyph per tone (#238). Tones stay as they are. The icons follow the kit sheet (O66): overdue a clock, red flag a flag, due today a calendar, a blocked plan a triangle, a draft a pencil. Icons the kit's set lacks (Clock, Flag, Calendar) are added from Lucide, one file each with its export lines, the way F6 and F8 added theirs (O129, O145), and F2's `StatusIcon` union grows to match.
+  2. **F2's status map:**
+     - CHECKIN_OVERDUE moves to the warning tone with a clock, "Check-in 109 d overdue" (O140);
+     - a red flag's icon becomes a flag, and check-in due's a calendar, as the kit draws them (O66);
+     - a blocked plan reads "Plan blocked" (O140), and the blocked-plans filter "Plans blocked" (O142);
+     - a new intake-draft status reads "Intake, step 3 of 5", taking the step and the total from the draft.
+  3. **The queue row gets its narrow form, row C (O141, O142),** for lists under 560 px wide. It switches on the list's own width, not the device:
+     - a quiet row: avatar, name (wrapping to two lines before it's cut), the status chip and a chevron, 72 px, and a tap opens the hub;
+     - a lead row: the name, the status chip, the full reason in F2's body role, and one filled full-width action;
+     - a red-flag or blocked-plan row: the full reason under the status, in the body role;
+     - an optional quiet "Coach: name" line under the name, for "All coaches" (O142).
+       The wide row (O66) is unchanged, except that its chip column fits the widest chip ("Check-in 109 d overdue"), as the approved Today page draws it.
+  4. **Accessibility:**
+     - on native, a row is one element labelled with the name, the status and, on red-flag and blocked-plan rows, the reason, and the lead row's button stays separate;
+     - on web, the name link points at the chip with `aria-describedby`;
+     - targets are 44 pt, and 48 dp on Android.
+- **Mock:** the approved Today mock's phone frames (O142) for the narrow row, and the kit sheet (O66) for the chips and the wide row.
+- **Done when:**
+  - The global conditions hold.
+  - Tests:
+    - each status's chip shows its own icon and words;
+    - overdue is amber with a clock;
+    - the intake words;
+    - the narrow row's three forms and the coach line render under 560 px, and the wide row at 560 px and up;
+    - the accessible names above.
+  - Screenshots of the chip set and the narrow rows, in light and dark, on web phone and wide.
+  - The React guard's rules apply to new files (O135).
 
 ## F6: Navigation shells
 
@@ -361,7 +395,8 @@ The parent owns this lane. Each slice is its own small PR (`feature/data-<slice>
      - 404: `IllustrationNotFound`, neutral disc
      - Generic error: `IllustrationError`, danger wash
   3. Prefer theme-aware SVG. Where raster is needed, deliver AVIF or WebP at responsive sizes for web and WebP for native (approved, O52: a PNG of the painted hero is about 13 times heavier). F8 ships the sized variants as files (for the login hero, 435 KB today: AVIF and WebP at 648 and 864 px wide, the widths S01's layout uses, with `sizes="max(50vw, calc(100vw - 560px), 75vh)"` and no 432 px file, under `apps/web/public/auth/`). The screen that shows an image chooses where: S01 replaces the image at `auth-hero-column.tsx:8` with F8's hero component and adds no image files itself.
-  4. Re-export the 512×512 app icon (`apps/web/app/icon.png`, 385 KB, fetched on every page; and `apps/mobile/assets/icon.png`) with the same artwork, optimised.
+  4. The sign-in proxy lets only `.avif` files directly under `auth/` through signed out, so the hero's AVIF files load on the login page (O147).
+  5. Re-export the 512×512 app icon (`apps/web/app/icon.png`, 385 KB, fetched on every page; and `apps/mobile/assets/icon.png`) with the same artwork, optimised.
 - **Mock:** the interim slots and the sized hero on light and dark surfaces next to the Floodlight UI.
 - **Done when:**
   - The global conditions hold.
