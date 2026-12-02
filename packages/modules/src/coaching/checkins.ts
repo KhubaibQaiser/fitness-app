@@ -22,9 +22,10 @@ import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
 import { recordVitals, type RecordVitalsInput } from './vitals';
 
+/** Rulings O9: today's weight and the week's adherence are always required. */
 export type CompleteCheckInInput = {
-  vitals?: RecordVitalsInput | undefined;
-  adherenceRating?: 1 | 2 | 3 | 4 | 5 | undefined;
+  vitals: RecordVitalsInput & { weightKg: number };
+  adherenceRating: 1 | 2 | 3 | 4 | 5;
   coachNotes?: string | undefined;
 };
 
@@ -169,18 +170,14 @@ export const completeCheckIn = async (
     .limit(1);
   if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
 
-  // 1. Record the new vitals (if provided) so they join the analysis window.
+  // 1. Record the new vitals so they join the analysis window.
   // Stamp at the check-in date, not wall-clock now — catch-up submissions
   // would otherwise collapse onto one day and fail minSpanDays.
   const asOf = checkInAsOf(due.scheduledFor);
-  let vitalsId: string | null = null;
-  if (input.vitals) {
-    const row = await recordVitals(db, principal, clientId, {
-      ...input.vitals,
-      recordedAt: input.vitals.recordedAt ?? iso(asOf),
-    });
-    vitalsId = row.id;
-  }
+  const { id: vitalsId } = await recordVitals(db, principal, clientId, {
+    ...input.vitals,
+    recordedAt: input.vitals.recordedAt ?? iso(asOf),
+  });
 
   // 2. Assemble the adaptive-engine input.
   const history = await loadVitalSamples(db, clientId);
@@ -189,9 +186,7 @@ export const completeCheckIn = async (
     history,
     [
       ...completedWeights,
-      ...(input.vitals?.weightKg !== undefined
-        ? [{ scheduledFor: due.scheduledFor, vitalsId, weightKg: input.vitals.weightKg }]
-        : []),
+      { scheduledFor: due.scheduledFor, vitalsId, weightKg: input.vitals.weightKg },
     ],
     asOf.toMillis(),
   );
@@ -204,7 +199,7 @@ export const completeCheckIn = async (
     .orderBy(desc(s.checkIns.scheduledFor))
     .limit(3);
   const adherenceRatings = [
-    ...(input.adherenceRating !== undefined ? [input.adherenceRating] : []),
+    input.adherenceRating,
     ...pastRatings.flatMap((r) => (r.rating === null ? [] : [r.rating])),
   ];
 
@@ -230,7 +225,7 @@ export const completeCheckIn = async (
     weighIns,
     adherenceRatings,
     hasMedicalFlags: hasMedicalFlags(client.medicalFlags),
-    ...(input.vitals?.bpSystolic !== undefined || input.vitals?.restingHr !== undefined
+    ...(input.vitals.bpSystolic !== undefined || input.vitals.restingHr !== undefined
       ? {
           vitals: {
             ...(input.vitals.bpSystolic !== undefined
@@ -257,7 +252,7 @@ export const completeCheckIn = async (
       .set({
         completedAt: nowIso(),
         vitalsId,
-        adherenceRating: input.adherenceRating ?? null,
+        adherenceRating: input.adherenceRating,
         coachNotes: input.coachNotes ?? null,
         engineOutput,
         status: 'COMPLETED',
@@ -330,29 +325,22 @@ export const updateAndRerunCheckIn = async (
   const asOf = checkInAsOf(checkIn.scheduledFor);
   const asOfMs = asOf.toMillis();
 
-  let vitalsId = checkIn.vitalsId;
-  if (input.vitals) {
-    const vitals = { ...input.vitals, recordedAt: input.vitals.recordedAt ?? iso(asOf) };
-    // The new row replaces the linked one, which stays as it was. Linking in the same
-    // transaction keeps the check-in on a row that nothing replaces.
-    vitalsId = await db.transaction(async (tx) => {
-      const row = await recordVitals(tx, principal, clientId, vitals, checkIn.vitalsId);
-      await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
-      return row.id;
-    });
-  }
+  const vitals = { ...input.vitals, recordedAt: input.vitals.recordedAt ?? iso(asOf) };
+  // The new row replaces the linked one, which stays as it was. Linking in the same
+  // transaction keeps the check-in on a row that nothing replaces.
+  const vitalsId = await db.transaction(async (tx) => {
+    const row = await recordVitals(tx, principal, clientId, vitals, checkIn.vitalsId);
+    await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
+    return row.id;
+  });
 
   const history = await loadVitalSamples(db, clientId);
   const completedWeights = await loadCompletedCheckInWeights(db, clientId);
-  const effectiveWeight =
-    input.vitals?.weightKg ??
-    completedWeights.find((row) => row.scheduledFor === checkIn.scheduledFor)?.weightKg ??
-    null;
   const weighIns = assembleWeighIns(
     history,
     completedWeights.map((row) =>
       row.scheduledFor === checkIn.scheduledFor
-        ? { scheduledFor: row.scheduledFor, vitalsId, weightKg: effectiveWeight }
+        ? { scheduledFor: row.scheduledFor, vitalsId, weightKg: input.vitals.weightKg }
         : row,
     ),
     asOfMs,
@@ -363,7 +351,6 @@ export const updateAndRerunCheckIn = async (
       return dbTimestampToMillis(v.recordedAt) <= asOfMs;
     })?.restingHr ?? undefined;
 
-  const adherenceRating = input.adherenceRating ?? checkIn.adherenceRating ?? undefined;
   const coachNotes = input.coachNotes ?? checkIn.coachNotes ?? undefined;
 
   const pastRatings = await db
@@ -379,7 +366,7 @@ export const updateAndRerunCheckIn = async (
     .orderBy(desc(s.checkIns.scheduledFor))
     .limit(2);
   const adherenceRatings = [
-    ...(adherenceRating !== undefined ? [adherenceRating] : []),
+    input.adherenceRating,
     ...pastRatings.flatMap((r) => (r.rating === null ? [] : [r.rating])),
   ];
 
@@ -405,7 +392,7 @@ export const updateAndRerunCheckIn = async (
     weighIns,
     adherenceRatings,
     hasMedicalFlags: hasMedicalFlags(client.medicalFlags),
-    ...(input.vitals?.bpSystolic !== undefined || input.vitals?.restingHr !== undefined
+    ...(input.vitals.bpSystolic !== undefined || input.vitals.restingHr !== undefined
       ? {
           vitals: {
             ...(input.vitals.bpSystolic !== undefined
@@ -430,7 +417,7 @@ export const updateAndRerunCheckIn = async (
       .update(s.checkIns)
       .set({
         vitalsId,
-        adherenceRating: adherenceRating ?? null,
+        adherenceRating: input.adherenceRating,
         coachNotes: coachNotes ?? null,
         engineOutput,
       })

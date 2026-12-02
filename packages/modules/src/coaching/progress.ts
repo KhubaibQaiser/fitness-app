@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { DateTime } from 'luxon';
-import { type AdjustmentRecommendation } from '@gymos/core/nutrition';
+import { type AdjustmentRecommendation, type VerdictReason } from '@gymos/core/nutrition';
 import { schema as s, toStrictIso, type Db } from '@gymos/db';
 import { listPlans } from '../nutrition/plans';
 import { listCheckIns } from './checkins';
@@ -44,6 +44,8 @@ export type ProgressCheckIn = {
   changeKg: number | null;
   adherenceRating: number | null;
   verdict: AdjustmentRecommendation['type'] | null;
+  /** The verdict's `reasonData`; null without a verdict or for one stored before F7.8. */
+  verdictReasons: VerdictReason[] | null;
   coachNotes: string | null;
 };
 
@@ -140,6 +142,7 @@ export const getProgressSeries = async (
         row.weightKg === null || previous === undefined ? null : round2(row.weightKg - previous),
       adherenceRating: row.adherenceRating,
       verdict: verdict ?? null,
+      verdictReasons: (row.engineOutput?.reasonData as VerdictReason[] | undefined) ?? null,
       coachNotes: row.coachNotes,
     };
   });

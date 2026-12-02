@@ -19,7 +19,7 @@ import { issueAccessToken, verifyAccessToken } from './auth/jwt';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
-import { ProblemError, problemResponse } from './problems';
+import { ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
 import { resolveRequestId } from './request-id';
@@ -103,17 +103,9 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   const clientIp = createClientIpResolver(env);
 
   const app = new OpenAPIHono<{ Variables: GymosVars }>({
-    defaultHook: (result, c) => {
-      if (!result.success) {
-        return problemResponse(
-          c,
-          422,
-          'VALIDATION_FAILED',
-          'Request validation failed',
-          result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
-        );
-      }
-      return undefined;
+    // Thrown, so onError answers it like every other problem.
+    defaultHook: (result) => {
+      if (!result.success) throw validationProblem(result.error.issues);
     },
   });
 

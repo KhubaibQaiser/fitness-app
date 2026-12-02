@@ -44,6 +44,7 @@ const OPTIONAL: Record<OptionalKey, Check> = {
   clampedBySafety: (value) => typeof value === 'boolean',
   meanAdherence: isNumber,
   flags: isStringArray,
+  reasonData: (value) => Array.isArray(value) && value.every(hasFields({ code: isString })),
   narrative: hasFields({ title: isString, coachSummary: isString, clientSummary: isString }),
 };
 
