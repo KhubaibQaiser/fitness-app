@@ -1,10 +1,11 @@
 import { and, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
-import { ok, type ClientIntake, type Result, type SignedClientIntake } from '@gymos/core';
+import { err, ok, type ClientIntake, type Result, type SignedClientIntake } from '@gymos/core';
 import { type ScopeSet } from '@gymos/core/rbac';
 import { nowIso, schema as s, type Db } from '@gymos/db';
 import { writeDietaryProfileTx, type RestrictionInput } from '../nutrition/dietary';
 import { writeAudit } from '../shared/audit';
 import { type TenantManifest } from '../tenancy';
+import { clientHasSignedIntake } from './credentials';
 import { createGoalTx, type CreateGoalInput, type GoalError } from './goals';
 import { discardIntakeDraft } from './intake-drafts';
 import { recordVitals, type RecordVitalsInput } from './vitals';
@@ -172,6 +173,15 @@ export type OnboardClientResult = {
 
 export type OnboardError = GoalError;
 
+/** The intake as onboarding stores it; collecting a signature later stores the same. */
+const storedIntake = (signed: SignedClientIntake): ClientIntake => ({
+  signaturePngBase64: signed.signaturePngBase64,
+  signedAt: signed.signedAt,
+  ...(signed.heightDisplayUnit !== undefined
+    ? { heightDisplayUnit: signed.heightDisplayUnit }
+    : {}),
+});
+
 class OnboardAbortError extends Error {
   constructor(readonly result: Result<never, OnboardError>) {
     super('onboard_aborted');
@@ -188,13 +198,7 @@ export const onboardClient = async (
 ): Promise<Result<OnboardClientResult, OnboardError>> => {
   try {
     return await db.transaction(async (tx) => {
-      const intake: ClientIntake = {
-        signaturePngBase64: input.client.intake.signaturePngBase64,
-        signedAt: input.client.intake.signedAt,
-        ...(input.client.intake.heightDisplayUnit !== undefined
-          ? { heightDisplayUnit: input.client.intake.heightDisplayUnit }
-          : {}),
-      };
+      const intake = storedIntake(input.client.intake);
 
       const [client] = await tx
         .insert(s.clients)
@@ -337,3 +341,38 @@ export const updateClient = async (
   }
   return updated ?? null;
 };
+
+export type CollectSignatureError = { code: 'CLIENT_NOT_FOUND' } | { code: 'ALREADY_SIGNED' };
+
+/**
+ * Signs an existing client's unsigned intake as onboarding would (F7.7), keeping its other fields.
+ * A signed intake is never replaced.
+ */
+export const collectClientSignature = async (
+  db: Db,
+  principal: { userId: string },
+  clientId: string,
+  signed: SignedClientIntake,
+): Promise<Result<{ clientId: string; signedAt: string }, CollectSignatureError>> =>
+  db.transaction(async (tx) => {
+    const [client] = await tx
+      .select({ intake: s.clients.intake })
+      .from(s.clients)
+      .where(eq(s.clients.id, clientId))
+      .for('update');
+    if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
+    if (clientHasSignedIntake(client.intake)) return err({ code: 'ALREADY_SIGNED' });
+    await tx
+      .update(s.clients)
+      .set({ intake: { ...client.intake, ...storedIntake(signed) } })
+      .where(eq(s.clients.id, clientId));
+    await writeAudit(tx, {
+      actorUserId: principal.userId,
+      actorRole: 'COACH',
+      action: 'client.sign',
+      resourceType: 'client',
+      resourceId: clientId,
+      after: { signedAt: signed.signedAt },
+    });
+    return ok({ clientId, signedAt: signed.signedAt });
+  });

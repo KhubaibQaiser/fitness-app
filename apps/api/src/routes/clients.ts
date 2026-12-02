@@ -1,6 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { MATRIX } from '@gymos/core/rbac';
 import {
+  collectClientSignature,
   createClient,
   createNote,
   getActiveGoal,
@@ -20,6 +21,7 @@ import { getActiveProfile, listPlans } from '@gymos/modules/nutrition';
 import { credentialsFilename, renderCredentialsPdf } from '../credentials-pdf';
 import { json, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
+import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
@@ -265,6 +267,37 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       );
       if (!updated) throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
       return c.json(updated);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: '/v1/clients/{clientId}/signature',
+      operationId: 'collectClientSignature',
+      request: { params: dto.clientIdParam, body: json(dto.signedClientIntakeSchema) },
+      responses: {
+        200: {
+          description: 'The intake signed, as onboarding stores it',
+          ...json(dto.clientSignature),
+        },
+        ...problemDocs(403, 404, 409, 422),
+      },
+    }),
+    async (c) => {
+      const { clientId } = c.req.valid('param');
+      await authorizeClient(c, 'client.manage', clientId);
+      const result = await collectClientSignature(
+        db,
+        asCoach(c.get('principal')),
+        clientId,
+        c.req.valid('json'),
+      );
+      if (!result.ok) {
+        if (result.error.code === 'CLIENT_NOT_FOUND') throw notFound();
+        throw new ProblemError(409, 'ALREADY_SIGNED', "This client's intake is already signed");
+      }
+      return c.json(result.value, 200);
     },
   );
 
