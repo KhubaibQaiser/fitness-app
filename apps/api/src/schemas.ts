@@ -33,6 +33,11 @@ export const signedClientIntakeSchema = clientIntakeObject.openapi('SignedClient
 /** Soft persisted shape — all fields optional. */
 export const clientIntakeSchema = clientIntakeObject.partial().openapi('ClientIntake');
 
+/** A signature collected after onboarding (F7.7): the client it signed, and when. */
+export const clientSignature = z
+  .object({ clientId: z.uuid(), signedAt: z.string() })
+  .openapi('ClientSignature');
+
 export const createClientBody = z.object({
   name: z.string().min(1).max(120),
   sex: z.enum(['F', 'M']),
