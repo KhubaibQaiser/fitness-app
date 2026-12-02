@@ -1,24 +1,12 @@
 'use client';
 
-import { usePathname as useRouterPathname } from 'solito/navigation';
-import { usePathname as useProvidedPathname } from '@gymos/platform';
+import { usePathname } from 'solito/navigation';
 import { getAppRouteChromePolicy, type AppRouteChromePolicy } from './route-chrome-policy';
 
-/** Whether a primary nav destination owns the current path. */
-export const isNavActive = (pathname: string, href: string): boolean =>
-  href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-
 /**
- * Route-only chrome policy (no viewport logic).
- * Viewport presentation (mobile vs desktop) is owned by shell styles so web
- * SSR + hydration do not swap structure.
- *
- * Native reads the path from the platform façade, which the coach layout feeds from Expo Router,
- * because Solito resolves to the layout's own route there. Web mounts no provider and keeps
- * reading Next's pathname through Solito.
+ * Route-only chrome policy on web: Next's pathname through Solito. Native reads the platform façade
+ * instead (`use-app-chrome.native.ts`, F6 requirement 7). Viewport presentation is owned by the shell's
+ * CSS, so SSR and hydration never swap structure.
  */
-export const useAppChrome = (): AppRouteChromePolicy => {
-  const providedPathname = useProvidedPathname();
-  const routerPathname = useRouterPathname();
-  return getAppRouteChromePolicy(providedPathname ?? routerPathname ?? '/');
-};
+export const useAppChrome = (): AppRouteChromePolicy =>
+  getAppRouteChromePolicy(usePathname() ?? '/');

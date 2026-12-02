@@ -184,6 +184,9 @@ export type Client = {
   createdAt: string;
 };
 
+/** POST /v1/clients/{clientId}/signature (F7.7): the client signed, and `signedAt` as sent. */
+export type ClientSignature = { clientId: string; signedAt: string };
+
 export type MacroTargets = {
   kcal: number;
   proteinG: number;
@@ -343,6 +346,16 @@ export type DietaryProfile = {
   version: number;
   restrictions: Restriction[];
 } | null;
+
+/** A dry run of a dietary profile save (F7.6). Writes nothing. */
+export type DietaryPreview = {
+  /** Whether saving these restrictions moves `plan` to NEEDS_REVIEW: the save's `planFlagged`. */
+  planFlagged: boolean;
+  /** The client's live (PUBLISHED) version, the only one a save re-checks; null without one. */
+  plan: { id: string; version: number } | null;
+  /** The live version's items whose food carries an allergen of the new restrictions. */
+  conflicts: PlanDrift['allergens']['conflicts'];
+};
 
 export type PlanSummary = {
   id: string;

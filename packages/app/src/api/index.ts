@@ -19,6 +19,7 @@ import {
   type PlanOp,
   type Restriction,
   type RosterQuery,
+  type SignedClientIntake,
 } from '@gymos/contracts';
 import { qk } from './query-keys';
 
@@ -139,6 +140,14 @@ export const usePlanDiff = (planId: string | null) =>
     enabled: planId !== null,
   });
 
+/** What saving `restrictions` would flag, without writing (F7.6); null fetches nothing. */
+export const useDietaryPreview = (clientId: string, restrictions: Restriction[] | null) =>
+  useQuery({
+    queryKey: qk.dietaryPreview(clientId, restrictions ?? []),
+    queryFn: () => api.dietary.preview(clientId, restrictions ?? []),
+    enabled: restrictions !== null,
+  });
+
 export const useFoods = (q?: string) =>
   useQuery({
     queryKey: qk.foods(q),
@@ -201,6 +210,20 @@ export const onboardClientOptions = (queryClient: QueryClient) => ({
 });
 
 export const useOnboardClient = () => useMutation(onboardClientOptions(useQueryClient()));
+
+/**
+ * Signs an existing client's intake (F7.7, for S04's sheet). It refreshes the client record
+ * either way: a 409 ALREADY_SIGNED means the cached record is stale.
+ */
+export const collectSignatureOptions = (queryClient: QueryClient, clientId: string) => ({
+  mutationFn: (input: SignedClientIntake) => api.clients.collectSignature(clientId, input),
+  onSettled: () => {
+    void queryClient.invalidateQueries({ queryKey: qk.clientDetail(clientId) });
+  },
+});
+
+export const useCollectSignature = (clientId: string) =>
+  useMutation(collectSignatureOptions(useQueryClient(), clientId));
 
 /** The signed-in coach's intake drafts, newest save first (F7.9). */
 export const useIntakeDrafts = () =>

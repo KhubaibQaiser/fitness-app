@@ -1,0 +1,416 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { count, eq, inArray, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as Rbac from '@gymos/core/rbac';
+import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
+import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
+import { writeDietaryProfileTx } from '@gymos/modules/nutrition';
+import {
+  resetManifestCache,
+  resetRegistryCache,
+  tenantManifestSchema,
+} from '@gymos/modules/tenancy';
+import { buildApp, type App } from '../src/app';
+import { dietaryPreviewResponse, planDriftResponse } from '../src/schemas';
+
+/** Actions `can` refuses whatever the role, so a test can take away one grant at a time. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@gymos/core/rbac', async (importOriginal) => {
+  const actual = await importOriginal<typeof Rbac>();
+  return {
+    ...actual,
+    can: (...args: Parameters<typeof actual.can>) => !denied.has(args[1]) && actual.can(...args),
+  };
+});
+
+const JWT_SECRET = 'a-test-jwt-access-secret-that-is-long-enough';
+const PASSWORD = 'dietary-preview-test-password';
+const TARGETS = { kcal: 2000, proteinG: 150, fatG: 60, carbsG: 200, fiberG: 30 };
+const MACROS = { kcal: 500, proteinG: 30, fatG: 15, carbsG: 50 };
+const EGG = [{ type: 'ALLERGY_SEVERE', code: 'allergen:egg' }];
+const PEANUT = [{ type: 'ALLERGY_SEVERE', code: 'allergen:peanut' }];
+
+const manifest = tenantManifestSchema.parse(
+  JSON.parse(
+    readFileSync(path.resolve(import.meta.dirname, '../../../infra/tenants/pilot.json'), 'utf8'),
+  ),
+);
+
+let app: App;
+let db: Db;
+let seeded: SeedResult;
+/** An allergen-free food, and one tagged egg but not peanut. */
+let plain = { id: '', name: '' };
+let egg = { id: '', name: '' };
+/** The seeded coach: COACH and org-wide ORG_ADMIN, assigned the demo client. */
+let tokenCoach = '';
+/** A COACH-only coach in the same outlet, assigned one client of their own. */
+let tokenOtherCoach = '';
+/** The org-wide admin and coach of another organization. */
+let tokenOtherOrg = '';
+/** An ORG_ADMIN with no coach profile. */
+let tokenAdmin = '';
+let otherCoachClientId = '';
+let otherOrgClientId = '';
+
+const addUser = async (
+  email: string,
+  memberships: { role: 'COACH' | 'ORG_ADMIN'; orgId: string; outletId?: string }[],
+  withCoach = true,
+) => {
+  const [user] = await db
+    .insert(s.users)
+    .values({ email, name: email, locale: 'en', passwordHash: await hashPassword(PASSWORD) })
+    .returning();
+  if (!user) throw new Error('user insert failed');
+  await db.insert(s.memberships).values(memberships.map((m) => ({ userId: user.id, ...m })));
+  if (!withCoach) return null;
+  const [coach] = await db.insert(s.coaches).values({ userId: user.id }).returning();
+  if (!coach) throw new Error('coach insert failed');
+  return coach.id;
+};
+
+const addClient = async (name: string, outletId: string, coachId: string) => {
+  const [client] = await db.insert(s.clients).values({ outletId, name, sex: 'F' }).returning();
+  if (!client) throw new Error('client insert failed');
+  await db.insert(s.coachAssignments).values({ coachId, clientId: client.id, outletId });
+  return client.id;
+};
+
+/** A plan with a plain item on day 1 and an egg item at dinner on day 2; returns the egg item. */
+const addPlan = async (
+  clientId: string,
+  coachId: string,
+  version: number,
+  status: 'PUBLISHED' | 'DRAFT' | 'SUPERSEDED',
+) => {
+  const [client] = await db
+    .select({ outletId: s.clients.outletId })
+    .from(s.clients)
+    .where(eq(s.clients.id, clientId));
+  if (!client) throw new Error('client missing');
+  const [plan] = await db
+    .insert(s.mealPlans)
+    .values({ clientId, coachId, outletId: client.outletId, version, status, targets: TARGETS })
+    .returning();
+  if (!plan) throw new Error('plan insert failed');
+  const item = (day: number, mealIndex: number, foodId: string) => ({
+    planId: plan.id,
+    day,
+    mealIndex,
+    mealSlot: mealIndex === 0 ? ('lunch' as const) : ('dinner' as const),
+    mealName: mealIndex === 0 ? 'Lunch' : 'Dinner',
+    foodId,
+    portionGrams: 100,
+    macros: MACROS,
+  });
+  const [, eggItem] = await db
+    .insert(s.mealPlanItems)
+    .values([item(1, 0, plain.id), item(2, 1, egg.id)])
+    .returning();
+  if (!eggItem) throw new Error('item insert failed');
+  return { planId: plan.id, eggItemId: eggItem.id };
+};
+
+/** A client of the seeded coach with an old superseded version, the live v2 and a draft v3. */
+const addLiveClient = async (name: string) => {
+  const clientId = await addClient(name, seeded.outletId, seeded.coachId);
+  await addPlan(clientId, seeded.coachId, 1, 'SUPERSEDED');
+  const live = await addPlan(clientId, seeded.coachId, 2, 'PUBLISHED');
+  await addPlan(clientId, seeded.coachId, 3, 'DRAFT');
+  return { clientId, ...live };
+};
+
+const login = async (email: string) => {
+  const res = await app.request('/v1/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password: PASSWORD }),
+  });
+  expect(res.status).toBe(200);
+  return ((await res.json()) as { accessToken: string }).accessToken;
+};
+
+const send = (token: string, method: string, url: string, body?: unknown) =>
+  app.request(url, {
+    method,
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+const previewUrl = (clientId: string) => `/v1/clients/${clientId}/dietary-profile/preview`;
+const preview = (token: string, clientId: string, restrictions: unknown[]) =>
+  send(token, 'POST', previewUrl(clientId), { restrictions });
+const save = (clientId: string, restrictions: unknown[]) =>
+  send(tokenCoach, 'PUT', `/v1/clients/${clientId}/dietary-profile`, { restrictions });
+
+const okJson = async (res: Response) => {
+  expect(res.status, await res.clone().text()).toBe(200);
+  return (await res.json()) as unknown;
+};
+
+/** A problem body without its per-request id, to compare two answers. */
+const problemOf = async (res: Response) => {
+  const { requestId: _requestId, ...rest } = (await res.json()) as Record<string, unknown>;
+  return rest;
+};
+
+const statusOf = async (planId: string) =>
+  (
+    await db
+      .select({ status: s.mealPlans.status })
+      .from(s.mealPlans)
+      .where(eq(s.mealPlans.id, planId))
+  )[0]?.status;
+
+/** Everything a dietary save writes for one client, and the tables it writes without a client column. */
+const snapshot = async (clientId: string) => {
+  const profiles = await db
+    .select()
+    .from(s.clientDietaryProfiles)
+    .where(eq(s.clientDietaryProfiles.clientId, clientId));
+  return JSON.stringify({
+    profiles,
+    restrictions:
+      profiles.length === 0
+        ? []
+        : await db
+            .select()
+            .from(s.dietaryRestrictions)
+            .where(
+              inArray(
+                s.dietaryRestrictions.profileId,
+                profiles.map((p) => p.id),
+              ),
+            ),
+    plans: await db.select().from(s.mealPlans).where(eq(s.mealPlans.clientId, clientId)),
+    notifications: await db.select({ n: count() }).from(s.notifications),
+    audit: await db.select({ n: count() }).from(s.auditLog),
+  });
+};
+
+beforeAll(async () => {
+  resetManifestCache();
+  resetRegistryCache();
+  resetPrincipalCache();
+  const pglite = drizzle(new PGlite(), { schema: s });
+  await migrate(pglite, {
+    migrationsFolder: path.resolve(import.meta.dirname, '../../../packages/db/migrations'),
+  });
+  db = pglite as unknown as Db;
+  seeded = await seed(db, {
+    coachPasswordHash: await hashPassword(PASSWORD),
+    tenantManifest: manifest as unknown as Record<string, unknown>,
+    tenantSlug: manifest.slug,
+  });
+  const food = async (where: ReturnType<typeof sql>) => {
+    const [row] = await db
+      .select({ id: s.foods.id, name: s.foods.name })
+      .from(s.foods)
+      .where(where)
+      .limit(1);
+    if (!row) throw new Error('seed lacks a food the tests need');
+    return row;
+  };
+  plain = await food(sql`${s.foods.allergenTags} = '{}'`);
+  egg = await food(
+    sql`'egg' = any(${s.foods.allergenTags}) and not 'peanut' = any(${s.foods.allergenTags})`,
+  );
+
+  const { orgId, outletId } = seeded;
+  const otherCoachId = await addUser('coach-b@pilot.local', [{ role: 'COACH', orgId, outletId }]);
+  if (otherCoachId === null) throw new Error('coach b missing');
+  otherCoachClientId = await addClient('Coach B client', outletId, otherCoachId);
+  await addPlan(otherCoachClientId, otherCoachId, 1, 'PUBLISHED');
+  await addUser('admin-only@pilot.local', [{ role: 'ORG_ADMIN', orgId }], false);
+
+  const [otherOrg] = await db.insert(s.organizations).values({ name: 'Other Chain' }).returning();
+  if (!otherOrg) throw new Error('org insert failed');
+  const [otherOutlet] = await db
+    .insert(s.outlets)
+    .values({ orgId: otherOrg.id, name: 'Other Branch', timezone: 'Asia/Karachi' })
+    .returning();
+  if (!otherOutlet) throw new Error('outlet insert failed');
+  const otherOrgCoachId = await addUser('admin@other.local', [
+    { role: 'COACH', orgId: otherOrg.id, outletId: otherOutlet.id },
+    { role: 'ORG_ADMIN', orgId: otherOrg.id },
+  ]);
+  if (otherOrgCoachId === null) throw new Error('other org coach missing');
+  otherOrgClientId = await addClient('Other org client', otherOutlet.id, otherOrgCoachId);
+  await addPlan(otherOrgClientId, otherOrgCoachId, 1, 'PUBLISHED');
+
+  app = buildApp({ db, manifest, env: { JWT_ACCESS_SECRET: JWT_SECRET, AI_MODE: 'fallback' } });
+  tokenCoach = await login('coach@pilot.local');
+  tokenOtherCoach = await login('coach-b@pilot.local');
+  tokenOtherOrg = await login('admin@other.local');
+  tokenAdmin = await login('admin-only@pilot.local');
+});
+
+describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
+  it('names the live version and each conflicting item for a change that flags it', async () => {
+    const live = await addLiveClient('Flags client');
+    const body = await okJson(await preview(tokenCoach, live.clientId, EGG));
+    // parse() drops keys the schema doesn't document, so equality also rules out extra fields.
+    expect(dietaryPreviewResponse.parse(body)).toEqual(body);
+    expect(body).toEqual({
+      planFlagged: true,
+      plan: { id: live.planId, version: 2 },
+      conflicts: [
+        {
+          itemId: live.eggItemId,
+          foodId: egg.id,
+          foodName: egg.name,
+          day: 2,
+          mealIndex: 1,
+          allergen: 'egg',
+        },
+      ],
+    });
+  });
+
+  it('names the live version and no conflicts for a change that does not flag it', async () => {
+    const live = await addLiveClient('Clear client');
+    const body = await okJson(await preview(tokenCoach, live.clientId, PEANUT));
+    expect(dietaryPreviewResponse.parse(body)).toEqual(body);
+    expect(body).toEqual({
+      planFlagged: false,
+      plan: { id: live.planId, version: 2 },
+      conflicts: [],
+    });
+  });
+
+  it('answers no plan for a client without a live version, whatever its draft holds', async () => {
+    const clientId = await addClient('Draft-only client', seeded.outletId, seeded.coachId);
+    await addPlan(clientId, seeded.coachId, 1, 'DRAFT');
+    const body = await okJson(await preview(tokenCoach, clientId, EGG));
+    expect(dietaryPreviewResponse.parse(body)).toEqual(body);
+    expect(body).toEqual({ planFlagged: false, plan: null, conflicts: [] });
+  });
+
+  it('writes nothing: the profile, the plan status, notifications and the audit log stay as they were', async () => {
+    const live = await addLiveClient('Untouched client');
+    expect((await save(live.clientId, PEANUT)).status).toBe(200);
+    const before = await snapshot(live.clientId);
+    expect(
+      ((await okJson(await preview(tokenCoach, live.clientId, EGG))) as { planFlagged: boolean })
+        .planFlagged,
+    ).toBe(true);
+    expect(await snapshot(live.clientId)).toBe(before);
+    expect(await statusOf(live.planId)).toBe('PUBLISHED');
+  });
+
+  it('agrees with the save of the same body, flagged or not', async () => {
+    for (const [restrictions, flagged] of [
+      [PEANUT, false],
+      [EGG, true],
+    ] as const) {
+      const live = await addLiveClient(`Agree client ${String(flagged)}`);
+      const previewed = dietaryPreviewResponse.parse(
+        await okJson(await preview(tokenCoach, live.clientId, [...restrictions])),
+      );
+      const saved = (await okJson(await save(live.clientId, [...restrictions]))) as {
+        planFlagged: boolean;
+      };
+      expect(previewed.planFlagged).toBe(flagged);
+      expect(saved.planFlagged).toBe(previewed.planFlagged);
+      expect(previewed.plan?.id).toBe(live.planId);
+      expect(await statusOf(live.planId)).toBe(flagged ? 'NEEDS_REVIEW' : 'PUBLISHED');
+    }
+  });
+
+  it('agrees with the save of a body that removes every restriction from a profile that flags the live plan', async () => {
+    const live = await addLiveClient('Remove-all client');
+    // Stored without the save's re-check, so the live plan stays PUBLISHED under a profile it conflicts with.
+    await writeDietaryProfileTx(
+      db,
+      { userId: seeded.coachUserId, outletId: seeded.outletId },
+      live.clientId,
+      [{ type: 'ALLERGY_SEVERE', code: 'allergen:egg' }],
+    );
+    // The drift's allergen check reads the stored profile: the live plan conflicts with it.
+    const drift = planDriftResponse.parse(
+      await okJson(await send(tokenCoach, 'GET', `/v1/meal-plans/${live.planId}/drift`)),
+    );
+    expect(drift.allergens.conflicts.map((c) => c.itemId)).toEqual([live.eggItemId]);
+    const previewed = dietaryPreviewResponse.parse(
+      await okJson(await preview(tokenCoach, live.clientId, [])),
+    );
+    const saved = (await okJson(await save(live.clientId, []))) as { planFlagged: boolean };
+    expect(saved.planFlagged).toBe(previewed.planFlagged);
+    expect(previewed).toEqual({
+      planFlagged: false,
+      plan: { id: live.planId, version: 2 },
+      conflicts: [],
+    });
+    expect(await statusOf(live.planId)).toBe('PUBLISHED');
+  });
+
+  it('agrees with the save for a client without a live version', async () => {
+    const clientId = await addClient('No-live agree client', seeded.outletId, seeded.coachId);
+    const draft = await addPlan(clientId, seeded.coachId, 1, 'DRAFT');
+    const previewed = dietaryPreviewResponse.parse(
+      await okJson(await preview(tokenCoach, clientId, EGG)),
+    );
+    const saved = (await okJson(await save(clientId, EGG))) as { planFlagged: boolean };
+    expect(saved.planFlagged).toBe(previewed.planFlagged);
+    expect(previewed).toEqual({ planFlagged: false, plan: null, conflicts: [] });
+    expect(await statusOf(draft.planId)).toBe('DRAFT');
+  });
+
+  it("answers another coach's client, another organization's and a missing one the same 404", async () => {
+    const live = await addLiveClient('Hidden client');
+    const before = await snapshot(live.clientId);
+    const missing = crypto.randomUUID();
+    for (const [token, foreign] of [
+      [tokenOtherCoach, live.clientId],
+      [tokenOtherOrg, live.clientId],
+      [tokenCoach, otherOrgClientId],
+    ] as const) {
+      const res = await preview(token, foreign, EGG);
+      expect(res.status).toBe(404);
+      const absent = await preview(token, missing, EGG);
+      expect(absent.status).toBe(404);
+      expect(await problemOf(res)).toEqual(await problemOf(absent));
+    }
+    // Each of them reaches a client of their own.
+    expect((await preview(tokenOtherCoach, otherCoachClientId, EGG)).status).toBe(200);
+    expect((await preview(tokenOtherOrg, otherOrgClientId, EGG)).status).toBe(200);
+    expect(await snapshot(live.clientId)).toBe(before);
+  });
+
+  // No real role reads a client's profile without also saving it (authorizeClient passes no outlet,
+  // so outlet-scoped roles reach no client), so `can` refuses dietary.write alone.
+  it('answers 404 without dietary.write, though dietary.read still reads the profile', async () => {
+    const live = await addLiveClient('Write grant client');
+    try {
+      denied.add('dietary.write');
+      const read = await send(tokenCoach, 'GET', `/v1/clients/${live.clientId}/dietary-profile`);
+      expect(read.status).toBe(200);
+      const res = await preview(tokenCoach, live.clientId, EGG);
+      expect(res.status).toBe(404);
+      expect(await problemOf(res)).toEqual(
+        await problemOf(await preview(tokenCoach, crypto.randomUUID(), EGG)),
+      );
+    } finally {
+      denied.clear();
+    }
+  });
+
+  it('needs a coach account, as the save does', async () => {
+    const live = await addLiveClient('Admin client');
+    const saved = await send(tokenAdmin, 'PUT', `/v1/clients/${live.clientId}/dietary-profile`, {
+      restrictions: EGG,
+    });
+    expect(saved.status).toBe(403);
+    const res = await preview(tokenAdmin, live.clientId, EGG);
+    expect(res.status).toBe(403);
+    expect(await problemOf(res)).toEqual(await problemOf(saved));
+  });
+});

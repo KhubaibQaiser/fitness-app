@@ -328,6 +328,9 @@ export const api = {
       request<T.ProgressSeries>('GET', `/v1/clients/${clientId}/progress`),
     update: (clientId: string, input: Record<string, unknown>) =>
       request<T.Client>('PATCH', `/v1/clients/${clientId}`, input),
+    /** Signs an unsigned intake after onboarding (F7.7); a signed one answers 409 ALREADY_SIGNED. */
+    collectSignature: (clientId: string, input: T.SignedClientIntake) =>
+      request<T.ClientSignature>('POST', `/v1/clients/${clientId}/signature`, input),
     credentialsPdf: (clientId: string): Promise<Blob> =>
       requestBlob(`/v1/clients/${clientId}/credentials.pdf`),
   },
@@ -348,6 +351,11 @@ export const api = {
         `/v1/clients/${clientId}/dietary-profile`,
         { restrictions },
       ),
+    /** What `put` with the same restrictions would flag, without writing (F7.6). */
+    preview: (clientId: string, restrictions: T.Restriction[]) =>
+      request<T.DietaryPreview>('POST', `/v1/clients/${clientId}/dietary-profile/preview`, {
+        restrictions,
+      }),
   },
 
   goals: {

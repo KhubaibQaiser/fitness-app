@@ -24,6 +24,8 @@ const mockWait = (gate: MockGate) =>
   });
 
 jest.mock('react-native-gesture-handler', () => ({}));
+// The orientation rule's module pulls the whole kit; the root layout applies it on Android only.
+jest.mock('@gymos/app/features/shell/shell-layout', () => ({ locksPortrait: () => true }));
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: () => Promise.resolve(true),
   hideAsync: () => mockHideAsync(),
