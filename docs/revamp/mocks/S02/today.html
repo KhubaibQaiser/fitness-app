@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>S02 Today mock</title>
-    <!-- GymOS UI revamp, screen S02 (Today), the mock for the owner's approval (ADR-0018, rulings O29, O136).
+    <!-- GymOS UI revamp, screen S02 (Today), the mock the owner approved on 2026-12-02 (ADR-0018, rulings O29, O136, O142).
      Assembled by a build script outside the repo. Every colour is read from packages/ui/src/tokens/floodlight.generated.ts
      at cd34ee2, with Sunflower's action keys from deriveBrandTheme('#FACC15') and brandThemeKeys (brand-theme.ts), as the
      shipped themes apply them. Type roles come from docs/revamp/reference/tokens.floodlight.json; motion values from
@@ -3638,14 +3638,14 @@
           the 106 px top bar to the 98 px tab bar), and each row has a 1 px divider.
         </p>
         <p class="lede">
-          <b>Recommended: C.</b> No line carries more than one thing, and 11 of the 13 demo rows are
+          <b>Approved by the owner: C (O142).</b> No line carries more than one thing, and 11 of the 13 demo rows are
           just a name and a status. It keeps the two things A gives up: the next action one tap
           away, and a red flag's reason on Today, in full, rather than one tap away on the hub. B
           keeps both too, but fits half the rows and repeats the button seven times.
         </p>
         <article class="alt" id="alt-c" aria-labelledby="h-alt-c">
           <h3 class="r-headline sub" id="h-alt-c">
-            C. A lead row, then quiet rows<span class="rec">Recommended</span>
+            C. A lead row, then quiet rows<span class="rec">Approved (O142)</span>
           </h3>
           <p class="note">
             Built from the skills' advice: one primary action per screen (ui-ux-pro-max
@@ -18548,8 +18548,9 @@
         <p class="lede">
           The kit's info banner above the top line, with Try again (role="status", as it appears
           after the connection drops). The queue shows what last loaded, and its actions stay live
-          (choice 8a, which assumes client hubs are cached; the spec doesn't say, so please
-          confirm). The bell drops its badge rather than show a stale count.
+          (choice 8a, decided by the owner, O142). Client hubs are not assumed to be cached: a tap
+          on a client that can't load shows the normal error state with Try again. The bell drops
+          its badge rather than show a stale count.
         </p>
         <div class="figs">
           <figure class="fig f-desk" id="state-desktop-offline-light" data-mode="light">
@@ -27020,7 +27021,7 @@
           </li>
           <li class="choice">
             <h3 class="r-headline">
-              3. The phone row (O141 reopens O66 on phones)<span class="newtag">New</span>
+              3. The phone row (O141 reopens O66 on phones)<span class="newtag">Decided (O142)</span>
             </h3>
             <ol>
               <li>
@@ -27050,7 +27051,7 @@
               Why (c): one thing per line and one button per screen, while the next action stays one
               tap away and a red flag's reason stays on Today, in full; (a) puts both one tap
               further away, and (b) fits half the rows. Wide rows (iPad, desktop) keep O66's row
-              whichever you pick. Clients (S03) inherits the answer.
+              The owner picked C (O142). Clients (S03) inherits it.
             </p>
           </li>
           <li class="choice done">
@@ -27247,7 +27248,7 @@
           <li class="choice">
             <h3 class="r-headline">
               12. Phone rows on "All coaches" (restated for the new phone row)<span class="newtag"
-                >New</span
+                >Decided (O142)</span
               >
             </h3>
             <ol>
@@ -27375,7 +27376,7 @@
             </p>
           </li>
           <li class="choice">
-            <h3 class="r-headline">18. The filter chip's name<span class="newtag">New</span></h3>
+            <h3 class="r-headline">18. The filter chip's name<span class="newtag">Decided (O142)</span></h3>
             <ol>
               <li>
                 <span class="opt">(a)</span
@@ -27395,8 +27396,8 @@
             </ol>
             <p class="why">
               Why (a): it matches the spec's own group header and the row chip, so one thing has one
-              name on the screen. O140 ruled the row chip's word, not the filter's, so this stays
-              open. Drawn as (a).
+              name on the screen. O140 ruled the row chip's word, not the filter's; the owner picked
+              (a) with the approval (O142).
             </p>
           </li>
         </ol>
@@ -27601,9 +27602,8 @@
                 Spec: <code>docs/revamp/screens/s02-today.md</code>; rulings O8, O29, O35, O66, O71,
                 O72, O74, O117 to O121, O125 to O127, O136, and the owner's 2 December answers, O140
                 (three choices) and O141 (phone rows may depart from O66), relayed by his main
-                session; O139 to O141 are not in <code>rulings.md</code> on this branch yet. O125 to
-                O127 and O136 were read from the branch <code>docs/revamp-o123</code>, as they are
-                not on main at cd34ee2 yet.
+                session. O139 to O143 are now in <code>rulings.md</code> on main and on this
+                branch.
               </li>
               <li>
                 Tokens: <code>packages/ui/src/tokens/floodlight.generated.ts</code> and
