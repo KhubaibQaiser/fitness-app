@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { z } from '@hono/zod-openapi';
 import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -13,9 +14,10 @@ import {
   tenantManifestSchema,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
+import { progressResponse, verdictReasonSchema } from '../src/schemas';
 
 const JWT_SECRET = 'a-test-jwt-access-secret-that-is-long-enough';
-const PASSWORD = 'check-in-validation-password';
+const PASSWORD = 'check-ins-test-password';
 const REQUIRED_TITLE = "Enter today's weight and the week's adherence";
 
 const manifest = tenantManifestSchema.parse(
@@ -142,5 +144,102 @@ describe('check-in inputs are required (rulings O9, F7.8)', () => {
       adherenceRating: 4,
     });
     expect(res.status).toBe(200);
+  });
+});
+
+/** The reason code each verdict type carries (bug 8). */
+const REASON_CODE: Record<string, string> = {
+  INSUFFICIENT_DATA: 'NOT_ENOUGH_WEIGH_INS',
+  REFER_REVIEW: 'RED_FLAG',
+  HOLD: 'ON_TRACK',
+  PLATEAU_PROTOCOL: 'PLATEAU',
+  ADHERENCE_FOCUS: 'LOW_ADHERENCE',
+  ADJUST_TARGETS: 'OFF_TARGET',
+};
+
+type StoredVerdict = { type: string; reasons: string[]; reasonData?: unknown[] };
+
+/** The reasons arrive as data the schema documents, coded for the verdict, beside the strings. */
+const expectReasonData = (verdict: StoredVerdict | null | undefined, where: string) => {
+  expect(verdict, where).toBeTruthy();
+  if (!verdict) return;
+  expect(verdict.reasons.length, where).toBeGreaterThan(0);
+  const data = z.array(verdictReasonSchema).min(1).parse(verdict.reasonData);
+  for (const reason of data) expect(reason.code, where).toBe(REASON_CODE[verdict.type]);
+};
+
+const get = (url: string) => app.request(url, { headers: { authorization: `Bearer ${token}` } });
+
+describe('verdict reasons as data on every response (F7.8, bug 8)', () => {
+  it('on create, update, detail, history and the progress series', async () => {
+    const created = await send('POST', `/v1/clients/${seeded.demoClientId}/check-ins`, {
+      vitals: { weightKg: 84 },
+      adherenceRating: 4,
+    });
+    expect(created.status).toBe(200);
+    const { checkInId, verdict } = (await created.json()) as {
+      checkInId: string;
+      verdict: StoredVerdict;
+    };
+    expectReasonData(verdict, 'POST');
+
+    const updated = await send('PATCH', `/v1/check-ins/${checkInId}`, {
+      vitals: { weightKg: 83.8 },
+      adherenceRating: 3,
+    });
+    expect(updated.status).toBe(200);
+    expectReasonData(((await updated.json()) as { verdict: StoredVerdict }).verdict, 'PATCH');
+
+    const detail = await get(`/v1/check-ins/${checkInId}`);
+    expect(detail.status).toBe(200);
+    expectReasonData(
+      ((await detail.json()) as { engineOutput: StoredVerdict | null }).engineOutput,
+      'GET detail',
+    );
+
+    const history = await get(`/v1/clients/${seeded.demoClientId}/check-ins`);
+    expect(history.status).toBe(200);
+    const items = (
+      (await history.json()) as {
+        items: { id: string; engineOutput: StoredVerdict | null }[];
+      }
+    ).items;
+    expectReasonData(items.find((row) => row.id === checkInId)?.engineOutput, 'GET history');
+
+    const series = await get(`/v1/clients/${seeded.demoClientId}/progress`);
+    expect(series.status).toBe(200);
+    const event = progressResponse
+      .parse(await series.json())
+      .events.find((e) => e.kind === 'CHECK_IN' && e.id === checkInId);
+    if (event?.kind !== 'CHECK_IN' || event.verdict === null) {
+      throw new Error('verdict missing from the series');
+    }
+    expect(event.verdictReasons?.length, 'GET progress').toBeGreaterThan(0);
+    for (const reason of event.verdictReasons ?? []) {
+      expect(reason.code, 'GET progress').toBe(REASON_CODE[event.verdict]);
+    }
+  });
+
+  it('a verdict stored before F7.8 has no reason data: the series says null, the row is as stored', async () => {
+    const [row] = await db
+      .select({ id: s.checkIns.id, engineOutput: s.checkIns.engineOutput })
+      .from(s.checkIns)
+      .where(and(eq(s.checkIns.clientId, seeded.demoClientId), eq(s.checkIns.status, 'COMPLETED')))
+      .limit(1);
+    if (!row?.engineOutput) throw new Error('seed missing a stored verdict');
+    const { reasonData: _dropped, ...older } = row.engineOutput;
+    await db.update(s.checkIns).set({ engineOutput: older }).where(eq(s.checkIns.id, row.id));
+
+    const series = progressResponse.parse(
+      await (await get(`/v1/clients/${seeded.demoClientId}/progress`)).json(),
+    );
+    const event = series.events.find((e) => e.kind === 'CHECK_IN' && e.id === row.id);
+    expect(event).toMatchObject({ verdict: older.type, verdictReasons: null });
+
+    const detail = (await (await get(`/v1/check-ins/${row.id}`)).json()) as {
+      engineOutput: StoredVerdict;
+    };
+    expect(detail.engineOutput.reasonData).toBeUndefined();
+    expect(detail.engineOutput.reasons.length).toBeGreaterThan(0);
   });
 });

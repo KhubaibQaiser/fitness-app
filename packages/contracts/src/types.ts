@@ -6,8 +6,9 @@
  */
 
 import { type ClientIntake, type SignedClientIntake } from '@gymos/core';
+import { type VerdictReason } from '@gymos/core/nutrition';
 
-export type { ClientIntake, SignedClientIntake };
+export type { ClientIntake, SignedClientIntake, VerdictReason };
 
 export type CurrencyCode = 'PKR' | 'USD' | 'EUR' | 'GBP' | 'AED' | 'SAR';
 export type LocaleCode = 'en' | 'ur';
@@ -452,6 +453,8 @@ export type ProgressCheckIn = {
   /** 1–5. */
   adherenceRating: number | null;
   verdict: Verdict['type'] | null;
+  /** The verdict's `reasonData`; null without a verdict or for one stored before F7.8. */
+  verdictReasons: VerdictReason[] | null;
   coachNotes: string | null;
 };
 
@@ -553,6 +556,8 @@ export type Verdict = {
     | 'REFER_REVIEW';
   confidence: number;
   reasons: string[];
+  /** The reasons as data for the UI to phrase (F7.8); absent on verdicts stored before F7.8. */
+  reasonData?: VerdictReason[];
   actualWeeklyDeltaKg?: number;
   expectedWeeklyDeltaKg?: number;
   observedTdeeEstimate?: number;

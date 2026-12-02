@@ -655,6 +655,50 @@ export const progressGoal = z
 
 const nullableNumber = z.number().nullable();
 
+/** Matches core's `VerdictReason`: each number is the one the verdict's `reasons` string prints. */
+export const verdictReasonSchema = z
+  .discriminatedUnion('code', [
+    z.object({
+      code: z.literal('NOT_ENOUGH_WEIGH_INS'),
+      weighIns: z.number().int(),
+      spanDays: z.number(),
+      minWeighIns: z.number().int(),
+      minSpanDays: z.number(),
+    }),
+    z.object({
+      code: z.literal('RED_FLAG'),
+      flag: z.enum(['BP_CRISIS', 'BP_ELEVATED_WITH_MEDICAL', 'RHR_SPIKE', 'RAPID_LOSS']),
+    }),
+    z.object({
+      code: z.literal('ON_TRACK'),
+      actualKgPerWeek: z.number(),
+      expectedKgPerWeek: z.number(),
+      bandKgPerWeek: z.number(),
+    }),
+    z.object({
+      code: z.literal('PLATEAU'),
+      trendChangeKg: z.number(),
+      spanDays: z.number(),
+      meanAdherence: z.number().openapi({ description: 'On the 1–5 rating.' }),
+    }),
+    z.object({
+      code: z.literal('LOW_ADHERENCE'),
+      meanAdherence: z.number().openapi({ description: 'On the 1–5 rating.' }),
+      minAdherence: z.number(),
+    }),
+    z.object({
+      code: z.literal('OFF_TARGET'),
+      deviationKgPerWeek: z.number(),
+      energyGapKcalPerDay: z.number().int(),
+      stepKcalPerDay: z
+        .number()
+        .int()
+        .openapi({ description: 'Positive lowers the kcal target, negative raises it.' }),
+      clampedBySafety: z.boolean(),
+    }),
+  ])
+  .openapi('VerdictReason');
+
 export const progressEventSchema = z
   .discriminatedUnion('kind', [
     z.object({
@@ -673,6 +717,10 @@ export const progressEventSchema = z
       }),
       adherenceRating: z.number().int().min(1).max(5).nullable(),
       verdict: z.enum(VERDICT_TYPES).nullable(),
+      verdictReasons: z.array(verdictReasonSchema).nullable().openapi({
+        description:
+          "The verdict's reasonData. Null without a verdict or for one stored before F7.8.",
+      }),
       coachNotes: z.string().nullable(),
     }),
     z
