@@ -257,9 +257,10 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
 - **Depends on:** F5 (merged). In Phase 1's lane it comes after F8 and before S02 (O144).
 - **Evidence:** issue #238; rulings O140 to O142; the approved Today mock, [`mocks/S02/today.html`](mocks/S02/today.html).
 - **Requirements:**
-  1. **The status chip takes each status's own icon** from F2's status words (`StatusWords.icon`), not one glyph per tone (#238). Tones stay as they are. The icons follow the kit sheet (O66): overdue a clock, red flag a flag, due today a calendar, a blocked plan a triangle, a draft a pencil.
+  1. **The status chip takes each status's own icon** from F2's status words (`StatusWords.icon`), not one glyph per tone (#238). Tones stay as they are. The icons follow the kit sheet (O66): overdue a clock, red flag a flag, due today a calendar, a blocked plan a triangle, a draft a pencil. Icons the kit's set lacks (Clock, Flag, Calendar) are added from Lucide, one file each, the way F6 and F8 added theirs (O129, O145), and F2's `StatusIcon` union grows to match.
   2. **F2's status map:**
      - CHECKIN_OVERDUE moves to the warning tone with a clock, "Check-in 109 d overdue" (O140);
+     - a red flag's icon becomes a flag, and check-in due's a calendar, as the kit draws them (O66);
      - a blocked plan reads "Plan blocked" (O140), and the blocked-plans filter "Plans blocked" (O142);
      - a new intake-draft status reads "Intake, step 3 of 5", taking the step and the total from the draft.
   3. **The queue row gets its narrow form, row C (O141, O142),** for lists under 560 px wide. It switches on the list's own width, not the device:
