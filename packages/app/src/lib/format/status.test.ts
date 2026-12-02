@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { Verdict } from '@gymos/contracts';
+import type { StatusChipIcon, StatusChipTone } from '@gymos/ui';
 import type * as StatusModule from './status';
 
 type Status = typeof StatusModule;
@@ -28,6 +29,9 @@ const VERDICTS = [
   'REFER_REVIEW',
 ] as const satisfies readonly Verdict['type'][];
 expectTypeOf<(typeof VERDICTS)[number]>().toEqualTypeOf<Verdict['type']>();
+// The kit's chip draws every icon F2 names, and every tone but 'neutral' (F5c): typecheck fails here otherwise.
+expectTypeOf<StatusModule.StatusIcon>().toExtend<StatusChipIcon>();
+expectTypeOf<Exclude<StatusModule.StatusTone, 'neutral'>>().toExtend<StatusChipTone>();
 // The roster's reason codes have no typed source: the contract types `RosterStatus.code` as a string.
 const ROSTER_CODES = ['RED_FLAG', 'CHECKIN_OVERDUE', 'OFF_TRACK', 'CHECKIN_DUE', 'NEW_CLIENT'];
 
@@ -80,8 +84,8 @@ describe.each(['Asia/Karachi', 'UTC'])('status words under TZ=%s', (tz) => {
       f.clientStatusWords({ code: 'CHECKIN_OVERDUE', needsAttention: true, daysOverdue: 109 }),
     ).toEqual({
       label: `Check${NBH}in 109${NBSP}d overdue`,
-      icon: 'AlertTriangle',
-      tone: 'danger',
+      icon: 'Clock',
+      tone: 'warning',
     });
     expect(
       f.clientStatusWords({ code: null, needsAttention: false, daysOverdue: null }).label,
@@ -89,8 +93,53 @@ describe.each(['Asia/Karachi', 'UTC'])('status words under TZ=%s', (tz) => {
     expect(f.verdictWords('INSUFFICIENT_DATA').label).toBe('Not enough data yet');
     expect(f.verdictWords('HOLD').label).toBe('On track');
     expect(f.planStatusWords('DRAFT', 2).label).toBe('Draft v2');
-    expect(f.planStatusWords('NEEDS_REVIEW', 2).label).toBe('Needs review');
+    expect(f.planStatusWords('NEEDS_REVIEW', 2).label).toBe('Plan blocked');
     expect(f.notificationWords('CHECKIN_DUE').label).toBe(`Check${NBH}in due`);
+  });
+
+  it("gives each of Today's chips the kit sheet's icon and tone (F5c, O140, O142)", () => {
+    const client = (code: string | null) =>
+      f.clientStatusWords({ code, needsAttention: code !== null, daysOverdue: null });
+    expect(client('RED_FLAG')).toEqual({ label: 'Red flag', icon: 'Flag', tone: 'danger' });
+    expect(client('CHECKIN_OVERDUE')).toMatchObject({ icon: 'Clock', tone: 'warning' });
+    expect(client('CHECKIN_DUE')).toEqual({
+      label: `Check${NBH}in due`,
+      icon: 'Calendar',
+      tone: 'calm',
+    });
+    expect(client(null)).toEqual({ label: 'On track', icon: 'Check', tone: 'calm' });
+    expect(f.planStatusWords('NEEDS_REVIEW')).toEqual({
+      label: 'Plan blocked',
+      icon: 'AlertTriangle',
+      tone: 'warningSolid',
+    });
+    expect(f.planStatusWords('DRAFT', 1)).toEqual({
+      label: 'Draft v1',
+      icon: 'Pencil',
+      tone: 'draft',
+    });
+    expect(f.PLANS_BLOCKED).toBe('Plans blocked');
+    // A notification kind wears its client status's chip: one thing, one name on screen.
+    for (const kind of ['RED_FLAG', 'CHECKIN_OVERDUE', 'CHECKIN_DUE'] as const) {
+      expect(f.notificationWords(kind)).toEqual(client(kind));
+    }
+    expect(f.notificationWords('PLAN_NEEDS_REVIEW')).toEqual(f.planStatusWords('NEEDS_REVIEW'));
+  });
+
+  it("reads an intake draft's step from the draft, and throws on an impossible step", () => {
+    expect(f.intakeDraftWords({ step: 3, total: 5 })).toEqual({
+      label: 'Intake, step 3 of 5',
+      icon: 'Pencil',
+      tone: 'draft',
+    });
+    expect(f.intakeDraftWords({ step: 1, total: 1 }).label).toBe('Intake, step 1 of 1');
+    for (const bad of [
+      { step: 0, total: 5 },
+      { step: 6, total: 5 },
+      { step: 2.5, total: 5 },
+    ]) {
+      expect(() => f.intakeDraftWords(bad)).toThrow(/Invalid intake step/);
+    }
   });
 
   it('says "No weigh-ins since" a goal start with no weigh-in, not "Needs focus" (bug 13)', () => {
