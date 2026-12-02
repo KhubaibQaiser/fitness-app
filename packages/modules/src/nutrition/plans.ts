@@ -24,7 +24,12 @@ import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
 import { getActiveInstructions } from './coach-instructions';
-import { getActiveProfile, restrictedAllergenCodes } from './dietary';
+import {
+  getActiveProfile,
+  restrictedAllergenCodes,
+  restrictionConflicts,
+  type RestrictionConflict,
+} from './dietary';
 import { candidatesForRestrictions, foodsById } from './foods';
 import { applyPlanOps, PatchAllergenConflict, PatchFoodMissing, type PlanOp } from './plan-ops';
 
@@ -888,20 +893,9 @@ export type PublishOptions = {
   acknowledgeDrift?: boolean;
 };
 
-/** An item whose food carries an allergen of the client's current dietary profile. */
-export type RestrictionConflict = {
-  itemId: string;
-  foodId: string;
-  foodName: string;
-  day: number;
-  mealIndex: number;
-  allergen: string;
-};
-
 /**
- * The plan's items checked against the client's current dietary profile, with the same post-solve
- * check generation uses, item by item so every conflicting item is named. `solvedWith` is the
- * restriction codes the generation filtered the catalog on before solving.
+ * The plan's items checked against the client's current dietary profile (`restrictionConflicts`).
+ * `solvedWith` is the restriction codes the generation filtered the catalog on before solving.
  */
 export const planRestrictionCheck = async (
   db: DbOrTx,
@@ -926,12 +920,7 @@ export const planRestrictionCheck = async (
           .then(([row]) => row),
   ]);
   const checkedAgainst = restrictedAllergenCodes(profile?.restrictions ?? []);
-  const conflicts = items.flatMap((item): RestrictionConflict[] => {
-    const check = assertNoRestrictedFoods([item], foods, checkedAgainst);
-    if (check.ok) return [];
-    const { id: itemId, foodId, foodName, day, mealIndex } = item;
-    return [{ itemId, foodId, foodName, day, mealIndex, allergen: check.error.allergen }];
-  });
+  const conflicts = restrictionConflicts(items, foods, checkedAgainst);
   const codes = generation?.inputs.restrictionCodes;
   return {
     solvedWith: Array.isArray(codes)

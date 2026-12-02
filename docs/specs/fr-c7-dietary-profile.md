@@ -10,6 +10,7 @@ Severe allergies are data, not UI-only warnings. Foods are hard-filtered by alle
 - Given a composed week that still contains a restricted allergen, When the post-check runs, Then generate returns `ALLERGEN_POSTCHECK_FAILED` (422 at the HTTP boundary) and does not persist a client-facing plan.
 - Given a client whose active profile has an `allergen:*` restriction of type `ALLERGY_SEVERE`, `ALLERGY_MILD` or `INTOLERANCE` (the same set `restrictedAllergenCodes` gives the Layer-2 filter), When `PATCH /v1/meal-plans/{id}` adds or swaps in a food tagged with that allergen, or applies a day holding such a food to the week, Then 422 problem+json `ALLERGEN_CONFLICT` (detail `allergen=<code>`) and the plan is unchanged: the whole batch of ops rolls back. This holds for `DRAFT` and `NEEDS_REVIEW` plans.
 - Given a `PUBLISHED` plan, When `putProfile` writes a new restriction version that the current items violate, Then the plan status becomes `NEEDS_REVIEW` and a HIGH `PLAN_NEEDS_REVIEW` notification is raised.
+- Given the body `PUT /v1/clients/{clientId}/dietary-profile` takes, When it is sent to `POST /v1/clients/{clientId}/dietary-profile/preview`, Then the answer says whether that save would move the `PUBLISHED` plan to `NEEDS_REVIEW` (`planFlagged`), names that plan (`plan`: id and version, or null without one) and each conflicting item, and nothing is written. `putProfile` runs the same check (`previewProfile`) after its write, so the two agree on one body. It needs `dietary.write` on the client and a coach account, as the save does.
 - Given a `DRAFT` or `NEEDS_REVIEW` plan with an item whose food carries an allergen of the client's current profile, When publish (even with `acknowledgeDrift: true`), Then 422 problem+json `ALLERGEN_CONFLICT` whose detail names each such item, and the plan keeps its status. With the item removed, publish succeeds. `GET /v1/meal-plans/{id}/drift` reports the same check (`allergens`): the codes the generation filtered on before solving, the current allergen codes, and each conflicting item.
 - Given Layer-3 narration, When the model names a tracked food absent from that meal, Then `runGuardrails` fails closed (`ungrounded`) and the fallback template is used.
 
@@ -20,6 +21,7 @@ Severe allergies are data, not UI-only warnings. Foods are hard-filtered by alle
 - `apps/api/tests/plan-versions.test.ts` (publish and the current dietary profile)
 - `packages/modules/src/nutrition/plan-ops.ts` (`applyAdd`, `applySwap`, `applyDayToWeek`)
 - `apps/api/tests/pilot-loop.test.ts` (O16: manual add and swap)
-- `packages/modules/src/nutrition/dietary.ts` (`putProfile`)
+- `packages/modules/src/nutrition/dietary.ts` (`putProfile`, `previewProfile`)
+- `apps/api/tests/dietary-preview.test.ts` (the preview: shape, no write, agreement with the save, authorization)
 - `packages/core/src/nutrition/restrictions.ts` / `restrictions.test.ts`
 - `packages/ai/src/guardrails.ts`
