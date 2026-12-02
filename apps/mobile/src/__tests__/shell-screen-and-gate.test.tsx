@@ -1,0 +1,146 @@
+import { render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppScreen } from '@gymos/app/features/shell/app-screen';
+import { GateGuard } from '@gymos/app/features/shell/gate-guard';
+import { ScreenPath } from '@gymos/app/features/shell/screen-path';
+import { getSessionPresence, setSessionPresence } from '@gymos/app/features/shell/session-presence';
+import { ApiError } from '@gymos/contracts';
+import { PathnameProvider, usePathname } from '@gymos/platform';
+import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
+
+/**
+ * F6 fix round 2 on native: a task screen's footer clears the home indicator (B3), a tab screen keeps
+ * no 96 px web tab-bar band, each stack screen reads its own route (N7), and the gate's 401 leaves the
+ * move to the root guard (N2, the bug D pattern).
+ */
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual<object>('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const mockValues = new Map<string, string>();
+jest.mock('@gymos/platform', () => ({
+  ...jest.requireActual<object>('@gymos/platform'),
+  storage: {
+    getItem: (key: string) => mockValues.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      mockValues.set(key, value);
+    },
+    removeItem: (key: string) => {
+      mockValues.delete(key);
+    },
+  },
+}));
+
+const mockReplace = jest.fn();
+jest.mock('solito/navigation', () => ({
+  useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn() }),
+}));
+
+// Read at render time, so the gate case can swap in a 401.
+let mockMe: object = { isSuccess: true, data: { userId: 'coach-a' } };
+jest.mock('@gymos/app/api', () => ({
+  useMe: () => mockMe,
+  useClientDetail: () => ({ data: undefined, isError: false, refetch: jest.fn() }),
+}));
+
+// The root layout's provider gives AppScreen these insets.
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
+const renderAt = (pathname: string, node: ReactNode) =>
+  render(
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
+        <PathnameProvider pathname={pathname}>{node}</PathnameProvider>
+      </TamaguiProvider>
+    </SafeAreaProvider>,
+  );
+
+type Instance = ReturnType<typeof screen.getByText>;
+// flatten() returns undefined for a node without a style, which its type leaves out.
+const styleOf = (node: Instance | null): ViewStyle =>
+  (StyleSheet.flatten(node?.props.style as StyleProp<ViewStyle>) as ViewStyle | undefined) ?? {};
+
+const allNodes = (node: Instance): Instance[] => [
+  node,
+  ...node.children.flatMap((child) => (typeof child === 'string' ? [] : allNodes(child))),
+];
+
+beforeEach(() => {
+  mockValues.clear();
+  mockReplace.mockClear();
+  mockMe = { isSuccess: true, data: { userId: 'coach-a' } };
+});
+
+describe('AppScreen on native (B3, N7)', () => {
+  it("pads a task screen's footer by the bottom inset", async () => {
+    await renderAt(
+      '/clients/c1/check-in',
+      <AppScreen footer={<Text>Save bar</Text>}>
+        <Text>Form</Text>
+      </AppScreen>,
+    );
+    expect(styleOf(screen.getByText('Save bar').parent).paddingBottom).toBe(34);
+  });
+
+  it("leaves a tab screen's footer unwrapped, beside the body", async () => {
+    await renderAt(
+      '/tools',
+      <AppScreen footer={<Text>Save bar</Text>}>
+        <Text>Body</Text>
+      </AppScreen>,
+    );
+    const parent = screen.getByText('Save bar').parent;
+    expect(styleOf(parent).paddingBottom).toBeUndefined();
+    // The footer's parent is the column that also holds the scroll view, not an inset wrapper.
+    expect(parent === null ? [] : allNodes(parent).map((n) => n.type)).toContain('RCTScrollView');
+  });
+
+  it("keeps the native tab bar's own inset: no 96 px band under a tab screen", async () => {
+    await renderAt(
+      '/tools',
+      <AppScreen>
+        <Text>Body</Text>
+      </AppScreen>,
+    );
+    const root = screen.root;
+    if (root === null) throw new Error('nothing rendered');
+    const paddings = allNodes(root).map((n) => styleOf(n).paddingBottom);
+    expect(paddings).not.toContain(96);
+  });
+});
+
+const PathProbe = () => <Text>{usePathname()}</Text>;
+
+describe('ScreenPath (N7)', () => {
+  it('gives a stack screen its own route, not the focused one', async () => {
+    await renderAt(
+      '/clients/c1/check-in',
+      <ScreenPath route={{ name: 'clients/[id]/index', params: { id: 'c2' } }}>
+        <PathProbe />
+      </ScreenPath>,
+    );
+    expect(screen.getByText('/clients/c2')).toBeTruthy();
+  });
+});
+
+describe('the gate on a 401 (N2)', () => {
+  it('clears the session and leaves the move to the root guard', async () => {
+    setSessionPresence(true);
+    mockMe = { isSuccess: false, error: new ApiError(401, 'unauthorized', 'Unauthorized') };
+    await renderAt(
+      '/',
+      <GateGuard>
+        <Text>Today</Text>
+      </GateGuard>,
+    );
+    expect(getSessionPresence()).toBe(false);
+    // Navigating in the same tick as the session flips names a group the root stack hasn't mounted.
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+});
