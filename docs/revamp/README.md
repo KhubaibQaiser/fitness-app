@@ -80,9 +80,9 @@ flowchart LR
 
 - **Phase 1 has two lanes.** The upgrades are serial (each rebases on the last). The six truth and shell fixes ([`15-fixes.md`](15-fixes.md)) run in parallel with U1–U3 because they touch different files; all of them merge before U4 starts, because U4's codemod rewrites style props across the tree.
 - **Phase 2 runs F1 first.** F2, F3, F4 and F8 then run in parallel, because they own different folders (§6). F5 starts when F2–F4 have merged, F9 when F2 and F4 have. F6 follows F5 and the F7.1 and F7.2 slices, and F10 follows F6 and F7.3. F7 (API and contracts) runs from U2 onwards in parallel with everything, one slice per PR.
-- **Phase 3 runs all screens in parallel.** S01–S03, S08 and S10–S12 start once F6 has merged; S04–S07 and S09 once F10 has. A screen also waits for its F7 slice (listed in its spec) and its approved mock.
+- **One screen at a time (rulings O149).** One screen is current: its mock is approved, then its kit PRs and API changes land, then it's built, the owner approves the built screen's screenshots, it merges and deploys. Only then does the next screen's mock start. A screen also waits for its F7 slice (listed in its spec). S04–S07 and S09 also wait for F10.
 - **After the track:** L1 redraws the illustrations (rulings O6). It is low priority and swaps art behind F8's exports, so no screen changes.
-- **Mocks start early.** A screen's mock can start once the F5 kit sheet is approved, so mock review overlaps the F6–F10 builds. Only screen code waits for the gates.
+- **No mock runs ahead.** A screen's mock is drawn only when that screen is current (O149). This replaces the earlier plan of drawing mocks ahead of the builds.
 
 ## 5. Roles and loop
 
@@ -164,7 +164,7 @@ Builder and reviewer briefs follow [`agents.md`](agents.md). The diagram shows R
 
 3. **Review gate.** A fresh reviewer reports clean against the spec, `AGENTS.md`, the global done conditions (§8) and the task's own. Findings are fixed, not argued, unless the reviewer is wrong with evidence.
 4. **CI gate.** All required checks green. Lighthouse and device runs are recorded in the PR but are not CI gates.
-5. **Merge.** The parent merges with a merge commit in dependency order. CODEOWNERS paths wait for the owner, and a mock PR merges only on the owner's explicit approval (rulings O29).
+5. **Merge.** The parent merges with a merge commit in dependency order. CODEOWNERS paths wait for the owner, and a mock PR merges only on the owner's explicit approval (rulings O29). A screen PR merges only on the owner's approval of the built screen's screenshots, every approved state, phone and desktop, light and dark, beside its mock (O149).
 
 ## 8. Global definition of done (every task)
 
