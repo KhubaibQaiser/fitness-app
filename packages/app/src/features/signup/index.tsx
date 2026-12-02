@@ -3,12 +3,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, useTransition } from 'react';
 import { Link } from 'solito/link';
-import { useRouter } from 'solito/navigation';
 import { api, ApiError } from '@gymos/contracts';
 import { AppErrorBoundary, FormKeyboardRoot, Muted, Screen, Text, YStack } from '@gymos/ui';
 import { qk } from '../../api';
 import { AuthFormCard } from '../auth/auth-form-card';
 import { setSessionPresence } from '../shell/session-presence';
+import { useAfterSessionChange } from '../shell/use-after-session-change';
 import {
   SignupDetailsForm,
   type SignupDetailsError,
@@ -17,7 +17,7 @@ import {
 import { SignupOtpStep } from './signup-otp-step';
 
 export const SignupScreen = () => {
-  const router = useRouter();
+  const afterSessionChange = useAfterSessionChange();
   const queryClient = useQueryClient();
   const [, startTransition] = useTransition();
   const [step, setStep] = useState<'details' | 'otp'>('details');
@@ -77,7 +77,7 @@ export const SignupScreen = () => {
       setSessionPresence(true);
       queryClient.setQueryData(qk.me, result.me);
       startTransition(() => {
-        router.replace('/');
+        afterSessionChange('/');
       });
     } catch (e) {
       setError({

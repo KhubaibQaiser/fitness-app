@@ -1,18 +1,21 @@
 'use client';
 
 import { useEffect, type ReactNode } from 'react';
-import { useRouter } from 'solito/navigation';
 import { ApiError } from '@gymos/contracts';
 import { LoadingState } from '@gymos/ui';
 import { useMe } from '../../api';
 import { setSessionPresence } from './session-presence';
+import { useAfterSessionChange } from './use-after-session-change';
 
 export { AUTH_HINT_KEY } from './session-presence';
 
-/** Overlay + /login only after silent refresh already failed (401). Not a first-paint router. */
+/**
+ * Overlay + /login only after silent refresh already failed (401). Not a first-paint router. Web moves
+ * to /login; native's root guard moves by itself once the session flips (bug D).
+ */
 export const GateGuard = ({ children }: { children: ReactNode }) => {
   const me = useMe();
-  const router = useRouter();
+  const afterSessionChange = useAfterSessionChange();
 
   const authBlocked = me.error instanceof ApiError && me.error.status === 401;
 
@@ -23,8 +26,8 @@ export const GateGuard = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!authBlocked) return;
     setSessionPresence(false);
-    router.replace('/login');
-  }, [authBlocked, router]);
+    afterSessionChange('/login');
+  }, [authBlocked, afterSessionChange]);
 
   if (authBlocked) return <LoadingState label="Redirecting…" />;
   return <>{children}</>;

@@ -32,7 +32,13 @@
       "supportsTablet": true,
       "bundleIdentifier": "app.gymos.coach",
       "infoPlist": {
-        "CADisableMinimumFrameDurationOnPhone": true
+        "CADisableMinimumFrameDurationOnPhone": true,
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
       }
     },
     "android": {
@@ -41,7 +47,8 @@
         "backgroundColor": "#0E4C90"
       },
       "package": "app.gymos.coach",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "predictiveBackGestureEnabled": true
     },
     "extra": {
       "eas": {

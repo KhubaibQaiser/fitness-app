@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ClientDetailScreen } from '@gymos/app/features/client-detail';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 
@@ -87,11 +88,19 @@ const expectHeaderInLayout = (headerNode: Instance, bodyNode: Instance) => {
   expect(positions).not.toContain('absolute');
 };
 
+// AppScreen reads the safe-area insets, as the root layout's provider gives them.
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
 const renderHub = (tab: 'overview' | 'history') =>
   render(
-    <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
-      <ClientDetailScreen clientId="client-1" tab={tab} />
-    </TamaguiProvider>,
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
+        <ClientDetailScreen clientId="client-1" tab={tab} />
+      </TamaguiProvider>
+    </SafeAreaProvider>,
   );
 
 describe('client hub header on native (B5)', () => {
