@@ -8,13 +8,14 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as Rbac from '@gymos/core/rbac';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
+import { writeDietaryProfileTx } from '@gymos/modules/nutrition';
 import {
   resetManifestCache,
   resetRegistryCache,
   tenantManifestSchema,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
-import { dietaryPreviewResponse } from '../src/schemas';
+import { dietaryPreviewResponse, planDriftResponse } from '../src/schemas';
 
 /** Actions `can` refuses whatever the role, so a test can take away one grant at a time. */
 const denied = vi.hoisted(() => new Set<string>());
@@ -322,6 +323,45 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
       expect(previewed.plan?.id).toBe(live.planId);
       expect(await statusOf(live.planId)).toBe(flagged ? 'NEEDS_REVIEW' : 'PUBLISHED');
     }
+  });
+
+  it('agrees with the save of a body that removes every restriction from a profile that flags the live plan', async () => {
+    const live = await addLiveClient('Remove-all client');
+    // Stored without the save's re-check, so the live plan stays PUBLISHED under a profile it conflicts with.
+    await writeDietaryProfileTx(
+      db,
+      { userId: seeded.coachUserId, outletId: seeded.outletId },
+      live.clientId,
+      [{ type: 'ALLERGY_SEVERE', code: 'allergen:egg' }],
+    );
+    // The drift's allergen check reads the stored profile: the live plan conflicts with it.
+    const drift = planDriftResponse.parse(
+      await okJson(await send(tokenCoach, 'GET', `/v1/meal-plans/${live.planId}/drift`)),
+    );
+    expect(drift.allergens.conflicts.map((c) => c.itemId)).toEqual([live.eggItemId]);
+    const previewed = dietaryPreviewResponse.parse(
+      await okJson(await preview(tokenCoach, live.clientId, [])),
+    );
+    const saved = (await okJson(await save(live.clientId, []))) as { planFlagged: boolean };
+    expect(saved.planFlagged).toBe(previewed.planFlagged);
+    expect(previewed).toEqual({
+      planFlagged: false,
+      plan: { id: live.planId, version: 2 },
+      conflicts: [],
+    });
+    expect(await statusOf(live.planId)).toBe('PUBLISHED');
+  });
+
+  it('agrees with the save for a client without a live version', async () => {
+    const clientId = await addClient('No-live agree client', seeded.outletId, seeded.coachId);
+    const draft = await addPlan(clientId, seeded.coachId, 1, 'DRAFT');
+    const previewed = dietaryPreviewResponse.parse(
+      await okJson(await preview(tokenCoach, clientId, EGG)),
+    );
+    const saved = (await okJson(await save(clientId, EGG))) as { planFlagged: boolean };
+    expect(saved.planFlagged).toBe(previewed.planFlagged);
+    expect(previewed).toEqual({ planFlagged: false, plan: null, conflicts: [] });
+    expect(await statusOf(draft.planId)).toBe('DRAFT');
   });
 
   it("answers another coach's client, another organization's and a missing one the same 404", async () => {

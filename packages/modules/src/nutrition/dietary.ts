@@ -103,6 +103,8 @@ export type DietaryPreview = {
 /**
  * The re-check `putProfile` runs on the client's PUBLISHED plan, for `restrictions`, as a read.
  * `putProfile` calls it after its write, so a preview and a save of one body agree.
+ * Its two reads aren't one snapshot, so a concurrent publish can make the answer stale; acceptable
+ * for a read-only preview.
  */
 export const previewProfile = async (
   db: DbOrTx,
