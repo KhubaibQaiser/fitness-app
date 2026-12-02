@@ -15,12 +15,15 @@ export const useAppScreen = (hasFooter: boolean, avoidKeyboard: boolean | undefi
     bottomInset: insets.bottom,
     // Native: the tab's own provider counts the iPad's open sidebar as a side inset, and a vertical
     // scroll view's automatic adjustment never pads sideways (F6 fix round 4). Insets are physical.
-    sideInsets: isWeb
-      ? undefined
-      : {
-          paddingStart: rtl ? insets.right : insets.left,
-          paddingEnd: rtl ? insets.left : insets.right,
-        },
+    // Task screens open as sheets or modals, which the sidebar never covers, yet they read the same
+    // provider, so only screens that keep the tab bar take the insets.
+    sideInsets:
+      isWeb || !allowMobileTabBar
+        ? undefined
+        : {
+            paddingStart: rtl ? insets.right : insets.left,
+            paddingEnd: rtl ? insets.left : insets.right,
+          },
     avoid: avoidKeyboard ?? hasFooter,
     // Only the web bar sits in the page; native tab bars inset the screen themselves.
     chrome: isWeb && allowMobileTabBar ? ('mobile' as const) : ('bare' as const),

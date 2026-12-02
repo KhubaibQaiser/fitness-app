@@ -178,7 +178,8 @@ describe('AppScreen on native (B3, N7)', () => {
     }
   });
 
-  it("pads a task screen's content and footer by the side insets", async () => {
+  // The device showed a check-in sheet squeezed by the sidebar's width: a sheet reads the tab's provider.
+  it('leaves a task sheet unpadded at the sides, though the tab reports the sidebar', async () => {
     await renderAt(
       '/clients/c1/check-in',
       <View testID="host">
@@ -189,12 +190,10 @@ describe('AppScreen on native (B3, N7)', () => {
       IPAD_SIDEBAR,
     );
     const scroll = allNodes(screen.getByTestId('host')).find((n) => n.type === 'RCTScrollView');
-    expect(contentStyle(scroll)).toMatchObject({ paddingStart: 320, paddingEnd: 12 });
-    expect(styleOf(screen.getByText('Save bar').parent)).toMatchObject({
-      paddingStart: 320,
-      paddingEnd: 12,
-      paddingBottom: 20,
-    });
+    expect(contentStyle(scroll)).toBeUndefined();
+    const footer = styleOf(screen.getByText('Save bar').parent);
+    expect(footer.paddingBottom).toBe(20);
+    expect(footer.paddingStart).toBeUndefined();
   });
 });
 
