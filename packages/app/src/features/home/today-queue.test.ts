@@ -1,0 +1,367 @@
+import { describe, expect, it } from 'vitest';
+import type { IntakeDraftSummary, Today, TodayItem, TodayReason } from '@gymos/contracts';
+import { showsScopeSwitch } from './scope-choice';
+import {
+  actionHref,
+  coachName,
+  filterCounts,
+  filterEntries,
+  FILTERS,
+  GROUP_ORDER,
+  isNetworkFailure,
+  leadDoneMessage,
+  NEXT_MAX,
+  queueEntries,
+  queueKey,
+  rowEmphasis,
+  todayView,
+  topLineParts,
+  type TodayCoach,
+} from './today-queue';
+
+// Synthetic names only: the repo is public.
+const item = (n: number, reason: TodayReason, coach?: TodayCoach | null): TodayItem => {
+  const row = {
+    clientId: `c${n}`,
+    clientName: `Demo client ${n}`,
+    lastWeight: { kg: 70 + n / 10, at: '2026-11-16T09:00:00+05:00' },
+    reason,
+    ...(coach === undefined ? {} : { coach }),
+  };
+  return row;
+};
+const overdue = (n: number, days: number, coach?: TodayCoach | null) =>
+  item(
+    n,
+    { kind: 'CHECKIN_OVERDUE', checkInId: `k${n}`, scheduledFor: '2026-11-20', daysOverdue: days },
+    coach,
+  );
+const due = (n: number) =>
+  item(n, { kind: 'CHECKIN_DUE', checkInId: `k${n}`, scheduledFor: '2026-12-03' });
+const flag = (n: number, since: string) => item(n, { kind: 'RED_FLAG', since });
+const blocked = (n: number) =>
+  item(n, { kind: 'PLAN_NEEDS_REVIEW', planId: `p${n}`, planVersion: 2 });
+const draft = (n: number) =>
+  item(n, { kind: 'DRAFT_AWAITING_PUBLISH', planId: `p${n}`, planVersion: 1 });
+const intake = (n: number, updatedAt: string, step = 3): IntakeDraftSummary => ({
+  id: `d${n}`,
+  clientName: `Demo client ${n}`,
+  step,
+  updatedAt,
+  expiresAt: '2027-01-01T00:00:00Z',
+});
+
+const today = (groups: Partial<Today['groups']>, scope: Today['scope'] = 'mine'): Today => {
+  const g = {
+    redFlags: [],
+    plansBlocked: [],
+    overdue: [],
+    dueToday: [],
+    drafts: [],
+    intakeDrafts: [],
+    ...groups,
+  };
+  return {
+    scope,
+    groups: g,
+    counts: {
+      redFlags: g.redFlags.length,
+      plansBlocked: g.plansBlocked.length,
+      overdue: g.overdue.length,
+      dueToday: g.dueToday.length,
+      drafts: g.drafts.length,
+      intakeDrafts: g.intakeDrafts.length,
+    },
+    nextDueOn: '2026-12-10',
+  };
+};
+
+// Overdue-heavy, as the mock: the server's overdue order is days, most first.
+const populated = today({
+  redFlags: [flag(14, '2026-11-20T10:00:00+05:00'), flag(15, '2026-11-16T10:00:00+05:00')],
+  plansBlocked: [blocked(7)],
+  overdue: [109, 19, 12, 9, 4, 3, 2].map((days, i) => overdue(20 + i, days)),
+  dueToday: [due(8), due(33)],
+  drafts: [draft(9)],
+  intakeDrafts: [intake(64, '2026-11-25T10:00:00Z'), intake(63, '2026-11-20T10:00:00Z')],
+});
+/** The item at `i`, failing the test when it is missing. */
+const at = <T>(xs: readonly T[], i: number): T => {
+  const x = xs[i];
+  if (x === undefined) throw new Error(`no item at ${i}`);
+  return x;
+};
+const onlyOverdue = today({ overdue: [overdue(1, 1)] });
+const FIXTURES: Record<string, Today> = {
+  populated,
+  empty: today({}),
+  onlyIntake: today({ intakeDrafts: [intake(1, '2026-11-20T10:00:00Z', 1)] }),
+  onlyFlags: today({ redFlags: [flag(1, '2026-11-20T10:00:00+05:00')] }),
+  onlyOverdue: today({ overdue: [overdue(1, 1)] }),
+};
+
+const entriesOf = (t: Today) => queueEntries(t, 'kg');
+
+describe('Today queue (S02)', () => {
+  it.each(Object.entries(FIXTURES))('%s: top line and chip counts equal the list', (_, t) => {
+    const entries = entriesOf(t);
+    const counts = filterCounts(entries);
+    for (const f of FILTERS) expect(counts[f.key]).toBe(filterEntries(entries, f.key).length);
+    // Every row is under exactly one chip.
+    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(entries.length);
+    const [o, d, r] = topLineParts(entries);
+    expect(o?.count).toBe(entries.filter((e) => e.group === 'overdue').length);
+    // The top line names draft plans only; the Drafts chip counts intake drafts too.
+    expect(d?.count).toBe(entries.filter((e) => e.group === 'drafts').length);
+    expect(r?.count).toBe(entries.filter((e) => e.group === 'redFlags').length);
+  });
+
+  it('words the top line in three fixed parts, plural-aware, zeros kept', () => {
+    expect(topLineParts(entriesOf(populated)).map((p) => `${p.count} ${p.words}`)).toEqual([
+      '7 check‑ins overdue',
+      '1 draft plan waiting to publish',
+      '2 red flags',
+    ]);
+    expect(topLineParts([]).map((p) => `${p.count} ${p.words}`)).toEqual([
+      '0 check‑ins overdue',
+      '0 draft plans waiting to publish',
+      '0 red flags',
+    ]);
+  });
+
+  it('B1: an overdue check-in is on Today and in its counts', () => {
+    const entries = entriesOf(onlyOverdue);
+    expect(entries.map((e) => e.group)).toEqual(['overdue']);
+    expect(filterCounts(entries).overdue).toBe(1);
+    expect(topLineParts(entries)[0]?.count).toBe(1);
+  });
+
+  it('runs the groups in urgency order, oldest first inside each', () => {
+    const entries = entriesOf(populated);
+    const groups = entries.map((e) => e.group);
+    expect([...new Set(groups)]).toEqual(GROUP_ORDER);
+    expect(groups).toEqual(
+      [...groups].sort((a, b) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b)),
+    );
+    // Red flags: the earliest flag first. Overdue: most days first. Intake: the oldest save first.
+    expect(entries.filter((e) => e.group === 'redFlags').map((e) => e.name)).toEqual([
+      'Demo client 15',
+      'Demo client 14',
+    ]);
+    expect(entries.filter((e) => e.group === 'overdue').map((e) => e.status.label)[0]).toBe(
+      'Check‑in 109 d overdue',
+    );
+    // Shuffled server order still comes out oldest first.
+    const shuffled = entriesOf(today({ overdue: [overdue(1, 3), overdue(2, 40), overdue(3, 9)] }));
+    expect(shuffled.map((e) => e.id)).toEqual(['c2', 'c3', 'c1']);
+    expect(entries.filter((e) => e.group === 'intakeDrafts').map((e) => e.id)).toEqual([
+      'd63',
+      'd64',
+    ]);
+  });
+
+  it('leads with the first item in group order, and the next leads once it is done', () => {
+    const entries = entriesOf(populated);
+    expect(rowEmphasis(at(entries, 0), 0)).toBe('lead');
+    expect(entries[0]?.name).toBe('Demo client 15');
+    const after = entries.slice(1);
+    expect(rowEmphasis(at(after, 0), 0)).toBe('lead');
+    expect(after[0]?.name).toBe('Demo client 14');
+    expect(leadDoneMessage('Demo client 15', after[0]?.name)).toBe(
+      'Demo client 15 done. Next: Demo client 14.',
+    );
+    expect(leadDoneMessage('Demo client 1', undefined)).toBe('Demo client 1 done.');
+    // Red-flag and blocked-plan rows show their reason; the rest are quiet.
+    const rows = entries.map((e, i) => rowEmphasis(e, i));
+    expect(rows[1]).toBe('safety');
+    expect(rows[2]).toBe('safety');
+    expect(rows[3]).toBe('quiet');
+  });
+
+  it('gives each status its own chip icon and words (#238)', () => {
+    const byGroup = Object.fromEntries(entriesOf(populated).map((e) => [e.group, e.status]));
+    expect(byGroup.redFlags).toEqual({ tone: 'danger', label: 'Red flag', icon: 'Flag' });
+    expect(byGroup.plansBlocked).toEqual({
+      tone: 'warningSolid',
+      label: 'Plan blocked',
+      icon: 'AlertTriangle',
+    });
+    expect(byGroup.overdue).toEqual({
+      tone: 'warning',
+      label: 'Check‑in 2 d overdue',
+      icon: 'Clock',
+    });
+    expect(byGroup.dueToday).toEqual({ tone: 'calm', label: 'Check‑in due', icon: 'Calendar' });
+    expect(byGroup.drafts).toEqual({ tone: 'draft', label: 'Draft v1', icon: 'Pencil' });
+    expect(byGroup.intakeDrafts).toEqual({
+      tone: 'draft',
+      label: 'Intake, step 3 of 5',
+      icon: 'Pencil',
+    });
+  });
+
+  it('routes row actions, with the remaining overdue and due ids as `next`', () => {
+    const entries = entriesOf(populated);
+    const by = (id: string) =>
+      at(
+        entries,
+        entries.findIndex((e) => e.id === id),
+      );
+    expect(by('c15').href).toBe('/clients/c15');
+    expect(actionHref(by('c15'), entries)).toBe('/clients/c15/history');
+    expect(actionHref(by('c7'), entries)).toBe('/clients/c7/plan');
+    expect(actionHref(by('c9'), entries)).toBe('/clients/c9/plan');
+    expect(actionHref(by('d63'), entries)).toBe('/clients/new?draft=d63');
+    expect(by('d63').href).toBe('/clients/new?draft=d63');
+    expect(actionHref(by('c20'), entries)).toBe(
+      '/clients/c20/check-in?next=c21,c22,c23,c24,c25,c26,c8,c33',
+    );
+    expect(actionHref(by('c33'), entries)).toBe('/clients/c33/check-in');
+    const many = entriesOf(
+      today({ overdue: Array.from({ length: 60 }, (_, i) => overdue(i, 60 - i)) }),
+    );
+    const next = new URL(actionHref(at(many, 0), many), 'https://x').searchParams.get('next') ?? '';
+    expect(next.split(',')).toHaveLength(NEXT_MAX);
+    expect(next.split(',')[0]).toBe('c1');
+  });
+
+  it('never shows all clear while items exist', () => {
+    for (const t of Object.values(FIXTURES)) {
+      const entries = entriesOf(t).length;
+      for (const clientCount of [undefined, 0, 1, 40]) {
+        for (const failed of [false, true]) {
+          const view = todayView({
+            today: t,
+            failed,
+            networkFailure: failed,
+            entries,
+            clientCount,
+          });
+          if (entries > 0) expect(view.kind).not.toBe('allClear');
+        }
+      }
+    }
+    expect(
+      todayView({
+        today: FIXTURES.empty,
+        failed: false,
+        networkFailure: false,
+        entries: 0,
+        clientCount: 3,
+      }),
+    ).toEqual({ kind: 'allClear', nextDueOn: '2026-12-10' });
+  });
+
+  it('draws first run, loading, error and offline', () => {
+    const base = { failed: false, networkFailure: false };
+    expect(todayView({ ...base, today: undefined, entries: 0, clientCount: undefined }).kind).toBe(
+      'loading',
+    );
+    expect(todayView({ ...base, today: FIXTURES.empty, entries: 0, clientCount: 0 }).kind).toBe(
+      'firstRun',
+    );
+    expect(
+      todayView({ ...base, today: FIXTURES.empty, entries: 0, clientCount: undefined }).kind,
+    ).toBe('loading');
+    // No queue yet and the load failed: the error state with Retry.
+    expect(
+      todayView({
+        failed: true,
+        networkFailure: true,
+        today: undefined,
+        entries: 0,
+        clientCount: undefined,
+      }).kind,
+    ).toBe('error');
+    // A server error with a queue loaded doesn't claim to be offline.
+    expect(
+      todayView({
+        failed: true,
+        networkFailure: false,
+        today: populated,
+        entries: 16,
+        clientCount: undefined,
+      }).kind,
+    ).toBe('error');
+    // Offline: the last-loaded queue stays, under the banner.
+    expect(
+      todayView({
+        failed: true,
+        networkFailure: true,
+        today: populated,
+        entries: 16,
+        clientCount: undefined,
+      }),
+    ).toEqual({ kind: 'queue', offline: true });
+    // Offline with an empty queue and no client count: the error state, never a spinner.
+    expect(
+      todayView({
+        failed: true,
+        networkFailure: true,
+        today: FIXTURES.empty,
+        entries: 0,
+        clientCount: undefined,
+      }).kind,
+    ).toBe('error');
+    expect(isNetworkFailure(new TypeError('Failed to fetch'))).toBe(true);
+    expect(isNetworkFailure(new Error('fetch failed: offline'))).toBe(true);
+    expect(isNetworkFailure(new Error('Internal Server Error'))).toBe(false);
+  });
+
+  it('while offline, a tap on a row still opens the hub', () => {
+    // The row's target doesn't depend on the connection; the hub shows its own error (S04).
+    for (const e of entriesOf(populated).filter((x) => x.group !== 'intakeDrafts')) {
+      expect(e.href).toBe(`/clients/${e.id}`);
+    }
+  });
+
+  it('acts on J, K, arrows and C inside the queue and on nothing outside it', () => {
+    const entries = entriesOf(populated);
+    const overdueAt = entries.findIndex((e) => e.group === 'overdue');
+    expect(queueKey({ key: 'j' }, 0, entries)).toEqual({ focus: 1 });
+    expect(queueKey({ key: 'ArrowDown' }, 0, entries)).toEqual({ focus: 1 });
+    expect(queueKey({ key: 'K' }, 3, entries)).toEqual({ focus: 2 });
+    expect(queueKey({ key: 'ArrowUp' }, 0, entries)).toEqual({ focus: 0 });
+    expect(queueKey({ key: 'j' }, entries.length - 1, entries)).toEqual({
+      focus: entries.length - 1,
+    });
+    expect(queueKey({ key: 'c' }, overdueAt, entries)).toEqual({
+      navigate: actionHref(at(entries, overdueAt), entries),
+    });
+    // C does nothing on a row whose action isn't Start check-in.
+    expect(queueKey({ key: 'c' }, 0, entries)).toBeNull();
+    // Outside the queue (focus not on a row), and with a modifier (⌘K is F6's), nothing happens.
+    for (const key of ['j', 'k', 'c', 'ArrowDown'])
+      expect(queueKey({ key }, null, entries)).toBeNull();
+    expect(queueKey({ key: 'k', metaKey: true }, 2, entries)).toBeNull();
+    // Enter is the row link's own key.
+    expect(queueKey({ key: 'Enter' }, 2, entries)).toBeNull();
+  });
+
+  it('names the coach on "All coaches", "you" for the viewer\'s own clients', () => {
+    const t = today(
+      {
+        overdue: [
+          overdue(1, 5, { name: 'Demo coach 3', isViewer: false }),
+          overdue(2, 4, { name: 'Demo coach 1', isViewer: true }),
+          overdue(3, 3, null),
+        ],
+      },
+      'all',
+    );
+    const entries = entriesOf(t);
+    expect(entries.map((e) => coachName(e, 'all'))).toEqual(['Demo coach 3', 'you', undefined]);
+    expect(entries.map((e) => coachName(e, 'mine'))).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe('the scope switch (O35, O152)', () => {
+  it('shows for org and outlet roles with a coach profile, never for a coach', () => {
+    expect(showsScopeSwitch(['ORG_ADMIN'], 'mine')).toBe(true);
+    expect(showsScopeSwitch(['COACH', 'OUTLET_ADMIN'], 'mine')).toBe(true);
+    expect(showsScopeSwitch(['COACH'], 'mine')).toBe(false);
+    // An admin without a coach profile: "All coaches" and no switch.
+    expect(showsScopeSwitch(['ORG_ADMIN'], 'all')).toBe(false);
+    expect(showsScopeSwitch(['UNKNOWN_ROLE'], 'mine')).toBe(false);
+  });
+});
