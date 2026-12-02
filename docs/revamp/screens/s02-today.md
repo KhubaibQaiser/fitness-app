@@ -64,7 +64,7 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
 9. **Scope switch** (rulings O35):
    - The top line, the chip counts, the queue and the rail default to the coach's own clients.
    - Admins and outlet managers who also have a coach profile get a "Mine / All coaches" switch, defaulting to Mine; coaches see none.
-   - An admin or outlet manager with no coach profile sees "All coaches" with no switch (O151).
+   - An admin or outlet manager with no coach profile sees "All coaches" with no switch (O152, amending O35).
    - It's the same control and the same stored choice as on Clients, so the counts on both always match.
 
 ## States
