@@ -1,7 +1,6 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
+import { useId, type ReactNode } from 'react';
 import { isWeb, Text, XStack, YStack } from 'tamagui';
 import { ChevronRight } from '../icons';
 import { Avatar } from './avatar';
@@ -10,9 +9,8 @@ import { LINK_KEYS, pressKeys } from './key-press';
 import { ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress, RowTitle } from './row-styles';
 import { StatusChip, type StatusChipIcon, type StatusChipTone } from './status-chip';
 import { TYPE_ROLE_STYLES } from './typography';
+import { useQueueRowLayout } from './use-queue-row-layout';
 
-/** O66: the layout comes from the list's own width, so a tablet split view's list gets the phone row. */
-export const QUEUE_ROW_WIDE_PX = 560;
 const ACTION_COLUMN = 152;
 /** The approved Today page fits the widest chip, "Check‑in 109 d overdue", in 11.5rem (F5c). */
 const CHIP_COLUMN = 184;
@@ -51,10 +49,8 @@ export const QueueRow = ({
   action?: ReactNode;
   onPress: () => void;
 }) => {
-  const [wide, setWide] = useState(false);
+  const { wide, onLayout } = useQueueRowLayout();
   const chipId = useId();
-  const onLayout = (e: LayoutChangeEvent) =>
-    setWide(e.nativeEvent.layout.width >= QUEUE_ROW_WIDE_PX);
   const reasonShown = emphasis !== 'quiet';
   const showAction = action !== undefined && (wide || emphasis === 'lead');
   const chip = status ? <StatusChip {...status} id={chipId} /> : null;
