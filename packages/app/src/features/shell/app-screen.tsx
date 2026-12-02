@@ -34,7 +34,7 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
       contentInsetAdjustmentBehavior="automatic"
       // iOS: with no footer the scroll view insets itself for the keyboard, so it can stay the root.
       automaticallyAdjustKeyboardInsets={avoid && footer === undefined}
-      // Native, on a tab screen: the content clears the iPad's open sidebar in landscape.
+      // Native, on a pushed screen: the content clears the iPad's open sidebar in landscape.
       contentContainerStyle={sideInsets}
     >
       {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}

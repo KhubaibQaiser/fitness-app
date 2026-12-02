@@ -8,6 +8,8 @@ export type RouteEntry = {
   tab: PrimaryNavHref;
   /** A task screen hides the tab bar (F6 requirement 8); pushed read screens keep it. */
   task: boolean;
+  /** A task screen that pushes on native, where the others open as sheets or modals (the plan editor). */
+  pushes?: true;
   /** No native route today (section 7). */
   webOnly?: true;
 };
@@ -33,7 +35,13 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { pattern: '/clients/[clientId]/vitals/new', label: 'Vitals', tab: '/clients', task: true },
   { pattern: '/clients/[clientId]/goal/new', label: 'Goal', tab: '/clients', task: true },
   { pattern: '/clients/[clientId]/dietary', label: 'Dietary profile', tab: '/clients', task: true },
-  { pattern: '/clients/[clientId]/plan', label: 'Plan editor', tab: '/clients', task: true },
+  {
+    pattern: '/clients/[clientId]/plan',
+    label: 'Plan editor',
+    tab: '/clients',
+    task: true,
+    pushes: true,
+  },
   { pattern: '/tools', label: 'Tools', tab: '/tools', task: false },
   { pattern: '/tools/meals', label: 'How meals are planned', tab: '/tools', task: false },
   { pattern: '/tools/targets', label: 'How targets work', tab: '/tools', task: false },

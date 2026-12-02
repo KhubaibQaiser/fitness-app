@@ -195,6 +195,21 @@ describe('AppScreen on native (B3, N7)', () => {
     expect(footer.paddingBottom).toBe(20);
     expect(footer.paddingStart).toBeUndefined();
   });
+
+  // Fix round 5: the plan editor is a task screen that pushes, so the sidebar can stay beside it.
+  it('pads a pushed task screen by the side insets (the plan editor)', async () => {
+    await renderAt(
+      '/clients/c1/plan',
+      <View testID="host">
+        <AppScreen>
+          <Text>Editor</Text>
+        </AppScreen>
+      </View>,
+      IPAD_SIDEBAR,
+    );
+    const scroll = allNodes(screen.getByTestId('host')).find((n) => n.type === 'RCTScrollView');
+    expect(contentStyle(scroll)).toMatchObject({ paddingStart: 320, paddingEnd: 12 });
+  });
 });
 
 const PathProbe = () => <Text>{usePathname()}</Text>;

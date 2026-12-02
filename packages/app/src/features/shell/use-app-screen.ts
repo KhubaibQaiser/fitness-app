@@ -2,7 +2,7 @@
 
 import { isWeb, useSafeAreaInsets } from '@gymos/platform';
 import { isRtl } from '@gymos/ui';
-import { clientIdOf } from './route-map';
+import { clientIdOf, matchRoute } from './route-map';
 import { useAppChrome } from './use-app-chrome';
 
 /** What AppScreen draws from: its own route's tab bar state and the insets (F6 B3, N7, N3). */
@@ -15,10 +15,10 @@ export const useAppScreen = (hasFooter: boolean, avoidKeyboard: boolean | undefi
     bottomInset: insets.bottom,
     // Native: the tab's own provider counts the iPad's open sidebar as a side inset, and a vertical
     // scroll view's automatic adjustment never pads sideways (F6 fix round 4). Insets are physical.
-    // Task screens open as sheets or modals, which the sidebar never covers, yet they read the same
-    // provider, so only screens that keep the tab bar take the insets.
+    // Sheets and modals read the same provider though the sidebar never covers them, so only they skip
+    // the insets. Pushed screens keep them, the plan editor included: the sidebar can stay beside it.
     sideInsets:
-      isWeb || !allowMobileTabBar
+      isWeb || (!allowMobileTabBar && !matchRoute(pathname)?.pushes)
         ? undefined
         : {
             paddingStart: rtl ? insets.right : insets.left,
