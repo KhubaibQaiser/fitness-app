@@ -1,18 +1,27 @@
 'use client';
 
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
-import { Avatar, StatusChip, Text, XStack } from '@gymos/ui';
-import { useClientDetail } from '../../api';
+import { Avatar, ErrorState, StatusChip, Text, XStack, YStack } from '@gymos/ui';
+import { useTaskClientLine } from './use-task-client-line';
 
 /**
  * A phone task screen's client line (F6 requirement 2): who the task is for, with a chip per severe
- * allergy. It draws once the client has loaded; the screen under it shows that same query's error.
+ * allergy. Check-in, vitals and the plan editor don't load the client themselves, so a failed load
+ * shows its own error with Try again here rather than hiding the allergies.
  */
 export const TaskClientLine = ({ clientId }: { clientId: string }) => {
-  const detail = useClientDetail(clientId);
-  if (!detail.data) return null;
-  const { client, dietaryProfile } = detail.data;
-  const severe = (dietaryProfile?.restrictions ?? []).filter((r) => r.type === 'ALLERGY_SEVERE');
+  const { client, severe, failed, retry } = useTaskClientLine(clientId);
+  if (failed) {
+    return (
+      <YStack paddingHorizontal="4" paddingTop="1" paddingBottom="2">
+        <ErrorState
+          message="Could not load this client, so their allergies aren't shown."
+          retry={retry}
+        />
+      </YStack>
+    );
+  }
+  if (client === undefined) return null;
   return (
     <XStack
       alignItems="center"

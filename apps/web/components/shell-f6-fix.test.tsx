@@ -26,20 +26,25 @@ vi.mock('solito/navigation', () => ({
 vi.mock('solito/link', () => ({
   Link: ({ children }: { children: ReactNode }) => children,
 }));
+const loadedClient = {
+  data: {
+    client: { name: 'Demo client 14' },
+    dietaryProfile: {
+      restrictions: [
+        { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' },
+        { type: 'DISLIKE', code: 'celery' },
+      ],
+    },
+  },
+  isError: false,
+  refetch: vi.fn(),
+};
+// Read at render time, so a case can swap in a failed load.
+let mockClientDetail: object = loadedClient;
 vi.mock('../../../packages/app/src/api', () => ({
   useMe: () => ({ data: { userId: 'coach-a', name: 'Coach' } }),
   useRoster: () => ({ data: undefined, isPending: false, isError: false }),
-  useClientDetail: () => ({
-    data: {
-      client: { name: 'Demo client 14' },
-      dietaryProfile: {
-        restrictions: [
-          { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' },
-          { type: 'DISLIKE', code: 'celery' },
-        ],
-      },
-    },
-  }),
+  useClientDetail: () => mockClientDetail,
 }));
 // The shell's other parts have their own tests; these cases look at the frame, the title and the palette.
 vi.mock('../../../packages/app/src/features/shell/shell-sidebar', () => ({ SideNav: () => null }));
@@ -126,6 +131,7 @@ afterEach(async () => {
   });
   document.body.innerHTML = '';
   mockPathname = '/tools';
+  mockClientDetail = loadedClient;
 });
 
 const tab = async (el: Element, shiftKey = false) => {
@@ -208,6 +214,50 @@ describe("a phone task screen's client line (N3)", () => {
       </screenModule.AppScreen>,
     );
     expect(document.body.textContent).not.toContain('Severe allergy');
+  });
+
+  // Check-in, vitals and the plan editor don't load the client themselves, so the line owns this error.
+  it('says the client failed to load, with Try again, instead of hiding the allergies', async () => {
+    const refetch = vi.fn();
+    mockClientDetail = { data: undefined, isError: true, refetch };
+    mockPathname = '/clients/c1/check-in';
+    await mount(
+      <screenModule.AppScreen>
+        <p>Form</p>
+      </screenModule.AppScreen>,
+    );
+    const alert = document.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain(
+      "Could not load this client, so their allergies aren't shown.",
+    );
+    const retry = [...document.querySelectorAll('[role="button"], button')].find(
+      (el) => el.textContent === 'Try again',
+    );
+    expect(retry).toBeDefined();
+    await flush(() => (retry as HTMLElement).click());
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a task screen's footer on web (B3)", () => {
+  it('sits in the safe-area wrapper on a task screen, and not on a tab screen', async () => {
+    mockPathname = '/clients/c1/check-in';
+    await mount(
+      <screenModule.AppScreen footer={<p>Save bar</p>}>
+        <p>Form</p>
+      </screenModule.AppScreen>,
+    );
+    expect(document.querySelector('.gymos-safe-bottom')?.textContent).toBe('Save bar');
+    await flush(() => root?.unmount());
+
+    mockPathname = '/tools';
+    await mount(
+      <screenModule.AppScreen footer={<p>Save bar</p>}>
+        <p>Body</p>
+      </screenModule.AppScreen>,
+    );
+    expect(document.body.textContent).toContain('Save bar');
+    expect(document.querySelector('.gymos-safe-bottom')).toBeNull();
   });
 });
 
