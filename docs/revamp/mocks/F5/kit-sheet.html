@@ -5468,11 +5468,11 @@
                   >
                 </h3>
                 <p class="small">
-                  Labelled stops Gentle · Standard · Faster and a labelled floor marker. The value
-                  is read out in words (<code>aria-valuetext</code>). On iOS and Android it ticks
-                  when it reaches a named stop or the floor. A coach can go past the floor, with a
-                  warning, down to 800 kcal a day (O137). Faster is the right end, so below the
-                  floor is the right of the floor tick.
+                  Labelled stops Gentle · Standard · Aggressive and a labelled floor marker. The
+                  value is read out in words (<code>aria-valuetext</code>). On iOS and Android it
+                  ticks when it reaches a named stop or the floor. A coach can go past the floor,
+                  with a warning, down to 800 kcal a day (O137). Aggressive is the right end, so
+                  below the floor is the right of the floor tick.
                 </p>
               </div>
               <div class="stage stack">
@@ -5504,7 +5504,7 @@
                   <div class="pace-scale stops" aria-hidden="true">
                     <span class="s-start" style="--at: 0%">Gentle</span
                     ><span style="--at: 50%">Standard</span
-                    ><span class="s-end" style="--at: 100%">Faster</span>
+                    ><span class="s-end" style="--at: 100%">Aggressive</span>
                   </div>
                   <p class="f-help" id="s2-pace-help">
                     The floor for this client is 1,500 kcal a day.
@@ -5539,9 +5539,9 @@
                   <div class="pace-scale stops" aria-hidden="true">
                     <span class="s-start" style="--at: 0%">Gentle</span
                     ><span style="--at: 50%">Standard</span
-                    ><span class="s-end" style="--at: 100%">Faster</span>
+                    ><span class="s-end" style="--at: 100%">Aggressive</span>
                   </div>
-                  <p class="f-err" id="s2-pace-msg">
+                  <p class="f-warn" id="s2-pace-msg">
                     <svg
                       class="ic"
                       viewBox="0 0 24 24"
@@ -5553,9 +5553,11 @@
                       aria-hidden="true"
                       focusable="false"
                     >
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="12" x2="12" y1="8" y2="12" />
-                      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+                      <path
+                        d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+                      />
+                      <line x1="12" x2="12" y1="9" y2="13" />
+                      <line x1="12" x2="12.01" y1="17" y2="17" /></svg
                     >At the floor. A faster pace would put the target under 1,500 kcal a day.
                   </p>
                 </div>
@@ -5587,7 +5589,7 @@
                   <div class="pace-scale stops" aria-hidden="true">
                     <span class="s-start" style="--at: 0%">Gentle</span
                     ><span style="--at: 50%">Standard</span
-                    ><span class="s-end" style="--at: 100%">Faster</span>
+                    ><span class="s-end" style="--at: 100%">Aggressive</span>
                   </div>
                   <p class="f-warn" id="s2-pace-wc">
                     <svg
@@ -5636,7 +5638,7 @@
                   <div class="pace-scale stops" aria-hidden="true">
                     <span class="s-start" style="--at: 0%">Gentle</span
                     ><span style="--at: 50%">Standard</span
-                    ><span class="s-end" style="--at: 100%">Faster</span>
+                    ><span class="s-end" style="--at: 100%">Aggressive</span>
                   </div>
                   <p class="f-warn" id="s2-pace-wd">
                     <svg
@@ -5659,75 +5661,16 @@
                     this client.
                   </p>
                 </div>
-                <p class="small">
-                  <strong>Alternative to compare: red, track not hatched</strong> (choices 1(b) and
-                  2(b) below).
-                </p>
-                <div class="pace">
-                  <label class="f-label" for="s2-pace-e">Pace</label>
-                  <output class="pace-out" for="s2-pace-e"
-                    >0.99 kg a week · 1,350 kcal a day</output
-                  >
-                  <div class="pace-scale" aria-hidden="true">
-                    <span class="pace-floor-lbl" style="--at: 80%">Floor · 1,500 kcal</span>
-                  </div>
-                  <div class="pace-track">
-                    <div class="pace-scale ticks" aria-hidden="true">
-                      <i style="--at: 0%"></i><i style="--at: 50%"></i
-                      ><i class="floor" style="--at: 80%"></i><i style="--at: 100%"></i>
-                    </div>
-                    <input
-                      id="s2-pace-e"
-                      type="range"
-                      min="0"
-                      max="100"
-                      value="84"
-                      style="--pct: calc((100% - 28px) * 0.84 + 14px)"
-                      aria-valuetext="0.99 kg a week, 1,350 kcal a day, below the client's floor"
-                      aria-describedby="s2-pace-we"
-                    />
-                  </div>
-                  <div class="pace-scale stops" aria-hidden="true">
-                    <span class="s-start" style="--at: 0%">Gentle</span
-                    ><span style="--at: 50%">Standard</span
-                    ><span class="s-end" style="--at: 100%">Faster</span>
-                  </div>
-                  <p class="f-err" id="s2-pace-we">
-                    <svg
-                      class="ic"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="12" x2="12" y1="8" y2="12" />
-                      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
-                    >Below the 1,500 kcal minimum for this client. Not recommended.
-                  </p>
-                </div>
                 <div class="small">
-                  <p><strong>For the owner to decide (recommendation first)</strong></p>
-                  <ol>
-                    <li>
-                      <strong>Warning tone:</strong> (a) amber, as drawn: it is a warning the coach
-                      may accept, and red stays for the floor tick and a hard stop. (b) Red, the
-                      danger tone, as the alternative row shows.
-                    </li>
-                    <li>
-                      <strong>Track below the floor:</strong> (a) hatched, as drawn: the hatching
-                      carries the state without colour, and the fill stops at the floor. (b) Drawn
-                      like the rest of the track.
-                    </li>
-                  </ol>
+                  <p>
+                    <strong>Decided by the owner (2026-12-02):</strong> the warning is amber with a
+                    triangle icon, the same at the floor and below it, and red stays for the floor
+                    marker. The track past the floor is hatched and the fill stops at the floor.
+                  </p>
                   <p>
                     <strong>Contrast</strong> (computed from the tokens, light / dark, on
                     <code>bg.surface</code>). Warning text <code>status.warning.text</code>: 5.35 /
-                    8.07 (needs 4.5). Danger text, for the alternative: 5.76 / 7.85. Hatch lines
+                    8.07 (needs 4.5). The red floor label keeps 5.76 / 7.85. Hatch lines
                     <code>status.warning.border</code> against the surface: 4.00 / 5.96 (needs 3).
                     Floor tick and label are unchanged. The fill is cleared under the hatching
                     because hatch lines on the yellow fill would only reach 2.66 / 1.88. The scale
@@ -13047,8 +12990,8 @@
               <li>
                 <strong>Pace slider floor:</strong> a coach can set calories past the client's
                 floor, with a warning, down to 800 kcal a day (O137, replacing the thumb stopping at
-                the floor). The two open looks, the warning tone and the track below the floor, are
-                in section 2.
+                the floor). The owner chose the amber warning and the hatched track, drawn in
+                section 2.
               </li>
               <li>
                 <strong>Queue row layout:</strong> picked from the list's own width, 64 px from 560
