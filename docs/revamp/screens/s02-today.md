@@ -2,7 +2,7 @@
 
 - **Routes:** web `apps/web/app/(coach)/page.tsx` (`/`); native: the Today tab root (route file placed by F6).
 - **Owned paths:** `packages/app/src/features/home/**` and the two route files.
-- **Depends on:** F6; F7.1 (queue and pulse, plus its prefetch helper, which S02 calls from its route file); F7.9 for intake-draft rows; F8 (the first-run and error illustration slots). Issue #238 is built with this screen: the status chip takes each status's own icon, and F2's overdue status becomes amber with a clock (O140).
+- **Depends on:** F6; F7.1 (queue and pulse, plus its prefetch helper, which S02 calls from its route file); F7.9 for intake-draft rows; F8 (the first-run and error illustration slots). Kit work Today needs, outside its owned paths (README §6: screens don't edit `packages/ui`): issue #238 (the status chip takes each status's own icon, and F2's overdue status becomes amber with a clock, O140), an intake-draft status in F2's formatter ("Intake, step 3 of 5"), and phone row C as a kit row, which Clients reuses. Which PR builds them is the owner's call; until he answers, S02's code doesn't start.
 - **Evidence:** critique 10, top-10 #1, §4, §5.2, §8 #1; `motion.md` §5.1; perf (Today LCP 3.5 s cold phone).
 - **Mock:** approved by the owner on 2026-12-02 (O142): [`mocks/S02/today.html`](../mocks/S02/today.html). Build to it and list any difference.
 
@@ -32,16 +32,16 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
      - due today: a calendar;
      - plan draft: dashed, with a pencil, "Draft v1";
      - intake draft: "Intake, step 3 of 5".
-   - **Wide lists (560 px and up, desktop and iPad):** the F5 queue row, 64 px (O66):
+   - **Lists 560 px wide or more** (desktop, and iPad full screen): the F5 queue row, 64 px (O66). Rows switch on the list's own width, not the device:
      - avatar, name, and a reason in words on one line with an ellipsis ("Weighed 84.5 kg on 6 Aug"); the full text is on the hub;
      - the status chip;
      - a trailing action: **Start check-in**, **Review check-in** (red-flag rows), **Review plan** or **Resume**. Only the first row's action is filled, and the rest are secondary (O140);
      - clicking the row opens the hub.
-   - **Phones (row C, O141 and O142):** one lead row, then quiet rows. On phones this replaces O66's narrow row, by the owner's direction.
+   - **Lists under 560 px (phones, and an iPad split view): row C (O141, O142).** One lead row, then quiet rows. This replaces O66's narrow row, by the owner's direction.
      - **The lead row** is the first item in group order. It shows the name, the status chip, the full reason in F2's body role, and one filled full-width action.
      - **Red-flag and blocked-plan rows** show their full reason under the status, in the body role.
      - **Every other row is quiet:** avatar, name (wrapping to two lines before it's cut), the status chip and a chevron, 72 px. A tap opens the hub.
-     - **On "All coaches"**, a phone row adds a quiet "Coach: name" line under the name (O142).
+     - **On "All coaches"**, a narrow row adds a quiet "Coach: name" line under the name (O142), reading "Coach: you" for the viewer's own clients. A wide row puts the coach's name before the reason ("Demo coach 3 · Reported chest pain…"), and the rail's recent activity names each event's coach.
      - **When the lead row's task is done,** the next row becomes the lead (see Motion).
    - **Screen readers:**
      - on native, a row is one element labelled with the name, the status and, on red-flag and blocked-plan rows, the reason. The lead row's button stays a separate element;
@@ -51,7 +51,7 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
 6. **Keyboard on web:** inside the queue only, a roving-focus list (WCAG 2.1.4):
    - `J`/`K` (or the arrows) move between rows;
    - `Enter` opens;
-   - `C` starts a check-in, quiet rows included;
+   - `C` starts a check-in on any row whose action is Start check-in, quiet rows included, and does nothing on other rows;
    - Tab goes to the row's action and then leaves the list.
      A quiet hint under the rail reads "In the list: J K Move · Enter Open · C Start check-in". `⌘K` comes from F6.
 7. **Phone and native:**
@@ -73,13 +73,13 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
 - All clear: only when the queue is truly empty. One card replaces the top line and chips, with "Next check-in due Thu 26 Nov".
 - First run with 0 clients: the top line, chips and rail are hidden. The F8 illustration shows, with **Add your first client** and "See how targets are calculated".
 - Loading: skeleton rows shaped like the row they replace.
-- Error: "Couldn't load Today" with "Try again in a moment." and Retry.
-- Offline (O142): a banner only, and row actions stay live. Client hubs aren't assumed to be cached, so a tap on a client that can't load shows the normal error state with Try again.
+- Error: "Couldn't load Today" with "Try again in a moment." and Retry. The top line, chips and rail are hidden, and the bell drops its badge.
+- Offline (O142): the kit's info banner with Try again, above the queue as it last loaded, and row actions stay live. The bell drops its badge rather than show a stale count. Client hubs aren't assumed to be cached, so a tap on a client that can't load shows the normal error state with Try again.
 - A filter chip with zero items.
 
 ## Motion and haptics
 
-- When a check-in completes and the coach returns, its row collapses out (`base`) and the counts roll (`rolling-number`).
+- When a check-in completes and the coach returns, its row leaves (`fast`, exit easing), the rows below close the gap (`base`), and the counts roll (`rolling-number`).
 - On phones the next row then becomes the lead:
   - it grows while the rows below move down (`base`, standard easing);
   - its reason and button fade in (`FadeIn`, `base`, standard easing);
@@ -107,7 +107,8 @@ Approved 2026-12-02 (O142): populated, scrolled, admin on Mine and on All coache
   - Each status's chip shows its own icon and words (#238).
   - Row actions route correctly, including the `next` list.
   - The all-clear message never renders while items exist.
-  - First-run, error and offline states, including a failed tap while offline showing the error state.
+  - First-run, error and offline states. While offline, a tap on a row still navigates to the hub; the hub's own error state belongs to S04.
   - Keyboard shortcuts work inside the queue and do nothing outside it.
+  - On "All coaches", narrow rows show the "Coach: name" line, and "Coach: you" for the viewer's own clients.
 - Perf is recorded with the Q0 harness.
 - The B1 regression is still covered (screens README rule).
