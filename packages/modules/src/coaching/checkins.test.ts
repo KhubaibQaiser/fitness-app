@@ -6,7 +6,12 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { nowIso, schema as s, seed, type Db, type SeedResult } from '@gymos/db';
-import { completeCheckIn, listCheckIns, updateAndRerunCheckIn } from './checkins';
+import {
+  completeCheckIn,
+  listCheckIns,
+  updateAndRerunCheckIn,
+  type CompleteCheckInInput,
+} from './checkins';
 import { createClient } from './clients';
 import { createGoal } from './goals';
 import { recordVitals } from './vitals';
@@ -53,8 +58,21 @@ describe('updateAndRerunCheckIn', () => {
     outletId: seeded.outletId,
   });
 
+  it('requires weight and adherence in its input (rulings O9)', () => {
+    const inputs: CompleteCheckInInput[] = [
+      // @ts-expect-error vitals are required
+      { adherenceRating: 4 },
+      // @ts-expect-error vitals need a weight
+      { vitals: { waistCm: 90 }, adherenceRating: 4 },
+      // @ts-expect-error adherence is required
+      { vitals: { weightKg: 84 } },
+    ];
+    expect(inputs).toHaveLength(3);
+  });
+
   it('rejects non-COMPLETED check-ins', async () => {
     const result = await updateAndRerunCheckIn(db, principal(), dueId, {
+      vitals: { weightKg: 84 },
       adherenceRating: 4,
     });
     expect(result.ok).toBe(false);
@@ -176,7 +194,10 @@ describe('adaptive engine data sufficiency', () => {
 
     const verdicts: { scheduledFor: string; type: string; reasons: readonly string[] }[] = [];
     for (const row of completed) {
-      const result = await updateAndRerunCheckIn(db, principal(), row.id, {});
+      const result = await updateAndRerunCheckIn(db, principal(), row.id, {
+        vitals: { weightKg: 85 },
+        adherenceRating: 4,
+      });
       expect(result.ok).toBe(true);
       if (!result.ok) continue;
       verdicts.push({

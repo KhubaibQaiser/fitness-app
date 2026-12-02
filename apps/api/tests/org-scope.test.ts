@@ -93,13 +93,13 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   {
     method: 'POST',
     route: '/v1/clients/{clientId}/check-ins',
-    body: { adherenceRating: 4 },
+    body: { vitals: { weightKg: 84 }, adherenceRating: 4 },
     ownStatus: [200],
   },
   {
     method: 'PATCH',
     route: '/v1/check-ins/{checkInId}',
-    body: { adherenceRating: 3 },
+    body: { vitals: { weightKg: 84 }, adherenceRating: 3 },
     ownStatus: [200],
   },
   { method: 'POST', route: '/v1/check-ins/{checkInId}/apply', ownStatus: [422] },

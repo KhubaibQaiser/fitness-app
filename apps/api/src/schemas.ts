@@ -284,11 +284,10 @@ export const saveActiveGoalBody = z.object({
 
 export const goalStatusBody = z.object({ status: z.enum(['ACHIEVED', 'ABANDONED']) });
 
+/** Rulings O9: today's weight and the week's adherence are always required. */
 export const completeCheckInBody = z.object({
-  vitals: recordVitalsBody.optional(),
-  adherenceRating: z
-    .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
-    .optional(),
+  vitals: recordVitalsBody.required({ weightKg: true }),
+  adherenceRating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   coachNotes: z.string().max(2000).optional(),
 });
 

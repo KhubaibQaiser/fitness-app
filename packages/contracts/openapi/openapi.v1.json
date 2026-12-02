@@ -3712,6 +3712,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -3803,7 +3804,8 @@
                         "type": "string",
                         "maxLength": 2000
                       }
-                    }
+                    },
+                    "required": ["weightKg"]
                   },
                   "adherenceRating": {
                     "anyOf": [
@@ -3833,7 +3835,8 @@
                     "type": "string",
                     "maxLength": 2000
                   }
-                }
+                },
+                "required": ["vitals", "adherenceRating"]
               }
             }
           }
@@ -3925,6 +3928,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -4016,7 +4020,8 @@
                         "type": "string",
                         "maxLength": 2000
                       }
-                    }
+                    },
+                    "required": ["weightKg"]
                   },
                   "adherenceRating": {
                     "anyOf": [
@@ -4046,7 +4051,8 @@
                     "type": "string",
                     "maxLength": 2000
                   }
-                }
+                },
+                "required": ["vitals", "adherenceRating"]
               }
             }
           }
