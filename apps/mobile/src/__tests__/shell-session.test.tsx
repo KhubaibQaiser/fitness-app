@@ -94,7 +94,10 @@ describe('sign-out (B4)', () => {
     mockValues.set(seenKey('coach-a'), '2');
     mockValues.set(recentKey('coach-a'), '[]');
     mockValues.set(seenKey('coach-b'), '5');
-    const queryClient = new QueryClient();
+    // No garbage-collection timer: the default 5-minute one kept Jest alive after the last test.
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } },
+    });
     queryClient.setQueryData(['me'], { userId: 'coach-a' });
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
