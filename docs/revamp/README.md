@@ -153,6 +153,11 @@ Builder and reviewer briefs follow [`agents.md`](agents.md). The diagram shows R
    - 1440 and 390 px on web, plus iOS native chrome.
    - Tablet in portrait and landscape (rulings O8).
    - Real states: populated with overdue-heavy data, empty, loading, error.
+   - One image per state, theme and width.
+   - Real content behind the glass top bar and tab bar in at least one frame per width.
+   - A short "how it moves" strip naming the approved motion primitives (rulings O74).
+
+   An Opus designer draws screen mocks with the design skills, and a separate critique and accessibility pass checks them first ([`agents.md`](agents.md) §4, rulings O139).
 
    The owner approves. Mocks reach the owner as HTML in a docs PR, checked first by a fresh reviewer (rulings O29).
 
@@ -201,6 +206,7 @@ Builder and reviewer briefs follow [`agents.md`](agents.md). The diagram shows R
 | U4      | Tamagui 3.3 and icons           | [10-upgrades.md#u4](10-upgrades.md#u4-tamagui-33-and-a-project-icon-set)                  | U3, B1–B6                                   | no                               |
 | B1–B6   | Truth and shell fixes           | [15-fixes.md](15-fixes.md)                                                                | docs                                        | no (bug fixes keep today's look) |
 | F1      | Tokens, themes, runtime tenant  | [20-foundation.md#f1](20-foundation.md#f1-tokens-themes-and-runtime-tenant-theming)       | U4                                          | token sheet                      |
+| F1p     | Brand reads that fail           | [20-foundation.md#f1p](20-foundation.md#f1p-brand-reads-that-fail)                        | F1r, F1c; after F6 (O131)                   | none                             |
 | F2      | Type, RTL, formatters           | [20-foundation.md#f2](20-foundation.md#f2-typography-rtl-readiness-and-formatters)        | F1                                          | type sheet                       |
 | F3      | Glass                           | [20-foundation.md#f3](20-foundation.md#f3-glass-chrome)                                   | F1                                          | yes                              |
 | F4      | Motion, haptics, feedback       | [20-foundation.md#f4](20-foundation.md#f4-motion-package-haptics-and-feedback-primitives) | F1                                          | motion demo                      |

@@ -59,4 +59,5 @@ Desktop table and phone list; populated (170 synthetic clients), no matches, emp
   - The same status shown on phone and desktop.
   - Quick actions route correctly.
 - The budget is measured with the Q0 harness at 170 and 500 clients and recorded in the PR.
+- `@tamagui/web`'s share of roster script time is measured again on F5a's method (170 synthetic clients, three runs a side) now that the roster renders the kit's row, against F5a's 54.3% (O123).
 - React's hydration error 418 on `/clients`, which Q0 found, no longer appears on a cold load (rulings O32, #134).
