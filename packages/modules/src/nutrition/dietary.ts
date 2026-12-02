@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { assertNoRestrictedFoods, type RestrictionType } from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { notify } from '../notifications';
@@ -54,9 +54,91 @@ export const restrictedAllergenCodes = (
     )
     .map((r) => r.code.slice('allergen:'.length));
 
+/** An item whose food carries an allergen of the restrictions it is checked against. */
+export type RestrictionConflict = {
+  itemId: string;
+  foodId: string;
+  foodName: string;
+  day: number;
+  mealIndex: number;
+  allergen: string;
+};
+
+/**
+ * The items whose food carries one of `allergenCodes`, through the post-solve check generation
+ * uses, item by item so every conflicting item is named.
+ */
+export const restrictionConflicts = (
+  items: readonly {
+    id: string;
+    foodId: string;
+    foodName: string;
+    day: number;
+    mealIndex: number;
+  }[],
+  foods: Parameters<typeof assertNoRestrictedFoods>[1],
+  allergenCodes: readonly string[],
+): RestrictionConflict[] =>
+  items.flatMap((item) => {
+    const check = assertNoRestrictedFoods([item], foods, allergenCodes);
+    if (check.ok) return [];
+    const { id: itemId, foodId, foodName, day, mealIndex } = item;
+    return [{ itemId, foodId, foodName, day, mealIndex, allergen: check.error.allergen }];
+  });
+
 export type PutProfileResult = {
   profile: DietaryProfile;
   planFlagged: boolean;
+};
+
+export type DietaryPreview = {
+  /** Whether saving these restrictions moves `plan` to NEEDS_REVIEW (the save's `planFlagged`). */
+  planFlagged: boolean;
+  /** The client's PUBLISHED plan, the only one a save re-checks; null without one. */
+  plan: { id: string; version: number } | null;
+  /** The live plan's items that conflict with the restrictions; empty when nothing is flagged. */
+  conflicts: RestrictionConflict[];
+};
+
+/**
+ * The re-check `putProfile` runs on the client's PUBLISHED plan, for `restrictions`, as a read.
+ * `putProfile` calls it after its write, so a preview and a save of one body agree.
+ */
+export const previewProfile = async (
+  db: DbOrTx,
+  clientId: string,
+  restrictions: readonly { type: string; code: string }[],
+): Promise<DietaryPreview> => {
+  const [plan] = await db
+    .select({ id: s.mealPlans.id, version: s.mealPlans.version })
+    .from(s.mealPlans)
+    .where(and(eq(s.mealPlans.clientId, clientId), eq(s.mealPlans.status, 'PUBLISHED')))
+    .limit(1);
+  if (!plan) return { planFlagged: false, plan: null, conflicts: [] };
+  // Inner join: meal_plan_items.food_id is NOT NULL with a foreign key, so no item lacks its food.
+  const items = await db
+    .select({
+      id: s.mealPlanItems.id,
+      foodId: s.mealPlanItems.foodId,
+      foodName: s.foods.name,
+      allergenTags: s.foods.allergenTags,
+      day: s.mealPlanItems.day,
+      mealIndex: s.mealPlanItems.mealIndex,
+    })
+    .from(s.mealPlanItems)
+    .innerJoin(s.foods, eq(s.foods.id, s.mealPlanItems.foodId))
+    .where(eq(s.mealPlanItems.planId, plan.id))
+    .orderBy(
+      asc(s.mealPlanItems.day),
+      asc(s.mealPlanItems.mealIndex),
+      asc(s.mealPlanItems.position),
+    );
+  const conflicts = restrictionConflicts(
+    items,
+    new Map(items.map((i) => [i.foodId, { allergenTags: i.allergenTags }])),
+    restrictedAllergenCodes(restrictions),
+  );
+  return { planFlagged: conflicts.length > 0, plan, conflicts };
 };
 
 /**
@@ -161,40 +243,21 @@ export const putProfile = async (
   });
 
   // Immediate re-validation of the published plan against the NEW restrictions.
-  let planFlagged = false;
-  const [published] = await db
-    .select({ id: s.mealPlans.id })
-    .from(s.mealPlans)
-    .where(and(eq(s.mealPlans.clientId, clientId), eq(s.mealPlans.status, 'PUBLISHED')))
-    .limit(1);
-
-  if (published) {
-    const items = await db
-      .select({ foodId: s.mealPlanItems.foodId })
-      .from(s.mealPlanItems)
-      .where(eq(s.mealPlanItems.planId, published.id));
-    const foodIds = [...new Set(items.map((i) => i.foodId))];
-    const foodRows =
-      foodIds.length > 0
-        ? await db
-            .select({ id: s.foods.id, allergenTags: s.foods.allergenTags })
-            .from(s.foods)
-            .where(inArray(s.foods.id, foodIds))
-        : [];
-    const check = assertNoRestrictedFoods(
-      items,
-      new Map(foodRows.map((f) => [f.id, { allergenTags: f.allergenTags }])),
-      restrictedAllergenCodes(restrictions),
-    );
-    if (!check.ok) {
-      planFlagged = await flagPlanForReview(db, {
-        planId: published.id,
-        clientId,
-        recipientUserId: principal.userId,
-        violation: check.error,
-      });
-    }
-  }
+  const { plan, conflicts } = await previewProfile(db, clientId, restrictions);
+  const [first] = conflicts;
+  const planFlagged =
+    plan !== null &&
+    first !== undefined &&
+    (await flagPlanForReview(db, {
+      planId: plan.id,
+      clientId,
+      recipientUserId: principal.userId,
+      violation: {
+        code: 'RESTRICTED_FOOD_PRESENT',
+        foodId: first.foodId,
+        allergen: first.allergen,
+      },
+    }));
 
   return {
     profile,
