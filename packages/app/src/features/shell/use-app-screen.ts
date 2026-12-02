@@ -1,7 +1,7 @@
 'use client';
 
 import { isWeb, useSafeAreaInsets } from '@gymos/platform';
-import { isRtl } from '@gymos/ui';
+import { isRtl, useTheme } from '@gymos/ui';
 import { clientIdOf, matchRoute } from './route-map';
 import { useAppChrome } from './use-app-chrome';
 
@@ -10,7 +10,12 @@ export const useAppScreen = (hasFooter: boolean, avoidKeyboard: boolean | undefi
   const { allowMobileTabBar, pathname } = useAppChrome();
   const insets = useSafeAreaInsets();
   const rtl = isRtl();
+  const refreshTint: unknown = useTheme().actionText?.val;
+  // Every theme defines actionText, so a miss is a broken theme, not a state to draw around.
+  if (typeof refreshTint !== 'string') throw new Error('AppScreen: the theme has no actionText');
   return {
+    // The pull-to-refresh spinner draws in the brand's text tone, as the kit's loading spinner does.
+    refreshTint,
     allowMobileTabBar,
     bottomInset: insets.bottom,
     // Native: the tab's own provider counts the iPad's open sidebar as a side inset, and a vertical

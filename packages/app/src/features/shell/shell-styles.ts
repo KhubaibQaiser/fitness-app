@@ -19,6 +19,8 @@ export const SHELL_CSS = [
   '.gymos-safe-top{padding-top:env(safe-area-inset-top)}',
   // Content scrolls under the glass top bar: AppScreen's first row is the bar's height (56 + inset).
   '.gymos-top-spacer{flex-shrink:0;height:calc(56px + env(safe-area-inset-top))}',
+  // AppScreen's pinned header (sticky) stops just under that bar, over the content scrolling beneath it.
+  '.gymos-pinned-header{top:calc(56px + env(safe-area-inset-top))}',
   '.gymos-safe-bottom{padding-bottom:env(safe-area-inset-bottom)}',
   '.gymos-nav-link{text-decoration:none;display:flex}',
   // Rows and items take the inset ring (F5), so a list never clips it.

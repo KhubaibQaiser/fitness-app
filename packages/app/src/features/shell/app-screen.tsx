@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComponentProps, ReactNode } from 'react';
+import { RefreshControl } from 'react-native';
 import { isWeb } from '@gymos/platform';
 import { FormKeyboardRoot, ScrollView, Screen as UiScreen, YStack } from '@gymos/ui';
 import { TaskClientLine } from './task-client-line';
@@ -11,17 +12,28 @@ type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
   footer?: ReactNode;
   /** iOS keyboard avoidance. Defaults on when a sticky footer is present. */
   avoidKeyboard?: boolean;
+  /** Pull to refresh: the system control, no haptic. React Native Web has no pull gesture, so web draws none. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  /** Stays pinned under the title while the screen scrolls, such as a filter chip row. */
+  pinnedHeader?: ReactNode;
 };
 
 /**
  * Screen bound to its own route's chrome. Always scrolls internally: the shell bounds the viewport
  * height, so every screen (with or without a footer) owns its scroll.
  */
-export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) => {
-  const { allowMobileTabBar, bottomInset, sideInsets, avoid, chrome, taskClientId } = useAppScreen(
-    footer !== undefined,
-    avoidKeyboard,
-  );
+export const AppScreen = ({
+  children,
+  footer,
+  avoidKeyboard,
+  onRefresh,
+  refreshing = false,
+  pinnedHeader,
+  ...rest
+}: Props) => {
+  const { allowMobileTabBar, bottomInset, sideInsets, avoid, chrome, taskClientId, refreshTint } =
+    useAppScreen(footer !== undefined, avoidKeyboard);
 
   const scroll = (
     <ScrollView
@@ -36,6 +48,19 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
       automaticallyAdjustKeyboardInsets={avoid && footer === undefined}
       // Native, on a pushed screen: the content clears the iPad's open sidebar in landscape.
       contentContainerStyle={sideInsets}
+      {...(onRefresh !== undefined && {
+        refreshControl: (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={refreshTint}
+            colors={[refreshTint]}
+          />
+        ),
+      })}
+      // Native: the pinned header follows the client line, when there is one. Web pins it with CSS.
+      {...(pinnedHeader !== undefined &&
+        !isWeb && { stickyHeaderIndices: [taskClientId === null ? 0 : 1] })}
     >
       {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}
       {isWeb ? <YStack className="gymos-top-spacer" aria-hidden /> : null}
@@ -43,6 +68,17 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
       {taskClientId === null ? null : (
         <YStack {...(isWeb ? { className: 'gymos-below-tablet' } : {})}>
           <TaskClientLine clientId={taskClientId} />
+        </YStack>
+      )}
+      {pinnedHeader === undefined ? null : (
+        <YStack
+          backgroundColor="coachCanvas"
+          // Web: sticky as a prop, since Tamagui's own position class outranks a plain one.
+          {...(isWeb
+            ? { className: 'gymos-pinned-header', position: 'sticky' as const, zIndex: 20 }
+            : {})}
+        >
+          {pinnedHeader}
         </YStack>
       )}
       <UiScreen
