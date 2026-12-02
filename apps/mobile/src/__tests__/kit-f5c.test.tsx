@@ -58,10 +58,10 @@ describe('row C, the narrow queue row (F5c)', () => {
         {...props}
       />,
     );
-  const layout = async (width: number) => {
-    const frame = ancestor(screen.getByText('Demo client 14'), (s) => s.minHeight !== undefined);
+  const layout = async (width: number, name = 'Demo client 14') => {
+    const frame = ancestor(screen.getByText(name), (s) => s.minHeight !== undefined);
     await fireEvent(frame, 'layout', { nativeEvent: { layout: { width, height: 72 } } });
-    return styleOf(ancestor(screen.getByText('Demo client 14'), (s) => s.minHeight !== undefined));
+    return styleOf(ancestor(screen.getByText(name), (s) => s.minHeight !== undefined));
   };
 
   it('keeps a quiet row to the name, chip and chevron: one element, 72 px, a tap opens the hub', async () => {
@@ -114,5 +114,41 @@ describe('row C, the narrow queue row (F5c)', () => {
     expect(screen.getByText(REASON).props.numberOfLines).toBe(1);
     expect(screen.getByText('Red flag')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Review check-in' })).toBeOnTheScreen();
+  });
+
+  it("keeps the wide row's action column with no action, so the chips line up down a list", async () => {
+    await ui(
+      <>
+        <QueueRow
+          clientId="c14"
+          name="Demo client 14"
+          reason={REASON}
+          status={OVERDUE}
+          action={<PrimaryButton onPress={jest.fn()}>Review check-in</PrimaryButton>}
+          onPress={jest.fn()}
+        />
+        <QueueRow
+          clientId="c15"
+          name="Demo client 15"
+          reason={REASON}
+          status={OVERDUE}
+          onPress={jest.fn()}
+        />
+      </>,
+    );
+    // The chip column (184) then the action column (152) close each row, so each chip starts at the same x.
+    const columns = async (name: string) => {
+      await layout(560, name);
+      const frame = ancestor(screen.getByText(name), (s) => s.minHeight !== undefined);
+      const below = (n: Found): Found[] =>
+        (n.children as (Found | string)[]).flatMap((c) =>
+          typeof c === 'string' ? [] : [c, ...below(c)],
+        );
+      return below(frame)
+        .map((n) => styleOf(n).width)
+        .filter((w) => w === 184 || w === 152);
+    };
+    expect(await columns('Demo client 14')).toEqual([184, 152]);
+    expect(await columns('Demo client 15')).toEqual([184, 152]);
   });
 });

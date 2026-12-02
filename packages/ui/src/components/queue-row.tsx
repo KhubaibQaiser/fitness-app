@@ -52,7 +52,7 @@ export const QueueRow = ({
   const { wide, onLayout } = useQueueRowLayout();
   const chipId = useId();
   const reasonShown = emphasis !== 'quiet';
-  const showAction = action !== undefined && (wide || emphasis === 'lead');
+  const leadAction = action !== undefined && emphasis === 'lead';
   const chip = status ? <StatusChip {...status} id={chipId} /> : null;
   const title = (
     <RowTitle
@@ -125,16 +125,15 @@ export const QueueRow = ({
           </YStack>
         )}
       </RowFrame>
-      {showAction ? (
-        wide ? (
-          <XStack width={ACTION_COLUMN} justifyContent="flex-end">
-            {action}
-          </XStack>
-        ) : (
-          <YStack width="100%" paddingStart={UNDER_AVATAR}>
-            {action}
-          </YStack>
-        )
+      {/* The wide row always draws its action column, empty or not, so the chips line up down a list. */}
+      {wide ? (
+        <XStack width={ACTION_COLUMN} justifyContent="flex-end">
+          {action}
+        </XStack>
+      ) : leadAction ? (
+        <YStack width="100%" paddingStart={UNDER_AVATAR}>
+          {action}
+        </YStack>
       ) : null}
     </RowFrame>
   );
