@@ -640,6 +640,63 @@
         "additionalProperties": false,
         "description": "`data` is at most 32 KB as JSON; a larger draft answers 422 DRAFT_TOO_LARGE."
       },
+      "DietaryPreview": {
+        "type": "object",
+        "properties": {
+          "planFlagged": {
+            "type": "boolean",
+            "description": "Whether saving this body moves plan to NEEDS_REVIEW: the PUT's planFlagged for the same body."
+          },
+          "plan": {
+            "type": ["object", "null"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": ["id", "version"],
+            "description": "The client's live (PUBLISHED) version, the only one a save re-checks; null without one."
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "allergen": {
+                  "type": "string"
+                }
+              },
+              "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "allergen"]
+            },
+            "description": "The live version's items whose food carries an allergen of the new restrictions; empty when nothing is flagged."
+          }
+        },
+        "required": ["planFlagged", "plan", "conflicts"],
+        "description": "A dry run of PUT /v1/clients/{clientId}/dietary-profile. Writes nothing."
+      },
       "PlanVersionList": {
         "type": "object",
         "properties": {
@@ -3230,6 +3287,108 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/clients/{clientId}/dietary-profile/preview": {
+      "post": {
+        "operationId": "previewDietaryProfile",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "restrictions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "ALLERGY_SEVERE",
+                            "ALLERGY_MILD",
+                            "INTOLERANCE",
+                            "DISLIKE",
+                            "RELIGIOUS",
+                            "ETHICAL",
+                            "MEDICAL",
+                            "PREFERRED"
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "note": {
+                          "type": ["string", "null"],
+                          "maxLength": 500
+                        }
+                      },
+                      "required": ["type", "code"]
+                    },
+                    "maxItems": 50
+                  }
+                },
+                "required": ["restrictions"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What saving this body would flag, without writing anything",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietaryPreview"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }

@@ -74,6 +74,12 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   },
   {
     method: 'POST',
+    route: '/v1/clients/{clientId}/dietary-profile/preview',
+    body: { restrictions: [] },
+    ownStatus: [200],
+  },
+  {
+    method: 'POST',
     route: '/v1/clients/{clientId}/goals',
     body: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 84 },
     ownStatus: [200],
