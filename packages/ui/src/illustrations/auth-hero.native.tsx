@@ -10,7 +10,8 @@ export const AuthHero = ({ testID }: AuthHeroProps) => (
   <Image
     source={hero}
     resizeMode="cover"
-    style={StyleSheet.absoluteFill}
+    // iOS puts the asset's own 864×1152 size ahead of the style, so a set size is needed to cover the box.
+    style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
     testID={testID}
     accessible={false}
     aria-hidden

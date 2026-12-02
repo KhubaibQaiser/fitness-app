@@ -80,6 +80,9 @@ describe('F8 auth hero on native', () => {
         bottom: 0,
         left: 0,
         right: 0,
+        // Without a set size, iOS draws the art at its own 864×1152 from the top-left (review round 2).
+        width: '100%',
+        height: '100%',
       });
     },
   );
