@@ -1,4 +1,4 @@
-import { createRoute } from '@hono/zod-openapi';
+import { createRoute, type z } from '@hono/zod-openapi';
 import { schema as s } from '@gymos/db';
 import {
   completeCheckIn,
@@ -16,10 +16,38 @@ import {
   listPlans,
 } from '@gymos/modules/nutrition';
 import { json, problemDocs, type GymosApp } from '../http';
-import { ProblemError } from '../problems';
+import { ProblemError, validationProblem } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
+
+/** Required, so a request without a body is validated too, not passed on as `{}`. */
+const checkInBody = { ...json(dto.completeCheckInBody), required: true };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/**
+ * Rulings O9: weight and adherence are required. When either is missing, the title says so as a
+ * sentence, because the pre-revamp form prints `code: title` until S07 replaces it.
+ */
+const checkInBodyHook = (
+  result: { target: string } & ({ success: true } | { success: false; error: z.ZodError }),
+): undefined => {
+  if (result.success) return undefined;
+  // The validator hands the hook the raw body as `data` beside the error.
+  const body: unknown = 'data' in result ? result.data : undefined;
+  const missing =
+    result.target === 'json' &&
+    (!isRecord(body) ||
+      body.adherenceRating == null ||
+      !isRecord(body.vitals) ||
+      body.vitals.weightKg == null);
+  throw validationProblem(
+    result.error.issues,
+    missing ? "Enter today's weight and the week's adherence" : undefined,
+  );
+};
 
 export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
   const {
@@ -71,7 +99,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/clients/{clientId}/check-ins',
       operationId: 'completeCheckIn',
-      request: { params: dto.clientIdParam, body: json(dto.completeCheckInBody) },
+      request: { params: dto.clientIdParam, body: checkInBody },
       responses: {
         200: { description: 'Adaptive-engine verdict', ...json(dto.anyObject) },
         ...problemDocs(404, 422),
@@ -94,6 +122,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       }
       return c.json(result.value);
     },
+    checkInBodyHook,
   );
 
   app.openapi(
@@ -120,7 +149,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'patch',
       path: '/v1/check-ins/{id}',
       operationId: 'updateCheckIn',
-      request: { params: dto.idParam, body: json(dto.completeCheckInBody) },
+      request: { params: dto.idParam, body: checkInBody },
       responses: {
         200: { description: 'Re-run adaptive-engine verdict', ...json(dto.anyObject) },
         ...problemDocs(404, 422),
@@ -146,6 +175,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       }
       return c.json(result.value);
     },
+    checkInBodyHook,
   );
 
   app.openapi(

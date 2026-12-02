@@ -1290,6 +1290,13 @@
                   null
                 ]
               },
+              "verdictReasons": {
+                "type": ["array", "null"],
+                "items": {
+                  "$ref": "#/components/schemas/VerdictReason"
+                },
+                "description": "The verdict's reasonData. Null without a verdict or for one stored before F7.8."
+              },
               "coachNotes": {
                 "type": ["string", "null"]
               }
@@ -1305,6 +1312,7 @@
               "changeKg",
               "adherenceRating",
               "verdict",
+              "verdictReasons",
               "coachNotes"
             ]
           },
@@ -1433,6 +1441,131 @@
               }
             },
             "required": ["kind", "id", "version", "status", "publishedAt", "date"]
+          }
+        ]
+      },
+      "VerdictReason": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["NOT_ENOUGH_WEIGH_INS"]
+              },
+              "weighIns": {
+                "type": "integer"
+              },
+              "spanDays": {
+                "type": "number"
+              },
+              "minWeighIns": {
+                "type": "integer"
+              },
+              "minSpanDays": {
+                "type": "number"
+              }
+            },
+            "required": ["code", "weighIns", "spanDays", "minWeighIns", "minSpanDays"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["RED_FLAG"]
+              },
+              "flag": {
+                "type": "string",
+                "enum": ["BP_CRISIS", "BP_ELEVATED_WITH_MEDICAL", "RHR_SPIKE", "RAPID_LOSS"]
+              }
+            },
+            "required": ["code", "flag"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["ON_TRACK"]
+              },
+              "actualKgPerWeek": {
+                "type": "number"
+              },
+              "expectedKgPerWeek": {
+                "type": "number"
+              },
+              "bandKgPerWeek": {
+                "type": "number"
+              }
+            },
+            "required": ["code", "actualKgPerWeek", "expectedKgPerWeek", "bandKgPerWeek"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["PLATEAU"]
+              },
+              "trendChangeKg": {
+                "type": "number"
+              },
+              "spanDays": {
+                "type": "number"
+              },
+              "meanAdherence": {
+                "type": "number",
+                "description": "On the 1–5 rating."
+              }
+            },
+            "required": ["code", "trendChangeKg", "spanDays", "meanAdherence"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["LOW_ADHERENCE"]
+              },
+              "meanAdherence": {
+                "type": "number",
+                "description": "On the 1–5 rating."
+              },
+              "minAdherence": {
+                "type": "number"
+              }
+            },
+            "required": ["code", "meanAdherence", "minAdherence"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["OFF_TARGET"]
+              },
+              "deviationKgPerWeek": {
+                "type": "number"
+              },
+              "energyGapKcalPerDay": {
+                "type": "integer"
+              },
+              "stepKcalPerDay": {
+                "type": "integer",
+                "description": "Positive lowers the kcal target, negative raises it."
+              },
+              "clampedBySafety": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "code",
+              "deviationKgPerWeek",
+              "energyGapKcalPerDay",
+              "stepKcalPerDay",
+              "clampedBySafety"
+            ]
           }
         ]
       },
@@ -3871,6 +4004,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -3962,7 +4096,8 @@
                         "type": "string",
                         "maxLength": 2000
                       }
-                    }
+                    },
+                    "required": ["weightKg"]
                   },
                   "adherenceRating": {
                     "anyOf": [
@@ -3992,7 +4127,8 @@
                     "type": "string",
                     "maxLength": 2000
                   }
-                }
+                },
+                "required": ["vitals", "adherenceRating"]
               }
             }
           }
@@ -4084,6 +4220,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -4175,7 +4312,8 @@
                         "type": "string",
                         "maxLength": 2000
                       }
-                    }
+                    },
+                    "required": ["weightKg"]
                   },
                   "adherenceRating": {
                     "anyOf": [
@@ -4205,7 +4343,8 @@
                     "type": "string",
                     "maxLength": 2000
                   }
-                }
+                },
+                "required": ["vitals", "adherenceRating"]
               }
             }
           }
