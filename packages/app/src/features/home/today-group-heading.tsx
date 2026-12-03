@@ -26,7 +26,8 @@ export const TodayGroupHeading = ({
     justifyContent="space-between"
     gap="3"
     minHeight={22}
-    marginTop={first ? 0 : '5 md:6'}
+    // From 744 px, the mock's only breakpoint (`md` is 768).
+    marginTop={first ? 0 : '5 tablet:6 desktop:6'}
     // Show all's 44 px target reaches under the heading; 12 px keeps it clear of the first row's link.
     marginBottom={action ? 12 : 8}
   >

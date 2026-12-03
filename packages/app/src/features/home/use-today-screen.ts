@@ -30,7 +30,10 @@ export const useTodayScreen = () => {
   const config = usePublicConfig();
   const userId = me.data?.userId;
   const choice = useScopeChoice(userId);
-  const today = useToday(choice ?? undefined);
+  // "Mine" is offered only where it is the server's default (O152), so picking it again asks for the
+  // default: the cached query, with no skeletons and no second fetch.
+  const asked = choice === null || choice === 'mine' ? undefined : choice;
+  const today = useToday(asked);
   const { data } = today;
   const unit = unitPrefsFrom(me.data, config.data).weight;
   const entries = useMemo(() => (data ? queueEntries(data, unit) : []), [data, unit]);
@@ -55,7 +58,7 @@ export const useTodayScreen = () => {
     clientCount: roster.data?.pages[0]?.counts.all,
   });
 
-  const lead = useLeadHandOff(choice ?? 'default', data !== undefined, entries, filter);
+  const lead = useLeadHandOff(asked ?? 'default', data !== undefined, entries, filter);
   // The roving list's Tab stop: the row last focused, else the first.
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [pulled, setPulled] = useState(false);

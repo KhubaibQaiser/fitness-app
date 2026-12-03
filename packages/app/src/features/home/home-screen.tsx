@@ -1,40 +1,33 @@
 'use client';
 
 import { isWeb } from '@gymos/platform';
-import {
-  AlertBanner,
-  Icon,
-  SegmentedControl,
-  Text,
-  TYPE_ROLE_STYLES,
-  WifiOff,
-  XStack,
-  YStack,
-} from '@gymos/ui';
+import { Text, TYPE_ROLE_STYLES, XStack, YStack } from '@gymos/ui';
 import { AppScreen } from '../shell/app-screen';
 import { TodayAllClear } from './today-all-clear';
 import { TodayChips } from './today-chips';
 import { TodayChipsSkeleton } from './today-chips-skeleton';
 import { TodayError } from './today-error';
 import { TodayFirstRun } from './today-first-run';
+import { TodayOfflineBanner } from './today-offline-banner';
 import { TodayQueueList } from './today-queue-list';
 import { TodayRail } from './today-rail';
 import { TodayRailSkeleton } from './today-rail-skeleton';
+import { TodayScopeSwitch } from './today-scope-switch';
 import { TodaySkeleton } from './today-skeleton';
 import { TodayTopLine } from './today-top-line';
+import { TodayTopLineSkeleton } from './today-top-line-skeleton';
 import { useTodayScreen } from './use-today-screen';
 
-const SCOPES = [
-  { value: 'mine' as const, label: 'Mine' },
-  { value: 'all' as const, label: 'All coaches' },
-];
-
-/** Today (S02): who needs the coach today, and what to do first. A work queue, not a dashboard. */
+/**
+ * Today (S02): who needs the coach today, and what to do first. A work queue, not a dashboard.
+ * Phones and native: the scope switch, the offline banner and the top line scroll above the chip row,
+ * which pins under the title (AppScreen's `beforePinned` and `pinnedHeader`). Web from 744 px: all of it
+ * is in the page, beside the rail, and the two slots are empty.
+ */
 export const HomeScreen = () => {
   const model = useTodayScreen();
   const { view } = model;
   const loaded = view.kind === 'queue' || view.kind === 'allClear';
-  // The chip row: pinned under the title on phones and native (AppScreen's slot), in the page from 744 px.
   const chips = (edge: boolean) =>
     view.kind === 'queue' ? (
       <TodayChips counts={model.counts} filter={model.filter} onChip={model.onChip} edge={edge} />
@@ -42,78 +35,93 @@ export const HomeScreen = () => {
       <TodayChipsSkeleton />
     ) : null;
   const pinned = chips(true);
+  const scopeSwitch = model.switchShown ? (
+    <TodayScopeSwitch scope={model.scope} onScope={model.onScope} />
+  ) : null;
+  const banner =
+    view.kind === 'queue' && view.offline ? (
+      <TodayOfflineBanner asOf={model.asOf} retry={model.retry} />
+    ) : null;
+  const topLine = (narrow: boolean) =>
+    view.kind === 'queue' ? (
+      <TodayTopLine parts={model.topLine} />
+    ) : (
+      <TodayTopLineSkeleton narrow={narrow} />
+    );
+  // Above the pinned chips. The mock's phone gaps, with the slot's own 4 px above and 12 below the chips:
+  // switch to top line 12 + 8, banner to top line 8 + 8, top line to chips 12 + 4.
+  const above =
+    scopeSwitch === null && pinned === null ? null : (
+      <>
+        {scopeSwitch === null ? null : (
+          <YStack marginBottom={pinned === null ? 0 : 12}>{scopeSwitch}</YStack>
+        )}
+        {banner === null ? null : <YStack marginBottom={8}>{banner}</YStack>}
+        {pinned === null ? null : (
+          <YStack marginTop={8} marginBottom={12}>
+            {topLine(true)}
+          </YStack>
+        )}
+      </>
+    );
   return (
     <AppScreen
       onRefresh={model.onRefresh}
       refreshing={model.refreshing}
+      {...(above === null
+        ? {}
+        : {
+            beforePinned: isWeb ? <YStack className="gymos-below-tablet">{above}</YStack> : above,
+            // `beforePinned` brings the screen's 20 px of top padding. Under the chips: the slot's 12 px
+            // + 12 = the mock's 24 to the first heading. Web from 744 px, where both slots are empty: none.
+            paddingTop: pinned === null ? 0 : isWeb ? ('12px tablet:0px desktop:0px' as const) : 12,
+          })}
       {...(pinned === null
         ? {}
         : {
             pinnedHeader: isWeb ? <YStack className="gymos-below-tablet">{pinned}</YStack> : pinned,
           })}
     >
-      <XStack
-        gap="6"
-        alignItems="flex-start"
-        // ponytail: AppScreen keeps the pinned slot's 16 px of padding from 744 px, where the slot is
-        // empty; this takes it back. Drop it when the slot can be phone-only (a shell finding).
-        {...(isWeb && pinned !== null ? { marginTop: '0px tablet:-16px desktop:-16px' } : {})}
-      >
+      <XStack gap="6" alignItems="flex-start">
         <YStack flex={744} flexBasis={0} minWidth={0}>
-          {isWeb || model.switchShown ? (
-            <XStack
-              flexWrap="wrap"
-              alignItems="center"
-              justifyContent="space-between"
-              gap="4"
-              minHeight="0px tablet:48px desktop:48px"
-            >
-              {/* Native draws the large title in its header (F6); phone web in the shell's top bar. */}
-              {isWeb ? (
-                <YStack className="gymos-from-tablet" flex={1} minWidth={0}>
-                  <Text {...TYPE_ROLE_STYLES.displayTitle} role="heading" aria-level={1}>
-                    Today
-                  </Text>
-                </YStack>
-              ) : null}
-              {model.switchShown ? (
-                // Phones: two equal segments across the column. From 744 px it trails the title.
-                <YStack width="100% tablet:auto desktop:auto">
-                  <SegmentedControl
-                    options={SCOPES}
-                    value={model.scope}
-                    onChange={model.onScope}
-                    ariaLabel="Clients shown"
-                  />
-                </YStack>
-              ) : null}
-            </XStack>
-          ) : null}
-          {view.kind === 'queue' && view.offline ? (
-            <YStack marginTop="2">
-              <AlertBanner
-                tone="info"
-                title="You're offline"
-                icon={<Icon icon={WifiOff} size={18} color="statusInfoWashText" />}
-                action={{ label: 'Try again', onPress: model.retry }}
+          {isWeb ? (
+            // Web from 744 px. Native draws the large title in its header (F6); phone web in the top bar.
+            <YStack className="gymos-from-tablet">
+              <XStack
+                flexWrap="wrap"
+                alignItems="center"
+                justifyContent="space-between"
+                gap="4"
+                minHeight={48}
               >
-                {`Showing Today as of ${model.asOf}. It updates when you're back online.`}
-              </AlertBanner>
+                <Text
+                  {...TYPE_ROLE_STYLES.displayTitle}
+                  role="heading"
+                  aria-level={1}
+                  flex={1}
+                  minWidth={0}
+                >
+                  Today
+                </Text>
+                {scopeSwitch}
+              </XStack>
+              {banner === null ? null : (
+                // The mock's `margin: 12px 0 4px`.
+                <YStack marginTop={12} marginBottom={4}>
+                  {banner}
+                </YStack>
+              )}
+              {pinned === null ? null : (
+                <>
+                  <YStack marginTop="2" marginBottom="4">
+                    {topLine(false)}
+                  </YStack>
+                  <YStack marginBottom="6">{chips(false)}</YStack>
+                </>
+              )}
             </YStack>
           ) : null}
-          {view.kind === 'queue' ? (
-            <>
-              <YStack marginTop="2" marginBottom="4">
-                <TodayTopLine parts={model.topLine} />
-              </YStack>
-              {isWeb ? (
-                <YStack className="gymos-from-tablet" marginBottom="6">
-                  {chips(false)}
-                </YStack>
-              ) : null}
-              <TodayQueueList model={model} />
-            </>
-          ) : null}
+          {view.kind === 'queue' ? <TodayQueueList model={model} /> : null}
           {view.kind === 'allClear' ? <TodayAllClear nextDueOn={view.nextDueOn} /> : null}
           {view.kind === 'loading' ? <TodaySkeleton /> : null}
           {view.kind === 'error' ? <TodayError retry={model.retry} /> : null}
@@ -121,7 +129,8 @@ export const HomeScreen = () => {
         </YStack>
         {loaded || view.kind === 'loading' ? (
           <YStack
-            display="none md:flex"
+            // From 744 px, the mock's only breakpoint (`md` is 768).
+            display="none tablet:flex desktop:flex"
             flex={360}
             flexBasis={0}
             minWidth={0}
@@ -132,6 +141,7 @@ export const HomeScreen = () => {
               <TodayRail
                 week={model.week}
                 activity={model.activity}
+                scope={model.scope}
                 showHint={view.kind === 'queue'}
                 open={model.open}
               />

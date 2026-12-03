@@ -4,7 +4,14 @@ import { isWeb } from '@gymos/platform';
 import { GhostButton, ListRowMotion, RowGroup, Text, YStack } from '@gymos/ui';
 import { TodayEmptyFilter } from './today-empty-filter';
 import { TodayGroupHeading } from './today-group-heading';
-import { actionHref, EMPTY_FILTER, GROUP_ORDER, GROUP_TITLE, groupLabel } from './today-queue';
+import {
+  actionHref,
+  EMPTY_FILTER,
+  GROUP_ORDER,
+  GROUP_TITLE,
+  groupCount,
+  groupLabel,
+} from './today-queue';
 import { TodayRow } from './today-row';
 import type { TodayScreenModel } from './use-today-screen';
 
@@ -35,7 +42,7 @@ export const TodayQueueList = ({ model }: { model: TodayScreenModel }) => {
       </Text>
       {groups.flatMap((group, at) => {
         const groupRows = rows.filter((r) => r.entry.group === group);
-        const count = groupRows.filter((r) => !r.leaving).length;
+        const count = groupCount(groupRows);
         return [
           <ListRowMotion key={`${group}:heading`}>
             <TodayGroupHeading

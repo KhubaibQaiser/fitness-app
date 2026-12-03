@@ -365,6 +365,24 @@ export const coachName = (entry: QueueEntry, scope: Today['scope']): string | un
   return entry.coach.isViewer ? 'you' : entry.coach.name;
 };
 
+/**
+ * Who a rail activity is about, before its time: the client, then its coach on "All coaches" only (the
+ * mock's "Demo client 11 · You · 2 h ago"). The API names the coach on every activity.
+ */
+export const activityWho = (
+  a: Pick<NonNullable<Today['activity']>[number], 'clientName' | 'coach'>,
+  scope: Today['scope'],
+): string =>
+  scope === 'all' && a.coach
+    ? `${a.clientName} · ${a.coach.isViewer ? 'You' : a.coach.name}`
+    : a.clientName;
+
+/** A group's count for its heading and label. While its last row leaves it keeps the old count, never "· 0". */
+export const groupCount = (rows: readonly Pick<QueueRowModel, 'leaving'>[]): number => {
+  const staying = rows.filter((r) => !r.leaving).length;
+  return staying === 0 ? rows.length : staying;
+};
+
 /** The polite status when the lead's task is done: "Demo client 22 done. Next: Demo client 5." */
 export const leadDoneMessage = (done: string, next: string | undefined) =>
   next === undefined ? `${done} done.` : `${done} done. Next: ${next}.`;

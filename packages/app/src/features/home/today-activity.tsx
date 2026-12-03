@@ -1,13 +1,12 @@
 'use client';
 
-import type { TodayActivity as Activity } from '@gymos/contracts';
+import type { TodayActivity as Activity, ClientScope } from '@gymos/contracts';
 import { Card, Check, Icon, ListRow, Text, TYPE_ROLE_STYLES, UserPlus, YStack } from '@gymos/ui';
 import { formatRelativeTime } from '../../lib/format';
+import { activityWho } from './today-queue';
 
 const title = (a: Activity) =>
   a.kind === 'PLAN_PUBLISHED' ? `Plan v${a.planVersion ?? 1} published` : 'Client added';
-/** On "All coaches" the API names each event's coach. */
-const coach = (a: Activity) => (a.coach ? `${a.coach.isViewer ? 'You' : a.coach.name} · ` : '');
 
 /**
  * The rail's "Recent activity" (the mock's `.card.flush`): the heading inside the card, then the kit's
@@ -16,9 +15,11 @@ const coach = (a: Activity) => (a.coach ? `${a.coach.isViewer ? 'You' : a.coach.
  */
 export const TodayActivity = ({
   activity,
+  scope,
   open,
 }: {
   activity: readonly Activity[];
+  scope: ClientScope;
   open: (href: string) => void;
 }) => (
   <Card padding={0} gap={0} overflow="hidden">
@@ -36,7 +37,7 @@ export const TodayActivity = ({
         >
           <ListRow
             title={title(a)}
-            subtitle={`${coach(a)}${a.clientName} · ${formatRelativeTime(a.at)}`}
+            subtitle={`${activityWho(a, scope)} · ${formatRelativeTime(a.at)}`}
             leading={<Icon icon={a.kind === 'PLAN_PUBLISHED' ? Check : UserPlus} />}
             onPress={() => open(`/clients/${a.clientId}`)}
           />
