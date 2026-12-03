@@ -286,6 +286,33 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
   - Screenshots of the chip set and the narrow rows, in light and dark, on web phone and wide.
   - The React guard's rules apply to new files (O135).
 
+## F5e: Today's kit and shell gaps
+
+- **Goal:** the kit and shell parts Today's approved mock needs that F5c didn't cover, so S02 stays inside its owned paths (README §6, O153).
+- **Depends on:** F5c (merged). In Phase 1's lane it comes after F7.10 and before S02's follow-up and screenshots (O149, O153).
+- **Requirements:**
+  1. **`QueueRow`:**
+     - the wide row draws an optional coach before the reason, "Demo coach 3 · reason", and "You · reason" for the viewer's own clients (O142);
+     - the row forwards a ref, so a screen can move native focus to the new lead row;
+     - an optional `tabIndex`, defaulting to today's 0, so S02 can build its roving list (S02 layout 6).
+  2. **`AppScreen`** (F6's file, a listed path exception): an optional refresh control (pull to refresh, no haptic) and an optional pinned-header slot, so the chip row stays pinned under the title on phones.
+  3. **A list-row motion primitive** from the approved values only (O74):
+     - a row leaves at `fast` with exit easing;
+     - the rows below close the gap at `base` with standard easing;
+     - the new lead grows at `base` with standard easing, and its reason and button fade in (`FadeIn`, `base`);
+     - under reduced motion it snaps, with a 120 ms fade;
+     - it animates transforms and opacity, never width or height per frame.
+- **Done when:**
+  - The global conditions hold.
+  - Tests:
+    - the wide row's coach and "You";
+    - the forwarded ref;
+    - `tabIndex`'s default and a passed value;
+    - the refresh control and pinned header, present when passed and absent otherwise;
+    - the motion primitive's reduced-motion path.
+  - Screenshots of the wide row with a coach and the pinned chip header, light and dark, on web phone and wide.
+  - The React guard's rules apply (O135).
+
 ## F6: Navigation shells
 
 - **Goal:** the Today · Clients · Tools · Account IA (A6) as a real native app on iOS and Android, and a fast, keyboard-friendly web shell. Screens stay shared; only the shell splits (ADR-0020).
