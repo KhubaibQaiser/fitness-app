@@ -49,7 +49,8 @@ export const ListRow = ({
     {onPress ? (
       <Icon
         icon={ChevronRight}
-        size={16}
+        // The kit sheet's and Today's `.ic`: 18 px.
+        size={18}
         color={Platform.OS === 'ios' ? 'fgFaint' : 'fgSecondary'}
         mirrorInRtl
       />

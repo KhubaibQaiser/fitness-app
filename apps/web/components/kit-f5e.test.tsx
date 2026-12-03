@@ -1101,4 +1101,12 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
     }
     m.unmount();
   });
+
+  it("draws a list row's chevron at 18 px, the `.ic` of the kit sheet and of Today's mock", () => {
+    const m = mount(<ui.ListRow title="Plan v3 published" onPress={vi.fn()} />);
+    const chevron = m.host.querySelector('[role="link"] svg');
+    expect(chevron?.getAttribute('width')).toBe('18');
+    expect(chevron?.getAttribute('height')).toBe('18');
+    m.unmount();
+  });
 });
