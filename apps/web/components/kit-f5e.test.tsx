@@ -426,10 +426,14 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
   };
   // With a stuck pinned header on the page, the phone rule takes the glass off the top bar.
   const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header[data-stuck]) [data-top-bar]';
-  // The phone bar is 52 px (the F6 and S02 mocks), so the pin offset, the watched line and the glass follow it.
-  const NAMED = 'view-transition-name:shell-pinned';
+  // The phone bar is 56 px (the F6 mock and the owner's ruling O160), so the pin offset, the watched line and
+  // the glass follow it. The names are on the chips and on the glass surface, never on the header.
+  const NAMED =
+    '.gymos-pinned-content{view-transition-name:shell-pinned}' +
+    '.gymos-pinned-glass>*{view-transition-name:shell-pinned-glass}';
   const PHONE =
-    `.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top));${NAMED}}` +
+    '.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top))}' +
+    NAMED +
     '.gymos-pinned-sentinel{top:calc(-56px - env(safe-area-inset-top))!important}' +
     '.gymos-pinned-header:not([data-stuck]) .gymos-pinned-glass{display:none!important}' +
     '.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
@@ -562,7 +566,9 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
   });
 
   it('draws the strip glass and drops the bar glass only under `data-stuck`', () => {
-    const rules = PHONE.split('}').filter((rule) => /pinned-glass|data-top-bar/.test(rule));
+    const rules = PHONE.replace(NAMED, '')
+      .split('}')
+      .filter((rule) => /pinned-glass|data-top-bar/.test(rule));
     expect(rules).toHaveLength(4);
     // Every rule that shows the strip's glass or strips the bar's needs the flag; one hides the glass without it.
     expect(rules.filter((rule) => rule.includes('.gymos-pinned-header[data-stuck]'))).toHaveLength(
@@ -706,39 +712,49 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     const tabs = await import('../../../packages/app/src/features/shell/shell-tab-bar');
     const sheet = css.SHELL_CSS;
     expect(sheet).toContain('[data-top-bar]{view-transition-name:shell-top-bar}');
-    expect(sheet).toContain('.gymos-tab-bar{view-transition-name:shell-tab-bar}');
-    expect(sheet).toContain('.gymos-pinned-header{position:sticky!important;');
+    expect(sheet).toContain('[data-tab-bar]{view-transition-name:shell-tab-bar}');
+    expect(sheet).toContain('.gymos-pinned-content{view-transition-name:shell-pinned}');
+    expect(sheet).toContain('.gymos-pinned-glass>*{view-transition-name:shell-pinned-glass}');
     // A name on two drawn elements cancels the whole transition: one rule and one selector per name.
-    for (const name of ['shell-top-bar', 'shell-tab-bar', 'shell-pinned'])
-      expect(sheet.split(`view-transition-name:${name}`)).toHaveLength(2);
-    expect(sheet).toContain(
-      '::view-transition-group(shell-top-bar),::view-transition-group(shell-tab-bar),::view-transition-group(shell-pinned){animation:none}',
-    );
+    const names = ['shell-top-bar', 'shell-tab-bar', 'shell-pinned', 'shell-pinned-glass'];
+    for (const name of names)
+      expect(sheet.split(new RegExp(`view-transition-name:${name}[;}]`))).toHaveLength(2);
+    const images = (part: string, from: number, tail = '') =>
+      names
+        .slice(from)
+        .map((name) => `::view-transition-${part}(${name})${tail}`)
+        .join(',');
+    expect(sheet).toContain(`${images('group', 0)}{animation:none}`);
     // The old image is dropped, not faded: two full-opacity images would leave the old breadcrumb drawn.
-    expect(sheet).toContain('::view-transition-old(shell-top-bar){display:none}');
-    expect(sheet).toContain('::view-transition-new(shell-top-bar){animation:none}');
-    // The tab bar (gone on a task route) and the strip (on few routes) take that shape only when on both sides.
-    const pair = (part: string, tail: string) =>
-      `::view-transition-${part}(shell-tab-bar)${tail},::view-transition-${part}(shell-pinned)${tail}`;
-    expect(sheet).toContain(`${pair('old', ':not(:only-child)')}{display:none}`);
-    expect(sheet).toContain(`${pair('new', ':not(:only-child)')}{animation:none}`);
-    // On one side only they fade on the route's own timing: the same values as the route's rules.
+    // Unconditional for every name, so the hold needs no `:not(:only-child)` and outranks reduced motion's `(*)`.
+    expect(sheet).toContain(`${images('old', 0)}{display:none}`);
+    expect(sheet).toContain(`${images('new', 0)}{animation:none}`);
+    expect(sheet).not.toContain(':not(:only-child)');
+    // The tab bar (gone on a task route) and the strip (on few routes), on one side only, fade on the
+    // route's own timing: the same values as the route's rules. The old image is drawn again to fade.
     const exit = 'var(--motion-duration-fast) var(--motion-easing-exit) both gymos-vt-out';
     const enter =
       'var(--motion-duration-base) var(--motion-easing-standard) var(--motion-duration-fast) both gymos-vt-in';
-    expect(sheet).toContain(`${pair('old', ':only-child')}{animation:${exit}}`);
-    expect(sheet).toContain(`${pair('new', ':only-child')}{animation:${enter}}`);
+    const oneSideOut = `${images('old', 1, ':only-child')}{display:block;animation:${exit}}`;
+    expect(sheet).toContain(oneSideOut);
+    expect(sheet).toContain(`${images('new', 1, ':only-child')}{animation:${enter}}`);
     expect(sheet).toContain(`::view-transition-old(.nav-forward){animation:${exit},`);
     expect(sheet).toContain(`::view-transition-new(.nav-forward){animation:${enter},`);
-    // Reduced motion: the route's 120 ms fade, named again because a named rule outranks `(*)`, and later.
+    // The overrides come after the unconditional rules they override.
+    expect(sheet.indexOf(`${images('old', 0)}{display:none}`)).toBeLessThan(
+      sheet.indexOf(oneSideOut),
+    );
+    // Reduced motion: only the one-side images take the 120 ms fade, named again because a named rule
+    // outranks `(*)`. Nothing in the block names an image without `:only-child`, so the both-sides hold stays.
     const reduced = sheet.slice(sheet.indexOf('@media (prefers-reduced-motion:reduce)'));
     expect(reduced).toContain(
-      `::view-transition-old(*),${pair('old', ':only-child')}{animation:var(--motion-duration-reducedFade) linear both gymos-vt-out}`,
+      `::view-transition-old(*),${images('old', 1, ':only-child')}{animation:var(--motion-duration-reducedFade) linear both gymos-vt-out}`,
     );
     expect(reduced).toContain(
-      `::view-transition-new(*),${pair('new', ':only-child')}{animation:var(--motion-duration-reducedFade) linear both gymos-vt-in}`,
+      `::view-transition-new(*),${images('new', 1, ':only-child')}{animation:var(--motion-duration-reducedFade) linear both gymos-vt-in}`,
     );
-    expect(sheet.indexOf(`${pair('old', ':only-child')}{animation:${exit}}`)).toBeLessThan(
+    expect(reduced.match(/\(shell-[a-z-]+\)(?!:only-child)/g)).toBeNull();
+    expect(sheet.indexOf(oneSideOut)).toBeLessThan(
       sheet.indexOf('@media (prefers-reduced-motion:reduce)'),
     );
     // The names sit on what the shell draws, one element each.
@@ -758,10 +774,23 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
         <tabs.MobileTabBar activeHref="/settings" overlay="none" />
       </>,
     );
-    for (const named of ['[data-top-bar]', '.gymos-tab-bar', '.gymos-pinned-header'])
+    const namedBy = ['[data-top-bar]', '[data-tab-bar]', '.gymos-pinned-glass>*'];
+    for (const named of [...namedBy, '.gymos-pinned-content'])
       expect(m.host.querySelectorAll(named)).toHaveLength(1);
+    // Each glass is named on the surface that blurs, never on a wrapper: a named ancestor would cut its
+    // `backdrop-filter` off from the page (the stuck strip drew sharp rows through its glass).
+    for (const named of namedBy)
+      expect(m.host.querySelector(named)?.classList.contains('gymos-glass')).toBe(true);
+    const glass = m.host.querySelector('.gymos-pinned-glass>*');
+    const chips = m.host.querySelector('.gymos-pinned-content');
+    expect(chips?.textContent).toBe('Chips');
+    expect(chips?.contains(glass ?? null)).toBe(false);
+    expect(chips?.parentElement).toBe(m.host.querySelector('.gymos-pinned-header'));
+    // No element with a glass inside it is named.
+    for (const el of m.host.querySelectorAll('.gymos-glass'))
+      expect(el.parentElement?.closest(`${namedBy.join(',')},.gymos-pinned-content`)).toBeNull();
     expect(
-      m.host.querySelector('.gymos-when-bar.gymos-tab-bar [role="navigation"]'),
+      m.host.querySelector('.gymos-when-bar [data-tab-bar] [role="navigation"]'),
     ).not.toBeNull();
     m.unmount();
   });
@@ -779,6 +808,11 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     expect(has(pill, 'border-radius', '16px')).toBe(true);
     expect(has(pill, 'border-radius', '999px')).toBe(false);
     expect(pill?.querySelector('svg')?.getAttribute('width')).toBe('24');
+    // 4 + a 24 px icon + 2 + a 16 px label line + 4 is 50, under the 52 px floor: the label's line height
+    // is the mock's, in px (Text's own made the tab 58 and the bar 71).
+    expect(has(pill, 'padding-block: 4px') || has(pill, 'padding-top: 4px')).toBe(true);
+    expect(has(pill, 'gap: 2px')).toBe(true);
+    expect(has(pill?.lastElementChild, 'line-height: 16px')).toBe(true);
     m.unmount();
   });
 
@@ -796,11 +830,19 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     expect(brand?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
     const mark = brand?.firstElementChild;
     expect(has(mark, 'var(--actionBg)')).toBe(true);
-    // The mock's `.mark`: a 32 px box with its 1 px ring outside (an outline, so no border eats the box).
+    // The mock's `.mark`: a 32 px box with its 1 px ring outside (a box-shadow, so no border eats the box).
     expect(has(mark, 'width: 32px')).toBe(true);
-    expect(rulesFor(mark, 'outline').join('\n')).toContain('outline-width: 1px');
+    expect(has(mark, 'box-shadow', '1px var(--actionBorder)')).toBe(true);
+    expect(rulesFor(mark, 'outline')).toEqual([]);
     expect(rulesFor(mark, 'border-top-width')).toEqual([]);
     expect(has(mark?.firstElementChild, 'font-size: 15px')).toBe(true);
+    // Line heights in px: a bare number is a multiplier on web, and made the row 328 px high.
+    expect(has(mark?.firstElementChild, 'line-height: 22px')).toBe(true);
+    expect(has(brand?.lastElementChild, 'line-height: 20px')).toBe(true);
+    for (const text of [mark?.firstElementChild, brand?.lastElementChild])
+      expect(rulesFor(text, 'line-height').every((rule) => /line-height: \d+px/.test(rule))).toBe(
+        true,
+      );
     // The mock's `.sn`: gap 12, padding 0 12, in a 4 px column.
     const item = m.host.querySelector('a.gymos-nav-link > *');
     expect(has(item, 'gap: 12px')).toBe(true);
@@ -907,14 +949,18 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
       configurable: true,
       value: () => ({ cancel: vi.fn() }),
     });
-    const busy = mount(
-      <ui.PrimaryButton icon={<ui.Check size={18} />} loading onPress={vi.fn()}>
-        Retry
-      </ui.PrimaryButton>,
-    );
-    expect(hiddenIcons(busy.host)).toHaveLength(1);
-    busy.unmount();
-    Reflect.deleteProperty(SVGElement.prototype, 'animate');
+    try {
+      const busy = mount(
+        <ui.PrimaryButton icon={<ui.Check size={18} />} loading onPress={vi.fn()}>
+          Retry
+        </ui.PrimaryButton>,
+      );
+      expect(hiddenIcons(busy.host)).toHaveLength(1);
+      busy.unmount();
+    } finally {
+      // A failed assertion must not leak the stub into later tests.
+      Reflect.deleteProperty(SVGElement.prototype, 'animate');
+    }
   });
 
   it("row 49: the empty state's hint balances its lines on web", () => {

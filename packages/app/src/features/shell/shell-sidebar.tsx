@@ -35,8 +35,10 @@ export const SideNav = ({
     >
       {/* The mock's `.brandrow` and `.mark`. Its second line, the gym's name, waits for the shell to pass one. */}
       <XStack alignItems="center" gap={10} minHeight={52} paddingHorizontal={8} paddingBottom={8}>
-        {/* A 32 px box with a 1 px ring outside it (the mock's box-shadow), so the ring takes no room. The
-            radius is the mock's `--radiusSm`, which the kit has no token for yet; the "G" is the body role. */}
+        {/* A 32 px box with a 1 px ring outside it, the mock's box-shadow, so the ring takes no room and
+            follows the radius in every browser. The radius is the mock's `--radiusSm`, which the kit has no
+            token for yet; the "G" is the body role. Line heights carry their unit: a bare number is a
+            multiplier on web (22 was 330 px). */}
         <YStack
           aria-hidden
           width={32}
@@ -45,15 +47,13 @@ export const SideNav = ({
           justifyContent="center"
           borderRadius={6}
           backgroundColor="actionBg"
-          outlineWidth={1}
-          outlineStyle="solid"
-          outlineColor="actionBorder"
+          boxShadow="0 0 0 1px var(--actionBorder)"
         >
-          <Text fontWeight="700" fontSize={15} lineHeight={22} color="actionFg">
+          <Text fontWeight="700" fontSize={15} lineHeight="22px" color="actionFg">
             G
           </Text>
         </YStack>
-        <Text fontWeight="700" fontSize={16} lineHeight={20} color="fgPrimary">
+        <Text fontWeight="700" fontSize={16} lineHeight="20px" color="fgPrimary">
           GymOS
         </Text>
       </XStack>

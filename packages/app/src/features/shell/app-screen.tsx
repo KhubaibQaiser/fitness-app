@@ -161,7 +161,13 @@ export const AppScreen = ({
               <GlassSurface surface="stickyHeader" overlay="none" flex={1} />
             </YStack>
           )}
-          {pinnedHeader}
+          {webPinned ? (
+            // The chips' view-transition group (shell-styles.ts). The header itself takes no name, so the
+            // glass behind the chips still blurs the page.
+            <YStack className="gymos-pinned-content">{pinnedHeader}</YStack>
+          ) : (
+            pinnedHeader
+          )}
         </YStack>
       )}
       <UiScreen
