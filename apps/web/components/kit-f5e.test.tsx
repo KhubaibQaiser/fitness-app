@@ -852,9 +852,10 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     expect(has(mark, 'box-shadow', '1px var(--actionBorder)')).toBe(true);
     expect(rulesFor(mark, 'outline')).toEqual([]);
     expect(rulesFor(mark, 'border-top-width')).toEqual([]);
-    expect(has(mark?.firstElementChild, 'font-size: 15px')).toBe(true);
+    // The mocks' `.mark` takes the desktop body size, 14 on 20 px (S02 round 3: it was 15 on 22).
+    expect(has(mark?.firstElementChild, 'font-size: 14px')).toBe(true);
     // Line heights in px: a bare number is a multiplier on web, and made the row 328 px high.
-    expect(has(mark?.firstElementChild, 'line-height: 22px')).toBe(true);
+    expect(has(mark?.firstElementChild, 'line-height: 20px')).toBe(true);
     expect(has(brand?.lastElementChild, 'line-height: 20px')).toBe(true);
     for (const text of [mark?.firstElementChild, brand?.lastElementChild])
       expect(rulesFor(text, 'line-height').every((rule) => /line-height: \d+px/.test(rule))).toBe(
