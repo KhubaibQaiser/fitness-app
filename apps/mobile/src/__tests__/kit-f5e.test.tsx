@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppScreen } from '@gymos/app/features/shell/app-screen';
+import { collapsedBarBottom } from '@gymos/app/features/shell/use-app-screen';
 import { PathnameProvider } from '@gymos/platform';
 import { QueueRow, tamaguiConfig, TamaguiProvider, type TamaguiElement } from '@gymos/ui';
 
@@ -94,6 +95,38 @@ describe('the wide queue row (F5e)', () => {
     expect(target.props?.accessible).toBe(true);
     expect(target.props?.['aria-label'] ?? target.props?.accessibilityLabel).toBe('Demo client 3');
     expect(link.props.onPress ?? link.props.onClick).toBeDefined();
+  });
+});
+
+// Sized as the navigator's getDefaultHeaderHeight sizes its bar, so a drift from it shows here.
+describe('where the collapsed native bar ends (F5e)', () => {
+  const saved = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+  const device = (width: number, height: number) => {
+    const size = { width, height, scale: 3, fontScale: 1 };
+    Dimensions.set({ window: size, screen: size });
+  };
+  afterEach(() => Dimensions.set(saved));
+
+  it('ends 44 pt below the status bar on a standard iPhone', () => {
+    device(390, 844);
+    expect(collapsedBarBottom(47, false)).toBe(47 + 44);
+  });
+
+  it('starts the bar about 5 pt above the safe area under a Dynamic Island', () => {
+    device(393, 852);
+    expect(collapsedBarBottom(59, false)).toBeCloseTo(59 - (5 + 1 / 3) + 44);
+  });
+
+  it('is 50 pt on an iPad, upright or turned', () => {
+    device(820, 1180);
+    expect(collapsedBarBottom(24, false)).toBe(24 + 50);
+    device(1180, 820);
+    expect(collapsedBarBottom(24, true)).toBe(24 + 50);
+  });
+
+  it('is 32 pt on an iPhone in landscape', () => {
+    device(844, 390);
+    expect(collapsedBarBottom(0, true)).toBe(32);
   });
 });
 

@@ -19,7 +19,7 @@ import { useAppChrome } from './use-app-chrome';
  * (getDefaultHeaderHeight): 44 pt on an iPhone, 32 in landscape, 50 on an iPad (no iPhone is 744 pt on its
  * short side), below the status bar, which on a Dynamic Island iPhone ends about 5 pt above the safe area.
  */
-const collapsedBarBottom = (safeTop: number, landscape: boolean) => {
+export const collapsedBarBottom = (safeTop: number, landscape: boolean) => {
   const screen = Dimensions.get('screen');
   const bar = Math.min(screen.width, screen.height) >= 744 ? 50 : landscape ? 32 : 44;
   return (safeTop > 50 ? safeTop - (5 + 1 / PixelRatio.get()) : safeTop) + bar;
