@@ -43,7 +43,7 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** (Opus)
      - A designer agent on Opus draws it. It loads `khubaib:fe-quality-bar`, `impeccable:impeccable` and `ui-ux-pro-max:ui-ux-pro-max`, in that order, and says which rule won any clash.
      - The shipped tokens, type, kit, approved shells, ADR-0019's chrome-only glass and the rulings are limits that no skill overrides. An idea that needs a limit broken is drawn to the limit and listed as a proposal.
      - A separate pass runs `design:design-critique` and `design:accessibility-review` before the owner sees it. Its findings are fixed or listed.
-     - The mock's note to the owner says which skills were loaded.
+     - The mock's note to the owner says which skills were loaded, and carries a data check: for each thing the mock shows, the API field on main that supplies it, or "no data yet" (O151).
      - One mock designer may run beside the lane's one code builder.
 5. **When a builder reports "PR ready",** brief a fresh reviewer with the template below. The reviewer gets the diff and the spec, never the builder's reasoning.
 6. **Pass the reviewer's findings back to the builder as a fix list.** Repeat with a fresh reviewer until it reports `BLOCKERS: 0` and no unaddressed non-blocking item. A finding is fixed unless the builder shows with evidence that it is wrong; the parent decides.
