@@ -139,6 +139,16 @@ describe("the narrow queue row's fade-in (F5e)", () => {
     r.done();
   });
 
+  it('fades in the action again when a row that led on first paint goes quiet, then leads again', () => {
+    const r = paint({ emphasis: 'lead', action: action() });
+    expect(r.first).toBe(0);
+    expect(r.next({ emphasis: 'quiet', action: action() })).toBe(0);
+    expect(r.next({ emphasis: 'lead', action: action() })).toBe(2);
+    const fading = [...document.querySelectorAll('.gymos-motion-enter')];
+    expect(fading.some((el) => el.textContent.includes('Start'))).toBe(true);
+    r.done();
+  });
+
   it('fades in only the action of a safety row that becomes the lead: its reason stays in place', () => {
     const r = paint({ emphasis: 'safety', action: action() });
     const reason = reasonText();
