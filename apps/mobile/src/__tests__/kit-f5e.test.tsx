@@ -15,6 +15,7 @@ import { PathnameProvider } from '@gymos/platform';
 import {
   AlertBanner,
   EmptyState,
+  ListRowMotion,
   QueueRow,
   RowGroup,
   tamaguiConfig,
@@ -123,6 +124,27 @@ describe('RowGroup on native (F5e requirement 4)', () => {
       </SafeAreaProvider>,
     );
     expect(lines()).toEqual([0, 1]);
+  });
+
+  it('keeps a leaving row, its hairline inside its motion, until the fast fade has played (round 7)', async () => {
+    jest.useFakeTimers();
+    const onExited = jest.fn();
+    await ui(
+      <RowGroup label="Due today, 2 clients">
+        {[1, 2].map((n) => (
+          <ListRowMotion key={`c${n}`} leaving={n === 1} onExited={onExited}>
+            {groupRow(n)}
+          </ListRowMotion>
+        ))}
+      </RowGroup>,
+    );
+    expect(hosts('listitem').map((item) => styleOf(item).borderTopWidth ?? 0)).toEqual([0, 1]);
+    await act(() => jest.advanceTimersByTime(139));
+    expect(screen.getByText('Demo client 1')).toBeTruthy();
+    expect(onExited).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(1));
+    expect(onExited).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
   });
 });
 

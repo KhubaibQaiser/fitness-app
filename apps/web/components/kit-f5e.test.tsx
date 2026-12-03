@@ -139,6 +139,32 @@ describe('RowGroup on web (F5e requirement 4)', () => {
     m.unmount();
   });
 
+  it('puts each hairline inside its moving row, and keeps a leaving row until its fade ends (round 7)', () => {
+    const onExited = vi.fn();
+    const moving = (n: number) => (
+      <ui.ListRowMotion key={`c${n}`} leaving={n === 1} onExited={onExited}>
+        {groupRow(n)}
+      </ui.ListRowMotion>
+    );
+    const m = mount(<ui.RowGroup label="Due today">{[1, 2, 3].map(moving)}</ui.RowGroup>);
+    const list = m.host.querySelector('[role="list"]');
+    const items = [...m.host.querySelectorAll('[role="listitem"]')];
+    // The motion wrapper is the row's top DOM node (React gives `exit` only there), and it holds the hairline.
+    for (const item of items) expect(item.parentElement?.parentElement).toBe(list);
+    expect(items.map((item) => rulesFor(item, 'border-top-width: 1px').length > 0)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    const leaving = items[0]?.parentElement;
+    expect(leaving?.className).toContain('gymos-row-leaving');
+    expect(items[1]?.parentElement?.className).not.toContain('gymos-row-leaving');
+    expect(onExited).not.toHaveBeenCalled();
+    leaving?.dispatchEvent(new Event('animationend', { bubbles: true }));
+    expect(onExited).toHaveBeenCalledTimes(1);
+    m.unmount();
+  });
+
   it("draws Card's face and shadow on a frame that doesn't clip, and clips the rows inside it at radius 13", () => {
     const m = mount(<ui.RowGroup label="Due today">{[1].map(groupRow)}</ui.RowGroup>);
     const list = m.host.querySelector('[role="list"]');

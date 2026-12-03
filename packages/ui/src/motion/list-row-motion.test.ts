@@ -42,6 +42,38 @@ describe('ListRowMotion on web (F5e)', () => {
   it('snaps the rows under reduced motion, keeping the leaving fade', () => {
     expect(props(true)).toMatchObject({ exit: 'gymos-row-exit', update: 'none' });
   });
+
+  // Round 7: the exit plays alone, in place, and the caller removes the row when its fade ends.
+  const leavingRow = (reduced: boolean, onExited: () => void) => {
+    motion.reduced = reduced;
+    const transition = ListRowMotion({ children: 'row', leaving: true, onExited });
+    const wrapper = (transition.props as { children: React.ReactElement }).children;
+    return { transition: transition.props as Record<string, unknown>, wrapper };
+  };
+
+  it('keeps a leaving row mounted, fading in place, with no exit of its own', () => {
+    const { transition, wrapper } = leavingRow(false, vi.fn());
+    expect(transition).toMatchObject({ exit: 'none', update: 'gymos-row-move' });
+    expect(wrapper.props).toMatchObject({ className: 'gymos-row-leaving', children: 'row' });
+  });
+
+  it("calls onExited when the row's own fade ends, not a child's", () => {
+    const onExited = vi.fn();
+    const { onAnimationEnd } = leavingRow(false, onExited).wrapper.props as {
+      onAnimationEnd: (event: { target: unknown; currentTarget: unknown }) => void;
+    };
+    const self = {};
+    onAnimationEnd({ target: {}, currentTarget: self });
+    expect(onExited).not.toHaveBeenCalled();
+    onAnimationEnd({ target: self, currentTarget: self });
+    expect(onExited).toHaveBeenCalledTimes(1);
+  });
+
+  it('under reduced motion: the leaving fade, then no transition at all (a snap)', () => {
+    const { transition, wrapper } = leavingRow(true, vi.fn());
+    expect(transition).toMatchObject({ exit: 'none', update: 'none' });
+    expect(wrapper.props).toMatchObject({ className: 'gymos-row-leaving' });
+  });
 });
 
 describe('useListRowMotion on native (F5e)', () => {
