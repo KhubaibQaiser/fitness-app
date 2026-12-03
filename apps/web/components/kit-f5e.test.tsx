@@ -725,6 +725,12 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
         .map((name) => `::view-transition-${part}(${name})${tail}`)
         .join(',');
     expect(sheet).toContain(`${images('group', 0)}{animation:none}`);
+    // A group carries its element's `backdrop-filter` for the whole transition: the glasses that come and go
+    // drop it there, or a blurred band stays after the image has faded (round 5). The top bar keeps its own.
+    expect(sheet).toContain(
+      '::view-transition-group(shell-tab-bar),::view-transition-group(shell-pinned-glass){backdrop-filter:none}',
+    );
+    expect(sheet).not.toMatch(/group\(shell-(top-bar|pinned)\)[^{]*\{backdrop-filter/);
     // The old image is dropped, not faded: two full-opacity images would leave the old breadcrumb drawn.
     // Unconditional for every name, so the hold needs no `:not(:only-child)` and outranks reduced motion's `(*)`.
     expect(sheet).toContain(`${images('old', 0)}{display:none}`);

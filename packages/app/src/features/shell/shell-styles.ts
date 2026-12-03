@@ -20,9 +20,9 @@ export const TOP_BAR_MIN_HEIGHT = `${TOP_BAR_PHONE_PX}px tablet:${TOP_BAR_WIDE_P
 const PINNED_PHONE_CSS =
   `.gymos-pinned-header{position:sticky!important;top:calc(${TOP_BAR_PHONE_PX}px + env(safe-area-inset-top))}` +
   // The chips and their glass are view-transition groups, so moving rows (named groups paint above the root)
-  // never cover them. Two names, and none on the header: a named element cuts its children's
-  // `backdrop-filter` off from the page behind it, so the name sits on the glass surface itself, as the top
-  // bar's does. How they leave and arrive on a route change is in SHELL_CSS, with the bars.
+  // never cover them. Two names, and none on the header: a `view-transition-name` other than none makes an
+  // element a backdrop root (CSS View Transitions §2.1.1), which cuts its children's `backdrop-filter` off
+  // from the page behind it, so the name sits on the glass surface itself, as the top bar's does. How they leave and arrive on a route change is in SHELL_CSS, with the bars.
   '.gymos-pinned-content{view-transition-name:shell-pinned}' +
   '.gymos-pinned-glass>*{view-transition-name:shell-pinned-glass}' +
   // The observed line sits the bar's height above the header, so it leaves the top as the header pins.
@@ -41,6 +41,7 @@ const ROUTE_ENTER = 'var(--motion-easing-standard) var(--motion-duration-fast) b
 // The shell's own view-transition groups. The top bar is on every route; the others come and go.
 const COMES_AND_GOES = ['shell-tab-bar', 'shell-pinned', 'shell-pinned-glass'];
 const HELD = ['shell-top-bar', ...COMES_AND_GOES];
+const GLASS_COMES_AND_GOES = ['shell-tab-bar', 'shell-pinned-glass'];
 const images = (part: 'group' | 'old' | 'new', names: string[], tail = '') =>
   names.map((name) => `::view-transition-${part}(${name})${tail}`).join(',');
 // `:only-child` is the image of a group that is on one side of the transition only.
@@ -67,8 +68,13 @@ export const SHELL_CSS = [
   '[data-top-bar]{view-transition-name:shell-top-bar}',
   '[data-tab-bar]{view-transition-name:shell-tab-bar}',
   `${images('group', HELD)}{animation:none}`,
-  // Unconditional, then `:only-child` overrides: `:not(:only-child)` on these images matched nothing in
-  // Chromium, so the old image stayed drawn and reduced motion's `(*)` fade won.
+  // A group takes its element's `backdrop-filter` and lives for the whole transition, so a glass that had
+  // left kept blurring the new page after its image had faded to 0. The glasses that come and go don't blur
+  // while a transition runs; the top bar is on every route and keeps its own.
+  `${images('group', GLASS_COMES_AND_GOES)}{backdrop-filter:none}`,
+  // Unconditional, then `:only-child` overrides: the spec allows only `:only-child` after these
+  // pseudo-elements, so `:not(:only-child)` was most likely an invalid selector that dropped the whole rule;
+  // the old image stayed drawn and reduced motion's `(*)` fade won.
   `${images('old', HELD)}{display:none}`,
   `${images('new', HELD)}{animation:none}`,
   // On one side only (a task route has no tab bar, most routes no strip), it fades with the route's timing.
