@@ -2,7 +2,6 @@ import 'react-native-gesture-handler';
 import { router, Stack, type Href } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Dimensions, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -14,6 +13,7 @@ import { brandSettled } from '@gymos/app/provider/use-tenant-brand';
 import { hydrateStorage } from '@gymos/platform';
 import { configureMobileApiClient, hasStoredMobileSession } from '../src/configure-mobile-api';
 import { MobileProviders } from '../src/mobile-providers';
+import { NavigationTheme } from '../src/navigation-theme';
 import { fontsSettled } from '../src/use-font-gate';
 
 void SplashScreen.preventAutoHideAsync();
@@ -69,17 +69,18 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <MobileProviders>
         <SolitoProvider middleware={NAVIGATION}>
-          <StatusBar style="auto" />
-          {/* Signing in crossfades into the shell (motion.md §4.1); each group draws its own headers. */}
-          <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-            {/* expo-router 58 renders a failed guard as a redirect; (auth) has no index, so name the target. */}
-            <Stack.Protected guard={signedIn} redirectTo="/login">
-              <Stack.Screen name="(coach)" />
-            </Stack.Protected>
-            <Stack.Protected guard={!signedIn}>
-              <Stack.Screen name="(auth)" />
-            </Stack.Protected>
-          </Stack>
+          <NavigationTheme>
+            {/* Signing in crossfades into the shell (motion.md §4.1); each group draws its own headers. */}
+            <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+              {/* expo-router 58 renders a failed guard as a redirect; (auth) has no index, so name the target. */}
+              <Stack.Protected guard={signedIn} redirectTo="/login">
+                <Stack.Screen name="(coach)" />
+              </Stack.Protected>
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="(auth)" />
+              </Stack.Protected>
+            </Stack>
+          </NavigationTheme>
         </SolitoProvider>
       </MobileProviders>
     </SafeAreaProvider>
