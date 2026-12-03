@@ -1633,9 +1633,20 @@
             "type": ["string", "null"],
             "format": "date",
             "description": "The soonest check-in due after today in its outlet's calendar, for the all-clear state; null when none is scheduled."
+          },
+          "week": {
+            "$ref": "#/components/schemas/TodayWeek"
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TodayActivity"
+            },
+            "maxItems": 5,
+            "description": "At most 5 plan publishes and new clients of the last 7 days, newest first. Under mine, only the signed-in coach's own; a publish needs plan.read."
           }
         },
-        "required": ["scope", "groups", "counts", "nextDueOn"]
+        "required": ["scope", "groups", "counts", "nextDueOn", "week", "activity"]
       },
       "TodayItem": {
         "type": "object",
@@ -1663,9 +1674,15 @@
           },
           "reason": {
             "$ref": "#/components/schemas/TodayReason"
+          },
+          "coach": {
+            "$ref": "#/components/schemas/TodayCoach"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/TodayReasonDetail"
           }
         },
-        "required": ["clientId", "clientName", "lastWeight", "reason"]
+        "required": ["clientId", "clientName", "lastWeight", "reason", "coach", "detail"]
       },
       "TodayReason": {
         "oneOf": [
@@ -1759,6 +1776,76 @@
           }
         ]
       },
+      "TodayCoach": {
+        "type": ["object", "null"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isViewer": {
+            "type": "boolean"
+          }
+        },
+        "required": ["name", "isViewer"],
+        "description": "The client's active coach; null when unassigned."
+      },
+      "TodayReasonDetail": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["RED_FLAG"]
+              },
+              "checkInId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "scheduledFor": {
+                "type": "string",
+                "format": "date"
+              },
+              "flags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": ["kind", "checkInId", "scheduledFor", "flags"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["PLAN_NEEDS_REVIEW"]
+              },
+              "conflicts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "foodName": {
+                      "type": "string"
+                    },
+                    "allergen": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["foodName", "allergen"]
+                }
+              }
+            },
+            "required": ["kind", "conflicts"]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Null for other reasons, and where the role may not read it: a red flag needs checkin.read and vitals.read, a blocked plan needs plan.read and dietary.read."
+      },
       "TodayCounts": {
         "type": "object",
         "properties": {
@@ -1782,6 +1869,58 @@
           }
         },
         "required": ["redFlags", "plansBlocked", "overdue", "dueToday", "drafts", "intakeDrafts"]
+      },
+      "TodayWeek": {
+        "type": ["object", "null"],
+        "properties": {
+          "done": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": ["done", "total", "endsOn"],
+        "description": "Null when the role may read no check-in in the scope."
+      },
+      "TodayActivity": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["PLAN_PUBLISHED", "CLIENT_ADDED"]
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "planVersion": {
+            "type": "integer",
+            "description": "Only on PLAN_PUBLISHED."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "coach": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TodayCoach"
+              },
+              {
+                "description": "PLAN_PUBLISHED: the plan's coach. CLIENT_ADDED: the client's active coach."
+              }
+            ]
+          }
+        },
+        "required": ["kind", "clientId", "clientName", "at", "coach"]
       },
       "Pulse": {
         "type": "object",

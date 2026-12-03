@@ -1,7 +1,8 @@
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { type Action } from '@gymos/core/rbac';
-import { schema as s, toStrictIso, type Db } from '@gymos/db';
+import { dbTimestampToMillis, iso, isoDate, schema as s, toStrictIso, type Db } from '@gymos/db';
+import { getPlanWithItems, planRestrictionCheck } from '../nutrition/plans';
 import { attentionStatus } from './attention';
 import { type ClientScope } from './client-scope';
 import { listIntakeDrafts, type IntakeDraftSummary } from './intake-drafts';
@@ -15,13 +16,46 @@ export type TodayReason =
   | { kind: 'CHECKIN_DUE'; checkInId: string; scheduledFor: string }
   | { kind: 'DRAFT_AWAITING_PUBLISH'; planId: string; planVersion: number };
 
+/** A client's coach (F7.10); `isViewer` when it is the signed-in coach. */
+export type TodayCoach = { name: string; isViewer: boolean };
+
+/**
+ * More of a reason (F7.10), only where the role may read it elsewhere in the API: the flags of the
+ * check-in that raised a red flag (`checkin.read` and `vitals.read`), and the foods that clash with
+ * the client's restrictions on a blocked plan (`plan.read` and `dietary.read`).
+ */
+export type TodayReasonDetail =
+  | { kind: 'RED_FLAG'; checkInId: string; scheduledFor: string; flags: string[] }
+  | { kind: 'PLAN_NEEDS_REVIEW'; conflicts: { foodName: string; allergen: string }[] };
+
 export type TodayItem = {
   clientId: string;
   clientName: string;
   /** Latest weigh-in; `at` is ISO 8601 with an offset. Null when none or no vitals.read. */
   lastWeight: { kg: number; at: string } | null;
   reason: TodayReason;
+  /** The client's active coach; null when unassigned. */
+  coach: TodayCoach | null;
+  /** Null for other reasons, or where the role may not read the detail. */
+  detail: TodayReasonDetail | null;
 };
+
+/** This week's check-ins (Monday to Sunday in each client's outlet) that the role may read. */
+export type TodayWeek = { done: number; total: number; endsOn: string };
+
+/** A recent event for the rail; `planVersion` only on PLAN_PUBLISHED. `at` is ISO 8601. */
+export type TodayActivity = {
+  kind: 'PLAN_PUBLISHED' | 'CLIENT_ADDED';
+  clientId: string;
+  clientName: string;
+  planVersion?: number;
+  at: string;
+  coach: TodayCoach | null;
+};
+
+/** The rail's recent activity: the newest events of the 7 days up to now, at most this many. */
+export const TODAY_ACTIVITY_MAX = 5;
+const ACTIVITY_DAYS = 7;
 
 /** The client groups of the queue, in urgency order (S02). */
 export type TodayClientGroups = {
@@ -42,6 +76,10 @@ export type TodayQueue = {
   counts: TodayCounts;
   /** The soonest check-in due after today (YYYY-MM-DD), for the all-clear state; null when none. */
   nextDueOn: string | null;
+  /** Null when the role may read no client's check-ins in the scope. */
+  week: TodayWeek | null;
+  /** Newest first. Under `mine`, only the signed-in coach's own events. */
+  activity: TodayActivity[];
 };
 
 /** The row behind the reason: a client can have several DUE check-ins (one per goal) or plans. */
@@ -90,6 +128,50 @@ export const orderTodayGroups = (groups: TodayClientGroups): TodayClientGroups =
   drafts: [...groups.drafts].sort(byName),
 });
 
+/** Per client, the latest completed check-in whose verdict raised the red flag (REFER_REVIEW). */
+const redFlagCheckIns = async (db: Db, clientIds: string[]) =>
+  clientIds.length === 0
+    ? []
+    : db
+        .selectDistinctOn([s.checkIns.clientId], {
+          id: s.checkIns.id,
+          clientId: s.checkIns.clientId,
+          scheduledFor: s.checkIns.scheduledFor,
+          engineOutput: s.checkIns.engineOutput,
+        })
+        .from(s.checkIns)
+        .where(
+          and(
+            inArray(s.checkIns.clientId, clientIds),
+            eq(s.checkIns.status, 'COMPLETED'),
+            sql`${s.checkIns.engineOutput}->>'type' = 'REFER_REVIEW'`,
+          ),
+        )
+        .orderBy(s.checkIns.clientId, desc(s.checkIns.completedAt));
+
+const flagsOf = (engineOutput: Record<string, unknown> | null): string[] => {
+  const flags = engineOutput?.flags;
+  return Array.isArray(flags) ? flags.filter((f): f is string => typeof f === 'string') : [];
+};
+
+/**
+ * A blocked plan's foods that clash with the client's restrictions now, by publish's own check.
+ * ponytail: a few reads per blocked plan, on every pulse too; batch them if blocked plans pile up.
+ */
+const planConflicts = async (db: Db, planId: string) => {
+  const found = await getPlanWithItems(db, planId);
+  if (found === null) throw new Error(`Today: blocked plan ${planId} vanished mid-read`);
+  const { conflicts } = await planRestrictionCheck(db, found.plan, found.items);
+  // One entry per food and allergen, however many meals repeat it.
+  const unique = new Map(
+    conflicts.map((c) => [
+      `${c.foodId}:${c.allergen}`,
+      { foodName: c.foodName, allergen: c.allergen },
+    ]),
+  );
+  return [...unique.values()];
+};
+
 /**
  * The work queue: red flags, plans blocked for review, overdue check-ins (most days first),
  * check-ins due today, and drafts awaiting publish, for the active clients in `scope`
@@ -103,6 +185,7 @@ export const getTodayQueue = async (
 ): Promise<TodayQueue> => {
   const now = opts.now ?? DateTime.utc();
   const { scope, coachId } = opts;
+  const activitySince = now.minus({ days: ACTIVITY_DAYS });
   const scopedIds = db.select({ id: s.clients.id }).from(s.clients).where(scope.where);
 
   // One lateral lookup per client: half the cost of two correlated subqueries at 170 clients.
@@ -124,7 +207,7 @@ export const getTodayQueue = async (
     .limit(1)
     .as('last_weight');
 
-  const [clients, dueCheckIns, plans, intakeDrafts] = await Promise.all([
+  const [clients, dueCheckIns, plans, intakeDrafts, doneCheckIns, published] = await Promise.all([
     db
       .select({
         id: s.clients.id,
@@ -133,14 +216,24 @@ export const getTodayQueue = async (
         orgId: s.outlets.orgId,
         userId: s.clients.userId,
         timezone: s.outlets.timezone,
+        createdAt: s.clients.createdAt,
         reasons: s.clientAttention.reasons,
         lastWeightKg: lastWeight.kg,
         lastWeightAt: lastWeight.at,
+        coachId: s.coachAssignments.coachId,
+        coachName: s.users.name,
       })
       .from(s.clients)
       .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
       .leftJoin(s.clientAttention, eq(s.clientAttention.clientId, s.clients.id))
       .leftJoinLateral(lastWeight, sql`true`)
+      // At most one active assignment per client (coach_assignments_active_client_uq).
+      .leftJoin(
+        s.coachAssignments,
+        and(eq(s.coachAssignments.clientId, s.clients.id), isNull(s.coachAssignments.unassignedAt)),
+      )
+      .leftJoin(s.coaches, eq(s.coaches.id, s.coachAssignments.coachId))
+      .leftJoin(s.users, eq(s.users.id, s.coaches.userId))
       .where(and(scope.where, eq(s.clients.status, 'active'), isNull(s.clients.deletedAt))),
     db
       .select({
@@ -168,13 +261,82 @@ export const getTodayQueue = async (
         ),
       ),
     coachId === null ? [] : listIntakeDrafts(db, coachId, now),
+    db
+      .select({ clientId: s.checkIns.clientId, scheduledFor: s.checkIns.scheduledFor })
+      .from(s.checkIns)
+      .where(
+        and(
+          inArray(s.checkIns.clientId, scopedIds),
+          eq(s.checkIns.status, 'COMPLETED'),
+          // No outlet's week starts more than 8 days back; each client's own week filters the rest.
+          gte(s.checkIns.scheduledFor, isoDate(now.minus({ days: 8 }))),
+        ),
+      ),
+    db
+      .select({
+        clientId: s.mealPlans.clientId,
+        version: s.mealPlans.version,
+        publishedAt: s.mealPlans.publishedAt,
+        coachId: s.mealPlans.coachId,
+        coachName: s.users.name,
+      })
+      .from(s.mealPlans)
+      .innerJoin(s.coaches, eq(s.coaches.id, s.mealPlans.coachId))
+      .innerJoin(s.users, eq(s.users.id, s.coaches.userId))
+      .where(
+        and(
+          inArray(s.mealPlans.clientId, scopedIds),
+          gte(s.mealPlans.publishedAt, iso(activitySince)),
+          lte(s.mealPlans.publishedAt, iso(now)),
+          // Under mine, never another coach's publish, even on the viewer's own client.
+          scope.choice === 'mine' && coachId !== null
+            ? eq(s.mealPlans.coachId, coachId)
+            : undefined,
+        ),
+      ),
   ]);
 
   // Only active clients that pass the scope's per-row rule reach the queue.
   const byId = new Map(clients.filter(scope.includes).map((c) => [c.id, c]));
+  const readable = (clientId: string, action: Action) => {
+    const client = byId.get(clientId);
+    return client !== undefined && scope.allows(action, client);
+  };
+  // Every client here passed client.list (scope.includes), so its coach's name may be shown.
+  const coachOf = (id: string | null, name: string | null): TodayCoach | null =>
+    id === null || name === null ? null : { name, isViewer: id === coachId };
+
+  const flagged = clients.flatMap((c) => {
+    const { reason } = attentionStatus(c.reasons ?? []);
+    return reason?.code === 'RED_FLAG' ? [{ id: c.id, since: toStrictIso(reason.since) }] : [];
+  });
+  const blocked = plans.filter((p) => p.status === 'NEEDS_REVIEW');
+  // Details are read only where the role may read them elsewhere: the check-in (GET
+  // /v1/check-ins/{id}), and the plan with the client's restrictions (dietary.read). The red-flag
+  // reason is health detail, so on Today it also needs vitals.read (owner's ruling, F7.10).
+  const [flagCheckIns, conflicts] = await Promise.all([
+    redFlagCheckIns(
+      db,
+      flagged
+        .filter((f) => readable(f.id, 'checkin.read') && readable(f.id, 'vitals.read'))
+        .map((f) => f.id),
+    ),
+    Promise.all(
+      blocked
+        .filter((p) => readable(p.clientId, 'plan.read') && readable(p.clientId, 'dietary.read'))
+        .map(async (p) => [p.id, await planConflicts(db, p.id)] as const),
+    ),
+  ]);
+  const flagCheckIn = new Map(flagCheckIns.map((c) => [c.clientId, c]));
+  const conflictsOf = new Map(conflicts);
+
   // Each item needs its reason's grant, and the weight needs vitals.read; what a role may not read
   // is left out, so the counts (group lengths) match what it sees.
-  const item = (clientId: string, reason: TodayReason): TodayItem[] => {
+  const item = (
+    clientId: string,
+    reason: TodayReason,
+    detail: TodayReasonDetail | null = null,
+  ): TodayItem[] => {
     const client = byId.get(clientId);
     if (client === undefined || !scope.allows(grantFor(reason.kind), client)) return [];
     return [
@@ -188,6 +350,8 @@ export const getTodayQueue = async (
             ? null
             : { kg: client.lastWeightKg, at: toStrictIso(client.lastWeightAt) },
         reason,
+        coach: coachOf(client.coachId, client.coachName),
+        detail,
       },
     ];
   };
@@ -224,23 +388,96 @@ export const getTodayQueue = async (
     }
   }
 
-  const redFlags = clients.flatMap((c) => {
-    const { reason } = attentionStatus(c.reasons ?? []);
-    return reason?.code === 'RED_FLAG'
-      ? item(c.id, { kind: 'RED_FLAG', since: toStrictIso(reason.since) })
-      : [];
+  const redFlags = flagged.flatMap(({ id, since }) => {
+    const checkIn = flagCheckIn.get(id);
+    return item(
+      id,
+      { kind: 'RED_FLAG', since },
+      checkIn === undefined
+        ? null
+        : {
+            kind: 'RED_FLAG',
+            checkInId: checkIn.id,
+            scheduledFor: checkIn.scheduledFor,
+            flags: flagsOf(checkIn.engineOutput),
+          },
+    );
   });
 
-  const plansBlocked = plans.flatMap((p) =>
-    p.status === 'NEEDS_REVIEW'
-      ? item(p.clientId, { kind: 'PLAN_NEEDS_REVIEW', planId: p.id, planVersion: p.version })
-      : [],
-  );
+  const plansBlocked = blocked.flatMap((p) => {
+    const found = conflictsOf.get(p.id);
+    return item(
+      p.clientId,
+      { kind: 'PLAN_NEEDS_REVIEW', planId: p.id, planVersion: p.version },
+      found === undefined ? null : { kind: 'PLAN_NEEDS_REVIEW', conflicts: found },
+    );
+  });
   const drafts = plans.flatMap((p) =>
     p.status === 'DRAFT' && p.isLatest
       ? item(p.clientId, { kind: 'DRAFT_AWAITING_PUBLISH', planId: p.id, planVersion: p.version })
       : [],
   );
+
+  // Each client's week runs Monday to Sunday in its outlet; only check-ins the role may read count.
+  const weekOf = (zone: string) => {
+    const day = DateTime.fromISO(todayIn(zone), { zone: 'utc' });
+    return { from: isoDate(day.startOf('week')), to: isoDate(day.endOf('week')) };
+  };
+  const inWeek = (row: { clientId: string; scheduledFor: string }) => {
+    const client = byId.get(row.clientId);
+    if (client === undefined || !scope.allows('checkin.read', client)) return false;
+    const { from, to } = weekOf(client.timezone);
+    return row.scheduledFor >= from && row.scheduledFor <= to;
+  };
+  const endsOn = [...byId.values()]
+    .filter((c) => scope.allows('checkin.read', c))
+    .map((c) => weekOf(c.timezone).to)
+    .sort()
+    .at(-1);
+  const done = doneCheckIns.filter(inWeek).length;
+  const week: TodayWeek | null =
+    endsOn === undefined ? null : { done, total: done + dueCheckIns.filter(inWeek).length, endsOn };
+
+  const activity: TodayActivity[] = [
+    ...published.flatMap((p): TodayActivity[] => {
+      const client = byId.get(p.clientId);
+      return client === undefined || p.publishedAt === null || !scope.allows('plan.read', client)
+        ? []
+        : [
+            {
+              kind: 'PLAN_PUBLISHED',
+              clientId: p.clientId,
+              clientName: client.name,
+              planVersion: p.version,
+              at: toStrictIso(p.publishedAt),
+              coach: coachOf(p.coachId, p.coachName),
+            },
+          ];
+    }),
+    ...[...byId.values()].flatMap((c): TodayActivity[] =>
+      dbTimestampToMillis(c.createdAt) < activitySince.toMillis() ||
+      dbTimestampToMillis(c.createdAt) > now.toMillis()
+        ? []
+        : [
+            {
+              kind: 'CLIENT_ADDED',
+              clientId: c.id,
+              clientName: c.name,
+              at: toStrictIso(c.createdAt),
+              coach: coachOf(c.coachId, c.coachName),
+            },
+          ],
+    ),
+  ]
+    // Fully ordered, so the pulse ETag can't flap with row order.
+    .sort(
+      (a, b) =>
+        b.at.localeCompare(a.at) ||
+        a.clientId.localeCompare(b.clientId) ||
+        a.kind.localeCompare(b.kind) ||
+        (a.planVersion ?? 0) - (b.planVersion ?? 0),
+    )
+    .slice(0, TODAY_ACTIVITY_MAX);
 
   const groups: TodayGroups = {
     ...orderTodayGroups({ redFlags, plansBlocked, overdue, dueToday, drafts }),
@@ -257,5 +494,7 @@ export const getTodayQueue = async (
       intakeDrafts: groups.intakeDrafts.length,
     },
     nextDueOn,
+    week,
+    activity,
   };
 };

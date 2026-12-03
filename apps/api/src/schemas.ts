@@ -563,6 +563,30 @@ export const todayReasonSchema = z
   ])
   .openapi('TodayReason');
 
+export const todayCoachSchema = z
+  .object({ name: z.string(), isViewer: z.boolean() })
+  .openapi('TodayCoach', {
+    description: "A client's coach; isViewer when it is the signed-in coach.",
+  });
+
+export const todayReasonDetailSchema = z
+  .discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('RED_FLAG'),
+      checkInId: z.uuid(),
+      scheduledFor: z.iso.date(),
+      flags: z.array(z.string()),
+    }),
+    z.object({
+      kind: z.literal('PLAN_NEEDS_REVIEW'),
+      conflicts: z.array(z.object({ foodName: z.string(), allergen: z.string() })),
+    }),
+  ])
+  .openapi('TodayReasonDetail', {
+    description:
+      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once.",
+  });
+
 export const todayItemSchema = z
   .object({
     clientId: z.uuid(),
@@ -571,8 +595,39 @@ export const todayItemSchema = z
       description: 'The latest weigh-in; null when there is none or the role may not read vitals.',
     }),
     reason: todayReasonSchema,
+    coach: todayCoachSchema
+      .nullable()
+      .openapi({ description: "The client's active coach; null when unassigned." }),
+    detail: todayReasonDetailSchema.nullable().openapi({
+      description:
+        'Null for other reasons, and where the role may not read it: a red flag needs checkin.read and vitals.read, a blocked plan needs plan.read and dietary.read.',
+    }),
   })
   .openapi('TodayItem');
+
+export const todayWeekSchema = z
+  .object({
+    done: z.number().int(),
+    total: z.number().int(),
+    endsOn: z.iso.date(),
+  })
+  .openapi('TodayWeek', {
+    description:
+      "This week's check-ins, Monday to Sunday in each client's outlet, that the role may read (checkin.read): completed ones (done) out of completed and due ones (total). endsOn is the week's last day.",
+  });
+
+export const todayActivitySchema = z
+  .object({
+    kind: z.enum(['PLAN_PUBLISHED', 'CLIENT_ADDED']),
+    clientId: z.uuid(),
+    clientName: z.string(),
+    planVersion: z.number().int().optional().openapi({ description: 'Only on PLAN_PUBLISHED.' }),
+    at: isoInstant,
+    coach: todayCoachSchema.nullable().openapi({
+      description: "PLAN_PUBLISHED: the plan's coach. CLIENT_ADDED: the client's active coach.",
+    }),
+  })
+  .openapi('TodayActivity');
 
 export const todayCountsSchema = z
   .object({
@@ -608,6 +663,13 @@ export const todayResponse = z
     nextDueOn: z.iso.date().nullable().openapi({
       description:
         "The soonest check-in due after today in its outlet's calendar, for the all-clear state; null when none is scheduled.",
+    }),
+    week: todayWeekSchema
+      .nullable()
+      .openapi({ description: 'Null when the role may read no check-in in the scope.' }),
+    activity: z.array(todayActivitySchema).max(5).openapi({
+      description:
+        "At most 5 plan publishes and new clients of the last 7 days, newest first. Under mine, only the signed-in coach's own; a publish needs plan.read.",
     }),
   })
   .openapi('Today');
