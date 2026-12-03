@@ -1,15 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
   PixelRatio,
   useWindowDimensions,
   type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { isWeb, useSafeAreaInsets } from '@gymos/platform';
-import { isRtl, useTheme } from '@gymos/ui';
+import { isRtl, useTheme, type TamaguiElement } from '@gymos/ui';
 import { pinnedStickyHeader } from './pinned-sticky-header';
 import { clientIdOf, matchRoute } from './route-map';
 import { useAppChrome } from './use-app-chrome';
@@ -25,8 +27,38 @@ export const collapsedBarBottom = (safeTop: number, landscape: boolean) => {
   return (safeTop > 50 ? safeTop - (5 + 1 / PixelRatio.get()) : safeTop) + bar;
 };
 
-/** What AppScreen draws from: its own route's tab bar state and the insets (F6 B3, N7, N3). */
-export const useAppScreen = (hasFooter: boolean, avoidKeyboard: boolean | undefined) => {
+/**
+ * The pinned row's place among the scroll children on native: after a task screen's client line and after
+ * `beforePinned`, each one child when present. Web needs none: CSS lets the row scroll until it meets the bar.
+ */
+export const pinnedStickyIndex = (hasClientLine: boolean, hasBeforePinned: boolean) =>
+  (hasClientLine ? 1 : 0) + (hasBeforePinned ? 1 : 0);
+
+const NO_PADDING = { paddingTop: 0, paddingBottom: 0, paddingHorizontal: 0 } as const;
+
+/**
+ * The pinned row's own padding (the S02 mock's `.stuck`). Web pins it below 744 px only, so from there the
+ * slot adds none and a screen's phone-only chips leave no gap. Native pins at every width and keeps it.
+ */
+export const pinnedSlotPadding = (web: boolean) =>
+  ({
+    paddingTop: '1',
+    paddingBottom: '3',
+    ...(web
+      ? { paddingHorizontal: '4', $tablet: NO_PADDING, $desktop: NO_PADDING }
+      : { paddingHorizontal: '4 md:8' }),
+  }) as const;
+
+/**
+ * What AppScreen draws from: its own route's tab bar state and the insets (F6 B3, N7, N3). `tracksStuck`:
+ * the screen passes content above its pinned header, so the header is in the flow at rest and takes its
+ * glass only once it reaches the bar (the S02 mock's `.stuck`). Without it the header is stuck from the start.
+ */
+export const useAppScreen = (
+  hasFooter: boolean,
+  avoidKeyboard: boolean | undefined,
+  tracksStuck = false,
+) => {
   const { allowMobileTabBar, pathname } = useAppChrome();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -35,18 +67,65 @@ export const useAppScreen = (hasFooter: boolean, avoidKeyboard: boolean | undefi
   // Until the scroll view is measured it counts from the window's top, where a large title puts it.
   const [barOverlap] = useState(() => new Animated.Value(barBottom));
   const [StickyHeader] = useState(() => (isWeb ? undefined : pinnedStickyHeader(barOverlap)));
+  const [reached, setReached] = useState(false);
+  // Web: a 1 px line the bar's height above the header (shell-styles.ts), so it leaves the viewport's top
+  // as the header meets the bar. An observer, not a scroll listener: it fires once per change (motion.md §5.2).
+  const stuckSentinel = useRef<TamaguiElement>(null);
+  // A task screen about one client opens with the client line (requirement 2).
+  const taskClientId = allowMobileTabBar ? null : clientIdOf(pathname);
+  useEffect(() => {
+    const line = stuckSentinel.current;
+    // No line: native, or a web header that doesn't pin (after a client line), which draws no glass.
+    if (!isWeb || !(line instanceof Element)) return;
+    const observer = new IntersectionObserver((entries) => {
+      // Entries come oldest first, so the last one is where the line is now.
+      const entry = entries[entries.length - 1];
+      // Gone past the top, not waiting below the fold.
+      if (entry !== undefined)
+        setReached(
+          !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0),
+        );
+    });
+    observer.observe(line);
+    return () => observer.disconnect();
+    // The line mounts and unmounts with the client line too, so the observer follows both.
+  }, [tracksStuck, taskClientId]);
+  // Native: React Native's sticky header tells its child nothing, so the same sum it pins by is kept here:
+  // the scroll offset plus the bar's overlap against the header's Y in the content. No offset yet is at rest.
+  const pin = useRef({ offsetY: null as number | null, overlap: barBottom, rowY: Infinity });
+  const syncReached = () => {
+    const { offsetY, overlap, rowY } = pin.current;
+    // On the JS thread, so the glass can land a frame or two after the pin. Set plainly: an async measure
+    // would compare against a stale render's value, and React skips an equal one itself.
+    setReached(offsetY !== null && offsetY + overlap >= rowY);
+  };
   const rtl = isRtl();
   const refreshTint: unknown = useTheme().actionText?.val;
   // Every theme defines actionText, so a miss is a broken theme, not a state to draw around.
   if (typeof refreshTint !== 'string') throw new Error('AppScreen: the theme has no actionText');
   return {
     StickyHeader,
+    stuck: !tracksStuck || reached,
+    stuckSentinel,
+    // Native: the header is the scroll child right after `beforePinned`, so it starts where that ends.
+    measurePinnedY: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      pin.current.rowY = layout.y + layout.height;
+      syncReached();
+    },
+    trackPinned: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+      pin.current.offsetY = nativeEvent.contentOffset.y;
+      syncReached();
+    },
     // A translucent bar (a large title) covers the scroll view's top; an opaque one ends above it (0).
     measureBarOverlap: ({ currentTarget }: LayoutChangeEvent) => {
       // The new architecture hands over the view; a bare tag would mean the old one, which the app doesn't run.
       if (typeof currentTarget === 'number')
         throw new Error('AppScreen: got a view tag, not a view');
-      currentTarget.measureInWindow((_x, y) => barOverlap.setValue(Math.max(0, barBottom - y)));
+      currentTarget.measureInWindow((_x, y) => {
+        pin.current.overlap = Math.max(0, barBottom - y);
+        barOverlap.setValue(pin.current.overlap);
+        syncReached();
+      });
     },
     // The pull-to-refresh spinner draws in the brand's text tone, as the kit's loading spinner does.
     refreshTint,
@@ -66,7 +145,6 @@ export const useAppScreen = (hasFooter: boolean, avoidKeyboard: boolean | undefi
     avoid: avoidKeyboard ?? hasFooter,
     // Only the web bar sits in the page; native tab bars inset the screen themselves.
     chrome: isWeb && allowMobileTabBar ? ('mobile' as const) : ('bare' as const),
-    // A task screen about one client opens with the client line (requirement 2).
-    taskClientId: allowMobileTabBar ? null : clientIdOf(pathname),
+    taskClientId,
   };
 };

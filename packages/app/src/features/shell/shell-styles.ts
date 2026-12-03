@@ -3,10 +3,15 @@ import { BAR_MEDIA, BELOW_TABLET, PALETTE_MEDIA } from './shell-layout';
 /** React hoists and dedupes the shell's `<style>` by this href, so it is in the server HTML. */
 export const SHELL_STYLE_HREF = 'gymos-shell';
 
-const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header) [data-top-bar]';
+// AppScreen writes `data-stuck` once the header has reached the bar (always, when nothing scrolls above it).
+// Until then the header is in the flow with no glass and the bar keeps its own. Nothing animates the swap.
+const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header[data-stuck]) [data-top-bar]';
 const PINNED_PHONE_CSS =
   '.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top))}' +
-  '.gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
+  // The observed line sits the bar's height above the header, so it leaves the top as the header pins.
+  '.gymos-pinned-sentinel{top:calc(-56px - env(safe-area-inset-top))!important}' +
+  '.gymos-pinned-header:not([data-stuck]) .gymos-pinned-glass{display:none!important}' +
+  '.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
   `${BAR_UNDER_PINNED}{background-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-bottom-color:transparent!important}` +
   `${BAR_UNDER_PINNED}::after{display:none!important}`;
 

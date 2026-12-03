@@ -10,7 +10,11 @@ import {
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppScreen } from '@gymos/app/features/shell/app-screen';
-import { collapsedBarBottom } from '@gymos/app/features/shell/use-app-screen';
+import {
+  collapsedBarBottom,
+  pinnedSlotPadding,
+  pinnedStickyIndex,
+} from '@gymos/app/features/shell/use-app-screen';
 import { PathnameProvider } from '@gymos/platform';
 import {
   AlertBanner,
@@ -383,6 +387,158 @@ describe("AppScreen's refresh control and pinned header (F5e)", () => {
       '/clients/c1/check-in',
     );
     expect(scrollProps().stickyHeaderIndices).toEqual([1]);
+  });
+
+  // The scroll content's own children, in order: what `stickyHeaderIndices` counts.
+  const scrollChildren = () => {
+    let node = screen.getByText('Queue').parent;
+    while (node && node.type !== 'RCTScrollView') node = node.parent;
+    const content = node?.children[0];
+    if (!content || typeof content === 'string') throw new Error('no scroll content');
+    return content.children.map((child) => JSON.stringify(child));
+  };
+
+  it('draws `beforePinned` above the header and pins the header after it (S02 mock, phones at rest)', async () => {
+    await ui(
+      <AppScreen pinnedHeader={<Text>Chips</Text>} beforePinned={<Text>Scope switch</Text>}>
+        <Text>Queue</Text>
+      </AppScreen>,
+    );
+    const rows = scrollChildren();
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain('Scope switch');
+    expect(rows[1]).toContain('Chips');
+    expect(rows[1]).not.toContain('Scope switch');
+    expect(rows[2]).toContain('Queue');
+    expect(scrollProps().stickyHeaderIndices).toEqual([1]);
+  });
+
+  // The header's glass layer: the absolute host view behind the chips. Hidden means opacity 0.
+  const glassHidden = () => {
+    const layer = hostUp(screen.getByText('Chips'), () => true).children.find(
+      (child) => typeof child !== 'string' && styleOf(child).position === 'absolute',
+    );
+    if (!layer || typeof layer === 'string') throw new Error('no glass layer');
+    return styleOf(layer).opacity === 0;
+  };
+
+  it('draws the glass only once the header reaches the bar, when `beforePinned` is above it', async () => {
+    await ui(
+      <AppScreen pinnedHeader={<Text>Chips</Text>} beforePinned={<Text>Scope switch</Text>}>
+        <Text>Queue</Text>
+      </AppScreen>,
+    );
+    let scroll = screen.getByText('Queue').parent;
+    while (scroll && scroll.type !== 'RCTScrollView') scroll = scroll.parent;
+    if (!scroll) throw new Error('no scroll view');
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y } } });
+    // An opaque bar ends above the scroll view (overlap 0), and `beforePinned` is 120 pt tall.
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 700 } },
+      currentTarget: { measureInWindow: (done: (x: number, y: number) => void) => done(0, 200) },
+    });
+    await fireEvent(
+      hostUp(screen.getByText('Scope switch'), () => true),
+      'layout',
+      { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 120 } } },
+    );
+    // At rest, before any scroll event.
+    expect(glassHidden()).toBe(true);
+    await scrollTo(0);
+    expect(glassHidden()).toBe(true);
+    await scrollTo(119);
+    expect(glassHidden()).toBe(true);
+    await scrollTo(120);
+    expect(glassHidden()).toBe(false);
+    await scrollTo(40);
+    expect(glassHidden()).toBe(true);
+  });
+
+  it('counts the bar that overlaps the scroll view: the header is stuck that much sooner', async () => {
+    await ui(
+      <AppScreen pinnedHeader={<Text>Chips</Text>} beforePinned={<Text>Scope switch</Text>}>
+        <Text>Queue</Text>
+      </AppScreen>,
+    );
+    let scroll = screen.getByText('Queue').parent;
+    while (scroll && scroll.type !== 'RCTScrollView') scroll = scroll.parent;
+    if (!scroll) throw new Error('no scroll view');
+    // A large title's bar: the scroll view starts at the window's top, so the bar reaches 60 pt into it.
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 700 } },
+      currentTarget: { measureInWindow: (done: (x: number, y: number) => void) => done(0, -60) },
+    });
+    await fireEvent(
+      hostUp(screen.getByText('Scope switch'), () => true),
+      'layout',
+      { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } } },
+    );
+    const overlap = collapsedBarBottom(METRICS.insets.top, false) + 60;
+    await fireEvent.scroll(scroll, {
+      nativeEvent: { contentOffset: { x: 0, y: 300 - overlap - 1 } },
+    });
+    expect(glassHidden()).toBe(true);
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 300 - overlap } } });
+    expect(glassHidden()).toBe(false);
+  });
+
+  it("pins the header third on a task screen, after the client's line and `beforePinned`", async () => {
+    await ui(
+      <AppScreen pinnedHeader={<Text>Chips</Text>} beforePinned={<Text>Scope switch</Text>}>
+        <Text>Queue</Text>
+      </AppScreen>,
+      '/clients/c1/check-in',
+    );
+    const rows = scrollChildren();
+    expect(rows).toHaveLength(4);
+    expect(rows[1]).toContain('Scope switch');
+    expect(rows[2]).toContain('Chips');
+    expect(scrollProps().stickyHeaderIndices).toEqual([2]);
+  });
+
+  it('counts one child for the client line and one for `beforePinned`, and none without them', () => {
+    expect(pinnedStickyIndex(false, false)).toBe(0);
+    expect(pinnedStickyIndex(true, false)).toBe(1);
+    expect(pinnedStickyIndex(false, true)).toBe(1);
+    expect(pinnedStickyIndex(true, true)).toBe(2);
+  });
+
+  it('draws the same scroll content as before when no `beforePinned` is passed', async () => {
+    await ui(
+      <AppScreen pinnedHeader={<Text>Chips</Text>}>
+        <Text>Queue</Text>
+      </AppScreen>,
+    );
+    const rows = scrollChildren();
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('Chips');
+    expect(scrollProps().stickyHeaderIndices).toEqual([0]);
+    // Stuck from the start: the glass is drawn, and nothing listens to the scroll.
+    expect(glassHidden()).toBe(false);
+    expect((scrollProps() as { onScroll?: unknown }).onScroll).toBeUndefined();
+    // Native pins at every width, so the header keeps its own padding (4, 16 and 12 pt).
+    expect(pinnedSlotPadding(false)).toEqual({
+      paddingTop: '1',
+      paddingBottom: '3',
+      paddingHorizontal: '4 md:8',
+    });
+  });
+
+  it('adds no padding of its own on web from 744 px, where the header is not pinned', () => {
+    const none = { paddingTop: 0, paddingBottom: 0, paddingHorizontal: 0 };
+    expect(pinnedSlotPadding(true)).toEqual({
+      paddingTop: '1',
+      paddingBottom: '3',
+      paddingHorizontal: '4',
+      $tablet: none,
+      $desktop: none,
+    });
+    // The two ranges meet at 744 px and leave no width uncovered above it.
+    expect(tamaguiConfig.media.tablet.minWidth).toBe(744);
+    expect(tamaguiConfig.media.desktop.minWidth - tamaguiConfig.media.tablet.maxWidth).toBeLessThan(
+      0.05,
+    );
   });
 
   describe('under a native bar, on an iPhone', () => {

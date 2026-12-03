@@ -5,7 +5,7 @@ import { RefreshControl } from 'react-native';
 import { GlassSurface, isWeb } from '@gymos/platform';
 import { FormKeyboardRoot, ScrollView, Screen as UiScreen, YStack } from '@gymos/ui';
 import { TaskClientLine } from './task-client-line';
-import { useAppScreen } from './use-app-screen';
+import { pinnedSlotPadding, pinnedStickyIndex, useAppScreen } from './use-app-screen';
 
 type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
   children: ReactNode;
@@ -20,6 +20,11 @@ type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
    * glass surface with the top bar (not after a task screen's client line on web).
    */
   pinnedHeader?: ReactNode;
+  /**
+   * Content that scrolls above the pinned header, with the screen's top and side padding (Today's scope
+   * switch and top line). The header then sits under it at rest and pins once it reaches the bar.
+   */
+  beforePinned?: ReactNode;
 };
 
 /**
@@ -33,8 +38,11 @@ export const AppScreen = ({
   onRefresh,
   refreshing = false,
   pinnedHeader,
+  beforePinned,
   ...rest
 }: Props) => {
+  // With content above it, the header is in the flow at rest and takes its glass only once pinned.
+  const tracksStuck = pinnedHeader !== undefined && beforePinned !== undefined;
   const {
     allowMobileTabBar,
     bottomInset,
@@ -45,7 +53,11 @@ export const AppScreen = ({
     refreshTint,
     StickyHeader,
     measureBarOverlap,
-  } = useAppScreen(footer !== undefined, avoidKeyboard);
+    stuck,
+    stuckSentinel,
+    measurePinnedY,
+    trackPinned,
+  } = useAppScreen(footer !== undefined, avoidKeyboard, tracksStuck);
   // Web glass reaches up from the header behind the bar, so a client line above it would sit under the
   // glass: after one, the header scrolls with the content (no screen pins chips under a client line yet).
   const webPinned = isWeb && taskClientId === null;
@@ -75,13 +87,17 @@ export const AppScreen = ({
             />
           ),
         })}
-      // Native: the pinned header follows the client line, when there is one, and sticks under the native
-      // bar, not at the scroll view's top edge behind a large title's bar. Web pins it with CSS.
+      // Native: the pinned header follows the client line and `beforePinned`, when they are there, and sticks
+      // under the native bar, not at the scroll view's top edge behind a large title's bar. Web pins it with CSS.
       {...(pinnedHeader !== undefined &&
         !isWeb && {
-          stickyHeaderIndices: [taskClientId === null ? 0 : 1],
+          stickyHeaderIndices: [
+            pinnedStickyIndex(taskClientId !== null, beforePinned !== undefined),
+          ],
           StickyHeaderComponent: StickyHeader,
           onLayout: measureBarOverlap,
+          // No throttle to set: React Native reports every scroll event when a header is sticky.
+          ...(tracksStuck && { onScroll: trackPinned }),
         })}
     >
       {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}
@@ -92,23 +108,51 @@ export const AppScreen = ({
           <TaskClientLine clientId={taskClientId} />
         </YStack>
       )}
+      {beforePinned === undefined ? null : (
+        // In the flow above the pinned header, where the screen's content would start.
+        <YStack
+          paddingTop="5"
+          paddingHorizontal="4 md:8"
+          {...(tracksStuck && !isWeb ? { onLayout: measurePinnedY } : {})}
+        >
+          {beforePinned}
+        </YStack>
+      )}
+      {webPinned && tracksStuck ? (
+        // The line `useAppScreen` watches. It takes no room: the header starts at its top edge.
+        <YStack
+          ref={stuckSentinel}
+          className="gymos-pinned-sentinel"
+          // The phone CSS lifts it with `top`, which needs a position.
+          position="relative"
+          height={1}
+          marginBottom={-1}
+          pointerEvents="none"
+          aria-hidden
+        />
+      ) : null}
       {pinnedHeader === undefined ? null : (
         // Lines up with the screen's content padding. Web pins it on phones only (shell-styles.ts).
         <YStack
-          paddingTop="1"
-          paddingBottom="3"
-          paddingHorizontal="4 md:8"
-          {...(webPinned ? { className: 'gymos-pinned-header', zIndex: 20 } : {})}
+          {...pinnedSlotPadding(isWeb)}
+          {...(webPinned
+            ? { className: 'gymos-pinned-header', zIndex: 20, ...(stuck && { 'data-stuck': '' }) }
+            : {})}
         >
           {isWeb && !webPinned ? null : (
             // F3's sticky-header glass, which iOS draws in F6's header material. Web, phones only: one
             // surface with the top bar, reaching up behind it as the bar drops its own (S02 mock, F3's two
-            // layers); wider, the chips sit on the canvas.
+            // layers); wider, the chips sit on the canvas. Only once stuck: web's CSS reads `data-stuck`,
+            // native hides the layer, with no fade (nothing animates during a scroll).
             <YStack
               position="absolute"
               inset={0}
               zIndex={-1}
-              {...(isWeb ? { className: 'gymos-pinned-glass gymos-below-tablet' } : {})}
+              {...(isWeb
+                ? { className: 'gymos-pinned-glass gymos-below-tablet' }
+                : stuck
+                  ? {}
+                  : { opacity: 0 })}
             >
               <GlassSurface surface="stickyHeader" overlay="none" flex={1} />
             </YStack>
