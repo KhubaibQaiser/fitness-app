@@ -312,9 +312,10 @@ describe('Today (S02), fix round 1', () => {
       expect(before?.textContent).toContain('check‑ins overdue');
       expect(chipsIn(before)).toBeNull();
       expect(chipsIn(slot(m.host, 'pinned'))).not.toBeNull();
-      // Under the chips, the slot's 12 px + 12 = the mock's 24; none from 744 px, where the slots are empty.
+      // Under the chips, the strip's 12 px + 12 = the mock's 24. From 744 px the slots take no room (PR #270),
+      // so the page brings the mock's 24 under the bar itself (ca01dc3 passed 0 there, for the old slot padding).
       expect(m.host.querySelector('[data-padding-top]')?.getAttribute('data-padding-top')).toBe(
-        '12px tablet:0px desktop:0px',
+        '12px tablet:24px desktop:24px',
       );
       // Non-blocking 4: the banner is a status (e98a9a0 passed no `announce`).
       expect(before?.querySelector('[role="status"]')?.textContent).toContain("You're offline");
@@ -461,6 +462,40 @@ describe('Today (S02), fix round 1', () => {
       mount();
       act(() => home.setScopeChoice('admin-r3e', 'mine'));
       expect(rosterOptions).toHaveBeenLastCalledWith({});
+    });
+  });
+
+  // Fix round 4 (main taken in, PR #270's kit). Each of these fails at ca01dc3, by reading.
+  describe('fix round 4', () => {
+    // ca01dc3 put each bar in a sized box with a `100%` bone: the line's child was a Tamagui box with the
+    // width as a class rule, not the bone's own pulse wrapper with the percent inline.
+    it('loading: the top-line bars pass their percent to the bone, 48% and 92% on phones', () => {
+      signIn('coach-r4a', ['COACH']);
+      api.today = { default: query(undefined, { fetchStatus: 'fetching' }) };
+      const m = mount();
+      const lines = [
+        ...m.host.querySelectorAll<HTMLElement>('[data-slot="before"] [aria-hidden="true"] > *'),
+      ];
+      const bars = lines.map((line) => line.firstElementChild as HTMLElement | null);
+      expect(bars.map((bar) => bar?.style.width)).toEqual(['48%', '92%']);
+      // The pulse wrapper holds the bone and nothing else between.
+      expect(bars.map((bar) => bar?.firstElementChild?.childElementCount)).toEqual([0, 0]);
+    });
+
+    // ca01dc3's button had the label only (the kit had no `icon` prop).
+    it('first run: "Add your first client" carries the plus', () => {
+      signIn('coach-r4b', ['COACH']);
+      api.today = { default: query(today([])) };
+      // A roster with no clients.
+      Object.assign(api.roster, { data: { pages: [{ counts: { all: 0 } }] } });
+      const m = mount();
+      Object.assign(api.roster, { data: undefined });
+      const add = [...m.host.querySelectorAll('[role="button"], button')].find((b) =>
+        b.textContent.includes('Add your first client'),
+      );
+      expect(add).toBeDefined();
+      expect(add?.querySelectorAll('svg')).toHaveLength(1);
+      expect(add?.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
     });
   });
 
