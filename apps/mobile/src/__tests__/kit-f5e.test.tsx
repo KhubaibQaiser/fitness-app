@@ -451,13 +451,25 @@ describe("AppScreen's refresh control and pinned header (F5e)", () => {
   });
 
   // The header's glass layer: the absolute host view behind the chips. Hidden means opacity 0.
-  const glassHidden = () => {
+  const glassLayer = () => {
     const layer = hostUp(screen.getByText('Chips'), () => true).children.find(
       (child) => typeof child !== 'string' && styleOf(child).position === 'absolute',
     );
     if (!layer || typeof layer === 'string') throw new Error('no glass layer');
-    return styleOf(layer).opacity === 0;
+    return styleOf(layer);
   };
+  const glassHidden = () => glassLayer().opacity === 0;
+
+  it('reaches the glass 1 pt up behind the bar, so a sub-point miss of the bar shows no page', async () => {
+    await ui(
+      <AppScreen pinnedHeader={<Text>Chips</Text>}>
+        <Text>Queue</Text>
+      </AppScreen>,
+    );
+    // The other three edges stay on the header's own box.
+    expect(glassLayer()).toMatchObject({ top: -1, bottom: 0, left: 0, right: 0 });
+    expect(glassHidden()).toBe(false);
+  });
 
   it('draws the glass only once the header reaches the bar, when `beforePinned` is above it', async () => {
     await ui(

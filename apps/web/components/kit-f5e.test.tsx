@@ -471,6 +471,8 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     // The glass sits behind the chips, in a layer the shell hides from the tablet width up.
     const glass = pinned?.querySelector('.gymos-pinned-glass.gymos-below-tablet > .gymos-glass');
     expect(glass?.getAttribute('data-glass-tier')).toBe('chrome');
+    // Native lifts the layer 1 pt behind its bar; web's reach is the phone rule's alone.
+    expect(pinned?.querySelector('.gymos-pinned-glass')?.outerHTML).not.toContain('-1px');
     expect(css.SHELL_CSS).toContain(
       `@media ${media.PALETTE_MEDIA}{.gymos-from-tablet{display:flex!important}.gymos-below-tablet{display:none!important}}`,
     );

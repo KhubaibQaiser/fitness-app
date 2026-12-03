@@ -147,16 +147,17 @@ export const AppScreen = ({
             // F3's sticky-header glass, which iOS draws in F6's header material. Web, phones only: one
             // surface with the top bar, reaching up behind it as the bar drops its own (S02 mock, F3's two
             // layers); wider, the chips sit on the canvas. Only once stuck: web's CSS reads `data-stuck`,
-            // native hides the layer, with no fade (nothing animates during a scroll).
+            // native hides the layer, with no fade (nothing animates during a scroll). Native: the layer
+            // reaches 1 pt up behind the bar. The header pins at the navigator's estimate of the bar's end
+            // (`collapsedBarBottom`), and the real bar can end a pixel higher (100.33 pt against 100.67 on
+            // an iPhone 16 Pro), which showed a row of the page between the two.
             <YStack
               position="absolute"
               inset={0}
               zIndex={-1}
               {...(isWeb
                 ? { className: 'gymos-pinned-glass gymos-below-tablet' }
-                : stuck
-                  ? {}
-                  : { opacity: 0 })}
+                : { top: -1, ...(stuck ? {} : { opacity: 0 }) })}
             >
               <GlassSurface surface="stickyHeader" overlay="none" flex={1} />
             </YStack>
