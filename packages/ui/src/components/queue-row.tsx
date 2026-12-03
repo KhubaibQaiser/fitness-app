@@ -7,7 +7,7 @@ import { FadeIn } from '../motion/fade-in';
 import { Avatar } from './avatar';
 import { Icon } from './icon';
 import { LINK_KEYS, pressKeys } from './key-press';
-import { ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress, RowTitle } from './row-styles';
+import { QueueRowTitle, ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress } from './row-styles';
 import { StatusChip, type StatusChipIcon, type StatusChipTone } from './status-chip';
 import { TYPE_ROLE_STYLES } from './typography';
 import { useQueueRowFade } from './use-queue-row-fade';
@@ -22,6 +22,8 @@ const UNDER_AVATAR = 52;
 export type QueueRowStatus = { tone: StatusChipTone; label: string; icon?: StatusChipIcon };
 /** Narrow rows (O142): a lead row adds its full reason and its action; a safety row (a red flag or a blocked plan) its reason. */
 export type QueueRowEmphasis = 'quiet' | 'lead' | 'safety';
+/** The button density the row's action takes: `sm` (36 px) in a wide row, `md` on a narrow lead row (Today's mock). */
+export type QueueRowActionDensity = 'sm' | 'md';
 
 /**
  * A queue row. From 560 px of list width (O66): avatar, the client's name (the row's link), a one-line reason with
@@ -52,7 +54,8 @@ export const QueueRow = ({
   /** The client's coach on "All coaches", "you" for the viewer's own clients. */
   coach?: string;
   emphasis?: QueueRowEmphasis;
-  action?: ReactNode;
+  /** A node, or a function given the density to draw it at, since only the row knows whether it's wide. */
+  action?: ReactNode | ((density: QueueRowActionDensity) => ReactNode);
   onPress: () => void;
   /** Web: the name link's tab stop, for a roving list (one Tab stop, arrows between rows). */
   tabIndex?: number;
@@ -62,6 +65,7 @@ export const QueueRow = ({
   const chipId = useId();
   const reasonShown = emphasis !== 'quiet';
   const leadAction = action !== undefined && emphasis === 'lead';
+  const actionNode = typeof action === 'function' ? action(wide ? 'sm' : 'md') : action;
   // Only what a row that becomes the lead newly shows fades in; first paint and a fresh list draw at once.
   // A screen that keys its list by scope mounts fresh rows on a switch.
   const fade = useQueueRowFade(reasonShown, emphasis === 'lead');
@@ -78,7 +82,7 @@ export const QueueRow = ({
     .join(', ');
   const chip = status ? <StatusChip {...status} id={chipId} /> : null;
   const title = (
-    <RowTitle
+    <QueueRowTitle
       {...(isWeb && {
         ...(ref && { ref }),
         role: 'link' as const,
@@ -89,11 +93,10 @@ export const QueueRow = ({
         cursor: 'pointer',
       })}
       flex={1}
-      fontWeight="600"
       numberOfLines={wide ? 1 : 2}
     >
       {name}
-    </RowTitle>
+    </QueueRowTitle>
   );
   return (
     <RowFrame
@@ -128,13 +131,15 @@ export const QueueRow = ({
           <>
             <YStack flex={1} minWidth={0}>
               {title}
-              <RowCaption>{caption}</RowCaption>
+              <Text {...TYPE_ROLE_STYLES.body} color="fgSecondary" numberOfLines={1}>
+                {caption}
+              </Text>
             </YStack>
             <XStack width={CHIP_COLUMN}>{chip}</XStack>
           </>
         ) : (
           <YStack flex={1} minWidth={0}>
-            <XStack alignItems="flex-start" gap={8}>
+            <XStack alignItems="flex-start" gap={12}>
               {title}
               <XStack marginTop={2}>
                 <Icon icon={ChevronRight} size={18} mirrorInRtl />
@@ -156,11 +161,11 @@ export const QueueRow = ({
       {/* The wide row always draws its action column, empty or not, so the chips line up down a list. */}
       {wide ? (
         <XStack width={ACTION_COLUMN} justifyContent="flex-end">
-          {action}
+          {actionNode}
         </XStack>
       ) : leadAction ? (
         <YStack width="100%" paddingStart={UNDER_AVATAR}>
-          {enter(fade.action, action)}
+          {enter(fade.action, actionNode)}
         </YStack>
       ) : null}
     </RowFrame>

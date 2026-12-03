@@ -14,6 +14,7 @@ export { createThemeStyleFlush } from './theme/theme-style-flush';
 
 export { Screen } from './components/screen';
 export { Card } from './components/card';
+export { RowGroup } from './components/row-group';
 export { Title, Body, Muted, SectionTitle, Row, TYPE_ROLE_STYLES } from './components/typography';
 export { KitText as Text } from './components/kit-text';
 export { DISPLAY_FONT_ASSETS, TYPE_SCALE, urduMetrics, type TypeRole } from './fonts';
