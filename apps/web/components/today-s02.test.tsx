@@ -24,12 +24,23 @@ vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   usePathname: () => '/',
 }));
-// The shell is F6's; Today only needs its two slots here.
+// The shell is F6's; Today only needs its three slots here, in the shell's order.
 vi.mock('../../../packages/app/src/features/shell/app-screen', async () => {
   const { createElement } = await import('react');
   return {
-    AppScreen: (props: { children: ReactNode; pinnedHeader?: ReactNode }) =>
-      createElement('div', null, props.pinnedHeader, props.children),
+    AppScreen: (props: {
+      children: ReactNode;
+      pinnedHeader?: ReactNode;
+      beforePinned?: ReactNode;
+      paddingTop?: unknown;
+    }) =>
+      createElement(
+        'div',
+        { 'data-padding-top': String(props.paddingTop) },
+        createElement('div', { 'data-slot': 'before' }, props.beforePinned),
+        createElement('div', { 'data-slot': 'pinned' }, props.pinnedHeader),
+        createElement('div', { 'data-slot': 'page' }, props.children),
+      ),
   };
 });
 
@@ -243,9 +254,13 @@ describe('Today (S02), fix round 1', () => {
       m.host.querySelector(`[aria-label="Start check‑in, Demo client ${n}"]`);
     expect(action(1)).not.toBeNull();
     expect(action(2)).toBeNull();
+    const oldLead = rowLink(1);
 
     api.today = { default: query(today([overdue(2, 5), overdue(3, 2)])) };
     m.again();
+    // Fix round 2, review blocker 1: the done row is the same element, never removed and drawn again.
+    // At e98a9a0 the hand-off came from an effect, a commit late, so this was a new node.
+    expect(rowLink(1)).toBe(oldLead);
     // At once: the status, focus on the new lead's name, the count.
     expect(status(m.host)).toBe('Demo client 1 done. Next: Demo client 2.');
     expect(document.activeElement).toBe(rowLink(2));
@@ -277,6 +292,70 @@ describe('Today (S02), fix round 1', () => {
     m.again();
     expect(rowLink(1)).toBeNull();
     expect(m.host.querySelector('[aria-label="Start check‑in, Demo client 2"]')).not.toBeNull();
+  });
+
+  // Fix round 2. Each of these fails at e98a9a0, by reading (the reason is on each).
+  describe('fix round 2', () => {
+    const slot = (host: Element, name: string) => host.querySelector(`[data-slot="${name}"]`);
+    const chipsIn = (el: Element | null | undefined) =>
+      el?.querySelector('[aria-label="Filter the queue"]') ?? null;
+
+    // e98a9a0 passed no `beforePinned`: the switch and the top line were in the page.
+    it('phones: the switch, the banner and the top line scroll above the pinned chips', () => {
+      signIn('admin-r2a', ['ORG_ADMIN']);
+      api.today = { default: query(THREE, { fetchStatus: 'paused' }) };
+      const m = mount();
+      const before = slot(m.host, 'before');
+      expect(before?.querySelector('[aria-label="Clients shown"]')).not.toBeNull();
+      expect(before?.textContent).toContain("You're offline");
+      expect(before?.textContent).toContain('check‑ins overdue');
+      expect(chipsIn(before)).toBeNull();
+      expect(chipsIn(slot(m.host, 'pinned'))).not.toBeNull();
+      // Under the chips, the slot's 12 px + 12 = the mock's 24; none from 744 px, where the slots are empty.
+      expect(m.host.querySelector('[data-padding-top]')?.getAttribute('data-padding-top')).toBe(
+        '12px tablet:0px desktop:0px',
+      );
+      // Non-blocking 4: the banner is a status (e98a9a0 passed no `announce`).
+      expect(before?.querySelector('[role="status"]')?.textContent).toContain("You're offline");
+    });
+
+    // e98a9a0 drew groups of two and three, and one top-line bar, in the page.
+    it("loading: the mock's frames, a lead row then five (four on phones), in the same slots", () => {
+      signIn('coach-r2b', ['COACH']);
+      api.today = { default: query(undefined, { fetchStatus: 'fetching' }) };
+      const m = mount();
+      expect(m.host.querySelectorAll('[data-testid="today-skeleton-wide"]')).toHaveLength(6);
+      expect(m.host.querySelectorAll('[data-testid="today-skeleton-narrow"]')).toHaveLength(5);
+      // Two top-line bars above the pinned chip bones on phones.
+      const before = slot(m.host, 'before');
+      expect(before?.querySelectorAll('[aria-hidden="true"] > *')).toHaveLength(2);
+      expect(slot(m.host, 'pinned')?.childElementCount).toBe(1);
+    });
+
+    // Non-blocking 1. e98a9a0 moved focus to the new lead from anywhere.
+    it('a lead done in the background leaves focus on a chip', () => {
+      signIn('coach-r2c', ['COACH']);
+      api.today = { default: query(THREE) };
+      const m = mount();
+      const chip = chipsIn(slot(m.host, 'pinned'))?.querySelector<HTMLElement>('[role="button"]');
+      expect(chip).not.toBeNull();
+      act(() => chip?.focus());
+      expect(document.activeElement).toBe(chip);
+      api.today = { default: query(today([overdue(2, 5), overdue(3, 2)])) };
+      m.again();
+      expect(status(m.host)).toBe('Demo client 1 done. Next: Demo client 2.');
+      expect(document.activeElement).toBe(chip);
+    });
+
+    // Non-blocking 8. e98a9a0 asked `useToday('mine')`, a second query: skeletons and a fetch.
+    it('picking "Mine" again shows the cached default queue', () => {
+      signIn('admin-r2d', ['ORG_ADMIN']);
+      api.today = { default: query(THREE), mine: query(undefined, { fetchStatus: 'fetching' }) };
+      const m = mount();
+      act(() => home.setScopeChoice('admin-r2d', 'mine'));
+      expect(rowLink(1)).not.toBeNull();
+      expect(m.host.querySelector('[aria-busy="true"]')).toBeNull();
+    });
   });
 
   // O152. The first half also held at 6a45c90; the switch's name there was "Whose clients".

@@ -3,11 +3,13 @@ import type { IntakeDraftSummary, Today, TodayItem, TodayReason } from '@gymos/c
 import { showsScopeSwitch } from './scope-choice';
 import {
   actionHref,
+  activityWho,
   coachName,
   filterCounts,
   filterEntries,
   FILTERS,
   GROUP_ORDER,
+  groupCount,
   handOff,
   isNetworkFailure,
   leadDoneMessage,
@@ -478,6 +480,30 @@ describe('fix round 1: the hand-off, the roving list, offline and the fuller rea
         }),
       ),
     ).toBe('Plan v2 has Demo food 1 and 1 more · peanut');
+  });
+});
+
+// Fix round 2. At e98a9a0 the rail wrote "You · Demo client 11" on both scopes (review 2, blocker 2), and
+// a group's heading read "· 0" while its last row left (non-blocking 3).
+describe('fix round 2', () => {
+  it('a rail activity names its coach only on "All coaches", after the client', () => {
+    const mine = { clientName: 'Demo client 11', coach: { name: 'Demo coach 1', isViewer: true } };
+    const other = {
+      clientName: 'Demo client 12',
+      coach: { name: 'Demo coach 3', isViewer: false },
+    };
+    expect(activityWho(mine, 'mine')).toBe('Demo client 11');
+    expect(activityWho(mine, 'all')).toBe('Demo client 11 · You');
+    expect(activityWho(other, 'all')).toBe('Demo client 12 · Demo coach 3');
+    expect(activityWho({ clientName: 'Demo client 13', coach: null }, 'all')).toBe(
+      'Demo client 13',
+    );
+  });
+
+  it('a group keeps its old count while its last row leaves', () => {
+    expect(groupCount([{ leaving: true }, { leaving: false }, { leaving: false }])).toBe(2);
+    expect(groupCount([{ leaving: true }])).toBe(1);
+    expect(groupCount([{ leaving: true }, { leaving: true }])).toBe(2);
   });
 });
 
