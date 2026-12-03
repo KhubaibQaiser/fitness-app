@@ -15,6 +15,7 @@ import {
   UserPlus,
   type GymosIcon,
 } from '../icons';
+import { ROW_CONTROL_BORDER } from './row-styles';
 import { TYPE_ROLE_STYLES } from './typography';
 
 export type StatusChipTone =
@@ -87,11 +88,12 @@ const TONES: Record<StatusChipTone, ToneStyle> = {
     border: 'statusDangerBorder',
     glyph: ShieldAlert,
   },
+  // A control border: on a hovered or pressed row it steps to border.controlStrong, as the row's buttons do (O66).
   draft: {
     bg: 'transparent',
     fg: 'fgSecondary',
     icon: 'fgSecondary',
-    border: 'borderControl',
+    border: ROW_CONTROL_BORDER,
     glyph: Pencil,
   },
 };

@@ -1,7 +1,8 @@
 'use client';
 
 import type { ComponentProps, ReactNode } from 'react';
-import { isWeb } from '@gymos/platform';
+import { RefreshControl } from 'react-native';
+import { GlassSurface, isWeb } from '@gymos/platform';
 import { FormKeyboardRoot, ScrollView, Screen as UiScreen, YStack } from '@gymos/ui';
 import { TaskClientLine } from './task-client-line';
 import { useAppScreen } from './use-app-screen';
@@ -11,17 +12,43 @@ type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
   footer?: ReactNode;
   /** iOS keyboard avoidance. Defaults on when a sticky footer is present. */
   avoidKeyboard?: boolean;
+  /** Native pull to refresh: the system control, no haptic. Web passes nothing (no pull gesture). */
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  /**
+   * A filter chip row, say. Pinned under the title on glass: on native, and on phone-width web as one
+   * glass surface with the top bar (not after a task screen's client line on web).
+   */
+  pinnedHeader?: ReactNode;
 };
 
 /**
  * Screen bound to its own route's chrome. Always scrolls internally: the shell bounds the viewport
  * height, so every screen (with or without a footer) owns its scroll.
  */
-export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) => {
-  const { allowMobileTabBar, bottomInset, sideInsets, avoid, chrome, taskClientId } = useAppScreen(
-    footer !== undefined,
-    avoidKeyboard,
-  );
+export const AppScreen = ({
+  children,
+  footer,
+  avoidKeyboard,
+  onRefresh,
+  refreshing = false,
+  pinnedHeader,
+  ...rest
+}: Props) => {
+  const {
+    allowMobileTabBar,
+    bottomInset,
+    sideInsets,
+    avoid,
+    chrome,
+    taskClientId,
+    refreshTint,
+    StickyHeader,
+    measureBarOverlap,
+  } = useAppScreen(footer !== undefined, avoidKeyboard);
+  // Web glass reaches up from the header behind the bar, so a client line above it would sit under the
+  // glass: after one, the header scrolls with the content (no screen pins chips under a client line yet).
+  const webPinned = isWeb && taskClientId === null;
 
   const scroll = (
     <ScrollView
@@ -36,6 +63,26 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
       automaticallyAdjustKeyboardInsets={avoid && footer === undefined}
       // Native, on a pushed screen: the content clears the iPad's open sidebar in landscape.
       contentContainerStyle={sideInsets}
+      // Native only: React Native Web has no pull gesture, and its ScrollView wraps itself in a copy of its style.
+      {...(onRefresh !== undefined &&
+        !isWeb && {
+          refreshControl: (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={refreshTint}
+              colors={[refreshTint]}
+            />
+          ),
+        })}
+      // Native: the pinned header follows the client line, when there is one, and sticks under the native
+      // bar, not at the scroll view's top edge behind a large title's bar. Web pins it with CSS.
+      {...(pinnedHeader !== undefined &&
+        !isWeb && {
+          stickyHeaderIndices: [taskClientId === null ? 0 : 1],
+          StickyHeaderComponent: StickyHeader,
+          onLayout: measureBarOverlap,
+        })}
     >
       {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}
       {isWeb ? <YStack className="gymos-top-spacer" aria-hidden /> : null}
@@ -43,6 +90,30 @@ export const AppScreen = ({ children, footer, avoidKeyboard, ...rest }: Props) =
       {taskClientId === null ? null : (
         <YStack {...(isWeb ? { className: 'gymos-below-tablet' } : {})}>
           <TaskClientLine clientId={taskClientId} />
+        </YStack>
+      )}
+      {pinnedHeader === undefined ? null : (
+        // Lines up with the screen's content padding. Web pins it on phones only (shell-styles.ts).
+        <YStack
+          paddingTop="1"
+          paddingBottom="3"
+          paddingHorizontal="4 md:8"
+          {...(webPinned ? { className: 'gymos-pinned-header', zIndex: 20 } : {})}
+        >
+          {isWeb && !webPinned ? null : (
+            // F3's sticky-header glass, which iOS draws in F6's header material. Web, phones only: one
+            // surface with the top bar, reaching up behind it as the bar drops its own (S02 mock, F3's two
+            // layers); wider, the chips sit on the canvas.
+            <YStack
+              position="absolute"
+              inset={0}
+              zIndex={-1}
+              {...(isWeb ? { className: 'gymos-pinned-glass gymos-below-tablet' } : {})}
+            >
+              <GlassSurface surface="stickyHeader" overlay="none" flex={1} />
+            </YStack>
+          )}
+          {pinnedHeader}
         </YStack>
       )}
       <UiScreen

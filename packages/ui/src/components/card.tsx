@@ -1,22 +1,15 @@
 import { Platform } from 'react-native';
 import { styled, YStack } from 'tamagui';
+import { cardShadow } from './card-shadow';
 
 /**
  * One card on every platform (the owner, 2026-11-30): the `border.subtle` hairline plus the light card shadow
  * (`elevation.card`), which supersedes the kit sheet's shadowless iPhone card (N9). Android draws the shadow
- * as elevation. In dark it falls on a near-black canvas and shows nothing; surfaces step instead.
+ * as elevation, and iOS takes its 6% from `shadowOpacity` (`cardShadow`). In dark it falls on a near-black
+ * canvas and shows nothing; surfaces step instead.
+ *
+ * `component.card`: `bg.surface`, a `border.subtle` hairline, radius 14 and 16 px padding.
  */
-const SHADOW =
-  Platform.OS === 'android'
-    ? { elevation: 1 }
-    : {
-        shadowColor: 'rgba(22,26,32,0.06)',
-        shadowOffset: { width: 0, height: 1 },
-        shadowRadius: 2,
-        shadowOpacity: 1,
-      };
-
-/** `component.card`: `bg.surface`, a `border.subtle` hairline, radius 14 and 16 px padding. */
 export const Card = styled(YStack, {
   name: 'Card',
   backgroundColor: 'bgSurface',
@@ -25,7 +18,7 @@ export const Card = styled(YStack, {
   gap: '2',
   borderWidth: 1,
   borderColor: 'borderSubtle',
-  ...SHADOW,
+  ...cardShadow(Platform.OS),
   variants: {
     interactive: {
       true: {

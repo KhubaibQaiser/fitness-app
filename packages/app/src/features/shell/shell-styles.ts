@@ -1,7 +1,14 @@
-import { BAR_MEDIA, PALETTE_MEDIA } from './shell-layout';
+import { BAR_MEDIA, BELOW_TABLET, PALETTE_MEDIA } from './shell-layout';
 
 /** React hoists and dedupes the shell's `<style>` by this href, so it is in the server HTML. */
 export const SHELL_STYLE_HREF = 'gymos-shell';
+
+const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header) [data-top-bar]';
+const PINNED_PHONE_CSS =
+  '.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top))}' +
+  '.gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
+  `${BAR_UNDER_PINNED}{background-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-bottom-color:transparent!important}` +
+  `${BAR_UNDER_PINNED}::after{display:none!important}`;
 
 const travel = (sign: '' | '-') =>
   `translateX(calc(${sign}1 * var(--motion-distance-travel) * var(--gymos-vt-dir, 1)))`;
@@ -19,6 +26,11 @@ export const SHELL_CSS = [
   '.gymos-safe-top{padding-top:env(safe-area-inset-top)}',
   // Content scrolls under the glass top bar: AppScreen's first row is the bar's height (56 + inset).
   '.gymos-top-spacer{flex-shrink:0;height:calc(56px + env(safe-area-inset-top))}',
+  // Phones: AppScreen's pinned header sticks just under that bar, and the two are one glass surface, so the
+  // frame keeps F3's two layers (S02 mock, "Web 390, scrolled"): the header's glass reaches up behind the
+  // bar, which drops its own. Wider, the header scrolls with the content on the canvas and the bar keeps
+  // its glass. Important beats Tamagui's classes and every glass look.
+  `@media ${BELOW_TABLET}{${PINNED_PHONE_CSS}}`,
   '.gymos-safe-bottom{padding-bottom:env(safe-area-inset-bottom)}',
   '.gymos-nav-link{text-decoration:none;display:flex}',
   // Rows and items take the inset ring (F5), so a list never clips it.
