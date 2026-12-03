@@ -42,7 +42,8 @@ export const FilterChip = ({
           <Check size={16} color="actionFg" />
         </XStack>
       ) : null}
-      <ChipLabel on={pressed}>
+      {/* Tabular figures for the count, Today's `.n`: only digits change width, and the label has no others. */}
+      <ChipLabel on={pressed} fontVariant={['tabular-nums']}>
         {label}
         {count === undefined ? null : (
           <>

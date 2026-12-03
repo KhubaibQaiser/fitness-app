@@ -57,7 +57,9 @@ export const ShellTopBar = ({
     start={0}
     end={0}
     borderBottomWidth={1}
-    borderBottomColor="borderSubtle"
+    // `glass.edge`, the glass's outer hairline (tokens.md §9): darker than the bar in dark, as the mocks draw
+    // under it. `border.subtle` is a surface's line and reads lighter than the dark bar.
+    borderBottomColor="glassEdge"
     zIndex={10}
   >
     {/* GlassSurface owns its class name (F3), so the inset sits on a spacer inside it. */}
