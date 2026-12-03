@@ -51,6 +51,7 @@ export const MobileTabBar = ({
                 alignItems="center"
                 justifyContent="center"
                 gap={2}
+                minWidth={72}
                 minHeight={52}
                 paddingVertical={4}
                 paddingHorizontal={10}

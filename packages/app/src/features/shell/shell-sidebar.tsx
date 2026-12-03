@@ -35,6 +35,8 @@ export const SideNav = ({
     >
       {/* The mock's `.brandrow` and `.mark`. Its second line, the gym's name, waits for the shell to pass one. */}
       <XStack alignItems="center" gap={10} minHeight={52} paddingHorizontal={8} paddingBottom={8}>
+        {/* A 32 px box with a 1 px ring outside it (the mock's box-shadow), so the ring takes no room. The
+            radius is the mock's `--radiusSm`, which the kit has no token for yet; the "G" is the body role. */}
         <YStack
           aria-hidden
           width={32}
@@ -43,10 +45,11 @@ export const SideNav = ({
           justifyContent="center"
           borderRadius={6}
           backgroundColor="actionBg"
-          borderWidth={1}
-          borderColor="actionBorder"
+          outlineWidth={1}
+          outlineStyle="solid"
+          outlineColor="actionBorder"
         >
-          <Text fontWeight="700" color="actionFg">
+          <Text fontWeight="700" fontSize={15} lineHeight={22} color="actionFg">
             G
           </Text>
         </YStack>
@@ -54,7 +57,7 @@ export const SideNav = ({
           GymOS
         </Text>
       </XStack>
-      <YStack gap="1" flex={1}>
+      <YStack gap={4} flex={1}>
         {PRIMARY_NAV.filter(({ href }) => href !== '/settings').map(({ href, label }) => {
           const active = href === activeHref;
           return (
@@ -67,9 +70,9 @@ export const SideNav = ({
               <XStack
                 flex={1}
                 alignItems="center"
-                gap="3"
+                gap={12}
                 minHeight={44}
-                paddingHorizontal="3"
+                paddingHorizontal={12}
                 borderRadius="radiusControl"
                 backgroundColor={
                   active ? 'actionWash hover:actionWash' : 'transparent hover:bgHover'
@@ -103,9 +106,10 @@ export const SideNav = ({
           <XStack
             flex={1}
             alignItems="center"
-            gap="3"
-            minHeight={52}
-            paddingHorizontal="2"
+            gap={12}
+            minHeight={56}
+            paddingStart={8}
+            paddingEnd={12}
             borderRadius="radiusControl"
             backgroundColor={
               accountActive ? 'actionWash hover:actionWash' : 'transparent hover:bgHover'

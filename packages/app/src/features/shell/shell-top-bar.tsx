@@ -62,7 +62,14 @@ export const ShellTopBar = ({
   >
     {/* GlassSurface owns its class name (F3), so the inset sits on a spacer inside it. */}
     <YStack className="gymos-safe-top" />
-    <XStack alignItems="center" gap="3" minHeight={TOP_BAR_MIN_HEIGHT} paddingHorizontal="4">
+    {/* In px from the mocks: phones `.wtop` gap 4, padding 0 8 0 16; from 744 px `.tbar` gap 16, 0 16 0 24. */}
+    <XStack
+      alignItems="center"
+      gap="4px tablet:16px desktop:16px"
+      minHeight={TOP_BAR_MIN_HEIGHT}
+      paddingStart="16px tablet:24px desktop:24px"
+      paddingEnd="8px tablet:16px desktop:16px"
+    >
       {/* Phones: the screen's title as the mock draws it, a headline beside Close on a task (N3). */}
       <XStack className="gymos-below-tablet" flex={1} alignItems="center" minWidth={0} gap="1">
         {task && crumbs.length > 1 ? (
