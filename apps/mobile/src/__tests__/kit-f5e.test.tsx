@@ -178,6 +178,15 @@ describe('the kit conformance fixes on native (F5e round 5)', () => {
     expect(styleOf(screen.getByText('Due')).fontSize).toBe(TYPE_ROLE_STYLES.body.fontSize);
   });
 
+  it("keeps 3 px between a wide row's name and its reason: Today's 24 px line pitch (S02 re-shoot, item 12)", async () => {
+    await ui(groupRow(5));
+    await widenRow();
+    // The nearest view with a gap above the reason is the text column, not the row's 12 px frame.
+    const column = hostUp(screen.getByText('Due'), (style) => style.gap !== undefined);
+    expect(styleOf(column).gap).toBe(3);
+    expect(styleOf(column).flexDirection).toBe('column');
+  });
+
   it('gives the action the small density in a wide row and md on a narrow lead row (K3)', async () => {
     await ui(
       <QueueRow
