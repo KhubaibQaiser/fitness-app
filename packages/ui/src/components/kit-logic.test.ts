@@ -30,6 +30,18 @@ describe('avatar (O66)', () => {
     expect(avatarInitials('Aisha')).toBe('A');
     expect(avatarInitials('  ')).toBe('?');
   });
+
+  it("skips a word's leading characters that are neither a letter nor a digit, in any script", () => {
+    expect(avatarInitials('Adnan (Demo)')).toBe('AD');
+    expect(avatarInitials('"Aisha"')).toBe('A');
+    // A word with no letter or digit isn't a word; a name with none falls back as an empty one does.
+    expect(avatarInitials('Aisha - Khan')).toBe('AK');
+    expect(avatarInitials('Aisha (!)')).toBe('A');
+    expect(avatarInitials('(--) ...')).toBe('?');
+    // Urdu, and a digit in another script.
+    expect(avatarInitials('«عدنان» (خان)')).toBe('عخ');
+    expect(avatarInitials('Demo client ١٤')).toBe('D١');
+  });
 });
 
 describe('segmented control fit (O66: by measuring, not a fixed width)', () => {
