@@ -23,6 +23,7 @@ import {
   ListRowMotion,
   QueueRow,
   RowGroup,
+  SegmentedControl,
   tamaguiConfig,
   TamaguiProvider,
   TYPE_ROLE_STYLES,
@@ -260,6 +261,32 @@ describe('the kit conformance fixes on native (F5e round 5)', () => {
     expect(styleOf(screen.getByText('No alerts')).fontSize).toBe(
       TYPE_ROLE_STYLES.headline.fontSize,
     );
+  });
+
+  it("leaves a press on an unselected segment's label to the segment (S02 on the iPhone)", async () => {
+    const onChange = jest.fn();
+    await ui(
+      <SegmentedControl
+        options={[
+          { value: 'mine', label: 'Mine' },
+          { value: 'all', label: 'All coaches' },
+        ]}
+        value="mine"
+        onChange={onChange}
+        ariaLabel="Clients shown"
+      />,
+    );
+    // The control also draws each label off screen to measure it; the last match is the segment's own.
+    const label = screen.getAllByText('All coaches').at(-1);
+    if (!label) throw new Error('the control drew no "All coaches" label');
+    // On the iPhone a label with a hover clause took the touch as its own and the segment never heard it.
+    // The label carries no touch handler of its own, so the press is the segment's.
+    const handlers = Object.keys(label.props as object).filter((prop) =>
+      /^on(Press|Responder|StartShouldSet|MoveShouldSet)/.test(prop),
+    );
+    expect(handlers).toEqual([]);
+    await fireEvent.press(label);
+    expect(onChange).toHaveBeenCalledWith('all');
   });
 });
 

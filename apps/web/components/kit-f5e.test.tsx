@@ -951,6 +951,25 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     m.unmount();
   });
 
+  it("keeps the unselected segment's hover colour on web (native drops the clause, so its label takes no touch)", () => {
+    const m = mount(
+      <ui.SegmentedControl
+        options={[
+          { value: 'mine', label: 'Mine' },
+          { value: 'all', label: 'All coaches' },
+        ]}
+        value="mine"
+        onChange={vi.fn()}
+        ariaLabel="Clients shown"
+      />,
+    );
+    const label = (checked: boolean) =>
+      m.host.querySelector(`[role="radio"][aria-checked="${checked}"]`)?.firstElementChild;
+    expect(rulesFor(label(false), ':hover', 'var(--fgPrimary)').length).toBeGreaterThan(0);
+    expect(rulesFor(label(true), ':hover', 'var(--fgPrimary)')).toEqual([]);
+    m.unmount();
+  });
+
   it('row 43: keyboard focus on the name link rings the whole row, inset, and the name drops its own ring', () => {
     const m = mount(row({}));
     const link = m.host.querySelector<HTMLElement>('[role="link"]');
