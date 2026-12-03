@@ -34,9 +34,15 @@ export const avatarColors = (slot: number, dark: boolean) => {
   return dark ? { bg: step800, fg: step100 } : { bg: step100, fg: step800 };
 };
 
-/** The first character of the first and last words: "Demo client 14" is "D1", "Aisha" is "A". */
+/**
+ * The first character of the first and last words: "Demo client 14" is "D1", "Aisha" is "A". A word's leading
+ * characters that are neither a letter nor a digit, in any script, don't count: "Adnan (Demo)" is "AD".
+ */
 export const avatarInitials = (name: string) => {
-  const words = name.trim().split(/\s+/).filter(Boolean);
+  const words = name
+    .split(/\s+/)
+    .map((word) => word.replace(/^[^\p{L}\p{N}]+/u, ''))
+    .filter(Boolean);
   const first = words[0];
   if (!first) return '?';
   const last = words.length > 1 ? words[words.length - 1] : undefined;
