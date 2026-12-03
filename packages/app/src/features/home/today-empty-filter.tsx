@@ -23,7 +23,7 @@ export const TodayEmptyFilter = ({
       {title}
     </Text>
     {hint === undefined ? null : (
-      <Text {...TYPE_ROLE_STYLES.body} color="fgSecondary" textAlign="center" maxWidth={320}>
+      <Text {...TYPE_ROLE_STYLES.body} color="fgSecondary" textAlign="center" maxWidth={348}>
         {hint}
       </Text>
     )}

@@ -6,12 +6,17 @@ import { Skeleton, XStack, YStack } from '@gymos/ui';
 const WIDE = ['62%'] as const;
 const NARROW = ['48%', '92%'] as const;
 
-/** Loading: the top line's bones, each a 22 px line 4 px apart, as the loaded line (nothing shifts). */
+/**
+ * Loading: the top line's bones, each in a 22 px line with none between, as the loaded line's 22 px lines
+ * (nothing shifts). The kit's bone takes a percent width only as `100%`, so a sized box holds each.
+ */
 export const TodayTopLineSkeleton = ({ narrow }: { narrow: boolean }) => (
-  <YStack gap="1" aria-hidden>
+  <YStack aria-hidden>
     {(narrow ? NARROW : WIDE).map((width) => (
       <XStack key={width} height={22} alignItems="center">
-        <Skeleton width={width} height={14} borderRadius={6} />
+        <YStack width={width}>
+          <Skeleton width="100%" height={14} borderRadius={6} />
+        </YStack>
       </XStack>
     ))}
   </YStack>

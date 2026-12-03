@@ -17,7 +17,7 @@ export const TodayAllClear = ({ nextDueOn }: { nextDueOn: string | null }) => (
       No check‑ins, plans or red flags need you right now.
     </Text>
     {nextDueOn === null ? null : (
-      <XStack alignItems="center" gap="2" marginTop={6}>
+      <XStack alignItems="center" gap={8} marginTop={6}>
         <Icon icon={Calendar} size={18} />
         <Text {...TYPE_ROLE_STYLES.body} color="fgPrimary">
           {'Next check‑in due '}

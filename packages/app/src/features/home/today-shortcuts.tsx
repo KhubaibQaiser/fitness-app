@@ -30,12 +30,13 @@ const keycap = (key: string) => (
 
 /** The quiet keyboard hint under the rail (spec layout 6; the mock's `.shortcuts`). */
 export const TodayShortcuts = () => (
-  <XStack flexWrap="wrap" alignItems="center" columnGap="4" rowGap="1-5" paddingHorizontal={4}>
+  <XStack flexWrap="wrap" alignItems="center" columnGap={8} rowGap={6} paddingHorizontal={4}>
     <Text {...TYPE_ROLE_STYLES.caption} color="fgSecondary">
       In the list:
     </Text>
     {GROUPS.map((group) => (
-      <XStack key={group.does} alignItems="center" gap="1">
+      // The mock's `.sg`: 4 px inside a group, and 8 after it on top of the row's 8.
+      <XStack key={group.does} alignItems="center" gap={4} marginEnd={8}>
         {group.keys.map(keycap)}
         <Text {...TYPE_ROLE_STYLES.caption} color="fgSecondary">
           {group.does}

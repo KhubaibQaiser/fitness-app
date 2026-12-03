@@ -2,6 +2,7 @@
 
 import { isWeb } from '@gymos/platform';
 import { Card, Skeleton, SkeletonRegion, XStack, YStack } from '@gymos/ui';
+import { GROUP_GAP } from './today-queue';
 import { TodaySkeletonRow } from './today-skeleton-row';
 
 // The mock's loading frames: the lead's row alone, then a group of five from 744 px, of four on phones.
@@ -19,7 +20,7 @@ const GROUPS = [
 export const TodaySkeleton = () => (
   <SkeletonRegion label="Loading Today">
     {GROUPS.map((g, group) => (
-      <YStack key={g.heading} marginTop={group === 0 ? 0 : '5 tablet:6 desktop:6'}>
+      <YStack key={g.heading} marginTop={group === 0 ? 0 : GROUP_GAP}>
         <XStack minHeight={22} marginBottom={8} alignItems="center">
           <Skeleton width={g.heading} height={14} borderRadius={6} />
         </XStack>

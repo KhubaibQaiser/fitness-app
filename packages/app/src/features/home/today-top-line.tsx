@@ -7,7 +7,7 @@ import { RollingNumber, Text, TYPE_ROLE_STYLES, XStack } from '@gymos/ui';
  * part quieter. It breaks only after a "·"; a part wraps inside itself only when wider than the line.
  */
 export const TodayTopLine = ({ parts }: { parts: { count: number; words: string }[] }) => (
-  <XStack flexWrap="wrap" columnGap="2" rowGap="1">
+  <XStack flexWrap="wrap" columnGap="2" rowGap={0}>
     {parts.map((part, i) => {
       const color = part.count === 0 ? 'fgSecondary' : 'fgPrimary';
       return (

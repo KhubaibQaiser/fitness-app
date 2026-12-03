@@ -5,7 +5,7 @@ import { Card, Text, TYPE_ROLE_STYLES, XStack, YStack } from '@gymos/ui';
 import { formatWeekdayDate } from '../../lib/format';
 
 /** The rail's "This week" card: check‑ins done as a number and a plain bar (the mock's `.wk-row`, `.wk-bar`). */
-export const TodayWeek = ({ week }: { week: Week }) => (
+export const TodayWeek = ({ week, allClear }: { week: Week; allClear: boolean }) => (
   <Card gap={0}>
     <Text {...TYPE_ROLE_STYLES.headline} color="fgPrimary" role="heading" aria-level={2}>
       This week
@@ -13,7 +13,7 @@ export const TodayWeek = ({ week }: { week: Week }) => (
     <XStack
       alignItems="baseline"
       justifyContent="space-between"
-      gap="3"
+      gap={12}
       marginTop={12}
       marginBottom={8}
     >
@@ -41,7 +41,7 @@ export const TodayWeek = ({ week }: { week: Week }) => (
       />
     </YStack>
     <Text {...TYPE_ROLE_STYLES.caption} color="fgSecondary" marginTop={8}>
-      {`${week.total - week.done} still due · the week ends ${formatWeekdayDate(week.endsOn)}`}
+      {`${week.total - week.done} ${allClear ? 'due later this week' : 'still due'} · the week ends ${formatWeekdayDate(week.endsOn)}`}
     </Text>
   </Card>
 );

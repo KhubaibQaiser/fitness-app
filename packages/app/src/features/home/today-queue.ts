@@ -383,6 +383,13 @@ export const groupCount = (rows: readonly Pick<QueueRowModel, 'leaving'>[]): num
   return staying === 0 ? rows.length : staying;
 };
 
+/** A group's heading leaves with its last row, so it never stands alone over the gap the row left. */
+export const groupLeaving = (rows: readonly Pick<QueueRowModel, 'leaving'>[]): boolean =>
+  rows.every((r) => r.leaving);
+
+/** Between groups: the mock's `.groups` gap, 20 px on phones and 24 from 744 px (`md` is 768). */
+export const GROUP_GAP = '20px tablet:24px desktop:24px' as const;
+
 /** The polite status when the lead's task is done: "Demo client 22 done. Next: Demo client 5." */
 export const leadDoneMessage = (done: string, next: string | undefined) =>
   next === undefined ? `${done} done.` : `${done} done. Next: ${next}.`;

@@ -7,10 +7,12 @@ import { TodayGroupHeading } from './today-group-heading';
 import {
   actionHref,
   EMPTY_FILTER,
+  GROUP_GAP,
   GROUP_ORDER,
   GROUP_TITLE,
   groupCount,
   groupLabel,
+  groupLeaving,
 } from './today-queue';
 import { TodayRow } from './today-row';
 import type { TodayScreenModel } from './use-today-screen';
@@ -44,14 +46,18 @@ export const TodayQueueList = ({ model }: { model: TodayScreenModel }) => {
         const groupRows = rows.filter((r) => r.entry.group === group);
         const count = groupCount(groupRows);
         return [
-          <ListRowMotion key={`${group}:heading`}>
+          // The gap between groups, outside the heading's own element: inside it, a heading that became
+          // the first changed height, and its old and new snapshots drew 24 px apart during the move.
+          ...(at === 0 ? [] : [<YStack key={`${group}:gap`} height={GROUP_GAP} />]),
+          <ListRowMotion key={`${group}:heading`} leaving={groupLeaving(groupRows)}>
             <TodayGroupHeading
               title={GROUP_TITLE[group]}
               count={count}
-              first={at === 0}
-              {...(group === 'overdue' ? { note: 'Oldest first' } : {})}
+              // The mock's chip frames: a heading with Show all carries no note.
               {...(filter === null
-                ? {}
+                ? group === 'overdue'
+                  ? { note: 'Oldest first' }
+                  : {}
                 : {
                     action: (
                       // The mock's `.ghead .btn.ghost`: no side padding, and it doesn't grow the heading.

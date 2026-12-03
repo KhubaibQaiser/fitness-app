@@ -21,7 +21,7 @@ export const TodayFirstRun = ({ open }: { open: (href: string) => void }) => (
       titleRole="title"
       hint="Add your first client to start their check‑ins and plans."
       action={
-        <YStack gap="2" alignItems="center">
+        <YStack gap={8} alignItems="center">
           <PrimaryButton onPress={() => open('/clients/new')}>Add your first client</PrimaryButton>
           <GhostButton onPress={() => open('/tools/targets')}>
             See how targets are calculated

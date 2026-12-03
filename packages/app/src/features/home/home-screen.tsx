@@ -32,7 +32,7 @@ export const HomeScreen = () => {
     view.kind === 'queue' ? (
       <TodayChips counts={model.counts} filter={model.filter} onChip={model.onChip} edge={edge} />
     ) : view.kind === 'loading' ? (
-      <TodayChipsSkeleton />
+      <TodayChipsSkeleton edge={edge} />
     ) : null;
   const pinned = chips(true);
   const scopeSwitch = model.switchShown ? (
@@ -68,8 +68,12 @@ export const HomeScreen = () => {
     <AppScreen
       onRefresh={model.onRefresh}
       refreshing={model.refreshing}
+      // The mock's page gutters in px (`.pg-phone`, `.pg-desk`): the kit's space tokens give 18 and 46.
+      // A prop replaces the Screen's own value, so nothing adds up when the kit's value changes.
+      paddingHorizontal="16px tablet:32px desktop:32px"
       {...(above === null
-        ? {}
+        ? // No slot (all clear, error, first run): the mock's 12 px under the bar on phones, 24 from 744 px.
+          { paddingTop: '12px tablet:24px desktop:24px' as const }
         : {
             beforePinned: isWeb ? <YStack className="gymos-below-tablet">{above}</YStack> : above,
             // `beforePinned` brings the screen's 20 px of top padding. Under the chips: the slot's 12 px
@@ -82,7 +86,7 @@ export const HomeScreen = () => {
             pinnedHeader: isWeb ? <YStack className="gymos-below-tablet">{pinned}</YStack> : pinned,
           })}
     >
-      <XStack gap="6" alignItems="flex-start">
+      <XStack gap={24} alignItems="flex-start">
         <YStack flex={744} flexBasis={0} minWidth={0}>
           {isWeb ? (
             // Web from 744 px. Native draws the large title in its header (F6); phone web in the top bar.
@@ -91,7 +95,7 @@ export const HomeScreen = () => {
                 flexWrap="wrap"
                 alignItems="center"
                 justifyContent="space-between"
-                gap="4"
+                gap={16}
                 minHeight={48}
               >
                 <Text
@@ -113,10 +117,11 @@ export const HomeScreen = () => {
               )}
               {pinned === null ? null : (
                 <>
-                  <YStack marginTop="2" marginBottom="4">
+                  {/* The mock's `.topline` margin 8 0 16, and `.today .chips` 24 below. */}
+                  <YStack marginTop={8} marginBottom={16}>
                     {topLine(false)}
                   </YStack>
-                  <YStack marginBottom="6">{chips(false)}</YStack>
+                  <YStack marginBottom={24}>{chips(false)}</YStack>
                 </>
               )}
             </YStack>
@@ -135,14 +140,15 @@ export const HomeScreen = () => {
             flexBasis={0}
             minWidth={0}
             position="sticky"
-            top={0}
+            // Web: the scroll area runs under the 56 px glass bar, so the mock's 24 px under the bar is 80.
+            top={isWeb ? 80 : 0}
           >
             {loaded ? (
               <TodayRail
                 week={model.week}
                 activity={model.activity}
                 scope={model.scope}
-                showHint={view.kind === 'queue'}
+                allClear={view.kind === 'allClear'}
                 open={model.open}
               />
             ) : (
