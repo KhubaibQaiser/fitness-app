@@ -139,7 +139,9 @@ export const QueueRow = ({
         <Avatar id={clientId} name={name} />
         {wide ? (
           <>
-            <YStack flex={1} minWidth={0}>
+            {/* Today's wide `.qrow` is a two-row grid that stretches into the row's 48 px content box, which
+                puts the 22 px name and the 20 px reason 24 px apart, centre to centre. Stacked, they are 21. */}
+            <YStack flex={1} minWidth={0} gap={3}>
               {title}
               <Text {...TYPE_ROLE_STYLES.body} color="fgSecondary" numberOfLines={1}>
                 {caption}

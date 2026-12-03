@@ -471,6 +471,8 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     // The glass sits behind the chips, in a layer the shell hides from the tablet width up.
     const glass = pinned?.querySelector('.gymos-pinned-glass.gymos-below-tablet > .gymos-glass');
     expect(glass?.getAttribute('data-glass-tier')).toBe('chrome');
+    // Native lifts the layer 1 pt behind its bar; web's reach is the phone rule's alone.
+    expect(pinned?.querySelector('.gymos-pinned-glass')?.outerHTML).not.toContain('-1px');
     expect(css.SHELL_CSS).toContain(
       `@media ${media.PALETTE_MEDIA}{.gymos-from-tablet{display:flex!important}.gymos-below-tablet{display:none!important}}`,
     );
@@ -731,6 +733,15 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
       '::view-transition-group(shell-tab-bar),::view-transition-group(shell-pinned-glass){backdrop-filter:none}',
     );
     expect(sheet).not.toMatch(/group\(shell-(top-bar|pinned)\)[^{]*\{backdrop-filter/);
+    // With no blur, a row behind them would read through the tint (#274): their images, old and new, take
+    // the glass's solid fallback, which fades with a bar that leaves. Never the group, which outlives the
+    // fade and left a slab over the new page; never the top bar or the chips.
+    expect(sheet).toContain(
+      '::view-transition-old(shell-tab-bar),::view-transition-old(shell-pinned-glass),' +
+        '::view-transition-new(shell-tab-bar),::view-transition-new(shell-pinned-glass){background-color:var(--glassFallback)}',
+    );
+    expect(sheet.match(/\{background-color:var\(--glassFallback\)\}/g)).toHaveLength(1);
+    expect(sheet).not.toMatch(/group\([a-z-]+\)[^{]*\{background/);
     // The old image is dropped, not faded: two full-opacity images would leave the old breadcrumb drawn.
     // Unconditional for every name, so the hold needs no `:not(:only-child)` and outranks reduced motion's `(*)`.
     expect(sheet).toContain(`${images('old', 0)}{display:none}`);
@@ -868,6 +879,54 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     m.unmount();
   });
 
+  it('S02 re-shoot, item 9: the ring round the account avatar takes no room; the name is 600 on a 20 px line, the caption on a 16 px line', async () => {
+    const side = await import('../../../packages/app/src/features/shell/shell-sidebar');
+    const block = (activeHref: '/' | '/settings') => {
+      const m = mount(<side.SideNav activeHref={activeHref} name="Demo coach" />);
+      const account = m.host.querySelector('.gymos-side-foot [href="/settings"] > *');
+      const [ring, text] = [...(account?.children ?? [])];
+      return { m, ring, name: text?.firstElementChild, caption: text?.lastElementChild };
+    };
+    // The mocks' `.sn.acct.on .av`: an outline 2 px off the avatar. A border or padding would move the
+    // avatar 3 px and the name 6 px to the right of the mock's 20 and 64.
+    const on = block('/settings');
+    expect(has(on.ring, 'outline-width: 2px')).toBe(true);
+    expect(has(on.ring, 'outline-offset: 2px')).toBe(true);
+    expect(has(on.ring, 'outline-color', 'var(--actionText)')).toBe(true);
+    for (const state of [on, block('/')]) {
+      expect(rulesFor(state.ring, 'border-top-width')).toEqual([]);
+      expect(rulesFor(state.ring, 'padding')).toEqual([]);
+      // The mocks' `.sn.acct b`: 600 whether or not the row is selected.
+      expect(has(state.name, 'font-weight: 600')).toBe(true);
+      expect(has(state.name, 'line-height: 20px')).toBe(true);
+      expect(has(state.caption, 'line-height: 16px')).toBe(true);
+      expect(state.caption?.textContent).toBe('Account');
+    }
+    const off = block('/');
+    expect(rulesFor(off.ring, 'outline')).toEqual([]);
+    off.m.unmount();
+  });
+
+  it("S02 re-shoot, item 11: the top bar's hairline is glass.edge, the glass's outer hairline, not border.subtle", () => {
+    const m = mount(bar());
+    const glass = m.host.querySelector('[data-top-bar]');
+    expect(has(glass, 'border-bottom-width: 1px')).toBe(true);
+    expect(has(glass, 'border-bottom-color', 'var(--glassEdge)')).toBe(true);
+    expect(has(glass, 'border-bottom-color', 'var(--borderSubtle)')).toBe(false);
+    m.unmount();
+  });
+
+  it("S02 re-shoot, items 6 and 13: a filter chip's count is in tabular figures, Today's `.n`", () => {
+    const m = mount(<ui.FilterChip label="Overdue" count={7} pressed={false} onPress={vi.fn()} />);
+    const label = m.host.querySelector('[role="button"] bdi')?.parentElement;
+    expect(label?.textContent).toBe('Overdue · 7');
+    // Tamagui writes `fontVariant` as a class rule or, through React Native Web, inline: either draws it.
+    expect(`${label?.getAttribute('style')} ${rulesFor(label, 'font-variant').join(' ')}`).toMatch(
+      /font-variant(-numeric)?:\s*tabular-nums/,
+    );
+    m.unmount();
+  });
+
   it('rows 15, 18: a percent-wide bone gets its width from its wrapper, and bones are bg.hover', () => {
     const m = mount(<ui.Skeleton width="62%" height={22} />);
     // React Native Web's Animated.View writes its style inline; Tamagui writes the bone's as class rules.
@@ -900,6 +959,25 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     const on = m.host.querySelector('[role="radio"][aria-checked="true"]');
     expect(on?.firstElementChild?.textContent).toBe('Mine');
     expect(on?.lastElementChild?.querySelector('svg')).not.toBeNull();
+    m.unmount();
+  });
+
+  it("keeps the unselected segment's hover colour on web (native drops the clause, so its label takes no touch)", () => {
+    const m = mount(
+      <ui.SegmentedControl
+        options={[
+          { value: 'mine', label: 'Mine' },
+          { value: 'all', label: 'All coaches' },
+        ]}
+        value="mine"
+        onChange={vi.fn()}
+        ariaLabel="Clients shown"
+      />,
+    );
+    const label = (checked: boolean) =>
+      m.host.querySelector(`[role="radio"][aria-checked="${checked}"]`)?.firstElementChild;
+    expect(rulesFor(label(false), ':hover', 'var(--fgPrimary)').length).toBeGreaterThan(0);
+    expect(rulesFor(label(true), ':hover', 'var(--fgPrimary)')).toEqual([]);
     m.unmount();
   });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition } from 'react';
-import { Text, XStack } from 'tamagui';
+import { isWeb, Text, XStack } from 'tamagui';
 import { Check } from '../icons';
 import { radioKeys } from './key-press';
 import { SegmentList } from './segment-list';
@@ -120,7 +120,8 @@ export const SegmentedControl = <T extends string | number>({
             <Text
               {...LABEL}
               fontWeight={selected ? '600' : '500'}
-              color={selected ? 'fgPrimary' : 'fgSecondary hover:fgPrimary'}
+              // Web only: on native a hover clause makes the label take the touch, so the segment's press is lost.
+              color={selected ? 'fgPrimary' : isWeb ? 'fgSecondary hover:fgPrimary' : 'fgSecondary'}
             >
               {option.label}
             </Text>
