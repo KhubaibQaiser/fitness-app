@@ -896,6 +896,15 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     off.m.unmount();
   });
 
+  it("S02 re-shoot, item 11: the top bar's hairline is glass.edge, the glass's outer hairline, not border.subtle", () => {
+    const m = mount(bar());
+    const glass = m.host.querySelector('[data-top-bar]');
+    expect(has(glass, 'border-bottom-width: 1px')).toBe(true);
+    expect(has(glass, 'border-bottom-color', 'var(--glassEdge)')).toBe(true);
+    expect(has(glass, 'border-bottom-color', 'var(--borderSubtle)')).toBe(false);
+    m.unmount();
+  });
+
   it('rows 15, 18: a percent-wide bone gets its width from its wrapper, and bones are bg.hover', () => {
     const m = mount(<ui.Skeleton width="62%" height={22} />);
     // React Native Web's Animated.View writes its style inline; Tamagui writes the bone's as class rules.
