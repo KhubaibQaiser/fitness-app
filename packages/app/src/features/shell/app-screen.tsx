@@ -5,7 +5,12 @@ import { RefreshControl } from 'react-native';
 import { GlassSurface, isWeb } from '@gymos/platform';
 import { FormKeyboardRoot, ScrollView, Screen as UiScreen, YStack } from '@gymos/ui';
 import { TaskClientLine } from './task-client-line';
-import { pinnedSlotPadding, pinnedStickyIndex, useAppScreen } from './use-app-screen';
+import {
+  beforePinnedPadding,
+  pinnedSlotPadding,
+  pinnedStickyIndex,
+  useAppScreen,
+} from './use-app-screen';
 
 type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
   children: ReactNode;
@@ -111,8 +116,7 @@ export const AppScreen = ({
       {beforePinned === undefined ? null : (
         // In the flow above the pinned header, where the screen's content would start.
         <YStack
-          paddingTop="5"
-          paddingHorizontal="4 md:8"
+          {...beforePinnedPadding(isWeb)}
           {...(tracksStuck && !isWeb ? { onLayout: measurePinnedY } : {})}
         >
           {beforePinned}
@@ -157,7 +161,13 @@ export const AppScreen = ({
               <GlassSurface surface="stickyHeader" overlay="none" flex={1} />
             </YStack>
           )}
-          {pinnedHeader}
+          {webPinned ? (
+            // The chips' view-transition group (shell-styles.ts). The header itself takes no name, so the
+            // glass behind the chips still blurs the page.
+            <YStack className="gymos-pinned-content">{pinnedHeader}</YStack>
+          ) : (
+            pinnedHeader
+          )}
         </YStack>
       )}
       <UiScreen

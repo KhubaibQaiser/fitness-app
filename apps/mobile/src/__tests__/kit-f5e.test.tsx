@@ -11,6 +11,7 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppScreen } from '@gymos/app/features/shell/app-screen';
 import {
+  beforePinnedPadding,
   collapsedBarBottom,
   pinnedSlotPadding,
   pinnedStickyIndex,
@@ -518,21 +519,21 @@ describe("AppScreen's refresh control and pinned header (F5e)", () => {
     expect(glassHidden()).toBe(false);
     expect((scrollProps() as { onScroll?: unknown }).onScroll).toBeUndefined();
     // Native pins at every width, so the header keeps its own padding (4, 16 and 12 pt).
+    // In px: the numeric space tokens gave 2, 18 and 13.
     expect(pinnedSlotPadding(false)).toEqual({
-      paddingTop: '1',
-      paddingBottom: '3',
-      paddingHorizontal: '4 md:8',
+      paddingTop: 4,
+      paddingBottom: 12,
+      paddingHorizontal: '16px md:8',
     });
+    // `beforePinned` keeps the Screen's top padding under the native title, with the same 16 pt gutters.
+    expect(beforePinnedPadding(false)).toEqual({ paddingTop: '5', paddingHorizontal: '16px md:8' });
   });
 
   it('adds no padding of its own on web from 744 px, where the header is not pinned', () => {
-    const none = { paddingTop: 0, paddingBottom: 0, paddingHorizontal: 0 };
     expect(pinnedSlotPadding(true)).toEqual({
-      paddingTop: '1',
-      paddingBottom: '3',
-      paddingHorizontal: '4',
-      $tablet: none,
-      $desktop: none,
+      paddingTop: '4px tablet:0px desktop:0px',
+      paddingBottom: '12px tablet:0px desktop:0px',
+      paddingHorizontal: '16px tablet:0px desktop:0px',
     });
     // The two ranges meet at 744 px and leave no width uncovered above it.
     expect(tamaguiConfig.media.tablet.minWidth).toBe(744);

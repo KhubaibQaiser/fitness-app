@@ -83,7 +83,8 @@ export const AlertBanner = ({
         {icon ?? <Glyph size={GLYPH} color={t.fg} />}
       </XStack>
       {/* The mock's grid column 2: a zero basis keeps a long body beside the icon instead of wrapping under it. */}
-      <YStack flexGrow={1} flexShrink={1} flexBasis={0} gap="1" minWidth={0}>
+      {/* No gap: the mocks' title and body are paragraphs with no margin (`.banner p`). */}
+      <YStack flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0}>
         {title ? (
           <Text {...TYPE_ROLE_STYLES.label} fontWeight="600" color={t.fg}>
             {title}

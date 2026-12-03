@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { isWeb, Text, XStack, YStack } from 'tamagui';
 import { TYPE_ROLE_STYLES } from './typography';
 
 /**
@@ -50,7 +50,14 @@ export const EmptyState = ({
       {title}
     </Text>
     {hint ? (
-      <Text {...TYPE_ROLE_STYLES.body} color="fgSecondary" textAlign="center" maxWidth={320}>
+      <Text
+        {...TYPE_ROLE_STYLES.body}
+        color="fgSecondary"
+        textAlign="center"
+        maxWidth={320}
+        // Web only (Today's `.empty p`): even lines, no lone last word. React Native has no such style.
+        {...(isWeb && { style: { textWrap: 'balance' } })}
+      >
         {hint}
       </Text>
     ) : null}
