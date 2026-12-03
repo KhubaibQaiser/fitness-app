@@ -12,6 +12,7 @@ import {
   ChevronLeft as ChevronLeftRaw,
   ChevronRight as ChevronRightRaw,
   CircleAlert as CircleAlertRaw,
+  CircleCheck as CircleCheckRaw,
   CircleUser as CircleUserRaw,
   ClipboardList as ClipboardListRaw,
   Clock as ClockRaw,
@@ -38,6 +39,7 @@ import {
   UserPlus as UserPlusRaw,
   Users as UsersRaw,
   Utensils as UtensilsRaw,
+  WifiOff as WifiOffRaw,
   Wrench as WrenchRaw,
   X as XRaw,
 } from './icon-set';
@@ -72,6 +74,7 @@ export const Check: GymosIcon = fromLucide(CheckRaw);
 export const ChevronLeft: GymosIcon = fromLucide(ChevronLeftRaw);
 export const ChevronRight: GymosIcon = fromLucide(ChevronRightRaw);
 export const CircleAlert: GymosIcon = fromLucide(CircleAlertRaw);
+export const CircleCheck: GymosIcon = fromLucide(CircleCheckRaw);
 export const CircleUser: GymosIcon = fromLucide(CircleUserRaw);
 export const ClipboardList: GymosIcon = fromLucide(ClipboardListRaw);
 export const Clock: GymosIcon = fromLucide(ClockRaw);
@@ -99,5 +102,6 @@ export const Target: GymosIcon = fromLucide(TargetRaw);
 export const UserPlus: GymosIcon = fromLucide(UserPlusRaw);
 export const Users: GymosIcon = fromLucide(UsersRaw);
 export const Utensils: GymosIcon = fromLucide(UtensilsRaw);
+export const WifiOff: GymosIcon = fromLucide(WifiOffRaw);
 export const Wrench: GymosIcon = fromLucide(WrenchRaw);
 export const X: GymosIcon = fromLucide(XRaw);
