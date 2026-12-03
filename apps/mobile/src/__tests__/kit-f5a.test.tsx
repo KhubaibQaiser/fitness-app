@@ -230,9 +230,12 @@ describe('cards, banners and states', () => {
     expect(style).toMatchObject({
       borderTopWidth: 1,
       borderTopColor: '#DBE0E7',
-      shadowOpacity: 1,
+      shadowOpacity: 0.06,
+      shadowOffset: { width: 0, height: 1 },
       shadowRadius: 2,
     });
+    // iOS ignores the alpha in shadowColor, so the 6% must sit in shadowOpacity alone (F5e round 9).
+    expect(String(style?.shadowColor)).not.toMatch(/0?\.06\s*\)$/);
   });
 
   it('gives a banner no role unless it announces', async () => {

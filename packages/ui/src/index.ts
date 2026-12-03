@@ -14,6 +14,7 @@ export { createThemeStyleFlush } from './theme/theme-style-flush';
 
 export { Screen } from './components/screen';
 export { Card } from './components/card';
+export { RowGroup } from './components/row-group';
 export { Title, Body, Muted, SectionTitle, Row, TYPE_ROLE_STYLES } from './components/typography';
 export { KitText as Text } from './components/kit-text';
 export { DISPLAY_FONT_ASSETS, TYPE_SCALE, urduMetrics, type TypeRole } from './fonts';
@@ -114,6 +115,7 @@ export { Reveal } from './motion/reveal';
 export { Stamp } from './motion/stamp';
 export { PressScale } from './motion/press-scale';
 export { SkeletonCrossfade } from './motion/skeleton-crossfade';
+export { ListRowMotion } from './motion/list-row-motion';
 export type {
   DrawPathProps,
   PressScaleProps,

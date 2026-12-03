@@ -69,6 +69,14 @@ export const RowTitle = styled(Text, {
   numberOfLines: 1,
 });
 
+/** The queue row's client name: the headline role, 16/22 at 600 (the kit sheet's and Today's `.q-name`). */
+export const QueueRowTitle = styled(Text, {
+  name: 'QueueRowTitle',
+  ...TYPE_ROLE_STYLES.headline,
+  color: 'fgPrimary',
+  numberOfLines: 1,
+});
+
 export const RowCaption = styled(Text, {
   name: 'RowCaption',
   ...TYPE_ROLE_STYLES.caption,

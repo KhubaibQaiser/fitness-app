@@ -310,6 +310,50 @@ html[data-theme='dark'] body {
   transform: none;
 }
 
+/*
+ * ListRowMotion (F5e, motion.md §5.1): a `leaving` row fades in place at `fast` with exit easing, then the
+ * rows below close the gap, or make room for a row that grew, at `base` with standard easing. A row removed
+ * without `leaving` fades as it goes. Reduced motion: the 120 ms fade, then a snap.
+ */
+.gymos-row-leaving,
+::view-transition-old(.gymos-row-exit) {
+  animation: gymos-motion-fade-out var(--motion-duration-fast) var(--motion-easing-exit) both;
+}
+
+::view-transition-group(.gymos-row-move),
+::view-transition-group(.gymos-card-move) {
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-standard);
+}
+
+/*
+ * A row that grows draws its new, taller snapshot at full height from the top of its box. The clip keeps it
+ * inside the box as the box grows, so the new reason and action are revealed in place (fading in, from
+ * QueueRow) and never draw over the next row.
+ */
+::view-transition-group(.gymos-row-move) {
+  overflow: clip;
+}
+
+/*
+ * RowGroup's card moves with its rows: the group box morphs from the old card to the new one, and the face
+ * is painted on it (Card's colours, hairline, radius and shadow), so the bottom edge tracks the last row
+ * with no stretched corners. The card's own snapshots are hidden; its rows move in their own groups.
+ */
+::view-transition-group(.gymos-card-move) {
+  box-sizing: border-box;
+  border: 1px solid var(--borderSubtle);
+  border-radius: 14px;
+  background: var(--bgSurface);
+  box-shadow: 0 1px 2px rgba(22, 26, 32, 0.06);
+}
+
+::view-transition-old(.gymos-card-move),
+::view-transition-new(.gymos-card-move) {
+  animation: none;
+  opacity: 0;
+}
+
 .gymos-visually-hidden {
   position: absolute;
   width: 1px;
