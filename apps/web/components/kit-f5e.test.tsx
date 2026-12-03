@@ -83,6 +83,127 @@ const tabStop = (props: Partial<ComponentProps<typeof UiKit.QueueRow>>) => {
   return document.querySelector('[role="link"]')?.getAttribute('tabindex');
 };
 
+// A client render, so Tamagui inserts its atomic CSS and a test can read the rules an element's classes match.
+const mount = (node: ReactNode) => {
+  const host = document.createElement('div');
+  document.body.replaceChildren(host);
+  const root = createRoot(host);
+  const render = (next: ReactNode) =>
+    flushSync(() => {
+      root.render(themed(next));
+    });
+  render(node);
+  return { host, render, unmount: () => root.unmount() };
+};
+const rulesFor = (el: Element | null | undefined, ...needles: string[]) => {
+  const classes = el ? [...el.classList] : [];
+  return [...document.styleSheets]
+    .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
+    .filter(
+      (rule) =>
+        classes.some((c) => rule.includes(`.${c}`)) && needles.every((n) => rule.includes(n)),
+    );
+};
+const groupRow = (n: number) => (
+  <ui.QueueRow
+    key={`c${n}`}
+    clientId={`c${n}`}
+    name={`Demo client ${n}`}
+    reason="Due"
+    onPress={vi.fn()}
+  />
+);
+
+describe('RowGroup on web (F5e requirement 4)', () => {
+  it('is a list named by its label, one list item per row', () => {
+    const m = mount(
+      <ui.RowGroup label="Red flags, 3 clients">{[1, 2, 3].map(groupRow)}</ui.RowGroup>,
+    );
+    const list = m.host.querySelector('[role="list"]');
+    expect(list?.getAttribute('aria-label')).toBe('Red flags, 3 clients');
+    expect(list?.querySelectorAll(':scope > [role="listitem"]')).toHaveLength(3);
+    m.unmount();
+  });
+
+  it('draws n − 1 hairlines, none above the first row, and none above the new first when it leaves', () => {
+    const m = mount(<ui.RowGroup label="Due today">{[1, 2, 3].map(groupRow)}</ui.RowGroup>);
+    const hairlines = () =>
+      [...m.host.querySelectorAll('[role="listitem"]')].map(
+        (item) => rulesFor(item, 'border-top-width: 1px').length > 0,
+      );
+    expect(hairlines()).toEqual([false, true, true]);
+    m.render(<ui.RowGroup label="Due today">{[2, 3].map(groupRow)}</ui.RowGroup>);
+    expect(hairlines()).toEqual([false, true]);
+    m.unmount();
+  });
+
+  it("keeps Card's face with no padding, and clips its contents to the radius", () => {
+    const m = mount(<ui.RowGroup label="Due today">{[1].map(groupRow)}</ui.RowGroup>);
+    const list = m.host.querySelector('[role="list"]');
+    expect(rulesFor(list, 'overflow', 'hidden').length).toBeGreaterThan(0);
+    expect(rulesFor(list, 'padding', '16px')).toEqual([]);
+    expect(rulesFor(list, 'border-radius', '14px').length).toBeGreaterThan(0);
+    m.unmount();
+  });
+});
+
+describe('the kit conformance fixes on web (F5e round 5)', () => {
+  it("draws the queue row's name in the headline role (K1), not the shared row title's body size", () => {
+    const m = mount(groupRow(4));
+    const name = m.host.querySelector('[role="link"]');
+    const phone = (role: 'headline' | 'body') =>
+      String(ui.TYPE_ROLE_STYLES[role].fontSize).split(' ')[0];
+    expect(phone('headline')).not.toBe(phone('body'));
+    expect(rulesFor(name, `font-size: ${phone('headline')}`).length).toBeGreaterThan(0);
+    m.unmount();
+  });
+
+  it("steps the draft chip's dashed border to border.controlStrong on a hovered or pressed row (K5)", () => {
+    const m = mount(
+      <ui.QueueRow
+        clientId="c5"
+        name="Demo client 5"
+        reason="Plan drafted"
+        status={{ tone: 'draft', label: 'Draft plan' }}
+        onPress={vi.fn()}
+      />,
+    );
+    const chipId = m.host.querySelector('[role="link"]')?.getAttribute('aria-describedby');
+    const chip = document.getElementById(String(chipId));
+    for (const state of [':hover', ':active']) {
+      expect(rulesFor(chip, `.t_group_row${state}`, 'borderControlStrong')).toHaveLength(1);
+    }
+    m.unmount();
+  });
+
+  it("draws the banner's action as an underlined text link, under the text on phones (K6)", () => {
+    const onPress = vi.fn();
+    const m = mount(
+      <ui.AlertBanner tone="info" title="You're offline" action={{ label: 'Try again', onPress }}>
+        Showing what loaded at 9:41.
+      </ui.AlertBanner>,
+    );
+    const link = m.host.querySelector<HTMLElement>('[role="link"]');
+    expect(link?.textContent).toBe('Try again');
+    expect(link?.getAttribute('tabindex')).toBe('0');
+    expect(rulesFor(link, 'min-height: 44px').length).toBeGreaterThan(0);
+    expect(rulesFor(link?.firstElementChild, 'underline').length).toBeGreaterThan(0);
+    // Phones: a line of its own, indented past the 18 px icon and the 12 px gap to the text's column.
+    const slot = link?.parentElement;
+    expect(rulesFor(slot, 'width: 100%').length).toBeGreaterThan(0);
+    expect(rulesFor(slot, '30px').length).toBeGreaterThan(0);
+    link?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    m.unmount();
+  });
+
+  it('draws the wifi-off and circle-check glyphs from the mock (K9)', () => {
+    const html = (node: ReactNode) => renderToString(themed(node));
+    expect(html(<ui.WifiOff size={18} />)).toContain('m2 2 20 20');
+    expect(html(<ui.CircleCheck size={18} />)).toContain('m9 12 2 2 4-4');
+  });
+});
+
 describe('the queue row on web (F5e)', () => {
   it('keeps the name link a tab stop by default, and applies a passed tabIndex', () => {
     expect(tabStop({})).toBe('0');

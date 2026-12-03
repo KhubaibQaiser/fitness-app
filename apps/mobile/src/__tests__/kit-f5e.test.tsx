@@ -12,7 +12,16 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppScreen } from '@gymos/app/features/shell/app-screen';
 import { collapsedBarBottom } from '@gymos/app/features/shell/use-app-screen';
 import { PathnameProvider } from '@gymos/platform';
-import { QueueRow, tamaguiConfig, TamaguiProvider, type TamaguiElement } from '@gymos/ui';
+import {
+  AlertBanner,
+  EmptyState,
+  QueueRow,
+  RowGroup,
+  tamaguiConfig,
+  TamaguiProvider,
+  TYPE_ROLE_STYLES,
+  type TamaguiElement,
+} from '@gymos/ui';
 
 /**
  * F5e on native: the wide queue row leads its reason with the coach (O142) and forwards its ref; AppScreen
@@ -42,6 +51,149 @@ const ui = (node: ReactNode, pathname = '/') =>
       </TamaguiProvider>
     </SafeAreaProvider>,
   );
+
+type Node = ReturnType<typeof screen.getByText>;
+type Style = Record<string, unknown>;
+const styleOf = (node: Node): Style => (StyleSheet.flatten(node.props.style) ?? {}) as Style;
+/** The nearest host view above a node whose style passes `has`. */
+const hostUp = (node: Node, has: (style: Style) => boolean) => {
+  let at = node.parent;
+  while (at && !(typeof at.type === 'string' && has(styleOf(at)))) at = at.parent;
+  if (!at) throw new Error('no matching host view');
+  return at;
+};
+type Tree = { type?: unknown; props?: Record<string, unknown>; children?: unknown[] };
+const walk = (node: Tree): Tree[] => [
+  node,
+  ...(node.children ?? []).flatMap((child) =>
+    typeof child === 'object' && child !== null ? walk(child as Tree) : [],
+  ),
+];
+const hosts = (role: string) =>
+  walk(screen.root as unknown as Tree).filter(
+    (n) => typeof n.type === 'string' && n.props?.role === role,
+  ) as unknown as Node[];
+const groupRow = (n: number) => (
+  <QueueRow
+    key={`c${n}`}
+    clientId={`c${n}`}
+    name={`Demo client ${n}`}
+    reason="Due"
+    onPress={jest.fn()}
+  />
+);
+const widenRow = async () => {
+  let frame = screen.getByRole('link').parent;
+  while (frame && frame.props.onLayout === undefined) frame = frame.parent;
+  if (!frame) throw new Error('no row frame');
+  await fireEvent(frame, 'layout', { nativeEvent: { layout: { width: 800, height: 64 } } });
+};
+
+describe('RowGroup on native (F5e requirement 4)', () => {
+  it('is a list named by its label, with a hairline above every row but the first', async () => {
+    const view = await ui(
+      <RowGroup label="Due today, 3 clients">{[1, 2, 3].map(groupRow)}</RowGroup>,
+    );
+    const [list] = hosts('list');
+    if (!list) throw new Error('no list');
+    expect(list.props['aria-label']).toBe('Due today, 3 clients');
+    const card = styleOf(list);
+    expect(card.padding ?? card.paddingTop ?? 0).toBe(0);
+    expect(card.overflow).toBe('hidden');
+    const lines = () => hosts('listitem').map((item) => styleOf(item).borderTopWidth ?? 0);
+    expect(lines()).toEqual([0, 1, 1]);
+    // The hairline takes the card's own border token, border.subtle.
+    const [, second] = hosts('listitem');
+    if (!second) throw new Error('no second row');
+    expect(styleOf(second).borderTopColor).toBe(card.borderTopColor ?? card.borderColor);
+    // The first row leaves: the new first row drops its line.
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
+          <PathnameProvider pathname="/">
+            <RowGroup label="Due today, 2 clients">{[2, 3].map(groupRow)}</RowGroup>
+          </PathnameProvider>
+        </TamaguiProvider>
+      </SafeAreaProvider>,
+    );
+    expect(lines()).toEqual([0, 1]);
+  });
+});
+
+describe('the kit conformance fixes on native (F5e round 5)', () => {
+  it('draws the name in the headline role (K1) and the wide reason in the body role (K2)', async () => {
+    await ui(groupRow(4));
+    expect(styleOf(screen.getByText('Demo client 4')).fontSize).toBe(
+      TYPE_ROLE_STYLES.headline.fontSize,
+    );
+    await widenRow();
+    expect(styleOf(screen.getByText('Due')).fontSize).toBe(TYPE_ROLE_STYLES.body.fontSize);
+  });
+
+  it('gives the action the small density in a wide row and md on a narrow lead row (K3)', async () => {
+    await ui(
+      <QueueRow
+        clientId="c6"
+        name="Demo client 6"
+        reason="Check-in due today"
+        emphasis="lead"
+        action={(density) => <Text>{`Log check-in ${density}`}</Text>}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('Log check-in md')).toBeOnTheScreen();
+    await widenRow();
+    expect(screen.getByText('Log check-in sm')).toBeOnTheScreen();
+  });
+
+  it('keeps 12 pt between the narrow name and its chevron (K4)', async () => {
+    await ui(groupRow(7));
+    const line = hostUp(
+      screen.getByText('Demo client 7'),
+      (s) => s.gap !== undefined || s.columnGap !== undefined,
+    );
+    const style = styleOf(line);
+    expect(style.columnGap ?? style.gap).toBe(12);
+  });
+
+  describe('on a phone', () => {
+    const saved = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+    const IPHONE = { width: 390, height: 844, scale: 3, fontScale: 1 };
+    beforeEach(() => Dimensions.set({ window: IPHONE, screen: IPHONE }));
+    afterEach(() => act(() => Dimensions.set(saved)));
+
+    it("puts the banner's text-link action under the text, in the text's column (K6)", async () => {
+      const onPress = jest.fn();
+      await ui(
+        <AlertBanner tone="info" title="You're offline" action={{ label: 'Try again', onPress }}>
+          Showing what loaded at 9:41.
+        </AlertBanner>,
+      );
+      const label = screen.getByText('Try again');
+      expect(styleOf(label).textDecorationLine).toBe('underline');
+      const slot = styleOf(hostUp(label, (s) => s.paddingStart !== undefined));
+      expect(slot.width).toBe('100%');
+      expect(slot.paddingStart).toBe(30);
+      expect(styleOf(hostUp(label, (s) => s.minHeight !== undefined)).minHeight).toBe(44);
+      await fireEvent.press(label);
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('draws the empty hint at body size, and the title role a screen passes (K7)', async () => {
+    await ui(
+      <EmptyState title="All clear" hint="No check-ins need you right now." titleRole="title" />,
+    );
+    expect(styleOf(screen.getByText('All clear')).fontSize).toBe(TYPE_ROLE_STYLES.title.fontSize);
+    expect(styleOf(screen.getByText('No check-ins need you right now.')).fontSize).toBe(
+      TYPE_ROLE_STYLES.body.fontSize,
+    );
+    await ui(<EmptyState title="No alerts" />);
+    expect(styleOf(screen.getByText('No alerts')).fontSize).toBe(
+      TYPE_ROLE_STYLES.headline.fontSize,
+    );
+  });
+});
 
 describe('the wide queue row (F5e)', () => {
   const REASON = 'Check-in due today';
