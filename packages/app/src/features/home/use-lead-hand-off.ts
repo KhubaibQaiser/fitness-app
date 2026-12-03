@@ -1,15 +1,17 @@
 'use client';
 
-import { startTransition, useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from '@gymos/ui';
-import { announce, focusRow } from './queue-focus';
+import { announce, focusInQueue, focusRow } from './queue-focus';
 import {
   handOff,
   type FilterKey,
+  type HandOff,
   type LeavingRow,
   type QueueEntry,
-  type QueueSnapshot,
 } from './today-queue';
+
+const NO_STEP: HandOff = { leaving: [], message: null, nextLead: null };
 
 /**
  * A task done (motion.md §5.1): its row leaves in place, then the rows below close up. When it was the
@@ -23,28 +25,41 @@ export const useLeadHandOff = (
   filter: FilterKey | null,
 ) => {
   const reduced = useReducedMotion();
+  const [seen, setSeen] = useState({ scopeKey, loaded, entries, filter });
+  const [step, setStep] = useState(NO_STEP);
   const [leaving, setLeaving] = useState<LeavingRow[]>([]);
   const [heldLead, setHeldLead] = useState<string | null>(null);
   const [status, setStatus] = useState('');
-  const before = useRef<QueueSnapshot>({ scopeKey, loaded, entries });
+  // React's adjust-on-change pattern, as the kit's `use-queue-row-fade.ts`: worked out in the render that
+  // brings the new list, so that one commit keeps the done row's element in its place and holds the new
+  // lead's grow. From an effect it landed a commit late: the row was removed, then drawn again (review 2).
+  if (
+    seen.scopeKey !== scopeKey ||
+    seen.loaded !== loaded ||
+    seen.entries !== entries ||
+    seen.filter !== filter
+  ) {
+    const next = handOff(seen, { scopeKey, loaded, entries }, filter);
+    setSeen({ scopeKey, loaded, entries, filter });
+    setStep(next);
+    setLeaving(next.leaving);
+    setHeldLead(next.nextLead);
+    if (next.message !== null) setStatus(next.message);
+  }
+
   useEffect(() => {
-    const previous = before.current;
-    before.current = { scopeKey, loaded, entries };
-    const step = handOff(previous, before.current, filter);
-    setLeaving(step.leaving);
-    setHeldLead(step.nextLead);
     if (step.message === null) return undefined;
-    setStatus(step.message);
     announce(step.message);
     if (step.nextLead === null) return undefined;
-    focusRow(step.nextLead);
+    // A background refetch must not pull focus out of the switch, a chip or the command palette.
+    if (focusInQueue()) focusRow(step.nextLead);
     // Reduced motion: the rows snap after the 120 ms fade, and so does the lead.
     const close = reduced
       ? motion.duration.reducedFade
       : motion.duration.fast + motion.duration.base;
     const timer = setTimeout(() => startTransition(() => setHeldLead(null)), close);
     return () => clearTimeout(timer);
-  }, [scopeKey, loaded, entries, filter, reduced]);
+  }, [step, reduced]);
 
   return {
     leaving,

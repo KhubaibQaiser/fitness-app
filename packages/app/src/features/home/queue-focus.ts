@@ -11,6 +11,14 @@ export const focusRow = (key: string) => {
   nameLink(key)?.focus();
 };
 
+/** Whether the hand-off may move focus: only from inside the queue's rows, or from nowhere (the body). */
+export const focusInQueue = () => {
+  const active = document.activeElement;
+  return (
+    active === null || active === document.body || active.closest('[id^="today-row-"]') !== null
+  );
+};
+
 // Web finds a row by its id; only native keeps the row's ref.
 export const rowRef = (_key: string) => (_node: unknown) => undefined;
 

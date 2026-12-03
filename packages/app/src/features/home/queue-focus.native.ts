@@ -18,6 +18,9 @@ export const focusRow = (key: string) => {
   if (row !== undefined) AccessibilityInfo.sendAccessibilityEvent(row, 'focus');
 };
 
+// Native can't read where the screen reader's focus is, so the hand-off always moves it.
+export const focusInQueue = () => true;
+
 // Native has no keyboard queue (J/K are web only, spec layout 6).
 export const rowIndexOf = (_target: unknown, _entries: readonly QueueEntry[]): number | null =>
   null;
