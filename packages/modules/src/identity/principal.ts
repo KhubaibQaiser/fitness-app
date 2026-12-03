@@ -10,6 +10,8 @@ export type Principal = {
   /** Null for non-coach actors (e.g. CLIENT in Phase 4). */
   readonly coachId: string | null;
   readonly orgId: string;
+  /** The name on the organization row for `orgId`: the principal's own gym, never another's. */
+  readonly orgName: string;
   readonly outletId: string;
   readonly name: string;
   readonly email: string | null;
@@ -51,6 +53,14 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
     .where(and(eq(s.memberships.userId, user.userId), isNull(s.memberships.revokedAt)));
   const first = membershipRows[0];
   if (!first) throw new Error(`memberships missing for user ${userId}`);
+
+  // Keyed only by the membership's own org id: no caller input reaches this query.
+  const [org] = await db
+    .select({ name: s.organizations.name })
+    .from(s.organizations)
+    .where(eq(s.organizations.id, first.orgId))
+    .limit(1);
+  if (!org) throw new Error(`organization missing for user ${userId}`);
 
   const [coach] = await db
     .select({ coachId: s.coaches.id })
@@ -96,6 +106,7 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
     userId: user.userId,
     coachId: coach?.coachId ?? null,
     orgId: first.orgId,
+    orgName: org.name,
     outletId,
     name: user.name,
     email: user.email,

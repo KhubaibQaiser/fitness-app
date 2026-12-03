@@ -1,0 +1,200 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { schema, type Db } from '@gymos/db';
+import { hashPassword } from '@gymos/modules/identity';
+import {
+  resetManifestCache,
+  resetRegistryCache,
+  tenantManifestSchema,
+  upsertTenantConfig,
+} from '@gymos/modules/tenancy';
+import { buildApp, type App } from '../src/app';
+
+/**
+ * F7.11 (ruling O161): `Me.orgName` is the signed-in coach's own organisation's name, read from the
+ * organisation row for the principal's org. Two organisations, one coach each; neither ever reads the
+ * other's name, whatever the request carries.
+ */
+const pilot = tenantManifestSchema.parse(
+  JSON.parse(
+    readFileSync(path.resolve(import.meta.dirname, '../../../infra/tenants/pilot.json'), 'utf8'),
+  ),
+);
+// The API boots with this manifest and falls back to it for an organisation with none (Gym B here).
+const bootstrap = tenantManifestSchema.parse({ ...pilot, name: 'Demo Bootstrap Name' });
+// Gym A's own manifest carries a different name from its organisation row: the row wins.
+const manifestA = tenantManifestSchema.parse({
+  ...pilot,
+  slug: 'demo-a',
+  name: 'Demo Manifest A',
+});
+
+const PASSWORD = randomUUID();
+const GYM = { a: 'Demo Gym A', b: 'Demo Gym B' } as const;
+const EMAIL = { a: 'coach-1@demo-a.local', b: 'coach-2@demo-b.local' } as const;
+
+type MeBody = { userId: string; orgName?: string };
+type Tokens = { accessToken: string; refreshToken: string; me: MeBody };
+
+let app: App;
+let db: Db;
+const orgId = { a: '', b: '' };
+
+const addGym = async (key: 'a' | 'b', coachName: string) => {
+  const [org] = await db.insert(schema.organizations).values({ name: GYM[key] }).returning();
+  if (!org) throw new Error('org insert failed');
+  const [outlet] = await db
+    .insert(schema.outlets)
+    .values({ orgId: org.id, name: `${GYM[key]} Branch`, timezone: 'Asia/Karachi' })
+    .returning();
+  if (!outlet) throw new Error('outlet insert failed');
+  const [user] = await db
+    .insert(schema.users)
+    .values({
+      email: EMAIL[key],
+      name: coachName,
+      locale: 'en',
+      passwordHash: await hashPassword(PASSWORD),
+    })
+    .returning();
+  if (!user) throw new Error('user insert failed');
+  await db
+    .insert(schema.memberships)
+    .values({ userId: user.id, role: 'COACH', orgId: org.id, outletId: outlet.id });
+  await db.insert(schema.coaches).values({ userId: user.id });
+  orgId[key] = org.id;
+};
+
+const login = async (key: 'a' | 'b') => {
+  const res = await app.request('/v1/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: EMAIL[key], password: PASSWORD }),
+  });
+  expect(res.status).toBe(200);
+  return (await res.json()) as Tokens;
+};
+
+const getMe = async (token: string, query = '', headers: Record<string, string> = {}) => {
+  const res = await app.request(`/v1/me${query}`, {
+    headers: { authorization: `Bearer ${token}`, ...headers },
+  });
+  expect(res.status).toBe(200);
+  return res.text();
+};
+
+beforeAll(async () => {
+  resetManifestCache();
+  resetRegistryCache();
+  const pglite = drizzle(new PGlite(), { schema });
+  await migrate(pglite, {
+    migrationsFolder: path.resolve(import.meta.dirname, '../../../packages/db/migrations'),
+  });
+  db = pglite as unknown as Db;
+  await addGym('a', 'Demo coach 1');
+  await addGym('b', 'Demo coach 2');
+  await upsertTenantConfig(db, { orgId: orgId.a, slug: manifestA.slug, manifest: manifestA });
+  app = buildApp({
+    db,
+    manifest: bootstrap,
+    env: { JWT_ACCESS_SECRET: 'a-test-jwt-access-secret-that-is-long-enough', AI_MODE: 'fallback' },
+  });
+});
+
+describe('Me.orgName (F7.11)', () => {
+  it("gives each coach their own organisation's name on GET /v1/me, from the organisation row", async () => {
+    for (const [mine, other] of [
+      ['a', 'b'],
+      ['b', 'a'],
+    ] as const) {
+      const { accessToken } = await login(mine);
+      const text = await getMe(accessToken);
+      expect((JSON.parse(text) as MeBody).orgName).toBe(GYM[mine]);
+      expect(text).not.toContain(GYM[other]);
+      // Not the tenant manifest's name, and not the bootstrap fallback's.
+      expect(text).not.toContain('Demo Manifest A');
+      expect(text).not.toContain('Demo Bootstrap Name');
+    }
+  });
+
+  it("never returns the other organisation's name, whatever id or slug the request sends", async () => {
+    const { accessToken } = await login('b');
+    const probes: [string, Record<string, string>][] = [
+      [`?orgId=${orgId.a}`, {}],
+      [`?org=${orgId.a}&organizationId=${orgId.a}&tenantId=${orgId.a}`, {}],
+      ['?slug=demo-a&tenant=demo-a', {}],
+      ['', { 'x-org-id': orgId.a, 'x-organization-id': orgId.a, 'x-tenant-id': orgId.a }],
+      ['', { 'x-tenant': 'demo-a', 'x-tenant-slug': 'demo-a', 'x-slug': 'demo-a' }],
+      [`?orgId=${orgId.a}&slug=demo-a`, { 'x-org-id': orgId.a, 'x-tenant-slug': 'demo-a' }],
+    ];
+    for (const [query, headers] of probes) {
+      const text = await getMe(accessToken, query, headers);
+      expect((JSON.parse(text) as MeBody).orgName).toBe(GYM.b);
+      expect(text).not.toContain(GYM.a);
+      expect(text).not.toContain('Demo Manifest A');
+    }
+  });
+
+  it('keeps the name on PATCH /v1/me, and a body field cannot choose it', async () => {
+    const { accessToken } = await login('b');
+    const res = await app.request('/v1/me', {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ defaultCountry: 'PK', orgId: orgId.a, orgName: GYM.a }),
+    });
+    const text = await res.text();
+    // The body schema may refuse the unknown fields; if it answers 200, the name is still the coach's own.
+    expect([200, 422]).toContain(res.status);
+    expect(text).not.toContain(GYM.a);
+    if (res.status === 200) expect((JSON.parse(text) as MeBody).orgName).toBe(GYM.b);
+  });
+
+  it('sends the same name in the login and refresh responses', async () => {
+    for (const [mine, other] of [
+      ['a', 'b'],
+      ['b', 'a'],
+    ] as const) {
+      const signedIn = await login(mine);
+      expect(signedIn.me.orgName).toBe(GYM[mine]);
+      const res = await app.request(`/v1/auth/refresh?orgId=${orgId[other]}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-org-id': orgId[other] },
+        body: JSON.stringify({ refreshToken: signedIn.refreshToken, orgId: orgId[other] }),
+      });
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      const refreshed = JSON.parse(text) as Tokens;
+      expect(refreshed.me.orgName).toBe(GYM[mine]);
+      expect(text).not.toContain(GYM[other]);
+      // The three shapes are one shape.
+      expect(JSON.parse(await getMe(refreshed.accessToken))).toEqual(refreshed.me);
+      expect(refreshed.me).toEqual(signedIn.me);
+    }
+  });
+
+  it('still refuses a signed-out GET /v1/me', async () => {
+    const res = await app.request(`/v1/me?orgId=${orgId.a}`);
+    expect(res.status).toBe(401);
+    const text = await res.text();
+    expect(text).not.toContain(GYM.a);
+    expect(text).not.toContain(GYM.b);
+  });
+
+  it('leaves /v1/config/public without a name or an orgName', async () => {
+    for (const url of ['/v1/config/public', '/v1/config/public?slug=demo-a']) {
+      const res = await app.request(url);
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      const body = JSON.parse(text) as Record<string, unknown>;
+      expect(body).not.toHaveProperty('name');
+      expect(body).not.toHaveProperty('orgName');
+      for (const name of [GYM.a, GYM.b, 'Demo Manifest A', 'Demo Bootstrap Name'])
+        expect(text).not.toContain(name);
+    }
+  });
+});

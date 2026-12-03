@@ -3,7 +3,6 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import { sql } from 'drizzle-orm';
 import { getCookie } from 'hono/cookie';
 import { type AiConfig } from '@gymos/ai';
-import { resolveUnitPrefs, unitPrefsToSystem } from '@gymos/core/units';
 import { schema as s } from '@gymos/db';
 import {
   createEmailSender,
@@ -31,7 +30,7 @@ import { registerCoachInstructionsRoutes } from './routes/coach-instructions';
 import { registerConfigRoutes } from './routes/config';
 import { registerCronRoutes } from './routes/cron';
 import { registerIntakeDraftRoutes } from './routes/intake-drafts';
-import { registerMeRoutes } from './routes/me';
+import { meResponse, registerMeRoutes } from './routes/me';
 import { registerNotificationRoutes } from './routes/notifications';
 import { registerPlanRoutes } from './routes/plans';
 import { registerProgressRoutes } from './routes/progress';
@@ -142,7 +141,6 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   ) => {
     const principal = await resolvePrincipal(db, userId);
     const tenant = await resolveTenantManifest(principal);
-    const unitPrefs = resolveUnitPrefs(principal.unitPrefs, tenant.unitPrefs);
     const { token, expiresIn } = await issueAccessToken(
       {
         sub: principal.userId,
@@ -160,17 +158,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
       accessToken: token,
       expiresIn,
       refreshToken: session.refreshToken,
-      me: {
-        userId: principal.userId,
-        name: principal.name,
-        email: principal.email,
-        locale: principal.locale,
-        unitPref: unitPrefsToSystem(unitPrefs),
-        unitPrefs,
-        defaultCountry: principal.defaultCountry ?? tenant.defaultCountry,
-        currencyPref: principal.currencyPref ?? tenant.currency,
-        roles: principal.actor.roles,
-      },
+      me: meResponse(principal, tenant),
     });
   };
 

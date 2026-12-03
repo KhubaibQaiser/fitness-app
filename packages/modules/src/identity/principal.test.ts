@@ -64,6 +64,24 @@ describe('resolvePrincipal scope', () => {
     }
   });
 
+  it("carries the name of the principal's own organization, and no other", async () => {
+    const admin: Membership = { role: 'ORG_ADMIN', orgId: org.admin };
+    const coach: Membership = { role: 'COACH', orgId: org.coach, outletId: outlet.coach };
+    const names = { [org.admin]: 'Admin Org', [org.coach]: 'Coach Org' };
+    const users = [
+      await addUser('only-coach@name.local', [coach]),
+      await addUser('only-admin@name.local', [admin]),
+      await addUser('admin-first@name.local', [admin, coach]),
+      await addUser('coach-first@name.local', [coach, admin]),
+    ];
+    for (const userId of users) {
+      const principal = await resolvePrincipal(db, userId);
+      expect(principal.orgName).toBe(names[principal.orgId]);
+    }
+    expect((await resolvePrincipal(db, users[0] ?? '')).orgName).toBe('Coach Org');
+    expect((await resolvePrincipal(db, users[1] ?? '')).orgName).toBe('Admin Org');
+  });
+
   it('is org-wide in a single organization with an admin membership', async () => {
     const userId = await addUser('admin-coach@one.local', [
       { role: 'COACH', orgId: org.admin, outletId: outlet.admin },

@@ -13,12 +13,15 @@ import { ProblemError } from '../problems';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
-const meResponse = (p: Principal, tenant: TenantManifest) => {
+/** The one `Me` shape: `/v1/me` and the `me` in the login and refresh responses. */
+export const meResponse = (p: Principal, tenant: TenantManifest) => {
   const unitPrefs = resolveUnitPrefs(p.unitPrefs, tenant.unitPrefs);
   return {
     userId: p.userId,
     name: p.name,
     email: p.email,
+    // The principal's own organization row, never the tenant manifest (its fallback names another gym).
+    orgName: p.orgName,
     locale: p.locale,
     unitPref: unitPrefsToSystem(unitPrefs),
     unitPrefs,
