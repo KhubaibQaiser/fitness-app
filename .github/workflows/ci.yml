@@ -53,6 +53,9 @@ jobs:
         run: pnpm format:check
       - name: Lint (incl. module boundaries)
         run: pnpm lint
+        # One ESLint process holds every package's type graph; the default ~4.1 GB heap left ~150 MB (#262).
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
       - name: Typecheck
         run: pnpm typecheck
       - name: OpenAPI drift check
