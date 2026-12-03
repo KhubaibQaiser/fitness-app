@@ -117,11 +117,6 @@ export const SegmentedControl = <T extends string | number>({
             outlineOffset="focus-visible:2px"
             onPress={() => choose(option.value)}
           >
-            {selected ? (
-              <XStack aria-hidden>
-                <Check size={16} color="actionText" />
-              </XStack>
-            ) : null}
             <Text
               {...LABEL}
               fontWeight={selected ? '600' : '500'}
@@ -129,6 +124,12 @@ export const SegmentedControl = <T extends string | number>({
             >
               {option.label}
             </Text>
+            {/* After the label, as the kit sheet and Today's mock both draw it. */}
+            {selected ? (
+              <XStack aria-hidden>
+                <Check size={16} color="actionText" />
+              </XStack>
+            ) : null}
           </XStack>
         );
       })}

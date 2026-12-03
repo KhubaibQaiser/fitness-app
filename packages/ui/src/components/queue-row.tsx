@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, type ReactNode, type Ref } from 'react';
+import { useId, useState, type ReactNode, type Ref } from 'react';
 import { isWeb, Text, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { ChevronRight } from '../icons';
 import { FadeIn } from '../motion/fade-in';
@@ -63,6 +63,7 @@ export const QueueRow = ({
 }) => {
   const { wide, onLayout } = useQueueRowLayout();
   const chipId = useId();
+  const [ringed, setRinged] = useState(false);
   const reasonShown = emphasis !== 'quiet';
   const leadAction = action !== undefined && emphasis === 'lead';
   const actionNode = typeof action === 'function' ? action(wide ? 'sm' : 'md') : action;
@@ -91,6 +92,12 @@ export const QueueRow = ({
         ...pressKeys(onPress, LINK_KEYS),
         'aria-describedby': status ? chipId : undefined,
         cursor: 'pointer',
+        // The name link is the focus target, and the ring goes round the whole row (Today's `.qrow.is-focus`).
+        // The name drops its own ring only once the row has taken it, so a missed event never leaves none.
+        onFocus: (e: { currentTarget: unknown }) =>
+          setRinged((e.currentTarget as Element).matches(':focus-visible')),
+        onBlur: () => setRinged(false),
+        ...(ringed && { outlineWidth: 0 }),
       })}
       flex={1}
       numberOfLines={wide ? 1 : 2}
@@ -109,6 +116,12 @@ export const QueueRow = ({
       minHeight={wide ? 64 : 72}
       paddingHorizontal={wide ? 16 : 12}
       paddingVertical={wide ? 8 : 12}
+      {...(ringed && {
+        outlineWidth: 2,
+        outlineStyle: 'solid',
+        outlineColor: 'focusRing',
+        outlineOffset: -2,
+      })}
     >
       {/* Native: one pressable element, so the row reads as one stop and the action stays its own. */}
       <RowFrame

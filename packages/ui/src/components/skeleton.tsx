@@ -13,25 +13,28 @@ import { YStack } from 'tamagui';
 import { useReducedMotion } from '../motion/use-reduced-motion';
 
 const PulseContext = createContext<Animated.Value | null>(null);
+/** The pulse's low point. Its high point is 1, the mocks' solid `bg.hover` bone. */
+const PULSE_LOW = 0.6;
 
 const usePulseLoop = (opacity: Animated.Value, active: boolean) => {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!active) return;
+    // The pulse peaks at the mock's solid tone and dips from it; reduced motion holds the mock's tone.
     if (reduceMotion) {
-      opacity.setValue(0.65);
+      opacity.setValue(1);
       return;
     }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, {
-          toValue: 0.8,
+          toValue: 1,
           duration: 700,
           useNativeDriver: true,
         }),
         Animated.timing(opacity, {
-          toValue: 0.45,
+          toValue: PULSE_LOW,
           duration: 700,
           useNativeDriver: true,
         }),
@@ -44,7 +47,7 @@ const usePulseLoop = (opacity: Animated.Value, active: boolean) => {
 
 const usePulseOpacity = (): Animated.Value => {
   const shared = useContext(PulseContext);
-  const local = useRef(new Animated.Value(0.45)).current;
+  const local = useRef(new Animated.Value(PULSE_LOW)).current;
   usePulseLoop(local, shared === null);
   return shared ?? local;
 };
@@ -59,7 +62,7 @@ export const SkeletonRegion = ({
   label?: string;
   gap?: ComponentProps<typeof YStack>['gap'];
 }) => {
-  const opacity = useRef(new Animated.Value(0.45)).current;
+  const opacity = useRef(new Animated.Value(PULSE_LOW)).current;
   usePulseLoop(opacity, true);
 
   return (
@@ -88,22 +91,26 @@ export const Skeleton = ({
   children,
 }: SkeletonProps) => {
   const opacity = usePulseOpacity();
+  // A percent resolves against the parent, so the wrapper takes it and the bone fills the wrapper: inside a
+  // content-sized wrapper a percent-wide bone was 0 wide.
+  const percent = typeof width === 'string';
 
   return (
     <Animated.View
       style={{
         opacity,
         ...(flex !== undefined ? { flex } : null),
-        ...(width === '100%' ? { width: '100%' as const } : null),
+        ...(percent ? { width } : null),
         ...(children !== undefined ? { alignSelf: 'flex-start' as const } : null),
       }}
     >
       {children ?? (
         <YStack
-          width={width}
+          width={percent ? '100%' : width}
           height={height}
           borderRadius={borderRadius}
-          backgroundColor="elevatedBg"
+          // The kit sheet's and Today's `.sk` (O66): `bg.hover`, since `bg.sunken` is darker.
+          backgroundColor="bgHover"
           flex={flex}
         />
       )}

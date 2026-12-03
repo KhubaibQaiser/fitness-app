@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Button, Spinner, styled, YStack } from 'tamagui';
 import { TYPE_ROLE_STYLES } from './typography';
 
@@ -40,9 +40,11 @@ export const ButtonFace = styled(Button, {
   defaultVariants: { density: 'md' },
 });
 
-export type KitButtonProps = ComponentProps<typeof ButtonFace> & {
+export type KitButtonProps = Omit<ComponentProps<typeof ButtonFace>, 'icon'> & {
   /** Keeps the width and accessible name, sets `aria-busy` and stays enabled; a press while loading does nothing. */
   loading?: boolean;
+  /** A glyph before the label, 8 px from it (the mocks' `.btn .lbl`); hidden from assistive technology. */
+  icon?: ReactNode;
 };
 
 const FILL = {
@@ -63,6 +65,7 @@ export const KitButton = ({
   loading = false,
   onPress,
   children,
+  icon,
   density = 'md',
   spinner,
   face: Face = ButtonFace,
@@ -82,6 +85,12 @@ export const KitButton = ({
       {...(density === 'lg' ? {} : { hitSlop: short ? SLOP_SM : SLOP_MD })}
     >
       {density === 'lg' ? null : <YStack aria-hidden {...FILL} top={hit} bottom={hit} />}
+      {/* Kept in the flow while loading, so the width holds; hidden with the label under the spinner. */}
+      {icon ? (
+        <YStack aria-hidden opacity={loading ? 0 : 1}>
+          {icon}
+        </YStack>
+      ) : null}
       {children}
       {loading ? (
         <YStack {...FILL} alignItems="center" justifyContent="center">
