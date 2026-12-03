@@ -499,6 +499,65 @@ describe('Today (S02), fix round 1', () => {
     });
   });
 
+  // Fix round 5 (Phase 2's calls on the web re-shoot). Each of these fails at 465aa31, by reading.
+  describe('fix round 5', () => {
+    const classOf = (el: Element | null | undefined) => el?.getAttribute('class') ?? '';
+
+    // Item 17. 465aa31 drew "In the list:" as a bare text, without the 8 px a key group has after it.
+    it('the keyboard hint: "In the list:" sits in the same box as a key group', () => {
+      signIn('coach-r5a', ['COACH']);
+      api.today = { default: query(THREE) };
+      const m = mount();
+      const label = [...m.host.querySelectorAll('span')].find(
+        (el) => el.textContent === 'In the list:' && el.childElementCount === 0,
+      );
+      const box = label?.parentElement;
+      expect(box?.parentElement?.childElementCount).toBe(4);
+      expect(classOf(box)).not.toBe('');
+      expect(classOf(box)).toBe(classOf(box?.nextElementSibling));
+    });
+
+    // Items 42 and 43. 465aa31: every wide row 64 under a 1 px hairline (a 65 px pitch), and the rail's
+    // activity bones 140 then 180 wide.
+    it('loading: wide rows under a hairline are 63 px, and the rail bones are 58% then 40%', () => {
+      signIn('coach-r5b', ['COACH']);
+      api.today = { default: query(undefined, { fetchStatus: 'fetching' }) };
+      const m = mount();
+      const wide = [...m.host.querySelectorAll('[data-testid="today-skeleton-wide"]')].map((el) =>
+        classOf(el.firstElementChild),
+      );
+      // The lead's row and the second group's first row have no hairline; the four after it do.
+      // The class is the row's style rules, so a different class is a different height.
+      expect(wide).toHaveLength(6);
+      expect(wide[0]).toBe(wide[1]);
+      expect(new Set(wide.slice(2)).size).toBe(1);
+      expect(wide[2]).not.toBe(wide[0]);
+      const widths = [...m.host.querySelectorAll<HTMLElement>('[data-slot="page"] *')]
+        .map((el) => el.style.width)
+        .filter((width) => width === '58%' || width === '40%');
+      expect(widths).toEqual(['58%', '40%', '58%', '40%', '58%', '40%']);
+    });
+
+    // Item 38. 465aa31: the link sat beside the button in one stack, with no box of its own.
+    it('first run: the link has its own box under the button', () => {
+      signIn('coach-r5c', ['COACH']);
+      api.today = { default: query(today([])) };
+      Object.assign(api.roster, { data: { pages: [{ counts: { all: 0 } }] } });
+      const m = mount();
+      Object.assign(api.roster, { data: undefined });
+      const link = [...m.host.querySelectorAll('[role="button"], button')].find((b) =>
+        b.textContent.includes('See how targets are calculated'),
+      );
+      // The stack that holds both; its child around the link is Today's box, not the kit's theme element.
+      let box: Element | null | undefined = link;
+      while (box && !box.parentElement?.textContent.includes('Add your first client'))
+        box = box.parentElement;
+      expect(box).not.toBe(link);
+      expect(box?.textContent).toBe('See how targets are calculated');
+      expect(classOf(box)).not.toContain('is_Theme');
+    });
+  });
+
   // O152. The first half also held at 6a45c90; the switch's name there was "Whose clients".
   it('O152: an admin with no coach profile gets no switch; one who coaches gets it', () => {
     signIn('admin-o152', ['ORG_ADMIN']);
