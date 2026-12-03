@@ -38,7 +38,8 @@ export const TodayActivity = ({
           <ListRow
             title={title(a)}
             subtitle={`${activityWho(a, scope)} · ${formatRelativeTime(a.at)}`}
-            leading={<Icon icon={a.kind === 'PLAN_PUBLISHED' ? Check : UserPlus} />}
+            // The mock's `.ic`: 18 px (the kit's default is 20, which set the text 2 px right).
+            leading={<Icon icon={a.kind === 'PLAN_PUBLISHED' ? Check : UserPlus} size={18} />}
             onPress={() => open(`/clients/${a.clientId}`)}
           />
         </YStack>

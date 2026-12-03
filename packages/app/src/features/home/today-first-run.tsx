@@ -23,7 +23,8 @@ export const TodayFirstRun = ({ open }: { open: (href: string) => void }) => (
       titleRole="title"
       hint="Add your first client to start their check‑ins and plans."
       action={
-        <YStack gap={8} alignItems="center">
+        // The mock's `.empty` gap: 10 px between the button and the link.
+        <YStack gap={10} alignItems="center">
           <PrimaryButton
             // The mock's `.btn .ic`: 18 px, in the label's colour.
             icon={<Icon icon={Plus} size={18} color="actionFg" />}
@@ -31,9 +32,12 @@ export const TodayFirstRun = ({ open }: { open: (href: string) => void }) => (
           >
             Add your first client
           </PrimaryButton>
-          <GhostButton onPress={() => open('/tools/targets')}>
-            See how targets are calculated
-          </GhostButton>
+          {/* The mock's `.tlink` is 44 px at every width; the kit's face is 40 from 744 px. */}
+          <YStack minHeight={44} justifyContent="center">
+            <GhostButton onPress={() => open('/tools/targets')}>
+              See how targets are calculated
+            </GhostButton>
+          </YStack>
         </YStack>
       }
     />

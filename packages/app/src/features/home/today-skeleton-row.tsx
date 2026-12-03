@@ -6,10 +6,25 @@ import { Skeleton, SkeletonCircle, XStack, YStack } from '@gymos/ui';
  * A bone shaped like the queue row it replaces (the mock's `.sk-q`). Wide: 64 px, with the chip and
  * action columns. Narrow: a quiet 72 px row, or the lead with two reason lines and a full-width action.
  */
-export const TodaySkeletonRow = ({ wide, lead = false }: { wide: boolean; lead?: boolean }) =>
+export const TodaySkeletonRow = ({
+  wide,
+  lead = false,
+  hairline = false,
+}: {
+  wide: boolean;
+  lead?: boolean;
+  /** Wide: the row sits under a 1 px hairline, which is part of its 64 px (the mock's pitch, and the loaded row's). */
+  hairline?: boolean;
+}) =>
   wide ? (
     // The gap is `.qrow`'s 12 px, as the kit's row.
-    <XStack minHeight={64} alignItems="center" gap={12} paddingHorizontal={16} paddingVertical={8}>
+    <XStack
+      minHeight={hairline ? 63 : 64}
+      alignItems="center"
+      gap={12}
+      paddingHorizontal={16}
+      paddingVertical={8}
+    >
       <SkeletonCircle size={40} />
       <YStack flex={1} minWidth={0}>
         <XStack height={22} alignItems="center">

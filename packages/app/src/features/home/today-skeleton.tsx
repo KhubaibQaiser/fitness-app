@@ -34,7 +34,7 @@ export const TodaySkeleton = () => (
             >
               {isWeb ? (
                 <YStack className="gymos-from-tablet" testID="today-skeleton-wide">
-                  <TodaySkeletonRow wide />
+                  <TodaySkeletonRow wide hairline={row > 0} />
                 </YStack>
               ) : null}
               {row < g.narrow ? (

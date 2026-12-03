@@ -50,10 +50,11 @@ export const TodayRailSkeleton = () => (
           paddingVertical={8}
           {...(row > 0 ? { borderTopWidth: 1, borderTopColor: 'borderSubtle' } : {})}
         >
-          <SkeletonCircle size={20} />
-          <YStack flex={1} gap={2}>
-            <Skeleton width={140} height={14} borderRadius={6} />
-            <Skeleton width={180} height={12} borderRadius={6} />
+          {/* The mock's loading rows: an 18 px disc, then 58% x 12 and, 6 px under it, 40% x 10. */}
+          <SkeletonCircle size={18} />
+          <YStack flex={1} gap={6}>
+            <Skeleton width="58%" height={12} borderRadius={6} />
+            <Skeleton width="40%" height={10} borderRadius={6} />
           </YStack>
         </XStack>
       ))}
