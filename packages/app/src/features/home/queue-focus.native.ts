@@ -25,6 +25,12 @@ export const focusInQueue = () => true;
 export const rowIndexOf = (_target: unknown, _entries: readonly QueueEntry[]): number | null =>
   null;
 
+export const chipDomId = (key: string) => `today-chip-${key}`;
+
+// ponytail: native doesn't scroll a pressed chip into view yet; it needs the row's ScrollView ref and each
+// chip's measured x. Add it if the iPhone shots show a pressed chip cut off.
+export const showChip = (_key: string) => undefined;
+
 /** iOS has no polite live region on a plain view, so the message is announced. */
 export const announce = (message: string) => {
   AccessibilityInfo.announceForAccessibility(message);

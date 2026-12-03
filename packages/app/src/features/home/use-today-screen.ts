@@ -43,7 +43,8 @@ export const useTodayScreen = () => {
   // Tells first run (0 clients) from all clear; asked only when the queue is empty.
   const rosterAsked = data !== undefined && entries.length === 0;
   const roster = useInfiniteQuery({
-    ...rosterQueryOptions(choice === null ? {} : { scope: choice }),
+    // As `useToday`: an explicit "Mine" asks the default key, not a second query.
+    ...rosterQueryOptions(asked === undefined ? {} : { scope: asked }),
     enabled: rosterAsked,
   });
   // A query that is no longer asked keeps its old error; only a roster still asked counts.
