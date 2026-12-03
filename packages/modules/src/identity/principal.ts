@@ -10,6 +10,8 @@ export type Principal = {
   /** Null for non-coach actors (e.g. CLIENT in Phase 4). */
   readonly coachId: string | null;
   readonly orgId: string;
+  /** The name on the organization row for `orgId`: the principal's own gym, never another's. */
+  readonly orgName: string;
   readonly outletId: string;
   readonly name: string;
   readonly email: string | null;
@@ -41,16 +43,21 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
     .limit(1);
   if (!user) throw new Error(`user not found: ${userId}`);
 
+  // Each row carries its own organization's name, joined on that membership's `orgId` and nothing else:
+  // the row that sets the principal's org id is the row that names it. No caller input reaches the join.
   const membershipRows = await db
     .select({
       role: s.memberships.role,
       orgId: s.memberships.orgId,
       outletId: s.memberships.outletId,
+      orgName: s.organizations.name,
     })
     .from(s.memberships)
+    .innerJoin(s.organizations, eq(s.organizations.id, s.memberships.orgId))
     .where(and(eq(s.memberships.userId, user.userId), isNull(s.memberships.revokedAt)));
   const first = membershipRows[0];
-  if (!first) throw new Error(`memberships missing for user ${userId}`);
+  // An inner join: a membership whose organization row is missing comes back as no row, and fails here.
+  if (!first) throw new Error(`memberships, or their organization, missing for user ${userId}`);
 
   const [coach] = await db
     .select({ coachId: s.coaches.id })
@@ -96,6 +103,7 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
     userId: user.userId,
     coachId: coach?.coachId ?? null,
     orgId: first.orgId,
+    orgName: first.orgName,
     outletId,
     name: user.name,
     email: user.email,

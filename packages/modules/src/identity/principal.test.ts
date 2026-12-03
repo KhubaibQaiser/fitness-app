@@ -13,6 +13,8 @@ const migrationsFolder = path.resolve(
 );
 
 let db: Db;
+/** Every statement the test database runs, counted by drizzle's own logger. */
+let queries = 0;
 const org = { admin: '', coach: '' };
 const outlet = { admin: '', coach: '' };
 
@@ -38,7 +40,14 @@ const addUser = async (email: string, memberships: Membership[]) => {
 };
 
 beforeAll(async () => {
-  const pglite = drizzle(new PGlite(), { schema: s });
+  const pglite = drizzle(new PGlite(), {
+    schema: s,
+    logger: {
+      logQuery: () => {
+        queries += 1;
+      },
+    },
+  });
   await migrate(pglite, { migrationsFolder });
   db = pglite as unknown as Db;
   const a = await addOrg('Admin Org');
@@ -62,6 +71,43 @@ describe('resolvePrincipal scope', () => {
       expect(principal.actor.scope.orgId).toBe(principal.orgId);
       expect(principal.actor.scope.orgWide).toBe(principal.orgId === org.admin);
     }
+  });
+
+  it("carries the name of the principal's own organization, and no other", async () => {
+    const admin: Membership = { role: 'ORG_ADMIN', orgId: org.admin };
+    const coach: Membership = { role: 'COACH', orgId: org.coach, outletId: outlet.coach };
+    const names = { [org.admin]: 'Admin Org', [org.coach]: 'Coach Org' };
+    const users = [
+      await addUser('only-coach@name.local', [coach]),
+      await addUser('only-admin@name.local', [admin]),
+      await addUser('admin-first@name.local', [admin, coach]),
+      await addUser('coach-first@name.local', [coach, admin]),
+    ];
+    for (const userId of users) {
+      const principal = await resolvePrincipal(db, userId);
+      expect(principal.orgName).toBe(names[principal.orgId]);
+    }
+    expect((await resolvePrincipal(db, users[0] ?? '')).orgName).toBe('Coach Org');
+    expect((await resolvePrincipal(db, users[1] ?? '')).orgName).toBe('Admin Org');
+  });
+
+  it('reads the name in the memberships query, not in one of its own', async () => {
+    const userId = await addUser('count@name.local', [
+      { role: 'COACH', orgId: org.coach, outletId: outlet.coach },
+    ]);
+    queries = 0;
+    const principal = await resolvePrincipal(db, userId);
+    expect(principal.orgName).toBe('Coach Org');
+    // The user, the memberships (with the organization joined) and the coach lookup: three, as before
+    // the name was added. This runs on every signed-in request.
+    expect(queries).toBe(3);
+  });
+
+  it('fails loudly, without a name, when the joined query returns no row', async () => {
+    const userId = await addUser('none@name.local', []);
+    await expect(resolvePrincipal(db, userId)).rejects.toThrow(
+      `memberships, or their organization, missing for user ${userId}`,
+    );
   });
 
   it('is org-wide in a single organization with an admin membership', async () => {
