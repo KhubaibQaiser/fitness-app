@@ -8,12 +8,11 @@ import { useGroupLineFade, useListRowMotion } from './use-list-row-motion.native
 const motion = vi.hoisted(() => ({ reduced: false }));
 
 vi.mock('./use-reduced-motion', () => ({ useReducedMotion: () => motion.reduced }));
-// The fade's end and cancel listeners need a DOM; apps/web's kit-f5e test dispatches them for real.
-const fadeEnd = vi.hoisted(() => ({ ref: { current: null }, calls: [] as unknown[][] }));
-vi.mock('./use-row-fade-end', () => ({
-  useRowFadeEnd: (...args: unknown[]) => {
-    fadeEnd.calls.push(args);
-    return fadeEnd.ref;
+// The exit timer needs a render; apps/web's kit-f5e test runs it for real with fake timers.
+const exitTimer = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock('./use-list-row-exit', () => ({
+  useListRowExit: (...args: unknown[]) => {
+    exitTimer.calls.push(args);
   },
 }));
 // The hook is called outside a render here, so its memo just runs.
@@ -65,13 +64,16 @@ describe('ListRowMotion on web (F5e)', () => {
     expect(wrapper.props).toMatchObject({ className: 'gymos-row-leaving', children: 'row' });
   });
 
-  it("hands the wrapper's fade end and cancel to the caller's onExited", () => {
+  // Round 7c: a timer at the exit leg's length, as on native, never the fade's end event (motion.md §1).
+  it("times the caller's onExited by the exit leg: 140 ms, or 120 ms under reduced motion", () => {
     const onExited = vi.fn();
-    fadeEnd.calls.length = 0;
-    const { wrapper } = leavingRow(false, onExited);
-    expect(fadeEnd.calls).toEqual([[true, onExited]]);
-    // React 19 passes `ref` as a prop.
-    expect((wrapper.props as { ref: unknown }).ref).toBe(fadeEnd.ref);
+    exitTimer.calls.length = 0;
+    leavingRow(false, onExited);
+    leavingRow(true, onExited);
+    expect(exitTimer.calls).toEqual([
+      [true, 140, onExited],
+      [true, 120, onExited],
+    ]);
   });
 
   it('under reduced motion: the leaving fade, then no transition at all (a snap)', () => {

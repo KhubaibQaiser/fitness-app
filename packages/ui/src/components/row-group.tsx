@@ -11,6 +11,11 @@ import { GroupCard, GroupClip, groupItems } from './row-group-parts';
  * the rounded edge. The inner frame is the list, named by `label`, each row a list item.
  * Web motion (motion.md §5.1): the card has its own view transition, so its bottom edge closes up with the
  * rows at `base` (globals.css paints the face on the moving box). Reduced motion: it snaps.
+ * Rows: RowGroup recognises a `ListRowMotion` only as its direct child, and puts the list item and its
+ * hairline inside it. Give each child a `key`. To make a row leave, pass `<ListRowMotion key leaving
+ * onExited>` around the row here, at the call site, and never inside your own row component: a
+ * `ListRowMotion` nested in a component isn't seen, so its row would get a second motion around it, and its
+ * hairline would sit outside the fade. Any other child gets a plain `ListRowMotion`, so every row moves.
  */
 export const RowGroup = ({ label, children }: { label: string; children: ReactNode }) => {
   const { move } = listRowTiming(useReducedMotion());

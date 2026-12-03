@@ -118,6 +118,11 @@ describe('RowGroup on native (F5e requirement 4)', () => {
     // Round 7b: the hairline is an absolute 1 px line in the card's own border token, border.subtle, over
     // the row's top, so no row carries a border and every row lays out the same, first or not.
     for (const item of hosts('listitem')) expect(styleOf(item).borderTopWidth).toBeUndefined();
+    // Round 7c: every item is opaque in the card's colour, so when a row grows (it takes its new height at
+    // once) the rows below, drawn later, cover its new content until they have slid down.
+    for (const item of hosts('listitem')) {
+      expect(styleOf(item).backgroundColor).toBe(card.backgroundColor);
+    }
     const [, second] = hosts('listitem');
     const line = second && lineIn(second);
     if (!line) throw new Error('no hairline on the second row');

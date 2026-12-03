@@ -20,7 +20,15 @@ export const GroupClip = styled(YStack, {
   overflow: 'hidden',
 });
 
-const GroupItem = styled(YStack, { name: 'RowGroupItem', position: 'relative' });
+/**
+ * Opaque in the card's colour, so on native, where a row that grows takes its new height at once, the rows
+ * below cover its new content until they have slid down to make room (later siblings draw on top).
+ */
+const GroupItem = styled(YStack, {
+  name: 'RowGroupItem',
+  position: 'relative',
+  backgroundColor: 'bgSurface',
+});
 
 /**
  * The 1 px `border.subtle` hairline across the top of every row but the first. It is absolute, so it takes
@@ -39,30 +47,25 @@ export const GroupLine = styled(YStack, {
 });
 
 /**
- * The list items, each row but the first with its hairline (`line`; native passes one that fades out). A
- * row wrapped in `ListRowMotion` gets its item inside the motion, so the hairline moves, and fades, with its
- * row, and the motion stays the top of a removed row (React gives a view transition `exit` only there).
+ * The list items, each row but the first with its hairline (`line`; native passes one that fades out). Every
+ * item sits inside a `ListRowMotion`, so the hairline moves, and fades, with its row, and the motion stays the
+ * top of a removed row (React gives a view transition `exit` only there). A direct `ListRowMotion` child keeps
+ * its own props (`leaving`, `onExited`); any other child gets a plain one, so on web it has its own view
+ * transition and stays visible while the card's snapshots are hidden during a move.
  */
 export const groupItems = (children: ReactNode, line: ReactElement = <GroupLine />) =>
   Children.toArray(children).map((child, index) => {
-    const divided = index > 0;
-    if (isValidElement<ListRowMotionProps>(child) && child.type === ListRowMotion) {
-      return cloneElement(
-        child,
-        undefined,
-        <GroupItem role="listitem">
-          {child.props.children}
-          {divided && line}
-        </GroupItem>,
-      );
-    }
-    return (
-      <GroupItem
-        key={isValidElement(child) && child.key !== null ? child.key : index}
-        role="listitem"
-      >
-        {child}
-        {divided && line}
+    const motion = isValidElement<ListRowMotionProps>(child) && child.type === ListRowMotion;
+    const item = (
+      <GroupItem role="listitem">
+        {motion ? child.props.children : child}
+        {index > 0 && line}
       </GroupItem>
+    );
+    if (motion) return cloneElement(child, undefined, item);
+    return (
+      <ListRowMotion key={isValidElement(child) && child.key !== null ? child.key : index}>
+        {item}
+      </ListRowMotion>
     );
   });

@@ -2,8 +2,8 @@
 
 import { ViewTransition, type ReactNode } from 'react';
 import { listRowTiming } from './list-row-timing';
+import { useListRowExit } from './use-list-row-exit';
 import { useReducedMotion } from './use-reduced-motion';
-import { useRowFadeEnd } from './use-row-fade-end';
 
 export type ListRowMotionProps = {
   children: ReactNode;
@@ -18,12 +18,12 @@ export type ListRowMotionProps = {
  * the wrapper, the row's first DOM node, because React gives `exit` only to a ViewTransition with no DOM
  * node above it in the removed subtree. Rows below move on the compositor; globals.css holds the timing.
  * A row that already faded (`leaving`) takes no exit, so under reduced motion (no move) nothing transitions.
- * `onExited` follows the fade's own end or cancel (CSS, 120 ms under reduced motion), not a timer, so they
- * never drift.
+ * `onExited` follows the exit leg's own timer, as on native: motion never waits on an animation event,
+ * which may not arrive (motion.md §1).
  */
 export const ListRowMotion = ({ children, leaving = false, onExited }: ListRowMotionProps) => {
-  const { move } = listRowTiming(useReducedMotion());
-  const fade = useRowFadeEnd(leaving, onExited);
+  const { exit, move } = listRowTiming(useReducedMotion());
+  useListRowExit(leaving, exit.ms, onExited);
   return (
     <ViewTransition
       exit={leaving ? 'none' : 'gymos-row-exit'}
@@ -31,10 +31,7 @@ export const ListRowMotion = ({ children, leaving = false, onExited }: ListRowMo
       enter="none"
       default="none"
     >
-      {/* A plain element, so the fade's end and cancel events come from the DOM node itself. */}
-      <div ref={fade} {...(leaving && { className: 'gymos-row-leaving' })}>
-        {children}
-      </div>
+      <div {...(leaving && { className: 'gymos-row-leaving' })}>{children}</div>
     </ViewTransition>
   );
 };

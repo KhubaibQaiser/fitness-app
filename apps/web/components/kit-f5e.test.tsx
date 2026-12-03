@@ -130,7 +130,21 @@ describe('RowGroup on web (F5e requirement 4)', () => {
     );
     const list = m.host.querySelector('[role="list"]');
     expect(list?.getAttribute('aria-label')).toBe('Red flags, 3 clients');
-    expect(list?.querySelectorAll(':scope > [role="listitem"]')).toHaveLength(3);
+    expect(list?.querySelectorAll(':scope > * > [role="listitem"]')).toHaveLength(3);
+    m.unmount();
+  });
+
+  // N1: the card's own snapshots are hidden while it moves, so a row left in them would vanish for 220 ms.
+  it('gives plain rows their own motion wrapper too, so they stay visible while the card moves (round 7c)', () => {
+    const m = mount(<ui.RowGroup label="Due today">{[1, 2].map(groupRow)}</ui.RowGroup>);
+    const list = m.host.querySelector('[role="list"]');
+    const items = [...m.host.querySelectorAll('[role="listitem"]')];
+    // The same shape as a ListRowMotion child: a wrapper under the view transition, holding item and hairline.
+    for (const item of items) {
+      expect(item.parentElement?.parentElement).toBe(list);
+      expect(item.parentElement?.className).toBe('');
+    }
+    expect(items.map((item) => hairline(item))).toEqual([false, true]);
     m.unmount();
   });
 
@@ -161,7 +175,8 @@ describe('RowGroup on web (F5e requirement 4)', () => {
     m.unmount();
   });
 
-  it('puts each hairline inside its moving row, and keeps a leaving row until its fade ends (round 7)', () => {
+  it('puts each hairline inside its moving row, and keeps a leaving row until its fade has played (round 7)', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const onExited = vi.fn();
     const moving = (n: number) => (
       <ui.ListRowMotion key={`c${n}`} leaving={n === 1} onExited={onExited}>
@@ -177,34 +192,34 @@ describe('RowGroup on web (F5e requirement 4)', () => {
     const leaving = items[0]?.parentElement;
     expect(leaving?.className).toContain('gymos-row-leaving');
     expect(items[1]?.parentElement?.className).not.toContain('gymos-row-leaving');
+    // Round 7c: the exit leg's timer (fast, 140 ms), not the fade's end event, which may never arrive.
+    vi.advanceTimersByTime(139);
     expect(onExited).not.toHaveBeenCalled();
-    // A child's animation ending, bubbling up, is not the row's fade.
-    items[0]?.dispatchEvent(new Event('animationend', { bubbles: true }));
-    expect(onExited).not.toHaveBeenCalled();
-    leaving?.dispatchEvent(new Event('animationend', { bubbles: true }));
+    expect(m.host.textContent).toContain('Demo client 1');
+    vi.advanceTimersByTime(1);
     expect(onExited).toHaveBeenCalledTimes(1);
     m.unmount();
+    vi.useRealTimers();
   });
 
-  it('removes the row when its fade is cancelled, so it never stays invisible (round 7b)', () => {
+  it('cancels the exit when the row stops leaving before its fade has played (round 7c)', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const onExited = vi.fn();
-    const m = mount(
+    const group = (leaving: boolean) => (
       <ui.RowGroup label="Due today">
-        {[1, 2].map((n) => (
-          <ui.ListRowMotion key={`c${n}`} leaving={n === 1} onExited={onExited}>
-            {groupRow(n)}
-          </ui.ListRowMotion>
-        ))}
-      </ui.RowGroup>,
+        <ui.ListRowMotion key="c1" leaving={leaving} onExited={onExited}>
+          {groupRow(1)}
+        </ui.ListRowMotion>
+      </ui.RowGroup>
     );
-    const [leaving, staying] = [...m.host.querySelectorAll('[role="listitem"]')].map(
-      (item) => item.parentElement,
-    );
-    staying?.dispatchEvent(new Event('animationcancel', { bubbles: true }));
+    const m = mount(group(true));
+    vi.advanceTimersByTime(100);
+    m.render(group(false));
+    expect(m.host.querySelector('.gymos-row-leaving')).toBeNull();
+    vi.advanceTimersByTime(200);
     expect(onExited).not.toHaveBeenCalled();
-    leaving?.dispatchEvent(new Event('animationcancel', { bubbles: true }));
-    expect(onExited).toHaveBeenCalledTimes(1);
     m.unmount();
+    vi.useRealTimers();
   });
 
   it("draws Card's face and shadow on a frame that doesn't clip, and clips the rows inside it at radius 13", () => {
