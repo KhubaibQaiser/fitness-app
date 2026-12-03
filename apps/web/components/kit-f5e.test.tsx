@@ -868,6 +868,34 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     m.unmount();
   });
 
+  it('S02 re-shoot, item 9: the ring round the account avatar takes no room; the name is 600 on a 20 px line, the caption on a 16 px line', async () => {
+    const side = await import('../../../packages/app/src/features/shell/shell-sidebar');
+    const block = (activeHref: '/' | '/settings') => {
+      const m = mount(<side.SideNav activeHref={activeHref} name="Demo coach" />);
+      const account = m.host.querySelector('.gymos-side-foot [href="/settings"] > *');
+      const [ring, text] = [...(account?.children ?? [])];
+      return { m, ring, name: text?.firstElementChild, caption: text?.lastElementChild };
+    };
+    // The mocks' `.sn.acct.on .av`: an outline 2 px off the avatar. A border or padding would move the
+    // avatar 3 px and the name 6 px to the right of the mock's 20 and 64.
+    const on = block('/settings');
+    expect(has(on.ring, 'outline-width: 2px')).toBe(true);
+    expect(has(on.ring, 'outline-offset: 2px')).toBe(true);
+    expect(has(on.ring, 'outline-color', 'var(--actionText)')).toBe(true);
+    for (const state of [on, block('/')]) {
+      expect(rulesFor(state.ring, 'border-top-width')).toEqual([]);
+      expect(rulesFor(state.ring, 'padding')).toEqual([]);
+      // The mocks' `.sn.acct b`: 600 whether or not the row is selected.
+      expect(has(state.name, 'font-weight: 600')).toBe(true);
+      expect(has(state.name, 'line-height: 20px')).toBe(true);
+      expect(has(state.caption, 'line-height: 16px')).toBe(true);
+      expect(state.caption?.textContent).toBe('Account');
+    }
+    const off = block('/');
+    expect(rulesFor(off.ring, 'outline')).toEqual([]);
+    off.m.unmount();
+  });
+
   it('rows 15, 18: a percent-wide bone gets its width from its wrapper, and bones are bg.hover', () => {
     const m = mount(<ui.Skeleton width="62%" height={22} />);
     // React Native Web's Animated.View writes its style inline; Tamagui writes the bone's as class rules.

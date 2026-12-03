@@ -132,25 +132,37 @@ export const SideNav = ({
               accountActive ? 'actionWash hover:actionWash' : 'transparent hover:bgHover'
             }
           >
-            {/* No icon here, so the selected cue beyond colour is a 2 px brand.text ring (O71). */}
+            {/* No icon here, so the selected cue beyond colour is a 2 px brand.text ring (O71). The mocks'
+                `.sn.acct.on .av`: an outline 2 px off the avatar, which takes no room, so the avatar and
+                the name keep the mock's x with or without it. */}
             <YStack
               borderRadius={999}
-              borderWidth={2}
-              borderColor={accountActive ? 'actionText' : 'transparent'}
-              padding={1}
+              {...(accountActive && {
+                outlineWidth: 2,
+                outlineStyle: 'solid',
+                outlineColor: 'actionText',
+                outlineOffset: 2,
+              })}
             >
               <Avatar name={name} size={32} />
             </YStack>
+            {/* The mocks' `.sn.acct b` and its second line: 600 on the body line (20 px), then the caption
+                line (16 px). Line heights in px: a bare number is a multiplier on web. */}
             <YStack flex={1} minWidth={0}>
               <Text
                 fontSize={14}
-                fontWeight={accountActive ? '600' : '500'}
+                lineHeight="20px"
+                fontWeight="600"
                 color={accountActive ? 'actionWashText' : 'fgPrimary'}
                 numberOfLines={1}
               >
                 {name}
               </Text>
-              <Text fontSize={12} color={accountActive ? 'actionWashText' : 'fgSecondary'}>
+              <Text
+                fontSize={12}
+                lineHeight="16px"
+                color={accountActive ? 'actionWashText' : 'fgSecondary'}
+              >
                 Account
               </Text>
             </YStack>
