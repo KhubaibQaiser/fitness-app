@@ -472,7 +472,7 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     const glass = pinned?.querySelector('.gymos-pinned-glass.gymos-below-tablet > .gymos-glass');
     expect(glass?.getAttribute('data-glass-tier')).toBe('chrome');
     // Native lifts the layer 1 pt behind its bar; web's reach is the phone rule's alone.
-    expect(pinned?.querySelector('.gymos-pinned-glass')?.outerHTML).not.toContain('-1px');
+    expect(rulesFor(pinned?.querySelector('.gymos-pinned-glass'), 'top: -1px')).toEqual([]);
     expect(css.SHELL_CSS).toContain(
       `@media ${media.PALETTE_MEDIA}{.gymos-from-tablet{display:flex!important}.gymos-below-tablet{display:none!important}}`,
     );
@@ -890,6 +890,7 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     // The mocks' `.sn.acct.on .av`: an outline 2 px off the avatar. A border or padding would move the
     // avatar 3 px and the name 6 px to the right of the mock's 20 and 64.
     const on = block('/settings');
+    expect(has(on.ring, 'outline-style: solid')).toBe(true);
     expect(has(on.ring, 'outline-width: 2px')).toBe(true);
     expect(has(on.ring, 'outline-offset: 2px')).toBe(true);
     expect(has(on.ring, 'outline-color', 'var(--actionText)')).toBe(true);
