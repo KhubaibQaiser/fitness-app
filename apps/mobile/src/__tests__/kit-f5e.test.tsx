@@ -1,6 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
-import { RefreshControl, Text } from 'react-native';
+import {
+  Animated,
+  Dimensions,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  type ScrollViewProps,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppScreen } from '@gymos/app/features/shell/app-screen';
 import { PathnameProvider } from '@gymos/platform';
@@ -98,6 +105,7 @@ describe("AppScreen's refresh control and pinned header (F5e)", () => {
     if (!node) throw new Error('no scroll view');
     return node.props as {
       stickyHeaderIndices?: number[];
+      StickyHeaderComponent?: ScrollViewProps['StickyHeaderComponent'];
       refreshControl?: ReactElement<ComponentProps<typeof RefreshControl>>;
     };
   };
@@ -136,5 +144,82 @@ describe("AppScreen's refresh control and pinned header (F5e)", () => {
       '/clients/c1/check-in',
     );
     expect(scrollProps().stickyHeaderIndices).toEqual([1]);
+  });
+
+  describe('under a native bar, on an iPhone', () => {
+    const IPHONE = { width: 390, height: 844, scale: 3, fontScale: 1 };
+    // The collapsed bar ends 44 pt below the 47 pt status bar (METRICS).
+    const BAR_BOTTOM = 47 + 44;
+    const saved = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+    beforeEach(() => Dimensions.set({ window: IPHONE, screen: IPHONE }));
+    // The screens are still mounted here (the library unmounts them after this), so they re-render.
+    afterEach(() => act(() => Dimensions.set(saved)));
+
+    // Wraps a header laid out first in the content in the screen's sticky header; returns its shift at a
+    // scroll offset (the native contentOffset.y, negative while the bar's inset shows above the content).
+    const pinned = async () => {
+      const Sticky = scrollProps().StickyHeaderComponent;
+      if (Sticky === undefined) throw new Error('the scroll view passes no sticky header');
+      const scroll = new Animated.Value(0);
+      await render(
+        <Sticky
+          scrollAnimatedValue={scroll}
+          onLayout={jest.fn()}
+          nextHeaderLayoutY={undefined}
+          inverted={false}
+          scrollViewHeight={0}
+        >
+          <Text>Pinned chips</Text>
+        </Sticky>,
+      );
+      let frame = screen.getByText('Pinned chips').parent;
+      while (frame && frame.props.onLayout === undefined) frame = frame.parent;
+      if (!frame) throw new Error('no sticky frame');
+      const header = frame;
+      await fireEvent(header, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 44 } },
+      });
+      return async (offsetY: number) => {
+        await act(() => scroll.setValue(offsetY));
+        const style = StyleSheet.flatten(header.props.style) as {
+          transform?: { translateY?: number }[];
+        };
+        return style.transform?.[0]?.translateY;
+      };
+    };
+
+    it("sticks under the collapsed bar of a large title, not behind it at the scroll view's top", async () => {
+      await ui(
+        <AppScreen pinnedHeader={<Text>Chips</Text>}>
+          <Text>Queue</Text>
+        </AppScreen>,
+      );
+      const shiftAt = await pinned();
+      // The large title open: the header sits in the content, under the title.
+      expect(await shiftAt(-BAR_BOTTOM - 52)).toBe(0);
+      expect(await shiftAt(-BAR_BOTTOM)).toBe(0);
+      // Scrolled on past the collapsed bar: the header holds its place right under it.
+      expect(await shiftAt(-BAR_BOTTOM + 120)).toBe(120);
+    });
+
+    it('sticks at its own top edge when an opaque bar ends above the scroll view', async () => {
+      await ui(
+        <AppScreen pinnedHeader={<Text>Chips</Text>}>
+          <Text>Queue</Text>
+        </AppScreen>,
+      );
+      let node = screen.getByText('Queue').parent;
+      while (node && node.type !== 'RCTScrollView') node = node.parent;
+      if (!node) throw new Error('no scroll view');
+      await fireEvent(node, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 700 } },
+        currentTarget: {
+          measureInWindow: (done: (x: number, y: number) => void) => done(0, BAR_BOTTOM),
+        },
+      });
+      const shiftAt = await pinned();
+      expect(await shiftAt(0)).toBe(0);
+      expect(await shiftAt(120)).toBe(120);
+    });
   });
 });

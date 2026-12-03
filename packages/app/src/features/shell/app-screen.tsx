@@ -35,8 +35,17 @@ export const AppScreen = ({
   pinnedHeader,
   ...rest
 }: Props) => {
-  const { allowMobileTabBar, bottomInset, sideInsets, avoid, chrome, taskClientId, refreshTint } =
-    useAppScreen(footer !== undefined, avoidKeyboard);
+  const {
+    allowMobileTabBar,
+    bottomInset,
+    sideInsets,
+    avoid,
+    chrome,
+    taskClientId,
+    refreshTint,
+    StickyHeader,
+    measureBarOverlap,
+  } = useAppScreen(footer !== undefined, avoidKeyboard);
   // Web glass reaches up from the header behind the bar, so a client line above it would sit under the
   // glass: after one, the header scrolls with the content (no screen pins chips under a client line yet).
   const webPinned = isWeb && taskClientId === null;
@@ -66,9 +75,14 @@ export const AppScreen = ({
             />
           ),
         })}
-      // Native: the pinned header follows the client line, when there is one. Web pins it with CSS.
+      // Native: the pinned header follows the client line, when there is one, and sticks under the native
+      // bar, not at the scroll view's top edge behind a large title's bar. Web pins it with CSS.
       {...(pinnedHeader !== undefined &&
-        !isWeb && { stickyHeaderIndices: [taskClientId === null ? 0 : 1] })}
+        !isWeb && {
+          stickyHeaderIndices: [taskClientId === null ? 0 : 1],
+          StickyHeaderComponent: StickyHeader,
+          onLayout: measureBarOverlap,
+        })}
     >
       {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}
       {isWeb ? <YStack className="gymos-top-spacer" aria-hidden /> : null}
