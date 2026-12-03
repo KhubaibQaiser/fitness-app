@@ -514,12 +514,41 @@ export type TodayReason =
   | { kind: 'CHECKIN_DUE'; checkInId: string; scheduledFor: string }
   | { kind: 'DRAFT_AWAITING_PUBLISH'; planId: string; planVersion: number };
 
+/** A client's coach on Today (F7.10); `isViewer` when it is the signed-in coach. */
+export type TodayCoach = { name: string; isViewer: boolean };
+
+/**
+ * More of a reason (F7.10): the flags of the check-in that raised a red flag (needs checkin.read
+ * and vitals.read), and the foods on a blocked plan that clash with the client's restrictions
+ * (plan.read and dietary.read). `scheduledFor` is YYYY-MM-DD.
+ */
+export type TodayReasonDetail =
+  | { kind: 'RED_FLAG'; checkInId: string; scheduledFor: string; flags: string[] }
+  | { kind: 'PLAN_NEEDS_REVIEW'; conflicts: { foodName: string; allergen: string }[] };
+
 export type TodayItem = {
   clientId: string;
   clientName: string;
   /** Latest weigh-in (`at` is ISO 8601 with an offset); null when none or no vitals.read. */
   lastWeight: { kg: number; at: string } | null;
   reason: TodayReason;
+  /** The client's active coach; null when unassigned. The API always sends it since F7.10. */
+  coach?: TodayCoach | null;
+  /** Null for other reasons or without the grant. The API always sends it since F7.10. */
+  detail?: TodayReasonDetail | null;
+};
+
+/** This week's check-ins (Monday to Sunday in the outlet) the role may read; `endsOn` YYYY-MM-DD. */
+export type TodayWeek = { done: number; total: number; endsOn: string };
+
+/** A recent event on Today's rail; `planVersion` only on PLAN_PUBLISHED, `at` ISO 8601. */
+export type TodayActivity = {
+  kind: 'PLAN_PUBLISHED' | 'CLIENT_ADDED';
+  clientId: string;
+  clientName: string;
+  planVersion?: number;
+  at: string;
+  coach?: TodayCoach | null;
 };
 
 /**
@@ -544,6 +573,13 @@ export type Today = {
   counts: TodayCounts;
   /** The soonest check-in due after today (YYYY-MM-DD), for the all-clear state; null when none. */
   nextDueOn: string | null;
+  /** Null when the role may read no check-in in the scope. The API always sends it since F7.10. */
+  week?: TodayWeek | null;
+  /**
+   * At most 5 events of the last 7 days, newest first; under `mine` only the signed-in coach's
+   * own. The API always sends it since F7.10.
+   */
+  activity?: TodayActivity[];
 };
 
 export type TodayCounts = Record<keyof Today['groups'], number>;
