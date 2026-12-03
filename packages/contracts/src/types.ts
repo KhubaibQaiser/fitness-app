@@ -47,6 +47,8 @@ export type Me = {
   userId: string;
   name: string;
   email: string | null;
+  /** The signed-in coach's own organisation's name. */
+  orgName: string;
   locale: LocaleCode;
   unitPref: 'metric' | 'imperial';
   unitPrefs: UnitPrefs;
