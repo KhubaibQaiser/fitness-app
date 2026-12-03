@@ -15,7 +15,10 @@ type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
   /** Native pull to refresh: the system control, no haptic. Web passes nothing (no pull gesture). */
   onRefresh?: () => void;
   refreshing?: boolean;
-  /** A filter chip row, say. Pinned under the title on native and on phone-width web, on glass. */
+  /**
+   * A filter chip row, say. Pinned under the title on glass: on native, and on phone-width web as one
+   * glass surface with the top bar (not after a task screen's client line on web).
+   */
   pinnedHeader?: ReactNode;
 };
 
@@ -34,6 +37,9 @@ export const AppScreen = ({
 }: Props) => {
   const { allowMobileTabBar, bottomInset, sideInsets, avoid, chrome, taskClientId, refreshTint } =
     useAppScreen(footer !== undefined, avoidKeyboard);
+  // Web glass reaches up from the header behind the bar, so a client line above it would sit under the
+  // glass: after one, the header scrolls with the content (no screen pins chips under a client line yet).
+  const webPinned = isWeb && taskClientId === null;
 
   const scroll = (
     <ScrollView
@@ -78,18 +84,21 @@ export const AppScreen = ({
           paddingTop="1"
           paddingBottom="3"
           paddingHorizontal="4 md:8"
-          {...(isWeb ? { className: 'gymos-pinned-header', zIndex: 20 } : {})}
+          {...(webPinned ? { className: 'gymos-pinned-header', zIndex: 20 } : {})}
         >
-          {/* F3's sticky-header glass, which iOS draws in F6's header material. Web: phones only, as the
-              mock extends the top bar's glass; wider, the chips sit on the canvas. */}
-          <YStack
-            position="absolute"
-            inset={0}
-            zIndex={-1}
-            {...(isWeb ? { className: 'gymos-below-tablet' } : {})}
-          >
-            <GlassSurface surface="stickyHeader" overlay="none" flex={1} />
-          </YStack>
+          {isWeb && !webPinned ? null : (
+            // F3's sticky-header glass, which iOS draws in F6's header material. Web, phones only: one
+            // surface with the top bar, reaching up behind it as the bar drops its own (S02 mock, F3's two
+            // layers); wider, the chips sit on the canvas.
+            <YStack
+              position="absolute"
+              inset={0}
+              zIndex={-1}
+              {...(isWeb ? { className: 'gymos-pinned-glass gymos-below-tablet' } : {})}
+            >
+              <GlassSurface surface="stickyHeader" overlay="none" flex={1} />
+            </YStack>
+          )}
           {pinnedHeader}
         </YStack>
       )}

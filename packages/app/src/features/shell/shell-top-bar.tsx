@@ -49,6 +49,8 @@ export const ShellTopBar = ({
     surface="topBar"
     overlay={overlay}
     role="banner"
+    // Phones: the shell's CSS drops this glass when a pinned header carries it for both (shell-styles.ts).
+    data-top-bar
     position="absolute"
     top={0}
     start={0}
