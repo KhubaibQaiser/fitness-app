@@ -429,10 +429,10 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
   // The phone bar is 52 px (the F6 and S02 mocks), so the pin offset, the watched line and the glass follow it.
   const NAMED = 'view-transition-name:shell-pinned';
   const PHONE =
-    `.gymos-pinned-header{position:sticky!important;top:calc(52px + env(safe-area-inset-top));${NAMED}}` +
-    '.gymos-pinned-sentinel{top:calc(-52px - env(safe-area-inset-top))!important}' +
+    `.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top));${NAMED}}` +
+    '.gymos-pinned-sentinel{top:calc(-56px - env(safe-area-inset-top))!important}' +
     '.gymos-pinned-header:not([data-stuck]) .gymos-pinned-glass{display:none!important}' +
-    '.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-52px - env(safe-area-inset-top))!important}' +
+    '.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
     `${BAR_UNDER_PINNED}{background-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-bottom-color:transparent!important}` +
     `${BAR_UNDER_PINNED}::after{display:none!important}`;
   const page = (pinnedHeader?: ReactNode) => {
@@ -658,47 +658,108 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     // From 744 px both wrappers' own padding is zeroed by a media rule, top and bottom included.
     for (const slot of [before, strip]) expect(has(slot, '@media', 'padding-top: 0px')).toBe(true);
     expect(has(strip, '@media', 'padding-bottom: 0px')).toBe(true);
+    // The 16 px gutters go too: from 744 px the page's own gutters are the only side padding.
+    for (const slot of [before, strip]) {
+      const wide = rulesFor(slot, '@media', 'padding').join('\n');
+      expect(wide).toContain('padding-inline: 0px');
+    }
     m.unmount();
   });
 
-  it('row 8: the top bar is 52 px on phones and 64 px from 744 px, and the spacer follows it', () => {
+  it('row 8: the top bar is 56 px on phones (O160) and 64 px from 744 px, and everything derived follows', () => {
     const m = mount(bar());
     const row = m.host.querySelector('.gymos-safe-top')?.nextElementSibling;
-    expect(has(row, 'min-height: 52px')).toBe(true);
+    expect(has(row, 'min-height: 56px')).toBe(true);
     expect(has(row, '@media', 'min-height: 64px')).toBe(true);
-    expect(has(row, 'min-height: 56px')).toBe(false);
-    expect(css.TOP_BAR_MIN_HEIGHT).toBe('52px tablet:64px desktop:64px');
-    expect(css.SHELL_CSS).toContain(
-      '.gymos-top-spacer{flex-shrink:0;height:calc(52px + env(safe-area-inset-top))}',
+    expect(has(row, 'min-height: 52px')).toBe(false);
+    expect(css.TOP_BAR_MIN_HEIGHT).toBe('56px tablet:64px desktop:64px');
+    const sheet = css.SHELL_CSS;
+    const inset = 'env(safe-area-inset-top)';
+    expect(sheet).toContain(`.gymos-top-spacer{flex-shrink:0;height:calc(56px + ${inset})}`);
+    expect(sheet).toContain(
+      `@media ${media.PALETTE_MEDIA}{.gymos-top-spacer{height:calc(64px + ${inset})}}`,
     );
-    expect(css.SHELL_CSS).toContain(
-      `@media ${media.PALETTE_MEDIA}{.gymos-top-spacer{height:calc(64px + env(safe-area-inset-top))}}`,
+    // The pin offset, the watched line and the glass's reach are the phone bar's height.
+    expect(sheet).toContain(
+      `.gymos-pinned-header{position:sticky!important;top:calc(56px + ${inset})`,
     );
-    // Nothing is left on the old height: the pin offset, the watched line and the glass are in PHONE above.
-    expect(css.SHELL_CSS).not.toContain('56px');
+    expect(sheet).toContain(`.gymos-pinned-sentinel{top:calc(-56px - ${inset})!important}`);
+    expect(sheet).toContain(
+      `.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-56px - ${inset})!important}`,
+    );
+    expect(sheet).not.toContain('52px');
+    // The bar's inner spacing, in px from the mocks: phones gap 4, padding 0 8 0 16; wide gap 16, 0 16 0 24.
+    const phone = rulesFor(row, 'px')
+      .filter((rule) => !rule.includes('@media'))
+      .join('\n');
+    const wide = rulesFor(row, '@media').join('\n');
+    expect(phone).toContain('gap: 4px');
+    expect(phone).toContain('padding-inline-start: 16px');
+    expect(phone).toContain('padding-inline-end: 8px');
+    expect(wide).toContain('gap: 16px');
+    expect(wide).toContain('padding-inline-start: 24px');
+    expect(wide).toContain('padding-inline-end: 16px');
     m.unmount();
   });
 
-  it('row 22: the bars and the pinned strip are their own view-transition groups, and a bar is never cross-faded', async () => {
+  it('row 22: the bars and the pinned strip are their own view-transition groups; on both sides they hold still, on one side they fade with the route', async () => {
     const tabs = await import('../../../packages/app/src/features/shell/shell-tab-bar');
     const sheet = css.SHELL_CSS;
     expect(sheet).toContain('[data-top-bar]{view-transition-name:shell-top-bar}');
     expect(sheet).toContain('.gymos-tab-bar{view-transition-name:shell-tab-bar}');
-    expect(sheet).toContain('view-transition-name:shell-pinned');
-    const both = (part: string) =>
-      `::view-transition-${part}(shell-top-bar),::view-transition-${part}(shell-tab-bar)`;
-    expect(sheet).toContain(`${both('group')}{animation:none}`);
+    expect(sheet).toContain('.gymos-pinned-header{position:sticky!important;');
+    // A name on two drawn elements cancels the whole transition: one rule and one selector per name.
+    for (const name of ['shell-top-bar', 'shell-tab-bar', 'shell-pinned'])
+      expect(sheet.split(`view-transition-name:${name}`)).toHaveLength(2);
+    expect(sheet).toContain(
+      '::view-transition-group(shell-top-bar),::view-transition-group(shell-tab-bar),::view-transition-group(shell-pinned){animation:none}',
+    );
     // The old image is dropped, not faded: two full-opacity images would leave the old breadcrumb drawn.
-    expect(sheet).toContain(`${both('old')}{display:none}`);
-    expect(sheet).toContain(`${both('new')}{animation:none}`);
-    // The names sit on what the shell draws.
+    expect(sheet).toContain('::view-transition-old(shell-top-bar){display:none}');
+    expect(sheet).toContain('::view-transition-new(shell-top-bar){animation:none}');
+    // The tab bar (gone on a task route) and the strip (on few routes) take that shape only when on both sides.
+    const pair = (part: string, tail: string) =>
+      `::view-transition-${part}(shell-tab-bar)${tail},::view-transition-${part}(shell-pinned)${tail}`;
+    expect(sheet).toContain(`${pair('old', ':not(:only-child)')}{display:none}`);
+    expect(sheet).toContain(`${pair('new', ':not(:only-child)')}{animation:none}`);
+    // On one side only they fade on the route's own timing: the same values as the route's rules.
+    const exit = 'var(--motion-duration-fast) var(--motion-easing-exit) both gymos-vt-out';
+    const enter =
+      'var(--motion-duration-base) var(--motion-easing-standard) var(--motion-duration-fast) both gymos-vt-in';
+    expect(sheet).toContain(`${pair('old', ':only-child')}{animation:${exit}}`);
+    expect(sheet).toContain(`${pair('new', ':only-child')}{animation:${enter}}`);
+    expect(sheet).toContain(`::view-transition-old(.nav-forward){animation:${exit},`);
+    expect(sheet).toContain(`::view-transition-new(.nav-forward){animation:${enter},`);
+    // Reduced motion: the route's 120 ms fade, named again because a named rule outranks `(*)`, and later.
+    const reduced = sheet.slice(sheet.indexOf('@media (prefers-reduced-motion:reduce)'));
+    expect(reduced).toContain(
+      `::view-transition-old(*),${pair('old', ':only-child')}{animation:var(--motion-duration-reducedFade) linear both gymos-vt-out}`,
+    );
+    expect(reduced).toContain(
+      `::view-transition-new(*),${pair('new', ':only-child')}{animation:var(--motion-duration-reducedFade) linear both gymos-vt-in}`,
+    );
+    expect(sheet.indexOf(`${pair('old', ':only-child')}{animation:${exit}}`)).toBeLessThan(
+      sheet.indexOf('@media (prefers-reduced-motion:reduce)'),
+    );
+    // The names sit on what the shell draws, one element each.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
     const m = mount(
       <>
         {bar()}
+        <app.AppScreen pinnedHeader={<p>Chips</p>}>
+          <p>Queue</p>
+        </app.AppScreen>
         <tabs.MobileTabBar activeHref="/settings" overlay="none" />
       </>,
     );
-    expect(m.host.querySelector('[data-top-bar]')).not.toBeNull();
+    for (const named of ['[data-top-bar]', '.gymos-tab-bar', '.gymos-pinned-header'])
+      expect(m.host.querySelectorAll(named)).toHaveLength(1);
     expect(
       m.host.querySelector('.gymos-when-bar.gymos-tab-bar [role="navigation"]'),
     ).not.toBeNull();
@@ -713,6 +774,8 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     expect(has(nav, 'padding-bottom: 4px')).toBe(true);
     const pill = nav?.querySelector('a > *');
     expect(has(pill, 'min-height: 52px')).toBe(true);
+    // The mocks' `.tab { min-width: 72px }`: a short label ("Today") keeps a full-width pill.
+    expect(has(pill, 'min-width: 72px')).toBe(true);
     expect(has(pill, 'border-radius', '16px')).toBe(true);
     expect(has(pill, 'border-radius', '999px')).toBe(false);
     expect(pill?.querySelector('svg')?.getAttribute('width')).toBe('24');
@@ -731,11 +794,28 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     const brand = [...m.host.querySelectorAll('*')].find((el) => el.textContent === 'GGymOS');
     expect(has(brand, 'min-height: 52px')).toBe(true);
     expect(brand?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
-    expect(has(brand?.firstElementChild, 'var(--actionBg)')).toBe(true);
+    const mark = brand?.firstElementChild;
+    expect(has(mark, 'var(--actionBg)')).toBe(true);
+    // The mock's `.mark`: a 32 px box with its 1 px ring outside (an outline, so no border eats the box).
+    expect(has(mark, 'width: 32px')).toBe(true);
+    expect(rulesFor(mark, 'outline').join('\n')).toContain('outline-width: 1px');
+    expect(rulesFor(mark, 'border-top-width')).toEqual([]);
+    expect(has(mark?.firstElementChild, 'font-size: 15px')).toBe(true);
+    // The mock's `.sn`: gap 12, padding 0 12, in a 4 px column.
+    const item = m.host.querySelector('a.gymos-nav-link > *');
+    expect(has(item, 'gap: 12px')).toBe(true);
+    expect(has(item, 'padding-inline: 12px')).toBe(true);
+    expect(has(item?.parentElement?.parentElement, 'gap: 4px')).toBe(true);
     const foot = m.host.querySelector('.gymos-side-foot');
     expect(has(foot, 'border-top-width: 1px')).toBe(true);
     expect(has(foot, 'padding-top: 8px')).toBe(true);
     expect(foot?.querySelector('[href="/settings"]')).not.toBeNull();
+    // The mock's `.sn.acct`: 56 px, padding-inline 8 / 12.
+    const account = foot?.querySelector('[href="/settings"] > *');
+    expect(has(account, 'min-height: 56px')).toBe(true);
+    const accountPad = rulesFor(account, 'padding').join('\n');
+    expect(accountPad).toContain('padding-inline-start: 8px');
+    expect(accountPad).toContain('padding-inline-end: 12px');
     expect(has(m.host.querySelector('[role="button"]'), 'width: 380px')).toBe(true);
     m.unmount();
   });
@@ -748,6 +828,8 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     );
     // The pulse wrapper takes the percent (it resolves against the row); the bone fills the wrapper.
     expect(sized).toHaveLength(1);
+    // The pulse is main's (0.45 to 0.8, held at 0.65 under reduced motion): only the tone and the width changed.
+    expect(['0.45', '0.65']).toContain(sized[0]?.style.opacity);
     const bone = sized[0]?.firstElementChild;
     expect(has(bone, 'width: 100%')).toBe(true);
     expect(has(bone, 'var(--bgHover)')).toBe(true);
@@ -812,7 +894,27 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     expect(button?.innerHTML.indexOf('<svg')).toBeLessThan(
       button?.innerHTML.indexOf('Retry') ?? -1,
     );
+    // The icon's own wrapper, hidden: aria-hidden, around the glyph, at opacity 0.
+    const hiddenIcons = (host: Element) =>
+      [...host.querySelectorAll('[aria-hidden="true"]')].filter(
+        (el) => el.querySelector('svg') && has(el, 'opacity: 0'),
+      );
+    expect(hiddenIcons(m.host)).toHaveLength(0);
     m.unmount();
+    // While loading the icon keeps its room, so the width holds, and is hidden under the spinner.
+    // jsdom has no Web Animations, which the spinner starts.
+    Object.defineProperty(SVGElement.prototype, 'animate', {
+      configurable: true,
+      value: () => ({ cancel: vi.fn() }),
+    });
+    const busy = mount(
+      <ui.PrimaryButton icon={<ui.Check size={18} />} loading onPress={vi.fn()}>
+        Retry
+      </ui.PrimaryButton>,
+    );
+    expect(hiddenIcons(busy.host)).toHaveLength(1);
+    busy.unmount();
+    Reflect.deleteProperty(SVGElement.prototype, 'animate');
   });
 
   it("row 49: the empty state's hint balances its lines on web", () => {
