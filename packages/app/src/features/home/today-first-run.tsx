@@ -4,7 +4,9 @@ import {
   Card,
   EmptyState,
   GhostButton,
+  Icon,
   IllustrationNoClients,
+  Plus,
   PrimaryButton,
   YStack,
 } from '@gymos/ui';
@@ -22,7 +24,13 @@ export const TodayFirstRun = ({ open }: { open: (href: string) => void }) => (
       hint="Add your first client to start their check‑ins and plans."
       action={
         <YStack gap={8} alignItems="center">
-          <PrimaryButton onPress={() => open('/clients/new')}>Add your first client</PrimaryButton>
+          <PrimaryButton
+            // The mock's `.btn .ic`: 18 px, in the label's colour.
+            icon={<Icon icon={Plus} size={18} color="actionFg" />}
+            onPress={() => open('/clients/new')}
+          >
+            Add your first client
+          </PrimaryButton>
           <GhostButton onPress={() => open('/tools/targets')}>
             See how targets are calculated
           </GhostButton>

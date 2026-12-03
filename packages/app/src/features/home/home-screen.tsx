@@ -3,6 +3,7 @@
 import { isWeb } from '@gymos/platform';
 import { Text, TYPE_ROLE_STYLES, XStack, YStack } from '@gymos/ui';
 import { AppScreen } from '../shell/app-screen';
+import { TOP_BAR_WIDE_PX } from '../shell/shell-styles';
 import { TodayAllClear } from './today-all-clear';
 import { TodayChips } from './today-chips';
 import { TodayChipsSkeleton } from './today-chips-skeleton';
@@ -48,8 +49,9 @@ export const HomeScreen = () => {
     ) : (
       <TodayTopLineSkeleton narrow={narrow} />
     );
-  // Above the pinned chips. The mock's phone gaps, with the slot's own 4 px above and 12 below the chips:
-  // switch to top line 12 + 8, banner to top line 8 + 8, top line to chips 12 + 4.
+  // Above the pinned chips. The mock's phone gaps, with the shell's 12 px under the bar and the strip's own
+  // 4 px above the chips: bar to top line 12 + 8, switch to top line 12 + 8, banner to top line 8 + 8, top
+  // line to chips 12 + 4.
   const above =
     scopeSwitch === null && pinned === null ? null : (
       <>
@@ -71,14 +73,21 @@ export const HomeScreen = () => {
       // The mock's page gutters in px (`.pg-phone`, `.pg-desk`): the kit's space tokens give 18 and 46.
       // A prop replaces the Screen's own value, so nothing adds up when the kit's value changes.
       paddingHorizontal="16px tablet:32px desktop:32px"
+      // Web from 744 px: both slots take no room, so the page's own 24 px under the bar (`.pg-desk`, 88 - 64).
       {...(above === null
-        ? // No slot (all clear, error, first run): the mock's 12 px under the bar on phones, 24 from 744 px.
+        ? // No slot (all clear, error, first run): the mock's 12 px under the bar on phones.
           { paddingTop: '12px tablet:24px desktop:24px' as const }
         : {
             beforePinned: isWeb ? <YStack className="gymos-below-tablet">{above}</YStack> : above,
-            // `beforePinned` brings the screen's 20 px of top padding. Under the chips: the slot's 12 px
-            // + 12 = the mock's 24 to the first heading. Web from 744 px, where both slots are empty: none.
-            paddingTop: pinned === null ? 0 : isWeb ? ('12px tablet:0px desktop:0px' as const) : 12,
+            // Phones: the slot brings the 12 px under the bar. Under the chips, the strip's 12 px + 12 = the
+            // mock's 24 to the first heading; with no chips (the switch alone) the card brings its own gap.
+            paddingTop: isWeb
+              ? pinned === null
+                ? ('0px tablet:24px desktop:24px' as const)
+                : ('12px tablet:24px desktop:24px' as const)
+              : pinned === null
+                ? 0
+                : 12,
           })}
       {...(pinned === null
         ? {}
@@ -140,8 +149,9 @@ export const HomeScreen = () => {
             flexBasis={0}
             minWidth={0}
             position="sticky"
-            // Web: the scroll area runs under the 56 px glass bar, so the mock's 24 px under the bar is 80.
-            top={isWeb ? 80 : 0}
+            // Web: the scroll area runs under the glass bar (64 px from 744 px, where the rail shows), so
+            // the mock's 24 px under the bar is 88.
+            top={isWeb ? TOP_BAR_WIDE_PX + 24 : 0}
           >
             {loaded ? (
               <TodayRail

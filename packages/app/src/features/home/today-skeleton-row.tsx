@@ -8,7 +8,8 @@ import { Skeleton, SkeletonCircle, XStack, YStack } from '@gymos/ui';
  */
 export const TodaySkeletonRow = ({ wide, lead = false }: { wide: boolean; lead?: boolean }) =>
   wide ? (
-    <XStack minHeight={64} alignItems="center" gap="3" paddingHorizontal={16} paddingVertical={8}>
+    // The gap is `.qrow`'s 12 px, as the kit's row.
+    <XStack minHeight={64} alignItems="center" gap={12} paddingHorizontal={16} paddingVertical={8}>
       <SkeletonCircle size={40} />
       <YStack flex={1} minWidth={0}>
         <XStack height={22} alignItems="center">
@@ -26,7 +27,7 @@ export const TodaySkeletonRow = ({ wide, lead = false }: { wide: boolean; lead?:
       </XStack>
     </XStack>
   ) : (
-    <XStack minHeight={72} alignItems={lead ? 'flex-start' : 'center'} gap="3" padding={12}>
+    <XStack minHeight={72} alignItems={lead ? 'flex-start' : 'center'} gap={12} padding={12}>
       <SkeletonCircle size={40} />
       <YStack flex={1} minWidth={0}>
         <XStack height={22} alignItems="center">

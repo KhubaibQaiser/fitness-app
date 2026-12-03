@@ -27,10 +27,7 @@ export const TodayRailSkeleton = () => (
       </XStack>
       <Skeleton width="100%" height={8} borderRadius={999} />
       <XStack height={16} marginTop={8} alignItems="center">
-        {/* The kit's bone takes a percent width only as `100%`, so a sized box holds it. */}
-        <YStack width="70%">
-          <Skeleton width="100%" height={10} borderRadius={6} />
-        </YStack>
+        <Skeleton width="70%" height={10} borderRadius={6} />
       </XStack>
     </Card>
     <Card padding={0} gap={0}>

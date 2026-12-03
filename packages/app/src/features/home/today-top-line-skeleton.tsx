@@ -8,15 +8,13 @@ const NARROW = ['48%', '92%'] as const;
 
 /**
  * Loading: the top line's bones, each in a 22 px line with none between, as the loaded line's 22 px lines
- * (nothing shifts). The kit's bone takes a percent width only as `100%`, so a sized box holds each.
+ * (nothing shifts).
  */
 export const TodayTopLineSkeleton = ({ narrow }: { narrow: boolean }) => (
   <YStack aria-hidden>
     {(narrow ? NARROW : WIDE).map((width) => (
       <XStack key={width} height={22} alignItems="center">
-        <YStack width={width}>
-          <Skeleton width="100%" height={14} borderRadius={6} />
-        </YStack>
+        <Skeleton width={width} height={14} borderRadius={6} />
       </XStack>
     ))}
   </YStack>
