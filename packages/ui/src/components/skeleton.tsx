@@ -13,28 +13,25 @@ import { YStack } from 'tamagui';
 import { useReducedMotion } from '../motion/use-reduced-motion';
 
 const PulseContext = createContext<Animated.Value | null>(null);
-/** The pulse's low point. Its high point is 1, the mocks' solid `bg.hover` bone. */
-const PULSE_LOW = 0.6;
 
 const usePulseLoop = (opacity: Animated.Value, active: boolean) => {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!active) return;
-    // The pulse peaks at the mock's solid tone and dips from it; reduced motion holds the mock's tone.
     if (reduceMotion) {
-      opacity.setValue(1);
+      opacity.setValue(0.65);
       return;
     }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, {
-          toValue: 1,
+          toValue: 0.8,
           duration: 700,
           useNativeDriver: true,
         }),
         Animated.timing(opacity, {
-          toValue: PULSE_LOW,
+          toValue: 0.45,
           duration: 700,
           useNativeDriver: true,
         }),
@@ -47,7 +44,7 @@ const usePulseLoop = (opacity: Animated.Value, active: boolean) => {
 
 const usePulseOpacity = (): Animated.Value => {
   const shared = useContext(PulseContext);
-  const local = useRef(new Animated.Value(PULSE_LOW)).current;
+  const local = useRef(new Animated.Value(0.45)).current;
   usePulseLoop(local, shared === null);
   return shared ?? local;
 };
@@ -62,7 +59,7 @@ export const SkeletonRegion = ({
   label?: string;
   gap?: ComponentProps<typeof YStack>['gap'];
 }) => {
-  const opacity = useRef(new Animated.Value(PULSE_LOW)).current;
+  const opacity = useRef(new Animated.Value(0.45)).current;
   usePulseLoop(opacity, true);
 
   return (

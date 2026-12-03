@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type ReactNode, type Ref } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 import { isWeb, Text, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { ChevronRight } from '../icons';
 import { FadeIn } from '../motion/fade-in';
@@ -61,9 +61,8 @@ export const QueueRow = ({
   tabIndex?: number;
   ref?: Ref<TamaguiElement>;
 }) => {
-  const { wide, onLayout } = useQueueRowLayout();
+  const { wide, onLayout, ringed, ringHandlers } = useQueueRowLayout();
   const chipId = useId();
-  const [ringed, setRinged] = useState(false);
   const reasonShown = emphasis !== 'quiet';
   const leadAction = action !== undefined && emphasis === 'lead';
   const actionNode = typeof action === 'function' ? action(wide ? 'sm' : 'md') : action;
@@ -94,9 +93,7 @@ export const QueueRow = ({
         cursor: 'pointer',
         // The name link is the focus target, and the ring goes round the whole row (Today's `.qrow.is-focus`).
         // The name drops its own ring only once the row has taken it, so a missed event never leaves none.
-        onFocus: (e: { currentTarget: unknown }) =>
-          setRinged((e.currentTarget as Element).matches(':focus-visible')),
-        onBlur: () => setRinged(false),
+        ...ringHandlers,
         ...(ringed && { outlineWidth: 0 }),
       })}
       flex={1}
