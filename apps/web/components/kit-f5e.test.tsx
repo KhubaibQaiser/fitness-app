@@ -1083,4 +1083,21 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
     expect(has(caption, 'font-weight: 500')).toBe(true);
     m.unmount();
   });
+
+  it("draws the search field's key hints at 600 in a box at least 22 px square, the mocks' `.kbd`", async () => {
+    const search = await import('../../../packages/app/src/features/shell/palette-search-field');
+    const m = mount(<search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />);
+    const hints = [...m.host.querySelectorAll('[aria-hidden="true"]')].filter((el) =>
+      ['/', 'Ctrl K'].includes(el.textContent),
+    );
+    expect(hints).toHaveLength(2);
+    for (const hint of hints) {
+      expect(has(hint, 'font-weight: 600')).toBe(true);
+      expect(has(hint, 'min-width: 22px')).toBe(true);
+      expect(has(hint, 'height: 22px')).toBe(true);
+      // 20 px of line inside the 1 px border: the web app's base 24 px line made the box 26 px high.
+      expect(has(hint, 'line-height: 20px')).toBe(true);
+    }
+    m.unmount();
+  });
 });
