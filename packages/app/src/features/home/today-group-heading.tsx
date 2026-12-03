@@ -36,6 +36,12 @@ export const TodayGroupHeading = ({
         {note}
       </Text>
     )}
-    {action}
+    {action === undefined ? null : (
+      // A box of the heading's own line, out of the baseline group: the 44 px target overflows it above
+      // and below, so the row is 22 with and without it (Yoga counted the button despite negative margins).
+      <XStack height={22} alignSelf="center" alignItems="center" testID="today-heading-action">
+        {action}
+      </XStack>
+    )}
   </XStack>
 );

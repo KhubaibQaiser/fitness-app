@@ -60,13 +60,9 @@ export const TodayQueueList = ({ model }: { model: TodayScreenModel }) => {
                   : {}
                 : {
                     action: (
-                      // The mock's `.ghead .btn.ghost`: no side padding, and it doesn't grow the heading.
-                      <GhostButton
-                        alignSelf="center"
-                        marginVertical={-11}
-                        paddingHorizontal={0}
-                        onPress={model.clearFilter}
-                      >
+                      // The mock's `.ghead .btn.ghost`: no side padding; the heading's box keeps it from
+                      // growing the row.
+                      <GhostButton paddingHorizontal={0} onPress={model.clearFilter}>
                         Show all
                       </GhostButton>
                     ),
