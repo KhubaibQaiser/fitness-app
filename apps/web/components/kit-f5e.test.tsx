@@ -424,11 +424,13 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     );
     return document.querySelector('.gymos-pinned-header');
   };
-  // With a pinned header on the page, the phone rule takes the glass off the top bar.
-  const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header) [data-top-bar]';
+  // With a stuck pinned header on the page, the phone rule takes the glass off the top bar.
+  const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header[data-stuck]) [data-top-bar]';
   const PHONE =
     '.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top))}' +
-    '.gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
+    '.gymos-pinned-sentinel{top:calc(-56px - env(safe-area-inset-top))!important}' +
+    '.gymos-pinned-header:not([data-stuck]) .gymos-pinned-glass{display:none!important}' +
+    '.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
     `${BAR_UNDER_PINNED}{background-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-bottom-color:transparent!important}` +
     `${BAR_UNDER_PINNED}::after{display:none!important}`;
   const page = (pinnedHeader?: ReactNode) => {
@@ -480,6 +482,86 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     const plain = page();
     expect(plain.dropped).toHaveLength(0);
     expect(plain.drawn).toHaveLength(1);
+  });
+
+  it('is stuck from the start with nothing above it, and watches nothing', () => {
+    const observe = vi.fn();
+    vi.stubGlobal('IntersectionObserver', observe);
+    const m = mount(
+      <app.AppScreen pinnedHeader={<p>Chips</p>}>
+        <p>Queue</p>
+      </app.AppScreen>,
+    );
+    expect(m.host.querySelector('.gymos-pinned-header')?.hasAttribute('data-stuck')).toBe(true);
+    expect(m.host.querySelector('.gymos-pinned-sentinel')).toBeNull();
+    expect(observe).not.toHaveBeenCalled();
+    m.unmount();
+    vi.unstubAllGlobals();
+  });
+
+  it('with `beforePinned`, is stuck only once the line above it has left the top (S02 mock, `.stuck`)', () => {
+    type Entry = { isIntersecting: boolean; boundingClientRect: { top: number } };
+    const seen: { report: (entries: Entry[]) => void; target?: Element | undefined }[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        private readonly at: (typeof seen)[number];
+        constructor(report: (entries: Entry[]) => void) {
+          this.at = { report };
+          seen.push(this.at);
+        }
+        observe(target: Element) {
+          this.at.target = target;
+        }
+        disconnect() {
+          this.at.target = undefined;
+        }
+      },
+    );
+    const m = mount(
+      <app.AppScreen pinnedHeader={<p>Chips</p>} beforePinned={<p>Scope switch</p>}>
+        <p>Queue</p>
+      </app.AppScreen>,
+    );
+    const header = m.host.querySelector('.gymos-pinned-header');
+    const stuck = () => header?.hasAttribute('data-stuck');
+    // The watched line is the header's previous sibling, after `beforePinned`, and takes no room.
+    const line = m.host.querySelector('.gymos-pinned-sentinel');
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.target).toBe(line);
+    expect(line?.nextElementSibling).toBe(header);
+    expect(line?.previousElementSibling?.textContent).toBe('Scope switch');
+    expect(rulesFor(line, 'margin-bottom: -1px').length).toBeGreaterThan(0);
+    const report = (isIntersecting: boolean, top: number) =>
+      flushSync(() => seen[0]?.report([{ isIntersecting, boundingClientRect: { top } }]));
+    // At rest: no glass, and the bar keeps its own.
+    expect(stuck()).toBe(false);
+    report(true, 80);
+    expect(stuck()).toBe(false);
+    // Below the fold (a long `beforePinned`) is out of view too, but not stuck.
+    report(false, 900);
+    expect(stuck()).toBe(false);
+    report(false, -4);
+    expect(stuck()).toBe(true);
+    report(true, 0);
+    expect(stuck()).toBe(false);
+    m.unmount();
+    expect(seen[0]?.target).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+
+  it('draws the strip glass and drops the bar glass only under `data-stuck`', () => {
+    const rules = PHONE.split('}').filter((rule) => /pinned-glass|data-top-bar/.test(rule));
+    expect(rules).toHaveLength(4);
+    // Every rule that shows the strip's glass or strips the bar's needs the flag; one hides the glass without it.
+    expect(rules.filter((rule) => rule.includes('.gymos-pinned-header[data-stuck]'))).toHaveLength(
+      3,
+    );
+    expect(rules.filter((rule) => rule.includes(':not([data-stuck])'))).toEqual([
+      '.gymos-pinned-header:not([data-stuck]) .gymos-pinned-glass{display:none!important',
+    ]);
+    // The swap is a cut: no rule of the pinned header animates.
+    expect(PHONE).not.toMatch(/transition|animation/);
   });
 
   it("doesn't pin it after a task screen's client line, which the glass would cover", () => {

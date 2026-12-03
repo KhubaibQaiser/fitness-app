@@ -413,6 +413,76 @@ describe("AppScreen's refresh control and pinned header (F5e)", () => {
     expect(scrollProps().stickyHeaderIndices).toEqual([1]);
   });
 
+  // The header's glass layer: the absolute host view behind the chips. Hidden means opacity 0.
+  const glassHidden = () => {
+    const layer = hostUp(screen.getByText('Chips'), () => true).children.find(
+      (child) => typeof child !== 'string' && styleOf(child).position === 'absolute',
+    );
+    if (!layer || typeof layer === 'string') throw new Error('no glass layer');
+    return styleOf(layer).opacity === 0;
+  };
+
+  it('draws the glass only once the header reaches the bar, when `beforePinned` is above it', async () => {
+    await ui(
+      <AppScreen pinnedHeader={<Text>Chips</Text>} beforePinned={<Text>Scope switch</Text>}>
+        <Text>Queue</Text>
+      </AppScreen>,
+    );
+    let scroll = screen.getByText('Queue').parent;
+    while (scroll && scroll.type !== 'RCTScrollView') scroll = scroll.parent;
+    if (!scroll) throw new Error('no scroll view');
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y } } });
+    // An opaque bar ends above the scroll view (overlap 0), and `beforePinned` is 120 pt tall.
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 700 } },
+      currentTarget: { measureInWindow: (done: (x: number, y: number) => void) => done(0, 200) },
+    });
+    await fireEvent(
+      hostUp(screen.getByText('Scope switch'), () => true),
+      'layout',
+      { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 120 } } },
+    );
+    // At rest, before any scroll event.
+    expect(glassHidden()).toBe(true);
+    await scrollTo(0);
+    expect(glassHidden()).toBe(true);
+    await scrollTo(119);
+    expect(glassHidden()).toBe(true);
+    await scrollTo(120);
+    expect(glassHidden()).toBe(false);
+    await scrollTo(40);
+    expect(glassHidden()).toBe(true);
+  });
+
+  it('counts the bar that overlaps the scroll view: the header is stuck that much sooner', async () => {
+    await ui(
+      <AppScreen pinnedHeader={<Text>Chips</Text>} beforePinned={<Text>Scope switch</Text>}>
+        <Text>Queue</Text>
+      </AppScreen>,
+    );
+    let scroll = screen.getByText('Queue').parent;
+    while (scroll && scroll.type !== 'RCTScrollView') scroll = scroll.parent;
+    if (!scroll) throw new Error('no scroll view');
+    // A large title's bar: the scroll view starts at the window's top, so the bar reaches 60 pt into it.
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 700 } },
+      currentTarget: { measureInWindow: (done: (x: number, y: number) => void) => done(0, -60) },
+    });
+    await fireEvent(
+      hostUp(screen.getByText('Scope switch'), () => true),
+      'layout',
+      { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } } },
+    );
+    const overlap = collapsedBarBottom(METRICS.insets.top, false) + 60;
+    await fireEvent.scroll(scroll, {
+      nativeEvent: { contentOffset: { x: 0, y: 300 - overlap - 1 } },
+    });
+    expect(glassHidden()).toBe(true);
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 300 - overlap } } });
+    expect(glassHidden()).toBe(false);
+  });
+
   it("pins the header third on a task screen, after the client's line and `beforePinned`", async () => {
     await ui(
       <AppScreen pinnedHeader={<Text>Chips</Text>} beforePinned={<Text>Scope switch</Text>}>
@@ -444,6 +514,9 @@ describe("AppScreen's refresh control and pinned header (F5e)", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toContain('Chips');
     expect(scrollProps().stickyHeaderIndices).toEqual([0]);
+    // Stuck from the start: the glass is drawn, and nothing listens to the scroll.
+    expect(glassHidden()).toBe(false);
+    expect((scrollProps() as { onScroll?: unknown }).onScroll).toBeUndefined();
     // Native pins at every width, so the header keeps its own padding (4, 16 and 12 pt).
     expect(pinnedSlotPadding(false)).toEqual({
       paddingTop: '1',
