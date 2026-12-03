@@ -1844,7 +1844,7 @@
             "type": "null"
           }
         ],
-        "description": "Null for other reasons, and where the role may not read it: a red flag needs checkin.read, a blocked plan needs plan.read and dietary.read."
+        "description": "Null for other reasons, and where the role may not read it: a red flag needs checkin.read and vitals.read, a blocked plan needs plan.read and dietary.read."
       },
       "TodayCounts": {
         "type": "object",

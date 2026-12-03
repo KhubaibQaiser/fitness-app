@@ -21,8 +21,8 @@ export type TodayCoach = { name: string; isViewer: boolean };
 
 /**
  * More of a reason (F7.10), only where the role may read it elsewhere in the API: the flags of the
- * check-in that raised a red flag (`checkin.read`), and the foods that clash with the client's
- * restrictions on a blocked plan (`plan.read` and `dietary.read`).
+ * check-in that raised a red flag (`checkin.read` and `vitals.read`), and the foods that clash with
+ * the client's restrictions on a blocked plan (`plan.read` and `dietary.read`).
  */
 export type TodayReasonDetail =
   | { kind: 'RED_FLAG'; checkInId: string; scheduledFor: string; flags: string[] }
@@ -312,11 +312,14 @@ export const getTodayQueue = async (
   });
   const blocked = plans.filter((p) => p.status === 'NEEDS_REVIEW');
   // Details are read only where the role may read them elsewhere: the check-in (GET
-  // /v1/check-ins/{id}), and the plan with the client's restrictions (dietary.read).
+  // /v1/check-ins/{id}), and the plan with the client's restrictions (dietary.read). The red-flag
+  // reason is health detail, so on Today it also needs vitals.read (owner's ruling, F7.10).
   const [flagCheckIns, conflicts] = await Promise.all([
     redFlagCheckIns(
       db,
-      flagged.filter((f) => readable(f.id, 'checkin.read')).map((f) => f.id),
+      flagged
+        .filter((f) => readable(f.id, 'checkin.read') && readable(f.id, 'vitals.read'))
+        .map((f) => f.id),
     ),
     Promise.all(
       blocked

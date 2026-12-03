@@ -540,6 +540,14 @@ describe('F7.10: the coach, the reason detail, the week and recent activity', ()
     expect(groups.redFlags).toEqual([]);
   });
 
+  it('keeps the red flag but no detail with checkin.read and no vitals.read', async () => {
+    // As for front desk (outlet) or an instructor (assigned): check-ins yes, vitals no.
+    const { groups } = await queueWithout(seeded.coachUserId, 'vitals.read');
+    const item = groups.redFlags.find((i) => i.clientId === flaggedId);
+    expect(item?.reason).toEqual({ kind: 'RED_FLAG', since: '2026-11-16T10:00:00.000Z' });
+    expect(item?.detail).toBeNull();
+  });
+
   it("names the blocked plan's clashing foods once each", async () => {
     const { groups } = await queueFor(seeded.coachUserId);
     const detailOf = (id: string) => groups.plansBlocked.find((i) => i.clientId === id)?.detail;

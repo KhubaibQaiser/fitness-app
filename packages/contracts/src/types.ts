@@ -518,9 +518,9 @@ export type TodayReason =
 export type TodayCoach = { name: string; isViewer: boolean };
 
 /**
- * More of a reason (F7.10): the flags of the check-in that raised a red flag (needs checkin.read),
- * and the foods on a blocked plan that clash with the client's restrictions (plan.read and
- * dietary.read). `scheduledFor` is YYYY-MM-DD.
+ * More of a reason (F7.10): the flags of the check-in that raised a red flag (needs checkin.read
+ * and vitals.read), and the foods on a blocked plan that clash with the client's restrictions
+ * (plan.read and dietary.read). `scheduledFor` is YYYY-MM-DD.
  */
 export type TodayReasonDetail =
   | { kind: 'RED_FLAG'; checkInId: string; scheduledFor: string; flags: string[] }

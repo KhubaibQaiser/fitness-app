@@ -600,7 +600,7 @@ export const todayItemSchema = z
       .openapi({ description: "The client's active coach; null when unassigned." }),
     detail: todayReasonDetailSchema.nullable().openapi({
       description:
-        'Null for other reasons, and where the role may not read it: a red flag needs checkin.read, a blocked plan needs plan.read and dietary.read.',
+        'Null for other reasons, and where the role may not read it: a red flag needs checkin.read and vitals.read, a blocked plan needs plan.read and dietary.read.',
     }),
   })
   .openapi('TodayItem');
