@@ -905,6 +905,17 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     m.unmount();
   });
 
+  it("S02 re-shoot, items 6 and 13: a filter chip's count is in tabular figures, Today's `.n`", () => {
+    const m = mount(<ui.FilterChip label="Overdue" count={7} pressed={false} onPress={vi.fn()} />);
+    const label = m.host.querySelector('[role="button"] bdi')?.parentElement;
+    expect(label?.textContent).toBe('Overdue · 7');
+    // Tamagui writes `fontVariant` as a class rule or, through React Native Web, inline: either draws it.
+    expect(`${label?.getAttribute('style')} ${rulesFor(label, 'font-variant').join(' ')}`).toMatch(
+      /font-variant(-numeric)?:\s*tabular-nums/,
+    );
+    m.unmount();
+  });
+
   it('rows 15, 18: a percent-wide bone gets its width from its wrapper, and bones are bg.hover', () => {
     const m = mount(<ui.Skeleton width="62%" height={22} />);
     // React Native Web's Animated.View writes its style inline; Tamagui writes the bone's as class rules.
