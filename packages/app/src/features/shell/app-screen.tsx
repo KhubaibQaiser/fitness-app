@@ -96,7 +96,8 @@ export const AppScreen = ({
           ],
           StickyHeaderComponent: StickyHeader,
           onLayout: measureBarOverlap,
-          ...(tracksStuck && { onScroll: trackPinned, scrollEventThrottle: 16 }),
+          // No throttle to set: React Native reports every scroll event when a header is sticky.
+          ...(tracksStuck && { onScroll: trackPinned }),
         })}
     >
       {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}
@@ -122,6 +123,8 @@ export const AppScreen = ({
         <YStack
           ref={stuckSentinel}
           className="gymos-pinned-sentinel"
+          // The phone CSS lifts it with `top`, which needs a position.
+          position="relative"
           height={1}
           marginBottom={-1}
           pointerEvents="none"

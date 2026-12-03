@@ -3,7 +3,7 @@ import { createRef, type ComponentProps, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen';
 import type * as ShellLayoutModule from '../../../packages/app/src/features/shell/shell-layout';
@@ -484,6 +484,9 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     expect(plain.drawn).toHaveLength(1);
   });
 
+  // The two tests below stub IntersectionObserver; a failed assertion must not leak the stub.
+  afterEach(() => vi.unstubAllGlobals());
+
   it('is stuck from the start with nothing above it, and watches nothing', () => {
     const observe = vi.fn();
     vi.stubGlobal('IntersectionObserver', observe);
@@ -496,10 +499,9 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     expect(m.host.querySelector('.gymos-pinned-sentinel')).toBeNull();
     expect(observe).not.toHaveBeenCalled();
     m.unmount();
-    vi.unstubAllGlobals();
   });
 
-  it('with `beforePinned`, is stuck only once the line above it has left the top (S02 mock, `.stuck`)', () => {
+  it('with `beforePinned`, `data-stuck` follows what the observer reports for the line above it (wiring, not geometry)', () => {
     type Entry = { isIntersecting: boolean; boundingClientRect: { top: number } };
     const seen: { report: (entries: Entry[]) => void; target?: Element | undefined }[] = [];
     vi.stubGlobal(
@@ -545,9 +547,16 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     expect(stuck()).toBe(true);
     report(true, 0);
     expect(stuck()).toBe(false);
+    // Two changes in one callback: the last entry is where the line is now.
+    flushSync(() =>
+      seen[0]?.report([
+        { isIntersecting: true, boundingClientRect: { top: 0 } },
+        { isIntersecting: false, boundingClientRect: { top: -4 } },
+      ]),
+    );
+    expect(stuck()).toBe(true);
     m.unmount();
     expect(seen[0]?.target).toBeUndefined();
-    vi.unstubAllGlobals();
   });
 
   it('draws the strip glass and drops the bar glass only under `data-stuck`', () => {

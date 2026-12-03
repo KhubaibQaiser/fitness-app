@@ -71,11 +71,15 @@ export const useAppScreen = (
   // Web: a 1 px line the bar's height above the header (shell-styles.ts), so it leaves the viewport's top
   // as the header meets the bar. An observer, not a scroll listener: it fires once per change (motion.md §5.2).
   const stuckSentinel = useRef<TamaguiElement>(null);
+  // A task screen about one client opens with the client line (requirement 2).
+  const taskClientId = allowMobileTabBar ? null : clientIdOf(pathname);
   useEffect(() => {
     const line = stuckSentinel.current;
     // No line: native, or a web header that doesn't pin (after a client line), which draws no glass.
     if (!isWeb || !(line instanceof Element)) return;
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver((entries) => {
+      // Entries come oldest first, so the last one is where the line is now.
+      const entry = entries[entries.length - 1];
       // Gone past the top, not waiting below the fold.
       if (entry !== undefined)
         setReached(
@@ -84,15 +88,16 @@ export const useAppScreen = (
     });
     observer.observe(line);
     return () => observer.disconnect();
-  }, [tracksStuck]);
+    // The line mounts and unmounts with the client line too, so the observer follows both.
+  }, [tracksStuck, taskClientId]);
   // Native: React Native's sticky header tells its child nothing, so the same sum it pins by is kept here:
   // the scroll offset plus the bar's overlap against the header's Y in the content. No offset yet is at rest.
   const pin = useRef({ offsetY: null as number | null, overlap: barBottom, rowY: Infinity });
   const syncReached = () => {
     const { offsetY, overlap, rowY } = pin.current;
-    const next = offsetY !== null && offsetY + overlap >= rowY;
-    // On the JS thread, so the glass can land a frame or two after the pin. Only a change sets state.
-    if (next !== reached) setReached(next);
+    // On the JS thread, so the glass can land a frame or two after the pin. Set plainly: an async measure
+    // would compare against a stale render's value, and React skips an equal one itself.
+    setReached(offsetY !== null && offsetY + overlap >= rowY);
   };
   const rtl = isRtl();
   const refreshTint: unknown = useTheme().actionText?.val;
@@ -140,7 +145,6 @@ export const useAppScreen = (
     avoid: avoidKeyboard ?? hasFooter,
     // Only the web bar sits in the page; native tab bars inset the screen themselves.
     chrome: isWeb && allowMobileTabBar ? ('mobile' as const) : ('bare' as const),
-    // A task screen about one client opens with the client line (requirement 2).
-    taskClientId: allowMobileTabBar ? null : clientIdOf(pathname),
+    taskClientId,
   };
 };
