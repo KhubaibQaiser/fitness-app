@@ -18,7 +18,7 @@ export const RowGroup = ({ label, children }: { label: string; children: ReactNo
   return (
     <MovingCard {...(layout && { layout })}>
       <MovingClip {...(layout && { layout })} role="list" aria-label={label}>
-        {groupItems(children, <FadingLine {...(lineExit && { exiting: lineExit })} />)}
+        {groupItems(children, <FadingLine {...(lineExit && { exiting: lineExit })} />, true)}
       </MovingClip>
     </MovingCard>
   );

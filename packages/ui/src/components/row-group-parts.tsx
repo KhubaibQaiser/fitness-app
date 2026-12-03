@@ -20,15 +20,7 @@ export const GroupClip = styled(YStack, {
   overflow: 'hidden',
 });
 
-/**
- * Opaque in the card's colour, so on native, where a row that grows takes its new height at once, the rows
- * below cover its new content until they have slid down to make room (later siblings draw on top).
- */
-const GroupItem = styled(YStack, {
-  name: 'RowGroupItem',
-  position: 'relative',
-  backgroundColor: 'bgSurface',
-});
+const GroupItem = styled(YStack, { name: 'RowGroupItem', position: 'relative' });
 
 /**
  * The 1 px `border.subtle` hairline across the top of every row but the first. It is absolute, so it takes
@@ -52,12 +44,19 @@ export const GroupLine = styled(YStack, {
  * top of a removed row (React gives a view transition `exit` only there). A direct `ListRowMotion` child keeps
  * its own props (`leaving`, `onExited`); any other child gets a plain one, so on web it has its own view
  * transition and stays visible while the card's snapshots are hidden during a move.
+ * `opaque` (native) paints each item in the card's colour: a row that grows takes its new height at once, so
+ * the rows below (later siblings draw on top) cover its new content until they have slid down. Web clips a
+ * growing row's box instead (globals.css); an opaque row there would square off the card's corners mid-move.
  */
-export const groupItems = (children: ReactNode, line: ReactElement = <GroupLine />) =>
+export const groupItems = (
+  children: ReactNode,
+  line: ReactElement = <GroupLine />,
+  opaque = false,
+) =>
   Children.toArray(children).map((child, index) => {
     const motion = isValidElement<ListRowMotionProps>(child) && child.type === ListRowMotion;
     const item = (
-      <GroupItem role="listitem">
+      <GroupItem role="listitem" {...(opaque && { backgroundColor: 'bgSurface' })}>
         {motion ? child.props.children : child}
         {index > 0 && line}
       </GroupItem>
