@@ -426,11 +426,13 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
   };
   // With a stuck pinned header on the page, the phone rule takes the glass off the top bar.
   const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header[data-stuck]) [data-top-bar]';
+  // The phone bar is 52 px (the F6 and S02 mocks), so the pin offset, the watched line and the glass follow it.
+  const NAMED = 'view-transition-name:shell-pinned';
   const PHONE =
-    '.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top))}' +
-    '.gymos-pinned-sentinel{top:calc(-56px - env(safe-area-inset-top))!important}' +
+    `.gymos-pinned-header{position:sticky!important;top:calc(52px + env(safe-area-inset-top));${NAMED}}` +
+    '.gymos-pinned-sentinel{top:calc(-52px - env(safe-area-inset-top))!important}' +
     '.gymos-pinned-header:not([data-stuck]) .gymos-pinned-glass{display:none!important}' +
-    '.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
+    '.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-52px - env(safe-area-inset-top))!important}' +
     `${BAR_UNDER_PINNED}{background-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-bottom-color:transparent!important}` +
     `${BAR_UNDER_PINNED}::after{display:none!important}`;
   const page = (pinnedHeader?: ReactNode) => {
@@ -570,7 +572,7 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
       '.gymos-pinned-header:not([data-stuck]) .gymos-pinned-glass{display:none!important',
     ]);
     // The swap is a cut: no rule of the pinned header animates.
-    expect(PHONE).not.toMatch(/transition|animation/);
+    expect(PHONE.replace(NAMED, '')).not.toMatch(/transition|animation/);
   });
 
   it("doesn't pin it after a task screen's client line, which the glass would cover", () => {
@@ -603,5 +605,234 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     draw({ onRefresh: vi.fn(), refreshing: true });
     expect(refreshControl).not.toHaveBeenCalled();
     expect(document.querySelector('p')?.textContent).toBe('Queue');
+  });
+});
+
+/** The S02 conformance rows that live in the shell and the kit. Each value is the approved mocks' CSS. */
+describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => {
+  const has = (el: Element | null | undefined, ...needles: string[]) =>
+    rulesFor(el, ...needles).length > 0;
+  // One test stubs IntersectionObserver (jsdom has none); a failed assertion must not leak the stub.
+  afterEach(() => vi.unstubAllGlobals());
+  const bar = () => (
+    <topBar.ShellTopBar
+      overlay="none"
+      clientId=""
+      crumbs={[]}
+      title="Today"
+      task={false}
+      shortcut="Ctrl K"
+      onSearch={vi.fn()}
+      bell={null}
+    />
+  );
+
+  it('rows 1, 9, 11, 12: the slots pad 12 and 4 / 12 with 16 px gutters on phones, and take no room from 744 px', async () => {
+    const slots = await import('../../../packages/app/src/features/shell/use-app-screen');
+    expect(slots.beforePinnedPadding(true)).toEqual({
+      paddingTop: '12px tablet:0px desktop:0px',
+      paddingHorizontal: '16px tablet:0px desktop:0px',
+    });
+    expect(slots.pinnedSlotPadding(true)).toEqual({
+      paddingTop: '4px tablet:0px desktop:0px',
+      paddingBottom: '12px tablet:0px desktop:0px',
+      paddingHorizontal: '16px tablet:0px desktop:0px',
+    });
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const m = mount(
+      <app.AppScreen pinnedHeader={<p>Chips</p>} beforePinned={<p>Scope switch</p>}>
+        <p>Queue</p>
+      </app.AppScreen>,
+    );
+    const before = m.host.querySelector('.gymos-pinned-sentinel')?.previousElementSibling;
+    const strip = m.host.querySelector('.gymos-pinned-header');
+    expect(has(before, 'padding-top: 12px')).toBe(true);
+    expect(has(strip, 'padding-top: 4px')).toBe(true);
+    expect(has(strip, 'padding-bottom: 12px')).toBe(true);
+    // From 744 px both wrappers' own padding is zeroed by a media rule, top and bottom included.
+    for (const slot of [before, strip]) expect(has(slot, '@media', 'padding-top: 0px')).toBe(true);
+    expect(has(strip, '@media', 'padding-bottom: 0px')).toBe(true);
+    m.unmount();
+  });
+
+  it('row 8: the top bar is 52 px on phones and 64 px from 744 px, and the spacer follows it', () => {
+    const m = mount(bar());
+    const row = m.host.querySelector('.gymos-safe-top')?.nextElementSibling;
+    expect(has(row, 'min-height: 52px')).toBe(true);
+    expect(has(row, '@media', 'min-height: 64px')).toBe(true);
+    expect(has(row, 'min-height: 56px')).toBe(false);
+    expect(css.TOP_BAR_MIN_HEIGHT).toBe('52px tablet:64px desktop:64px');
+    expect(css.SHELL_CSS).toContain(
+      '.gymos-top-spacer{flex-shrink:0;height:calc(52px + env(safe-area-inset-top))}',
+    );
+    expect(css.SHELL_CSS).toContain(
+      `@media ${media.PALETTE_MEDIA}{.gymos-top-spacer{height:calc(64px + env(safe-area-inset-top))}}`,
+    );
+    // Nothing is left on the old height: the pin offset, the watched line and the glass are in PHONE above.
+    expect(css.SHELL_CSS).not.toContain('56px');
+    m.unmount();
+  });
+
+  it('row 22: the bars and the pinned strip are their own view-transition groups, and a bar is never cross-faded', async () => {
+    const tabs = await import('../../../packages/app/src/features/shell/shell-tab-bar');
+    const sheet = css.SHELL_CSS;
+    expect(sheet).toContain('[data-top-bar]{view-transition-name:shell-top-bar}');
+    expect(sheet).toContain('.gymos-tab-bar{view-transition-name:shell-tab-bar}');
+    expect(sheet).toContain('view-transition-name:shell-pinned');
+    const both = (part: string) =>
+      `::view-transition-${part}(shell-top-bar),::view-transition-${part}(shell-tab-bar)`;
+    expect(sheet).toContain(`${both('group')}{animation:none}`);
+    // The old image is dropped, not faded: two full-opacity images would leave the old breadcrumb drawn.
+    expect(sheet).toContain(`${both('old')}{display:none}`);
+    expect(sheet).toContain(`${both('new')}{animation:none}`);
+    // The names sit on what the shell draws.
+    const m = mount(
+      <>
+        {bar()}
+        <tabs.MobileTabBar activeHref="/settings" overlay="none" />
+      </>,
+    );
+    expect(m.host.querySelector('[data-top-bar]')).not.toBeNull();
+    expect(
+      m.host.querySelector('.gymos-when-bar.gymos-tab-bar [role="navigation"]'),
+    ).not.toBeNull();
+    m.unmount();
+  });
+
+  it('row 25: the tab bar is 64 px above the home indicator, with a 52 px tab on a 16 px pill and a 24 px icon', async () => {
+    const tabs = await import('../../../packages/app/src/features/shell/shell-tab-bar');
+    const m = mount(<tabs.MobileTabBar activeHref="/settings" overlay="none" />);
+    const nav = m.host.querySelector('[role="navigation"]');
+    expect(has(nav, 'padding-top: 8px')).toBe(true);
+    expect(has(nav, 'padding-bottom: 4px')).toBe(true);
+    const pill = nav?.querySelector('a > *');
+    expect(has(pill, 'min-height: 52px')).toBe(true);
+    expect(has(pill, 'border-radius', '16px')).toBe(true);
+    expect(has(pill, 'border-radius', '999px')).toBe(false);
+    expect(pill?.querySelector('svg')?.getAttribute('width')).toBe('24');
+    m.unmount();
+  });
+
+  it('rows 27, 28: the sidebar draws the mark and brand row with a hairline above the account block; the search field is 380 px', async () => {
+    const side = await import('../../../packages/app/src/features/shell/shell-sidebar');
+    const search = await import('../../../packages/app/src/features/shell/palette-search-field');
+    const m = mount(
+      <>
+        <side.SideNav activeHref="/settings" name="Demo coach" />
+        <search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />
+      </>,
+    );
+    const brand = [...m.host.querySelectorAll('*')].find((el) => el.textContent === 'GGymOS');
+    expect(has(brand, 'min-height: 52px')).toBe(true);
+    expect(brand?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+    expect(has(brand?.firstElementChild, 'var(--actionBg)')).toBe(true);
+    const foot = m.host.querySelector('.gymos-side-foot');
+    expect(has(foot, 'border-top-width: 1px')).toBe(true);
+    expect(has(foot, 'padding-top: 8px')).toBe(true);
+    expect(foot?.querySelector('[href="/settings"]')).not.toBeNull();
+    expect(has(m.host.querySelector('[role="button"]'), 'width: 380px')).toBe(true);
+    m.unmount();
+  });
+
+  it('rows 15, 18: a percent-wide bone gets its width from its wrapper, and bones are bg.hover', () => {
+    const m = mount(<ui.Skeleton width="62%" height={22} />);
+    // React Native Web's Animated.View writes its style inline; Tamagui writes the bone's as class rules.
+    const sized = [...m.host.querySelectorAll<HTMLElement>('*')].filter(
+      (el) => el.style.width === '62%' || has(el, 'width: 62%'),
+    );
+    // The pulse wrapper takes the percent (it resolves against the row); the bone fills the wrapper.
+    expect(sized).toHaveLength(1);
+    const bone = sized[0]?.firstElementChild;
+    expect(has(bone, 'width: 100%')).toBe(true);
+    expect(has(bone, 'var(--bgHover)')).toBe(true);
+    expect(has(bone, 'var(--elevatedBg)')).toBe(false);
+    m.unmount();
+  });
+
+  it("row 35: the segmented control's check comes after the label", () => {
+    const m = mount(
+      <ui.SegmentedControl
+        options={[
+          { value: 'mine', label: 'Mine' },
+          { value: 'all', label: 'All coaches' },
+        ]}
+        value="mine"
+        onChange={vi.fn()}
+        ariaLabel="Clients shown"
+      />,
+    );
+    const on = m.host.querySelector('[role="radio"][aria-checked="true"]');
+    expect(on?.firstElementChild?.textContent).toBe('Mine');
+    expect(on?.lastElementChild?.querySelector('svg')).not.toBeNull();
+    m.unmount();
+  });
+
+  it('row 43: keyboard focus on the name link rings the whole row, inset, and the name drops its own ring', () => {
+    const m = mount(row({}));
+    const link = m.host.querySelector<HTMLElement>('[role="link"]');
+    if (!link) throw new Error('the row drew no name link');
+    const frame = link.closest('.t_group_row');
+    expect(frame).not.toBeNull();
+    // A rule that holds without a `:focus-visible` on the frame itself: the row is not the focused element.
+    const ringed = () =>
+      rulesFor(frame, 'outline-offset: -2px').some((rule) => !rule.includes(':focus'));
+    expect(ringed()).toBe(false);
+    // jsdom has no keyboard modality, so the link is told it has visible focus; a pointer focus is the `false` case.
+    const visible = vi.spyOn(link, 'matches').mockReturnValue(false);
+    flushSync(() => link.focus());
+    expect(visible).toHaveBeenCalledWith(':focus-visible');
+    expect(ringed()).toBe(false);
+    flushSync(() => link.blur());
+    visible.mockReturnValue(true);
+    flushSync(() => link.focus());
+    expect(ringed()).toBe(true);
+    expect(has(frame, 'var(--focusRing)')).toBe(true);
+    expect(has(link, 'outline-width: 0px')).toBe(true);
+    flushSync(() => link.blur());
+    expect(ringed()).toBe(false);
+    m.unmount();
+  });
+
+  it('row 46: a kit button draws an icon before its label, hidden from assistive technology', () => {
+    const m = mount(
+      <ui.PrimaryButton icon={<ui.Check size={18} />} onPress={vi.fn()}>
+        Retry
+      </ui.PrimaryButton>,
+    );
+    const button = m.host.querySelector('[role="button"], button');
+    const glyph = button?.querySelector('svg');
+    expect(glyph?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(button?.textContent).toBe('Retry');
+    expect(button?.innerHTML.indexOf('<svg')).toBeLessThan(
+      button?.innerHTML.indexOf('Retry') ?? -1,
+    );
+    m.unmount();
+  });
+
+  it("row 49: the empty state's hint balances its lines on web", () => {
+    const html = renderToString(
+      themed(
+        <ui.EmptyState title="No clients yet" hint="Add your first client to see them here." />,
+      ),
+    );
+    expect(html).toContain('text-wrap:balance');
+  });
+
+  it("row 50: the banner's title and body sit with no gap, as the mocks' margin-less paragraphs", () => {
+    const m = mount(
+      <ui.AlertBanner tone="info" title="You're offline">
+        {OFFLINE}
+      </ui.AlertBanner>,
+    );
+    const body = [...m.host.querySelectorAll('span')].find((el) => el.textContent === OFFLINE);
+    expect(body?.parentElement?.textContent).toContain("You're offline");
+    expect(rulesFor(body?.parentElement, 'gap')).toEqual([]);
+    m.unmount();
   });
 });
