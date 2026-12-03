@@ -1,0 +1,296 @@
+// @vitest-environment jsdom
+import { act, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Today, TodayItem } from '@gymos/contracts';
+import type * as UiKit from '@gymos/ui';
+import type * as HomeModule from '../../../packages/app/src/features/home';
+
+/**
+ * S02 Today, fix round 1, rendered (packages/app's vitest runs in node, with no DOM): the scope switch,
+ * the offline states, the roving list, the lead hand-off (state first, the grow after) and O152.
+ * Synthetic names only.
+ */
+
+// The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+vi.mock('react-native-ui-datepicker', () => ({
+  default: () => null,
+  useDefaultStyles: () => ({}),
+}));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('solito/navigation', () => ({
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => '/',
+}));
+// The shell is F6's; Today only needs its two slots here.
+vi.mock('../../../packages/app/src/features/shell/app-screen', async () => {
+  const { createElement } = await import('react');
+  return {
+    AppScreen: (props: { children: ReactNode; pinnedHeader?: ReactNode }) =>
+      createElement('div', null, props.pinnedHeader, props.children),
+  };
+});
+
+type Query = {
+  data: Today | undefined;
+  isError: boolean;
+  error: unknown;
+  fetchStatus: 'idle' | 'fetching' | 'paused';
+  dataUpdatedAt: number;
+  refetch: () => Promise<unknown>;
+};
+const api = vi.hoisted(() => {
+  const state: { me: { userId: string; roles: string[] }; today: Record<string, unknown> } = {
+    me: { userId: 'coach-a', roles: ['COACH'] },
+    today: {},
+  };
+  return { ...state, roster: { isError: false, error: null, fetchStatus: 'idle' } };
+});
+vi.mock('../../../packages/app/src/api', () => ({
+  useMe: () => ({ data: api.me }),
+  usePublicConfig: () => ({ data: undefined }),
+  useToday: (scope?: string) => api.today[scope ?? 'default'],
+  rosterQueryOptions: () => ({ queryKey: ['roster'] }),
+}));
+vi.mock('@tanstack/react-query', async (original) => ({
+  ...(await original<object>()),
+  useInfiniteQuery: () => api.roster,
+}));
+
+const query = (data: Today | undefined, over: Partial<Query> = {}): Query => ({
+  data,
+  isError: false,
+  error: null,
+  fetchStatus: 'idle',
+  dataUpdatedAt: data ? Date.parse('2026-12-03T09:41:00Z') : 0,
+  refetch: () => Promise.resolve(),
+  ...over,
+});
+const overdue = (n: number, days: number): TodayItem => ({
+  clientId: `c${n}`,
+  clientName: `Demo client ${n}`,
+  lastWeight: null,
+  reason: {
+    kind: 'CHECKIN_OVERDUE',
+    checkInId: `k${n}`,
+    scheduledFor: '2026-11-20',
+    daysOverdue: days,
+  },
+  coach: null,
+  detail: null,
+});
+const today = (items: TodayItem[], scope: Today['scope'] = 'mine'): Today => ({
+  scope,
+  groups: {
+    redFlags: [],
+    plansBlocked: [],
+    overdue: items,
+    dueToday: [],
+    drafts: [],
+    intakeDrafts: [],
+  },
+  counts: {
+    redFlags: 0,
+    plansBlocked: 0,
+    overdue: items.length,
+    dueToday: 0,
+    drafts: 0,
+    intakeDrafts: 0,
+  },
+  nextDueOn: null,
+  week: null,
+  activity: [],
+});
+const THREE = today([overdue(1, 9), overdue(2, 5), overdue(3, 2)]);
+
+let ui: typeof UiKit;
+let home: typeof HomeModule;
+beforeAll(async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom has no media queries; the same stand-in as the F6 shell and F5e kit tests.
+  // React Native Web still listens with the old addListener.
+  window.matchMedia = (media: string) => {
+    const mql = {
+      media,
+      matches: false,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    };
+    return mql;
+  };
+  // jsdom has no CSS.escape, which React calls to name a view transition when a row is removed.
+  vi.stubGlobal('CSS', { escape: (value: string) => value });
+  ui = await import('@gymos/ui');
+  home = await import('../../../packages/app/src/features/home');
+}, 60_000);
+
+let unmount: () => void = () => undefined;
+afterEach(() => {
+  act(() => unmount());
+  vi.useRealTimers();
+});
+
+/** Mounts Today; `again` re-renders it after the mocked queries change. */
+const mount = () => {
+  const host = document.createElement('div');
+  document.body.replaceChildren(host);
+  const root = createRoot(host);
+  const again = () =>
+    act(() => {
+      root.render(
+        <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+          <home.HomeScreen />
+        </ui.TamaguiProvider>,
+      );
+    });
+  again();
+  unmount = () => root.unmount();
+  return { host, again };
+};
+const tick = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+const signIn = (userId: string, roles: string[]) => {
+  api.me = { userId, roles };
+};
+const status = (host: Element) => host.querySelector('[role="status"][aria-live]')?.textContent;
+const rowLink = (n: number) =>
+  document.querySelector<HTMLElement>(`[id="today-row-overdue-c${n}"] [role="link"]`);
+const switchOf = (host: Element) => host.querySelector('[aria-label="Clients shown"]');
+
+describe('Today (S02), fix round 1', () => {
+  // Review blocker 1. At 6a45c90 the switch was hidden while the other scope loaded (focus fell to the
+  // body), and the emptied list announced "Demo client 1 done."
+  it('a scope switch keeps the switch and its focus, and announces nothing', () => {
+    signIn('admin-b1', ['ORG_ADMIN']);
+    api.today = { default: query(THREE), all: query(undefined, { fetchStatus: 'fetching' }) };
+    const m = mount();
+    const all = [...(switchOf(m.host)?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])].at(
+      -1,
+    );
+    expect(all?.textContent).toBe('All coaches');
+    all?.focus();
+    act(() => home.setScopeChoice('admin-b1', 'all'));
+    expect(switchOf(m.host)?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.textContent).toBe('All coaches');
+    expect(status(m.host) ?? '').toBe('');
+    // The other scope arrives, with other coaches' rows only.
+    api.today = { ...api.today, all: query(today([overdue(7, 3)], 'all')) };
+    m.again();
+    expect(rowLink(7)).not.toBeNull();
+    expect(status(m.host)).toBe('');
+    expect(switchOf(m.host)?.contains(document.activeElement)).toBe(true);
+  });
+
+  // Review blocker 2. At 6a45c90 only `isError` was read, so a paused fetch showed no banner, and an
+  // uncached visit sat on skeletons.
+  it('offline on web (a paused fetch): the banner over the cached queue, with Try again', () => {
+    signIn('coach-b2', ['COACH']);
+    const refetch = vi.fn(() => Promise.resolve());
+    api.today = { default: query(THREE, { fetchStatus: 'paused', refetch }) };
+    const m = mount();
+    expect(m.host.textContent).toContain("You're offline");
+    expect(m.host.textContent).toMatch(
+      /Showing Today as of .+\. It updates when you're back online\./,
+    );
+    expect(rowLink(1)).not.toBeNull();
+    const retry = [...m.host.querySelectorAll<HTMLElement>('[role="button"]')].find(
+      (el) => el.textContent === 'Try again',
+    );
+    expect(retry).toBeDefined();
+    act(() => retry?.click());
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('offline with nothing cached: the error state, not skeletons', () => {
+    signIn('coach-b2b', ['COACH']);
+    api.today = { default: query(undefined, { fetchStatus: 'paused' }) };
+    const m = mount();
+    expect(m.host.textContent).toContain("Couldn't load Today");
+    expect(m.host.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  // Review blocker 3. At 6a45c90 every row's name was a Tab stop (QueueRow's default tabIndex 0).
+  it('the queue is a roving list: one Tab stop, which follows focus', () => {
+    signIn('coach-b3', ['COACH']);
+    api.today = { default: query(THREE) };
+    mount();
+    const stops = () => [1, 2, 3].filter((n) => rowLink(n)?.getAttribute('tabindex') === '0');
+    expect(stops()).toEqual([1]);
+    act(() => rowLink(3)?.focus());
+    expect(stops()).toEqual([3]);
+    // Tab from the name reaches only that row's own action: no other row's control is a Tab stop.
+    const others = [
+      ...document.querySelectorAll('[id^="today-row-"]:not([id$="-c3"]) [tabindex="0"]'),
+    ];
+    expect(others).toEqual([]);
+  });
+
+  // Step 6. At 6a45c90 the leaving row was removed by one timer and the new lead grew at once.
+  it('the lead done: the state commits at once, the row leaves in place, then the new lead grows', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    signIn('coach-b6', ['COACH']);
+    api.today = { default: query(THREE) };
+    const m = mount();
+    const action = (n: number) =>
+      m.host.querySelector(`[aria-label="Start check‑in, Demo client ${n}"]`);
+    expect(action(1)).not.toBeNull();
+    expect(action(2)).toBeNull();
+
+    api.today = { default: query(today([overdue(2, 5), overdue(3, 2)])) };
+    m.again();
+    // At once: the status, focus on the new lead's name, the count.
+    expect(status(m.host)).toBe('Demo client 1 done. Next: Demo client 2.');
+    expect(document.activeElement).toBe(rowLink(2));
+    expect(m.host.querySelector('[role="list"]')?.getAttribute('aria-label')).toBe(
+      'Overdue, 2 clients',
+    );
+    // The old lead is still drawn, leaving, at the top; the new lead has not grown yet.
+    expect(rowLink(1)?.closest('.gymos-row-leaving')).not.toBeNull();
+    expect(action(2)).toBeNull();
+
+    // The exit (`fast`, 140 ms) ends: the row is removed, and the rows close up (`base`, 220 ms).
+    tick(140);
+    expect(rowLink(1)).toBeNull();
+    expect(action(2)).toBeNull();
+    tick(220);
+    expect(action(2)).not.toBeNull();
+  });
+
+  it('an update mid-sequence jumps to the final state', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    signIn('coach-b6b', ['COACH']);
+    api.today = { default: query(THREE) };
+    const m = mount();
+    api.today = { default: query(today([overdue(2, 5), overdue(3, 2)])) };
+    m.again();
+    tick(50);
+    // A new row arrives before the exit has ended.
+    api.today = { default: query(today([overdue(2, 5), overdue(3, 2), overdue(4, 1)])) };
+    m.again();
+    expect(rowLink(1)).toBeNull();
+    expect(m.host.querySelector('[aria-label="Start check‑in, Demo client 2"]')).not.toBeNull();
+  });
+
+  // O152. The first half also held at 6a45c90; the switch's name there was "Whose clients".
+  it('O152: an admin with no coach profile gets no switch; one who coaches gets it', () => {
+    signIn('admin-o152', ['ORG_ADMIN']);
+    api.today = { default: query(today([overdue(1, 9)], 'all')) };
+    const m = mount();
+    expect(switchOf(m.host)).toBeNull();
+    expect(m.host.querySelector('[role="radio"]')).toBeNull();
+    expect(rowLink(1)).not.toBeNull();
+
+    signIn('admin-o152-coach', ['ORG_ADMIN']);
+    api.today = { default: query(today([overdue(1, 9)], 'mine')) };
+    m.again();
+    expect(switchOf(m.host)?.querySelectorAll('[role="radio"]')).toHaveLength(2);
+  });
+});
