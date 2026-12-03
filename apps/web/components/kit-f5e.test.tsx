@@ -1102,6 +1102,17 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
     m.unmount();
   });
 
+  it("draws the bell's count at 600, 12 on 16 px, the mocks' `.cnt`", async () => {
+    const bell = await import('../../../packages/app/src/features/shell/shell-bell');
+    const m = mount(<bell.ShellBell onToday badge="3" label="Notifications, 3 unread" />);
+    // The innermost span: the theme's wrapper is a span with the same text.
+    const count = [...m.host.querySelectorAll('span')].findLast((el) => el.textContent === '3');
+    expect(has(count, 'font-size: 12px')).toBe(true);
+    expect(has(count, 'font-weight: 600')).toBe(true);
+    expect(has(count, 'line-height: 16px')).toBe(true);
+    m.unmount();
+  });
+
   it("draws a list row's chevron at 18 px, the `.ic` of the kit sheet and of Today's mock", () => {
     const m = mount(<ui.ListRow title="Plan v3 published" onPress={vi.fn()} />);
     const chevron = m.host.querySelector('[role="link"] svg');
