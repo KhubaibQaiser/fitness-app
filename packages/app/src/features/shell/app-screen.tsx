@@ -2,7 +2,7 @@
 
 import type { ComponentProps, ReactNode } from 'react';
 import { RefreshControl } from 'react-native';
-import { isWeb } from '@gymos/platform';
+import { GlassSurface, isWeb } from '@gymos/platform';
 import { FormKeyboardRoot, ScrollView, Screen as UiScreen, YStack } from '@gymos/ui';
 import { TaskClientLine } from './task-client-line';
 import { useAppScreen } from './use-app-screen';
@@ -12,10 +12,10 @@ type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
   footer?: ReactNode;
   /** iOS keyboard avoidance. Defaults on when a sticky footer is present. */
   avoidKeyboard?: boolean;
-  /** Pull to refresh: the system control, no haptic. React Native Web has no pull gesture, so web draws none. */
+  /** Native pull to refresh: the system control, no haptic. Web passes nothing (no pull gesture). */
   onRefresh?: () => void;
   refreshing?: boolean;
-  /** Stays pinned under the title while the screen scrolls, such as a filter chip row. */
+  /** A filter chip row, say. Pinned under the title on native and on phone-width web, on glass. */
   pinnedHeader?: ReactNode;
 };
 
@@ -48,16 +48,18 @@ export const AppScreen = ({
       automaticallyAdjustKeyboardInsets={avoid && footer === undefined}
       // Native, on a pushed screen: the content clears the iPad's open sidebar in landscape.
       contentContainerStyle={sideInsets}
-      {...(onRefresh !== undefined && {
-        refreshControl: (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={refreshTint}
-            colors={[refreshTint]}
-          />
-        ),
-      })}
+      // Native only: React Native Web has no pull gesture, and its ScrollView wraps itself in a copy of its style.
+      {...(onRefresh !== undefined &&
+        !isWeb && {
+          refreshControl: (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={refreshTint}
+              colors={[refreshTint]}
+            />
+          ),
+        })}
       // Native: the pinned header follows the client line, when there is one. Web pins it with CSS.
       {...(pinnedHeader !== undefined &&
         !isWeb && { stickyHeaderIndices: [taskClientId === null ? 0 : 1] })}
@@ -71,13 +73,23 @@ export const AppScreen = ({
         </YStack>
       )}
       {pinnedHeader === undefined ? null : (
+        // Lines up with the screen's content padding. Web pins it on phones only (shell-styles.ts).
         <YStack
-          backgroundColor="coachCanvas"
-          // Web: sticky as a prop, since Tamagui's own position class outranks a plain one.
-          {...(isWeb
-            ? { className: 'gymos-pinned-header', position: 'sticky' as const, zIndex: 20 }
-            : {})}
+          paddingTop="1"
+          paddingBottom="3"
+          paddingHorizontal="4 md:8"
+          {...(isWeb ? { className: 'gymos-pinned-header', zIndex: 20 } : {})}
         >
+          {/* F3's sticky-header glass, which iOS draws in F6's header material. Web: phones only, as the
+              mock extends the top bar's glass; wider, the chips sit on the canvas. */}
+          <YStack
+            position="absolute"
+            inset={0}
+            zIndex={-1}
+            {...(isWeb ? { className: 'gymos-below-tablet' } : {})}
+          >
+            <GlassSurface surface="stickyHeader" overlay="none" flex={1} />
+          </YStack>
           {pinnedHeader}
         </YStack>
       )}

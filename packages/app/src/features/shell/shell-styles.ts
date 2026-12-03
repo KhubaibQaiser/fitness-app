@@ -1,4 +1,4 @@
-import { BAR_MEDIA, PALETTE_MEDIA } from './shell-layout';
+import { BAR_MEDIA, BELOW_TABLET, PALETTE_MEDIA } from './shell-layout';
 
 /** React hoists and dedupes the shell's `<style>` by this href, so it is in the server HTML. */
 export const SHELL_STYLE_HREF = 'gymos-shell';
@@ -19,8 +19,9 @@ export const SHELL_CSS = [
   '.gymos-safe-top{padding-top:env(safe-area-inset-top)}',
   // Content scrolls under the glass top bar: AppScreen's first row is the bar's height (56 + inset).
   '.gymos-top-spacer{flex-shrink:0;height:calc(56px + env(safe-area-inset-top))}',
-  // AppScreen's pinned header (sticky) stops just under that bar, over the content scrolling beneath it.
-  '.gymos-pinned-header{top:calc(56px + env(safe-area-inset-top))}',
+  // Phones: AppScreen's pinned header sticks just under that bar, on glass, so rows pass under both (S02
+  // mock, "Web 390, scrolled"). Wider, it scrolls with the content. Important beats Tamagui's position class.
+  `@media ${BELOW_TABLET}{.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top))}}`,
   '.gymos-safe-bottom{padding-bottom:env(safe-area-inset-bottom)}',
   '.gymos-nav-link{text-decoration:none;display:flex}',
   // Rows and items take the inset ring (F5), so a list never clips it.

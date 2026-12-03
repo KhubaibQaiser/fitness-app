@@ -77,10 +77,16 @@ describe('the wide queue row (F5e)', () => {
     expect(screen.queryByText(/ · /)).toBeNull();
   });
 
-  it('forwards its ref to the row, the element a screen moves focus to', async () => {
+  it('forwards its ref to the pressable row, the element a screen moves focus to', async () => {
     const ref = createRef<TamaguiElement>();
     await row({ ref });
-    expect(ref.current).not.toBeNull();
+    // The ref's view is the one the role query finds: focusable, a link, named as the row.
+    const target = ref.current as unknown as { focus?: unknown; props?: Record<string, unknown> };
+    const link = screen.getByRole('link', { name: 'Demo client 3' });
+    expect(typeof target.focus).toBe('function');
+    expect(target.props?.accessible).toBe(true);
+    expect(target.props?.['aria-label'] ?? target.props?.accessibilityLabel).toBe('Demo client 3');
+    expect(link.props.onPress ?? link.props.onClick).toBeDefined();
   });
 });
 
@@ -120,5 +126,15 @@ describe("AppScreen's refresh control and pinned header (F5e)", () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(scrollProps().stickyHeaderIndices).toEqual([0]);
     expect(screen.getByText('Chips')).toBeOnTheScreen();
+  });
+
+  it("pins the header second on a task screen, after the client's line", async () => {
+    await ui(
+      <AppScreen pinnedHeader={<Text>Chips</Text>}>
+        <Text>Queue</Text>
+      </AppScreen>,
+      '/clients/c1/check-in',
+    );
+    expect(scrollProps().stickyHeaderIndices).toEqual([1]);
   });
 });

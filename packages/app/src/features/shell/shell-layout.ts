@@ -26,7 +26,8 @@ export const locksPortrait = (screenWidth: number, screenHeight: number): boolea
   Math.min(screenWidth, screenHeight) < TABLET_MIN_SHORT_SIDE_DP;
 
 // The 0.02 px gap matches tamagui.config's ranges, so a fractional width (page zoom) can't fall between.
-const BELOW_TABLET = `(max-width: ${TABLET_RANGE_MIN_PX - 0.02}px)`;
+/** Phone widths on web: the phone top bar draws the title, and AppScreen pins its header. */
+export const BELOW_TABLET = `(max-width: ${TABLET_RANGE_MIN_PX - 0.02}px)`;
 const TABLET_PORTRAIT = `(min-width: ${TABLET_RANGE_MIN_PX}px) and (max-width: ${DESKTOP_RANGE_MIN_PX - 0.02}px) and (orientation: portrait)`;
 
 /** `webShellNav(...) === 'bar'` as a media query, so the server HTML picks the same shell as the client. */

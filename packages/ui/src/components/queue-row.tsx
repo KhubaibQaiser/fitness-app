@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, type ReactNode, type Ref } from 'react';
+import { useId, useState, type ReactNode, type Ref } from 'react';
 import { isWeb, Text, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { ChevronRight } from '../icons';
 import { FadeIn } from '../motion/fade-in';
@@ -27,7 +27,8 @@ export type QueueRowEmphasis = 'quiet' | 'lead' | 'safety';
  * an ellipsis, led by the coach on "All coaches" ("Demo coach 3 · reason", "You · reason"), the status chip in its
  * own column and a trailing action that is its own link, 64 px.
  * Below 560 px, row C (O141, O142): the name wrapping to two lines with a chevron, an optional "Coach: name" line,
- * then the chip, 72 px; `emphasis` adds the full reason and, on the lead row, one full-width action, both fading in.
+ * then the chip, 72 px; `emphasis` adds the full reason and, on the lead row, one full-width action, both fading in
+ * when the row becomes the lead.
  * On native the row is one element named by every text it shows, in reading order; the action stays separate. On web the name is the link, and it points at the chip with `aria-describedby`.
  * `ref` reaches the row's focus target (the name link on web, the row on native), so a screen can move focus to a new lead row.
  */
@@ -60,6 +61,11 @@ export const QueueRow = ({
   const chipId = useId();
   const reasonShown = emphasis !== 'quiet';
   const leadAction = action !== undefined && emphasis === 'lead';
+  // Only a row that becomes the lead fades in its reason and action; first paint, a fresh list and
+  // safety rows draw at once. A screen that keys its list by scope mounts fresh rows on a switch.
+  const [mountedAsLead] = useState(emphasis === 'lead');
+  const enter = (node: ReactNode) =>
+    emphasis === 'lead' && !mountedAsLead ? <FadeIn>{node}</FadeIn> : node;
   const coachLine = coach ? `Coach: ${coach}` : undefined;
   const caption = coach ? `${coach === 'you' ? 'You' : coach} · ${reason}` : reason;
   // Native names the row by every text it shows, in reading order (WCAG 1.3.1, Phase 2's call on F5c).
@@ -136,13 +142,13 @@ export const QueueRow = ({
             </XStack>
             {coachLine ? <RowCaption>{coachLine}</RowCaption> : null}
             {chip ? <XStack marginTop={coach ? 6 : 2}>{chip}</XStack> : null}
-            {reasonShown ? (
-              <FadeIn>
-                <Text {...TYPE_ROLE_STYLES.body} color="fgSecondary" marginTop={6}>
-                  {reason}
-                </Text>
-              </FadeIn>
-            ) : null}
+            {reasonShown
+              ? enter(
+                  <Text {...TYPE_ROLE_STYLES.body} color="fgSecondary" marginTop={6}>
+                    {reason}
+                  </Text>,
+                )
+              : null}
           </YStack>
         )}
       </RowFrame>
@@ -153,7 +159,7 @@ export const QueueRow = ({
         </XStack>
       ) : leadAction ? (
         <YStack width="100%" paddingStart={UNDER_AVATAR}>
-          <FadeIn>{action}</FadeIn>
+          {enter(action)}
         </YStack>
       ) : null}
     </RowFrame>

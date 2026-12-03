@@ -1,0 +1,69 @@
+import type * as React from 'react';
+import type { LayoutAnimationsValues } from 'react-native-reanimated';
+import { describe, expect, it, vi } from 'vitest';
+import { ListRowMotion } from './list-row-motion';
+import { easing } from './tokens';
+import { useListRowMotion } from './use-list-row-motion.native';
+
+const motion = vi.hoisted(() => ({ reduced: false }));
+
+vi.mock('./use-reduced-motion', () => ({ useReducedMotion: () => motion.reduced }));
+// The hook is called outside a render here, so its memo just runs.
+vi.mock('react', async (original) => ({
+  ...(await original<typeof React>()),
+  useMemo: (make: () => unknown) => make(),
+}));
+// Reanimated stand-ins that hand back what they were given, so the timing can be read.
+vi.mock('react-native-reanimated', () => ({
+  Easing: { bezier: (...curve: number[]) => curve },
+  FadeOut: {
+    duration: (ms: number) => ({
+      easing: (curve: number[]) => ({ reduceMotion: (when: string) => ({ ms, curve, when }) }),
+    }),
+  },
+  ReduceMotion: { Never: 'never' },
+  withTiming: (to: number, config: object) => ({ to, ...config }),
+}));
+
+describe('ListRowMotion on web (F5e)', () => {
+  const props = (reduced: boolean) => {
+    motion.reduced = reduced;
+    return ListRowMotion({ children: 'row' }).props as Record<string, unknown>;
+  };
+
+  it('fades a leaving row out and moves the rows below with view transitions', () => {
+    expect(props(false)).toMatchObject({
+      exit: 'gymos-row-exit',
+      update: 'gymos-row-move',
+      enter: 'none',
+    });
+  });
+
+  it('snaps the rows under reduced motion, keeping the leaving fade', () => {
+    expect(props(true)).toMatchObject({ exit: 'gymos-row-exit', update: 'none' });
+  });
+});
+
+describe('useListRowMotion on native (F5e)', () => {
+  // A row that was 60 px lower and moves up into the gap.
+  const values = { currentOriginY: 100, targetOriginY: 40 } as LayoutAnimationsValues;
+
+  it('slides a moved row from where it was, at base with standard easing', () => {
+    motion.reduced = false;
+    const { exiting, layout } = useListRowMotion();
+    expect(exiting).toEqual({ ms: 140, curve: [...easing.exit], when: 'never' });
+    expect(layout?.(values)).toEqual({
+      initialValues: { transform: [{ translateY: 60 }] },
+      animations: {
+        transform: [{ translateY: { to: 0, duration: 220, easing: [...easing.standard] } }],
+      },
+    });
+  });
+
+  it('snaps the rows under reduced motion, keeping a 120 ms fade on the leaving row', () => {
+    motion.reduced = true;
+    const { exiting, layout } = useListRowMotion();
+    expect(exiting).toEqual({ ms: 120, curve: [...easing.exit], when: 'never' });
+    expect(layout).toBeUndefined();
+  });
+});
