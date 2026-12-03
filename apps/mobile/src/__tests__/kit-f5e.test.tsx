@@ -97,9 +97,15 @@ describe('RowGroup on native (F5e requirement 4)', () => {
     const [list] = hosts('list');
     if (!list) throw new Error('no list');
     expect(list.props['aria-label']).toBe('Due today, 3 clients');
-    const card = styleOf(list);
+    // Two layers (O120): the face draws Card's shadow and must not clip it, as iOS would with overflow hidden.
+    const radius = (s: Style) => s.borderRadius ?? s.borderTopLeftRadius;
+    const card = styleOf(hostUp(list, (s) => s.shadowColor !== undefined));
+    expect(radius(card)).toBe(14);
     expect(card.padding ?? card.paddingTop ?? 0).toBe(0);
-    expect(card.overflow).toBe('hidden');
+    expect(card.overflow).toBeUndefined();
+    // The list inside clips the rows at radius 13, 14 less the 1 px border, so the corners meet.
+    expect(styleOf(list).overflow).toBe('hidden');
+    expect(radius(styleOf(list))).toBe(13);
     const lines = () => hosts('listitem').map((item) => styleOf(item).borderTopWidth ?? 0);
     expect(lines()).toEqual([0, 1, 1]);
     // The hairline takes the card's own border token, border.subtle.
@@ -162,15 +168,26 @@ describe('the kit conformance fixes on native (F5e round 5)', () => {
     beforeEach(() => Dimensions.set({ window: IPHONE, screen: IPHONE }));
     afterEach(() => act(() => Dimensions.set(saved)));
 
-    it("puts the banner's text-link action under the text, in the text's column (K6)", async () => {
+    it("puts the banner's text-link button under the text, in the text's column (K6)", async () => {
       const onPress = jest.fn();
+      const offline = "Showing Today as of 9:41 am. It updates when you're back online.";
       await ui(
         <AlertBanner tone="info" title="You're offline" action={{ label: 'Try again', onPress }}>
-          Showing what loaded at 9:41.
+          {offline}
         </AlertBanner>,
       );
+      // A button, not a link: it acts in place (Phase 2's ruling).
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+      expect(screen.queryByRole('link')).toBeNull();
       const label = screen.getByText('Try again');
       expect(styleOf(label).textDecorationLine).toBe('underline');
+      // No line clamp: on web it clips the 3 px-offset underline (B1).
+      expect(label.props.numberOfLines).toBeUndefined();
+      // The two-line body stays in the column beside the icon: a zero basis, not the legacy automatic one (B2).
+      const column = styleOf(
+        hostUp(screen.getByText(offline), (s) => s.flexGrow !== undefined || s.flex !== undefined),
+      );
+      expect(column).toMatchObject({ flexGrow: 1, flexBasis: 0, minWidth: 0 });
       const slot = styleOf(hostUp(label, (s) => s.paddingStart !== undefined));
       expect(slot.width).toBe('100%');
       expect(slot.paddingStart).toBe(30);

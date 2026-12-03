@@ -104,6 +104,8 @@ const rulesFor = (el: Element | null | undefined, ...needles: string[]) => {
         classes.some((c) => rule.includes(`.${c}`)) && needles.every((n) => rule.includes(n)),
     );
 };
+// Today's offline copy (the S02 mock), two lines at 390 px.
+const OFFLINE = "Showing Today as of 9:41 am. It updates when you're back online.";
 const groupRow = (n: number) => (
   <ui.QueueRow
     key={`c${n}`}
@@ -137,12 +139,18 @@ describe('RowGroup on web (F5e requirement 4)', () => {
     m.unmount();
   });
 
-  it("keeps Card's face with no padding, and clips its contents to the radius", () => {
+  it("draws Card's face and shadow on a frame that doesn't clip, and clips the rows inside it at radius 13", () => {
     const m = mount(<ui.RowGroup label="Due today">{[1].map(groupRow)}</ui.RowGroup>);
     const list = m.host.querySelector('[role="list"]');
+    // The shadowed face: radius 14, the shadow, no padding, and no clip (iOS would clip its own shadow).
+    const face = list?.parentElement;
+    expect(rulesFor(face, 'border-radius', '14px').length).toBeGreaterThan(0);
+    expect(rulesFor(face, 'box-shadow').length).toBeGreaterThan(0);
+    expect(rulesFor(face, 'padding', '16px')).toEqual([]);
+    expect(rulesFor(face, 'overflow')).toEqual([]);
+    // The clip: 14 less the 1 px border, so the corners meet.
     expect(rulesFor(list, 'overflow', 'hidden').length).toBeGreaterThan(0);
-    expect(rulesFor(list, 'padding', '16px')).toEqual([]);
-    expect(rulesFor(list, 'border-radius', '14px').length).toBeGreaterThan(0);
+    expect(rulesFor(list, 'border-radius', '13px').length).toBeGreaterThan(0);
     m.unmount();
   });
 });
@@ -176,24 +184,50 @@ describe('the kit conformance fixes on web (F5e round 5)', () => {
     m.unmount();
   });
 
-  it("draws the banner's action as an underlined text link, under the text on phones (K6)", () => {
+  it("draws the banner's action as an underlined text-link button, under the text on phones (K6)", () => {
     const onPress = vi.fn();
     const m = mount(
       <ui.AlertBanner tone="info" title="You're offline" action={{ label: 'Try again', onPress }}>
-        Showing what loaded at 9:41.
+        {OFFLINE}
       </ui.AlertBanner>,
     );
-    const link = m.host.querySelector<HTMLElement>('[role="link"]');
-    expect(link?.textContent).toBe('Try again');
-    expect(link?.getAttribute('tabindex')).toBe('0');
-    expect(rulesFor(link, 'min-height: 44px').length).toBeGreaterThan(0);
-    expect(rulesFor(link?.firstElementChild, 'underline').length).toBeGreaterThan(0);
+    // A button, not a link: it acts in place (Phase 2's ruling).
+    expect(m.host.querySelector('[role="link"]')).toBeNull();
+    const button = m.host.querySelector<HTMLElement>('[role="button"]');
+    expect(button?.textContent).toBe('Try again');
+    expect(button?.getAttribute('tabindex')).toBe('0');
+    expect(rulesFor(button, 'min-height: 44px').length).toBeGreaterThan(0);
+    const label = button?.firstElementChild as HTMLElement | null;
+    expect(rulesFor(label, 'underline').length).toBeGreaterThan(0);
+    // Nothing clips the label's line box, or the 3 px-offset underline below it would go (B1).
+    expect(rulesFor(label, 'overflow')).toEqual([]);
+    expect(label?.style.overflow).toBe('');
+    expect(rulesFor(label, 'white-space: nowrap').length).toBeGreaterThan(0);
     // Phones: a line of its own, indented past the 18 px icon and the 12 px gap to the text's column.
-    const slot = link?.parentElement;
+    const slot = button?.parentElement;
     expect(rulesFor(slot, 'width: 100%').length).toBeGreaterThan(0);
     expect(rulesFor(slot, '30px').length).toBeGreaterThan(0);
-    link?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(onPress).toHaveBeenCalledTimes(1);
+    button?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    button?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(onPress).toHaveBeenCalledTimes(2);
+    m.unmount();
+  });
+
+  it("keeps a two-line body in the text column beside the icon, the mock's grid column 2 (K6)", () => {
+    const onPress = vi.fn();
+    const m = mount(
+      <ui.AlertBanner tone="info" title="You're offline" action={{ label: 'Try again', onPress }}>
+        {OFFLINE}
+      </ui.AlertBanner>,
+    );
+    // An automatic basis (the legacy `flex`) makes the column as wide as its one-line text, so it wraps under
+    // the icon; a zero basis keeps it on the icon's line at any length (B2).
+    const body = [...m.host.querySelectorAll('span')].find((el) => el.textContent === OFFLINE);
+    const column = body?.parentElement;
+    expect(rulesFor(column, 'flex-basis: 0').length).toBeGreaterThan(0);
+    expect(rulesFor(column, 'flex-basis: auto')).toEqual([]);
+    expect(rulesFor(column, 'flex-grow: 1').length).toBeGreaterThan(0);
+    expect(rulesFor(column, 'min-width: 0').length).toBeGreaterThan(0);
     m.unmount();
   });
 
