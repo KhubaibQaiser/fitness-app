@@ -154,6 +154,21 @@ describe('Me.orgName (F7.11)', () => {
     if (res.status === 200) expect((JSON.parse(text) as MeBody).orgName).toBe(GYM.b);
   });
 
+  it("answers a valid PATCH /v1/me with 200 and the caller's own name", async () => {
+    for (const mine of ['a', 'b'] as const) {
+      const { accessToken } = await login(mine);
+      const res = await app.request('/v1/me', {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ defaultCountry: 'PK' }),
+      });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as MeBody & { defaultCountry?: string };
+      expect(body.orgName).toBe(GYM[mine]);
+      expect(body.defaultCountry).toBe('PK');
+    }
+  });
+
   it('sends the same name in the login and refresh responses', async () => {
     for (const [mine, other] of [
       ['a', 'b'],
