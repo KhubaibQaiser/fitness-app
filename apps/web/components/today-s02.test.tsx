@@ -499,6 +499,54 @@ describe('Today (S02), fix round 1', () => {
     });
   });
 
+  // Fix round 6 (the iPhone trace, items 4 and 6). Each of these fails at 204af43, by reading.
+  describe('fix round 6', () => {
+    // Item 4. 204af43: "Show all" sat in the heading row itself with -11 px margins, which Yoga counted
+    // (the row was 34.67 pt on the phone). jsdom has no layout: this pins the box, not the row's height.
+    it('Show all sits in a 22 px box of its own, with no negative margin', () => {
+      Element.prototype.scrollIntoView = () => undefined;
+      signIn('coach-r6a', ['COACH']);
+      api.today = { default: query(THREE) };
+      const m = mount();
+      act(() =>
+        m.host
+          .querySelector<HTMLElement>(
+            '[data-slot="pinned"] [id="today-chip-overdue"] [role="button"]',
+          )
+          ?.click(),
+      );
+      const box = m.host.querySelector('[data-testid="today-heading-action"]');
+      expect(box?.textContent).toBe('Show all');
+      expect(box?.parentElement?.textContent).toContain('Overdue');
+      const action = box?.firstElementChild;
+      if (!box || !action) throw new Error('no box around Show all');
+      const boxStyle = getComputedStyle(box);
+      expect([boxStyle.height, boxStyle.alignSelf, boxStyle.alignItems]).toEqual([
+        '22px',
+        'center',
+        'center',
+      ]);
+      const button = getComputedStyle(action);
+      expect([button.marginTop, button.marginBottom]).toEqual(['', '']);
+    });
+
+    // Item 6. 204af43 gave the number no family, so on the phone weight 600 fell on the default face.
+    // Web keeps the mock's headline 16/22 (`.topline` is `.t-headline`).
+    it("the top line's numbers are the headline role: 16/22 in the body face", () => {
+      signIn('coach-r6b', ['COACH']);
+      api.today = { default: query(THREE) };
+      const m = mount();
+      const digit = [
+        ...m.host.querySelectorAll<HTMLElement>('[data-slot="before"] [aria-hidden="true"] span'),
+      ].find((el) => el.textContent === '3' && el.childElementCount === 0);
+      if (!digit) throw new Error('no digit in the top line');
+      const style = getComputedStyle(digit);
+      expect([style.fontSize, style.lineHeight, style.fontWeight]).toEqual(['16px', '22px', '600']);
+      expect(style.fontFamily).toBe(ui.TYPE_ROLE_STYLES.headline.fontFamily);
+      expect(style.fontFamily).toContain('Inter');
+    });
+  });
+
   // Fix round 5 (Phase 2's calls on the web re-shoot). Each of these fails at 465aa31, by reading.
   describe('fix round 5', () => {
     const classOf = (el: Element | null | undefined) => el?.getAttribute('class') ?? '';

@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
-import { PortalProvider } from 'tamagui';
+import { StyleSheet } from 'react-native';
+import { PortalProvider, Text } from 'tamagui';
+import { TodayGroupHeading } from '@gymos/app/features/home/today-group-heading';
+import { TodayTopLine } from '@gymos/app/features/home/today-top-line';
 import { PRIMARY_NAV } from '@gymos/app/features/shell/primary-nav';
 import { ScreenPath } from '@gymos/app/features/shell/screen-path';
 import { TaskCloseButton } from '@gymos/app/features/shell/task-close-button';
@@ -25,7 +28,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 const mockPush = jest.fn();
-type ScreenProps = { name: string; options?: { headerRight?: () => ReactElement } };
+type ScreenProps = {
+  name: string;
+  options?: { headerRight?: () => ReactElement; headerLargeStyle?: unknown };
+};
 const mockScreens: ScreenProps[] = [];
 const mockStacks: {
   screenLayout?: unknown;
@@ -128,6 +134,51 @@ describe("every tab stack's collapsed bar draws the system material (fix round 3
     expect(mockStacks[0]?.screenOptions?.({ route: { name: root } })).toMatchObject({
       headerBlurEffect: 'systemChromeMaterial',
     });
+  });
+});
+
+// S02 fix round 6 (the iPhone trace, items 4, 5 and 6). Each fails at 204af43, by reading. Jest has no
+// Yoga and no UIKit: the row's real height and the bar's material are the device turn's to prove.
+describe('Today on the phone (S02 fix round 6)', () => {
+  // Item 5. 204af43 set no large-title background, so the bar's material drew down to about 153 pt.
+  it('the large title has no material of its own', async () => {
+    mockScreens.length = 0;
+    await render(<TodayStack />);
+    expect(mockScreens.find((s) => s.name === 'index')?.options?.headerLargeStyle).toEqual({
+      backgroundColor: 'transparent',
+    });
+  });
+
+  // Item 4. 204af43 put the 44 pt action in the baseline row with -11 margins; the row measured 34.67 pt.
+  it("a heading's action sits in a 22 pt box, out of the row's baseline group", async () => {
+    await render(
+      <Providers>
+        <TodayGroupHeading title="Overdue" count={3} action={<Text>Show all</Text>} />
+      </Providers>,
+    );
+    const box = screen.getByTestId('today-heading-action');
+    expect(StyleSheet.flatten(box.props.style as object)).toMatchObject({
+      height: 22,
+      alignSelf: 'center',
+      alignItems: 'center',
+    });
+  });
+
+  // Item 6. 204af43 drew the number at 16 pt with no family beside 17 pt words in the body face.
+  it("the top line's number is the headline role: 17/22 in the body face", async () => {
+    await render(
+      <Providers>
+        <TodayTopLine parts={[{ count: 7, words: 'check-ins overdue' }]} />
+      </Providers>,
+    );
+    const styleOf = (text: string) =>
+      StyleSheet.flatten(screen.getByText(text).props.style as object) as Record<string, unknown>;
+    const number = styleOf('7');
+    // Jest's window has a font scale of 2, and RollingNumber scales its glyphs by hand.
+    expect(number).toMatchObject({ fontSize: 17 * 2, lineHeight: 22 * 2 });
+    // The weight is in the face: Tamagui resolves $body at 600 to the 600 face's name.
+    expect(number.fontFamily).toBeDefined();
+    expect(number.fontFamily).toBe(styleOf('check-ins overdue').fontFamily);
   });
 });
 
