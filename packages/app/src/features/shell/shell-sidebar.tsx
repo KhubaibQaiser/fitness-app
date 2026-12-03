@@ -4,6 +4,7 @@ import { Link } from 'solito/link';
 import { Avatar, Text, XStack, YStack } from '@gymos/ui';
 import { NavIcon } from './nav-icon';
 import { PRIMARY_NAV, type PrimaryNavHref } from './primary-nav';
+import { useOrgName } from './use-org-name';
 
 /**
  * The desktop and tablet-landscape sidebar (F6 requirement 1, O71): 248 px of solid `bg.surface`, never
@@ -17,6 +18,13 @@ export const SideNav = ({
   name: string;
 }) => {
   const accountActive = activeHref === '/settings';
+  // The coach's own gym, from `me`. Absent while `me` loads or fails: no line, and no placeholder.
+  const orgName = useOrgName();
+  const brand = (
+    <Text fontWeight="700" fontSize={16} lineHeight="20px" color="fgPrimary">
+      GymOS
+    </Text>
+  );
 
   return (
     <YStack
@@ -33,7 +41,7 @@ export const SideNav = ({
       padding={12}
       gap={4}
     >
-      {/* The mock's `.brandrow` and `.mark`. Its second line, the gym's name, waits for the shell to pass one. */}
+      {/* The mock's `.brandrow` and `.mark`. */}
       <XStack alignItems="center" gap={10} minHeight={52} paddingHorizontal={8} paddingBottom={8}>
         {/* A 32 px box with a 1 px ring outside it, the mock's box-shadow, so the ring takes no room and
             follows the radius in every browser. The radius is the mock's `--radiusSm`, which the kit has no
@@ -53,9 +61,18 @@ export const SideNav = ({
             G
           </Text>
         </YStack>
-        <Text fontWeight="700" fontSize={16} lineHeight="20px" color="fgPrimary">
-          GymOS
-        </Text>
+        {orgName === undefined ? (
+          brand
+        ) : (
+          // The mock's second line (`.brandrow span span`, `.brandrow small`): the caption role, 12 on 16 px.
+          // 20 + 16 px sits inside the row's 44 px content box, so the row is 52 px with or without it.
+          <YStack flex={1} minWidth={0}>
+            {brand}
+            <Text fontSize={12} lineHeight="16px" color="fgSecondary" numberOfLines={1}>
+              {orgName}
+            </Text>
+          </YStack>
+        )}
       </XStack>
       <YStack gap={4} flex={1}>
         {PRIMARY_NAV.filter(({ href }) => href !== '/settings').map(({ href, label }) => {
