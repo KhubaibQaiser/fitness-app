@@ -103,9 +103,9 @@ export const SegmentedControl = <T extends string | number>({
             justifyContent="center"
             borderRadius={10}
             borderWidth={1}
-            borderColor="transparent"
+            borderColor={selected ? raise.borderColor : 'transparent'}
             backgroundColor={selected ? 'bgRaised' : 'transparent'}
-            {...(selected ? raise : {})}
+            {...(selected ? raise.shadow : {})}
             cursor="pointer"
             outlineWidth="focus-visible:2px"
             outlineColor="focus-visible:focusRing"
