@@ -26,11 +26,13 @@ export const TodaySkeletonRow = ({
       paddingVertical={8}
     >
       <SkeletonCircle size={40} />
-      <YStack flex={1} minWidth={0}>
-        <XStack height={22} alignItems="center">
+      {/* The mock's grid stretches its 22 and 20 px tracks over the row's free height, half each: the
+          column fills the row and the two boxes grow alike, so the bones sit 11 px apart, not 8. */}
+      <YStack flex={1} minWidth={0} alignSelf="stretch">
+        <XStack flexGrow={1} flexBasis={22} alignItems="center">
           <Skeleton width={140} height={14} borderRadius={6} />
         </XStack>
-        <XStack height={20} alignItems="center">
+        <XStack flexGrow={1} flexBasis={20} alignItems="center">
           <Skeleton width={220} height={12} borderRadius={6} />
         </XStack>
       </YStack>

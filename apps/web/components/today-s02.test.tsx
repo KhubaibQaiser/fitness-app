@@ -547,6 +547,35 @@ describe('Today (S02), fix round 1', () => {
     });
   });
 
+  // Fix round 7 (web re-shoot 3, NEW 5). eb5a194 held the two text bones in fixed 22 and 20 px boxes,
+  // centred as one 42 px block: 8 px between the bones. The mock's grid (`.qrow` from 560 px, `.sk-q
+  // .q-name` and `.q-why`) stretches both tracks over the row's free height, half each: 11 px.
+  // jsdom has no layout: this pins the boxes' rules, not the measured distance.
+  it('fix round 7: the wide skeleton row shares its free height between the two text boxes', () => {
+    signIn('coach-r7a', ['COACH']);
+    api.today = { default: query(undefined, { fetchStatus: 'fetching' }) };
+    const m = mount();
+    const rows = [...m.host.querySelectorAll('[data-testid="today-skeleton-wide"]')].map(
+      (el) => el.firstElementChild,
+    );
+    const row = rows[0];
+    const hairlineRow = rows[2];
+    const column = row?.children[1];
+    if (!row || !hairlineRow || !column) throw new Error('no wide skeleton row');
+    // The row's own height is as before: 64, or 63 under its 1 px hairline.
+    expect(getComputedStyle(row).minHeight).toBe('64px');
+    expect(getComputedStyle(hairlineRow).minHeight).toBe('63px');
+    expect(getComputedStyle(column).alignSelf).toBe('stretch');
+    const boxes = [...column.children].map((box) => {
+      const style = getComputedStyle(box);
+      return [style.flexBasis, style.flexGrow, style.height, style.alignItems];
+    });
+    expect(boxes).toEqual([
+      ['22px', '1', '', 'center'],
+      ['20px', '1', '', 'center'],
+    ]);
+  });
+
   // Fix round 5 (Phase 2's calls on the web re-shoot). Each of these fails at 465aa31, by reading.
   describe('fix round 5', () => {
     const classOf = (el: Element | null | undefined) => el?.getAttribute('class') ?? '';
