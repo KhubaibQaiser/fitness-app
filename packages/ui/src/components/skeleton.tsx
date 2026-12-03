@@ -88,22 +88,26 @@ export const Skeleton = ({
   children,
 }: SkeletonProps) => {
   const opacity = usePulseOpacity();
+  // A percent resolves against the parent, so the wrapper takes it and the bone fills the wrapper: inside a
+  // content-sized wrapper a percent-wide bone was 0 wide.
+  const percent = typeof width === 'string';
 
   return (
     <Animated.View
       style={{
         opacity,
         ...(flex !== undefined ? { flex } : null),
-        ...(width === '100%' ? { width: '100%' as const } : null),
+        ...(percent ? { width } : null),
         ...(children !== undefined ? { alignSelf: 'flex-start' as const } : null),
       }}
     >
       {children ?? (
         <YStack
-          width={width}
+          width={percent ? '100%' : width}
           height={height}
           borderRadius={borderRadius}
-          backgroundColor="elevatedBg"
+          // The kit sheet's and Today's `.sk` (O66): `bg.hover`, since `bg.sunken` is darker.
+          backgroundColor="bgHover"
           flex={flex}
         />
       )}

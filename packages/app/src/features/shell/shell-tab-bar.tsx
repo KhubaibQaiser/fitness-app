@@ -23,15 +23,19 @@ export const MobileTabBar = ({
     <GlassSurface
       surface="tabBar"
       overlay={overlay}
+      // Names the bar for view transitions, on the glass itself as the top bar's is (shell-styles.ts).
+      data-tab-bar
       borderTopWidth={1}
       borderTopColor="borderSubtle"
     >
+      {/* The mocks' `.bbar` and `.tab`: 64 px above the home indicator (8 + a 52 px tab + 4), 65 with the hairline. */}
       <XStack
         role="navigation"
         aria-label="Primary"
         justifyContent="space-around"
-        paddingHorizontal="2"
-        paddingTop="1"
+        paddingHorizontal={8}
+        paddingTop={8}
+        paddingBottom={4}
       >
         {PRIMARY_NAV.map(({ href, label }) => {
           const active = href === activeHref;
@@ -48,14 +52,21 @@ export const MobileTabBar = ({
                 alignItems="center"
                 justifyContent="center"
                 gap={2}
-                minHeight={48}
-                marginVertical="1"
-                paddingHorizontal="3"
-                borderRadius={999}
+                minWidth={72}
+                minHeight={52}
+                paddingVertical={4}
+                paddingHorizontal={10}
+                borderRadius={16}
                 backgroundColor={active ? 'actionWash' : 'transparent'}
               >
-                <NavIcon href={href} size={22} color={tone} />
-                <Text fontSize={12} fontWeight={active ? '600' : '500'} color={tone}>
+                <NavIcon href={href} size={24} color={tone} />
+                {/* The mock's 12 / 16: Text's own line height made the tab 58 px. */}
+                <Text
+                  fontSize={12}
+                  lineHeight="16px"
+                  fontWeight={active ? '600' : '500'}
+                  color={tone}
+                >
                   {label}
                 </Text>
               </YStack>
