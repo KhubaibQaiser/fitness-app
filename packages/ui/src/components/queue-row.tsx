@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type ReactNode, type Ref } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 import { isWeb, Text, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { ChevronRight } from '../icons';
 import { FadeIn } from '../motion/fade-in';
@@ -10,6 +10,7 @@ import { LINK_KEYS, pressKeys } from './key-press';
 import { ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress, RowTitle } from './row-styles';
 import { StatusChip, type StatusChipIcon, type StatusChipTone } from './status-chip';
 import { TYPE_ROLE_STYLES } from './typography';
+import { useQueueRowFade } from './use-queue-row-fade';
 import { useQueueRowLayout } from './use-queue-row-layout';
 
 const ACTION_COLUMN = 152;
@@ -61,11 +62,10 @@ export const QueueRow = ({
   const chipId = useId();
   const reasonShown = emphasis !== 'quiet';
   const leadAction = action !== undefined && emphasis === 'lead';
-  // Only a row that becomes the lead fades in its reason and action; first paint, a fresh list and
-  // safety rows draw at once. A screen that keys its list by scope mounts fresh rows on a switch.
-  const [mountedAsLead] = useState(emphasis === 'lead');
-  const enter = (node: ReactNode) =>
-    emphasis === 'lead' && !mountedAsLead ? <FadeIn>{node}</FadeIn> : node;
+  // Only what a row that becomes the lead newly shows fades in; first paint and a fresh list draw at once.
+  // A screen that keys its list by scope mounts fresh rows on a switch.
+  const fade = useQueueRowFade(reasonShown, emphasis === 'lead');
+  const enter = (fades: boolean, node: ReactNode) => (fades ? <FadeIn>{node}</FadeIn> : node);
   const coachLine = coach ? `Coach: ${coach}` : undefined;
   const caption = coach ? `${coach === 'you' ? 'You' : coach} · ${reason}` : reason;
   // Native names the row by every text it shows, in reading order (WCAG 1.3.1, Phase 2's call on F5c).
@@ -144,6 +144,7 @@ export const QueueRow = ({
             {chip ? <XStack marginTop={coach ? 6 : 2}>{chip}</XStack> : null}
             {reasonShown
               ? enter(
+                  fade.reason,
                   <Text {...TYPE_ROLE_STYLES.body} color="fgSecondary" marginTop={6}>
                     {reason}
                   </Text>,
@@ -159,7 +160,7 @@ export const QueueRow = ({
         </XStack>
       ) : leadAction ? (
         <YStack width="100%" paddingStart={UNDER_AVATAR}>
-          {enter(action)}
+          {enter(fade.action, action)}
         </YStack>
       ) : null}
     </RowFrame>

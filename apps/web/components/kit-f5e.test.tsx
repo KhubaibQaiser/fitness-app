@@ -8,6 +8,7 @@ import type * as UiKit from '@gymos/ui';
 import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen';
 import type * as ShellLayoutModule from '../../../packages/app/src/features/shell/shell-layout';
 import type * as ShellStylesModule from '../../../packages/app/src/features/shell/shell-styles';
+import type * as ShellTopBarModule from '../../../packages/app/src/features/shell/shell-top-bar';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 // RefreshControl is a spy: React Native Web's ScrollView would render it, wrapping the content.
@@ -21,9 +22,10 @@ vi.mock('react-native-ui-datepicker', () => ({
   default: () => null,
   useDefaultStyles: () => ({}),
 }));
+const path = vi.hoisted(() => ({ current: '/' }));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
-  usePathname: () => '/',
+  usePathname: () => path.current,
 }));
 vi.mock('../../../packages/app/src/api', () => ({
   useMe: () => ({ data: { userId: 'coach-a', name: 'Coach' } }),
@@ -38,6 +40,7 @@ let ui: typeof UiKit;
 let app: typeof AppScreenModule;
 let css: typeof ShellStylesModule;
 let media: typeof ShellLayoutModule;
+let topBar: typeof ShellTopBarModule;
 beforeAll(async () => {
   // jsdom has no media queries; a 390 px phone matches none of the shell's min-width queries.
   // The same stand-in as the F6 shell test; React Native Web still listens with the old addListener.
@@ -58,6 +61,7 @@ beforeAll(async () => {
   app = await import('../../../packages/app/src/features/shell/app-screen');
   css = await import('../../../packages/app/src/features/shell/shell-styles');
   media = await import('../../../packages/app/src/features/shell/shell-layout');
+  topBar = await import('../../../packages/app/src/features/shell/shell-top-bar');
 }, 60_000);
 
 const themed = (node: ReactNode) => (
@@ -120,10 +124,32 @@ describe("the narrow queue row's fade-in (F5e)", () => {
     return { first: fading(first), next: fading, done: () => root.unmount() };
   };
 
-  it('fades in the reason and the action of a row that becomes the lead', () => {
+  // The narrow row draws its reason once, in its own text element.
+  const reasonText = () =>
+    [...document.querySelectorAll('*')].find(
+      (el) => el.childElementCount === 0 && el.textContent === 'Check-in due today',
+    );
+
+  it('fades in the reason and the action of a row that becomes the lead, each time it does', () => {
     const r = paint({ emphasis: 'quiet', action: action() });
     expect(r.first).toBe(0);
     expect(r.next({ emphasis: 'lead', action: action() })).toBe(2);
+    expect(r.next({ emphasis: 'quiet', action: action() })).toBe(0);
+    expect(r.next({ emphasis: 'lead', action: action() })).toBe(2);
+    r.done();
+  });
+
+  it('fades in only the action of a safety row that becomes the lead: its reason stays in place', () => {
+    const r = paint({ emphasis: 'safety', action: action() });
+    const reason = reasonText();
+    expect(reason).toBeDefined();
+    expect(r.next({ emphasis: 'lead', action: action() })).toBe(1);
+    // The same element, not a re-mounted copy rising in again.
+    expect(reasonText()).toBe(reason);
+    expect(reason?.closest('.gymos-motion-enter')).toBeNull();
+    expect(document.body.textContent).toContain('Start');
+    expect(r.next({ emphasis: 'safety', action: action() })).toBe(0);
+    expect(reasonText()).toBe(reason);
     r.done();
   });
 
@@ -150,24 +176,78 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     );
     return document.querySelector('.gymos-pinned-header');
   };
-  const PINNED =
-    '.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top))}';
+  // With a pinned header on the page, the phone rule takes the glass off the top bar.
+  const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header) [data-top-bar]';
+  const PHONE =
+    '.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top))}' +
+    '.gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
+    `${BAR_UNDER_PINNED}{background-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-bottom-color:transparent!important}` +
+    `${BAR_UNDER_PINNED}::after{display:none!important}`;
+  const page = (pinnedHeader?: ReactNode) => {
+    document.body.innerHTML = renderToString(
+      themed(
+        <>
+          <topBar.ShellTopBar
+            overlay="none"
+            clientId=""
+            crumbs={[]}
+            title="Today"
+            task={false}
+            shortcut="Ctrl K"
+            onSearch={vi.fn()}
+            bell={null}
+          />
+          <app.AppScreen pinnedHeader={pinnedHeader}>
+            <p>Queue</p>
+          </app.AppScreen>
+        </>,
+      ),
+    );
+    const glass = [...document.querySelectorAll('.gymos-glass')];
+    const dropped = [...document.querySelectorAll(BAR_UNDER_PINNED)];
+    return { glass, dropped, drawn: glass.filter((el) => !dropped.includes(el)) };
+  };
 
-  it("pins the header under the top bar on phones, on the top bar's glass", () => {
+  it('pins the header under the top bar on phones, on glass that reaches up behind the bar', () => {
     const pinned = draw({ pinnedHeader: <p>Chips</p> });
     expect(pinned?.textContent).toBe('Chips');
-    expect(css.SHELL_CSS).toContain(`@media ${media.BELOW_TABLET}{${PINNED}}`);
+    expect(css.SHELL_CSS).toContain(`@media ${media.BELOW_TABLET}{${PHONE}}`);
     // The glass sits behind the chips, in a layer the shell hides from the tablet width up.
-    const glass = pinned?.querySelector('.gymos-below-tablet > .gymos-glass');
+    const glass = pinned?.querySelector('.gymos-pinned-glass.gymos-below-tablet > .gymos-glass');
     expect(glass?.getAttribute('data-glass-tier')).toBe('chrome');
     expect(css.SHELL_CSS).toContain(
       `@media ${media.PALETTE_MEDIA}{.gymos-from-tablet{display:flex!important}.gymos-below-tablet{display:none!important}}`,
     );
   });
 
+  it('keeps one glass surface above the content on phones: the top bar and the pinned chips share it', () => {
+    const pinned = page(<p>Chips</p>);
+    expect(pinned.glass).toHaveLength(2);
+    // The bar's glass is the one the phone rule drops; the chips' glass is the only one left drawn.
+    expect(pinned.dropped).toHaveLength(1);
+    expect(pinned.dropped[0]?.querySelector('.gymos-safe-top')).not.toBeNull();
+    expect(pinned.drawn).toHaveLength(1);
+    expect(pinned.drawn[0]?.closest('.gymos-pinned-glass')).not.toBeNull();
+    // With no pinned header, the bar keeps its own glass.
+    const plain = page();
+    expect(plain.dropped).toHaveLength(0);
+    expect(plain.drawn).toHaveLength(1);
+  });
+
+  it("doesn't pin it after a task screen's client line, which the glass would cover", () => {
+    path.current = '/clients/c3/check-in';
+    const pinned = draw({ pinnedHeader: <p>Chips</p> });
+    path.current = '/';
+    expect(pinned).toBeNull();
+    expect(document.body.textContent).toContain('Chips');
+    expect(document.querySelector('.gymos-glass')).toBeNull();
+  });
+
   it("doesn't pin it from the tablet width up: only the phone rule pins it", () => {
     const pinned = draw({ pinnedHeader: <p>Chips</p> });
-    expect(css.SHELL_CSS.split('gymos-pinned-header')).toHaveLength(2);
+    expect(css.SHELL_CSS.replace(`@media ${media.BELOW_TABLET}{${PHONE}}`, '')).not.toContain(
+      'gymos-pinned',
+    );
     expect(pinned).not.toBeNull();
     // Tamagui writes each prop as a class rule in the page, so no element sticks by a prop of its own.
     expect(document.body.innerHTML).not.toContain('position:sticky');
