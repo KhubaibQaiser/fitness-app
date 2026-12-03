@@ -1,0 +1,46 @@
+'use client';
+
+import { Text, TYPE_ROLE_STYLES, XStack } from '@gymos/ui';
+
+const GROUPS: readonly { keys: readonly string[]; does: string }[] = [
+  { keys: ['J', 'K'], does: 'Move' },
+  { keys: ['Enter'], does: 'Open' },
+  { keys: ['C'], does: 'Start check‑in' },
+];
+
+// The mock's `.kbd`: a 22 px keycap with the control border.
+const keycap = (key: string) => (
+  <XStack
+    key={key}
+    minWidth={22}
+    height={22}
+    paddingHorizontal={6}
+    alignItems="center"
+    justifyContent="center"
+    borderWidth={1}
+    borderColor="borderControl"
+    borderRadius={4}
+    backgroundColor="bgSurface"
+  >
+    <Text {...TYPE_ROLE_STYLES.caption} fontWeight="600" color="fgSecondary">
+      {key}
+    </Text>
+  </XStack>
+);
+
+/** The quiet keyboard hint under the rail (spec layout 6; the mock's `.shortcuts`). */
+export const TodayShortcuts = () => (
+  <XStack flexWrap="wrap" alignItems="center" columnGap="4" rowGap="1-5" paddingHorizontal={4}>
+    <Text {...TYPE_ROLE_STYLES.caption} color="fgSecondary">
+      In the list:
+    </Text>
+    {GROUPS.map((group) => (
+      <XStack key={group.does} alignItems="center" gap="1">
+        {group.keys.map(keycap)}
+        <Text {...TYPE_ROLE_STYLES.caption} color="fgSecondary">
+          {group.does}
+        </Text>
+      </XStack>
+    ))}
+  </XStack>
+);

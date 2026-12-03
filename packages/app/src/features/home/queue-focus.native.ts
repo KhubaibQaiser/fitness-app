@@ -1,10 +1,22 @@
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, type HostInstance } from 'react-native';
 import type { QueueEntry } from './today-queue';
 
 export const rowDomId = (key: string) => `today-row-${key.replace(/[^\w-]/g, '-')}`;
 
-// ponytail: native doesn't move focus to the new lead (the kit's QueueRow exposes no ref); it announces instead. Upgrade when the row forwards one.
-export const focusRow = (_key: string) => undefined;
+// The rows on screen, by key, from QueueRow's forwarded ref (F5e).
+const rows = new Map<string, HostInstance>();
+
+export const rowRef = (key: string) => (node: unknown) => {
+  if (node === null) rows.delete(key);
+  else rows.set(key, node as HostInstance);
+  return undefined;
+};
+
+/** Moves the screen reader's focus to a row (the new lead). */
+export const focusRow = (key: string) => {
+  const row = rows.get(key);
+  if (row !== undefined) AccessibilityInfo.sendAccessibilityEvent(row, 'focus');
+};
 
 // Native has no keyboard queue (J/K are web only, spec layout 6).
 export const rowIndexOf = (_target: unknown, _entries: readonly QueueEntry[]): number | null =>

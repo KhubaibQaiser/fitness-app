@@ -8,11 +8,13 @@ import {
   filterEntries,
   FILTERS,
   GROUP_ORDER,
+  handOff,
   isNetworkFailure,
   leadDoneMessage,
   NEXT_MAX,
   queueEntries,
   queueKey,
+  queueRows,
   rowEmphasis,
   todayView,
   topLineParts,
@@ -162,17 +164,18 @@ describe('Today queue (S02)', () => {
 
   it('leads with the first item in group order, and the next leads once it is done', () => {
     const entries = entriesOf(populated);
-    expect(rowEmphasis(at(entries, 0), 0)).toBe('lead');
+    const leads = (list: typeof entries) => queueRows(list, [], null, null).map((r) => r.lead);
+    expect(leads(entries)).toEqual(entries.map((_, i) => i === 0));
     expect(entries[0]?.name).toBe('Demo client 15');
     const after = entries.slice(1);
-    expect(rowEmphasis(at(after, 0), 0)).toBe('lead');
+    expect(leads(after)).toEqual(after.map((_, i) => i === 0));
     expect(after[0]?.name).toBe('Demo client 14');
     expect(leadDoneMessage('Demo client 15', after[0]?.name)).toBe(
       'Demo client 15 done. Next: Demo client 14.',
     );
     expect(leadDoneMessage('Demo client 1', undefined)).toBe('Demo client 1 done.');
     // Red-flag and blocked-plan rows show their reason; the rest are quiet.
-    const rows = entries.map((e, i) => rowEmphasis(e, i));
+    const rows = entries.map((e, i) => rowEmphasis(e, i === 0));
     expect(rows[1]).toBe('safety');
     expect(rows[2]).toBe('safety');
     expect(rows[3]).toBe('quiet');
@@ -352,6 +355,129 @@ describe('Today queue (S02)', () => {
     const entries = entriesOf(t);
     expect(entries.map((e) => coachName(e, 'all'))).toEqual(['Demo coach 3', 'you', undefined]);
     expect(entries.map((e) => coachName(e, 'mine'))).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe('fix round 1: the hand-off, the roving list, offline and the fuller reason', () => {
+  const snap = (entries: ReturnType<typeof entriesOf>, scopeKey = 'default', loaded = true) => ({
+    scopeKey,
+    loaded,
+    entries,
+  });
+  const entries = entriesOf(populated);
+
+  // Review blocker 1: 6a45c90 compared the lists whatever the scope, so a switch "finished" the lead.
+  it('a scope switch or a first load is not a task done', () => {
+    const others = entries.slice(3);
+    expect(handOff(snap(entries, 'mine'), snap(others, 'all'), null).message).toBeNull();
+    expect(handOff(snap(entries, 'mine'), snap(others, 'all'), null).leaving).toEqual([]);
+    // The other scope still loading, then loaded.
+    expect(handOff(snap(entries, 'mine'), snap([], 'all', false), null).message).toBeNull();
+    expect(handOff(snap([], 'all', false), snap(others, 'all'), null).leaving).toEqual([]);
+  });
+
+  it('the lead done: the next row leads and is named; another row done says nothing', () => {
+    const step = handOff(snap(entries), snap(entries.slice(1)), null);
+    expect(step.message).toBe('Demo client 15 done. Next: Demo client 14.');
+    expect(step.nextLead).toBe(at(entries, 1).key);
+    expect(step.leaving.map((l) => [l.entry.name, l.wasLead])).toEqual([['Demo client 15', true]]);
+    const quiet = handOff(snap(entries), snap(entries.filter((_, i) => i !== 5)), null);
+    expect(quiet.message).toBeNull();
+    expect(quiet.nextLead).toBeNull();
+    expect(quiet.leaving).toHaveLength(1);
+    // The same list again: one shared "nothing", so setting it twice doesn't re-render.
+    expect(handOff(snap(entries), snap(entries), null)).toBe(
+      handOff(snap(entries), snap(entries), null),
+    );
+  });
+
+  // Review non-blocking 4: a leaving row used to land at the top of its group.
+  it('a leaving row keeps its own place, and the new lead waits for the gap to close', () => {
+    const without = entries.filter((_, i) => i !== 5);
+    const step = handOff(snap(entries), snap(without), null);
+    const rows = queueRows(without, step.leaving, null, null);
+    expect(rows.map((r) => r.entry.key)).toEqual(entries.map((e) => e.key));
+    expect(rows[5]).toMatchObject({ leaving: true, lead: false, tabStop: false });
+
+    const done = handOff(snap(entries), snap(entries.slice(1)), null);
+    const held = queueRows(entries.slice(1), done.leaving, done.nextLead, null);
+    // The state is committed (the old lead is leaving, the list is the new one); only the grow waits.
+    expect(held.map((r) => [r.leaving, r.lead]).slice(0, 2)).toEqual([
+      [true, true],
+      [false, false],
+    ]);
+    const grown = queueRows(entries.slice(1), [], null, null);
+    expect(grown[0]?.lead).toBe(true);
+  });
+
+  // Review blocker 3: every row's name was a Tab stop.
+  it('the roving list has one Tab stop: the row last focused, else the first', () => {
+    const stops = (active: string | null) =>
+      queueRows(entries, [], null, active)
+        .filter((r) => r.tabStop)
+        .map((r) => r.entry.key);
+    expect(stops(null)).toEqual([at(entries, 0).key]);
+    expect(stops(at(entries, 4).key)).toEqual([at(entries, 4).key]);
+    // The focused row has gone: back to the first.
+    expect(stops('overdue:gone')).toEqual([at(entries, 0).key]);
+  });
+
+  // Review blocker 2: TanStack pauses a fetch offline on web, so nothing is `failed`.
+  it('a paused fetch is offline: the banner over a loaded queue, the error state with nothing loaded', () => {
+    const paused = { failed: false, networkFailure: false, paused: true };
+    expect(todayView({ ...paused, today: populated, entries: 16, clientCount: undefined })).toEqual(
+      { kind: 'queue', offline: true },
+    );
+    expect(
+      todayView({ ...paused, today: undefined, entries: 0, clientCount: undefined }).kind,
+    ).toBe('error');
+    expect(
+      todayView({ ...paused, today: FIXTURES.empty, entries: 0, clientCount: undefined }).kind,
+    ).toBe('error');
+  });
+
+  it('words the fuller reason (F7.10), and hides it where the API sends null (O154)', () => {
+    const flagged = (detail: NonNullable<TodayItem['detail']> | null): TodayItem => ({
+      ...flag(1, '2026-11-20T10:00:00+05:00'),
+      detail,
+    });
+    const reasonOf = (t: Today) => entriesOf(t)[0]?.reason;
+    expect(
+      reasonOf(
+        today({
+          redFlags: [
+            flagged({
+              kind: 'RED_FLAG',
+              checkInId: 'k1',
+              scheduledFor: '2026-11-16',
+              flags: ['BP_CRISIS'],
+            }),
+          ],
+        }),
+      ),
+    ).toMatch(/^Very high blood pressure at the .* check‑in$/);
+    // A viewer who may not read it: nothing of the flag, only what the chip already says.
+    const hidden = reasonOf(today({ redFlags: [flagged(null)] }));
+    expect(hidden).toMatch(/^Red flag since /);
+    expect(hidden).not.toMatch(/blood pressure/);
+    expect(
+      reasonOf(
+        today({
+          plansBlocked: [
+            {
+              ...blocked(7),
+              detail: {
+                kind: 'PLAN_NEEDS_REVIEW',
+                conflicts: [
+                  { foodName: 'Demo food 1', allergen: 'peanut' },
+                  { foodName: 'Demo food 2', allergen: 'peanut' },
+                ],
+              },
+            },
+          ],
+        }),
+      ),
+    ).toBe('Plan v2 has Demo food 1 and 1 more · peanut');
   });
 });
 

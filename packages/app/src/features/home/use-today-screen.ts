@@ -1,45 +1,27 @@
 'use client';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'solito/navigation';
 import type { ClientScope } from '@gymos/contracts';
 import { haptic } from '@gymos/platform';
-import { motion } from '@gymos/ui';
 import { rosterQueryOptions, useMe, usePublicConfig, useToday } from '../../api';
 import { formatTime } from '../../lib/format';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
-import { announce, focusRow, rowIndexOf } from './queue-focus';
+import { focusRow, rowIndexOf } from './queue-focus';
 import { setScopeChoice, showsScopeSwitch, useScopeChoice } from './scope-choice';
 import {
   filterCounts,
   filterEntries,
   isNetworkFailure,
-  leadDoneMessage,
   queueEntries,
   queueKey,
+  queueRows,
   todayView,
   topLineParts,
   type FilterKey,
-  type QueueEntry,
-  type TodayData,
 } from './today-queue';
-
-/** Rows leaving after their task is done stay drawn for the exit (`fast`), at their old place. */
-const withLeaving = (visible: QueueEntry[], leaving: QueueEntry[], before: QueueEntry[]) => {
-  const rows = visible.map((entry) => ({ entry, leaving: false }));
-  for (const entry of leaving) {
-    const at = Math.min(
-      Math.max(
-        0,
-        before.findIndex((e) => e.key === entry.key),
-      ),
-      rows.length,
-    );
-    rows.splice(at, 0, { entry, leaving: true });
-  }
-  return rows;
-};
+import { useLeadHandOff } from './use-lead-hand-off';
 
 /** Everything Today draws, from one GET /v1/today (S02). The screen only renders this. */
 export const useTodayScreen = () => {
@@ -49,54 +31,47 @@ export const useTodayScreen = () => {
   const userId = me.data?.userId;
   const choice = useScopeChoice(userId);
   const today = useToday(choice ?? undefined);
-  const data = today.data as TodayData | undefined;
+  const { data } = today;
   const unit = unitPrefsFrom(me.data, config.data).weight;
   const entries = useMemo(() => (data ? queueEntries(data, unit) : []), [data, unit]);
   const [filter, setFilter] = useState<FilterKey | null>(null);
   const visible = useMemo(() => filterEntries(entries, filter), [entries, filter]);
 
   // Tells first run (0 clients) from all clear; asked only when the queue is empty.
+  const rosterAsked = data !== undefined && entries.length === 0;
   const roster = useInfiniteQuery({
     ...rosterQueryOptions(choice === null ? {} : { scope: choice }),
-    enabled: data !== undefined && entries.length === 0,
+    enabled: rosterAsked,
   });
+  // A query that is no longer asked keeps its old error; only a roster still asked counts.
+  const rosterFailed = rosterAsked && roster.isError;
   const view = todayView({
     today: data,
-    failed: today.isError || roster.isError,
-    networkFailure: isNetworkFailure(today.error ?? roster.error),
+    failed: today.isError || rosterFailed,
+    networkFailure: isNetworkFailure(today.error ?? (rosterFailed ? roster.error : null)),
+    // TanStack holds a fetch back while the browser is offline, so nothing fails on web.
+    paused: today.fetchStatus === 'paused' || (rosterAsked && roster.fetchStatus === 'paused'),
     entries: entries.length,
     clientCount: roster.data?.pages[0]?.counts.all,
   });
 
-  // The lead's task done: its row leaves, the next row leads, focus and a polite status follow it.
-  const [leaving, setLeaving] = useState<QueueEntry[]>([]);
-  const [status, setStatus] = useState('');
-  const before = useRef(entries);
-  const lead = useRef<QueueEntry | undefined>(undefined);
-  useEffect(() => {
-    const gone = before.current.filter((p) => !entries.some((e) => e.key === p.key));
-    const oldLead = lead.current;
-    const previous = before.current;
-    before.current = entries;
-    lead.current = filterEntries(entries, filter)[0];
-    if (gone.length === 0 || previous.length === 0) return undefined;
-    setLeaving(gone);
-    if (oldLead !== undefined && gone.some((g) => g.key === oldLead.key)) {
-      const next = lead.current;
-      const message = leadDoneMessage(oldLead.name, next?.name);
-      setStatus(message);
-      announce(message);
-      if (next !== undefined) focusRow(next.key);
-    }
-    const timer = setTimeout(() => setLeaving([]), motion.duration.fast);
-    return () => clearTimeout(timer);
-  }, [entries, filter]);
+  const lead = useLeadHandOff(choice ?? 'default', data !== undefined, entries, filter);
+  // The roving list's Tab stop: the row last focused, else the first.
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [pulled, setPulled] = useState(false);
 
   const roles = me.data?.roles ?? [];
-  // Once a coach has picked, the switch stays: only a coach profile's default is `mine`.
-  const scope: ClientScope = data?.scope ?? 'mine';
+  const scope: ClientScope = choice ?? data?.scope ?? 'mine';
+  // Only a coach profile's default is `mine` (O152). Once a coach has picked, the switch stays, also
+  // while the other scope loads, so focus stays on it.
   const switchShown =
-    data !== undefined && showsScopeSwitch(roles, choice === null ? scope : 'mine');
+    choice === null
+      ? data !== undefined && showsScopeSwitch(roles, data.scope)
+      : showsScopeSwitch(roles, 'mine');
+  const retry = () => {
+    void today.refetch();
+    if (rosterFailed) void roster.refetch();
+  };
 
   return {
     view,
@@ -115,16 +90,31 @@ export const useTodayScreen = () => {
     clearFilter: () => setFilter(null),
     entries,
     visible,
-    rows: withLeaving(visible, filterEntries(leaving, filter), before.current),
-    status,
+    rows: queueRows(
+      visible,
+      lead.leaving.filter((l) => filterEntries([l.entry], filter).length > 0),
+      lead.heldLead,
+      activeKey,
+    ),
+    onRowExited: lead.onRowExited,
+    status: lead.status,
     week: data?.week ?? null,
     activity: data?.activity ?? [],
     asOf: today.dataUpdatedAt > 0 ? formatTime(new Date(today.dataUpdatedAt).toISOString()) : '',
-    retry: () => {
-      void today.refetch();
-      if (roster.isError) void roster.refetch();
+    retry,
+    // Pull to refresh (native): the system control spins only for a pull, not for the pulse's refetch.
+    refreshing: pulled,
+    onRefresh: () => {
+      setPulled(true);
+      // `refetch` resolves with the error state instead of rejecting, so this always runs.
+      void today.refetch().then(() => setPulled(false));
     },
     open: (href: string) => router.push(href),
+    onQueueFocus: (e: { target: unknown }) => {
+      const index = rowIndexOf(e.target, visible);
+      const row = index === null ? undefined : visible[index];
+      if (row !== undefined) setActiveKey(row.key);
+    },
     onQueueKey: (e: {
       key: string;
       target: unknown;

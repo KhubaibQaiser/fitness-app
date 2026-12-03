@@ -11,6 +11,9 @@ export const focusRow = (key: string) => {
   nameLink(key)?.focus();
 };
 
+// Web finds a row by its id; only native keeps the row's ref.
+export const rowRef = (_key: string) => (_node: unknown) => undefined;
+
 /** The row the event came from, or null when focus is outside the queue's rows. */
 export const rowIndexOf = (target: unknown, entries: readonly QueueEntry[]): number | null => {
   const row = target instanceof Element ? target.closest('[id^="today-row-"]') : null;

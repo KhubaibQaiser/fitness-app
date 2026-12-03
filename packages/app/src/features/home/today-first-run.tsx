@@ -1,20 +1,33 @@
 'use client';
 
-import { EmptyState, GhostButton, IllustrationNoClients, PrimaryButton, YStack } from '@gymos/ui';
+import {
+  Card,
+  EmptyState,
+  GhostButton,
+  IllustrationNoClients,
+  PrimaryButton,
+  YStack,
+} from '@gymos/ui';
 
-/** First run, 0 clients: F8's illustration; the top line, chips and rail are hidden (choice 7a). */
+/**
+ * First run, 0 clients: F8's illustration in one centred card (the mock's `.solo-card`, 560 px at most,
+ * 40 px down, 24 on phones); the top line, chips and rail are hidden (choice 7a).
+ */
 export const TodayFirstRun = ({ open }: { open: (href: string) => void }) => (
-  <EmptyState
-    icon={<IllustrationNoClients />}
-    title="No clients yet"
-    hint="Add your first client to start their check‑ins and plans."
-    action={
-      <YStack gap="2" alignItems="center">
-        <PrimaryButton onPress={() => open('/clients/new')}>Add your first client</PrimaryButton>
-        <GhostButton onPress={() => open('/tools/targets')}>
-          See how targets are calculated
-        </GhostButton>
-      </YStack>
-    }
-  />
+  <Card width="100%" maxWidth={560} alignSelf="center" marginTop="24px tablet:40px desktop:40px">
+    <EmptyState
+      icon={<IllustrationNoClients />}
+      title="No clients yet"
+      titleRole="title"
+      hint="Add your first client to start their check‑ins and plans."
+      action={
+        <YStack gap="2" alignItems="center">
+          <PrimaryButton onPress={() => open('/clients/new')}>Add your first client</PrimaryButton>
+          <GhostButton onPress={() => open('/tools/targets')}>
+            See how targets are calculated
+          </GhostButton>
+        </YStack>
+      }
+    />
+  </Card>
 );

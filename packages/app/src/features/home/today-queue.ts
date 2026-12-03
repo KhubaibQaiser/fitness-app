@@ -1,4 +1,4 @@
-import type { IntakeDraftSummary, Today, TodayItem } from '@gymos/contracts';
+import type { IntakeDraftSummary, Today, TodayCoach, TodayItem } from '@gymos/contracts';
 import type { WeightUnit } from '@gymos/core/units';
 import type { StatusChipTone } from '@gymos/ui';
 import {
@@ -17,18 +17,7 @@ import {
  * and the counts the top line and chips show, all from one list so they can't disagree.
  */
 
-/** Fields task F7.10 adds to GET /v1/today. Optional and absent until it lands. */
-export type TodayCoach = { name: string; isViewer: boolean };
-export type TodayWeek = { done: number; total: number; endsOn: string };
-export type TodayActivity = {
-  kind: 'PLAN_PUBLISHED' | 'CLIENT_ADDED';
-  clientId: string;
-  clientName: string;
-  planVersion?: number;
-  at: string;
-  coach?: TodayCoach | null;
-};
-export type TodayData = Today & { week?: TodayWeek | null; activity?: readonly TodayActivity[] };
+export type { TodayActivity, TodayCoach, TodayWeek } from '@gymos/contracts';
 
 export type GroupKey = keyof Today['groups'];
 export type FilterKey = 'overdue' | 'dueToday' | 'drafts' | 'plansBlocked' | 'redFlags';
@@ -102,8 +91,30 @@ const chip = (words: StatusWords): QueueEntry['status'] => {
 const status = (code: string, daysOverdue: number | null = null) =>
   chip(clientStatusWords({ code, needsAttention: true, daysOverdue }));
 
-const coachOf = (item: TodayItem): TodayCoach | null =>
-  (item as TodayItem & { coach?: TodayCoach | null }).coach ?? null;
+/** The check-in engine's red flags (`RedFlag` in @gymos/core), in words. A flag without words says only "Flagged". */
+const FLAG_WORDS: Partial<Record<string, string>> = {
+  BP_CRISIS: 'Very high blood pressure',
+  BP_ELEVATED_WITH_MEDICAL: 'Raised blood pressure',
+  RHR_SPIKE: 'A jump in resting heart rate',
+  RAPID_LOSS: 'Rapid weight loss',
+};
+
+/**
+ * The fuller reason on red-flag and blocked-plan rows (F7.10). The API sends null to a viewer who may
+ * not read it (O154); the row then says only what its chip already does.
+ */
+const detailWords = (item: TodayItem): string | null => {
+  const detail = item.detail ?? null;
+  if (detail === null) return null;
+  if (detail.kind === 'RED_FLAG') {
+    const first = detail.flags.map((f) => FLAG_WORDS[f]).find((w) => w !== undefined);
+    return `${first ?? 'Flagged'} at the ${formatDate(detail.scheduledFor)} ${CHECK_IN}`;
+  }
+  const [first, ...rest] = detail.conflicts;
+  if (first === undefined) return null;
+  const more = rest.length === 0 ? '' : ` and ${rest.length} more`;
+  return `${first.foodName}${more} · ${first.allergen}`;
+};
 
 const weighed = (item: TodayItem, unit: WeightUnit, lead: string): string | null =>
   item.lastWeight === null
@@ -120,21 +131,25 @@ const clientEntry = (group: GroupKey, item: TodayItem, unit: WeightUnit): QueueE
     id: item.clientId,
     name: item.clientName,
     href: hub(item.clientId),
-    coach: coachOf(item),
+    coach: item.coach ?? null,
   };
+  const detail = detailWords(item);
   switch (reason.kind) {
     case 'RED_FLAG':
       return {
         ...base,
         status: status('RED_FLAG'),
-        reason: `Red flag since ${formatDate(reason.since)}`,
+        reason: detail ?? `Red flag since ${formatDate(reason.since)}`,
         action: { label: 'Review check‑in', href: `${hub(item.clientId)}/history` },
       };
     case 'PLAN_NEEDS_REVIEW':
       return {
         ...base,
         status: chip(planStatusWords('NEEDS_REVIEW')),
-        reason: `Plan v${reason.planVersion} needs review`,
+        reason:
+          detail === null
+            ? `Plan v${reason.planVersion} needs review`
+            : `Plan v${reason.planVersion} has ${detail}`,
         action: { label: 'Review plan', href: `${hub(item.clientId)}/plan` },
       };
     case 'CHECKIN_OVERDUE':
@@ -259,9 +274,89 @@ export const actionHref = (entry: QueueEntry, entries: QueueEntry[]): string => 
 };
 
 /** Narrow rows (O142): the first row leads; red-flag and blocked-plan rows show their reason. */
-export const rowEmphasis = (entry: QueueEntry, index: number): 'lead' | 'safety' | 'quiet' => {
-  if (index === 0) return 'lead';
+export const rowEmphasis = (entry: QueueEntry, lead: boolean): 'lead' | 'safety' | 'quiet' => {
+  if (lead) return 'lead';
   return entry.group === 'redFlags' || entry.group === 'plansBlocked' ? 'safety' : 'quiet';
+};
+
+/** What the hand-off compares: one scope's list, once it has loaded. */
+export type QueueSnapshot = { scopeKey: string; loaded: boolean; entries: QueueEntry[] };
+/** A row drawn while it leaves: the rows that came before it keep its place, and the old lead keeps its look. */
+export type LeavingRow = { entry: QueueEntry; preceding: string[]; wasLead: boolean };
+export type HandOff = { leaving: LeavingRow[]; message: string | null; nextLead: string | null };
+
+// One object, so setting "nothing" twice doesn't re-render.
+const NO_HAND_OFF: HandOff = { leaving: [], message: null, nextLead: null };
+
+/**
+ * What a list update means. Rows gone from the same loaded scope leave; when the lead is among them,
+ * the next row leads, with a status to speak. A scope switch or a first load is a new list, not a task
+ * done: nothing leaves, nothing is said and focus stays where it is (review 1, blocker 1).
+ */
+export const handOff = (
+  previous: QueueSnapshot,
+  next: QueueSnapshot,
+  filter: FilterKey | null,
+): HandOff => {
+  if (previous.scopeKey !== next.scopeKey || !previous.loaded || !next.loaded) return NO_HAND_OFF;
+  const gone = previous.entries.filter((p) => !next.entries.some((e) => e.key === p.key));
+  if (gone.length === 0) return NO_HAND_OFF;
+  const oldLead = filterEntries(previous.entries, filter)[0];
+  const leaving = gone.map((entry) => ({
+    entry,
+    preceding: previous.entries.slice(0, previous.entries.indexOf(entry)).map((e) => e.key),
+    wasLead: entry === oldLead,
+  }));
+  if (oldLead === undefined || !gone.includes(oldLead)) {
+    return { leaving, message: null, nextLead: null };
+  }
+  const lead = filterEntries(next.entries, filter)[0];
+  return {
+    leaving,
+    message: leadDoneMessage(oldLead.name, lead?.name),
+    nextLead: lead?.key ?? null,
+  };
+};
+
+export type QueueRowModel = {
+  entry: QueueEntry;
+  leaving: boolean;
+  /** Drawn as the lead: the first row once it has grown, or the old lead while it leaves. */
+  lead: boolean;
+  /** The roving list's one Tab stop (spec layout 6). */
+  tabStop: boolean;
+};
+
+/**
+ * The rows to draw. A leaving row stays at its own place, after the nearest row that came before it
+ * and is still drawn. `heldLead` is the new lead before it grows: it already has focus and the count,
+ * and takes the lead's look when the gap has closed.
+ */
+export const queueRows = (
+  visible: QueueEntry[],
+  leaving: LeavingRow[],
+  heldLead: string | null,
+  activeKey: string | null,
+): QueueRowModel[] => {
+  const stop = visible.some((e) => e.key === activeKey) ? activeKey : visible[0]?.key;
+  const rows: QueueRowModel[] = visible.map((entry, i) => ({
+    entry,
+    leaving: false,
+    lead: i === 0 && entry.key !== heldLead,
+    tabStop: entry.key === stop,
+  }));
+  for (const { entry, preceding, wasLead } of leaving) {
+    let at = 0;
+    for (let i = preceding.length - 1; i >= 0; i -= 1) {
+      const found = rows.findIndex((r) => r.entry.key === preceding[i]);
+      if (found >= 0) {
+        at = found + 1;
+        break;
+      }
+    }
+    rows.splice(at, 0, { entry, leaving: true, lead: wasLead, tabStop: false });
+  }
+  return rows;
 };
 
 /** "Coach: you" or "Coach: Demo coach 3" on "All coaches"; nothing on "Mine". */
@@ -308,20 +403,24 @@ export type TodayView =
 /**
  * Which state Today draws. All clear only when the queue is truly empty and the scope has clients;
  * 0 clients is the first run. A failed refresh with a queue already loaded and no response
- * (offline) keeps the queue under a banner.
+ * (offline) keeps the queue under a banner. `paused` is TanStack's offline: on web it holds a fetch
+ * back instead of failing it, so nothing is `failed` (review 1, blocker 2).
  */
 export const todayView = (q: {
   today: Today | undefined;
   failed: boolean;
   networkFailure: boolean;
+  paused?: boolean;
   entries: number;
   clientCount: number | undefined;
 }): TodayView => {
-  if (q.today === undefined) return q.failed ? { kind: 'error' } : { kind: 'loading' };
+  const stuck = q.failed || q.paused === true;
+  // Offline with nothing loaded to show: the error state, never skeletons that can't end.
+  if (q.today === undefined) return stuck ? { kind: 'error' } : { kind: 'loading' };
   if (q.failed && !q.networkFailure) return { kind: 'error' };
-  if (q.entries > 0) return { kind: 'queue', offline: q.failed };
-  // Offline with nothing loaded to show: the error state, never a spinner or a guessed all clear.
-  if (q.clientCount === undefined) return q.failed ? { kind: 'error' } : { kind: 'loading' };
+  if (q.entries > 0) return { kind: 'queue', offline: stuck };
+  // Nor a guessed all clear.
+  if (q.clientCount === undefined) return stuck ? { kind: 'error' } : { kind: 'loading' };
   return q.clientCount === 0
     ? { kind: 'firstRun' }
     : { kind: 'allClear', nextDueOn: q.today.nextDueOn };
