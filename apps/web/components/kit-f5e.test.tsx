@@ -1113,6 +1113,36 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
     m.unmount();
   });
 
+  it('raises the selected segment with a ring and the card shadow in light, and with bg.raised alone in dark (item 28)', () => {
+    const control = (
+      <ui.SegmentedControl
+        options={[
+          { value: 'mine', label: 'Mine' },
+          { value: 'all', label: 'All coaches' },
+        ]}
+        value="mine"
+        onChange={vi.fn()}
+        ariaLabel="Clients shown"
+      />
+    );
+    const selected = (node: ReactNode) => {
+      const m = mount(node);
+      return { m, on: m.host.querySelector('[role="radio"][aria-checked="true"]') };
+    };
+    const light = selected(control);
+    expect(has(light.on, 'var(--bgRaised)')).toBe(true);
+    expect(has(light.on, 'border', 'var(--borderSubtle)')).toBe(true);
+    expect(has(light.on, 'box-shadow')).toBe(true);
+    light.m.unmount();
+    // Both mocks draw neither in dark; the transparent 1 px border keeps the segment's size.
+    const dark = selected(<ui.Theme name="dark">{control}</ui.Theme>);
+    expect(has(dark.on, 'var(--bgRaised)')).toBe(true);
+    expect(has(dark.on, 'var(--borderSubtle)')).toBe(false);
+    expect(has(dark.on, 'box-shadow')).toBe(false);
+    expect(rulesFor(dark.on, 'border').join('\n')).toContain('1px');
+    dark.m.unmount();
+  });
+
   it("draws a list row's chevron at 18 px, the `.ic` of the kit sheet and of Today's mock", () => {
     const m = mount(<ui.ListRow title="Plan v3 published" onPress={vi.fn()} />);
     const chevron = m.host.querySelector('[role="link"] svg');

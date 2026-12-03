@@ -8,12 +8,13 @@ import { SegmentList } from './segment-list';
 import type { SegmentOption } from './segment-types';
 import { TYPE_ROLE_STYLES } from './typography';
 import { useSegmentFit } from './use-segment-fit';
+import { useSegmentRaise } from './use-segment-raise';
 
 const LABEL = { ...TYPE_ROLE_STYLES.label, numberOfLines: 1 } as const;
 
 /**
- * The segmented control: a radio group. The selected segment sits raised on `bg.raised` with a ring, the light
- * card shadow, a check and a 600 label (N11, O52, O66); hover changes only the label colour. Segments size to
+ * The segmented control: a radio group. The selected segment sits raised on `bg.raised` with a check and a 600
+ * label, and in light a ring and the light card shadow (N11, O52, O66); hover changes only the label colour. Segments size to
  * their labels, and the control becomes its list when the labels don't fit (measured, both ways) or, on
  * native, at four or five options (N7).
  */
@@ -29,6 +30,7 @@ export const SegmentedControl = <T extends string | number>({
   ariaLabel: string;
 }) => {
   const fit = useSegmentFit(options.map((option) => option.label));
+  const raise = useSegmentRaise();
   const choose = (next: T) => startTransition(() => onChange(next));
   const checkedIndex = options.findIndex((option) => option.value === value);
   const checkAt = (index: number) => {
@@ -101,15 +103,9 @@ export const SegmentedControl = <T extends string | number>({
             justifyContent="center"
             borderRadius={10}
             borderWidth={1}
-            borderColor={selected ? 'borderSubtle' : 'transparent'}
+            borderColor="transparent"
             backgroundColor={selected ? 'bgRaised' : 'transparent'}
-            {...(selected
-              ? {
-                  shadowColor: 'rgba(22,26,32,0.06)',
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowRadius: 2,
-                }
-              : {})}
+            {...(selected ? raise : {})}
             cursor="pointer"
             outlineWidth="focus-visible:2px"
             outlineColor="focus-visible:focusRing"
