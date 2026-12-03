@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { createElement, useMemo, type ReactNode } from 'react';
 import { Animated, type ScrollViewProps } from 'react-native';
 // @ts-expect-error React Native publishes no types for its own sticky header; it is typed just below.
 import UntypedStickyHeader from 'react-native/Libraries/Components/ScrollView/ScrollViewStickyHeader';
@@ -19,6 +19,9 @@ const ScrollViewStickyHeader = UntypedStickyHeader as (
  * `contentInset`. Under a translucent bar (Today's large title) the view starts behind the bar and the
  * automatic inset never reaches JS, so the header would pin out of sight. Keeping React Native's header
  * keeps its Fabric hit-test sync, so a pinned chip still takes a tap that moves a little.
+ *
+ * A `.ts` file, not `.tsx`: Metro tries every platform name of `.ts` before any `.tsx` name, so a
+ * `.native.tsx` here would lose to the plain `.ts` web stub beside it.
  */
 export const pinnedStickyHeader = (barOverlap: Animated.Value): StickyHeader =>
   function PinnedStickyHeader({ scrollAnimatedValue, ...rest }: Props) {
@@ -26,5 +29,5 @@ export const pinnedStickyHeader = (barOverlap: Animated.Value): StickyHeader =>
       () => Animated.add(scrollAnimatedValue, barOverlap),
       [scrollAnimatedValue],
     );
-    return <ScrollViewStickyHeader {...rest} scrollAnimatedValue={shifted} />;
+    return createElement(ScrollViewStickyHeader, { ...rest, scrollAnimatedValue: shifted });
   };
