@@ -5,7 +5,7 @@ import { RefreshControl } from 'react-native';
 import { GlassSurface, isWeb } from '@gymos/platform';
 import { FormKeyboardRoot, ScrollView, Screen as UiScreen, YStack } from '@gymos/ui';
 import { TaskClientLine } from './task-client-line';
-import { useAppScreen } from './use-app-screen';
+import { pinnedSlotPadding, pinnedStickyIndex, useAppScreen } from './use-app-screen';
 
 type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
   children: ReactNode;
@@ -20,6 +20,11 @@ type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
    * glass surface with the top bar (not after a task screen's client line on web).
    */
   pinnedHeader?: ReactNode;
+  /**
+   * Content that scrolls above the pinned header, with the screen's top and side padding (Today's scope
+   * switch and top line). The header then sits under it at rest and pins once it reaches the bar.
+   */
+  beforePinned?: ReactNode;
 };
 
 /**
@@ -33,6 +38,7 @@ export const AppScreen = ({
   onRefresh,
   refreshing = false,
   pinnedHeader,
+  beforePinned,
   ...rest
 }: Props) => {
   const {
@@ -75,11 +81,13 @@ export const AppScreen = ({
             />
           ),
         })}
-      // Native: the pinned header follows the client line, when there is one, and sticks under the native
-      // bar, not at the scroll view's top edge behind a large title's bar. Web pins it with CSS.
+      // Native: the pinned header follows the client line and `beforePinned`, when they are there, and sticks
+      // under the native bar, not at the scroll view's top edge behind a large title's bar. Web pins it with CSS.
       {...(pinnedHeader !== undefined &&
         !isWeb && {
-          stickyHeaderIndices: [taskClientId === null ? 0 : 1],
+          stickyHeaderIndices: [
+            pinnedStickyIndex(taskClientId !== null, beforePinned !== undefined),
+          ],
           StickyHeaderComponent: StickyHeader,
           onLayout: measureBarOverlap,
         })}
@@ -92,12 +100,16 @@ export const AppScreen = ({
           <TaskClientLine clientId={taskClientId} />
         </YStack>
       )}
+      {beforePinned === undefined ? null : (
+        // In the flow above the pinned header, where the screen's content would start.
+        <YStack paddingTop="5" paddingHorizontal="4 md:8">
+          {beforePinned}
+        </YStack>
+      )}
       {pinnedHeader === undefined ? null : (
         // Lines up with the screen's content padding. Web pins it on phones only (shell-styles.ts).
         <YStack
-          paddingTop="1"
-          paddingBottom="3"
-          paddingHorizontal="4 md:8"
+          {...pinnedSlotPadding(isWeb)}
           {...(webPinned ? { className: 'gymos-pinned-header', zIndex: 20 } : {})}
         >
           {isWeb && !webPinned ? null : (

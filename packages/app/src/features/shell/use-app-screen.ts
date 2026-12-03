@@ -25,6 +25,28 @@ export const collapsedBarBottom = (safeTop: number, landscape: boolean) => {
   return (safeTop > 50 ? safeTop - (5 + 1 / PixelRatio.get()) : safeTop) + bar;
 };
 
+/**
+ * The pinned row's place among the scroll children on native: after a task screen's client line and after
+ * `beforePinned`, each one child when present. Web needs none: CSS lets the row scroll until it meets the bar.
+ */
+export const pinnedStickyIndex = (hasClientLine: boolean, hasBeforePinned: boolean) =>
+  (hasClientLine ? 1 : 0) + (hasBeforePinned ? 1 : 0);
+
+const NO_PADDING = { paddingTop: 0, paddingBottom: 0, paddingHorizontal: 0 } as const;
+
+/**
+ * The pinned row's own padding (the S02 mock's `.stuck`). Web pins it below 744 px only, so from there the
+ * slot adds none and a screen's phone-only chips leave no gap. Native pins at every width and keeps it.
+ */
+export const pinnedSlotPadding = (web: boolean) =>
+  ({
+    paddingTop: '1',
+    paddingBottom: '3',
+    ...(web
+      ? { paddingHorizontal: '4', $tablet: NO_PADDING, $desktop: NO_PADDING }
+      : { paddingHorizontal: '4 md:8' }),
+  }) as const;
+
 /** What AppScreen draws from: its own route's tab bar state and the insets (F6 B3, N7, N3). */
 export const useAppScreen = (hasFooter: boolean, avoidKeyboard: boolean | undefined) => {
   const { allowMobileTabBar, pathname } = useAppChrome();
