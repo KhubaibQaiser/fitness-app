@@ -29,19 +29,31 @@ export const SideNav = ({
       borderInlineEndWidth={1}
       borderInlineEndStyle="solid"
       borderInlineEndColor="borderSubtle"
-      paddingVertical="4"
-      paddingHorizontal="3"
-      gap="4"
+      // In px from the F6 mock's `.side`: the numeric space tokens aren't a 4 px scale.
+      padding={12}
+      gap={4}
     >
-      <Text
-        fontFamily="heading"
-        fontWeight="800"
-        fontSize={18}
-        color="fgPrimary"
-        paddingHorizontal="3"
-      >
-        GymOS
-      </Text>
+      {/* The mock's `.brandrow` and `.mark`. Its second line, the gym's name, waits for the shell to pass one. */}
+      <XStack alignItems="center" gap={10} minHeight={52} paddingHorizontal={8} paddingBottom={8}>
+        <YStack
+          aria-hidden
+          width={32}
+          height={32}
+          alignItems="center"
+          justifyContent="center"
+          borderRadius={6}
+          backgroundColor="actionBg"
+          borderWidth={1}
+          borderColor="actionBorder"
+        >
+          <Text fontWeight="700" color="actionFg">
+            G
+          </Text>
+        </YStack>
+        <Text fontWeight="700" fontSize={16} lineHeight={20} color="fgPrimary">
+          GymOS
+        </Text>
+      </XStack>
       <YStack gap="1" flex={1}>
         {PRIMARY_NAV.filter(({ href }) => href !== '/settings').map(({ href, label }) => {
           const active = href === activeHref;
@@ -76,46 +88,54 @@ export const SideNav = ({
           );
         })}
       </YStack>
-      <Link
-        href="/settings"
-        className="gymos-nav-link"
-        aria-current={accountActive ? 'page' : undefined}
+      {/* The mock's `.side-foot`: a hairline above the account block. */}
+      <YStack
+        className="gymos-side-foot"
+        paddingTop={8}
+        borderTopWidth={1}
+        borderTopColor="borderSubtle"
       >
-        <XStack
-          flex={1}
-          alignItems="center"
-          gap="3"
-          minHeight={52}
-          paddingHorizontal="2"
-          borderRadius="radiusControl"
-          backgroundColor={
-            accountActive ? 'actionWash hover:actionWash' : 'transparent hover:bgHover'
-          }
+        <Link
+          href="/settings"
+          className="gymos-nav-link"
+          aria-current={accountActive ? 'page' : undefined}
         >
-          {/* No icon here, so the selected cue beyond colour is a 2 px brand.text ring (O71). */}
-          <YStack
-            borderRadius={999}
-            borderWidth={2}
-            borderColor={accountActive ? 'actionText' : 'transparent'}
-            padding={1}
+          <XStack
+            flex={1}
+            alignItems="center"
+            gap="3"
+            minHeight={52}
+            paddingHorizontal="2"
+            borderRadius="radiusControl"
+            backgroundColor={
+              accountActive ? 'actionWash hover:actionWash' : 'transparent hover:bgHover'
+            }
           >
-            <Avatar name={name} size={32} />
-          </YStack>
-          <YStack flex={1} minWidth={0}>
-            <Text
-              fontSize={14}
-              fontWeight={accountActive ? '600' : '500'}
-              color={accountActive ? 'actionWashText' : 'fgPrimary'}
-              numberOfLines={1}
+            {/* No icon here, so the selected cue beyond colour is a 2 px brand.text ring (O71). */}
+            <YStack
+              borderRadius={999}
+              borderWidth={2}
+              borderColor={accountActive ? 'actionText' : 'transparent'}
+              padding={1}
             >
-              {name}
-            </Text>
-            <Text fontSize={12} color={accountActive ? 'actionWashText' : 'fgSecondary'}>
-              Account
-            </Text>
-          </YStack>
-        </XStack>
-      </Link>
+              <Avatar name={name} size={32} />
+            </YStack>
+            <YStack flex={1} minWidth={0}>
+              <Text
+                fontSize={14}
+                fontWeight={accountActive ? '600' : '500'}
+                color={accountActive ? 'actionWashText' : 'fgPrimary'}
+                numberOfLines={1}
+              >
+                {name}
+              </Text>
+              <Text fontSize={12} color={accountActive ? 'actionWashText' : 'fgSecondary'}>
+                Account
+              </Text>
+            </YStack>
+          </XStack>
+        </Link>
+      </YStack>
     </YStack>
   );
 };

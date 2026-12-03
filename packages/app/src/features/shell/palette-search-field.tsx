@@ -42,7 +42,8 @@ export const PaletteSearchField = ({
     }}
     alignItems="center"
     gap="2"
-    width={320}
+    // The F6 and S02 mocks' `.srch`.
+    width={380}
     flexShrink={1}
     minHeight={40}
     paddingHorizontal="3"

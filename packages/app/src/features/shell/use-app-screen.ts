@@ -34,20 +34,32 @@ export const collapsedBarBottom = (safeTop: number, landscape: boolean) => {
 export const pinnedStickyIndex = (hasClientLine: boolean, hasBeforePinned: boolean) =>
   (hasClientLine ? 1 : 0) + (hasBeforePinned ? 1 : 0);
 
-const NO_PADDING = { paddingTop: 0, paddingBottom: 0, paddingHorizontal: 0 } as const;
+// A flat clause per property, as the kit writes its responsive values: a `$tablet` object zeroed only the sides.
+const phoneOnly = (px: number) => `${px}px tablet:0px desktop:0px` as const;
 
 /**
  * The pinned row's own padding (the S02 mock's `.stuck`). Web pins it below 744 px only, so from there the
  * slot adds none and a screen's phone-only chips leave no gap. Native pins at every width and keeps it.
  */
 export const pinnedSlotPadding = (web: boolean) =>
-  ({
-    paddingTop: '1',
-    paddingBottom: '3',
-    ...(web
-      ? { paddingHorizontal: '4', $tablet: NO_PADDING, $desktop: NO_PADDING }
-      : { paddingHorizontal: '4 md:8' }),
-  }) as const;
+  // In px from the mock (`.stuck { padding: 4px 16px 12px }`): the numeric space tokens aren't a 4 px scale.
+  web
+    ? ({
+        paddingTop: phoneOnly(4),
+        paddingBottom: phoneOnly(12),
+        paddingHorizontal: phoneOnly(16),
+      } as const)
+    : ({ paddingTop: 4, paddingBottom: 12, paddingHorizontal: '16px md:8' } as const);
+
+/**
+ * The `beforePinned` slot's padding. Web phones: the mock's page padding (`.pg-phone`: 12 px under the bar,
+ * 16 px gutters). Web from 744 px: none, so a screen whose content there is hidden leaves no gap and sets its
+ * own. Native keeps the Screen's top padding under the large title, with the same 16 pt phone gutters.
+ */
+export const beforePinnedPadding = (web: boolean) =>
+  web
+    ? ({ paddingTop: phoneOnly(12), paddingHorizontal: phoneOnly(16) } as const)
+    : ({ paddingTop: '5', paddingHorizontal: '16px md:8' } as const);
 
 /**
  * What AppScreen draws from: its own route's tab bar state and the insets (F6 B3, N7, N3). `tracksStuck`:

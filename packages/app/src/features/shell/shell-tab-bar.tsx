@@ -19,19 +19,22 @@ export const MobileTabBar = ({
   overlay: GlassOverlay;
 }) => (
   // The CSS classes sit on wrappers: GlassSurface owns its own class name (F3).
-  <YStack className="gymos-when-bar">
+  // `gymos-tab-bar` names the bar for view transitions (shell-styles.ts).
+  <YStack className="gymos-when-bar gymos-tab-bar">
     <GlassSurface
       surface="tabBar"
       overlay={overlay}
       borderTopWidth={1}
       borderTopColor="borderSubtle"
     >
+      {/* The F6 mock's `.bbar` and `.tab`: 64 px above the home indicator (8 + a 52 px tab + 4). */}
       <XStack
         role="navigation"
         aria-label="Primary"
         justifyContent="space-around"
-        paddingHorizontal="2"
-        paddingTop="1"
+        paddingHorizontal={8}
+        paddingTop={8}
+        paddingBottom={4}
       >
         {PRIMARY_NAV.map(({ href, label }) => {
           const active = href === activeHref;
@@ -48,13 +51,13 @@ export const MobileTabBar = ({
                 alignItems="center"
                 justifyContent="center"
                 gap={2}
-                minHeight={48}
-                marginVertical="1"
-                paddingHorizontal="3"
-                borderRadius={999}
+                minHeight={52}
+                paddingVertical={4}
+                paddingHorizontal={10}
+                borderRadius={16}
                 backgroundColor={active ? 'actionWash' : 'transparent'}
               >
-                <NavIcon href={href} size={22} color={tone} />
+                <NavIcon href={href} size={24} color={tone} />
                 <Text fontSize={12} fontWeight={active ? '600' : '500'} color={tone}>
                   {label}
                 </Text>

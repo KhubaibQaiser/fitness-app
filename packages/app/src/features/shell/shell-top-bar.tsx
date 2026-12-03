@@ -7,6 +7,7 @@ import { ClientName } from './client-name';
 import { PaletteSearchField } from './palette-search-field';
 import type { Crumb } from './route-map';
 import { ShellBreadcrumbs } from './shell-breadcrumbs';
+import { TOP_BAR_MIN_HEIGHT } from './shell-styles';
 import { TaskCloseButton } from './task-close-button';
 
 // The mock's top-bar title: the title role on a read screen, the headline role on a task.
@@ -61,7 +62,7 @@ export const ShellTopBar = ({
   >
     {/* GlassSurface owns its class name (F3), so the inset sits on a spacer inside it. */}
     <YStack className="gymos-safe-top" />
-    <XStack alignItems="center" gap="3" minHeight={56} paddingHorizontal="4">
+    <XStack alignItems="center" gap="3" minHeight={TOP_BAR_MIN_HEIGHT} paddingHorizontal="4">
       {/* Phones: the screen's title as the mock draws it, a headline beside Close on a task (N3). */}
       <XStack className="gymos-below-tablet" flex={1} alignItems="center" minWidth={0} gap="1">
         {task && crumbs.length > 1 ? (

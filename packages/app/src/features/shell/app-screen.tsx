@@ -5,7 +5,12 @@ import { RefreshControl } from 'react-native';
 import { GlassSurface, isWeb } from '@gymos/platform';
 import { FormKeyboardRoot, ScrollView, Screen as UiScreen, YStack } from '@gymos/ui';
 import { TaskClientLine } from './task-client-line';
-import { pinnedSlotPadding, pinnedStickyIndex, useAppScreen } from './use-app-screen';
+import {
+  beforePinnedPadding,
+  pinnedSlotPadding,
+  pinnedStickyIndex,
+  useAppScreen,
+} from './use-app-screen';
 
 type Props = Omit<ComponentProps<typeof UiScreen>, 'chrome'> & {
   children: ReactNode;
@@ -111,8 +116,7 @@ export const AppScreen = ({
       {beforePinned === undefined ? null : (
         // In the flow above the pinned header, where the screen's content would start.
         <YStack
-          paddingTop="5"
-          paddingHorizontal="4 md:8"
+          {...beforePinnedPadding(isWeb)}
           {...(tracksStuck && !isWeb ? { onLayout: measurePinnedY } : {})}
         >
           {beforePinned}

@@ -6,12 +6,21 @@ export const SHELL_STYLE_HREF = 'gymos-shell';
 // AppScreen writes `data-stuck` once the header has reached the bar (always, when nothing scrolls above it).
 // Until then the header is in the flow with no glass and the bar keeps its own. Nothing animates the swap.
 const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header[data-stuck]) [data-top-bar]';
+
+/** The top bar's height without the safe-area inset (the F6 and S02 mocks: `.wtop .bar` 52, `.tbar` 64). */
+export const TOP_BAR_PHONE_PX = 52;
+export const TOP_BAR_WIDE_PX = 64;
+/** The same two heights as a Tamagui value: 52 px on phones, 64 px from 744 px. */
+export const TOP_BAR_MIN_HEIGHT = `${TOP_BAR_PHONE_PX}px tablet:${TOP_BAR_WIDE_PX}px desktop:${TOP_BAR_WIDE_PX}px`;
+
 const PINNED_PHONE_CSS =
-  '.gymos-pinned-header{position:sticky!important;top:calc(56px + env(safe-area-inset-top))}' +
+  // Its own view-transition group, so moving rows (named groups paint above the root) never cover it. Only
+  // named: the default crossfade lets it leave and arrive with its page on a route change.
+  `.gymos-pinned-header{position:sticky!important;top:calc(${TOP_BAR_PHONE_PX}px + env(safe-area-inset-top));view-transition-name:shell-pinned}` +
   // The observed line sits the bar's height above the header, so it leaves the top as the header pins.
-  '.gymos-pinned-sentinel{top:calc(-56px - env(safe-area-inset-top))!important}' +
+  `.gymos-pinned-sentinel{top:calc(-${TOP_BAR_PHONE_PX}px - env(safe-area-inset-top))!important}` +
   '.gymos-pinned-header:not([data-stuck]) .gymos-pinned-glass{display:none!important}' +
-  '.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-56px - env(safe-area-inset-top))!important}' +
+  `.gymos-pinned-header[data-stuck] .gymos-pinned-glass{top:calc(-${TOP_BAR_PHONE_PX}px - env(safe-area-inset-top))!important}` +
   `${BAR_UNDER_PINNED}{background-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-bottom-color:transparent!important}` +
   `${BAR_UNDER_PINNED}::after{display:none!important}`;
 
@@ -29,8 +38,17 @@ export const SHELL_CSS = [
   `@media ${PALETTE_MEDIA}{.gymos-from-tablet{display:flex!important}.gymos-below-tablet{display:none!important}}`,
   // Installed to the home screen, both bars pad by the safe-area insets (viewport-fit=cover).
   '.gymos-safe-top{padding-top:env(safe-area-inset-top)}',
-  // Content scrolls under the glass top bar: AppScreen's first row is the bar's height (56 + inset).
-  '.gymos-top-spacer{flex-shrink:0;height:calc(56px + env(safe-area-inset-top))}',
+  // Content scrolls under the glass top bar: AppScreen's first row is the bar's height (52 or 64, + inset).
+  `.gymos-top-spacer{flex-shrink:0;height:calc(${TOP_BAR_PHONE_PX}px + env(safe-area-inset-top))}`,
+  `@media ${PALETTE_MEDIA}{.gymos-top-spacer{height:calc(${TOP_BAR_WIDE_PX}px + env(safe-area-inset-top))}}`,
+  // The bars keep their place in a view transition (motion.md: anchored). Each is its own group, above the
+  // route's and the rows' groups; the old image is dropped and the new one drawn at once, so a bar never
+  // fades out with the root or sits under a moving row.
+  '[data-top-bar]{view-transition-name:shell-top-bar}',
+  '.gymos-tab-bar{view-transition-name:shell-tab-bar}',
+  '::view-transition-group(shell-top-bar),::view-transition-group(shell-tab-bar){animation:none}',
+  '::view-transition-old(shell-top-bar),::view-transition-old(shell-tab-bar){display:none}',
+  '::view-transition-new(shell-top-bar),::view-transition-new(shell-tab-bar){animation:none}',
   // Phones: AppScreen's pinned header sticks just under that bar, and the two are one glass surface, so the
   // frame keeps F3's two layers (S02 mock, "Web 390, scrolled"): the header's glass reaches up behind the
   // bar, which drops its own. Wider, the header scrolls with the content on the canvas and the bar keeps
