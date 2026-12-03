@@ -3,11 +3,19 @@ import type { LayoutAnimationsValues } from 'react-native-reanimated';
 import { describe, expect, it, vi } from 'vitest';
 import { ListRowMotion } from './list-row-motion';
 import { easing } from './tokens';
-import { useListRowMotion } from './use-list-row-motion.native';
+import { useGroupLineFade, useListRowMotion } from './use-list-row-motion.native';
 
 const motion = vi.hoisted(() => ({ reduced: false }));
 
 vi.mock('./use-reduced-motion', () => ({ useReducedMotion: () => motion.reduced }));
+// The fade's end and cancel listeners need a DOM; apps/web's kit-f5e test dispatches them for real.
+const fadeEnd = vi.hoisted(() => ({ ref: { current: null }, calls: [] as unknown[][] }));
+vi.mock('./use-row-fade-end', () => ({
+  useRowFadeEnd: (...args: unknown[]) => {
+    fadeEnd.calls.push(args);
+    return fadeEnd.ref;
+  },
+}));
 // The hook is called outside a render here, so its memo just runs.
 vi.mock('react', async (original) => ({
   ...(await original<typeof React>()),
@@ -57,16 +65,13 @@ describe('ListRowMotion on web (F5e)', () => {
     expect(wrapper.props).toMatchObject({ className: 'gymos-row-leaving', children: 'row' });
   });
 
-  it("calls onExited when the row's own fade ends, not a child's", () => {
+  it("hands the wrapper's fade end and cancel to the caller's onExited", () => {
     const onExited = vi.fn();
-    const { onAnimationEnd } = leavingRow(false, onExited).wrapper.props as {
-      onAnimationEnd: (event: { target: unknown; currentTarget: unknown }) => void;
-    };
-    const self = {};
-    onAnimationEnd({ target: {}, currentTarget: self });
-    expect(onExited).not.toHaveBeenCalled();
-    onAnimationEnd({ target: self, currentTarget: self });
-    expect(onExited).toHaveBeenCalledTimes(1);
+    fadeEnd.calls.length = 0;
+    const { wrapper } = leavingRow(false, onExited);
+    expect(fadeEnd.calls).toEqual([[true, onExited]]);
+    // React 19 passes `ref` as a prop.
+    expect((wrapper.props as { ref: unknown }).ref).toBe(fadeEnd.ref);
   });
 
   it('under reduced motion: the leaving fade, then no transition at all (a snap)', () => {
@@ -97,5 +102,13 @@ describe('useListRowMotion on native (F5e)', () => {
     const { exiting, layout } = useListRowMotion();
     expect(exiting).toEqual({ ms: 120, curve: [...easing.exit], when: 'never' });
     expect(layout).toBeUndefined();
+  });
+
+  // Round 7b: the line is layout-neutral, so it fades as plain opacity with the move.
+  it("fades the new first row's hairline with the move, at base; it snaps under reduced motion", () => {
+    motion.reduced = false;
+    expect(useGroupLineFade()).toEqual({ ms: 220, curve: [...easing.standard], when: 'never' });
+    motion.reduced = true;
+    expect(useGroupLineFade()).toBeUndefined();
   });
 });

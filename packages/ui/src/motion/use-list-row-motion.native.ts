@@ -71,6 +71,19 @@ export const useGroupLayout = () => {
   }, [reduced]);
 };
 
+/** The hairline above a row that becomes first fades out with the move, at `base` (it snaps under reduced motion). */
+export const useGroupLineFade = () => {
+  const reduced = useReducedMotion();
+  return useMemo(() => {
+    const { move } = listRowTiming(reduced);
+    return move
+      ? FadeOut.duration(move.ms)
+          .easing(bezier(easing[move.easing]))
+          .reduceMotion(ReduceMotion.Never)
+      : undefined;
+  }, [reduced]);
+};
+
 /** Native list-row motion from `listRowTiming`: a removed row's fade, and the slide (none under reduced motion). */
 export const useListRowMotion = () => {
   const reduced = useReducedMotion();

@@ -104,6 +104,13 @@ const rulesFor = (el: Element | null | undefined, ...needles: string[]) => {
         classes.some((c) => rule.includes(`.${c}`)) && needles.every((n) => rule.includes(n)),
     );
 };
+// A RowGroup item's hairline: an absolute 1 px border.subtle line, its last child.
+const hairline = (item: Element) => {
+  const line = item.lastElementChild;
+  return ['position: absolute', 'height: 1px', 'var(--borderSubtle)'].every(
+    (rule) => rulesFor(line, rule).length > 0,
+  );
+};
 // Today's offline copy (the S02 mock), two lines at 390 px.
 const OFFLINE = "Showing Today as of 9:41 am. It updates when you're back online.";
 const groupRow = (n: number) => (
@@ -130,12 +137,27 @@ describe('RowGroup on web (F5e requirement 4)', () => {
   it('draws n − 1 hairlines, none above the first row, and none above the new first when it leaves', () => {
     const m = mount(<ui.RowGroup label="Due today">{[1, 2, 3].map(groupRow)}</ui.RowGroup>);
     const hairlines = () =>
-      [...m.host.querySelectorAll('[role="listitem"]')].map(
-        (item) => rulesFor(item, 'border-top-width: 1px').length > 0,
-      );
+      [...m.host.querySelectorAll('[role="listitem"]')].map((item) => hairline(item));
     expect(hairlines()).toEqual([false, true, true]);
     m.render(<ui.RowGroup label="Due today">{[2, 3].map(groupRow)}</ui.RowGroup>);
     expect(hairlines()).toEqual([false, true]);
+    m.unmount();
+  });
+
+  it('draws the hairline as an absolute 1 px line over the row, so every row lays out the same (round 7b)', () => {
+    const m = mount(<ui.RowGroup label="Due today">{[1, 2].map(groupRow)}</ui.RowGroup>);
+    const items = [...m.host.querySelectorAll('[role="listitem"]')];
+    // No border or padding pushes a later row's content down: the first and second rows match.
+    for (const item of items) {
+      expect(rulesFor(item, 'border-top-width')).toEqual([]);
+      expect(rulesFor(item, 'padding-top')).toEqual([]);
+      expect(rulesFor(item, 'position: relative').length).toBeGreaterThan(0);
+    }
+    const line = items[1]?.lastElementChild;
+    const ends = ['inset-inline-start: 0px', 'inset-inline-end: 0px'];
+    for (const rule of ['top: 0px', ...ends, 'var(--borderSubtle)']) {
+      expect(rulesFor(line, rule).length).toBeGreaterThan(0);
+    }
     m.unmount();
   });
 
@@ -151,16 +173,36 @@ describe('RowGroup on web (F5e requirement 4)', () => {
     const items = [...m.host.querySelectorAll('[role="listitem"]')];
     // The motion wrapper is the row's top DOM node (React gives `exit` only there), and it holds the hairline.
     for (const item of items) expect(item.parentElement?.parentElement).toBe(list);
-    expect(items.map((item) => rulesFor(item, 'border-top-width: 1px').length > 0)).toEqual([
-      false,
-      true,
-      true,
-    ]);
+    expect(items.map((item) => hairline(item))).toEqual([false, true, true]);
     const leaving = items[0]?.parentElement;
     expect(leaving?.className).toContain('gymos-row-leaving');
     expect(items[1]?.parentElement?.className).not.toContain('gymos-row-leaving');
     expect(onExited).not.toHaveBeenCalled();
+    // A child's animation ending, bubbling up, is not the row's fade.
+    items[0]?.dispatchEvent(new Event('animationend', { bubbles: true }));
+    expect(onExited).not.toHaveBeenCalled();
     leaving?.dispatchEvent(new Event('animationend', { bubbles: true }));
+    expect(onExited).toHaveBeenCalledTimes(1);
+    m.unmount();
+  });
+
+  it('removes the row when its fade is cancelled, so it never stays invisible (round 7b)', () => {
+    const onExited = vi.fn();
+    const m = mount(
+      <ui.RowGroup label="Due today">
+        {[1, 2].map((n) => (
+          <ui.ListRowMotion key={`c${n}`} leaving={n === 1} onExited={onExited}>
+            {groupRow(n)}
+          </ui.ListRowMotion>
+        ))}
+      </ui.RowGroup>,
+    );
+    const [leaving, staying] = [...m.host.querySelectorAll('[role="listitem"]')].map(
+      (item) => item.parentElement,
+    );
+    staying?.dispatchEvent(new Event('animationcancel', { bubbles: true }));
+    expect(onExited).not.toHaveBeenCalled();
+    leaving?.dispatchEvent(new Event('animationcancel', { bubbles: true }));
     expect(onExited).toHaveBeenCalledTimes(1);
     m.unmount();
   });

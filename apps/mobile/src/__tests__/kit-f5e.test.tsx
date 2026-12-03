@@ -74,6 +74,12 @@ const hosts = (role: string) =>
   walk(screen.root as unknown as Tree).filter(
     (n) => typeof n.type === 'string' && n.props?.role === role,
   ) as unknown as Node[];
+/** A RowGroup item's hairline: an absolute host view 1 px tall inside it. */
+const lineIn = (item: Node) =>
+  walk(item as unknown as Tree).find((n) => {
+    const style = typeof n.type === 'string' ? styleOf(n as unknown as Node) : {};
+    return style.position === 'absolute' && style.height === 1;
+  }) as unknown as Node | undefined;
 const groupRow = (n: number) => (
   <QueueRow
     key={`c${n}`}
@@ -107,12 +113,16 @@ describe('RowGroup on native (F5e requirement 4)', () => {
     // The list inside clips the rows at radius 13, 14 less the 1 px border, so the corners meet.
     expect(styleOf(list).overflow).toBe('hidden');
     expect(radius(styleOf(list))).toBe(13);
-    const lines = () => hosts('listitem').map((item) => styleOf(item).borderTopWidth ?? 0);
+    const lines = () => hosts('listitem').map((item) => (lineIn(item) ? 1 : 0));
     expect(lines()).toEqual([0, 1, 1]);
-    // The hairline takes the card's own border token, border.subtle.
+    // Round 7b: the hairline is an absolute 1 px line in the card's own border token, border.subtle, over
+    // the row's top, so no row carries a border and every row lays out the same, first or not.
+    for (const item of hosts('listitem')) expect(styleOf(item).borderTopWidth).toBeUndefined();
     const [, second] = hosts('listitem');
-    if (!second) throw new Error('no second row');
-    expect(styleOf(second).borderTopColor).toBe(card.borderTopColor ?? card.borderColor);
+    const line = second && lineIn(second);
+    if (!line) throw new Error('no hairline on the second row');
+    expect(styleOf(line)).toMatchObject({ top: 0, start: 0, end: 0 });
+    expect(styleOf(line).backgroundColor).toBe(card.borderTopColor ?? card.borderColor);
     // The first row leaves: the new first row drops its line.
     await view.rerender(
       <SafeAreaProvider initialMetrics={METRICS}>
@@ -138,7 +148,7 @@ describe('RowGroup on native (F5e requirement 4)', () => {
         ))}
       </RowGroup>,
     );
-    expect(hosts('listitem').map((item) => styleOf(item).borderTopWidth ?? 0)).toEqual([0, 1]);
+    expect(hosts('listitem').map((item) => (lineIn(item) ? 1 : 0))).toEqual([0, 1]);
     await act(() => jest.advanceTimersByTime(139));
     expect(screen.getByText('Demo client 1')).toBeTruthy();
     expect(onExited).not.toHaveBeenCalled();

@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, type ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { styled, YStack } from 'tamagui';
 import { ListRowMotion, type ListRowMotionProps } from '../motion/list-row-motion';
 import { Card } from './card';
@@ -20,27 +20,39 @@ export const GroupClip = styled(YStack, {
   overflow: 'hidden',
 });
 
-const GroupItem = styled(YStack, {
-  name: 'RowGroupItem',
-  variants: {
-    divided: { true: { borderTopWidth: 1, borderTopColor: 'borderSubtle' } },
-  } as const,
+const GroupItem = styled(YStack, { name: 'RowGroupItem', position: 'relative' });
+
+/**
+ * The 1 px `border.subtle` hairline across the top of every row but the first. It is absolute, so it takes
+ * no layout: every row has the same height and content offset, first or not, and the line fades as plain
+ * opacity. It comes after the row, so it draws over a row's hover fill.
+ */
+export const GroupLine = styled(YStack, {
+  name: 'RowGroupLine',
+  position: 'absolute',
+  top: 0,
+  start: 0,
+  end: 0,
+  height: 1,
+  backgroundColor: 'borderSubtle',
+  pointerEvents: 'none',
 });
 
 /**
- * The list items, a 1 px `border.subtle` hairline above every row but the first. A row wrapped in
- * `ListRowMotion` gets its item inside the motion, so the hairline moves, and fades, with its row, and the
- * motion stays the top of a removed row (React gives a view transition `exit` only there).
+ * The list items, each row but the first with its hairline (`line`; native passes one that fades out). A
+ * row wrapped in `ListRowMotion` gets its item inside the motion, so the hairline moves, and fades, with its
+ * row, and the motion stays the top of a removed row (React gives a view transition `exit` only there).
  */
-export const groupItems = (children: ReactNode) =>
+export const groupItems = (children: ReactNode, line: ReactElement = <GroupLine />) =>
   Children.toArray(children).map((child, index) => {
     const divided = index > 0;
     if (isValidElement<ListRowMotionProps>(child) && child.type === ListRowMotion) {
       return cloneElement(
         child,
         undefined,
-        <GroupItem role="listitem" divided={divided}>
+        <GroupItem role="listitem">
           {child.props.children}
+          {divided && line}
         </GroupItem>,
       );
     }
@@ -48,9 +60,9 @@ export const groupItems = (children: ReactNode) =>
       <GroupItem
         key={isValidElement(child) && child.key !== null ? child.key : index}
         role="listitem"
-        divided={divided}
       >
         {child}
+        {divided && line}
       </GroupItem>
     );
   });
