@@ -72,6 +72,10 @@ export const SHELL_CSS = [
   // left kept blurring the new page after its image had faded to 0. The glasses that come and go don't blur
   // while a transition runs; the top bar is on every route and keeps its own.
   `${images('group', GLASS_COMES_AND_GOES)}{backdrop-filter:none}`,
+  // With no blur, a row passing behind one of them reads plainly through the tint (#274). Their images take
+  // the glass's solid fallback: an image carries the bar's own fade, so the fill leaves with a bar that
+  // leaves, and holds under one that stays. Not on the group, which outlives a bar that has faded.
+  `${images('old', GLASS_COMES_AND_GOES)},${images('new', GLASS_COMES_AND_GOES)}{background-color:var(--glassFallback)}`,
   // Unconditional, then `:only-child` overrides: the spec allows only `:only-child` after these
   // pseudo-elements, so `:not(:only-child)` was most likely an invalid selector that dropped the whole rule;
   // the old image stayed drawn and reduced motion's `(*)` fade won.

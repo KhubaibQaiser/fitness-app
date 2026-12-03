@@ -733,6 +733,15 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
       '::view-transition-group(shell-tab-bar),::view-transition-group(shell-pinned-glass){backdrop-filter:none}',
     );
     expect(sheet).not.toMatch(/group\(shell-(top-bar|pinned)\)[^{]*\{backdrop-filter/);
+    // With no blur, a row behind them would read through the tint (#274): their images, old and new, take
+    // the glass's solid fallback, which fades with a bar that leaves. Never the group, which outlives the
+    // fade and left a slab over the new page; never the top bar or the chips.
+    expect(sheet).toContain(
+      '::view-transition-old(shell-tab-bar),::view-transition-old(shell-pinned-glass),' +
+        '::view-transition-new(shell-tab-bar),::view-transition-new(shell-pinned-glass){background-color:var(--glassFallback)}',
+    );
+    expect(sheet.match(/\{background-color:var\(--glassFallback\)\}/g)).toHaveLength(1);
+    expect(sheet).not.toMatch(/group\([a-z-]+\)[^{]*\{background/);
     // The old image is dropped, not faded: two full-opacity images would leave the old breadcrumb drawn.
     // Unconditional for every name, so the hold needs no `:not(:only-child)` and outranks reduced motion's `(*)`.
     expect(sheet).toContain(`${images('old', 0)}{display:none}`);
