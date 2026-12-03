@@ -161,6 +161,8 @@ export const SideNav = ({
               <Text
                 fontSize={12}
                 lineHeight="16px"
+                // The mocks' `.sn` weight, which the caption inherits; unset, web's base rule draws 300.
+                fontWeight="500"
                 color={accountActive ? 'actionWashText' : 'fgSecondary'}
               >
                 Account

@@ -1068,3 +1068,19 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     m.unmount();
   });
 });
+
+// Its own describe, away from the rows above, so it merges beside the other open PRs on this file.
+describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () => {
+  const has = (el: Element | null | undefined, ...needles: string[]) =>
+    rulesFor(el, ...needles).length > 0;
+
+  it('draws the sidebar\'s "Account" line at 500, the weight the mocks\' `.sn` gives it', async () => {
+    const side = await import('../../../packages/app/src/features/shell/shell-sidebar');
+    const m = mount(<side.SideNav activeHref="/" name="Demo coach" />);
+    const caption = [...m.host.querySelectorAll('.gymos-side-foot span')].find(
+      (el) => el.textContent === 'Account',
+    );
+    expect(has(caption, 'font-weight: 500')).toBe(true);
+    m.unmount();
+  });
+});
