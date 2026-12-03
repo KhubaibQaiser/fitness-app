@@ -59,11 +59,12 @@ const api = vi.hoisted(() => {
   };
   return { ...state, roster: { isError: false, error: null, fetchStatus: 'idle' } };
 });
+const rosterOptions = vi.hoisted(() => vi.fn((_options?: unknown) => ({ queryKey: ['roster'] })));
 vi.mock('../../../packages/app/src/api', () => ({
   useMe: () => ({ data: api.me }),
   usePublicConfig: () => ({ data: undefined }),
   useToday: (scope?: string) => api.today[scope ?? 'default'],
-  rosterQueryOptions: () => ({ queryKey: ['roster'] }),
+  rosterQueryOptions: rosterOptions,
 }));
 vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<object>()),
@@ -355,6 +356,111 @@ describe('Today (S02), fix round 1', () => {
       act(() => home.setScopeChoice('admin-r2d', 'mine'));
       expect(rowLink(1)).not.toBeNull();
       expect(m.host.querySelector('[aria-busy="true"]')).toBeNull();
+    });
+  });
+
+  // Fix round 3 (conformance pass 2). Each of these fails at edffb11, by reading (the reason is on each).
+  describe('fix round 3', () => {
+    const dueToday = (n: number): TodayItem => ({
+      ...overdue(n, 0),
+      reason: { kind: 'CHECKIN_DUE', checkInId: `k${n}`, scheduledFor: '2026-12-03' },
+    });
+    const withDue = (items: TodayItem[], due: TodayItem[]): Today => {
+      const base = today(items);
+      return {
+        ...base,
+        groups: { ...base.groups, dueToday: due },
+        counts: { ...base.counts, dueToday: due.length },
+      };
+    };
+    const heading = (host: Element, title: string) =>
+      [...host.querySelectorAll('[role="heading"]')].find((h) => h.textContent.startsWith(title));
+    const WEEK = { done: 4, total: 6, endsOn: '2026-11-29' };
+    const hasClients = (has: boolean) =>
+      Object.assign(api.roster, { data: has ? { pages: [{ counts: { all: 3 } }] } : undefined });
+    afterEach(() => {
+      hasClients(false);
+    });
+
+    // Row 20. edffb11 gave the heading's wrapper no `leaving`: it stayed whole until its row was removed.
+    it('a group heading leaves with its last row', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      signIn('coach-r3a', ['COACH']);
+      api.today = { default: query(withDue([overdue(1, 9)], [dueToday(5)])) };
+      const m = mount();
+      api.today = { default: query(withDue([], [dueToday(5)])) };
+      m.again();
+      expect(heading(m.host, 'Overdue')?.closest('.gymos-row-leaving')).not.toBeNull();
+      expect(heading(m.host, 'Due today')).toBeDefined();
+      expect(heading(m.host, 'Due today')?.closest('.gymos-row-leaving')).toBeNull();
+      tick(140);
+      expect(heading(m.host, 'Overdue')).toBeUndefined();
+    });
+
+    // Row 23 (review 3, non-blocking 1). edffb11 called `focus()` with no option, so the page jumped.
+    it('a hand-off from the body focuses the new lead without scrolling the page', () => {
+      signIn('coach-r3b', ['COACH']);
+      api.today = { default: query(THREE) };
+      const m = mount();
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      api.today = { default: query(today([overdue(2, 5), overdue(3, 2)])) };
+      m.again();
+      expect(document.activeElement).toBe(rowLink(2));
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+      // From a row, the next lead still scrolls into view.
+      api.today = { default: query(today([overdue(3, 2)])) };
+      m.again();
+      expect(document.activeElement).toBe(rowLink(3));
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: false });
+      focus.mockRestore();
+    });
+
+    // Rows 44 and 41. edffb11 scrolled nothing on a press, and kept "Oldest first" beside "Show all".
+    it('a pressed chip scrolls into view in the phone row; its heading has Show all and no note', () => {
+      const scrolled: [string, unknown][] = [];
+      // jsdom has no scrollIntoView.
+      Element.prototype.scrollIntoView = function scrollIntoView(this: Element, options?: unknown) {
+        scrolled.push([this.id, options]);
+      };
+      signIn('coach-r3c', ['COACH']);
+      api.today = { default: query(THREE) };
+      const m = mount();
+      expect(heading(m.host, 'Overdue')?.parentElement?.textContent).toContain('Oldest first');
+      const chip = m.host.querySelector<HTMLElement>(
+        '[data-slot="pinned"] [id="today-chip-overdue"] [role="button"]',
+      );
+      expect(chip).not.toBeNull();
+      act(() => chip?.click());
+      expect(scrolled).toEqual([['today-chip-overdue', { inline: 'center', block: 'nearest' }]]);
+      const row = heading(m.host, 'Overdue')?.parentElement;
+      expect(row?.textContent).toContain('Show all');
+      expect(row?.textContent).not.toContain('Oldest first');
+    });
+
+    // Rows 39 and 10. edffb11 said "2 still due" in every state, and passed no top padding with no slot.
+    it('all clear: the week line says what is due later, and the card sits 12 px under the bar', () => {
+      signIn('coach-r3d', ['COACH']);
+      api.today = { default: query({ ...THREE, week: WEEK }) };
+      const m = mount();
+      expect(m.host.textContent).toContain('2 still due · the week ends');
+      api.today = { default: query({ ...today([]), week: WEEK }) };
+      hasClients(true);
+      m.again();
+      expect(m.host.textContent).toContain('All clear');
+      expect(m.host.textContent).toContain('2 due later this week · the week ends');
+      expect(m.host.querySelector('[data-padding-top]')?.getAttribute('data-padding-top')).toBe(
+        '12px tablet:24px desktop:24px',
+      );
+    });
+
+    // Review 3, non-blocking 4. edffb11 asked the roster with `{ scope: 'mine' }`, a second key.
+    it('an explicit "Mine" asks the roster count with the default key', () => {
+      signIn('admin-r3e', ['ORG_ADMIN']);
+      api.today = { default: query(today([])) };
+      hasClients(true);
+      mount();
+      act(() => home.setScopeChoice('admin-r3e', 'mine'));
+      expect(rosterOptions).toHaveBeenLastCalledWith({});
     });
   });
 
