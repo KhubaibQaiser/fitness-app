@@ -43,7 +43,7 @@ The weekly action. One clear capture of the week, a verdict in plain words, the 
    - With a `next` list from Today, Done becomes "Next: Hafsa Yaseen (105 d overdue) →" with "2 of 5 done".
    - The transition shifts laterally (`shift`).
    - The list is parsed and validated here (screens README hand-offs).
-5. **Where Done goes** (O162, #293). When the check-in was started from Today (`from=today`, screens README hand-offs), Done returns the coach to Today, and so does the footer's Cancel (the coordinator's reading of O162, for the owner's table). Otherwise Done goes to the client's page on web, and on native back to where the check-in was opened, with the client's page as the fallback.
+5. **Where Done goes** (O162, #293). When the check-in was started from Today (`from=today`, screens README hand-offs), Done and the footer's Cancel return the coach to Today (O162; Cancel by the coordinator's reading), and on the iPhone so does the header's Close (O169, #307). On web Close is the browser's back, which returns there too. Otherwise Done goes to the client's page on web, and on native back to where the check-in was opened, with the client's page as the fallback.
 
 ## Detail (a past check-in)
 
