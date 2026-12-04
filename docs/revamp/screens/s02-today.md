@@ -1,5 +1,7 @@
 # S02: Today
 
+> **Superseded as a design (O177, O182).** Today's design is now Glass Deck: [`../design/today/design.md`](../design/today/design.md) and its locked prototype. This spec and the earlier mock (`../mocks/S02/today.html`, #241) describe the screen shipped in #252, which the owner rejected. Where they conflict with the design doc, the design doc wins. Kept as the record of the shipped build.
+
 - **Routes:** web `apps/web/app/(coach)/page.tsx` (`/`); native: the Today tab root (route file placed by F6).
 - **Owned paths:** `packages/app/src/features/home/**` and the two route files. The paths granted on top of these are in the README's §6.
 - **Depends on:** F6; F5c (the kit work below, O144); F5e (the wide row's coach, the row ref and tab order, pull to refresh, the pinned chips and the row motion, O153); F7.10 (each row's coach, the rail's week and activity, and the reason detail, O150); F7.1 (queue and pulse, plus its prefetch helper, which S02 calls from its route file); F7.9 for intake-draft rows; F8 (the first-run and error illustration slots). Kit work Today needs, outside its owned paths (README §6: screens don't edit `packages/ui`): issue #238 (the status chip takes each status's own icon, and F2's overdue status becomes amber with a clock, O140), an intake-draft status in F2's formatter ("Intake, step 3 of 5"), and phone row C as a kit row, which Clients reuses. F5c builds them before S02, in Phase 1's lane after F8 (O144).

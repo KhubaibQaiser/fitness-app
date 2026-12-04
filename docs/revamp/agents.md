@@ -1,6 +1,6 @@
 # How agents deliver the revamp
 
-Roles come from ADR-0018: a **parent** (the coordinator), one **builder** per task and one **reviewer** per task (R10). Every agent runs on Fable 5.2 at medium effort: coordinators, builders, designers, reviewers and helpers alike (the owner, 2026-12-03: "use fable 5.2 medium for all the work. ALL work"; O163). This replaces the earlier model lines: R10's Opus builders and Sonnet reviewers, O46, O57 and O139's Opus designer. This file is the operating manual for all three. It adds to `AGENTS.md` and never relaxes it. The one merge exception it relies on is written in `AGENTS.md` itself (rulings O12).
+Roles come from ADR-0018: a **parent** (the coordinator), one **builder** per task and one **reviewer** per task (R10). Design agents run on Fable 5.2 at medium effort and follow the approved Today screen; docs and builds run on Opus; no reviewer agent for a mock, which the owner reviews himself (O186, which replaces O163). This file is the operating manual for all three. It adds to `AGENTS.md` and never relaxes it. The one merge exception it relies on is written in `AGENTS.md` itself (rulings O12).
 
 ## Parent
 
@@ -38,7 +38,7 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** per ta
    - A mock PR merges only on the owner's explicit approval.
    - Record approval or change requests in `status.md`, with the date.
    - A mock change that alters a spec also updates the spec, in a docs PR, the same day.
-   - **One screen at a time** (rulings O149): a mock is drawn only for the current screen.
+   - **Every screen is designed first** (rulings O184, replacing O149's order): prototype in the Glass Deck language ([`design/README.md`](design/README.md)), the owner's approval, then the screen's `design.md`.
    - **How a screen mock is made** (rulings O139):
      - A designer agent draws it. It loads `khubaib:fe-quality-bar`, `impeccable:impeccable` and `ui-ux-pro-max:ui-ux-pro-max`, in that order, and says which rule won any clash.
      - The shipped tokens, type, kit, approved shells, ADR-0019's chrome-only glass and the rulings are limits that no skill overrides. An idea that needs a limit broken is drawn to the limit and listed as a proposal.

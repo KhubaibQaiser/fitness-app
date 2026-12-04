@@ -80,9 +80,9 @@ flowchart LR
 
 - **Phase 1 has two lanes.** The upgrades are serial (each rebases on the last). The six truth and shell fixes ([`15-fixes.md`](15-fixes.md)) run in parallel with U1–U3 because they touch different files; all of them merge before U4 starts, because U4's codemod rewrites style props across the tree.
 - **Phase 2 runs F1 first.** F2, F3, F4 and F8 then run in parallel, because they own different folders (§6). F5 starts when F2–F4 have merged, F9 when F2 and F4 have. F6 follows F5 and the F7.1 and F7.2 slices, and F10 follows F6 and F7.3. F7 (API and contracts) runs from U2 onwards in parallel with everything, one slice per PR.
-- **One screen at a time (rulings O149).** One screen is current: its mock is approved, then its kit PRs and API changes land, then it's built, the owner approves the built screen's screenshots, it merges and deploys. Only then does the next screen's mock start. A screen also waits for its F7 slice (listed in its spec). S04–S07 and S09 also wait for F10.
+- **Design every screen first, then build (rulings O184).** Each screen is prototyped in the Glass Deck language ([`design/`](design/README.md)), approved by the owner, and given its own `design.md`. Building starts once the set is designed, and a device spike runs before it (O185). This replaces O149's one-screen-at-a-time order. When building starts, a screen still merges only on the owner's approval of its built screenshots (O149). A screen also waits for its F7 slice (listed in its spec). S04–S07 and S09 also wait for F10.
 - **After the track:** L1 redraws the illustrations (rulings O6). It is low priority and swaps art behind F8's exports, so no screen changes.
-- **No mock runs ahead.** A screen's mock is drawn only when that screen is current (O149). This replaces the earlier plan of drawing mocks ahead of the builds.
+- **Prototypes run ahead of the builds (O184).** It replaces O149's rule that no mock runs ahead. Today's design is locked as Glass Deck (O182); ADR-0022 records the language, proposed (O183).
 
 ## 5. Roles and loop
 
@@ -113,7 +113,7 @@ The parent agent:
 - rebases waiting branches after each merge;
 - stops a builder that edits paths it does not own.
 
-Builder and reviewer briefs follow [`agents.md`](agents.md). The diagram shows R10's models, which no longer hold. Every agent runs on Fable 5.2 at medium effort: coordinators, builders, designers, reviewers and helpers alike (the owner, 2026-12-03: "use fable 5.2 medium for all the work. ALL work"). This is ruling O163. It replaces R10's models, O46, O57 and O139's Opus designer.
+Builder and reviewer briefs follow [`agents.md`](agents.md). The diagram shows R10's models, which no longer hold. Design agents run on Fable 5.2 at medium effort and follow the approved Today screen; docs and builds run on Opus; no reviewer agent for a mock, which the owner reviews himself (O186, which replaces O163).
 
 ## 6. File ownership and change lanes (conflict prevention)
 
