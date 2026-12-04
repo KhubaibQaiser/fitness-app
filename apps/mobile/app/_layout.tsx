@@ -70,16 +70,19 @@ export default function RootLayout() {
       <MobileProviders>
         <SolitoProvider middleware={NAVIGATION}>
           <NavigationTheme>
-            {/* Signing in crossfades into the shell (motion.md §4.1); each group draws its own headers. */}
-            <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-              {/* expo-router 58 renders a failed guard as a redirect; (auth) has no index, so name the target. */}
-              <Stack.Protected guard={signedIn} redirectTo="/login">
-                <Stack.Screen name="(coach)" />
-              </Stack.Protected>
-              <Stack.Protected guard={!signedIn}>
-                <Stack.Screen name="(auth)" />
-              </Stack.Protected>
-            </Stack>
+            {(statusBarStyle) => (
+              // Signing in crossfades into the shell (motion.md §4.1); each group draws its own headers. The
+              // status bar style on these two screens holds for every screen inside them that sets none.
+              <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle }}>
+                {/* expo-router 58 renders a failed guard as a redirect; (auth) has no index, so name the target. */}
+                <Stack.Protected guard={signedIn} redirectTo="/login">
+                  <Stack.Screen name="(coach)" />
+                </Stack.Protected>
+                <Stack.Protected guard={!signedIn}>
+                  <Stack.Screen name="(auth)" />
+                </Stack.Protected>
+              </Stack>
+            )}
           </NavigationTheme>
         </SolitoProvider>
       </MobileProviders>

@@ -67,6 +67,15 @@ const routes = {
 };
 
 describe('root layout', () => {
+  // On iOS the top native screen answers UIKit for the status bar; with no style of its own it answers
+  // from the phone's appearance. So the root Stack's screen must carry the app's (the stand-in mode is dark).
+  it("gives its Stack's screen the status bar style of the app's mode", async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+
+    await screen.findByTestId('navigation-theme');
+    expect(JSON.stringify(screen.toJSON())).toContain('"statusBarStyle":"light"');
+  });
+
   it("gives its Stack the app's navigation theme and sets the status bar from the mode", async () => {
     await renderRouter(routes, { initialUrl: '/' });
 
