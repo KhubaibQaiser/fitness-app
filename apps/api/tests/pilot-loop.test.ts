@@ -224,6 +224,18 @@ describe('auth (JWT + refresh)', () => {
     authCookies = cookieHeaderFromResponse(login);
   });
 
+  it('clears the session cookies when a refresh arrives with an empty refresh token', async () => {
+    const saved = authCookies;
+    // The web route gate counts an empty cookie as a session, so the API must remove it.
+    authCookies = 'gymos_refresh=; gymos_access=';
+    const res = await req('/v1/auth/refresh', { method: 'POST', json: {} });
+    authCookies = saved;
+    expect(res.status).toBe(401);
+    const cleared = cookieHeaderFromResponse(res).toLowerCase();
+    expect(cleared).toMatch(/gymos_refresh=/);
+    expect(cleared).toMatch(/gymos_access=/);
+  });
+
   it('logout-all immediately rejects the access JWT', async () => {
     const leftoverAccess = accessToken;
     const res = await req('/v1/auth/logout-all', { method: 'POST', json: {} });

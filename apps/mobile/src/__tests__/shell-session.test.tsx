@@ -63,8 +63,8 @@ describe('after a session change (bug D)', () => {
       '../../../../packages/app/src/features/shell/use-after-session-change.ts',
     );
     const { result } = await renderHook(() => web.useAfterSessionChange());
-    result.current('/login');
-    expect(mockReplace).toHaveBeenCalledWith('/login');
+    result.current('/signed-out');
+    expect(mockReplace).toHaveBeenCalledWith('/signed-out');
   });
 
   it('leaves native to the root guard, so nothing navigates to an unmounted group', async () => {

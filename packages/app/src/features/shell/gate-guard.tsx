@@ -10,8 +10,9 @@ import { useAfterSessionChange } from './use-after-session-change';
 export { AUTH_HINT_KEY } from './session-presence';
 
 /**
- * Overlay + /login only after silent refresh already failed (401). Not a first-paint router. Web moves
- * to /login; native's root guard moves by itself once the session flips (bug D).
+ * Overlay + sign-out only after silent refresh already failed (401). Not a first-paint router. Web moves
+ * to /signed-out, which removes the dead cookies and continues to /login; native's root guard moves by
+ * itself once the session flips (bug D).
  */
 export const GateGuard = ({ children }: { children: ReactNode }) => {
   const me = useMe();
@@ -26,7 +27,7 @@ export const GateGuard = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!authBlocked) return;
     setSessionPresence(false);
-    afterSessionChange('/login');
+    afterSessionChange('/signed-out');
   }, [authBlocked, afterSessionChange]);
 
   if (authBlocked) return <LoadingState label="Redirecting…" />;
