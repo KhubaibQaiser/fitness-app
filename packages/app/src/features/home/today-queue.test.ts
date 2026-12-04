@@ -219,9 +219,10 @@ describe('Today queue (S02)', () => {
     expect(actionHref(by('d63'), entries)).toBe('/clients/new?draft=d63');
     expect(by('d63').href).toBe('/clients/new?draft=d63');
     expect(actionHref(by('c20'), entries)).toBe(
-      '/clients/c20/check-in?next=c21,c22,c23,c24,c25,c26,c8,c33',
+      '/clients/c20/check-in?from=today&next=c21,c22,c23,c24,c25,c26,c8,c33',
     );
-    expect(actionHref(by('c33'), entries)).toBe('/clients/c33/check-in');
+    // O162: the origin goes even with no `next`; rows that open another page don't get it.
+    expect(actionHref(by('c33'), entries)).toBe('/clients/c33/check-in?from=today');
     const many = entriesOf(
       today({ overdue: Array.from({ length: 60 }, (_, i) => overdue(i, 60 - i)) }),
     );
@@ -332,6 +333,10 @@ describe('Today queue (S02)', () => {
     });
     expect(queueKey({ key: 'c' }, overdueAt, entries)).toEqual({
       navigate: actionHref(at(entries, overdueAt), entries),
+    });
+    // O162: the C key carries Today's origin, with `next` as before.
+    expect(queueKey({ key: 'c' }, overdueAt, entries)).toEqual({
+      navigate: '/clients/c20/check-in?from=today&next=c21,c22,c23,c24,c25,c26,c8,c33',
     });
     // C does nothing on a row whose action isn't Start check-in.
     expect(queueKey({ key: 'c' }, 0, entries)).toBeNull();

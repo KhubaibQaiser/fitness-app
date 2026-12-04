@@ -270,7 +270,9 @@ export const actionHref = (entry: QueueEntry, entries: QueueEntry[]): string => 
     .map((e) => e.id)
     .filter((id) => id !== entry.id)
     .slice(0, NEXT_MAX);
-  return next.length === 0 ? entry.action.href : `${entry.action.href}?next=${next.join(',')}`;
+  // O162: Today tells the check-in where it came from, so Done returns here.
+  const href = `${entry.action.href}?from=today`;
+  return next.length === 0 ? href : `${href}&next=${next.join(',')}`;
 };
 
 /** Narrow rows (O142): the first row leads; red-flag and blocked-plan rows show their reason. */
