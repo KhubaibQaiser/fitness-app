@@ -586,9 +586,11 @@ describe('Today (S02), fix round 1', () => {
       const style = getComputedStyle(box);
       return [style.flexBasis, style.flexGrow, style.height, style.alignItems];
     });
+    // jsdom applies no media rule, so these are the values below 744 px: since round 10 the reason's basis
+    // is the body line there, 22. The desktop's 22 and 20 are round 10's test.
     expect(boxes).toEqual([
       ['22px', '1', '', 'center'],
-      ['20px', '1', '', 'center'],
+      ['22px', '1', '', 'center'],
     ]);
   });
 
@@ -645,6 +647,44 @@ describe('Today (S02), fix round 1', () => {
     it('a 390 px list draws the phone rows only, the lead then four', () => {
       expect(shapes(390)).toEqual({ wide: 0, narrow: 5, byWindow: false });
     });
+  });
+
+  // Fix round 10 (round 8's rule: the box takes the role's line). 8ab367c held the wide reason box at 20
+  // at every window width: 2 px short of the body line's 22 between a 560 px list and a 744 px window.
+  // jsdom applies no media rule, so the computed value is the one below 744; the rules give the rest.
+  it('fix round 10: the wide skeleton boxes take the role lines, 22 and 22 below 744 px, 22 and 20 from it', () => {
+    signIn('coach-r10a', ['COACH']);
+    api.today = { default: query(undefined, { fetchStatus: 'fetching' }) };
+    const m = mount();
+    const sheetRules = [...document.styleSheets].flatMap((sheet) =>
+      [...sheet.cssRules].map((rule) => rule.cssText),
+    );
+    const basisOf = (id: string) => {
+      const box = m.host.querySelector(`[data-testid="${id}"]`);
+      if (!box) throw new Error(`no ${id}`);
+      // The box's own rules that set a basis (its classes are atomic), each as "<its media>: <the basis>".
+      return sheetRules
+        .filter(
+          (rule) =>
+            rule.includes('flex-basis') && [...box.classList].some((c) => rule.includes(`.${c}`)),
+        )
+        .map((rule) => {
+          const media = /^@media ([^{]+?) \{/.exec(rule)?.[1] ?? 'below 744';
+          return `${media}: ${/flex-basis: ([^;]+);/.exec(rule)?.[1]}`;
+        });
+    };
+    const TABLET = '(min-width: 744px) and (max-width: 1199.98px)';
+    const DESKTOP = '(min-width: 1200px)';
+    expect(basisOf('today-skeleton-wide-name')).toEqual([
+      'below 744: 22px',
+      `${TABLET}: 22px`,
+      `${DESKTOP}: 22px`,
+    ]);
+    expect(basisOf('today-skeleton-wide-reason')).toEqual([
+      'below 744: 22px',
+      `${TABLET}: 20px`,
+      `${DESKTOP}: 20px`,
+    ]);
   });
 
   // Fix round 5 (Phase 2's calls on the web re-shoot). Each of these fails at 465aa31, by reading.

@@ -9,10 +9,13 @@ import { Skeleton, SkeletonCircle, TYPE_ROLE_STYLES, XStack, YStack } from '@gym
 const NAME_LINE = parseFloat(TYPE_ROLE_STYLES.headline.lineHeight);
 const BODY_LINE = parseFloat(TYPE_ROLE_STYLES.body.lineHeight);
 const REASON_LINES = 2 * BODY_LINE;
-// The wide row's reason is one body line. Web keeps the mock's 20 px track (the desktop line). Native takes
-// the role's line and the loaded wide row's 3 pt between its two texts (a tablet): 22, 3, 22 on iOS, and
-// 24, 3, 24 on Android, where the loaded row grows to 67.
-const WIDE_REASON_LINE = isWeb ? 20 : BODY_LINE;
+// The wide row's boxes take the role's line as the role holds it: one headline line, one body line. On web
+// that is the role's own responsive value, so the reason is 22 px below 744 px of window (a wide list in a
+// narrow window) and the mock's 20 px track from 744. Native has one line, a number: 22 on iOS, 24 on Android.
+const roleLine = (line: string) => (line.includes(':') ? line : parseFloat(line));
+const WIDE_NAME_LINE = roleLine(TYPE_ROLE_STYLES.headline.lineHeight);
+const WIDE_REASON_LINE = roleLine(TYPE_ROLE_STYLES.body.lineHeight);
+// Native has the loaded wide row's 3 pt between its two texts (a tablet); on Android the loaded row grows to 67.
 const WIDE_TEXT_GAP = isWeb ? 0 : 3;
 
 /**
@@ -44,7 +47,7 @@ export const TodaySkeletonRow = ({
       <YStack flex={1} minWidth={0} alignSelf="stretch" gap={WIDE_TEXT_GAP}>
         <XStack
           flexGrow={1}
-          flexBasis={NAME_LINE}
+          flexBasis={WIDE_NAME_LINE}
           alignItems="center"
           testID="today-skeleton-wide-name"
         >

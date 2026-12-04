@@ -19,6 +19,8 @@ export const useSkeletonShape = () => {
     // A 0 width is a box that isn't laid out (hidden, or a DOM with no layout), not a list's width.
     if (layout.width > 0) setMeasured(layout.width >= WIDE_PX);
   };
+  // By the window from 744, not narrow first: a desktop must not paint a phone skeleton before its measure.
+  // The catch is a window over 744 with a list under 560, in the server's HTML only, gone once the page is live.
   const byWindow = isWeb && measured === undefined;
   return {
     wide: byWindow || measured === true,
