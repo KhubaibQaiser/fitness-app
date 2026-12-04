@@ -1113,7 +1113,7 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
     m.unmount();
   });
 
-  it('raises the selected segment with a ring and the card shadow in light, and with bg.raised alone in dark (item 28)', () => {
+  it('raises the selected segment with a ring and the card shadow in light, and with the ring and no shadow in dark (item 28)', () => {
     const control = (
       <ui.SegmentedControl
         options={[
@@ -1134,10 +1134,10 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
     expect(has(light.on, 'border', 'var(--borderSubtle)')).toBe(true);
     expect(has(light.on, 'box-shadow')).toBe(true);
     light.m.unmount();
-    // Both mocks draw neither in dark; the transparent 1 px border keeps the segment's size.
+    // The approved text (O66): the ring in both modes, the shadow in light only.
     const dark = selected(<ui.Theme name="dark">{control}</ui.Theme>);
     expect(has(dark.on, 'var(--bgRaised)')).toBe(true);
-    expect(has(dark.on, 'var(--borderSubtle)')).toBe(false);
+    expect(has(dark.on, 'border', 'var(--borderSubtle)')).toBe(true);
     expect(has(dark.on, 'box-shadow')).toBe(false);
     expect(rulesFor(dark.on, 'border').join('\n')).toContain('1px');
     dark.m.unmount();

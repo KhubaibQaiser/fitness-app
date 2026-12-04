@@ -13,8 +13,9 @@ import { useSegmentRaise } from './use-segment-raise';
 const LABEL = { ...TYPE_ROLE_STYLES.label, numberOfLines: 1 } as const;
 
 /**
- * The segmented control: a radio group. The selected segment sits raised on `bg.raised` with a check and a 600
- * label, and in light a ring and the light card shadow (N11, O52, O66); hover changes only the label colour. Segments size to
+ * The segmented control: a radio group. The selected segment sits raised on `bg.raised` with a check, a 600
+ * label and a `border.subtle` ring, and in light the card shadow too (N11, O52; O66: "a subtle ring and, in
+ * light, the card shadow"); hover changes only the label colour. Segments size to
  * their labels, and the control becomes its list when the labels don't fit (measured, both ways) or, on
  * native, at four or five options (N7).
  */

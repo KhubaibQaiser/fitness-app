@@ -698,10 +698,11 @@ describe("the selected segment's raise by mode (S02 round 3, item 28)", () => {
     expect(style.shadowOffset).toEqual({ width: 0, height: 1 });
   });
 
-  it('draws neither in dark, as both mocks do, and keeps the 1 px border so the segment keeps its size', async () => {
+  it('keeps the 1 px ring in dark and draws no shadow, the approved text (O66)', async () => {
     const style = await selected('dark');
     expect(style.borderWidth ?? style.borderTopWidth).toBe(1);
-    expect(ring(style)).toBe('transparent');
+    expect(ring(style)).toEqual(expect.any(String));
+    expect(ring(style)).not.toBe('transparent');
     expect(style.shadowColor).toBeUndefined();
     expect(style.shadowRadius).toBeUndefined();
   });
