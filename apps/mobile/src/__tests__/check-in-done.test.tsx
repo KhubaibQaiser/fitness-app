@@ -60,6 +60,22 @@ it.each([
   expect(mockReplace).not.toHaveBeenCalled();
 });
 
+it('from=today and no history: the fallback to the client page runs, then the move to Today', async () => {
+  mockCanGoBack = false;
+  mockParams = { clientId: 'c1', from: 'today' };
+  const { result } = await renderHook(() => useCheckInDone('c1'));
+
+  result.current.done();
+
+  expect(mockReplace.mock.calls).toEqual([['/clients/c1']]);
+  expect(mockPush.mock.calls).toEqual([['/']]);
+  // The fallback first: with no replace call recorded, Infinity fails the comparison.
+  expect(mockPush.mock.invocationCallOrder[0]).toBeGreaterThan(
+    mockReplace.mock.invocationCallOrder[0] ?? Infinity,
+  );
+  expect(mockBack).not.toHaveBeenCalled();
+});
+
 it('no from and no history: Done falls back to the client page', async () => {
   mockCanGoBack = false;
   mockParams = { clientId: 'c1' };

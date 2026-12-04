@@ -21,7 +21,8 @@ export const useCheckInDone = (clientId: string) => {
   if (route?.params?.from !== 'today') return { done: goBack, cancel: goBack };
   const toToday = () => {
     goBack();
-    // Solito's native push is a NAVIGATE link, which a tab navigator handles as a jump to the tab.
+    // The mobile app routes Solito's push to Expo Router's `router.navigate`. Back and this
+    // navigate are queued on Expo Router's one routing queue and drain in that order.
     router.push('/');
   };
   return { done: toToday, cancel: toToday };
