@@ -11,12 +11,12 @@ import {
   XStack,
   YStack,
 } from '@gymos/ui';
-import { useBackOr } from '../../lib/use-back-navigation';
+import { useBackToOrigin } from '../../lib/use-back-to-origin';
 import { hasUnsavedEdits } from './unsaved-edits';
 
 /** A phone task screen's Close (F6 requirement 2): it asks first when the screen has unsaved edits. */
 export const TaskCloseButton = ({ parentHref }: { parentHref: string }) => {
-  const back = useBackOr(parentHref);
+  const back = useBackToOrigin(parentHref);
   const [asking, setAsking] = useState(false);
   return (
     <>
