@@ -287,11 +287,31 @@ describe("Today's skeleton follows its row's own width (S02 fix round 9)", () =>
   });
 
   // Fix round 12, fix 2. e9b353f drew two reason lines on every narrow list: 22 pt taller than the loaded
-  // lead where the reason fits one line. The line goes from 363 pt of list, a measured heuristic.
-  it('a narrow list of 363 pt or more: the lead has one reason line; 362 has two', async () => {
-    expect(await shapes(363)).toEqual({ wide: 0, narrow: 5, reasonLines: 1 });
-    expect((await shapes(362)).reasonLines).toBe(2);
+  // lead where the reason fits one line. Fix round 14 (N1): 4d13785 used web's 363, measured at 15 px
+  // type, for iOS's 17 pt body, so an iPhone 16 Pro's list (402 - 2 x 16 of gutter - 2 x 1 of card border
+  // = 368 pt) drew one line where the loaded reason is likely two. The width scales with the type:
+  // 363 x 17 / 15 = 411.4 pt on iOS (jest's platform). The 368 and 411 cases fail on 4d13785, by reading.
+  it("iOS: an iPhone 16 Pro's list, 368 pt, has two reason lines; one from 411.4 pt", async () => {
+    expect(await shapes(368)).toEqual({ wide: 0, narrow: 5, reasonLines: 2 });
+    expect((await shapes(411)).reasonLines).toBe(2);
+    expect(await shapes(412)).toEqual({ wide: 0, narrow: 5, reasonLines: 1 });
     expect((await shapes(559)).reasonLines).toBe(1);
+  });
+
+  // Android's body and headline are 16: 363 x 16 / 15 = 387.2, and the top line's 496.5 as measured. A
+  // module set loaded apart for Android has its own React, which the file's renderer can't draw, so this
+  // reads the thresholds the hook compares with. 4d13785 has neither export: it fails there, by reading.
+  it('Android: two reason lines below 387.2 pt (368, 387), one from 388; the top line from 496.5', () => {
+    let widths = { ONE_LINE_REASON_WIDTH: 0, ONE_LINE_TOP_LINE_WIDTH: 0 };
+    jest.isolateModules(() => {
+      const { Platform } = jest.requireActual<{ Platform: { OS: string } }>('react-native');
+      jest.replaceProperty(Platform, 'OS', 'android');
+      widths = jest.requireActual<typeof widths>('@gymos/app/features/home/today-skeleton-styles');
+    });
+    expect(widths.ONE_LINE_REASON_WIDTH).toBeCloseTo(387.2);
+    expect(368 < widths.ONE_LINE_REASON_WIDTH && 387 < widths.ONE_LINE_REASON_WIDTH).toBe(true);
+    expect(388 >= widths.ONE_LINE_REASON_WIDTH).toBe(true);
+    expect(widths.ONE_LINE_TOP_LINE_WIDTH).toBe(496.5);
   });
 });
 
@@ -316,11 +336,14 @@ describe("Today's top line and chips skeletons take the loaded boxes (S02 fix ro
       .map((bar) => (StyleSheet.flatten(bar.props.style) as { height?: unknown }).height);
   };
 
-  it('the top line: two 22 pt lines on a phone and before the first measure, one from 497 pt of its box', async () => {
+  // Fix round 14 (N1): 496.5 was measured at web's 16 px headline; iOS's is 17 pt, so the box is one line
+  // from 496.5 x 17 / 16 = 527.5 pt. The 497 and 527 cases fail on 4d13785 (one bar), by reading.
+  it('the top line: two 22 pt lines on a phone and before the first measure, one from 527.5 pt of its box on iOS', async () => {
     expect(await bars(undefined)).toEqual([22, 22]);
     expect(await bars(358)).toEqual([22, 22]);
-    expect(await bars(496)).toEqual([22, 22]);
-    expect(await bars(497)).toEqual([22]);
+    expect(await bars(497)).toEqual([22, 22]);
+    expect(await bars(527)).toEqual([22, 22]);
+    expect(await bars(528)).toEqual([22]);
     expect(await bars(820)).toEqual([22]);
   });
 
