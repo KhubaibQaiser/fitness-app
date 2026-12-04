@@ -44,10 +44,16 @@ describe('the sign-in proxy with a dead session cookie', () => {
     expect(cleared).toMatch(/gymos_access=;[^\n]*Path=\/;[^\n]*Expires=Thu, 01 Jan 1970/);
   });
 
-  it.each([{ 'sec-fetch-site': 'cross-site' }, {}])(
-    'does not sign out when another site asks (%o)',
-    (headers) => {
-      const response = proxy(request('/signed-out', headers));
+  it('also signs out a browser too old to send sec-fetch-site', () => {
+    const response = proxy(request('/signed-out'));
+    expect(getRedirectUrl(response)).toBe('http://localhost/login');
+    expect(response.headers.getSetCookie()).toHaveLength(2);
+  });
+
+  it.each(['cross-site', 'same-site', 'none'])(
+    'does not sign out on a %s request (another site, or a typed address)',
+    (site) => {
+      const response = proxy(request('/signed-out', { 'sec-fetch-site': site }));
       expect(response.headers.getSetCookie()).toEqual([]);
       expect(getRedirectUrl(response)).toBeNull();
     },

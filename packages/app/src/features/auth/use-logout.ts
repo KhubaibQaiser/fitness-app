@@ -34,8 +34,7 @@ export const useLogout = (): UseLogoutResult => {
     } finally {
       if (userId !== undefined) clearAccountStorage(userId);
       setSessionPresence(false);
-      // Also when the sign-out call failed: the cookies must not survive it.
-      afterSessionChange('/signed-out');
+      afterSessionChange('/login');
       setIsPending(false);
     }
   };

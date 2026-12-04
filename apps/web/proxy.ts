@@ -26,8 +26,10 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = request.cookies.has(REFRESH_COOKIE);
 
-  // Same-origin only, so another site cannot sign the user out with a link or an image.
-  if (pathname === SIGNED_OUT_PATH && request.headers.get('sec-fetch-site') === 'same-origin') {
+  // Not for another site's link or image, nor a typed address. A browser too old to send the
+  // header is let through, or it would be stuck behind the dead cookie.
+  const fetchSite = request.headers.get('sec-fetch-site');
+  if (pathname === SIGNED_OUT_PATH && (fetchSite === null || fetchSite === 'same-origin')) {
     const response = NextResponse.redirect(new URL('/login', request.url));
     response.cookies.delete(REFRESH_COOKIE);
     response.cookies.delete(ACCESS_COOKIE);
