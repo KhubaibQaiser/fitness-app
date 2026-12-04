@@ -1159,3 +1159,15 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
     m.unmount();
   });
 });
+
+describe("the search field's corner radius (Today's web re-shoot 4)", () => {
+  it("draws the field at 10 px, the F6 and S02 mocks' `--radiusMd`, not the frozen 8", async () => {
+    const search = await import('../../../packages/app/src/features/shell/palette-search-field');
+    const m = mount(<search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />);
+    const field = m.host.querySelector('[role="button"]');
+    expect(field).not.toBeNull();
+    expect(rulesFor(field, 'border-radius', '10px')).not.toEqual([]);
+    expect(rulesFor(field, 'border-radius', '8px')).toEqual([]);
+    m.unmount();
+  });
+});
