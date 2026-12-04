@@ -1,6 +1,6 @@
 # S03: Clients roster
 
-> **Superseded as a design where they conflict (O182, O184).** This screen will be designed in the Glass Deck language (Auth first, then Clients, then the rest): [`../design/README.md`](../design/README.md), [`../design/shared/design.md`](../design/shared/design.md). Its own `design.md` will win over this spec. Floodlight restyling below is replaced by that language.
+> **Superseded as a design where they conflict (O182, O184).** This screen will be designed in the Glass Deck language (Auth first, then Clients, then the rest): [`../design/README.md`](../design/README.md), [`../design/shared/design.md`](../design/shared/design.md). Its own `design.md` will win over this spec.
 
 - **Routes:** web `apps/web/app/(coach)/clients/page.tsx`; native: the Clients tab root (placed by F6).
 - **Owned paths:** `packages/app/src/features/roster/**` and the two route files.

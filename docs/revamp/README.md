@@ -177,7 +177,7 @@ Builder and reviewer briefs follow [`agents.md`](agents.md). The diagram shows R
    - Real content behind the glass top bar and tab bar in at least one frame per width.
    - A short "how it moves" strip naming the approved motion primitives (rulings O74).
 
-   A designer agent draws screen mocks with the design skills, and a separate critique and accessibility pass checks them first ([`agents.md`](agents.md) §4, rulings O139). The mock's note carries a data check (O151) and a shell check: a screen mock may not change a shell measurement (bars, tab bar, sidebar, gutters) without listing it as a choice (O160).
+   A designer agent on Fable draws each screen's prototype in the Glass Deck language, following the approved Today screen; no separate critique or review pass runs before the owner sees it ([`agents.md`](agents.md) §4, O186, which replaces that part of O139). The mock's note carries a data check (O151) and a shell check: a screen mock may not change a shell measurement (bars, tab bar, sidebar, gutters) without listing it as a choice (O160).
 
    The owner approves. Mocks reach the owner as HTML prototypes he reviews himself, with no reviewer agent first (O186, which replaces that part of O29).
 
