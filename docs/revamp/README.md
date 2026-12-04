@@ -10,7 +10,7 @@ Make the coach app truthful, fast and distinctive on web, iOS and Android:
 
 - **Truthful:** status, dates, units and adherence agree everywhere; no dead ends.
 - **Fast:** phone LCP of 2.5 s or less on a cold load; no long task over 200 ms on the roster at 500 clients.
-- **Distinctive:** the Floodlight look, glass chrome, the "Pressed, not bounced" motion, native navigation on mobile.
+- **Distinctive:** the Glass Deck language ([`design/`](design/README.md), O182, ADR-0022 proposed), which replaces the Floodlight look, chrome-only glass and the "Pressed, not bounced" motion where they differ.
 
 Nutrition safety rules do not change: numbers come only from Layers 1–2, publish is always a human, and allergens are hard-filtered and post-checked.
 
@@ -179,7 +179,7 @@ Builder and reviewer briefs follow [`agents.md`](agents.md). The diagram shows R
 
    A designer agent draws screen mocks with the design skills, and a separate critique and accessibility pass checks them first ([`agents.md`](agents.md) §4, rulings O139). The mock's note carries a data check (O151) and a shell check: a screen mock may not change a shell measurement (bars, tab bar, sidebar, gutters) without listing it as a choice (O160).
 
-   The owner approves. Mocks reach the owner as HTML in a docs PR, checked first by a fresh reviewer (rulings O29).
+   The owner approves. Mocks reach the owner as HTML prototypes he reviews himself, with no reviewer agent first (O186, which replaces that part of O29).
 
 3. **Review gate.** A fresh reviewer reports clean against the spec, `AGENTS.md`, the global done conditions (§8) and the task's own. Findings are fixed, not argued, unless the reviewer is wrong with evidence. A review of a kit or screen PR opens the mock's frames and CSS, not only its notes.
 4. **CI gate.** All required checks green. Lighthouse and device runs are recorded in the PR but are not CI gates.

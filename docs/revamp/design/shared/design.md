@@ -115,7 +115,7 @@ Each pool colour is then mixed with white by `lm` (section 2.4).
 | Sun  | 46 s | `ease-in-out` | `translate3d(5vmax, 3vmax, 0) scale(1.06)`  |
 | Cool | 58 s | `ease-in-out` | `translate3d(-6vmax, -4vmax, 0) scale(.95)` |
 
-**Reduced motion.** The pools stop (all animation is off; section 11.6). Colour and place still follow the hour.
+**Reduced motion.** The pools stop (all animation is off; section 10.6). Colour and place still follow the hour.
 
 **React Native.** The designers' notes: a Skia canvas, or two gradient views with `withRepeat(withTiming)`. On the web the sky stays CSS so the website does not download Skia's web engine.
 
@@ -298,14 +298,14 @@ The ring is one element: when the day is cleared it is moved into the stage and 
 
 Near glass, floating, a modal dialog (`aria-modal`, labelled by its title, described by its hint). While it is open the screen behind is `inert`, the scrim covers it, and Escape or a tap on the scrim closes it. Focus moves in 60 ms after opening and returns to the control that opened it on close (or the primary button if that control is gone).
 
-| Value            | Phone                                                                  | Desktop ≥ 1024                                                                         |
-| ---------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Place            | `left:8px; right:8px; bottom: safe-area + 8px`, max width 504 centred  | Right 24, top 24, bottom 24; width 372 (300 from 1024 to 1279)                         |
-| Max height       | `100% - safe-area top - 32px`, scrolls                                 | Full height, column layout, buttons pinned to the bottom (`margin-top:auto`, 24 above) |
-| Radius / padding | 32 / 24                                                                | 32 / 32                                                                                |
-| Waits at         | `translateY(56px)`, opacity 0, hidden                                  | `translateX(40px)`, opacity 0, hidden                                                  |
-| In               | `transform` 400 ms `cubic-bezier(.16,1,.3,1)`, opacity 240 ms          | same                                                                                   |
-| Out              | `transform` and opacity 180 ms `cubic-bezier(.5,0,.9,.4)`, then hidden | same                                                                                   |
+| Value            | Phone                                                                                                                  | Desktop ≥ 1024                                                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Place            | `left:8px; right:8px; bottom: safe-area + 8px`, max width 504 centred                                                  | Right 24, top 24, bottom 24; width 372 (300 from 1024 to 1279)                         |
+| Max height       | `100% - safe-area top - 32px`, scrolls                                                                                 | Full height, column layout, buttons pinned to the bottom (`margin-top:auto`, 24 above) |
+| Radius / padding | 32 / 24                                                                                                                | 32 / 32                                                                                |
+| Waits at         | `translateY(56px)`, opacity 0, hidden                                                                                  | `translateX(40px)`, opacity 0, hidden                                                  |
+| In               | `transform` 400 ms `cubic-bezier(.16,1,.3,1)`, opacity 240 ms                                                          | same                                                                                   |
+| Out              | `transform` 180 ms `cubic-bezier(.5,0,.9,.4)`; opacity 180 ms on the default `ease` (no curve of its own); then hidden | same                                                                                   |
 
 Scrim: `scrim` colour, z-index 50 (sheet 51), opacity over 240 ms. The page never scrolls sideways (the root clips), because the desktop sheet waits off the right edge.
 

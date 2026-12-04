@@ -33,7 +33,7 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** per ta
 
 3. **Brief the builder** with the template below. Fill in exact paths and merged SHAs; never "see above".
 4. **Route mocks to the owner:**
-   - Each mock is self-contained HTML in a docs PR, with a PNG of each state and theme embedded in the PR body (rulings O29). A fresh reviewer checks it against its spec first.
+   - Each mock is self-contained HTML in a docs PR, with a PNG of each state and theme embedded in the PR body (rulings O29). No reviewer agent checks a mock: the owner reviews mocks himself (O186).
    - One message per batch, with links.
    - A mock PR merges only on the owner's explicit approval.
    - Record approval or change requests in `status.md`, with the date.
@@ -41,8 +41,8 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** per ta
    - **Every screen is designed first** (rulings O184, replacing O149's order): prototype in the Glass Deck language ([`design/README.md`](design/README.md)), the owner's approval, then the screen's `design.md`.
    - **How a screen mock is made** (rulings O139):
      - A designer agent draws it. It loads `khubaib:fe-quality-bar`, `impeccable:impeccable` and `ui-ux-pro-max:ui-ux-pro-max`, in that order, and says which rule won any clash.
-     - The shipped tokens, type, kit, approved shells, ADR-0019's chrome-only glass and the rulings are limits that no skill overrides. An idea that needs a limit broken is drawn to the limit and listed as a proposal.
-     - A separate pass runs `design:design-critique` and `design:accessibility-review` before the owner sees it. Its findings are fixed or listed.
+     - The Glass Deck language ([`design/`](design/README.md), ADR-0022 proposed), the approved Today screen and the rulings are limits that no skill overrides; where they differ from the shipped tokens, kit, shells or ADR-0019's chrome-only glass, the Glass Deck docs win (O182). An idea that needs a limit broken is drawn to the limit and listed as a proposal.
+     - No separate critique or review pass runs before the owner sees a mock (O186). The designer still checks contrast and touch targets against `design/shared/design.md`.
      - The mock's note to the owner says which skills were loaded, and carries a data check: for each thing the mock shows, the API field on main that supplies it, or "no data yet" (O151).
      - The note also carries a shell check, beside the data check: a screen mock may not change a shell measurement (bars, tab bar, sidebar, gutters) without listing it as a choice (O160).
      - One mock designer may run beside the lane's one code builder.
