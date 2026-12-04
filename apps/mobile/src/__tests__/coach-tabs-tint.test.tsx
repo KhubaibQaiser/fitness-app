@@ -60,5 +60,6 @@ describe('the coach tab bar tint', () => {
     jest.replaceProperty(Platform, 'OS', 'android');
 
     expect(await tintIn('light')).toBeUndefined();
+    expect(mockTabs).toHaveBeenCalled();
   });
 });

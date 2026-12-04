@@ -72,7 +72,8 @@ export default function RootLayout() {
           <NavigationTheme>
             {(statusBarStyle) => (
               // Signing in crossfades into the shell (motion.md §4.1); each group draws its own headers. The
-              // status bar style on these two screens holds for every screen inside them that sets none.
+              // status bar style on these two screens holds for every screen inside them that sets none,
+              // except a full-screen modal, which UIKit asks itself (client intake today).
               <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle }}>
                 {/* expo-router 58 renders a failed guard as a redirect; (auth) has no index, so name the target. */}
                 <Stack.Protected guard={signedIn} redirectTo="/login">
