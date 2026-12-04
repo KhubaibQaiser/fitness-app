@@ -1,6 +1,6 @@
 # How agents deliver the revamp
 
-Roles come from ADR-0018: a **parent** (the coordinator), one **builder** per task and one **reviewer** per task (R10). Every agent runs on Fable 5.2 at medium effort: coordinators, builders, designers, reviewers and helpers alike (the owner, 2026-12-03: "use fable 5.2 medium for all the work. ALL work"). This replaces the earlier model lines: R10's Opus builders and Sonnet reviewers, O46, O57 and O139's Opus designer. This file is the operating manual for all three. It adds to `AGENTS.md` and never relaxes it. The one merge exception it relies on is written in `AGENTS.md` itself (rulings O12).
+Roles come from ADR-0018: a **parent** (the coordinator), one **builder** per task and one **reviewer** per task (R10). Every agent runs on Fable 5.2 at medium effort: coordinators, builders, designers, reviewers and helpers alike (the owner, 2026-12-03: "use fable 5.2 medium for all the work. ALL work"; O163). This replaces the earlier model lines: R10's Opus builders and Sonnet reviewers, O46, O57 and O139's Opus designer. This file is the operating manual for all three. It adds to `AGENTS.md` and never relaxes it. The one merge exception it relies on is written in `AGENTS.md` itself (rulings O12).
 
 ## Parent
 
@@ -10,7 +10,7 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** per ta
 
 **Each cycle:**
 
-1. **Check usage, then pick ready tasks** (rulings O39). Before starting any builder or reviewer, read the plan limits, both figures. At 50% of any limit, raise a warning through the main session and ask whether to continue, but keep working and stop nothing (the owner, 2026-12-03; this replaces the ask at 80% for now). If a limit is reached, tell the main session at once, start nothing new and hold. Both usage figures go in every message to the main session. To park on his word: bring branches to a stable point, write `.agent-notes/parked-phase2-<date>.md` (done, in flight, open decisions, first steps to resume), and stay idle until he says resume. A task is ready when:
+1. **Check usage, then pick ready tasks** (rulings O39 and O164). Before starting any builder or reviewer, read the plan limits, both figures. At 50% of any limit, raise a warning through the main session with the readings, the reset time and the pace, and ask whether to continue, but keep working and stop nothing. Warn again at 75% and 90% (O164, which replaces the ask at 80% for now). If a limit is reached, tell the main session at once, start nothing new and hold. Both usage figures go in every message to the main session. To park on his word: bring branches to a stable point, write `.agent-notes/parked-phase2-<date>.md` (done, in flight, open decisions, first steps to resume), and stay idle until he says resume. A task is ready when:
    - its dependencies have merged;
    - its blocking rulings are answered;
    - for visual code, its mock is approved.
@@ -114,7 +114,7 @@ Report back in .agent-notes/<task-id>-report-<n>.md (rulings O40), and reply wit
   - the done conditions, each with its evidence;
   - the screenshots, linked by `raw.githubusercontent.com` URLs from the `screenshots` branch under `revamp/<task-id>/`.
 - **Never** push to `main`, force-push, read `.env`, or run paid services (model API calls, cloud builds) without the owner's OK. CI is free here.
-- **Out-of-scope findings** (rulings O34): a bug, issue, performance or tech-debt finding outside the task is never fixed or filed by the builder. List it in the report (what, where, evidence, impact, suggested fix). On the revamp track the coordinator then applies O157's test (Matching the mock, below) and files what doesn't block the screen as an issue directly, which replaces O34's ask-first step. Mark a security hole "security", keep its detail out of every public text (PR body, commit, issue), and report it to the parent only.
+- **Out-of-scope findings** (rulings O34): a bug, issue, performance or tech-debt finding outside the task is never fixed or filed by the builder. List it in the report (what, where, evidence, impact, suggested fix). On the revamp track the coordinator then applies O157's test (Matching the mock, above) and files what doesn't block the screen as an issue directly, which replaces O34's ask-first step. Mark a security hole "security", keep its detail out of every public text (PR body, commit, issue), and report it to the parent only.
 - **Files, not memory** (rulings O40): the brief, the report and any findings live in files under `.agent-notes/` in the main checkout; a message carries the status and the file's path.
 - **Browsers** (rulings O38): prefer the in-app browser. The owner's Chrome is allowed only for test sign-ins on localhost, never for real sites or accounts.
 - **Native evidence:**
