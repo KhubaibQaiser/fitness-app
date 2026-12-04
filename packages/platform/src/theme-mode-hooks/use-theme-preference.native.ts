@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, useColorScheme } from 'react-native';
 import { storage } from '../storage';
 import {
   parseThemePreference,
@@ -42,6 +42,11 @@ export const useThemePreference = (
       active = false;
     };
   }, []);
+
+  // The system draws the tab bar, the keyboard and its sheets from this (#191); 'auto' hands them back to the phone.
+  useEffect(() => {
+    Appearance.setColorScheme(preference === 'system' ? 'auto' : preference);
+  }, [preference]);
 
   const setMode = useCallback((next: ThemePreference) => {
     chosen.current = true;

@@ -1,11 +1,11 @@
 import { usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { Platform } from 'react-native';
-import { useTheme } from 'tamagui';
 import { GateGuard } from '@gymos/app/features/shell/gate-guard';
 import { PRIMARY_NAV } from '@gymos/app/features/shell/primary-nav';
 import { getAppRouteChromePolicy } from '@gymos/app/features/shell/route-chrome-policy';
 import { PathnameProvider } from '@gymos/platform';
+import { useTabBarColors } from '../../src/navigation-theme/use-tab-bar-colors';
 import { boldSymbols, outlineSymbols } from '../../src/tab-symbols';
 
 // Labels are 12 px, 11 px on the iOS 26 capsule; the selected one is 600 (F6 requirement 8).
@@ -38,9 +38,7 @@ const TRIGGERS = PRIMARY_NAV.map(({ stack, label, sf, md }) => (
  */
 export default function CoachLayout() {
   const pathname = usePathname();
-  const wash: unknown = useTheme().actionWash?.val;
-  if (typeof wash !== 'string')
-    throw new Error('The theme has no actionWash for the tab indicator');
+  const { wash, ink } = useTabBarColors();
   return (
     <PathnameProvider pathname={pathname}>
       <GateGuard>
@@ -51,6 +49,8 @@ export default function CoachLayout() {
           sidebarAdaptable
           backBehavior="initialRoute"
           indicatorColor={wash}
+          // iOS only: on Android the same prop would also recolour the icon inside the wash pill.
+          {...(Platform.OS === 'ios' ? { tintColor: ink } : {})}
           labelStyle={LABEL_STYLE}
         >
           {TRIGGERS}
