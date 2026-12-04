@@ -88,7 +88,7 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
 
 ## Motion and haptics
 
-- A check-in started from Today returns the coach to Today on Done, on Cancel and, on the iPhone, on the header's Close (O162, O169; S07). On the iPhone the app moves to the Clients tab for the check-in and back, which the owner chose knowingly (O162).
+- A check-in started from Today returns the coach to Today on Done, on Cancel and, on native, on the header's Close (O162, O169; S07). On native the app moves to the Clients tab for the check-in and back, which the owner chose knowingly (O162).
 - When a check-in completes and the coach returns, its row leaves (`fast`, exit easing), the rows below close the gap (`base`), and the counts roll (`rolling-number`).
 - On phones the next row then becomes the lead:
   - it grows while the rows below move down (`base`, standard easing);
