@@ -5,4 +5,5 @@
  */
 const leaveToGuard = (): void => undefined;
 
-export const useAfterSessionChange = (): ((href: '/' | '/login') => void) => leaveToGuard;
+export const useAfterSessionChange = (): ((href: '/' | '/login' | '/signed-out') => void) =>
+  leaveToGuard;

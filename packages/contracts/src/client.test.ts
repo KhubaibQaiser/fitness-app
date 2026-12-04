@@ -83,6 +83,47 @@ describe('contracts client — refresh mutex', () => {
     expect(onAuthFailure).not.toHaveBeenCalled();
   });
 
+  it('refreshes once more after losing a race, then retries the call with the new token', async () => {
+    let accessToken: string | null = 'stale-token';
+    let refreshCalls = 0;
+    const onAuthFailure = vi.fn();
+
+    configureApiClient({
+      baseUrl: '',
+      clientPlatform: 'web',
+      getAccessToken: () => accessToken,
+      setAccessToken: (token) => {
+        accessToken = token;
+      },
+      onAuthFailure,
+    });
+
+    global.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.endsWith('/v1/auth/refresh')) {
+        refreshCalls += 1;
+        return Promise.resolve(
+          refreshCalls === 1
+            ? jsonResponse({ code: 'REFRESH_RACE', title: 'Token already rotated. Retry' }, 401)
+            : jsonResponse({ accessToken: 'fresh-token', expiresIn: 900 }, 200),
+        );
+      }
+      const headers = init?.headers as Record<string, string> | undefined;
+      // Only the new token is accepted, so a retry with the stale one would fail this test.
+      return Promise.resolve(
+        headers?.authorization === 'Bearer fresh-token'
+          ? jsonResponse({ count: 3 }, 200)
+          : jsonResponse({ code: 'AUTH_REQUIRED', title: 'Missing or expired token' }, 401),
+      );
+    }) as unknown as typeof fetch;
+
+    await expect(api.notifications.unreadCount()).resolves.toEqual({ count: 3 });
+
+    expect(refreshCalls).toBe(2);
+    expect(accessToken).toBe('fresh-token');
+    expect(onAuthFailure).not.toHaveBeenCalled();
+  });
+
   it('clears tokens and fires onAuthFailure when refresh actually fails', async () => {
     let accessToken: string | null = 'stale-token';
     const onAuthFailure = vi.fn();

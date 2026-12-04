@@ -70,6 +70,11 @@ jest.mock('@gymos/app/api', () => ({
 
 const mockBack = jest.fn();
 jest.mock('@gymos/app/lib/use-back-navigation', () => ({ useBackOr: () => mockBack }));
+// Close's exit hook asks Solito for its router, which needs a navigator this render doesn't have.
+jest.mock('solito/navigation', () => ({
+  ...jest.requireActual<object>('solito/navigation'),
+  useRouter: () => ({ push: mockPush }),
+}));
 
 const mockRender = jest.fn();
 const mockOutline = jest.fn((name: string) => Promise.resolve({ uri: `outline:${name}` }));
