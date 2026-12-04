@@ -5,6 +5,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { PortalProvider, Text } from 'tamagui';
 import { TodayGroupHeading } from '@gymos/app/features/home/today-group-heading';
+import { TodaySkeleton } from '@gymos/app/features/home/today-skeleton';
 import type * as SkeletonRow from '@gymos/app/features/home/today-skeleton-row';
 import { TodayTopLine } from '@gymos/app/features/home/today-top-line';
 import { PRIMARY_NAV } from '@gymos/app/features/shell/primary-nav';
@@ -193,13 +194,19 @@ describe("Today's phone skeleton row (S02 fix round 8)", () => {
   const boxHeights = (node: unknown, found: Record<string, unknown> = {}) => {
     if (Array.isArray(node)) node.forEach((child) => boxHeights(child, found));
     else if (typeof node === 'object' && node !== null && 'props' in node) {
-      const props = node.props as { testID?: string; height?: unknown; children?: unknown };
-      if (props.testID) found[props.testID] = props.height;
+      const props = node.props as {
+        testID?: string;
+        height?: unknown;
+        flexBasis?: unknown;
+        children?: unknown;
+      };
+      // The narrow row's boxes are fixed heights; the wide row's grow from a basis.
+      if (props.testID) found[props.testID] = props.height ?? props.flexBasis;
       boxHeights(props.children, found);
     }
     return found;
   };
-  const leadBoxes = (platform: 'ios' | 'android') => {
+  const leadBoxes = (platform: 'ios' | 'android', wide = false) => {
     let found: Record<string, unknown> = {};
     // The type scale picks its platform once, when it loads: a fresh module set, with React Native's
     // platform chosen before the kit reads it.
@@ -209,7 +216,7 @@ describe("Today's phone skeleton row (S02 fix round 8)", () => {
       const { TodaySkeletonRow } = jest.requireActual<Module>(
         '@gymos/app/features/home/today-skeleton-row',
       );
-      found = boxHeights(TodaySkeletonRow({ wide: false, lead: true }));
+      found = boxHeights(TodaySkeletonRow({ wide, lead: true }));
     });
     return found;
   };
@@ -223,6 +230,50 @@ describe("Today's phone skeleton row (S02 fix round 8)", () => {
       'today-skeleton-name': 24,
       'today-skeleton-reason': 48,
     });
+  });
+
+  // Fix round 9: a tablet's list is wide, so the wide row draws on native too. 39571cf held its boxes at
+  // the desktop's 22 and 20: the Android case fails there, by reading (and iOS's reason, 20 for 22).
+  it('the wide row on iOS: a 22 pt headline line and one 22 pt body line', () => {
+    expect(leadBoxes('ios', true)).toEqual({
+      'today-skeleton-wide-name': 22,
+      'today-skeleton-wide-reason': 22,
+    });
+  });
+
+  it('the wide row on Android: a 24 pt headline line and one 24 pt body line', () => {
+    expect(leadBoxes('android', true)).toEqual({
+      'today-skeleton-wide-name': 24,
+      'today-skeleton-wide-reason': 24,
+    });
+  });
+});
+
+// S02 fix round 9, item 1 (spec layout: rows switch on the list's own width, wide from 560 px). 39571cf
+// drew the phone rows on native at every width: the tablet case fails there, by reading.
+describe("Today's skeleton follows its row's own width (S02 fix round 9)", () => {
+  const shapes = async (width: number | undefined) => {
+    await render(<TodaySkeleton />, { wrapper: Providers });
+    if (width !== undefined)
+      await fireEvent(screen.getByTestId('today-skeleton-measure'), 'layout', {
+        nativeEvent: { layout: { width } },
+      });
+    return {
+      wide: screen.queryAllByTestId('today-skeleton-wide').length,
+      narrow: screen.queryAllByTestId('today-skeleton-narrow').length,
+    };
+  };
+
+  it('a tablet list, 820 pt: the wide rows, the lead then five', async () => {
+    expect(await shapes(820)).toEqual({ wide: 6, narrow: 0 });
+  });
+
+  it('a phone list, 390 pt: the phone rows, the lead then four', async () => {
+    expect(await shapes(390)).toEqual({ wide: 0, narrow: 5 });
+  });
+
+  it('before the first measure: the phone rows, as a loaded row', async () => {
+    expect(await shapes(undefined)).toEqual({ wide: 0, narrow: 5 });
   });
 });
 

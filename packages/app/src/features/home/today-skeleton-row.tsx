@@ -1,12 +1,19 @@
 'use client';
 
+import { isWeb } from '@gymos/platform';
 import { Skeleton, SkeletonCircle, TYPE_ROLE_STYLES, XStack, YStack } from '@gymos/ui';
 
 // The narrow row's text boxes are the loaded text's (the kit's queue row): one headline line for the
 // name, two body lines for the reason. 22 and 44 on phone web and iOS, 24 and 48 on Android. The role
 // holds "22px" on native and "22px tablet:…" on web, where the narrow row only draws below the tablet clause.
 const NAME_LINE = parseFloat(TYPE_ROLE_STYLES.headline.lineHeight);
-const REASON_LINES = 2 * parseFloat(TYPE_ROLE_STYLES.body.lineHeight);
+const BODY_LINE = parseFloat(TYPE_ROLE_STYLES.body.lineHeight);
+const REASON_LINES = 2 * BODY_LINE;
+// The wide row's reason is one body line. Web keeps the mock's 20 px track (the desktop line). Native takes
+// the role's line and the loaded wide row's 3 pt between its two texts (a tablet): 22, 3, 22 on iOS, and
+// 24, 3, 24 on Android, where the loaded row grows to 67.
+const WIDE_REASON_LINE = isWeb ? 20 : BODY_LINE;
+const WIDE_TEXT_GAP = isWeb ? 0 : 3;
 
 /**
  * A bone shaped like the queue row it replaces (the mock's `.sk-q`). Wide: 64 px, with the chip and
@@ -34,11 +41,21 @@ export const TodaySkeletonRow = ({
       <SkeletonCircle size={40} />
       {/* The mock's grid stretches its 22 and 20 px tracks over the row's free height, half each: the
           column fills the row and the two boxes grow alike, so the bones sit 11 px apart, not 8. */}
-      <YStack flex={1} minWidth={0} alignSelf="stretch">
-        <XStack flexGrow={1} flexBasis={22} alignItems="center">
+      <YStack flex={1} minWidth={0} alignSelf="stretch" gap={WIDE_TEXT_GAP}>
+        <XStack
+          flexGrow={1}
+          flexBasis={NAME_LINE}
+          alignItems="center"
+          testID="today-skeleton-wide-name"
+        >
           <Skeleton width={140} height={14} borderRadius={6} />
         </XStack>
-        <XStack flexGrow={1} flexBasis={20} alignItems="center">
+        <XStack
+          flexGrow={1}
+          flexBasis={WIDE_REASON_LINE}
+          alignItems="center"
+          testID="today-skeleton-wide-reason"
+        >
           <Skeleton width={220} height={12} borderRadius={6} />
         </XStack>
       </YStack>
