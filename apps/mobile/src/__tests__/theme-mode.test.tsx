@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { type ReactNode } from 'react';
+import { Appearance } from 'react-native';
 import { storage, THEME_MODE_KEY, ThemeModeProvider, useThemeMode } from '@gymos/platform';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 
@@ -25,14 +26,49 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </TamaguiProvider>
 );
 const mount = () => renderHook(() => useThemeMode(), { wrapper });
+let setColorScheme: jest.SpiedFunction<typeof Appearance.setColorScheme>;
 
 beforeEach(async () => {
   mockScheme = 'light';
   storage.removeItem(THEME_MODE_KEY);
   await AsyncStorage.clear();
+  setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  setColorScheme.mockRestore();
 });
 
 describe('native theme mode', () => {
+  // #191: the system draws the tab bar, the keyboard and its sheets from this. 'auto' follows the phone.
+  it.each([
+    { preference: 'light', phone: 'dark', told: 'light' },
+    { preference: 'dark', phone: 'light', told: 'dark' },
+    { preference: 'system', phone: 'light', told: 'auto' },
+    { preference: 'system', phone: 'dark', told: 'auto' },
+  ] as const)(
+    'tells the system "$told" for $preference on a $phone phone',
+    async ({ preference, phone, told }) => {
+      mockScheme = phone;
+      // The other forced mode first, so System's "auto" is a call made after an override.
+      await AsyncStorage.setItem(THEME_MODE_KEY, phone);
+      const { result } = await mount();
+      await waitFor(() => expect(setColorScheme).toHaveBeenLastCalledWith(phone));
+
+      await act(() => result.current.setMode(preference));
+
+      expect(setColorScheme).toHaveBeenLastCalledWith(told);
+    },
+  );
+
+  it('hands the system back to the phone on a cold start with no stored choice', async () => {
+    await mount();
+
+    await waitFor(() => expect(setColorScheme).toHaveBeenCalledWith('auto'));
+    expect(setColorScheme).not.toHaveBeenCalledWith('light');
+    expect(setColorScheme).not.toHaveBeenCalledWith('dark');
+  });
+
   it.each(['dark', 'light'] as const)('applies a stored %s on a cold start', async (stored) => {
     mockScheme = stored === 'dark' ? 'light' : 'dark';
     await AsyncStorage.setItem(THEME_MODE_KEY, stored);
