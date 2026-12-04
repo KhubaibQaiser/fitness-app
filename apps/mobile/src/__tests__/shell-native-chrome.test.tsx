@@ -221,14 +221,23 @@ describe("Today's phone skeleton row (S02 fix round 8)", () => {
     return found;
   };
 
-  it('iOS: one 22 pt headline line and two 22 pt body lines, as before', () => {
-    expect(leadBoxes('ios')).toEqual({ 'today-skeleton-name': 22, 'today-skeleton-reason': 44 });
+  // Since round 12 each reason line is its own box (how many is the list's width, the test below), and
+  // the action's box is the kit's `md` button height, as the kit holds it.
+  const ACTION = '44px tablet:40px desktop:40px';
+
+  it('iOS: one 22 pt headline line and 22 pt body lines, as before', () => {
+    expect(leadBoxes('ios')).toEqual({
+      'today-skeleton-name': 22,
+      'today-skeleton-reason-line': 22,
+      'today-skeleton-action': ACTION,
+    });
   });
 
-  it('Android: one 24 pt headline line and two 24 pt body lines', () => {
+  it('Android: one 24 pt headline line and 24 pt body lines', () => {
     expect(leadBoxes('android')).toEqual({
       'today-skeleton-name': 24,
-      'today-skeleton-reason': 48,
+      'today-skeleton-reason-line': 24,
+      'today-skeleton-action': ACTION,
     });
   });
 
@@ -261,19 +270,28 @@ describe("Today's skeleton follows its row's own width (S02 fix round 9)", () =>
     return {
       wide: screen.queryAllByTestId('today-skeleton-wide').length,
       narrow: screen.queryAllByTestId('today-skeleton-narrow').length,
+      reasonLines: screen.queryAllByTestId('today-skeleton-reason-line').length,
     };
   };
 
   it('a tablet list, 820 pt: the wide rows, the lead then five', async () => {
-    expect(await shapes(820)).toEqual({ wide: 6, narrow: 0 });
+    expect(await shapes(820)).toEqual({ wide: 6, narrow: 0, reasonLines: 0 });
   });
 
-  it('a phone list, 390 pt: the phone rows, the lead then four', async () => {
-    expect(await shapes(390)).toEqual({ wide: 0, narrow: 5 });
+  it('a phone list, 358 pt: the phone rows, the lead then four, two reason lines', async () => {
+    expect(await shapes(358)).toEqual({ wide: 0, narrow: 5, reasonLines: 2 });
   });
 
   it('before the first measure: the phone rows, as a loaded row', async () => {
-    expect(await shapes(undefined)).toEqual({ wide: 0, narrow: 5 });
+    expect(await shapes(undefined)).toEqual({ wide: 0, narrow: 5, reasonLines: 2 });
+  });
+
+  // Fix round 12, fix 2. e9b353f drew two reason lines on every narrow list: 22 pt taller than the loaded
+  // lead where the reason fits one line. The line goes from 363 pt of list, a measured heuristic.
+  it('a narrow list of 363 pt or more: the lead has one reason line; 362 has two', async () => {
+    expect(await shapes(363)).toEqual({ wide: 0, narrow: 5, reasonLines: 1 });
+    expect((await shapes(362)).reasonLines).toBe(2);
+    expect((await shapes(559)).reasonLines).toBe(1);
   });
 });
 

@@ -26,8 +26,9 @@ const GROUPS = [
  * container query on the rows' box shows one, from the server's HTML on.
  */
 export const TodaySkeleton = () => {
-  const { wide, narrow, byContainer, onLayout } = useSkeletonShape();
+  const { wide, narrow, twoReasonLines, byContainer, onLayout } = useSkeletonShape();
   const classed = (className: string) => (byContainer ? { className } : {});
+  const lead = { lead: true, twoReasonLines, byContainer };
   return (
     <SkeletonRegion label="Loading Today">
       {byContainer ? (
@@ -58,7 +59,7 @@ export const TodaySkeleton = () => {
                   ) : null}
                   {narrow && row < g.narrow ? (
                     <YStack testID="today-skeleton-narrow" {...classed(SKELETON_NARROW_CLASS)}>
-                      <TodaySkeletonRow wide={false} lead={group === 0 && row === 0} />
+                      <TodaySkeletonRow wide={false} {...(group === 0 && row === 0 ? lead : {})} />
                     </YStack>
                   ) : null}
                 </YStack>

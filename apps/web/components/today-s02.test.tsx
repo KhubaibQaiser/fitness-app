@@ -591,7 +591,12 @@ describe('Today (S02), fix round 1', () => {
       return getComputedStyle(box).height;
     };
     expect(heightOf('today-skeleton-name')).toBe('22px');
-    expect(heightOf('today-skeleton-reason')).toBe('44px');
+    // Since round 12 the two lines are two boxes (the second goes on a wider list), 22 px each here.
+    expect(
+      [...m.host.querySelectorAll('[data-testid="today-skeleton-reason-line"]')].map(
+        (line) => getComputedStyle(line).height,
+      ),
+    ).toEqual(['22px', '22px']);
     // One lead row in the page: only it has the reason box.
     expect(m.host.querySelectorAll('[data-testid="today-skeleton-reason"]')).toHaveLength(1);
     const narrow = m.host.querySelectorAll('[data-testid="today-skeleton-narrow"]');
@@ -655,6 +660,56 @@ describe('Today (S02), fix round 1', () => {
       expect(css()).toContain(
         '@container (min-width:560px){.gymos-today-skel-wide{display:flex!important}.gymos-today-skel-narrow{display:none!important}}',
       );
+    });
+
+    // Fix 2 (web re-shoot 4, NEW 2). e9b353f held the narrow lead at two 22 px reason lines and a 44 px
+    // action at every width (178): the loaded lead is 156 on a list of 363 px or more (one reason line) and
+    // 150 from a 744 px window (a 20 px body line and the 40 px button), so the list moved 22 to 28 px.
+    it('the narrow lead: the second reason line goes from 363 px of list', () => {
+      const { narrow } = skeleton();
+      const lines = [
+        ...(narrow[0]?.querySelectorAll('[data-testid="today-skeleton-reason-line"]') ?? []),
+      ];
+      expect(lines.map((line) => line.className.includes('gymos-today-skel-reason-2'))).toEqual([
+        false,
+        true,
+      ]);
+      expect(css()).toContain(
+        '@container (min-width:363px){.gymos-today-skel-reason-2{display:none!important}}',
+      );
+    });
+
+    it('the narrow lead: a reason line and the action take the loaded heights, 22 and 44, 20 and 40 from 744 px', () => {
+      const { narrow } = skeleton();
+      const sheetRules = [...document.styleSheets].flatMap((sheet) =>
+        [...sheet.cssRules].map((rule) => rule.cssText),
+      );
+      // The box's own rules that set its height (its classes are atomic), each as "<its media>: <the height>".
+      const heightsOf = (id: string) => {
+        const box = narrow[0]?.querySelector(`[data-testid="${id}"]`);
+        if (!box) throw new Error(`no ${id}`);
+        return sheetRules
+          .filter(
+            (rule) =>
+              /[{ ]height: /.test(rule) && [...box.classList].some((c) => rule.includes(`.${c}`)),
+          )
+          .map((rule) => {
+            const media = /^@media ([^{]+?) \{/.exec(rule)?.[1] ?? 'below 744';
+            return `${media}: ${/[{ ]height: ([^;]+);/.exec(rule)?.[1]}`;
+          });
+      };
+      const TABLET = '(min-width: 744px) and (max-width: 1199.98px)';
+      const DESKTOP = '(min-width: 1200px)';
+      expect(heightsOf('today-skeleton-reason-line')).toEqual([
+        'below 744: 22px',
+        `${TABLET}: 20px`,
+        `${DESKTOP}: 20px`,
+      ]);
+      expect(heightsOf('today-skeleton-action')).toEqual([
+        'below 744: 44px',
+        `${TABLET}: 40px`,
+        `${DESKTOP}: 40px`,
+      ]);
     });
   });
 
