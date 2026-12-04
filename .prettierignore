@@ -13,3 +13,5 @@ packages/contracts/generated/
 docs/architecture/*.html
 graphify-out/
 .vercel/
+# The locked design prototypes are kept byte for byte as the owner approved them.
+docs/revamp/design/**/prototype.html
