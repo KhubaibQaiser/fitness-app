@@ -1075,14 +1075,19 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
   const has = (el: Element | null | undefined, ...needles: string[]) =>
     rulesFor(el, ...needles).length > 0;
 
-  it('draws the sidebar\'s "Account" line at 500, the weight the mocks\' `.sn` gives it', async () => {
+  it('draws the sidebar\'s "Account" line at 500, and at 600 on Account, the mocks\' `.sn` and `.sn.on`', async () => {
     const side = await import('../../../packages/app/src/features/shell/shell-sidebar');
-    const m = mount(<side.SideNav activeHref="/" name="Demo coach" />);
-    const caption = [...m.host.querySelectorAll('.gymos-side-foot span')].find(
-      (el) => el.textContent === 'Account',
-    );
-    expect(has(caption, 'font-weight: 500')).toBe(true);
-    m.unmount();
+    for (const [activeHref, weight] of [
+      ['/', 500],
+      ['/settings', 600],
+    ] as const) {
+      const m = mount(<side.SideNav activeHref={activeHref} name="Demo coach" />);
+      const caption = [...m.host.querySelectorAll('.gymos-side-foot span')].find(
+        (el) => el.textContent === 'Account',
+      );
+      expect(has(caption, `font-weight: ${weight}`)).toBe(true);
+      m.unmount();
+    }
   });
 
   it("draws the search field's key hints at 600 in a box at least 22 px square, the mocks' `.kbd`", async () => {
