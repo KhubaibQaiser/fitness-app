@@ -22,6 +22,8 @@ export default function TodayStack() {
         name="index"
         options={{
           headerLargeTitleEnabled: true,
+          // The expanded title sits on the page: without it the bar's material is drawn there too.
+          headerLargeStyle: { backgroundColor: 'transparent' },
           headerRight: () => <NativeBell onOpen={openInbox} />,
         }}
       />
