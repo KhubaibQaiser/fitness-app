@@ -110,13 +110,13 @@ Moat story for investors: **every coach session improves ranking and narrative f
 
 ### 4. Unit economics and scale path are explicit
 
-| Concern            | Pilot                                                                                           | Scale path                                                                                       |
-| ------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Infra              | $0 path: Oracle Always Free + Neon + R2, or PaaS strip (Vercel + Render + Neon, worker/LLM off) | Same modular apps; paid tiers when SLO requires                                                  |
-| Nutrition math     | Pure CPU                                                                                        | Horizontal API/worker; solver cost predictable                                                   |
-| Narration          | Single API + llama.cpp `--parallel 1`, or `AI_MODE=fallback`                                    | Serialize via pg-boss before raising concurrency; hosted OpenAI-compatible mode exists as config |
-| Tenancy            | Shared schema + RLS + org config registry (shipped)                                             | More orgs via marketplace signup; multi-region later                                             |
-| Health data volume | Pilot volume                                                                                    | Partitioning deferred consciously (schema notes)                                                 |
+| Concern            | Pilot                                                                                  | Scale path                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Infra              | $0 path: Oracle Always Free + Neon + R2, or PaaS strip (Vercel + Neon, worker/LLM off) | Same modular apps; paid tiers when SLO requires                                                  |
+| Nutrition math     | Pure CPU                                                                               | Horizontal API/worker; solver cost predictable                                                   |
+| Narration          | Single API + llama.cpp `--parallel 1`, or `AI_MODE=fallback`                           | Serialize via pg-boss before raising concurrency; hosted OpenAI-compatible mode exists as config |
+| Tenancy            | Shared schema + RLS + org config registry (shipped)                                    | More orgs via marketplace signup; multi-region later                                             |
+| Health data volume | Pilot volume                                                                           | Partitioning deferred consciously (schema notes)                                                 |
 
 Technical investors should hear: we know where free tiers break (Neon CU, LLM concurrency, multi-instance narrate) and have written the remediation path instead of hand-waving “scale later.”
 

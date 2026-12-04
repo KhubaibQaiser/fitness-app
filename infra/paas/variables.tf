@@ -1,6 +1,6 @@
 variable "project_name" {
   type        = string
-  description = "Base name for Neon project, Vercel project, and Render service."
+  description = "Base name for the Neon project and the Vercel web project."
   default     = "gymos-pilot"
 }
 
@@ -12,7 +12,7 @@ variable "github_repo" {
 
 variable "git_production_branch" {
   type        = string
-  description = "Branch that triggers production deploys on Vercel / Render."
+  description = "Branch that triggers production deploys on Vercel."
   default     = "main"
 }
 
@@ -37,16 +37,6 @@ variable "vercel_framework" {
   type        = string
   description = "Vercel framework preset."
   default     = "nextjs"
-}
-
-variable "render_api_url" {
-  type        = string
-  description = <<-EOT
-    Public HTTPS origin of the Render API service (no trailing slash).
-    Must match the Blueprint service name: https://<service-name>.onrender.com
-    Used as API_ORIGIN so Next.js rewrites keep the gate cookie same-origin.
-  EOT
-  default     = "https://gymos-api.onrender.com"
 }
 
 variable "manage_vercel_git" {
@@ -85,12 +75,11 @@ variable "api_tenant_manifest_path" {
 variable "api_origin" {
   type        = string
   description = <<-EOT
-    Origin the web app proxies /v1, /gate and /health to (API_ORIGIN). Empty keeps
-    render_api_url, so production stays on Render. THIS IS THE CUTOVER SWITCH:
-    set it to the Vercel API origin (and apply) to cut over; set it back to roll back.
+    Required. HTTPS origin of the Vercel API (no trailing slash) that the web app proxies
+    /v1, /gate and /health to (API_ORIGIN), so Next.js rewrites keep the gate cookie
+    same-origin. CI passes it from the repo variable PAAS_API_ORIGIN.
     It sets API_ORIGIN for both the production and preview targets of the web project.
   EOT
-  default     = ""
 }
 
 variable "web_domain" {
@@ -118,7 +107,6 @@ variable "api_use_production_db" {
 }
 
 # Secrets arrive as TF_VAR_* from CI secrets. State is client-side encrypted on R2 (versions.tf).
-# Use the SAME jwt/pepper values as Render before cutover so sessions and OTPs stay valid.
 variable "api_jwt_access_secret" {
   type        = string
   description = "JWT_ACCESS_SECRET for the Vercel API (>= 32 chars). Required when manage_vercel_api is true."

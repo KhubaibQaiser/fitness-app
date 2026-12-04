@@ -4,7 +4,7 @@ output "neon_project_id" {
 }
 
 output "database_url_pooled" {
-  description = "Pooled DATABASE_URL for the API (Render)."
+  description = "Pooled DATABASE_URL on the production Neon branch."
   value       = neon_project.pilot.connection_uri_pooler
   sensitive   = true
 }
@@ -20,21 +20,12 @@ output "vercel_project_id" {
   value       = vercel_project.web.id
 }
 
-output "render_api_url" {
-  description = "Expected Render API origin (must match render.yaml service name)."
-  value       = var.render_api_url
-}
-
 output "next_steps" {
   description = "Human checklist after apply."
   value       = <<-EOT
-    1. tofu output -raw database_url_pooled  → paste into Render as DATABASE_URL
-    2. Set Render secret JWT_ACCESS_SECRET (openssl rand -hex 32)
-    3. Connect this repo's render.yaml Blueprint in the Render dashboard (plan: free)
-    4. tofu output -raw database_url_direct → migrate+seed (needs PILOT_COACH_PASSWORD):
+    1. tofu output -raw database_url_direct → migrate+seed (needs PILOT_COACH_PASSWORD):
          DATABASE_URL=… pnpm db:migrate && DATABASE_URL=… pnpm db:seed
-    5. Open https://<vercel-domain> → sign in as coach@pilot.local
-    6. Expect a cold start on first API hit (Render free spins down after idle)
+    2. Open https://<vercel-domain> → sign in as coach@pilot.local
   EOT
 }
 
