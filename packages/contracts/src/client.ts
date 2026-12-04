@@ -92,7 +92,10 @@ const throwApiError = async (response: Response): Promise<never> => {
  */
 let inFlightRefresh: Promise<boolean> | null = null;
 
-const performRefresh = async (): Promise<boolean> => {
+/** How long a refresh that lost a race waits for the winner's new token to be stored. */
+const REFRESH_RACE_RETRY_MS = 250;
+
+const requestRefresh = async (): Promise<Response> => {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     'x-client-version': config.clientPlatform === 'mobile' ? 'pilot-mobile' : 'pilot-web',
@@ -104,17 +107,26 @@ const performRefresh = async (): Promise<boolean> => {
     if (refresh) body.refreshToken = refresh;
   }
 
-  const response = await fetch(`${config.baseUrl}/v1/auth/refresh`, {
+  return fetch(`${config.baseUrl}/v1/auth/refresh`, {
     method: 'POST',
     credentials: 'same-origin',
     headers,
     body: JSON.stringify(body),
   });
+};
+
+const performRefresh = async (): Promise<boolean> => {
+  let response = await requestRefresh();
+  let problem = response.ok ? null : await parseProblem(response);
+  if (problem?.code === 'REFRESH_RACE') {
+    // Another tab or process rotated the token first. Its new token is stored by now or shortly,
+    // so refresh once more with that one instead of failing the caller's request.
+    await new Promise((resolve) => setTimeout(resolve, REFRESH_RACE_RETRY_MS));
+    response = await requestRefresh();
+    problem = response.ok ? null : await parseProblem(response);
+  }
   if (!response.ok) {
-    // A benign race with another refresh (REFRESH_RACE) must NOT clear
-    // tokens or trigger onAuthFailure — the sibling call that won the race
-    // already installed a fresh, valid token pair.
-    const problem = await parseProblem(response);
+    // Still racing: do NOT clear tokens or trigger onAuthFailure, the session is alive.
     if (problem?.code === 'REFRESH_RACE') return false;
     if (response.status === 401 || response.status === 403) {
       await config.setAccessToken(null);

@@ -71,6 +71,8 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
     const body = (await c.req.json().catch(() => null)) as { refreshToken?: string } | null;
     const refreshToken = body?.refreshToken ?? readRefreshToken(c);
     if (refreshToken === undefined) {
+      // An empty or unreadable cookie still counts as a session to the web route gate; remove it.
+      clearAuthCookies(c);
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Missing refresh token');
     }
     const outcome = await rotateSessionByToken(db, refreshToken, {
