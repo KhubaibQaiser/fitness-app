@@ -5,6 +5,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { PortalProvider, Text } from 'tamagui';
 import { TodayGroupHeading } from '@gymos/app/features/home/today-group-heading';
+import type * as SkeletonRow from '@gymos/app/features/home/today-skeleton-row';
 import { TodayTopLine } from '@gymos/app/features/home/today-top-line';
 import { PRIMARY_NAV } from '@gymos/app/features/shell/primary-nav';
 import { ScreenPath } from '@gymos/app/features/shell/screen-path';
@@ -179,6 +180,49 @@ describe('Today on the phone (S02 fix round 6)', () => {
     // The weight is in the face: Tamagui resolves $body at 600 to the 600 face's name.
     expect(number.fontFamily).toBeDefined();
     expect(number.fontFamily).toBe(styleOf('check-ins overdue').fontFamily);
+  });
+});
+
+// S02 fix round 8 (Phase 2's rule: a skeleton's box is the loaded text's box on the same platform). 3892402
+// set the name's box to 22 and the lead's reason box to 44 as literals: right on iOS, 2 and 4 pt short of
+// Android's 24 pt headline and body lines. The Android case fails there, by reading.
+describe("Today's phone skeleton row (S02 fix round 8)", () => {
+  type Module = typeof SkeletonRow;
+  // The row is a plain function of its props with no hooks, so its element tree can be read without a
+  // renderer: a module loaded apart for Android has its own React, which the file's renderer can't draw.
+  const boxHeights = (node: unknown, found: Record<string, unknown> = {}) => {
+    if (Array.isArray(node)) node.forEach((child) => boxHeights(child, found));
+    else if (typeof node === 'object' && node !== null && 'props' in node) {
+      const props = node.props as { testID?: string; height?: unknown; children?: unknown };
+      if (props.testID) found[props.testID] = props.height;
+      boxHeights(props.children, found);
+    }
+    return found;
+  };
+  const leadBoxes = (platform: 'ios' | 'android') => {
+    let found: Record<string, unknown> = {};
+    // The type scale picks its platform once, when it loads: a fresh module set, with React Native's
+    // platform chosen before the kit reads it.
+    jest.isolateModules(() => {
+      const { Platform } = jest.requireActual<{ Platform: { OS: string } }>('react-native');
+      jest.replaceProperty(Platform, 'OS', platform);
+      const { TodaySkeletonRow } = jest.requireActual<Module>(
+        '@gymos/app/features/home/today-skeleton-row',
+      );
+      found = boxHeights(TodaySkeletonRow({ wide: false, lead: true }));
+    });
+    return found;
+  };
+
+  it('iOS: one 22 pt headline line and two 22 pt body lines, as before', () => {
+    expect(leadBoxes('ios')).toEqual({ 'today-skeleton-name': 22, 'today-skeleton-reason': 44 });
+  });
+
+  it('Android: one 24 pt headline line and two 24 pt body lines', () => {
+    expect(leadBoxes('android')).toEqual({
+      'today-skeleton-name': 24,
+      'today-skeleton-reason': 48,
+    });
   });
 });
 

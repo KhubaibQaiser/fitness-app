@@ -576,6 +576,29 @@ describe('Today (S02), fix round 1', () => {
     ]);
   });
 
+  // Fix round 8 (Phase 2's rule: a skeleton's box is the loaded text's box on the same platform). 3892402
+  // set 22 and 44 as literals, 4 px short of Android's two 24 px body lines. Phone web doesn't move, so
+  // this one pins the values and passes on 3892402 too; the Android values are the mobile test's
+  // (`shell-native-chrome.test.tsx`), which fails there.
+  it('fix round 8: the phone skeleton text boxes are one headline line and two body lines, 22 and 44 px', () => {
+    signIn('coach-r8a', ['COACH']);
+    api.today = { default: query(undefined, { fetchStatus: 'fetching' }) };
+    const m = mount();
+    const heightOf = (id: string) => {
+      const box = m.host.querySelector(`[data-testid="${id}"]`);
+      if (!box) throw new Error(`no ${id}`);
+      return getComputedStyle(box).height;
+    };
+    expect(heightOf('today-skeleton-name')).toBe('22px');
+    expect(heightOf('today-skeleton-reason')).toBe('44px');
+    // One lead row in the page: only it has the reason box.
+    expect(m.host.querySelectorAll('[data-testid="today-skeleton-reason"]')).toHaveLength(1);
+    const narrow = m.host.querySelectorAll('[data-testid="today-skeleton-narrow"]');
+    const quiet = narrow[1]?.firstElementChild;
+    if (!quiet) throw new Error('no quiet skeleton row');
+    expect(getComputedStyle(quiet).minHeight).toBe('72px');
+  });
+
   // Fix round 5 (Phase 2's calls on the web re-shoot). Each of these fails at 465aa31, by reading.
   describe('fix round 5', () => {
     const classOf = (el: Element | null | undefined) => el?.getAttribute('class') ?? '';

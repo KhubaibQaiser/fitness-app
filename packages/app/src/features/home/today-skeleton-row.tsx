@@ -1,6 +1,12 @@
 'use client';
 
-import { Skeleton, SkeletonCircle, XStack, YStack } from '@gymos/ui';
+import { Skeleton, SkeletonCircle, TYPE_ROLE_STYLES, XStack, YStack } from '@gymos/ui';
+
+// The narrow row's text boxes are the loaded text's (the kit's queue row): one headline line for the
+// name, two body lines for the reason. 22 and 44 on phone web and iOS, 24 and 48 on Android. The role
+// holds "22px" on native and "22px tablet:…" on web, where the narrow row only draws below the tablet clause.
+const NAME_LINE = parseFloat(TYPE_ROLE_STYLES.headline.lineHeight);
+const REASON_LINES = 2 * parseFloat(TYPE_ROLE_STYLES.body.lineHeight);
 
 /**
  * A bone shaped like the queue row it replaces (the mock's `.sk-q`). Wide: 64 px, with the chip and
@@ -47,7 +53,7 @@ export const TodaySkeletonRow = ({
     <XStack minHeight={72} alignItems={lead ? 'flex-start' : 'center'} gap={12} padding={12}>
       <SkeletonCircle size={40} />
       <YStack flex={1} minWidth={0}>
-        <XStack height={22} alignItems="center">
+        <XStack height={NAME_LINE} alignItems="center" testID="today-skeleton-name">
           <Skeleton width={112} height={14} borderRadius={6} />
         </XStack>
         <YStack marginTop={2}>
@@ -55,7 +61,12 @@ export const TodaySkeletonRow = ({
         </YStack>
         {lead ? (
           <>
-            <YStack height={44} marginTop={6} justifyContent="space-around">
+            <YStack
+              height={REASON_LINES}
+              marginTop={6}
+              justifyContent="space-around"
+              testID="today-skeleton-reason"
+            >
               <Skeleton width="86%" height={12} borderRadius={6} />
               <Skeleton width="48%" height={12} borderRadius={6} />
             </YStack>
