@@ -1103,6 +1103,9 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
       expect(has(hint, 'height: 22px')).toBe(true);
       // 20 px of line inside the 1 px border: the web app's base 24 px line made the box 26 px high.
       expect(has(hint, 'line-height: 20px')).toBe(true);
+      // The mocks' `.kbd`: the control border on `bg.surface`.
+      expect(has(hint, 'border', 'var(--borderControl)')).toBe(true);
+      expect(has(hint, 'background-color: var(--bgSurface)')).toBe(true);
     }
     m.unmount();
   });

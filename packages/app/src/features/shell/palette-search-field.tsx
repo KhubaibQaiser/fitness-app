@@ -15,7 +15,9 @@ const hint = (key: string) => (
     height={22}
     color="fgSecondary"
     borderWidth={1}
-    borderColor="borderSubtle"
+    // The mocks' `--ctlBorder` at its root value, `border.control`, on `bg.surface`.
+    borderColor="borderControl"
+    backgroundColor="bgSurface"
     borderRadius={4}
     paddingHorizontal={6}
     aria-hidden
