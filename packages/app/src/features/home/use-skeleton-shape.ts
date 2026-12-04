@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { isWeb } from '@gymos/platform';
-import { ONE_LINE_REASON_PX, WIDE_PX } from './today-skeleton-styles';
+import { ONE_LINE_REASON_PX, ONE_LINE_TOP_LINE_PX, WIDE_PX } from './today-skeleton-styles';
 
 /**
  * Which row shape Today's skeleton draws (O66): the loaded row's rule, the list's own width, wide from
@@ -18,6 +18,7 @@ export const useSkeletonShape = () => {
       wide: true,
       narrow: true,
       twoReasonLines: true,
+      oneLineTopLine: false,
       byContainer: true,
       onLayout: undefined,
     } as const;
@@ -30,6 +31,8 @@ export const useSkeletonShape = () => {
     wide,
     narrow: !wide,
     twoReasonLines: width === undefined || width < ONE_LINE_REASON_PX,
+    // The top line's skeleton measures its own box with its own call of this hook; two lines before the measure, as a phone.
+    oneLineTopLine: width !== undefined && width >= ONE_LINE_TOP_LINE_PX,
     byContainer: false,
     onLayout,
   } as const;

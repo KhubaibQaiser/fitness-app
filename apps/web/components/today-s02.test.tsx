@@ -327,9 +327,10 @@ describe('Today (S02), fix round 1', () => {
       const m = mount();
       expect(m.host.querySelectorAll('[data-testid="today-skeleton-wide"]')).toHaveLength(6);
       expect(m.host.querySelectorAll('[data-testid="today-skeleton-narrow"]')).toHaveLength(5);
-      // Two top-line bars above the pinned chip bones on phones.
+      // The top-line bars above the pinned chip bones on phones. Since round 13 the HTML holds the
+      // one-line bar and the two-line bars, and a container query shows one or two (round 13's tests).
       const before = slot(m.host, 'before');
-      expect(before?.querySelectorAll('[aria-hidden="true"] > *')).toHaveLength(2);
+      expect(before?.querySelectorAll('[aria-hidden="true"] > *')).toHaveLength(3);
       expect(slot(m.host, 'pinned')?.childElementCount).toBe(1);
     });
 
@@ -476,9 +477,10 @@ describe('Today (S02), fix round 1', () => {
         ...m.host.querySelectorAll<HTMLElement>('[data-slot="before"] [aria-hidden="true"] > *'),
       ];
       const bars = lines.map((line) => line.firstElementChild as HTMLElement | null);
-      expect(bars.map((bar) => bar?.style.width)).toEqual(['48%', '92%']);
+      // Since round 13: the one-line bar, 62%, then the two-line bars; a container query shows one set.
+      expect(bars.map((bar) => bar?.style.width)).toEqual(['62%', '48%', '92%']);
       // The pulse wrapper holds the bone and nothing else between.
-      expect(bars.map((bar) => bar?.firstElementChild?.childElementCount)).toEqual([0, 0]);
+      expect(bars.map((bar) => bar?.firstElementChild?.childElementCount)).toEqual([0, 0, 0]);
     });
 
     // ca01dc3's button had the label only (the kit had no `icon` prop).
@@ -710,6 +712,98 @@ describe('Today (S02), fix round 1', () => {
         `${TABLET}: 40px`,
         `${DESKTOP}: 40px`,
       ]);
+    });
+  });
+
+  // Fix round 13 (round 12's measure: the list's top moved when the data landed). 7e0cd5e drew the top
+  // line's skeleton by the window (two bars below 744 px, one from it) and the chips' as one unwrapped row
+  // of five fixed bones: 22 px taller than the loaded line from 497 px of box below 744, and 22 + 52 px
+  // shorter than the loaded line and chips in a narrow column from 744. Each test fails there, by reading.
+  // jsdom applies no container query, no media rule and no layout, so these pin the HTML, the rules and
+  // the values; that the boxes match the loaded ones is the browser measure's proof (s02-round-13-proof).
+  describe("fix round 13: the top line's and the chips' skeletons take the loaded boxes", () => {
+    const loading = () => {
+      signIn('coach-r13a', ['COACH']);
+      api.today = { default: query(undefined, { fetchStatus: 'fetching' }) };
+      const m = mount();
+      return (id: string) => [...m.host.querySelectorAll(`[data-testid="${id}"]`)];
+    };
+
+    it('the top line: its own box is the container, with the one-line bar and the two-line bars under their classes', () => {
+      const all = loading();
+      // The phone's slot and the page's, both the same HTML: no bar count by the window.
+      const tops = all('today-top-line-skeleton');
+      expect(tops).toHaveLength(2);
+      for (const top of tops) {
+        expect(top.className).toContain('gymos-today-skel-top');
+        expect(
+          [...top.children].map((bar) =>
+            bar.className.includes('gymos-today-skel-top-one') ? 'one' : 'two',
+          ),
+        ).toEqual(['one', 'two', 'two']);
+        expect([...top.children].map((bar) => bar.className.includes('gymos-today-skel-top-two')))
+          // The one-line bar isn't also a two-line bar.
+          .toEqual([false, true, true]);
+      }
+      // A bar's box is one headline line, as the loaded line's.
+      expect(all('today-top-line-skeleton-bar').map((bar) => getComputedStyle(bar).height)).toEqual(
+        Array.from({ length: 6 }, () => '22px'),
+      );
+    });
+
+    it('the top line: one line from 496.5 px of its box, two below', () => {
+      loading();
+      const css =
+        document.querySelector('style[data-href="gymos-today-skeleton"]')?.textContent ?? '';
+      expect(css).toContain('.gymos-today-skel-top{container-type:inline-size}');
+      expect(css).toContain('.gymos-today-skel-top-one{display:none!important}');
+      expect(css).toContain(
+        '@container (min-width:496.5px){.gymos-today-skel-top-one{display:flex!important}.gymos-today-skel-top-two{display:none!important}}',
+      );
+    });
+
+    it("the chips: a bone per chip at the fixture's widths, wrapping as the loaded row; the pinned phone row doesn't wrap", () => {
+      const all = loading();
+      const rows = all('today-chips-skeleton');
+      // The pinned phone row, then the page's.
+      expect(rows.map((row) => getComputedStyle(row).flexWrap)).toEqual(['', 'wrap']);
+      expect(rows.map((row) => getComputedStyle(row).gap)).toEqual(['8px', '8px']);
+      const sheetRules = [...document.styleSheets].flatMap((sheet) =>
+        [...sheet.cssRules].map((rule) => rule.cssText),
+      );
+      const TABLET = '(min-width: 744px) and (max-width: 1199.98px)';
+      const DESKTOP = '(min-width: 1200px)';
+      const from744 = ['102.5px', '112.5px', '86.9px', '136px', '107.4px'];
+      for (const row of rows) {
+        const bones = [...row.querySelectorAll('[data-testid="today-chips-skeleton-bone"]')];
+        // jsdom applies no media rule: these are the widths below 744 px.
+        expect(bones.map((bone) => getComputedStyle(bone).width)).toEqual([
+          '108px',
+          '118.9px',
+          '91.3px',
+          '144.1px',
+          '113.4px',
+        ]);
+        // A bone that shrank would never wrap.
+        expect(bones.map((bone) => getComputedStyle(bone).flexShrink)).toEqual(
+          Array.from({ length: 5 }, () => '0'),
+        );
+        // Each bone's own width rules under a media (its classes are atomic), as "<its media>: <the width>".
+        const widths = bones.map((bone) =>
+          sheetRules
+            .filter(
+              (rule) =>
+                rule.startsWith('@media') &&
+                /[{ ]width: /.test(rule) &&
+                [...bone.classList].some((c) => rule.includes(`.${c}`)),
+            )
+            .map(
+              (rule) =>
+                `${/^@media ([^{]+?) \{/.exec(rule)?.[1]}: ${/[{ ]width: ([^;]+);/.exec(rule)?.[1]}`,
+            ),
+        );
+        expect(widths).toEqual(from744.map((w) => [`${TABLET}: ${w}`, `${DESKTOP}: ${w}`]));
+      }
     });
   });
 

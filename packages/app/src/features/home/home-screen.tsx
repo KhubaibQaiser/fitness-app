@@ -43,12 +43,9 @@ export const HomeScreen = () => {
     view.kind === 'queue' && view.offline ? (
       <TodayOfflineBanner asOf={model.asOf} retry={model.retry} />
     ) : null;
-  const topLine = (narrow: boolean) =>
-    view.kind === 'queue' ? (
-      <TodayTopLine parts={model.topLine} />
-    ) : (
-      <TodayTopLineSkeleton narrow={narrow} />
-    );
+  // The skeleton takes one line or two from its own box's width, as the loaded line does.
+  const topLine =
+    view.kind === 'queue' ? <TodayTopLine parts={model.topLine} /> : <TodayTopLineSkeleton />;
   // Above the pinned chips. The mock's phone gaps, with the shell's 12 px under the bar and the strip's own
   // 4 px above the chips: bar to top line 12 + 8, switch to top line 12 + 8, banner to top line 8 + 8, top
   // line to chips 12 + 4.
@@ -61,7 +58,7 @@ export const HomeScreen = () => {
         {banner === null ? null : <YStack marginBottom={8}>{banner}</YStack>}
         {pinned === null ? null : (
           <YStack marginTop={8} marginBottom={12}>
-            {topLine(true)}
+            {topLine}
           </YStack>
         )}
       </>
@@ -128,7 +125,7 @@ export const HomeScreen = () => {
                 <>
                   {/* The mock's `.topline` margin 8 0 16, and `.today .chips` 24 below. */}
                   <YStack marginTop={8} marginBottom={16}>
-                    {topLine(false)}
+                    {topLine}
                   </YStack>
                   <YStack marginBottom={24}>{chips(false)}</YStack>
                 </>

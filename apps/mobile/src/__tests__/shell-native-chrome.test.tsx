@@ -295,6 +295,50 @@ describe("Today's skeleton follows its row's own width (S02 fix round 9)", () =>
   });
 });
 
+// S02 fix round 13. 7e0cd5e drew the top line's skeleton by a prop of the slot (two bars in the phone's
+// slot at every width): 22 pt taller than the loaded line where it fits one line, on a tablet. Now it
+// measures its own box and is one line from 496.5 pt, a measured heuristic; the 497 case fails there.
+describe("Today's top line and chips skeletons take the loaded boxes (S02 fix round 13)", () => {
+  const bars = async (width: number | undefined) => {
+    const { TodayTopLineSkeleton } = jest.requireActual<{
+      TodayTopLineSkeleton: () => ReactElement;
+    }>('@gymos/app/features/home/today-top-line-skeleton');
+    await render(<TodayTopLineSkeleton />, { wrapper: Providers });
+    // The bones are hidden from assistive tech, so the queries ask for hidden elements too.
+    if (width !== undefined)
+      await fireEvent(
+        screen.getByTestId('today-top-line-skeleton', { includeHiddenElements: true }),
+        'layout',
+        { nativeEvent: { layout: { width } } },
+      );
+    return screen
+      .getAllByTestId('today-top-line-skeleton-bar', { includeHiddenElements: true })
+      .map((bar) => (StyleSheet.flatten(bar.props.style) as { height?: unknown }).height);
+  };
+
+  it('the top line: two 22 pt lines on a phone and before the first measure, one from 497 pt of its box', async () => {
+    expect(await bars(undefined)).toEqual([22, 22]);
+    expect(await bars(358)).toEqual([22, 22]);
+    expect(await bars(496)).toEqual([22, 22]);
+    expect(await bars(497)).toEqual([22]);
+    expect(await bars(820)).toEqual([22]);
+  });
+
+  // 7e0cd5e drew five fixed bones, 108 to 132 pt, whatever the chips' widths. The pinned row doesn't wrap.
+  it("the chips: a bone per chip at the fixture's widths", async () => {
+    const { TodayChipsSkeleton } = jest.requireActual<{
+      TodayChipsSkeleton: (props: { edge?: boolean }) => ReactElement;
+    }>('@gymos/app/features/home/today-chips-skeleton');
+    await render(<TodayChipsSkeleton edge />, { wrapper: Providers });
+    expect(
+      screen
+        .getAllByTestId('today-chips-skeleton-bone', { includeHiddenElements: true })
+        .map((bone) => (StyleSheet.flatten(bone.props.style) as { width?: unknown }).width),
+      // Jest's window is 750 pt wide, so these are the widths from 744; a phone's are 108 to 144.1.
+    ).toEqual([102.5, 112.5, 86.9, 136, 107.4]);
+  });
+});
+
 const Dirty = () => {
   useUnsavedEdits(true);
   return null;
