@@ -667,3 +667,43 @@ describe("AppScreen's refresh control and pinned header (F5e)", () => {
     });
   });
 });
+
+// Its own describe, so it merges beside the other open PRs on this file.
+describe("the selected segment's raise by mode (S02 round 3, item 28)", () => {
+  const selected = async (theme: 'light' | 'dark') => {
+    await render(
+      <TamaguiProvider config={tamaguiConfig} defaultTheme={theme}>
+        <SegmentedControl
+          options={[
+            { value: 'mine', label: 'Mine' },
+            { value: 'all', label: 'All coaches' },
+          ]}
+          value="mine"
+          onChange={jest.fn()}
+          ariaLabel="Clients shown"
+        />
+      </TamaguiProvider>,
+    );
+    const on = hosts('radio').find((node) => node.props['aria-checked'] === true);
+    if (!on) throw new Error('no selected segment');
+    return styleOf(on);
+  };
+  const ring = (style: Style) => style.borderColor ?? style.borderTopColor;
+
+  it('draws the ring and the light card shadow in light', async () => {
+    const style = await selected('light');
+    expect(style.borderWidth ?? style.borderTopWidth).toBe(1);
+    expect(ring(style)).not.toBe('transparent');
+    expect(style.shadowRadius).toBe(2);
+    expect(style.shadowOffset).toEqual({ width: 0, height: 1 });
+  });
+
+  it('keeps the 1 px ring in dark and draws no shadow, the approved text (O66)', async () => {
+    const style = await selected('dark');
+    expect(style.borderWidth ?? style.borderTopWidth).toBe(1);
+    expect(ring(style)).toEqual(expect.any(String));
+    expect(ring(style)).not.toBe('transparent');
+    expect(style.shadowColor).toBeUndefined();
+    expect(style.shadowRadius).toBeUndefined();
+  });
+});
