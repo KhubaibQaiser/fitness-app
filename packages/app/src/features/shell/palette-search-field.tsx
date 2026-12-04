@@ -56,7 +56,8 @@ export const PaletteSearchField = ({
     flexShrink={1}
     minHeight={40}
     paddingHorizontal="3"
-    borderRadius="radiusControl"
+    // The mocks' `--radiusMd`, 10 px, as the kit's field box; `radiusControl` is the frozen 8.
+    borderRadius={10}
     backgroundColor="bgField"
     borderWidth={1}
     borderColor="borderControlStrong"
