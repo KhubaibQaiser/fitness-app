@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { LayoutChangeEvent } from 'react-native';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Today, TodayItem } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
 import type * as HomeModule from '../../../packages/app/src/features/home';
-import type * as SkeletonShape from '../../../packages/app/src/features/home/use-skeleton-shape';
 
 /**
  * S02 Today, fix round 1, rendered (packages/app's vitest runs in node, with no DOM): the scope switch,
@@ -72,21 +70,6 @@ vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<object>()),
   useInfiniteQuery: () => api.roster,
 }));
-// jsdom has no layout, so nothing measures the skeleton's row. The real hook runs; this only hands a test
-// its `onLayout`, to report a width as the layout would.
-const skeletonRow = vi.hoisted(() => ({ measures: (_width: number): void => undefined }));
-vi.mock('../../../packages/app/src/features/home/use-skeleton-shape', async (original) => {
-  const actual = await original<typeof SkeletonShape>();
-  return {
-    useSkeletonShape: () => {
-      const shape = actual.useSkeletonShape();
-      skeletonRow.measures = (width) =>
-        shape.onLayout({ nativeEvent: { layout: { width } } } as LayoutChangeEvent);
-      return shape;
-    },
-  };
-});
-
 const query = (data: Today | undefined, over: Partial<Query> = {}): Query => ({
   data,
   isError: false,
@@ -619,33 +602,59 @@ describe('Today (S02), fix round 1', () => {
 
   // Fix round 9, item 1 (spec layout: rows switch on the list's own width, wide from 560 px). 39571cf
   // switched the skeleton by the window alone, at 744 px: a 600 px list kept both shapes, the phone's shown.
-  describe('fix round 9: the skeleton row follows its own measured width', () => {
-    const shapes = (width: number) => {
-      signIn('coach-r9a', ['COACH']);
+  // Round 9's measure is native's now (`shell-native-chrome.test.tsx`).
+  //
+  // Fix round 12, fix 1 (web re-shoot 4, NEW 1). e9b353f switched the server's HTML by the window, at
+  // 744 px (`gymos-from-tablet`, `gymos-below-tablet`), until a JS measure: the wrong shape in the first
+  // frames where the window and the list disagree (windows 594 to 743 and 744 to 1169). Now a container
+  // query on the rows' own box picks the shape, with no measure on web.
+  // jsdom applies no container query, so this pins the HTML and the rule; that the rule shows one shape
+  // from the first painted frame is the browser measure's proof (s02-round-12-proof), not this test's.
+  describe('fix round 12: the skeleton shape is a container query on the list, not the window', () => {
+    const skeleton = () => {
+      signIn('coach-r12a', ['COACH']);
       api.today = { default: query(undefined, { fetchStatus: 'fetching' }) };
       const m = mount();
-      act(() => skeletonRow.measures(width));
       const all = (id: string) => [...m.host.querySelectorAll(`[data-testid="${id}"]`)];
-      const rows = [...all('today-skeleton-wide'), ...all('today-skeleton-narrow')];
-      return {
-        wide: all('today-skeleton-wide').length,
-        narrow: all('today-skeleton-narrow').length,
-        // A measured shape is the only one drawn, so nothing is left to the window's width.
-        byWindow: rows.some((el) => /gymos-(from|below)-tablet/.test(el.className)),
-      };
+      return { m, wide: all('today-skeleton-wide'), narrow: all('today-skeleton-narrow') };
     };
+    const css = () =>
+      document.querySelector('style[data-href="gymos-today-skeleton"]')?.textContent ?? '';
 
-    it('a 600 px list draws the wide rows only, the lead then five', () => {
-      expect(shapes(600)).toEqual({ wide: 6, narrow: 0, byWindow: false });
+    it('both shapes are in the HTML, each under its container class, none by the window', () => {
+      const { m, wide, narrow } = skeleton();
+      expect(wide.map((el) => el.className.includes('gymos-today-skel-wide'))).toEqual(
+        Array.from({ length: 6 }, () => true),
+      );
+      expect(narrow.map((el) => el.className.includes('gymos-today-skel-narrow'))).toEqual(
+        Array.from({ length: 5 }, () => true),
+      );
+      expect(m.host.querySelectorAll('[role="status"] [class*="-tablet"]')).toHaveLength(0);
+      // The row only a wide list has (the second group's fifth) hides whole, hairline and all.
+      expect(wide[5]?.parentElement?.className).toContain('gymos-today-skel-wide');
+      expect(wide[4]?.parentElement?.className).not.toContain('gymos-today-skel-wide');
     });
 
-    it('560 px is wide, 559 is not', () => {
-      expect(shapes(560).wide).toBe(6);
-      expect(shapes(559)).toEqual({ wide: 0, narrow: 5, byWindow: false });
+    it("the container is the rows' own box, one per card", () => {
+      const { m, wide } = skeleton();
+      const lists = [...m.host.querySelectorAll('.gymos-today-skel')];
+      expect(lists).toHaveLength(2);
+      // The rows are its children, so its width is the width a loaded row measures.
+      expect(wide.map((el) => lists.indexOf(el.parentElement?.parentElement as Element))).toEqual([
+        0, 1, 1, 1, 1, 1,
+      ]);
+      expect(m.host.querySelector('[data-testid="today-skeleton-measure"]')?.parentElement).toBe(
+        lists[0],
+      );
     });
 
-    it('a 390 px list draws the phone rows only, the lead then four', () => {
-      expect(shapes(390)).toEqual({ wide: 0, narrow: 5, byWindow: false });
+    it('the rule: wide from 560 px of the container, narrow below', () => {
+      skeleton();
+      expect(css()).toContain('.gymos-today-skel{container-type:inline-size}');
+      expect(css()).toContain('.gymos-today-skel-wide{display:none!important}');
+      expect(css()).toContain(
+        '@container (min-width:560px){.gymos-today-skel-wide{display:flex!important}.gymos-today-skel-narrow{display:none!important}}',
+      );
     });
   });
 
