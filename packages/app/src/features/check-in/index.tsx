@@ -23,9 +23,9 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useApplyAdjustment, useCompleteCheckIn } from '../../api';
-import { useBackOr } from '../../lib/use-back-navigation';
 import { AppScreen } from '../shell/app-screen';
 import { adherenceBarTone, adherencePctToRating } from './adherence';
+import { useCheckInDone } from './use-check-in-done';
 import { VERDICT_COPY } from './verdict-copy';
 
 const VERDICT_ICON_BG = {
@@ -52,7 +52,8 @@ const BAR_COLOR = {
 /** Weekly check-in: capture → deterministic verdict → one-tap apply. */
 export const CheckInScreen = ({ clientId }: { clientId: string }) => {
   const router = useRouter();
-  const goBack = useBackOr(`/clients/${clientId}`);
+  const leave = useCheckInDone(clientId);
+  const goBack = leave.cancel;
   const complete = useCompleteCheckIn(clientId);
   const apply = useApplyAdjustment(clientId);
   const [weight, setWeight] = useState('');
@@ -173,7 +174,7 @@ export const CheckInScreen = ({ clientId }: { clientId: string }) => {
                 appropriate) before changing anything. This is not medical advice.
               </Body>
             ) : null}
-            <GhostButton onPress={() => router.replace(`/clients/${clientId}`)}>Done</GhostButton>
+            <GhostButton onPress={leave.done}>Done</GhostButton>
           </YStack>
         </Card>
       </AppScreen>
