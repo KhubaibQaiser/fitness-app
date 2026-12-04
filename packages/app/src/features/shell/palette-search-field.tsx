@@ -5,10 +5,19 @@ import { Icon, Search, Text, XStack } from '@gymos/ui';
 const hint = (key: string) => (
   <Text
     key={key}
+    // The mocks' `.kbd`: 600 at 12 px, at least 22 px square with its 1 px border. Its 16 px line sits
+    // centred in the 20 px inside, which one 20 px line draws the same; in px, since a bare number multiplies.
     fontSize={12}
+    fontWeight="600"
+    lineHeight="20px"
+    textAlign="center"
+    minWidth={22}
+    height={22}
     color="fgSecondary"
     borderWidth={1}
-    borderColor="borderSubtle"
+    // The mocks' `--ctlBorder` at its root value, `border.control`, on `bg.surface`.
+    borderColor="borderControl"
+    backgroundColor="bgSurface"
     borderRadius={4}
     paddingHorizontal={6}
     aria-hidden

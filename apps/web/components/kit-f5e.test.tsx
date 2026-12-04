@@ -852,9 +852,10 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     expect(has(mark, 'box-shadow', '1px var(--actionBorder)')).toBe(true);
     expect(rulesFor(mark, 'outline')).toEqual([]);
     expect(rulesFor(mark, 'border-top-width')).toEqual([]);
-    expect(has(mark?.firstElementChild, 'font-size: 15px')).toBe(true);
+    // The mocks' `.mark` takes the desktop body size, 14 on 20 px (S02 round 3: it was 15 on 22).
+    expect(has(mark?.firstElementChild, 'font-size: 14px')).toBe(true);
     // Line heights in px: a bare number is a multiplier on web, and made the row 328 px high.
-    expect(has(mark?.firstElementChild, 'line-height: 22px')).toBe(true);
+    expect(has(mark?.firstElementChild, 'line-height: 20px')).toBe(true);
     expect(has(brand?.lastElementChild, 'line-height: 20px')).toBe(true);
     for (const text of [mark?.firstElementChild, brand?.lastElementChild])
       expect(rulesFor(text, 'line-height').every((rule) => /line-height: \d+px/.test(rule))).toBe(
@@ -1065,6 +1066,96 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     const body = [...m.host.querySelectorAll('span')].find((el) => el.textContent === OFFLINE);
     expect(body?.parentElement?.textContent).toContain("You're offline");
     expect(rulesFor(body?.parentElement, 'gap')).toEqual([]);
+    m.unmount();
+  });
+});
+
+// Its own describe, away from the rows above, so it merges beside the other open PRs on this file.
+describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () => {
+  const has = (el: Element | null | undefined, ...needles: string[]) =>
+    rulesFor(el, ...needles).length > 0;
+
+  it('draws the sidebar\'s "Account" line at 500, and at 600 on Account, the mocks\' `.sn` and `.sn.on`', async () => {
+    const side = await import('../../../packages/app/src/features/shell/shell-sidebar');
+    for (const [activeHref, weight] of [
+      ['/', 500],
+      ['/settings', 600],
+    ] as const) {
+      const m = mount(<side.SideNav activeHref={activeHref} name="Demo coach" />);
+      const caption = [...m.host.querySelectorAll('.gymos-side-foot span')].find(
+        (el) => el.textContent === 'Account',
+      );
+      expect(has(caption, `font-weight: ${weight}`)).toBe(true);
+      m.unmount();
+    }
+  });
+
+  it("draws the search field's key hints at 600 in a box at least 22 px square, the mocks' `.kbd`", async () => {
+    const search = await import('../../../packages/app/src/features/shell/palette-search-field');
+    const m = mount(<search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />);
+    const hints = [...m.host.querySelectorAll('[aria-hidden="true"]')].filter((el) =>
+      ['/', 'Ctrl K'].includes(el.textContent),
+    );
+    expect(hints).toHaveLength(2);
+    for (const hint of hints) {
+      expect(has(hint, 'font-weight: 600')).toBe(true);
+      expect(has(hint, 'min-width: 22px')).toBe(true);
+      expect(has(hint, 'height: 22px')).toBe(true);
+      // 20 px of line inside the 1 px border: the web app's base 24 px line made the box 26 px high.
+      expect(has(hint, 'line-height: 20px')).toBe(true);
+      // The mocks' `.kbd`: the control border on `bg.surface`.
+      expect(has(hint, 'border', 'var(--borderControl)')).toBe(true);
+      expect(has(hint, 'background-color: var(--bgSurface)')).toBe(true);
+    }
+    m.unmount();
+  });
+
+  it("draws the bell's count at 600, 12 on 16 px, the mocks' `.cnt`", async () => {
+    const bell = await import('../../../packages/app/src/features/shell/shell-bell');
+    const m = mount(<bell.ShellBell onToday badge="3" label="Notifications, 3 unread" />);
+    // The innermost span: the theme's wrapper is a span with the same text.
+    const count = [...m.host.querySelectorAll('span')].findLast((el) => el.textContent === '3');
+    expect(has(count, 'font-size: 12px')).toBe(true);
+    expect(has(count, 'font-weight: 600')).toBe(true);
+    expect(has(count, 'line-height: 16px')).toBe(true);
+    m.unmount();
+  });
+
+  it('raises the selected segment with a ring and the card shadow in light, and with the ring and no shadow in dark (item 28)', () => {
+    const control = (
+      <ui.SegmentedControl
+        options={[
+          { value: 'mine', label: 'Mine' },
+          { value: 'all', label: 'All coaches' },
+        ]}
+        value="mine"
+        onChange={vi.fn()}
+        ariaLabel="Clients shown"
+      />
+    );
+    const selected = (node: ReactNode) => {
+      const m = mount(node);
+      return { m, on: m.host.querySelector('[role="radio"][aria-checked="true"]') };
+    };
+    const light = selected(control);
+    expect(has(light.on, 'var(--bgRaised)')).toBe(true);
+    expect(has(light.on, 'border', 'var(--borderSubtle)')).toBe(true);
+    expect(has(light.on, 'box-shadow')).toBe(true);
+    light.m.unmount();
+    // The approved text (O66): the ring in both modes, the shadow in light only.
+    const dark = selected(<ui.Theme name="dark">{control}</ui.Theme>);
+    expect(has(dark.on, 'var(--bgRaised)')).toBe(true);
+    expect(has(dark.on, 'border', 'var(--borderSubtle)')).toBe(true);
+    expect(has(dark.on, 'box-shadow')).toBe(false);
+    expect(rulesFor(dark.on, 'border').join('\n')).toContain('1px');
+    dark.m.unmount();
+  });
+
+  it("draws a list row's chevron at 18 px, the `.ic` of the kit sheet and of Today's mock", () => {
+    const m = mount(<ui.ListRow title="Plan v3 published" onPress={vi.fn()} />);
+    const chevron = m.host.querySelector('[role="link"] svg');
+    expect(chevron?.getAttribute('width')).toBe('18');
+    expect(chevron?.getAttribute('height')).toBe('18');
     m.unmount();
   });
 });

@@ -45,8 +45,8 @@ export const SideNav = ({
       <XStack alignItems="center" gap={10} minHeight={52} paddingHorizontal={8} paddingBottom={8}>
         {/* A 32 px box with a 1 px ring outside it, the mock's box-shadow, so the ring takes no room and
             follows the radius in every browser. The radius is the mock's `--radiusSm`, which the kit has no
-            token for yet; the "G" is the body role. Line heights carry their unit: a bare number is a
-            multiplier on web (22 was 330 px). */}
+            token for yet; the "G" is the body role at the width the sidebar shows from, 14 on 20 px. Line
+            heights carry their unit: a bare number is a multiplier on web (22 was 330 px). */}
         <YStack
           aria-hidden
           width={32}
@@ -57,7 +57,7 @@ export const SideNav = ({
           backgroundColor="actionBg"
           boxShadow="0 0 0 1px var(--actionBorder)"
         >
-          <Text fontWeight="700" fontSize={15} lineHeight="22px" color="actionFg">
+          <Text fontWeight="700" fontSize={14} lineHeight="20px" color="actionFg">
             G
           </Text>
         </YStack>
@@ -161,6 +161,9 @@ export const SideNav = ({
               <Text
                 fontSize={12}
                 lineHeight="16px"
+                // The mocks' `.sn` weight, which the caption inherits (600 from `.sn.on`); unset, web's base
+                // rule draws 300.
+                fontWeight={accountActive ? '600' : '500'}
                 color={accountActive ? 'actionWashText' : 'fgSecondary'}
               >
                 Account
