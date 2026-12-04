@@ -59,7 +59,11 @@ export const TodaySkeleton = () => {
                   ) : null}
                   {narrow && row < g.narrow ? (
                     <YStack testID="today-skeleton-narrow" {...classed(SKELETON_NARROW_CLASS)}>
-                      <TodaySkeletonRow wide={false} {...(group === 0 && row === 0 ? lead : {})} />
+                      <TodaySkeletonRow
+                        wide={false}
+                        hairline={row > 0}
+                        {...(group === 0 && row === 0 ? lead : {})}
+                      />
                     </YStack>
                   ) : null}
                 </YStack>

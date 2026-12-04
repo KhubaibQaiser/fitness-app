@@ -605,6 +605,19 @@ describe('Today (S02), fix round 1', () => {
     const quiet = narrow[1]?.firstElementChild;
     if (!quiet) throw new Error('no quiet skeleton row');
     expect(getComputedStyle(quiet).minHeight).toBe('72px');
+    // Fix round 14 (N2). 4d13785 drew every quiet row 72 under a 1 px hairline, 73 apart; the loaded rows
+    // are 72 apart. A row under a hairline is 71 + 1, the 1 px taken from its top padding; the first row of
+    // a card (above) and the lead keep theirs. The 71 and 11 fail on 4d13785, by reading.
+    const under = narrow[2]?.firstElementChild;
+    if (!under?.parentElement?.parentElement) throw new Error('no second quiet skeleton row');
+    expect(getComputedStyle(under.parentElement.parentElement).borderTopWidth).toBe('1px');
+    expect(getComputedStyle(under).minHeight).toBe('71px');
+    expect(getComputedStyle(under).paddingTop).toBe('11px');
+    expect(getComputedStyle(quiet).paddingTop).toBe('12px');
+    const lead = narrow[0]?.firstElementChild;
+    if (!lead) throw new Error('no lead skeleton row');
+    expect(getComputedStyle(lead).minHeight).toBe('72px');
+    expect(getComputedStyle(lead).paddingTop).toBe('12px');
   });
 
   // Fix round 9, item 1 (spec layout: rows switch on the list's own width, wide from 560 px). 39571cf

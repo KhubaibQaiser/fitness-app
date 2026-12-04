@@ -34,7 +34,7 @@ export const TodaySkeletonRow = ({
 }: {
   wide: boolean;
   lead?: boolean;
-  /** Wide: the row sits under a 1 px hairline, which is part of its 64 px (the mock's pitch, and the loaded row's). */
+  /** The row sits under a 1 px hairline, which is part of its 64 px (wide) or 72 px (narrow): the loaded row's pitch. */
   hairline?: boolean;
   /** The narrow lead: its reason takes two lines, as on a phone; one on a wider list. */
   twoReasonLines?: boolean;
@@ -79,7 +79,16 @@ export const TodaySkeletonRow = ({
       </XStack>
     </XStack>
   ) : (
-    <XStack minHeight={72} alignItems={lead ? 'flex-start' : 'center'} gap={12} padding={12}>
+    // Under a hairline the row gives it 1 px, of its minimum and of its top padding (the bones' 48 px and
+    // the padding fill 72, so the minimum alone would not move it): hairline and row are the loaded row's
+    // 72, whose own hairline takes no room. On Android the roles' lines make that 74, here and loaded.
+    <XStack
+      minHeight={hairline ? 71 : 72}
+      alignItems={lead ? 'flex-start' : 'center'}
+      gap={12}
+      padding={12}
+      {...(hairline ? { paddingTop: 11 } : {})}
+    >
       <SkeletonCircle size={40} />
       <YStack flex={1} minWidth={0}>
         <XStack height={NAME_LINE} alignItems="center" testID="today-skeleton-name">
