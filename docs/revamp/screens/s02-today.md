@@ -24,6 +24,9 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
    4. Due today
    5. Drafts awaiting publish
    6. Intake drafts to resume
+
+   Each group is its heading above one `RowGroup` card (F5e), with a hairline between rows.
+
 4. **Queue rows.**
    - **Status chips** use each status's own icon and words, from F2's formatter:
      - overdue: amber with a clock, "Check-in 109 d overdue" (O140);
@@ -32,6 +35,7 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
      - due today: a calendar;
      - plan draft: dashed, with a pencil, "Draft v1";
      - intake draft: "Intake, step 3 of 5".
+     - a calm chip's words take `statusSuccessWashText` (O156). This changes one drawing in the approved mock, which drew them in the plain success tone.
    - **Lists 560 px wide or more** (desktop, and iPad full screen): the F5 queue row, 64 px (O66). Rows switch on the list's own width, not the device:
      - avatar, name, and a reason in words on one line with an ellipsis ("Weighed 84.5 kg on 6 Aug"); the full text is on the hub;
      - the status chip;
@@ -57,10 +61,11 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
 7. **Phone and native:**
    - Large title "Today", with the bell trailing (F6). The bell pushes the inbox onto Today's stack, and Today stays the active tab there (O71).
    - The admin scope switch, as a segmented control, sits above the top line.
-   - The chip row is pinned under the title and scrolls horizontally.
+   - The chip row scrolls horizontally. At rest it sits under the scope switch and the top line, and it pins under the title once it reaches the bar (F6 requirement 9).
+   - On iPhone the pinned strip is frosted and reads as one surface with the bar, with no thin line between them (O158).
    - The queue fills the screen.
    - Pull to refresh, with no haptic.
-8. **Batch.** "Start check-in" passes the remaining overdue and due ids (screens README, hand-offs).
+8. **Batch.** "Start check-in" passes the remaining overdue and due ids, and adds `from=today` (O162; screens README, hand-offs). The `C` key uses the same address.
 9. **Scope switch** (rulings O35):
    - The top line, the chip counts, the queue and the rail default to the coach's own clients.
    - Admins and outlet managers who also have a coach profile get a "Mine / All coaches" switch, defaulting to Mine; coaches see none.
@@ -73,18 +78,24 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
 - All clear: only when the queue is truly empty. One card replaces the top line and chips, with "Next check-in due Thu 26 Nov".
 - First run with 0 clients: the top line, chips and rail are hidden. The F8 illustration shows, with **Add your first client** and "See how targets are calculated".
 - Loading: skeleton rows shaped like the row they replace.
+  - A skeleton's box equals the loaded box, on the same platform and at the same list width, so nothing moves when the data lands.
+  - The shape switches on the list's own width, wide from 560 px, as the rows do: by a container query on web and by measuring the list on native.
+  - A text bone's box takes its type role's line height.
+  - Two measured widths stand in for text length the skeleton can't know: the width at which the lead's reason fits one line, and the width at which the top line does.
 - Error: "Couldn't load Today" with "Try again in a moment." and Retry. The top line, chips and rail are hidden, and the bell drops its badge.
 - Offline (O142): the kit's info banner with Try again, above the queue as it last loaded, and row actions stay live. The bell drops its badge rather than show a stale count. Client hubs aren't assumed to be cached, so a tap on a client that can't load shows the normal error state with Try again.
 - A filter chip with zero items.
 
 ## Motion and haptics
 
+- A check-in started from Today returns the coach to Today on Done (O162; S07).
 - When a check-in completes and the coach returns, its row leaves (`fast`, exit easing), the rows below close the gap (`base`), and the counts roll (`rolling-number`).
 - On phones the next row then becomes the lead:
   - it grows while the rows below move down (`base`, standard easing);
   - its reason and button fade in (`FadeIn`, `base`, standard easing);
   - under reduced motion it snaps, with a 120 ms fade;
   - focus lands on the new lead's name, and a polite status says, for example, "Demo client 22 done. Next: Demo client 5."
+  - the lead flips only after the close ends, never mid-move. State first (`motion.md` §1): the new lead's state (the counts, the focus target, the announcement) commits at once, only its visual grow is scheduled, on the token timer after the close, and an update mid-sequence jumps to the final state.
 - First-load stagger of 30 ms × 5. Chip fill is `instant`.
 - Reduced motion: block fade and an instant count swap with the highlight wash.
 - No haptics except `select` on chips.
@@ -105,7 +116,7 @@ Approved 2026-12-02 (O142): populated, scrolled, admin on Mine and on All coache
   - Group order, and oldest first inside each group.
   - The phone lead row is the first item in group order, and the next item becomes the lead when it's done.
   - Each status's chip shows its own icon and words (#238).
-  - Row actions route correctly, including the `next` list.
+  - Row actions route correctly, including the `next` list and `from=today`, from the button and from the `C` key.
   - The all-clear message never renders while items exist.
   - First-run, error and offline states. While offline, a tap on a row still navigates to the hub; the hub's own error state belongs to S04.
   - Keyboard shortcuts work inside the queue and do nothing outside it.

@@ -28,10 +28,11 @@ Find a client and scan caseload health with the loop's columns, at any roster si
    - Goal appears once. The "Progress" placeholder column is removed (bug 14).
 
 2. **Search** with an icon, a visible label for screen readers, and the `/` shortcut. Filter chips include Overdue, with server counts.
-3. **Phone web:** 72 px rows (avatar, name, a status line in words, chevron), with search pinned. "New client" is a header button.
+3. **Phone web:** 72 px rows (avatar, name, a status line in words, chevron) in one `RowGroup` card (F5e), with a hairline between rows, and with search pinned. "New client" is a header button.
 4. **Native:** large title "Clients" with a search bar. "New client" is the trailing nav-bar button on iOS and a FAB on Android. Recycled list; rounded search and filter controls (N13).
 5. **Same data on every breakpoint.** The desktop shows CHECKIN_OVERDUE as the phone does (bug 12).
 6. **Scope switch** (rulings O35, O152): admins and outlet managers who also coach get a "Mine / All coaches" switch, defaulting to Mine; coaches see none. An admin or outlet manager with no coach profile sees "All coaches" with no switch (O152). It's the same control and the same stored choice as on Today, so the counts on both always match.
+7. **The calm chip** (O156): the on-track chip's words take `statusSuccessWashText`, as on Today.
 
 ## States
 
