@@ -1,7 +1,7 @@
 # S02: Today
 
 - **Routes:** web `apps/web/app/(coach)/page.tsx` (`/`); native: the Today tab root (route file placed by F6).
-- **Owned paths:** `packages/app/src/features/home/**` and the two route files.
+- **Owned paths:** `packages/app/src/features/home/**` and the two route files. The paths granted on top of these are in the README's §6.
 - **Depends on:** F6; F5c (the kit work below, O144); F5e (the wide row's coach, the row ref and tab order, pull to refresh, the pinned chips and the row motion, O153); F7.10 (each row's coach, the rail's week and activity, and the reason detail, O150); F7.1 (queue and pulse, plus its prefetch helper, which S02 calls from its route file); F7.9 for intake-draft rows; F8 (the first-run and error illustration slots). Kit work Today needs, outside its owned paths (README §6: screens don't edit `packages/ui`): issue #238 (the status chip takes each status's own icon, and F2's overdue status becomes amber with a clock, O140), an intake-draft status in F2's formatter ("Intake, step 3 of 5"), and phone row C as a kit row, which Clients reuses. F5c builds them before S02, in Phase 1's lane after F8 (O144).
 - **Evidence:** critique 10, top-10 #1, §4, §5.2, §8 #1; `motion.md` §5.1; perf (Today LCP 3.5 s cold phone).
 - **Mock:** approved by the owner on 2026-12-02 (O142): [`mocks/S02/today.html`](../mocks/S02/today.html). Build to it and list any difference.
@@ -48,7 +48,7 @@ Answer "who needs me today, and what do I do first?" Today is a work queue, not 
      - **On "All coaches"**, a narrow row adds a quiet "Coach: name" line under the name (O142), reading "Coach: you" for the viewer's own clients. A wide row puts the coach's name before the reason ("Demo coach 3 · Reported chest pain…"; "You" for the viewer's own clients), and the rail's recent activity names each event's coach.
      - **When the lead row's task is done,** the next row becomes the lead (see Motion).
    - **Screen readers:**
-     - on native, a row is one element labelled with the name, the status and, on red-flag and blocked-plan rows, the reason. The lead row's button stays a separate element;
+     - on native, a row is one element labelled with every text it shows, in reading order: the name, the coach line, the status and the reason whenever it's shown (F5c requirement 4, O151). The lead row's button stays a separate element;
      - on web, the name link points at the chip with `aria-describedby`;
      - list names are plural-aware ("Overdue, 7 clients").
 5. **Desktop right rail** (4 of 12 columns): "This week" (check-ins done, as a plain bar with numbers) and recent activity (plans published, clients added). It stays in view while the list scrolls, and it follows the scope switch.
