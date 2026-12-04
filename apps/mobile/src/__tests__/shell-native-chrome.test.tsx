@@ -286,6 +286,17 @@ describe("Today's skeleton follows its row's own width (S02 fix round 9)", () =>
     expect(await shapes(undefined)).toEqual({ wide: 0, narrow: 5, reasonLines: 2 });
   });
 
+  // Fix round 14 (N5): a 0 width is a box that isn't laid out; without the guard it would turn a
+  // tablet's wide rows back into a phone's.
+  it('a layout event of width 0 leaves the shape as it was', async () => {
+    expect(await shapes(820)).toEqual({ wide: 6, narrow: 0, reasonLines: 0 });
+    await fireEvent(screen.getByTestId('today-skeleton-measure'), 'layout', {
+      nativeEvent: { layout: { width: 0 } },
+    });
+    expect(screen.queryAllByTestId('today-skeleton-wide')).toHaveLength(6);
+    expect(screen.queryAllByTestId('today-skeleton-narrow')).toHaveLength(0);
+  });
+
   // Fix round 12, fix 2. e9b353f drew two reason lines on every narrow list: 22 pt taller than the loaded
   // lead where the reason fits one line. Fix round 14 (N1): 4d13785 used web's 363, measured at 15 px
   // type, for iOS's 17 pt body, so an iPhone 16 Pro's list (402 - 2 x 16 of gutter - 2 x 1 of card border
