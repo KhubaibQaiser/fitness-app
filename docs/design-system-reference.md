@@ -127,7 +127,7 @@ A tenant supplies one hex, `branding.colors.primary` in its manifest under `infr
 ## 8. Not covered here yet
 
 - **Typography** stays as today (Inter for UI, Roboto Mono for figures) until F2 ships the Floodlight type roles (`tokens.md` §10).
-- **Space and radius**: the app's Tamagui scales stay as today until F5 moves components to the Floodlight scale (`floodlight.primitives`, `tokens.md` §11).
+- **Space and radius**: the numeric space tokens are still the frozen v4 scale, not Floodlight's (`floodlight.primitives`, `tokens.md` §11); F5 didn't move them. Revamp screens take spacing in pixels from the mock until the tokens move to the mock's scale in one change after the last screen (rulings O159, issue #268). The same holds where no token gives the mock's value, such as a 10 px radius.
 - **Tamagui's own component keys** (`background`, `color1` to `color12` and the palettes Tamagui's built-in components read) still come from the frozen config v4 copy (`packages/ui/src/config-v4-values.ts`) until F5 replaces those components.
 
 ## 9. Component inventory (until F5)
