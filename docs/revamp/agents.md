@@ -1,6 +1,6 @@
 # How agents deliver the revamp
 
-Roles come from ADR-0018: a **parent** (the coordinator), one **builder** (Opus) per task and one **reviewer** (Sonnet) per task (R10). Coordinators and builders run on Opus, with Sonnet for simple, mechanical builder work, and no agent runs on Fable unless the owner names it (rulings O57). Reviewers of UI-related changes, and agents that verify UI, run on Opus; reviewers of non-UI changes stay on Sonnet (rulings O46). This file is the operating manual for all three. It adds to `AGENTS.md` and never relaxes it. The one merge exception it relies on is written in `AGENTS.md` itself (rulings O12).
+Roles come from ADR-0018: a **parent** (the coordinator), one **builder** per task and one **reviewer** per task (R10). Every agent runs on Fable 5.2 at medium effort: coordinators, builders, designers, reviewers and helpers alike (the owner, 2026-12-03: "use fable 5.2 medium for all the work. ALL work"). This replaces the earlier model lines: R10's Opus builders and Sonnet reviewers, O46, O57 and O139's Opus designer. This file is the operating manual for all three. It adds to `AGENTS.md` and never relaxes it. The one merge exception it relies on is written in `AGENTS.md` itself (rulings O12).
 
 ## Parent
 
@@ -10,7 +10,7 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** (Opus)
 
 **Each cycle:**
 
-1. **Check usage, then pick ready tasks** (rulings O39). Before starting any builder or reviewer, read the plan limits; at 80% of any limit that could run out before its reset, ask the owner first, and after a "keep going" ask again at 90%. To park on his word: bring branches to a stable point, write `.agent-notes/parked-phase2-<date>.md` (done, in flight, open decisions, first steps to resume), and stay idle until he says resume. A task is ready when:
+1. **Check usage, then pick ready tasks** (rulings O39). Before starting any builder or reviewer, read the plan limits, both figures. At 50% of any limit, raise a warning through the main session and ask whether to continue, but keep working and stop nothing (the owner, 2026-12-03; this replaces the ask at 80% for now). If a limit is reached, tell the main session at once, start nothing new and hold. Both usage figures go in every message to the main session. To park on his word: bring branches to a stable point, write `.agent-notes/parked-phase2-<date>.md` (done, in flight, open decisions, first steps to resume), and stay idle until he says resume. A task is ready when:
    - its dependencies have merged;
    - its blocking rulings are answered;
    - for visual code, its mock is approved.
@@ -40,12 +40,13 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** (Opus)
    - A mock change that alters a spec also updates the spec, in a docs PR, the same day.
    - **One screen at a time** (rulings O149): a mock is drawn only for the current screen.
    - **How a screen mock is made** (rulings O139):
-     - A designer agent on Opus draws it. It loads `khubaib:fe-quality-bar`, `impeccable:impeccable` and `ui-ux-pro-max:ui-ux-pro-max`, in that order, and says which rule won any clash.
+     - A designer agent draws it. It loads `khubaib:fe-quality-bar`, `impeccable:impeccable` and `ui-ux-pro-max:ui-ux-pro-max`, in that order, and says which rule won any clash.
      - The shipped tokens, type, kit, approved shells, ADR-0019's chrome-only glass and the rulings are limits that no skill overrides. An idea that needs a limit broken is drawn to the limit and listed as a proposal.
      - A separate pass runs `design:design-critique` and `design:accessibility-review` before the owner sees it. Its findings are fixed or listed.
      - The mock's note to the owner says which skills were loaded, and carries a data check: for each thing the mock shows, the API field on main that supplies it, or "no data yet" (O151).
+     - The note also carries a shell check, beside the data check: a screen mock may not change a shell measurement (bars, tab bar, sidebar, gutters) without listing it as a choice (O160).
      - One mock designer may run beside the lane's one code builder.
-5. **When a builder reports "PR ready",** brief a fresh reviewer with the template below. The reviewer gets the diff and the spec, never the builder's reasoning.
+5. **When a builder reports "PR ready",** brief a fresh reviewer with the template below. The reviewer gets the diff and the spec, never the builder's reasoning. A review of a kit or screen PR opens the mock's frames and CSS, not only its notes and the spec text; a review that didn't open the mock says so.
 6. **Pass the reviewer's findings back to the builder as a fix list.** Repeat with a fresh reviewer until it reports `BLOCKERS: 0` and no unaddressed non-blocking item. A finding is fixed unless the builder shows with evidence that it is wrong; the parent decides.
 7. **Merge** (rulings R9 and O12) when all of these hold:
    - The review is clean.
@@ -68,6 +69,22 @@ Roles come from ADR-0018: a **parent** (the coordinator), one **builder** (Opus)
 - reaches into another task's scope.
 
 Revert the stray change, and route the need through the right lane.
+
+## Matching the mock
+
+- **Screenshots at true size.** 390 × 844 and 1440 × 1000, at full pixel width and never scaled, with the mock's own data. A screen's screenshots are mock-and-build pairs with a diff.
+- **A mock-conformance pass comes before any screen's screenshots go to the owner.** A fresh UI reviewer, with `khubaib:fe-quality-bar` loaded, compares the built screen with the mock's HTML and CSS, element by element, at 390 and 1440, in light and dark, in every approved state. Its output is a table: element, mock value, built value, verdict.
+- **The two-mock test.** When the shell's or kit's approved mock and the screen's approved mock agree, the build is wrong and is fixed to them. When they disagree, the choice is the owner's.
+- **An approved sentence beats both mocks.** When both mocks agree but an approved spec sentence says otherwise, the sentence wins, and the difference is listed for the owner.
+- **Small differences.** This rule is the coordinator's, and the owner may overrule it:
+  - 3 px or more, or a wrong colour, weight or order, is fixed;
+  - a wrong value with a known cause is fixed, even at 1 px;
+  - 1 to 2 px with a deliberate cause, or with no cause found, is listed for the owner;
+  - what a mock can't draw, such as a real blur, isn't a difference.
+- **Findings** (O157). The test for every finding: does it stop the current screen matching its approved mock, motion included, or stop its PR merging or deploying?
+  - Yes: it's fixed, in the smallest change.
+  - No: it becomes a GitHub issue and work goes on. The coordinator files it directly, after a search, and lists the numbers in its next message to the main session.
+  - Anything about sign-in, sessions, authorization, permissions, secrets or health data is never filed. It goes to the owner through the main session.
 
 ## Builder brief (template)
 
@@ -97,7 +114,7 @@ Report back in .agent-notes/<task-id>-report-<n>.md (rulings O40), and reply wit
   - the done conditions, each with its evidence;
   - the screenshots, linked by `raw.githubusercontent.com` URLs from the `screenshots` branch under `revamp/<task-id>/`.
 - **Never** push to `main`, force-push, read `.env`, or run paid services (model API calls, cloud builds) without the owner's OK. CI is free here.
-- **Out-of-scope findings** (rulings O34): a bug, issue, performance or tech-debt finding outside the task is never fixed or filed by the builder. List it in the report (what, where, evidence, impact, suggested fix); the parent takes it to the owner, and an issue is filed only on his yes. Mark a security hole "security", keep its detail out of every public text (PR body, commit, issue), and report it to the parent only.
+- **Out-of-scope findings** (rulings O34): a bug, issue, performance or tech-debt finding outside the task is never fixed or filed by the builder. List it in the report (what, where, evidence, impact, suggested fix). On the revamp track the coordinator then applies O157's test (Matching the mock, below) and files what doesn't block the screen as an issue directly, which replaces O34's ask-first step. Mark a security hole "security", keep its detail out of every public text (PR body, commit, issue), and report it to the parent only.
 - **Files, not memory** (rulings O40): the brief, the report and any findings live in files under `.agent-notes/` in the main checkout; a message carries the status and the file's path.
 - **Browsers** (rulings O38): prefer the in-app browser. The owner's Chrome is allowed only for test sign-ins on localhost, never for real sites or accounts.
 - **Native evidence:**
