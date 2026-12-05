@@ -1,6 +1,8 @@
 # Phase 3: screens
 
-One screen at a time (rulings O149): one builder and one reviewer for the current screen, once its gates open ([README §4](../README.md#4-phases-and-dependency-graph)). Each spec below is the builder's whole brief together with [`agents.md`](../agents.md).
+**Superseded where they conflict (O182, O184):** each screen is now designed in the Glass Deck language before any is built, and its `design.md` under [`../design/`](../design/README.md) wins over the spec below where the two disagree. Today's is locked ([`../design/today/design.md`](../design/today/design.md)); the rest are not designed yet. The specs stay as the record of each screen's data, routes and owned paths.
+
+One screen at a time (rulings O149, its order replaced by O184): one builder and one reviewer for the current screen, once its gates open ([README §4](../README.md#4-phases-and-dependency-graph)). Each spec below is the builder's whole brief together with [`agents.md`](../agents.md).
 
 | Id                         | Screen                                  | Starts after | Data slice                        | Mock priority |
 | -------------------------- | --------------------------------------- | ------------ | --------------------------------- | ------------- |

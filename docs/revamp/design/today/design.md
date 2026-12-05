@@ -1,0 +1,602 @@
+# Today (S02): Glass Deck design
+
+**The prototype wins.** [`prototype.html`](prototype.html) in this folder is the locked design. Where this text and the file disagree, the file wins.
+**The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay entrance, show loading, reset data, clear the day, many clients, slow motion, reduced motion, time of day) only exist to judge the prototype. Build none of it.
+
+- **State:** locked 2026-12-05 (ruling O182), after five prototype rounds. Six picks on the way are ruling O181.
+- **Shared parts:** colour, sky, glass, type, spacing, radii, icons, the segmented control, buttons and press, the dock, the avatar token, the week ring, the sheet, the empty note, skeletons, motion, breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md). This file names them and adds only what is Today's.
+- **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in a browser at the stated size, fonts loaded. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#14-open-points).
+- **Superseded:** the old S02 spec's look and the approved S02 mock, where they conflict with this file (rulings O182, O184). The spec's routes, hand-offs and owned paths stay the record.
+
+## 1. Purpose
+
+Today is a coach's work queue, one client at a time. The client who is up sits on a glass card at the top of a stack; the rest wait behind it and in a row of tokens. The coach acts on the card (starts or reviews the check-in, reviews the draft), skips it to the back, or turns it over (phone) to see what the front does not say. A week ring shows how many owed check-ins are done this week. When nobody is left, the ring becomes the screen's hero.
+
+The idea in one line, from the designers: the original Deck, unchanged in how it works and how it is laid out, with glass as its only material.
+
+## 2. Layout
+
+### 2.1 Phone, designed at 390x844
+
+A five-row grid inside the phone column (max width 520, centred), with the dock floating over the bottom:
+
+```
+columns: 1fr auto
+rows:    auto auto auto minmax(0,1fr) auto
+areas:   "head  week"
+         "chips chips"
+         "rail  rail"
+         "stage stage"
+         "actions actions"
+padding: safe-top 0 (safe-bottom + 84px)
+```
+
+Measured at 390x844 (no safe areas in the browser):
+
+| Part                | x     | y   | Width | Height | Notes                                                                        |
+| ------------------- | ----- | --- | ----- | ------ | ---------------------------------------------------------------------------- |
+| Header (title)      | 0     | 0   | 266.7 | 56     | `min-height:56px`, left padding 16, gap 12; title box at x 16, y 14, 28 tall |
+| Week group          | 266.7 | 0   | 123.3 | 56     | Ring first, text after (`row-reverse`), gap 8, padding `0 16px 0 8px`        |
+| Week ring           | 270.7 | 6   | 44    | 44     |                                                                              |
+| Week text           | 320.7 | 12  | 53.3  | 32     | "of 9" / "this week", two lines of 12/16                                     |
+| Filter tabs         | 16    | 60  | 358   | 40     | Margin 4 above, 16 each side; padding 3; buttons 34 tall (first: 88 wide)    |
+| Token row           | 0     | 100 | 390   | 68     | Padding 12 16, gap 12; tokens 44; scrolls sideways with no scroll bar        |
+| Current-client ring | 10    | 106 | 56    | 56     | 6 px outside the current token                                               |
+| Stage               | 0     | 168 | 390   | 530    | Takes the rest of the height                                                 |
+| Top card            | 16    | 248 | 358   | 442    | Deck inset `peek×2 + 8` (80) above, 16 each side, 8 below                    |
+| Card one back       | 25.8  | 212 | 338.3 | 417.7  | 36 up, 94.5%                                                                 |
+| Card two back       | 35.7  | 176 | 318.6 | 393.4  | 72 up, 89%                                                                   |
+| Actions row         | 0     | 698 | 390   | 62     | Padding 8 16, gap 8                                                          |
+| Skip                | 16    | 706 | 84    | 46     | `flex: 0 0 84px`                                                             |
+| Primary             | 108   | 706 | 266   | 46     | Takes the rest                                                               |
+| Dock                | 16    | 768 | 358   | 64     | 12 above the bottom safe area                                                |
+
+On the top card's front at this size (measured): strip y 248, 36 tall; name y 292 (8 below the strip), 36 tall; reason y 336, two lines, 48 tall; figure row y 400 (16 below), 48 tall; trend y 464 (16 below), 150 tall (it takes the free height); last note y 626 (12 below), two lines, 40 tall; 24 padding at the bottom. Content is 310 wide (24 padding each side). The turn button sits at x 318, y 248, 44 by 44.
+
+The file declares the phone actions row's padding as `6px 16px` in a media rule, but a later rule with the same weight sets `8px 16px`, so the rendered padding is 8 (measured). Build 8.
+
+### 2.2 Desktop, designed at 1440x1000
+
+Three parts: everyone on the left, the stage in the middle, the week and the client on the right. The dock floats on the left edge.
+
+```
+padding: 24px 32px 24px 136px      column-gap: 24px
+columns: 372px minmax(0,1fr) 356px
+rows:    auto auto minmax(0,1fr) auto
+areas:   "head  stage week"
+         "chips stage week"
+         "rail  stage detail"
+         "rail  actions detail"
+--ring: 120px   --top: 136px   --ch: min(620px, 100dvh - 136px - 128px)
+```
+
+The stage and its light span all rows of the middle column (`grid-area: 1/2/-1/3`), are `top + ch` tall (756 at 1000 high), and the deck starts `top` (136) down. The actions sit under the card at the card's width.
+
+Measured at 1440x1000:
+
+| Part          | x     | y   | Width | Height  | Notes                                                                                                |
+| ------------- | ----- | --- | ----- | ------- | ---------------------------------------------------------------------------------------------------- |
+| Header        | 136   | 24  | 372   | 56      | Title 32/36 (36 tall) over the date 14/20; `justify-content: space-between`                          |
+| Filter tabs   | 136   | 96  | 372   | 52      | 16 above; padding 4; buttons 44 tall (first: 91 wide)                                                |
+| Rail tray     | 136   | 160 | 372   | content | 12 above; padding 8, radius 28, gap 4; rows 356 by 56; scrolls up and down; max height `100% - 12px` |
+| Rail row disc | 152   | 176 | 40    | 40      | Row padding `8px 16px 8px 8px`, gap 12                                                               |
+| Stage         | 532   | 24  | 496   | 756     |                                                                                                      |
+| Top card      | 560   | 160 | 440   | 620     | `width: min(440px, 100% - 48px)`, centred                                                            |
+| Card one back | 572.1 | 124 | 415.8 | 585.9   |                                                                                                      |
+| Card two back | 584.2 | 88  | 391.6 | 551.8   |                                                                                                      |
+| Actions row   | 560   | 780 | 440   | 80      | 24 above; Skip 96 wide, primary 336 wide, both 56 tall                                               |
+| Week group    | 1052  | 24  | 356   | 124     | Ring then text, gap 24; ring 120 at y 26; text at x 1196                                             |
+| Detail pane   | 1052  | 160 | 356   | content | 12 above; padding 12, radius 28; wells 332 wide with 16 padding; max height `100% - 12px`, scrolls   |
+| Dock          | 28    | 352 | 84    | 296     | Buttons 76 by 72                                                                                     |
+
+On the top card's front (measured): padding 32 each side and below; strip y 160, 36 tall; name y 204, 44 tall; reason y 256, 48 tall, max 36 characters wide; figure row y 320, 56 tall; trend y 392, 304 tall; note y 708, 40 tall. The three panes start on one line, 160 px down.
+
+### 2.3 Compact desktop, 1024 to 1279
+
+Same three parts, narrower: padding `24px 24px 24px 120px`, column gap 16, columns 272 / flexible / 256, ring 88, panes start 196 down (`--top: 196px`). The header stacks title over date (gap 8). Filter tab text 13 px, padding `0 2px`, gap 4. Week group gap 16, ring figure 40. Card side padding 24; name 32/36; figure 48/48. Skip and the primary keep their place; Skip is icon only, 56 wide (`font-size: 0`). The dock is 16 from the left; the sheet 300 wide. The designers looked at it once at 1100x760.
+
+### 2.4 768 to 1023
+
+The phone layout, centred at 520 wide. Not designed separately.
+
+## 3. Parts
+
+### 3.1 Header
+
+- Title "Today" (shared type table: screen title). On the sky, `ink-sky`.
+- Date (desktop only), 14/20 `ink-sky`, no wrap, under the title: weekday, day, month in full ("Saturday 5 December").
+- Phone: the week ring sits in the header row's right cell (3.2).
+- Under 400 px the header gap is 8.
+
+### 3.2 Week ring and text
+
+The shared week ring (shared 9.5). Ring first, then the text.
+
+- Phone: 44 px ring; text 12/16 `ink-sky`, left-aligned: "of **N**" then, on a second line, "this week". The total is a rolling number at 650. Under 375 px "this week" is hidden.
+- Desktop: 120 px ring (88 at 1024 to 1279); text 14/20: "of **N**" with the total in display 650 20/24, then "check-ins done this week" on a second line.
+- The figure is the number of owed check-ins done this week; it moves only when an owed check-in is done. Reviewing a red flag or a draft does not move it.
+- Phone digit rule (ruling O181, "Shrink the digits"): shared 9.5.
+- Empty filter on desktop: the whole week group fades out (opacity 0 over 240 ms, no pointer events) so only the centred note shows (ruling O181, "Hide the ring on an empty filter"). On the phone it stays.
+- Day cleared: the ring moves to the stage (5.5).
+
+### 3.3 Filter tabs
+
+A shared segmented control on far glass, named "Narrow the queue", four buttons sharing the width: **All**, **Overdue**, **Drafts**, **Flags**, each followed by a rolling count in `ink-2` 500. The pressed one is `aria-pressed=true`. Choosing one narrows the token row and the stack.
+
+- Phone variant (a quieter, shorter bar so the card gets the room): 4 above; padding 3; radius 17; buttons 34 tall, 13 px, radius 14, padding `0 6px`, thumb radius 14; a 6 px transparent overhang above and below each button keeps a 46 px touch area. The bar has only its 1 px `edge` ring, no drop shadow.
+- Desktop: the shared control at full size (padding 4, radius 22, buttons 44 tall, 14 px, padding `0 6px` as each shares the width), 16 above.
+- No scope switch (Mine / All coaches): ruling O179.
+
+### 3.4 Token row (phone) and rail (desktop)
+
+One token per client, in the deck's order. Each is the shared avatar token.
+
+**Phone:** a row of 44 px tokens, 12 apart, padding `12px 16px`, scrolling sideways with no scroll bar and no tray (the row's glass is switched off). It shows the **next six**, then a "+N" token (ruling O181, "Show the next few, then a count"): to-do tokens come before done ones, the current client first; the seventh and later are hidden and counted. "+N" counts the hidden to-do clients, is a 44 px far-glass disc with "+N" at 13 px, is named "N more clients. Open Clients", and opens Clients. It is hidden when there is nothing to count and never shown on desktop. The count is redone when the width crosses 1024 px.
+
+**Current client, phone:** a ring 6 px outside the token (so 56 px), drawn as far glass with a 2 px `lens` inner ring, sliding to the current token on the control spring (390 ms; size and place). The row scrolls the current token to its centre (smooth; instant under reduced motion).
+
+**Desktop:** one far-glass tray, radius 28, padding 8, rows 4 apart, scrolling up and down. Each row: `min-height:56px`, padding `8px 16px 8px 8px`, radius 20, gap 12: the 40 px disc; the name (16/20, 500; 650 on the current row) over a status line (14/20 `ink-2`: the kind's words, "Red flag", "Check-in overdue", "Draft plan", or "Done"); then on the right the days waiting, "N d" (14/20, 500, `ink-2`). The current row has the shared thumb as its cursor (radius 20) and its status and days turn to `ink` (secondary ink on the thumb would drop under 4.5 in dark). Done rows show their name in `ink-2`. No badges on desktop.
+
+**States of a token:** to do (initials; badge for flag or draft on the phone); current (ring or thumb, `aria-current="true"`); done (lens disc with a check, disabled, label "Done"). A done token pops (shared 9.4).
+
+**Name of a token:** "{name}. {status}, waiting {days} days" while to do; "{name}. Done" when done.
+
+**Tap a token:** that client comes up (5.9).
+
+### 3.5 The stack
+
+Up to four cards are kept: the top card and three behind. Each step back is one `peek` (36 px) up and 5.5% smaller, scaled from the top centre (`transform-origin: 50% 0`): `translateY(-36px × d) scale(1 - .055 × d)`. Depth changes move on the card spring (440 ms `cubic-bezier(.3,1.4,.5,1)`), opacity over 240 ms.
+
+| Depth | Glass                            | Shows                          | Interactive              |
+| ----- | -------------------------------- | ------------------------------ | ------------------------ |
+| 0     | Mid glass, blurred, lit edge     | The whole front                | Yes (drag, tap, buttons) |
+| 1     | Far glass `g1`                   | Its strip only, as a peek      | Tap brings it up         |
+| 2     | Far glass `gd2` (a step fainter) | Its strip only, as a peek      | Tap brings it up         |
+| 3     | Hidden (opacity 0)               | Nothing, ready to step forward | No                       |
+
+A peeking card's strip shows the client's name (bold) on the left and its short status on the right ("Red flag", "Overdue 109 d", "Draft v2"), in place of the kind label. Its body is hidden. Back cards are hidden from assistive technology and their turn buttons are disabled.
+
+**The stage light:** behind the top card a radial pool of its kind's light (`pcm`), at `need-a` strength, larger than the card (inset −14% top, −34% sides, −24% bottom on the phone; 10% top, 0 sides, −10% bottom on desktop). It changes colour by crossfading over 500 ms `linear`. While the card is dragged it follows at 60% of the card's travel, and returns on the card spring. When the day is cleared it is the clear light at 70% of `need-a`.
+
+### 3.6 The card, front
+
+Radius 28, mid glass, `overflow:hidden`. Text cannot be selected. The card is a size container so short cards drop lines (below). Padding `0 24px 24px` (desktop `0 32px 32px`; 24 at 1024 to 1279).
+
+In order, each fact once: the strip says the kind, the figure says how much, the caption says since when, the sentence says what is missing.
+
+1. **Strip**, 36 tall: the kind's icon (16 px, stroke 2.2) and words in the kind's colour, 14/20 650, gap 8. On the phone, the turn button at the top right (3.8).
+2. **Name**, 8 below the strip (shared type: card name).
+3. **Reason**, 8 below, 16/24 `ink-2`, at most 36 characters wide, `text-wrap: pretty`.
+4. **Figure row**, 16 below, baseline-aligned, gap 8: the figure (shared: card figure), the unit (display 650 20/24), the caption (14/20 `ink-2`).
+5. **Trend**, 16 below, takes the free height (at least 48): a label row (12/16 500 `ink-2`): "Last 8 weigh-ins" on the left, "latest **X kg**" on the right (the figure in `ink` 650); then the chart, 8 below, with 4 px kept on the right.
+6. **Last note**, 12 below, 14/20, at most two lines: "Last note, {date}." in `ink-2`, then the note in `ink`.
+
+**Copy per kind** (from the file):
+
+| Kind     | Strip                       | Figure, unit                          | Caption              | Reason                                                                             | Peek status   | Primary action    |
+| -------- | --------------------------- | ------------------------------------- | -------------------- | ---------------------------------------------------------------------------------- | ------------- | ----------------- |
+| Red flag | `flag`, "Red flag"          | Weight change, "kg" (e.g. −3.1)       | "in 7 days"          | "Rapid weight loss at the {date} check-in. Nobody has reviewed it yet." (see 12.2) | "Red flag"    | "Review check-in" |
+| Overdue  | `clock`, "Check-in overdue" | Days overdue, "day" or "days"         | "since {date}"       | "The check-in has not been started.", with "Long overdue. " in front past 30 days  | "Overdue N d" | "Start check-in"  |
+| Draft    | `doc`, "Draft plan"         | Days since the draft was made, "days" | "waiting to publish" | "Plan v{n} is ready. The client cannot see it until you publish."                  | "Draft v{n}"  | "Review draft"    |
+
+Dates read as day and short month ("18 Aug").
+
+**The chart:** an SVG in a 100 by 100 box stretched to the area (`preserveAspectRatio: none`), strokes that do not scale (`vector-effect: non-scaling-stroke`), round caps and joins. With `lo` and `hi` the lowest and highest of the eight weights and `span = max(hi - lo, .8)`: point `i` sits at `x = i / 7 × 100`, `y = 8 + (1 - (w - lo) / span) × 84`.
+
+- Area under the line, down to the bottom: a vertical gradient of the current colour from 12% to 0.
+- Baseline: 1 px `rule` along the bottom.
+- Line: 1.5 px `ink`.
+- End marker: an 8 px dot in the kind's colour at the last point's height centred on the right edge, with a 4 px halo of the kind's colour at 20%. It is a plain dot, not a zero-length stroke (Safari squashes that).
+- The trend is `role="img"`, named "Last 8 weigh-ins, from {first} to {last} kilograms".
+- The chart wipes in from the left when the card becomes the top card (5.4).
+
+**Short cards** (container queries on the card's height):
+
+| Card height ≤ | Change                                                         |
+| ------------- | -------------------------------------------------------------- |
+| 340 px        | Last note hidden; name 24/28; figure row 8 below; figure 40/40 |
+| 260 px        | Reason hidden                                                  |
+
+**Drag stamps** (3.9) and the **done stamp and sweep** (5.6) are layers of the card.
+
+### 3.7 The card, back (phone only) and the detail pane (desktop)
+
+One design, two places: the back of the card on a phone, the right pane on desktop (ruling O181, "No flip on desktop" and "Recessed glass sections"). Only what the front does not say. Three recessed wells (shared 4), 8 apart:
+
+1. **Earlier weigh-ins** (`scale` icon): four rows, newest first, each against the week before: the date (`ink-2`, pushed left), a mark, the weight ("83.6 kg", 500, at least 7 characters wide, right-aligned). Rows at least 32 tall (30 on the card back), 14/20, gap 8, a 1 px `rule` between rows. The mark is a direction glyph (12 px, stroke 2.75: `ne` up, `se` down, `flat` level), then a 20 by 3 px bar (radius 2) after it (the bar has `order: 1`) filled in `ink-2` by how far it moved against the largest move shown (the rest in `rule`), gap 4. The direction is also said in words for screen readers ("up on the week before", "down on the week before", "level with the week before"). No second column of figures.
+2. **Earlier notes** (`note` icon): a dated rail: a 1 px line (`rule`, fading out at 70%) 3 px from the left, a 7 px `ink-2` dot per note, the date 12/16 500 `ink-2`, the text 14/20, 2 below. Gap 8, 20 px text inset.
+3. **Plan** (`doc` icon): one line, 14/20, and the raised chip (shared 4): "Live" with a 6 px filled dot, or "Not live" with a hollow dot (1.5 px ring). The line reads "Plan v{n}, published {date}"; for a first draft with no earlier version, "No earlier version" and "Not live".
+
+Well headings: 12/16 500 `ink-2`, the icon 14 px stroke 2.2, gap 6, 4 above the content.
+
+**Desktop pane:** far glass, radius 28, padding 12 (so the wells' 16 radius is concentric), wells padded 16. It holds four weigh-ins, two notes and the plan. When the client changes its content fades out (240 ms), is replaced after 120 ms, and fades in. With nobody up it is not shown.
+
+**Card back:** padding `0 12px 12px`; its strip (margin `0 12px`) carries the client's name (display 650 16/20, `−.01em`) and the turn button. The notes well takes the free height. At 390x844 (card 442 tall) it holds four weigh-ins, one note and the plan. A shorter card drops parts:
+
+| Card height ≤ | Hidden on the back  |
+| ------------- | ------------------- |
+| 500 px        | The second note     |
+| 410 px        | The fourth weigh-in |
+| 390 px        | The plan            |
+| 310 px        | The notes           |
+
+### 3.8 The turn button (phone)
+
+A real button on each side, named "Turn the card over: earlier weigh-ins, notes and plan for {name}" on the front and "Turn back to the summary for {name}" on the back. A 44 by 44 target at the strip's top right (12 px past the content edge), holding a 28 px round seat on `field` (thumb recipe edges) with the `turn` glyph (16 px, stroke 2.2) in `ink-2`, 4 from the top. Shown only on the top card. Focus follows it to the other side. Hidden on desktop. A tap anywhere on the card does the same (6.1).
+
+### 3.9 Drag stamps
+
+Pills on the card that fade in with drag progress: padding `8px 12px`, radius 12, 16/20 650, gap 8, near-glass fill with `edge` ring and `shadow`.
+
+- **Act** stamp: `lens` fill, `on-lens` text, the kind's action words and a `right` arrow, 16 from the left (24 on desktop), 56 from the top, tilted −7°. Opacity = act progress.
+- **Skip** stamp: an `up` arrow and "Skip", centred, 24 from the bottom. Opacity = skip progress.
+
+### 3.10 Actions
+
+Two buttons under the stack, sharing one left and right edge with the card on the phone, at the card's width under it on desktop:
+
+- **Skip** (quiet, far glass): `up` icon and "Skip", 84 wide (96 desktop; 56 and icon only at 1024 to 1279). Named "Skip: send this client to the back of the queue", shortcut Up arrow. Swells to `1 + .07 × skip progress` during an upward drag.
+- **Primary** (lens): the kind's action words ("Start check-in", "Review check-in", "Review draft") and a `right` arrow; takes the rest. Shortcuts Right arrow and Enter. Swells to `1 + .035 × act progress` during a rightward drag.
+- Phone: 46 tall, radius 14, 15 px. Desktop: 56 tall, radius 16, 16 px.
+- With nobody up (empty filter, day cleared) the row fades out and takes no input. While loading it sits at opacity .4 with no input. Skip does nothing when only one client is left.
+
+### 3.11 Dock
+
+The shared dock (shared 9.3), with Today selected.
+
+## 4. States
+
+| State         | Drawn by the prototype? | What it shows    |
+| ------------- | ----------------------- | ---------------- |
+| Loading       | Yes                     | 4.1              |
+| Populated     | Yes                     | Sections 2 and 3 |
+| Empty filter  | Yes                     | 4.2              |
+| Day cleared   | Yes                     | 4.3              |
+| Many clients  | Yes                     | 4.4              |
+| Long names    | No                      | 4.5              |
+| Large numbers | Partly (the ring)       | 4.6              |
+| Error         | No                      | 4.7              |
+| Offline       | No                      | 4.7              |
+
+### 4.1 Loading
+
+The screen's own blocks breathe (shared 9.8); no spinner.
+
+- **Card skeleton**, in the deck's place: far glass, radius 28, padding `10px 24px 24px` (`10px 32px 32px` desktop), a column of bars: 30% × 16; 64% × 32, 20 above; 92% × 16, 14 above; 60% × 16, 8 above; 40% × 44, 20 above; a bar taking the free height, 24 above; 84% × 14, 16 above.
+- **Tokens** (phone): discs on `field` with an `edge` ring, no initials, icons or badge; no current-client ring.
+- **Rail rows** (desktop): the disc as above; a name bar 60% × 16 (2 above and below) and a status bar 40% × 12 (6 above, 2 below); days hidden.
+- **Detail pane** (desktop): holds its place at least 336 tall, its content hidden.
+- Hidden: the cards, the empty note, every count, the ring's figure and arc, the week text.
+- The actions sit at opacity .4 with no input.
+- The prototype's loading lasts a timed 700 ms (650 on replay). How long the real skeleton shows and how it hands over to data is not specified in the prototype.
+
+### 4.2 Empty filter
+
+A filter with nothing left in it while other clients still wait. The shared empty note (shared 9.7), centred in the deck's place:
+
+- Title: "No overdue check-ins left", "No drafts left" or "No red flags left".
+- Line: "{N} other still needs you." or "{N} others still need you."
+- Button: "Show all {N}", which returns to All.
+- The actions fade out. The detail pane is not shown.
+- Phone: the token row is hidden (its space stays).
+- Desktop: the rail stays; the week ring fades out (ruling O181).
+
+### 4.3 Day cleared
+
+Nobody left to do (ruling O181, "Ring becomes the hero"). The week ring itself, the same element, moves from the header into the centre of the stage and grows (5.7), so nothing is shown twice.
+
+- The hero ring: shared 9.5 (hero rows). Its text sits inside the ring under the figure: "of **N** this week", 14/20 `ink-2` with the total in `ink` 650, centred, in a band `ring × .36` tall pulled up by the same amount.
+- Under it, 24 below: "Today is clear." (hero line, `ink-sky`), padding `0 16px`, centred.
+- 24 below that, one quiet far-glass button, 48 tall, padding `0 20px`: "Open Clients" with a `right` arrow. It opens Clients.
+- A round veil of the page colour behind the hero (`min(560px, 150%)` across, `radial-gradient(closest-side, vig 35%, transparent)`, fading in over 500 ms) keeps the line readable on open sky.
+- The clear light pools behind it.
+- The actions fade out.
+- Tokens go quiet: done tokens become far glass with an `edge` ring and `ink-2` check (the ring is the one loud thing); on desktop their days are hidden. The rail stays.
+- Desktop: the detail pane goes away and the stage and its light widen over the middle and right columns (`grid-column: 2 / 4`); the hero centres in that width.
+- The live region adds "Today is clear."
+- When there is work again (the prototype's Reset), the ring goes back to the header.
+
+### 4.4 Many clients
+
+- Phone token row: the next six, then "+N" (3.4).
+- Week ring figure: the phone digit rule (shared 9.5). The prototype's "Many clients" control previews 125 more done and 236 more in total.
+- Desktop rail: all rows, the tray scrolls.
+
+### 4.5 Long names (not drawn)
+
+What the file does: the card name wraps; the peek strip and the tab labels never wrap and are clipped by their card; desktop rail names wrap. A truncation rule (ellipsis, line limit) is not specified in the prototype. Initials always take two letters, so the token is safe.
+
+### 4.6 Large numbers (partly drawn)
+
+- Week ring (phone): specified (shared 9.5).
+- The card figure (days overdue, days waiting, kg) at three or more digits, and the rail's "N d" at three or more digits: not specified in the prototype. The demo data reaches 109 days, which fits at 48 px.
+- Filter counts at three digits: not specified in the prototype.
+
+### 4.7 Error and offline (not drawn)
+
+Not specified in the prototype. The repo's definition of done still applies (an error state with a retry, never an infinite spinner; `AGENTS.md`), so the build needs one. A natural home is the shared empty note's form (disc, title, one line, one button), but that form is not approved for errors. Its words, icon and placement are open, as is any offline signal.
+
+## 5. Motion, moment by moment
+
+Values at normal speed (`k = 1`). Shared springs and easings: shared section 10.
+
+### 5.1 Entrance
+
+1. The skeleton shows while data loads (4.1).
+2. On data: counts are set to 0, then to their values, so they roll up (shared 10.4). The ring's arc draws to its value (620 ms).
+3. Cards are dealt from below, back to front: each starts at `translateY(46%) scale(.94)` and opacity 0 and moves to its depth on the card spring; the card three back starts at 0 ms, two back at 70, one back at 140, the top card at 210.
+4. Tokens rise from `translateY(8px) scale(.7)` and opacity 0 on the layout spring, 28 ms apart.
+5. The dock slides in (shared 9.3), 120 ms in.
+6. The top card's chart wipes in (5.4).
+7. Phone only, once per entrance, 1000 ms after it starts: the **nudge**. The top card rocks about its vertical axis so the turn is found without a label: `rotateY` 0 → −15° at 40% → 3° at 80% → 0, over 760 ms `cubic-bezier(.45,0,.25,1)`. Not under reduced motion, not on desktop, not if a drag, turn, sheet or other screen is in the way.
+
+Controls jump to place on first layout (no transition), and their transitions return on the next frame.
+
+### 5.2 Press
+
+Shared 10.3, on every pressable: tokens, tabs, buttons, the turn button, the dock.
+
+### 5.3 Filter change
+
+1. The thumb slides (shared 9.1).
+2. Tokens that stay move to their new places on the layout spring; tokens that appear fade in from scale .5 over 300 ms (`OUT`); hidden ones go.
+3. The stack re-deals: cards no longer in the first four fade out (240 ms) and are removed after 300 ms; new cards arrive one step behind their depth and spring forward.
+4. Counts roll; the ring and total update.
+5. The stage light crossfades to the new top card's kind over 500 ms.
+6. The current-client ring or thumb slides to the new current token.
+
+### 5.4 Chart wipe
+
+When a card becomes the top card its chart is revealed from left to right: `clip-path` from `inset(-12px 100% -12px -12px)` to `inset(-12px)` over 520 ms `cubic-bezier(.16,1,.3,1)`, starting 120 ms after. React Native: animate `strokeDashoffset`.
+
+### 5.5 Drag and throw
+
+Right acts, up skips. Left and down are not actions: they rubber-band at 22% of the finger's travel.
+
+- **Start:** a press on the top card (not on a button). Under 8 px of travel it is still a tap. Past 8 px it becomes a drag; a turn in progress lands at once so the card can be thrown.
+- **While dragging:** the card follows the finger 1:1 (after rubber-banding), grows to 1.02, and tilts `clamp(dx / 16, −11°, 11°)`, the other way if the press started in the card's bottom 40% (rotation origin 50% 80%). It keeps its blur. The stage light follows at 60%. Progress is `dx / 96` (right) or `−dy / 96` (up), clamped to 0..1; the matching stamp's opacity and button swell follow it. Direction is horizontal when `|dx| ≥ |dy|`. `will-change: transform` only while dragging.
+- **Release:** speed is measured over the last five pointer samples. A throw commits when progress ≥ 1 (96 px), or when the speed along the throw is above .55 px/ms and progress is above .25 (24 px). A cancelled pointer never commits.
+  - **Right, committed:** the card snaps back on the card spring and the sheet opens (act).
+  - **Up, committed (and more than one client left):** the card is flung to `y = −60%` of the window height, carrying its sideways drift (the release slope, clamped to ±.6), rotated 4°, and fades out; the next card comes up.
+  - **Not committed:** the card snaps back on the card spring (440 ms); stamps and swells reset.
+- **Fling timing:** distance `dist` from where the card is; `v` the release speed. Default 300 ms on `cubic-bezier(.4,0,.9,.6)`, opacity on `ease-in` over the same time. With `v > .05`: `s = v × 300 / dist`. If `s ≥ 1` the card leaves at the finger's speed: `max(110, dist / v)` ms, `linear`. If `s < 1` the curve starts at the finger's speed and accelerates: 300 ms on `cubic-bezier(.4, .4 × s, .9, .6)`. Buttons and keys throw from rest. The card is removed 30 ms after.
+- React Native (designers' notes): Gesture Handler `Gesture.Pan` with shared values on the UI thread, the card one `BlurView` in an `Animated.View`; the throw by `withDecay` or `withSpring({velocity})` from the pan's velocity.
+
+### 5.6 Turn over (phone only)
+
+**Tap against drag.** A press that does not travel 8 px and lifts within 400 ms turns the card. A press that did start a drag but lifts within 300 ms having travelled under 24 px also turns it (it never throws). The card turns away from the half that was tapped: right half `dir = +1`, left half `dir = −1`. React Native: `Gesture.Exclusive(pan.minDistance(8), tap.maxDuration(400))`; the tap's x against the card's half picks `dir`.
+
+**The turn.** One spring drives everything: stiffness 240, damping 24, 512 ms (computed), one overshoot of about 2% and no second. Every keyframe is in the spring's progress, so .5 is exactly edge-on (computed about 96 ms in).
+
+- While turning the card has `perspective: 1100px`; at rest it has none.
+- The face rotates about its vertical axis from 0 (or 180 if showing the back) to `from + dir × 180`.
+- Lift: scale 1 → 1.05 at .5 → 1.
+- Shadow: the resting shadow (`shadow-near`) narrows to `scaleX(.14)`, drops 14 px and shifts 10 px to the leaving side at .5, then returns; a larger softer shadow (`0 44px 90px -24px lift-sh`) fades in to 1 at .5 and out.
+- Light: a band 60% of the card wide (`linear-gradient(100deg, transparent, edge-hi 50%, transparent)`) crosses the leaving side from −120% to 60% (fading in) by .5, and carries on across the arriving side from 60% to 240%, gone by .9 (mirrored for `dir = −1`: 240%, 60%, −120%).
+- Thickness: the two sides sit 2 px either side of the middle (`translateZ(2px)`; the back also `rotateY(180deg)`), hide their backfaces, and two 4 px rims in `edge-hi` (fading at their ends, 26 px in from top and bottom) stand at the long edges at 90°, so edge-on shows a lit 4 px edge.
+- The stack behind dips 5 px and to 98.5% at .5 and recovers.
+- While turning, the card's live glass is switched off and each side wears frozen glass (`g2f` with the sheen and `edge` ring, no blur), because backdrop blur and 3D do not mix. At rest one side is simply not shown.
+- Focus, if it was on the card, moves to the other side's turn button. The live region says "{name}: summary." or "{name}: earlier weigh-ins, notes and plan."
+- The card can be thrown from either side. A drag that starts during a turn lands the turn at once.
+- When the width crosses to desktop, any turned card turns back.
+
+**Reduced motion:** the two sides crossfade over 120 ms; nothing rotates.
+
+**React Native** (designers' notes): one shared value `p` from `withSpring(1, {stiffness: 240, damping: 24})`; two stacked `Animated.View` faces with `backfaceVisibility: 'hidden'`, `perspective: 1100` first in each face's transform, `rotateY: p × 180 × dir` (the back plus 180); lift `interpolate(p, [0, .5, 1], [1, 1.05, 1])`; the shadow a separate view with `scaleX` and `translateY` from `p` (Android: an image or Skia shadow); the light a `LinearGradient` moved across each face; the rims two thin views rotated 90°, or a 1 px bright border peaking at `p = .5`. Do not rotate a live `BlurView`: swap it for a frozen backdrop (a snapshot or a tinted solid; the prototype uses the tinted solid) and swap the blur back on settle.
+
+### 5.7 The done moment
+
+After the coach finishes the action (the prototype's stand-in sheet: Done), the sheet closes (180 ms) and, 200 ms after the Done press, the moment runs:
+
+| Time   | What happens                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 ms   | A 96 px `lens` disc stamps the card's centre (scale .3 → 1 on the card curve over 300 ms, opacity in 80 ms) with a 48 px check drawing itself (`stroke-dashoffset` 30 → 0 over 240 ms `cubic-bezier(.16,1,.3,1)`, starting at 60 ms). A band of light 55% wide sweeps the glass (`translateX(-110%)` → `290%`, opacity .9, 520 ms `cubic-bezier(.4,0,.2,1)`). The sides dim to .25 (240 ms). |
+| 260 ms | The card shrinks and flies into the week ring: it moves so its point at 50% across and 80% down lands on the ring's centre, scales to .1 and turns 14°, over 360 ms `cubic-bezier(.55,-.15,.75,.3)`, fading on `cubic-bezier(.7,0,1,1)` over 360 ms.                                                                                                                                         |
+| 480 ms | The client is done: the token fills with a check and pops; the ring advances (620 ms), bumps and blooms green (shared 9.5); counts roll; the stack springs forward; the next chart wipes in; the live region says "{name} done. Next: {next}."                                                                                                                                               |
+| 700 ms | The card is removed. Everything settles by about 920 ms.                                                                                                                                                                                                                                                                                                                                     |
+
+Input is blocked from the start of the moment until 480 ms. React Native (designers' notes): `withSequence` and `withDelay`, `measure()` for the ring, a moved `LinearGradient` for the sweep.
+
+Reduced motion: no stamp, no flight; the card fades, the state updates at once, the ring's figure changes without the bump.
+
+### 5.8 The ring's flight (day cleared)
+
+When the last card is done:
+
+1. The done moment runs in the header as usual, except that the week's final step is held back.
+2. 460 ms after the update (so the bump in the header finishes first), the ring is moved into the stage and flown there from where it was (first, last, invert, play): `translate` and `scale` from its old box to its new one, on the layout spring (492 ms). Its text is hidden for the first 70% of the flight, then fades in. Its stroke thins from 3 to 1.1 units (390 ms).
+3. On landing: the held step lands: the arc closes (620 ms), the figure rolls, one pulse (scale 1.04 at 30% over 700 ms, bloom 1400 ms). The line and button rise 8 px and fade in (opacity 240 ms, transform 390 ms on the control spring).
+
+Reduced motion: a cut with a fade. React Native (designers' notes): keep one ring component in an overlay above the screen; `measure()` its header slot and stage slot; animate `translateX`, `translateY` and `scale` with `withSpring({stiffness: 260, damping: 28})`; `strokeWidth` and `strokeDashoffset` through `useAnimatedProps`; hold the last count until the spring's completion callback, then the arc, the roll and one `withSequence` pulse.
+
+### 5.9 Jump, skip, back
+
+- Tap a token or a peeking card: that client comes up; the stack re-orders on the card spring; the cursor slides. Live region: "{name} is up."
+- Skip (button, key, or upward throw): the card flies up (5.5); the next comes up. Live region: "Skipped. Next: {name}."
+- Back (Down arrow): the client at the end of the queue comes back to the top. Live region: "Back to {name}."
+
+### 5.10 Count roll and ring
+
+Shared 10.4 and 9.5.
+
+## 6. Interactions and keys
+
+### 6.1 Pointer and touch
+
+| Gesture                                                  | Where             | Result                                |
+| -------------------------------------------------------- | ----------------- | ------------------------------------- |
+| Tap (< 8 px, < 400 ms)                                   | Top card, phone   | Turn over, away from the tapped half  |
+| Short press (< 300 ms, < 24 px of drag)                  | Top card, phone   | Turn over, never a throw              |
+| Tap                                                      | Top card, desktop | Nothing (no turn on desktop)          |
+| Drag right, past 96 px or a flick > .55 px/ms past 24 px | Top card          | Act (opens the sheet)                 |
+| Drag up, same thresholds                                 | Top card          | Skip                                  |
+| Drag left or down                                        | Top card          | Rubber-band (22%), snaps back         |
+| Tap                                                      | Peeking card      | That client comes up                  |
+| Tap                                                      | Token or rail row | That client comes up (not a done one) |
+| Tap                                                      | "+N" token        | Opens Clients                         |
+| Tap                                                      | Turn button       | Turn over                             |
+| Tap                                                      | Filter tab        | Narrow                                |
+| Tap                                                      | Primary / Skip    | Act / Skip                            |
+| Tap                                                      | "Show all N"      | Back to All                           |
+| Tap                                                      | "Open Clients"    | Opens Clients                         |
+
+### 6.2 Keyboard
+
+| Key                           | Result                                         |
+| ----------------------------- | ---------------------------------------------- |
+| Right arrow                   | Act                                            |
+| Enter (focus not on a button) | Act                                            |
+| Up arrow                      | Skip                                           |
+| Down arrow                    | Back one                                       |
+| Escape                        | Close the sheet                                |
+| Tab / Shift-Tab               | Normal focus order                             |
+| Space                         | Nothing beyond the focused button's own action |
+
+Keys are ignored while the sheet is open, on another screen, in a text field, or with Command, Control or Alt held.
+
+## 7. Accessibility names and announcements
+
+| Element          | Name or role                                                                     |
+| ---------------- | -------------------------------------------------------------------------------- |
+| Week group       | `role="img"`, "{done} of {total} check-ins done this week"                       |
+| Filter tabs      | group "Narrow the queue", buttons with `aria-pressed`                            |
+| Token row / rail | navigation "Today's clients, in order"                                           |
+| Token            | "{name}. {status}, waiting {days} days", or "{name}. Done" (disabled)            |
+| "+N" token       | "{N} more clients. Open Clients"                                                 |
+| Turn buttons     | 3.8                                                                              |
+| Trend            | `role="img"`, 3.6                                                                |
+| Weigh-in mark    | words for the direction, 3.7                                                     |
+| Detail pane      | complementary "Client detail"                                                    |
+| Skip             | "Skip: send this client to the back of the queue", `aria-keyshortcuts="ArrowUp"` |
+| Primary          | its words, `aria-keyshortcuts="ArrowRight Enter"`                                |
+| Dock             | navigation "Main"                                                                |
+
+Announcements (polite): "{name} done. Next: {next}." (or "Today is clear."), "Skipped. Next: {name}.", "Back to {name}.", "{name} is up.", and the turn's two phrases (5.6).
+
+## 8. Data mapping
+
+Rule (ruling O178): only what the database already holds. An API may change or be added; no new table, column or feature. Line references are to `main` at the time of writing.
+
+### 8.1 What `GET /v1/today` already gives
+
+The contract is `packages/contracts/src/types.ts:512-587`.
+
+| Element                                               | Field                                                                                                                    |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Card kind, strip words, icon, colour, action words    | `reason.kind` (`types.ts:512-517`): `RED_FLAG` → red flag; `CHECKIN_OVERDUE` → overdue; `DRAFT_AWAITING_PUBLISH` → draft |
+| Client name, token initials                           | `clientName` (`types.ts:533`)                                                                                            |
+| Overdue figure and caption                            | `reason.daysOverdue`, `reason.scheduledFor`                                                                              |
+| Draft version ("Plan v{n}", "Draft v{n}")             | `reason.planVersion`                                                                                                     |
+| Red flag date in the reason, "Review check-in" target | `detail.scheduledFor`, `detail.checkInId` (`types.ts:527-529`, `RED_FLAG`)                                               |
+| Red flag since (rail days)                            | `reason.since`                                                                                                           |
+| "latest X kg"                                         | `lastWeight.kg` (`types.ts:535`)                                                                                         |
+| Week ring figure and total                            | `week.done`, `week.total` (`types.ts:544`)                                                                               |
+| Filter counts                                         | `counts.overdue`, `counts.drafts`, `counts.redFlags` (`types.ts:587`); All is the number of to-do cards in the deck      |
+| Deck order                                            | `groups` come in urgency order, overdue by days, most first (`types.ts:562`)                                             |
+
+`coach` (`types.ts:538`) is not shown: one coach for now (ruling O179).
+
+### 8.2 In the database, needing an API change
+
+| Element                                                                                 | Table and columns                                                    | Change needed                                                                                                                                                            |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The chart (last 8 weigh-ins) and the earlier weigh-ins (4, each against the one before) | `vitals.weight_kg`, `vitals.recorded_at`                             | `lastWeight` holds only the latest. Either add the last eight weights to each Today item, or read `GET /v1/clients/{id}/progress` per card (below). Open point 4         |
+| Red flag figure and caption ("−3.1 kg", "in 7 days")                                    | `vitals` through the flagged check-in (`check_ins.vitals_id`)        | Add the flagged check-in's change in weight and the days it covers to the `RED_FLAG` detail. `ProgressCheckIn.changeKg` already computes the change (`types.ts:454-471`) |
+| Last note on the front; two earlier notes on the back and pane                          | `coach_notes.body`, `coach_notes.created_at`                         | Add the latest notes to each Today item, or read `GET /v1/clients/{id}/notes` per card (below). Open point 4                                                             |
+| Plan line and chip ("Plan v3, published 8 Oct", Live)                                   | `meal_plans.version`, `meal_plans.status`, `meal_plans.published_at` | Add the live plan's version and published date to each Today item                                                                                                        |
+| Draft figure ("3 days waiting to publish") and the draft's rail days                    | `meal_plans.created_at`                                              | Add when the draft version was made to the `DRAFT_AWAITING_PUBLISH` reason                                                                                               |
+
+### 8.3 The two points that were not verified, and what the code says
+
+**The progress and notes endpoints' fields.**
+
+- `GET /v1/clients/{clientId}/progress` returns `ProgressSeries` (`packages/contracts/src/types.ts:493-499`): `today`, `goal`, and `events` oldest first. Events are `CHECK_IN` (`types.ts:454-471`: `date`, `status`, `completedAt`, `weightKg`, `changeKg`, `adherenceRating`, `verdict`, `verdictReasons`, `coachNotes`), `VITALS` (`types.ts:474`: every `Vitals` field but `recordedOn` (`Omit<Vitals, 'recordedOn'>`), including `weightKg` and `recordedAt`, plus `date`) and `PLAN_PUBLISHED` (`types.ts:477-485`: `version`, `status`, `publishedAt`, `date`). So it holds the weigh-in series and the plan's publish history. It is per client.
+- `GET /v1/clients/{clientId}/notes` (`apps/api/src/routes/clients.ts:305-318`) returns `{ items }`, the rows of `coach_notes` newest first, at most 100 (`packages/modules/src/coaching/notes.ts:4-10`). A row is `id`, `clientId`, `outletId`, `coachId`, `body`, `createdAt`, `updatedAt`, `deletedAt` (`packages/db/src/schema/tenancy.ts:179-200`). The contract types each item only as an open object (`packages/contracts/openapi/openapi.v1.json`, path `/v1/clients/{clientId}/notes`, `additionalProperties: {}`), so a typed field list would be part of the API change. It is per client.
+
+**Whether a red flag leaves Today once reviewed.** There is no "reviewed" state for a red flag. Today lists a client as a red flag while the client's attention row has a `RED_FLAG` reason (`packages/modules/src/coaching/today.ts:309-312`, through `attentionStatus` in `packages/modules/src/coaching/attention.ts:18-24`). That row is replaced, never marked reviewed, in three places:
+
+- when the client's next check-in is completed (`packages/modules/src/coaching/checkins.ts:271`, writing through `upsertAttention` at `checkins.ts:133-147`, whose reasons come from the new verdict at `checkins.ts:126-131`);
+- when a completed check-in is edited and re-run (`checkins.ts:426`);
+- by the nightly job, which overwrites the reasons of any client with a due or overdue check-in (`packages/modules/src/maintenance/checkins-roll.ts:174-201`).
+
+So the card's sentence "Nobody has reviewed it yet." has no data behind it today. The owner keeps it and has asked for a reviewed state for red flags, to be scheduled by him (O187). Until that lands the line is not backed by data; a build before then follows his word at that time.
+
+### 8.4 In the API but not yet placed
+
+- **Due today** (`groups.dueToday`, reason `CHECKIN_DUE`) and **plans blocked** (`groups.plansBlocked`, reason `PLAN_NEEDS_REVIEW` with `detail.conflicts`). Ruled (O188): they are two more kinds of card in the one deck, ordered by urgency, each with its own tint and action; no new filter tabs unless the owner asks. Their strip words, icon, colour, light colour, figure and action are not specified in the prototype until drawn.
+- **The coach's intake drafts** (`groups.intakeDrafts`), **the next due date** (`nextDueOn`), **recent activity** (`activity`) and the **unread count** (`GET /v1/pulse`): not in the design. Open point 6.
+
+### 8.5 Where the actions go
+
+The prototype's primary action opens a stand-in form ("Stand-in form, nothing is saved."). The real destinations are the existing hand-offs (`docs/revamp/screens/README.md`, "Hand-offs between screens"): "Start check-in" opens the client's check-in with `from=today` and `next`; "Review check-in" opens the flagged check-in (`detail.checkInId`); "Review draft" opens the plan editor on `reason.planId`. Those screens are not designed yet. The done moment plays when the coach comes back to Today with the item finished.
+
+## 9. What was removed, and why
+
+| Removed                                                                                                                          | Why                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Snooze ("Later"): the button, the left throw, the Left arrow key, the outlined clock token, "N wait for tomorrow" under the hero | Not in the database (ruling O178). Left now rubber-bands    |
+| Client photo avatars                                                                                                             | Not in the database (ruling O178). Initials only            |
+| The Mine / All coaches switch, and the coach tag on the card                                                                     | One coach for now (ruling O179)                             |
+| The card turn on desktop                                                                                                         | The right pane already holds the detail (ruling O181)       |
+| The "Details" text button                                                                                                        | The whole card turns on a tap (round 5)                     |
+| A slab for an empty filter                                                                                                       | A quiet centred note instead (round 6)                      |
+| The change column in the detail                                                                                                  | It repeated the card's figure (round 4)                     |
+| Key-hint chips in the buttons                                                                                                    | Shortcuts are named, not drawn (round 4)                    |
+| The sky's arc line, hour dots and "now" marker                                                                                   | They showed through the back cards as stray lines (round 4) |
+| Tabular figures                                                                                                                  | They opened gaps in "12" and "19 Nov" (round 4)             |
+| Recent activity and the progress bar from the shipped Today                                                                      | Not in this design (ruling O177)                            |
+
+The prototype's script still carries leftovers of removed parts that nothing reaches: a `later()` function and its stamp, `.a-later` and `.tok.later` styles, a picture-avatar hook (`PIC`, empty), a coach tag and scope-button code. Build none of them.
+
+## 10. Rulings this design records
+
+- O177: the shipped Today is rejected.
+- O178: only what the database can back.
+- O179: one coach for now.
+- O180: mock first, spike after.
+- O181: the six picks: "Shrink the digits"; "Show the next few, then a count (Recommended)"; "Hide the ring on an empty filter"; "Ring becomes the hero (Recommended)"; "No flip on desktop (Recommended)"; "Recessed glass sections (Recommended)".
+- O182: the lock.
+- O185: the device spike after all screens are designed.
+
+## 11. Acceptance
+
+Layout and type match the prototype to the pixel on each platform at 390x844 and 1440x1000. Motion matches the values here and recorded clips of the prototype. Glass is judged by eye against the prototype, per platform; it is never pixel-identical across platforms (ADR-0022). Android below 12 gets solid surfaces.
+
+## 12. Notes on the file
+
+### 12.1 Where the notes and the file disagree
+
+The file wins in each case:
+
+- Empty note title: the v5 notes say 24/28; the file has 22/28.
+- Layout spring: the v5 notes say about 440 ms; the file's function computes 492 ms.
+- Control spring: the v4 notes say about 390 ms; the file's function computes 416 ms, and CSS applies the curve over 390 ms (thumbs) and 420 ms (press release).
+- Name on the card back: the v4 notes list 20 px; the file has 16/20.
+- Phone action buttons: the v4 notes say 56 tall and three buttons; the file has two, 46 tall on the phone.
+- Phone actions row padding: the file's media rule says 6, a later rule renders 8 (2.1).
+- Turn: the v4 notes' 150 ms turn was replaced in v5 by the spring turn the file has.
+
+### 12.2 The red flag's figure
+
+The prototype's red flag card always shows a weight loss ("−3.1 kg in 7 days", "Rapid weight loss at the {date} check-in."). A real red flag carries `detail.flags` (strings from the check-in engine) that may not be about weight. What the figure and sentence show for other flags is not specified in the prototype. Open point 3.
+
+## 13. React Native equivalents, in one place
+
+From the designers' notes, kept where the file agrees: controls `withSpring({stiffness: 380, damping: 32})`; layout `withSpring({stiffness: 260, damping: 28})`; card `withSpring({stiffness: 220, damping: 18})`; turn `withSpring(1, {stiffness: 240, damping: 24})`; fades `withTiming`; press `Pressable` plus `withSpring`; filter re-flow `LinearTransition.springify()`; counts two stacked `Animated.Text`; entrance Reanimated `entering` with delays and `strokeDashoffset` through `useAnimatedProps`; reduced motion `useReducedMotion()`. Web-only techniques and their stand-ins: `backdrop-filter` → expo-blur `BlurView`; the CSS mask light edge → a 1 px `LinearGradient` ring; `color-mix` → pre-mixed constants; the chart's `clip-path` wipe → `strokeDashoffset`; container queries → `onLayout`; `linear()` → a real spring; `inert` for the sheet → a Modal; Web Animations → layout transitions; SVG grain → a tiled PNG.
+
+## 14. Open points
+
+For the owner. Each says what is missing and, where there is one, the proposal.
+
+1. **Due today and plans blocked.** Ruled (O188): two more kinds of card in the one deck, ordered by urgency, each with its own tint and action; no new filter tabs unless you ask. Their words, icon, colour and action stay not specified in the prototype until drawn (8.4).
+2. **"Nobody has reviewed it yet."** Ruled (O187): the line stays, and a reviewed state for red flags is owed backend work, with a database change, that you will schedule (8.3).
+3. **The red flag's figure for flags that are not weight** (12.2).
+4. **The shape of the API change for the chart and the notes:** add the last eight weights and the latest notes to `GET /v1/today`, or read the per-client progress and notes endpoints per card (8.2).
+5. **Deck order.** Proposal: the API's urgency order (red flags, plans blocked, overdue by days, due today, drafts). The prototype's demo order is synthetic.
+6. **Intake drafts, the next due date, recent activity and the unread count** are not placed (8.4).
+7. **Error and offline states** (4.7).
+8. **Long names:** a truncation rule (4.5).
+9. **Large numbers:** the card figure, the rail's days and the filter counts at three or more digits (4.6).
+10. **No week to show:** what the ring shows when `week` is null (the role may read no check-in) or its total is 0. Not specified in the prototype.
+11. **Loading hand-over:** how long the skeleton shows and how it hands over to data; refreshing while the screen is open. Not specified in the prototype (4.1).
+12. **The shared open points** that touch Today: haptics on the done moment and the ring's arrival; the desktop and hero ring digit rule; the solid glass fallback (`../shared/design.md`, Open points).

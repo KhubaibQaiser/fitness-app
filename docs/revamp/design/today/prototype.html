@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Today · Glass Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap">
+<style>
+/* The original Deck, made of glass. Colour lives in the light behind the glass; every control is colourless milk glass (light) or smoked glass (dark). */
+:root{
+  color-scheme:light;
+  --base:#e4eceb; --vig:rgba(228,236,235,.5);
+  --ink:#0c1f23; --ink-2:#34494c; --ink-sky:#0c1f23;
+  --flag:#a12f18; --over:#774600; --draft:#0a5c55;
+  --g1:rgba(255,255,255,.58); --g2:rgba(255,255,255,.62); --g3:rgba(255,255,255,.78); --gd2:rgba(255,255,255,.5);
+  --edge:rgba(12,31,35,.07); --edge-hi:rgba(255,255,255,.98); --edge-lo:rgba(255,255,255,.5); --sheen:rgba(255,255,255,.4); --rule:rgba(12,31,35,.13);
+  --shadow:0 1px 1px rgba(16,48,56,.05),0 14px 34px -12px rgba(16,48,56,.24);
+  --shadow-near:0 2px 2px rgba(16,48,56,.06),0 30px 70px -18px rgba(16,48,56,.36);
+  --lens:#0c1f23; --on-lens:#f2f7f6;
+  --thumb:rgba(255,255,255,.75); --field:rgba(255,255,255,.55); --hover:rgba(255,255,255,.3);
+  --scrim:rgba(20,44,50,.28); --arc:rgba(12,31,35,.18);
+  --pool-a:.8; --need-a:.55; --grain-a:.035; --lm:65%;
+  --focus:#0c1f23;
+  /* v5: recessed wells in the detail, the frozen glass a turning card wears, the lifted shadow */
+  --well:rgba(12,31,35,.05); --well-sh:rgba(16,48,56,.22); --well-lo:rgba(255,255,255,.85); --well-lip:rgba(255,255,255,.6); --g2f:rgba(255,255,255,.7); --lift-sh:rgba(16,48,56,.34);
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --base:#0a2329; --vig:rgba(10,35,41,.62);
+  --ink:#f4f8f7; --ink-2:#cad8d7; --ink-sky:#ffffff;
+  --flag:#ffc7ba; --over:#ffd99f; --draft:#a3ecdf;
+  --g1:rgba(4,24,28,.72); --g2:rgba(4,24,28,.66); --g3:rgba(5,26,31,.8); --gd2:rgba(4,24,28,.6);
+  --edge:rgba(255,255,255,.1); --edge-hi:rgba(255,255,255,.46); --edge-lo:rgba(255,255,255,.14); --sheen:rgba(255,255,255,.06); --rule:rgba(255,255,255,.16);
+  --shadow:0 1px 1px rgba(0,0,0,.22),0 14px 34px -10px rgba(0,0,0,.5);
+  --shadow-near:0 2px 2px rgba(0,0,0,.25),0 30px 70px -16px rgba(0,0,0,.62);
+  --lens:#f4f8f7; --on-lens:#061417;
+  --thumb:rgba(255,255,255,.13); --field:rgba(255,255,255,.07); --hover:rgba(255,255,255,.05);
+  --scrim:rgba(2,10,12,.5); --arc:rgba(255,255,255,.14);
+  --pool-a:.5; --need-a:.34; --grain-a:.06; --lm:100%;
+  --focus:#f4f8f7;
+  --well:rgba(0,0,0,.26); --well-sh:rgba(0,0,0,.55); --well-lo:rgba(255,255,255,.09); --well-lip:rgba(255,255,255,.06); --g2f:rgba(6,28,33,.8); --lift-sh:rgba(0,0,0,.6);
+}
+:root{
+  --k:1;
+  /* two spring families: controls (Glass's sampled spring, set from script) and the card (Deck's) */
+  --t-press:calc(80ms*var(--k)); --t-fade:calc(140ms*var(--k)); --t-move:calc(240ms*var(--k)); --t-ui:calc(390ms*var(--k)); --t-rel:calc(420ms*var(--k)); --t-card:calc(440ms*var(--k));
+  --sp-ui:cubic-bezier(.3,1.3,.55,1); --sp-card:cubic-bezier(.3,1.4,.5,1); --out:cubic-bezier(.16,1,.3,1);
+  --f-ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:"Schibsted Grotesk","Onest",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --peek:36px; --ring:44px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{overflow:hidden;-webkit-text-size-adjust:100%;scrollbar-color:var(--edge-lo) transparent;scrollbar-width:thin}   /* the sheet waits off the right edge; nothing may scroll sideways */
+body{background:var(--base);color:var(--ink);font:400 16px/24px var(--f-ui);overflow:hidden;overflow:clip;position:relative;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+::selection{background:var(--lens);color:var(--on-lens)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}   /* drawn inside the glass, where its contrast is controlled */
+.a-go:focus-visible,.btn2:focus-visible{outline-color:var(--on-lens);outline-offset:-4px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.k-flag{--c:var(--flag);--pc:#ff6a4d}.k-overdue{--c:var(--over);--pc:#ffb347}.k-draft{--c:var(--draft);--pc:#35c9b5}.k-clear{--pc:#3fd98a}
+.k-flag,.k-overdue,.k-draft,.k-clear,.ring{--pcm:color-mix(in srgb,var(--pc) var(--lm),white)}
+
+/* ---------- the sky: two slow pools of light whose place and colour follow the hour ---------- */
+.sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:var(--base)}
+.sky-in{position:absolute;inset:-48px}
+.pool{position:absolute;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;opacity:var(--pool-a);background:radial-gradient(closest-side,color-mix(in srgb,var(--pc) var(--lm),white),transparent)}
+.pool.sun{animation:drift-a calc(46s*var(--k)) ease-in-out infinite alternate}
+.pool.cool{animation:drift-b calc(58s*var(--k)) ease-in-out infinite alternate}
+@keyframes drift-a{to{transform:translate3d(5vmax,3vmax,0) scale(1.06)}}
+@keyframes drift-b{to{transform:translate3d(-6vmax,-4vmax,0) scale(.95)}}
+.vig{position:absolute;inset:0 0 auto;height:260px;background:linear-gradient(var(--vig) 46%,transparent)}
+.grain{position:absolute;inset:0;opacity:var(--grain-a);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- glass, one recipe per depth (Glass's, verbatim). g1 far: tint, sheen, 1 px edge, shadow. g2 mid: + blur 22, light edge, near shadow. g3 near: + blur 40 ---------- */
+.glass{position:relative;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--tint);box-shadow:inset 0 0 0 1px var(--edge),var(--sh,var(--shadow))}
+.g1{--tint:var(--g1)}
+.g2,.lit .face{--tint:var(--g2);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+.g3{--tint:var(--g3);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(40px) saturate(1.7);backdrop-filter:blur(40px) saturate(1.7)}
+/* the fine light edge: bright where light enters (top left), faint where it leaves */
+.g2::before,.g3::before,.lit .face::before,.turn .side::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,var(--edge-hi),transparent 34%,transparent 66%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g2,.g3,.lit .face{--tint:var(--g3)}}
+
+/* ---------- press: one answer everywhere. In by 4% in 80 ms, back on the control spring ---------- */
+[data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);-webkit-user-select:none;user-select:none}
+[data-press].pressed,[data-press]:active{transition-duration:var(--t-press);transition-timing-function:ease-out}
+[data-press].pressed,[data-press]:active{transform:scale(.96)}
+
+/* ---------- layout: phone ---------- */
+.app{position:relative;z-index:1;height:100%;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  grid-template-areas:"head week" "chips chips" "rail rail" "stage stage" "actions actions";
+  padding:var(--safe-t) 0 calc(var(--safe-b) + 84px);max-width:520px;margin:0 auto}
+.t{transition:opacity var(--t-move)}
+.away .t{opacity:0;pointer-events:none}
+.head{grid-area:head;display:flex;align-items:center;gap:12px;min-height:56px;padding-left:16px;min-width:0}
+h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky)}
+.date{display:none;font-size:14px;line-height:20px;color:var(--ink-sky);white-space:nowrap}
+
+/* segmented controls (scope, narrowing, dock, form choice): Glass's, verbatim. One sliding thumb each */
+.seg{position:relative;display:flex;border-radius:22px;padding:4px}
+.seg .thumb{position:absolute;left:0;top:0;border-radius:18px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge);pointer-events:none;transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui)}
+.seg.no-t .thumb{transition:none}
+.seg button,.seg label{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:18px;font-size:14px;line-height:1;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color var(--t-fade) linear,transform var(--t-rel) var(--sp-ui)}
+.seg [aria-pressed=true],.seg [aria-current=page],.seg label:has(:checked){color:var(--ink);font-weight:650}
+.seg .n{color:var(--ink-2);font-weight:500}
+.seg button:focus-visible{outline-offset:-2px}
+.roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;font-weight:650}
+.roll>span{display:block}
+.roll>span+span{position:absolute;left:0;top:0}
+
+.week{grid-area:week;display:flex;flex-direction:row-reverse;align-items:center;gap:8px;padding:0 16px 0 8px}
+.wk-t{font-size:12px;line-height:16px;color:var(--ink-sky);text-align:left}
+.wk-long{display:none}
+.ring{width:var(--ring);height:var(--ring);flex:none;border-radius:50%;--pc:#3fd98a}
+.ring::before{content:"";position:absolute;inset:-70%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,var(--pcm),transparent);opacity:0;pointer-events:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:3;transition:stroke-width var(--t-ui) var(--out)}
+.ring .tr{stroke:var(--arc)}
+.ring .ar{stroke:var(--lens);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset calc(620ms*var(--k)) var(--out),stroke-width var(--t-ui) var(--out)}
+.ring.full .ar{stroke-dasharray:102}   /* a closed ring has no seam */
+.ring .n{position:absolute;inset:0;display:grid;place-items:center;font:650 16px/1 var(--f-display)}
+.ring.bump{animation:bump calc(460ms*var(--k)) var(--out)}
+.ring.bump::before{animation:bloom calc(900ms*var(--k)) var(--out)}
+@keyframes bump{35%{transform:scale(1.16)}}
+@keyframes bloom{25%{opacity:.85}}
+
+.chips{grid-area:chips;margin:8px 16px 0}
+.chips button{flex:1 1 0;padding:0 6px}
+
+/* the rail: one token per client, in today's order */
+.rail{grid-area:rail;display:flex;gap:12px;padding:12px 16px;overflow-x:auto;scrollbar-width:none;scroll-padding:0 22px}
+.rail::-webkit-scrollbar{display:none}
+.tok{position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:12px;text-align:left;border-radius:22px}
+.tok .disc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:650 16px/1 var(--f-display);transition:background-color var(--t-move),color var(--t-move),box-shadow var(--t-move)}
+.tok .disc>.i{width:20px;height:20px;position:absolute;opacity:0;transform:scale(.4);transition:opacity var(--t-move),transform var(--t-ui) var(--sp-ui)}
+.tok .disc i{font-style:normal;transition:opacity var(--t-move)}
+.tok .disc .av{font-size:14px;letter-spacing:.02em}
+.tok .disc .pic{position:absolute;inset:0;border-radius:50%;overflow:hidden}.tok .disc .pic svg{display:block;width:100%;height:100%;opacity:1;transform:none;position:static}
+.loading .tok .disc .av{opacity:0}
+.tok .bd{position:absolute;right:-4px;top:-4px;width:20px;height:20px;border-radius:50%;background:var(--lens);color:var(--on-lens);display:grid;place-items:center;transition:opacity var(--t-move),transform var(--t-move)}
+.tok .bd .i{width:12px;height:12px;stroke-width:2.75}
+.tok.done .disc{background:var(--lens);color:var(--on-lens);box-shadow:none}
+.tok.later .disc{box-shadow:inset 0 0 0 1.5px var(--ink-2);color:var(--ink-2)}   /* keeps its glass: an outline on raw sky would not hold contrast */
+.tok.done .disc i,.tok.later .disc i{opacity:0}
+.tok.done .i-done,.tok.later .i-later{opacity:1;transform:none}
+.tok.done .bd,.tok.later .bd{opacity:0;transform:scale(.4)}
+.tok.pop .disc{animation:bump calc(420ms*var(--k)) var(--sp-ui)}
+.tok .tx,.tok .m{display:none}
+/* who is up. Phone: a lens ring seated in far glass around the token. Desktop: the same sliding thumb the tabs use */
+.cursor{position:absolute;left:0;top:0;z-index:0;border-radius:50%;background:var(--g1);box-shadow:inset 0 0 0 2px var(--lens);pointer-events:none;transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui),opacity var(--t-move)}
+.no-t .cursor{transition:none}
+@media (max-width:1023px){.rail.glass{background:none;box-shadow:none}
+  .app>.week .ring[data-len="3"] .n{font-size:13px;letter-spacing:-.02em}.app>.week .ring[data-len="4"] .n{font-size:11px;letter-spacing:-.02em}}
+.tok[data-more] .av{font-size:13px}
+@media (min-width:1024px){.tok[data-more]{display:none}}
+/* phone: a quieter, shorter filter bar and action row, so the card gets the room. Each control keeps a 44 px touch area through ::after */
+@media (max-width:1023px){
+  .chips{margin-top:4px;padding:3px;border-radius:17px;box-shadow:inset 0 0 0 1px var(--edge)}
+  .chips button{min-height:34px;font-size:13px;border-radius:14px}
+  .chips .thumb{border-radius:14px}
+  .chips button::after{content:"";position:absolute;inset:-6px 0}
+  .actions{padding:6px 16px}
+  .actions .act{height:46px;border-radius:14px;font-size:15px}
+}
+
+/* the stage: light pools behind whoever is up, and goes with the card when it is dragged */
+.need{grid-area:stage;position:relative;z-index:-1;pointer-events:none;transform:translate3d(calc(var(--nx,0px)*.6),calc(var(--ny,0px)*.6),0);transition:transform var(--t-card) var(--sp-card)}
+.need.drag{transition:none}
+.need i{position:absolute;inset:-14% -34% -24%;border-radius:50%;opacity:0;background:radial-gradient(closest-side,var(--pcm),transparent);transition:opacity calc(500ms*var(--k)) linear}
+.need[data-kind=flag] .k-flag,.need[data-kind=overdue] .k-overdue,.need[data-kind=draft] .k-draft{opacity:var(--need-a)}
+.need[data-kind=clear] .k-clear{opacity:calc(var(--need-a)*.7)}
+.stage{grid-area:stage;position:relative;z-index:0;min-height:0}
+.deck{position:absolute;inset:calc(var(--peek)*2 + 8px) 16px 8px}
+/* Deck's stack, unchanged: each step back is one peek up and 5.5% smaller, on Deck's spring */
+.card{position:absolute;inset:0;transform:translateY(calc(var(--d,0)*var(--peek)*-1)) scale(calc(1 - var(--d,0)*.055));transform-origin:50% 0;
+  transition:transform var(--t-card) var(--sp-card),opacity var(--t-move);cursor:pointer}
+.card.deep,.card.gone{opacity:0;pointer-events:none}
+.card.deal{transform:translateY(46%) scale(.94);opacity:0}
+.card.front{cursor:grab;touch-action:none}
+.card.turn{perspective:1100px}
+/* one face, three depths: the top card is mid glass and keeps its blur while it is thrown; the two behind are far glass */
+.face{position:absolute;inset:0;border-radius:28px;--tint:var(--g1);overflow:hidden;container-type:size;user-select:none;-webkit-user-select:none;
+  transform:translate3d(var(--x,0px),var(--y,0px),0) rotate(var(--r,0deg)) scale(var(--s,1));transform-origin:50% 80%;
+  transition:transform var(--t-card) var(--sp-card),opacity var(--t-move),background-color var(--t-move),box-shadow var(--t-move)}
+.card[data-d="2"] .face{--tint:var(--gd2)}
+.drag{cursor:grabbing!important}
+.drag .face,.snap .face{transition:none}
+.drag .face{--s:1.02;will-change:transform}   /* only while the finger is down: a standing will-change keeps a stale bitmap of the text */
+/* v5, the turn (phone): while it turns the card is a slab in real 3D. The face stops being glass and becomes a carrier; each side wears a frozen
+   copy of the glass (no live blur: blur and preserve-3d do not mix, and it is how React Native will do it), hides its back, and sits 2 px off the middle
+   so the two rims are the slab's thickness. At rest none of this exists: no perspective, no will-change, one side simply not shown. */
+.shd{position:absolute;inset:0;border-radius:28px;box-shadow:var(--shadow-near);display:none;pointer-events:none}
+.shd i{position:absolute;inset:0;border-radius:inherit;box-shadow:0 44px 90px -24px var(--lift-sh);opacity:0}
+.turn .shd{display:block}
+.turn .face{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible;transform-style:preserve-3d;transform-origin:50% 50%;transition:none;will-change:transform}
+.turn .face::before{display:none}
+.card.turn .side{visibility:visible;-webkit-backface-visibility:hidden;backface-visibility:hidden;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--g2f);box-shadow:inset 0 0 0 1px var(--edge)}
+.turn .side.a{transform:translateZ(2px)}
+.turn .side.b{transform:rotateY(180deg) translateZ(2px)}
+.rim{position:absolute;top:26px;bottom:26px;width:4px;display:none;pointer-events:none;background:linear-gradient(transparent,var(--edge-hi) 10%,var(--edge-hi) 90%,transparent);transform:rotateY(90deg)}
+.rim.l{left:-2px}.rim.r{right:-2px}
+.turn .rim{display:block}
+.glint{position:absolute;top:0;bottom:0;left:0;width:60%;pointer-events:none;opacity:0;background:linear-gradient(100deg,transparent,var(--edge-hi) 50%,transparent)}
+.card.xf .side{visibility:visible}
+.leave .face{transition:transform calc(var(--fd,300ms)*var(--k)) var(--fe,cubic-bezier(.4,0,.9,.6)),opacity calc(var(--fd,300ms)*var(--k)) ease-in;opacity:0}
+.fly{z-index:30!important}
+.fly .face{transition:transform calc(360ms*var(--k)) cubic-bezier(.55,-.15,.75,.3),opacity calc(360ms*var(--k)) cubic-bezier(.7,0,1,1);opacity:0}
+
+.strip{position:relative;height:var(--peek);flex:none;font-size:14px;line-height:20px;transition:opacity var(--t-move)}
+.kind,.peek{position:absolute;inset:0;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:opacity var(--t-move)}
+.kind{color:var(--c);font-weight:650}
+.kind .i{width:16px;height:16px;stroke-width:2.2}
+.peek{opacity:0;justify-content:space-between}
+.peek b{font-weight:650}
+.peek span{color:var(--ink-2)}
+.card:not(.front) .peek{opacity:1}.card:not(.front) .kind{opacity:0}
+/* phone only: the card turns over to what its front does not show */
+/* the turn hint: a small glyph seated in the corner, and the named button for keys and screen readers. A tap anywhere on the card does the same */
+.more{position:absolute;right:-12px;top:0;width:44px;height:44px;display:grid;place-items:start center;padding-top:4px;color:var(--ink-2);opacity:0;pointer-events:none}
+.more span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--field);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge)}
+.more .i{width:16px;height:16px;stroke-width:2.2}
+.more:focus-visible{outline-offset:-6px;border-radius:50%}
+.front .more{opacity:1;pointer-events:auto}
+.side{position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:flex;flex-direction:column;padding:0 24px 24px}
+.side.b{visibility:hidden;padding:0 12px 12px}
+.side.b .strip{margin:0 12px;display:flex;align-items:center}
+.side.b .nts{flex:1 1 auto}
+.side.b .wi li{min-height:30px}
+.flipped .side.a{visibility:hidden}
+.flipped .side.b{visibility:visible}
+.card.turn .side.a,.card.turn .side.b,.card.xf .side.a,.card.xf .side.b{visibility:visible}   /* while turning both sides must draw: this has to come after the .flipped rule, which has the same weight and was hiding the front on the way back */
+.who{font:650 16px/20px var(--f-display);letter-spacing:-.01em}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;transition:opacity var(--t-move)}
+.card:not(.front):not(.leave):not(.fly) .body{opacity:0}
+.face h2{font:650 32px/36px var(--f-display);letter-spacing:-.025em;margin-top:8px}
+.coach{font:500 14px/20px var(--f-ui);color:var(--ink-2);letter-spacing:0;margin-left:8px;white-space:nowrap}
+.why{color:var(--ink-2);margin-top:8px;max-width:36ch;text-wrap:pretty}
+.metric{display:flex;align-items:baseline;gap:8px;margin-top:16px}
+.num{font:650 48px/48px var(--f-display);letter-spacing:-.03em}
+.unit{font:650 20px/24px var(--f-display)}
+.cap{color:var(--ink-2);font-size:14px;line-height:20px}
+.trend{flex:1 1 0;min-height:48px;display:flex;flex-direction:column;margin-top:16px}
+.lab{display:flex;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--ink-2)}
+.lab b{color:var(--ink);font-weight:650}
+.plot{flex:1;min-height:0;position:relative;margin:8px 4px 0 0;clip-path:inset(-12px 100% -12px -12px);transition:clip-path calc(520ms*var(--k)) var(--out) calc(120ms*var(--k))}
+.front .plot{clip-path:inset(-12px)}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot path{vector-effect:non-scaling-stroke;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.plot .ar{fill:url(#gArea);stroke:none}
+.plot .gr{stroke:var(--rule);stroke-width:1}
+.plot .ln{stroke:var(--ink);stroke-width:1.5}
+.plot .pt{position:absolute;right:-4px;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 20%,transparent)}
+.note{margin-top:12px;font-size:14px;line-height:20px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.note span{color:var(--ink-2);font-weight:400}
+/* detail: the right pane on desktop, the back of the card on a phone. Only what the front does not say.
+   v5: three wells let into the glass (a level down: darker, shadowed under the top lip, a fine light edge along the bottom); the plan chip is a level up */
+.dt{gap:8px}
+.well{flex:none;border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:inset 0 2px 4px -1px var(--well-sh),inset 0 -1px 0 var(--well-lo),0 1px 0 var(--well-lip)}
+.well h3{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--f-ui);color:var(--ink-2);margin-bottom:4px}
+.well h3 .i{width:14px;height:14px;stroke-width:2.2}
+.wi,.tl{list-style:none;padding:0}
+.wi li{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;line-height:20px;border-top:1px solid var(--rule)}
+.wi li:first-child{border-top:0}
+.wi time{color:var(--ink-2);margin-right:auto}
+.wi b{font-weight:500;min-width:7ch;text-align:right}
+.mk{display:flex;align-items:center;gap:4px;color:var(--ink-2)}
+.mk i{order:1;width:20px;height:3px;border-radius:2px;background:linear-gradient(90deg,currentColor calc(var(--m,0)*100%),var(--rule) 0)}   /* how far it moved, against the largest move shown */
+.mk .i{width:12px;height:12px;stroke-width:2.75}
+.tl{position:relative;display:grid;gap:8px;padding-top:4px}
+.tl::before{content:"";position:absolute;left:3px;top:12px;bottom:0;width:1px;background:linear-gradient(var(--rule) 70%,transparent)}
+.tl li{position:relative;padding-left:20px}
+.tl li::before{content:"";position:absolute;left:0;top:5px;width:7px;height:7px;border-radius:50%;background:var(--ink-2)}
+.tl time{display:block;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.tl p{font-size:14px;line-height:20px;margin-top:2px}
+.pl{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;font-size:14px;line-height:20px}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:12px;font:500 12px/16px var(--f-ui);background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge),0 1px 2px var(--well-sh)}
+.chip i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
+@container (max-height:340px){.note{display:none}.face h2{font-size:24px;line-height:28px}.metric{margin-top:8px}.num{font-size:40px;line-height:40px}}
+@container (max-height:260px){.why{display:none}}
+@container (max-height:500px){.side.b .n2{display:none}}
+@container (max-height:410px){.side.b .wi li:nth-child(n+4){display:none}}
+@container (max-height:390px){.side.b .pln{display:none}}
+@container (max-height:310px){.side.b .nts{display:none}}
+.stamp{position:absolute;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;font:650 16px/20px var(--f-ui);background:var(--g3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge),var(--shadow);opacity:0;pointer-events:none}
+.s-act{left:16px;top:56px;transform:rotate(-7deg);background:var(--lens);color:var(--on-lens);opacity:var(--pa,0)}
+.s-later{right:16px;top:56px;transform:rotate(7deg);opacity:var(--pl,0)}
+.s-skip{left:50%;bottom:24px;transform:translateX(-50%);opacity:var(--ps,0)}
+.s-done{inset:0;margin:auto;width:96px;height:96px;border-radius:50%;justify-content:center;background:var(--lens);color:var(--on-lens);box-shadow:var(--shadow-near);transform:scale(.3);transition:transform calc(300ms*var(--k)) var(--sp-card),opacity var(--t-press)}
+.s-done .i{width:48px;height:48px;stroke-width:2.4;stroke-dasharray:30;stroke-dashoffset:30;transition:stroke-dashoffset calc(240ms*var(--k)) var(--out) calc(60ms*var(--k))}
+.card.done .s-done{opacity:1;transform:none}.card.done .s-done .i{stroke-dashoffset:0}
+.card.done .side{opacity:.25;transition:opacity var(--t-move)}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:55%;pointer-events:none;opacity:0;background:linear-gradient(100deg,transparent,var(--edge-hi) 48%,transparent);transform:translateX(-110%)}
+.card.done .sweep{opacity:.9;transform:translateX(290%);transition:transform calc(520ms*var(--k)) cubic-bezier(.4,0,.2,1)}
+
+/* v5: a filter with nothing in it is a small plate where the card's top edge was, with one way back. No celebration */
+.empty{position:absolute;inset:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transform:scale(.96);pointer-events:none;transition:opacity var(--t-move),transform var(--t-card) var(--sp-card)}
+.empty.glass{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.empty.glass::before{display:none}   /* a filter with nothing in it is a quiet, centred note on the sky, not a slab pinned to the top */
+.empty .e-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px;color:var(--ink)}
+.empty .e-ic .i{width:24px;height:24px}
+.empty p{margin-top:4px;font-size:15px;line-height:22px;color:var(--ink-sky)}
+.empty .btn2{margin-top:20px}
+.fempty .rail{visibility:hidden}
+.empty.on{opacity:1;transform:none;pointer-events:auto}
+.empty h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em}
+/* v5: day cleared. The week ring itself moves here from the header (same element, re-parented and flown), so nothing is shown twice */
+.hero{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden;pointer-events:none;--ring:min(208px,26dvh);--hf:.365}
+.cleared .hero{visibility:visible;pointer-events:auto}
+.hero::before{content:"";position:absolute;left:50%;top:50%;width:min(560px,150%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,var(--vig) 35%,transparent);opacity:0;transition:opacity calc(500ms*var(--k)) linear}   /* the title's veil, round: the line under the ring holds its contrast on open sky */
+.cleared .hero::before{opacity:1}
+.cleared .stage{z-index:3}
+.idle .actions{opacity:0;pointer-events:none}   /* nobody is up: three dead buttons say nothing */
+.hero .week,.hero-tx{position:relative}
+.hero .week{flex-direction:column-reverse;gap:0;padding:0}
+.hero .ring circle{stroke-width:1.1}
+.hero .ring .n{font-size:calc(var(--ring)*var(--hf));letter-spacing:-.03em;padding-bottom:calc(var(--ring)*.1)}
+.hero .wk-t{position:relative;z-index:1;margin-top:calc(var(--ring)*-.36);height:calc(var(--ring)*.36);font-size:14px;line-height:20px;text-align:center;color:var(--ink-2)}
+.hero .wk-t b{font:inherit;font-weight:650;color:var(--ink)}
+.hero .wk-t br,.hero .wk-long{display:none}
+.hero .wk-short{display:inline}
+.hero .ring.bump{animation:bump-h calc(700ms*var(--k)) var(--out)}
+.hero .ring.bump::before{animation:bloom calc(1400ms*var(--k)) var(--out)}
+@keyframes bump-h{30%{transform:scale(1.04)}}
+.hero-tx{display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(8px);transition:opacity var(--t-move),transform var(--t-ui) var(--sp-ui)}
+.hero.in .hero-tx{opacity:1;transform:none}
+.hero-l{margin-top:24px;padding:0 16px;text-align:center;font:650 20px/28px var(--f-display);letter-spacing:-.015em;color:var(--ink-sky)}
+.hero-l span{font:400 16px/28px var(--f-ui);letter-spacing:0}
+.hero-go{margin-top:24px;height:48px;padding:0 20px}
+.cleared .tok.done .disc{background:var(--g1);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--edge)}   /* cleared tokens go quiet: the ring is the one loud thing */
+.cleared .tok.done .m{opacity:0}
+.btn2{margin-top:16px;min-height:48px;padding:0 24px;border-radius:16px;background:var(--lens);color:var(--on-lens);font-weight:650}
+
+/* skeleton: the card's own blocks, a slow breath of light instead of a spinner */
+.skel{position:absolute;inset:0;border-radius:28px;padding:10px 24px 24px;display:none;flex-direction:column}
+.skel i,.loading .tok .tx b,.loading .tok .tx span{display:block;border-radius:8px;background:var(--field);animation:breathe calc(1.3s*var(--k)) ease-in-out infinite alternate}
+@keyframes breathe{to{opacity:.35}}
+.loading .skel{display:flex}
+.loading .card,.loading .empty{display:none}.loading .actions{opacity:.4;pointer-events:none}
+.loading .tok .disc{color:transparent;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}.loading .tok .i,.loading .tok .bd,.loading .cursor,.loading .tok .m{opacity:0!important}
+.loading .tok .tx b,.loading .tok .tx span{color:transparent!important;white-space:nowrap;overflow:hidden}
+.loading .tok .tx b{width:60%;height:16px;margin:2px 0}.loading .tok .tx span{width:40%;height:12px;margin:6px 0 2px}
+.loading .roll,.loading .ring .n,.loading .ring .ar,.loading .wk-t,.loading .detail>*{opacity:0}
+
+.actions{grid-area:actions;display:flex;gap:8px;padding:8px 16px;transition:opacity var(--t-move)}
+.act{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+.act:disabled{opacity:.4;pointer-events:none}
+.a-later,.a-skip{flex:0 0 84px;transform:scale(calc(1 + var(--g,0)*.07))}
+.a-go{flex:1;background:var(--lens);color:var(--on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45);transform:scale(calc(1 + var(--g,0)*.035))}
+.a-go .i{transition:transform var(--t-move) var(--out)}
+@media (hover:hover){.a-go:hover .i{transform:translateX(3px)}.seg button:hover,.seg label:hover{color:var(--ink)}}
+
+/* the dock: Glass's, verbatim. Floating glass, not a tab bar */
+.dock{--tint:var(--g1);position:absolute;z-index:20;left:50%;bottom:calc(var(--safe-b) + 12px);transform:translateX(-50%);width:min(360px,calc(100% - 32px));border-radius:26px}
+.dock .thumb{border-radius:22px}
+.dock button{flex:1 1 0;flex-direction:column;gap:4px;min-height:56px;padding:0;border-radius:22px;font-size:12px}
+.dock .i{width:22px;height:22px}
+
+.detail{display:none}
+.standin{grid-row:1/6;grid-column:1/-1;z-index:5;padding:16px;animation:rise var(--t-move) var(--out)}
+.standin .panel{border-radius:28px;padding:24px}
+.standin h2{font:650 32px/36px var(--f-display);letter-spacing:-.025em}
+.standin p{margin-top:8px;color:var(--ink-2);max-width:44ch}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+
+/* ---------- the sheet: near glass, floating ---------- */
+.scrim{position:absolute;inset:0;z-index:50;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move)}
+.sheet{position:absolute;z-index:51;left:8px;right:8px;bottom:calc(var(--safe-b) + 8px);max-width:504px;margin:0 auto;max-height:calc(100% - var(--safe-t) - 32px);overflow:auto;border-radius:32px;padding:24px;
+  transform:translateY(56px);opacity:0;visibility:hidden;transition:transform calc(180ms*var(--k)) cubic-bezier(.5,0,.9,.4),opacity calc(180ms*var(--k)),visibility 0s calc(180ms*var(--k))}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .sheet{transform:none;opacity:1;visibility:visible;transition:transform calc(400ms*var(--k)) var(--out),opacity var(--t-move)}
+.sheet h2{font:650 24px/28px var(--f-display);letter-spacing:-.02em}
+.sheet .hint{margin-top:4px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.sheet .hint b{color:var(--ink);font-weight:500}
+.field{display:grid;gap:8px;margin-top:16px;border:0;padding:0;min-width:0}
+.field>span,.field>legend{font-size:14px;line-height:20px;font-weight:500;color:var(--ink-2);padding:0}
+.field>legend{margin-bottom:8px}
+.field input[type=text],.field textarea{width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);caret-color:var(--ink);resize:none}
+.field ::placeholder{color:var(--ink-2);opacity:1}
+.field input:focus-visible,.field textarea:focus-visible{outline-offset:1px}
+.choice{background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);border-radius:18px}
+.choice .thumb{border-radius:14px}
+.choice label{flex:1 1 0;border-radius:14px;cursor:pointer}
+.choice input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.choice label:has(:focus-visible){outline:2px solid var(--focus);outline-offset:1px}
+.sheet .row{display:flex;gap:8px;margin-top:24px}
+.sheet .act{flex:1}
+.sheet .cancel{background:var(--field);box-shadow:inset 0 0 0 1px var(--rule)}
+
+/* ---------- prototype controls: deliberately off-system (dashed, system mono) so they never read as design ---------- */
+.proto{position:absolute;z-index:80;left:0;top:calc(var(--safe-t) + 198px);font:500 12px/1.2 ui-monospace,Menlo,monospace;color:#111}
+.proto>button{writing-mode:vertical-rl;padding:8px 2px;min-height:52px;background:#fffd;color:#111;border:1px dashed #111;border-left:0;border-radius:0 6px 6px 0;position:relative}
+.proto>button::after{content:"";position:absolute;inset:-6px -22px -6px 0}
+.proto .pp{position:absolute;left:26px;top:0;width:196px;background:#fff;border:1px dashed #111;border-radius:6px;padding:8px;display:grid;gap:4px}
+.proto .pp b{font-weight:700;padding:2px 4px 4px}
+.proto .pp button{text-align:left;padding:9px 8px;border-radius:4px;color:#111;min-height:36px}
+.proto .pp button:hover{background:#eee}
+.proto .pp button[aria-pressed=true]{background:#111;color:#fff}
+.proto .pp label{display:grid;gap:4px;padding:6px 8px}
+.proto .pp input{width:100%;accent-color:#111}
+.proto :focus-visible{outline-color:#111}
+
+/* ---------- reduced motion: fades and cuts only, nothing left hidden ---------- */
+.rm *,.rm *::before,.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important}
+.rm .plot{clip-path:none!important}
+.rm .side{transition:none!important}   /* the crossfade is the whole turn: a late visibility change would flash the old side */
+.rm [data-press].pressed,.rm [data-press]:active{transform:none;opacity:.8}
+
+@media (max-width:399px){.week{gap:6px;padding-left:4px}.head{gap:8px}}
+@media (max-width:374px){.app>.week .wk-short{display:none}}
+
+/* ---------- desktop: Deck's three parts. Everyone on the left, the stage in the middle, the week and the client on the right ---------- */
+@media (min-width:1024px){
+  :root{--ring:120px;--top:136px;--ch:min(620px,calc(100dvh - var(--top) - 128px))}   /* --top: where the three panes start, below title and tabs */
+  .vig{height:320px}
+  .app{max-width:none;padding:24px 32px 24px 136px;column-gap:24px;grid-template-columns:372px minmax(0,1fr) 356px;grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"head stage week" "chips stage week" "rail stage detail" "rail actions detail"}
+  .head{justify-content:space-between;padding:0}
+  h1{font-size:32px;line-height:36px}
+  .date{display:block}
+  .chips{margin:16px 0 0}
+  .rail{flex-direction:column;gap:4px;align-self:start;max-height:calc(100% - 12px);margin-top:12px;padding:8px;border-radius:28px;overflow:hidden auto}
+  .tok{width:100%;min-height:56px;padding:8px 16px 8px 8px;border-radius:20px}
+  .tok .disc{width:40px;height:40px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .tok .bd{display:none}
+  .tok .tx{display:block;flex:1;min-width:0}
+  .tok .tx b{display:block;font-weight:500;line-height:20px;transition:color var(--t-move)}
+  .tok .tx span{display:block;font-size:14px;line-height:20px;color:var(--ink-2)}
+  .tok .m{display:block;font-size:14px;line-height:20px;font-weight:500;color:var(--ink-2)}
+  .tok[aria-current] .tx b{font-weight:650}
+  .tok[aria-current] .tx span,.tok[aria-current] .m{color:var(--ink)}   /* on the thumb, secondary ink would drop under 4.5 in dark */
+  .tok.done .tx b,.tok.later .tx b{color:var(--ink-2)}
+  .tok:focus-visible{outline-offset:-2px}
+  .cursor{border-radius:20px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge)}
+  .stage,.need{grid-area:1/2/-1/3;align-self:start;height:calc(var(--top) + var(--ch))}
+  .need i{inset:10% 0 -10%}
+  .deck{inset:var(--top) 0 0;margin:0 auto;width:min(440px,calc(100% - 48px))}
+  .side.a{padding:0 32px 32px}
+  .more,.side.b{display:none}
+  .face h2{font-size:40px;line-height:44px}.num{font-size:56px;line-height:56px}
+  .s-act{left:24px}.s-later{right:24px}
+  .skel{padding:10px 32px 32px}
+  .empty{padding:32px}
+  .fempty .rail{visibility:visible}
+  .app>.week{transition:opacity var(--t-move)}.fempty>.week{opacity:0;pointer-events:none}   /* an empty filter on desktop: the ring leaves, so only the centred note shows */
+  .hero{--ring:min(224px,26dvh);--hf:.464}
+  .cleared .stage,.cleared .need{grid-column:2/4}
+  .actions{grid-area:1/2/-1/3;align-self:start;justify-self:center;width:min(440px,calc(100% - 48px));margin-top:calc(var(--top) + var(--ch));padding:24px 0 0}
+  .actions .a-later,.actions .a-skip{flex:0 0 96px}
+  .week{flex-direction:row-reverse;justify-content:flex-end;gap:24px;padding:0}
+  .wk-t{text-align:left;font-size:14px;line-height:20px}.wk-t b{font:650 20px/24px var(--f-display)}
+  .wk-short{display:none}.wk-long{display:inline}
+  .ring .n{font-size:56px;letter-spacing:-.03em}
+  .detail{display:flex;flex-direction:column;grid-area:detail;align-self:start;max-height:calc(100% - 12px);margin-top:12px;padding:12px;border-radius:28px;overflow:auto}
+  .detail .well{padding:16px}
+  .detail>*{transition:opacity var(--t-move)}
+  .detail.sw>*{opacity:0}
+  .detail:empty{display:none}
+  .loading .detail{display:flex;min-height:336px}
+  .standin{grid-row:1/-1;grid-column:1/-1;padding:0}
+  .standin .panel{max-width:620px;padding:32px}
+  .dock{left:28px;top:50%;bottom:auto;transform:translateY(-50%);width:84px;flex-direction:column;border-radius:28px}
+  .dock button{min-height:72px;flex:none;border-radius:24px}
+  .dock .thumb{border-radius:24px}
+  .sheet{left:auto;right:24px;top:24px;bottom:24px;width:372px;margin:0;max-height:none;padding:32px;display:flex;flex-direction:column;transform:translateX(40px)}
+  .sheet .row{margin-top:auto;padding-top:24px}
+  .proto{top:auto;bottom:24px}
+  .proto .pp{top:auto;bottom:0}
+}
+@media (min-width:1024px) and (max-width:1279px){
+  :root{--ring:88px;--top:196px}
+  .app{padding:24px 24px 24px 120px;column-gap:16px;grid-template-columns:272px minmax(0,1fr) 256px}
+  .dock{left:16px}.sheet{width:300px}
+  .head{flex-direction:column;align-items:flex-start;gap:8px}
+  .chips button{font-size:13px;padding:0 2px;gap:4px}
+  .week{gap:16px}.ring .n{font-size:40px}
+  .side.a{padding:0 24px 24px}.face h2{font-size:32px;line-height:36px}.num{font-size:48px;line-height:48px}
+  .actions .a-later,.actions .a-skip{flex:0 0 56px;font-size:0;gap:0}
+}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="sky-in">
+    <div class="pool sun" id="sun"></div>
+    <div class="pool cool" id="cool"></div>
+  </div>
+  <div class="vig"></div>
+  <div class="grain"></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".12"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4.500M5 5c4-2.500 7 2.500 13 0v9c-6 2.500-9-2.500-13 0"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.500h7l4 4V20a.500.500 0 01-.500.500h-10.500a.500.500 0 01-.500-.500V4a.500.500 0 01.500-.500zM14 3.500v4h4M9.500 12.500h5M9.500 16h5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19.500v-15M6 10.500l6-6 6 6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M4.500 12h15M13.500 6l6 6-6 6"/></symbol>
+<symbol id="i-today" viewBox="0 0 24 24"><path d="M3.500 6.500l1.800 1.800L8.500 5M3.500 13l1.800 1.800L8.500 11.500M12 7h8.500M12 13.500h8.500M4 19.500h16.500"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M3.500 7h9M17.500 7h3M3.500 17h3M11.500 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol>
+<symbol id="i-turn" viewBox="0 0 24 24"><path d="M12 3.500v17M8.500 8l-4 4 4 4M15.500 8l4 4-4 4"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M6 4.500h12a1.500 1.500 0 011.500 1.500v12a1.500 1.500 0 01-1.500 1.500H6A1.500 1.500 0 014.500 18V6A1.500 1.500 0 016 4.500zM8.500 10.500a5 5 0 017 0M12 11l1.300-2.600"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M5.500 5h13a1 1 0 011 1v9.500a1 1 0 01-1 1H12l-4 3.500v-3.500H5.500a1 1 0 01-1-1V6a1 1 0 011-1z"/></symbol>
+<symbol id="i-ne" viewBox="0 0 24 24"><path d="M6.500 17.500l11-11M9 6.500h8.500V15"/></symbol>
+<symbol id="i-se" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 9v8.500H9"/></symbol>
+<symbol id="i-flat" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.300 19c1.100-2.300 3.200-3.500 5.700-3.500s4.600 1.200 5.700 3.500"/></symbol>
+</defs></svg>
+
+<div class="app loading no-t" id="app">
+  <header class="head t">
+    <div class="ttl"><h1>Today</h1><p class="date">Saturday 5 December</p></div>
+  </header>
+  <div class="week t" id="week" role="img" aria-label="">
+    <div class="wk-t">of <b class="roll" id="wkTotal"></b> <span class="wk-short"><br>this week</span><span class="wk-long"><br>check-ins done this week</span></div>
+    <div class="ring glass g1" id="ring"><svg viewBox="0 0 44 44"><circle class="tr" cx="22" cy="22" r="19"/><circle class="ar" id="ringArc" cx="22" cy="22" r="19" pathLength="100" stroke-dashoffset="100"/></svg><span class="n"><span class="roll" id="wkDone"></span></span></div>
+  </div>
+  <div class="chips seg glass g1 no-t t" role="group" aria-label="Narrow the queue" id="chips">
+    <span class="thumb"></span>
+    <button data-press="in" data-f="all" aria-pressed="true">All <span class="roll n" data-n="all"></span></button>
+    <button data-press="in" data-f="overdue" aria-pressed="false">Overdue <span class="roll n" data-n="overdue"></span></button>
+    <button data-press="in" data-f="draft" aria-pressed="false">Drafts <span class="roll n" data-n="draft"></span></button>
+    <button data-press="in" data-f="flag" aria-pressed="false">Flags <span class="roll n" data-n="flag"></span></button>
+  </div>
+  <nav class="rail glass g1 t" id="rail" aria-label="Today's clients, in order"><span class="cursor" id="cursor"></span></nav>
+  <div class="need t" id="need" aria-hidden="true"><i class="k-flag"></i><i class="k-overdue"></i><i class="k-draft"></i><i class="k-clear"></i></div>
+  <main class="stage t" id="stage">
+    <div class="deck" id="deck">
+      <div class="skel glass g1" aria-hidden="true"><i style="width:30%;height:16px"></i><i style="width:64%;height:32px;margin-top:20px"></i><i style="width:92%;height:16px;margin-top:14px"></i><i style="width:60%;height:16px;margin-top:8px"></i><i style="width:40%;height:44px;margin-top:20px"></i><i style="flex:1;margin-top:24px"></i><i style="width:84%;height:14px;margin-top:16px"></i></div>
+      <div class="empty glass g2" id="empty"></div>
+    </div>
+    <div class="hero" id="hero"><div class="hero-tx"><p class="hero-l" id="heroL"></p><button class="act hero-go glass g1" data-press="in" id="heroGo">Open Clients<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button></div></div>
+  </main>
+  <div class="actions t" id="actions">
+    <button class="act a-skip glass g1" data-press="in" id="bSkip" aria-label="Skip: send this client to the back of the queue" aria-keyshortcuts="ArrowUp" title="Up arrow"><svg class="i"><use href="#i-up"/></svg>Skip</button>
+    <button class="act a-go" data-press="in" id="bGo" aria-keyshortcuts="ArrowRight Enter" title="Right arrow or Enter"><span id="goTxt">Start check-in</span><svg class="i"><use href="#i-right"/></svg></button>
+  </div>
+  <aside class="detail dt glass g1 t" id="detail" aria-label="Client detail"></aside>
+  <section class="standin" id="standin" hidden></section>
+  <nav class="dock seg glass g2 no-t" aria-label="Main" id="dock">
+    <span class="thumb"></span>
+    <button data-press="in" data-view="today" aria-current="page"><svg class="i"><use href="#i-today"/></svg>Today</button>
+    <button data-press="in" data-view="Clients"><svg class="i"><use href="#i-users"/></svg>Clients</button>
+    <button data-press="in" data-view="Tools"><svg class="i"><use href="#i-tools"/></svg>Tools</button>
+    <button data-press="in" data-view="Account"><svg class="i"><use href="#i-user"/></svg>Account</button>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<form class="sheet glass g3" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" aria-describedby="shK" novalidate>
+  <h2 id="shT"></h2><p class="hint"><b id="shK"></b> Stand-in form, nothing is saved.</p>
+  <label class="field" id="shW"><span>Weight today, kg</span><input type="text" id="fW" inputmode="decimal" autocomplete="off"></label>
+  <fieldset class="field" id="shC"><legend>How the week went</legend>
+    <div class="seg choice no-t" id="choice"><span class="thumb"></span>
+      <label><input type="radio" name="week" value="on" checked>On track</label>
+      <label><input type="radio" name="week" value="mixed">Mixed</label>
+      <label><input type="radio" name="week" value="off">Off track</label>
+    </div>
+  </fieldset>
+  <label class="field"><span>Note to the client</span><textarea id="fN" rows="3" placeholder="What should they keep doing?"></textarea></label>
+  <div class="row"><button type="button" class="act cancel" data-press="in" id="shCancel">Cancel</button><button type="submit" class="act a-go" data-press="in">Done</button></div>
+</form>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<div class="proto" id="proto">
+  <button aria-expanded="false" aria-controls="pp" aria-label="Prototype controls">proto</button>
+  <div class="pp" id="pp" hidden>
+    <b>prototype controls</b>
+    <button data-p="theme">Theme: light</button>
+    <button data-p="replay">Replay entrance</button>
+    <button data-p="loading" aria-pressed="false">Show loading</button>
+    <button data-p="reset">Reset data</button>
+    <button data-p="clear">Clear the day</button>
+    <button data-p="many" aria-pressed="false">Many clients</button>
+    <button data-p="slow" aria-pressed="false">Slow motion (5x)</button>
+    <button data-p="rm" aria-pressed="false">Reduced motion</button>
+    <label>Time of day <span id="pTime"></span><input type="range" id="time" min="5" max="22" step="0.25"></label>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const root=document.documentElement,app=$('#app'),deck=$('#deck'),rail=$('#rail'),cursor=$('#cursor'),need=$('#need');
+const mqDesk=matchMedia('(min-width:1024px)');
+const ic=n=>`<svg class="i i-${n}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const TODAY=new Date(2026,11,5);
+const ago=n=>{const d=new Date(TODAY);d.setDate(d.getDate()-n);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const NOTES=['Travelling for work, will weigh in on Sunday.','Knee felt fine on the long run. Wants to add a fourth day.','Sleep has been poor this fortnight, energy low in the evening.','Asked to swap the Thursday session for a home workout.','Hit every session last week. Appetite is up.','Missed two sessions, back from a cold.'];
+// [client number, kind, days (overdue by / since built / since the flagged check-in), mine]
+const RAW=[[1,'flag',19,1],[4,'overdue',109,1],[5,'overdue',47,1],[2,'draft',3,1],[6,'overdue',33,1],[7,'overdue',21,0],[3,'draft',5,0],[8,'overdue',14,1],[9,'overdue',9,0],[10,'overdue',6,1],[11,'overdue',4,0],[12,'overdue',2,1]];
+const WEEK={all:[4,13],mine:[3,9]};
+const KIND={flag:['flag','Red flag','Review check-in'],overdue:['clock','Check-in overdue','Start check-in'],draft:['doc','Draft plan','Review draft']};
+let items,S,cards=new Map,busy=false,first=true,ready=false,afterDone=false,nudgeArmed=true,clrT;
+const K=()=>S.slow?5:1,T=ms=>ms*K(),blocked=()=>busy||app.classList.contains('loading');
+
+/* each fact once: the strip says the kind, the number says how much, the caption says since when, the sentence says what is missing */
+function build(){
+  items=RAW.map(([n,kind,days,mine],idx)=>{
+    let w=Array.from({length:8},(_,i)=>+(62+n*2.3+Math.sin(n*1.7+i*.9)*.6-i*.12*(n%3-1)).toFixed(1));
+    if(kind=='flag')w=[84.2,84,83.9,83.6,83.8,83.4,83.1,80];
+    const c={id:n,idx,kind,days,mine:!!mine,name:'Demo client '+n,w,status:'todo',note:NOTES[n%6],noteAt:ago(days+(kind=='draft'?4:7)),ver:kind=='draft'?(n==2?2:1):0};
+    if(kind=='flag')Object.assign(c,{num:'−3.1',unit:'kg',cap:'in 7 days',why:`Rapid weight loss at the ${ago(days)} check-in. Nobody has reviewed it yet.`,short:'Red flag',
+      live:1,plan:`Plan v${1+n%3}, published ${ago(days+30)}`});
+    if(kind=='overdue')Object.assign(c,{num:days,unit:days==1?'day':'days',cap:`since ${ago(days)}`,why:(days>30?'Long overdue. ':'')+'The check-in has not been started.',short:`Overdue ${days} d`,
+      live:1,plan:`Plan v${1+n%3}, published ${ago(days+30)}`});
+    if(kind=='draft')Object.assign(c,{num:days,unit:'days',cap:'waiting to publish',why:`Plan v${c.ver} is ready. The client cannot see it until you publish.`,short:`Draft v${c.ver}`,
+      live:c.ver>1,plan:c.ver>1?`Plan v${c.ver-1}, published ${ago(days+42)}`:'No earlier version'});
+    return c});
+  S={scope:'mine',filter:'all',cur:1,view:'today',slow:S?S.slow:false,many:S?S.many:false,rm:S?S.rm:matchMedia('(prefers-reduced-motion: reduce)').matches};
+}
+const inScope=c=>S.scope=='all'||c.mine;
+const vis=()=>items.filter(c=>inScope(c)&&(S.filter=='all'||c.kind==S.filter));
+function queue(){const v=vis().filter(c=>c.status=='todo');let i=v.findIndex(c=>c.id==S.cur);if(i<0){i=v.findIndex(c=>c.idx>(items.find(x=>x.id==S.cur)||{idx:-1}).idx);if(i<0)i=0;S.cur=v[i]?v[i].id:0}return v.slice(i).concat(v.slice(0,i))}
+
+/* ---- motion: Glass's control spring, sampled into linear() so it settles once ---- */
+function spring(k,c){const w0=Math.sqrt(k),z=c/(2*w0),wd=w0*Math.sqrt(1-z*z),f=t=>1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+z*w0/wd*Math.sin(wd*t));
+  let end=0;for(let t=0;t<1.5;t+=.004)if(Math.abs(1-f(t))>.002)end=t;end+=.004;
+  const pts=[];for(let i=0;i<=40;i++)pts.push(+f(end*i/40).toFixed(4));pts[40]=1;
+  return {dur:Math.round(end*1000),ease:CSS.supports('transition-timing-function','linear(0,1)')?`linear(${pts})`:'cubic-bezier(.3,1.3,.55,1)'}}
+const SP={ui:spring(380,32),layout:spring(260,28),flip:spring(240,24)},OUT='cubic-bezier(.22,1,.36,1)',IN='cubic-bezier(.5,0,.9,.4)';
+root.style.setProperty('--sp-ui',SP.ui.ease);
+function anim(el,kf,o={}){let dur=o.dur||220,ease=o.ease||OUT,delay=o.delay||0;
+  if(S.rm){if(!kf.some(k=>'opacity' in k))return Promise.resolve();kf=kf.map(k=>'opacity' in k?{opacity:k.opacity}:{});dur=120;ease='linear';delay=0}   // a short fade or a cut
+  else{dur*=K();delay*=K()}
+  return el.animate(kf,{duration:dur,easing:ease,delay,fill:o.fill||'backwards'}).finished.catch(()=>{})}
+
+/* ---- counts that roll: a falling count rolls down, a rising one rolls up ---- */
+function setNum(el,v){v=String(v);const old=el.dataset.v;if(old===v)return;el.dataset.v=v;
+  const nx=document.createElement('span');nx.textContent=v;
+  if(old===undefined||!ready){el.replaceChildren(nx);return}
+  const prev=el.lastElementChild,dir=+v<+old?1:-1;
+  $$('span',el).forEach(s=>s!==prev&&s.remove());el.prepend(nx);
+  anim(prev,[{transform:'none',opacity:1},{transform:`translateY(${dir*80}%)`,opacity:0}],{dur:200,ease:IN,fill:'both'}).then(()=>prev.remove());
+  anim(nx,[{transform:`translateY(${-dir*80}%)`,opacity:0},{transform:'none',opacity:1}],{dur:260})}
+/* ---- sliding thumbs ---- */
+function thumb(seg){const t=$('.thumb',seg),b=$('[aria-pressed=true],[aria-current=page]',seg)||($('input:checked',seg)||{}).parentElement;
+  if(!b){t.style.opacity=0;return}
+  t.style.opacity=1;t.style.width=b.offsetWidth+'px';t.style.height=b.offsetHeight+'px';t.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}
+const thumbs=()=>$$('.seg').forEach(s=>s.getClientRects().length&&thumb(s));
+
+/* ---- card ---- */
+function plot(w){const lo=Math.min(...w),hi=Math.max(...w),sp=Math.max(hi-lo,.8),X=i=>(i/(w.length-1)*100).toFixed(1),Y=v=>(8+(1-(v-lo)/sp)*84).toFixed(1);
+  const p=w.map((v,i)=>`${i?'L':'M'}${X(i)} ${Y(v)}`).join(''),end=`M100 ${Y(w[w.length-1])}h0`;
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${p}L100 100L0 100Z"/><path class="gr" d="M0 100H100"/><path class="ln" d="${p}"/></svg><i class="pt" style="top:${Y(w[w.length-1])}%"></i>`}
+/* three wells. Each weigh-in carries a mark against the one before it: a glyph for the direction, a tiny bar for how far (no second column of figures) */
+const TR={up:['ne','up on the week before'],down:['se','down on the week before'],flat:['flat','level with the week before']};
+const detailHTML=c=>{const ks=[6,5,4,3],dl=ks.map(k=>+(c.w[k]-c.w[k-1]).toFixed(1)),mx=Math.max(.1,...dl.map(Math.abs));
+  return `<section class="well"><h3>${ic('scale')}Earlier weigh-ins</h3><ul class="wi">${ks.map((k,i)=>{const d=dl[i],[g,t]=TR[d>0?'up':d<0?'down':'flat'];
+    return `<li><time>${ago(c.days+(i+1)*7)}</time><span class="mk" style="--m:${(Math.abs(d)/mx).toFixed(2)}"><i></i>${ic(g)}<span class="sr">${t}</span></span><b>${c.w[k].toFixed(1)} kg</b></li>`}).join('')}</ul></section>
+  <section class="well nts"><h3>${ic('note')}Earlier notes</h3><ol class="tl"><li><time>${ago(c.days+14)}</time><p>${NOTES[(c.id+2)%6]}</p></li><li class="n2"><time>${ago(c.days+21)}</time><p>${NOTES[(c.id+4)%6]}</p></li></ol></section>
+  <section class="well pln"><h3>${ic('doc')}Plan</h3><p class="pl"><span>${c.plan}</span><em class="chip${c.live?'':' off'}"><i></i>${c.live?'Live':'Not live'}</em></p></section>`};
+function makeCard(c){const el=document.createElement('article');el.className='card k-'+c.kind;el.dataset.id=c.id;const [icn,lab]=KIND[c.kind];
+  el.innerHTML=`<i class="shd" aria-hidden="true"><i></i></i><div class="face glass">
+  <div class="side a">
+  <div class="strip"><span class="kind">${ic(icn)}${lab}</span><span class="peek"><b>${c.name}</b><span>${c.short}</span></span>
+  <button class="more" data-press="in" aria-label="Turn the card over: earlier weigh-ins, notes and plan for ${c.name}"><span>${ic('turn')}</span></button></div>
+  <div class="body">
+  <h2>${c.name}${c.mine?'':'<span class="coach">Coach 2</span>'}</h2>
+  <p class="why">${c.why}</p>
+  <div class="metric"><span class="num">${c.num}</span><span class="unit">${c.unit}</span><span class="cap">${c.cap}</span></div>
+  <div class="trend" role="img" aria-label="Last 8 weigh-ins, from ${c.w[0]} to ${c.w[7]} kilograms"><div class="lab"><span>Last 8 weigh-ins</span><span>latest <b>${c.w[7].toFixed(1)} kg</b></span></div><div class="plot">${plot(c.w)}</div></div>
+  <p class="note"><span>Last note, ${c.noteAt}.</span> ${c.note}</p>
+  </div><i class="glint"></i></div>
+  <div class="side b dt"><div class="strip"><span class="who">${c.name}</span><button class="more" data-press="in" aria-label="Turn back to the summary for ${c.name}"><span>${ic('turn')}</span></button></div>${detailHTML(c)}<i class="glint"></i></div>
+  <i class="rim l"></i><i class="rim r"></i>
+  <span class="sweep"></span>
+  <span class="stamp s-act">${KIND[c.kind][2]}${ic('right')}</span><span class="stamp s-skip">${ic('up')}Skip</span><span class="stamp s-done">${ic('check')}</span></div>`;
+  return el}
+function unflip(el){endTurn(el);el.classList.remove('flipped')}
+function renderStack(deal){const q=queue(),top=q.slice(0,4);
+  cards.forEach((el,id)=>{if(!top.some(c=>c.id==id)){el.classList.add('gone');cards.delete(id);setTimeout(()=>el.remove(),T(300))}});
+  top.forEach((c,d)=>{let el=cards.get(c.id);
+    if(!el){el=makeCard(c);cards.set(c.id,el);el.style.setProperty('--d',deal?d:d+1);el.classList.add(deal?'deal':'gone');deck.append(el);el.offsetWidth;
+      if(deal&&!S.rm){setTimeout(()=>el.classList.remove('deal'),T((3-d)*70));}else el.classList.remove('deal','gone')}
+    el.style.setProperty('--d',d);el.dataset.d=d;el.style.zIndex=10-d;el.classList.toggle('front',d==0);el.classList.toggle('lit',d==0);el.classList.toggle('deep',d>2);el.setAttribute('aria-hidden',d>0);$$('.more',el).forEach(b=>b.disabled=d>0);
+    if(d==0)el.classList.remove('gone');else unflip(el)});
+  const cur=q[0],em=$('#empty'),left=cur?1:items.filter(c=>inScope(c)&&c.status=='todo').length;
+  need.dataset.kind=cur?cur.kind:left?'':'clear';
+  $$('#actions .act').forEach(b=>b.disabled=!cur);app.classList.toggle('idle',!cur);
+  if(cur)$('#goTxt').textContent=KIND[cur.kind][2];
+  if(!cur&&left){em.innerHTML=`<span class="e-ic glass g1">${ic('check')}</span><h2>No ${{overdue:'overdue check-ins',draft:'drafts',flag:'red flags'}[S.filter]} left</h2><p>${left} other${left==1?' still needs':'s still need'} you.</p><button class="btn2" data-press="in" data-e="all">Show all ${left}</button>`;em.classList.add('on');app.classList.add('fempty')}   // a filter with nothing in it
+  else{em.classList.remove('on');em.innerHTML='';app.classList.remove('fempty')}
+  setCleared(!cur&&!left);                                    // nobody left in this scope: the ring becomes the hero
+  renderDetail(cur)}
+
+/* ---- day cleared: the week ring is one element. It is re-parented into the stage and flown from where it was (first, last, invert, play) ---- */
+function heroText(){const later=items.filter(c=>inScope(c)&&c.status=='later').length;
+  $('#heroL').innerHTML='Today is clear.'+(later?`<span> ${later} wait${later==1?'s':''} for tomorrow.</span>`:'')}
+function moveRing(on,quiet){const wk=$('#week'),ring=$('#ring'),hero=$('#hero'),a=ring.getBoundingClientRect();
+  app.classList.toggle('cleared',on);hero.classList.remove('in');ring.classList.remove('bump');
+  if(on){hero.prepend(wk);heroText()}else $('.head').after(wk);
+  const b=ring.getBoundingClientRect(),go=!quiet&&ready&&!S.rm&&a.width>0&&b.width>0;
+  const land=()=>{renderWeek();if(!on)return;hero.classList.add('in');   // on arrival: the arc completes, the figure settles, one soft pulse of light
+    if(go){ring.offsetWidth;ring.classList.add('bump')}};
+  if(!go)return land();
+  anim($('.wk-t',wk),[{opacity:0},{opacity:0,offset:.7},{opacity:1}],{dur:SP.layout.dur});
+  anim(ring,[{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width})`},{transform:'none'}],SP.layout).then(land)}
+function setCleared(on,quiet){clearTimeout(clrT);const was=app.classList.contains('cleared');
+  if(on==was){if(on)heroText();return}
+  if(on&&afterDone&&!S.rm&&!quiet)clrT=setTimeout(()=>{if(!queue().length&&!items.some(c=>inScope(c)&&c.status=='todo'))moveRing(true)},T(460));   // let the done moment finish in the header first
+  else moveRing(on,quiet)}
+
+/* ---- rail ---- */
+const PIC={};   // stand-in pictures for three clients; the rest have none and show initials
+function avatar(c){const w=c.name.trim().split(/\s+/),ini=((w[0]||'')[0]+(w.length>1?w[w.length-1][0]:(w[0]||'')[1]||'')).toUpperCase(),k=PIC[c.id];
+  return k?`<i class="av pic"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" fill="${k[0]}"/><circle cx="22" cy="17" r="7.5" fill="${k[1]}"/><path d="M6 46c1-10 7.500-15 16-15s15 5 16 15z" fill="${k[1]}"/></svg></i>`:`<i class="av">${ini}</i>`}
+function buildRail(){$$('.tok',rail).forEach(t=>t.remove());
+  items.forEach(c=>{const b=document.createElement('button');b.className='tok k-'+c.kind;b.dataset.id=c.id;b.dataset.press='in';
+    b.innerHTML=`<span class="disc glass g1">${avatar(c)}${ic('check').replace('i-check"','i-check i-done"')}${ic('clock').replace('i-clock"','i-clock i-later"')}${c.kind=='overdue'?'':`<span class="bd">${ic(KIND[c.kind][0])}</span>`}</span><span class="tx"><b>${c.name}</b><span></span></span><span class="m">${c.days} d</span>`;
+    rail.append(b)});
+  const m=document.createElement('button');m.className='tok';m.dataset.more=1;m.dataset.press='in';m.innerHTML='<span class="disc glass g1"><i class="av"></i></span>';rail.append(m)}
+function renderRail(animate){const toks=$$('.tok:not([data-more])',rail),v=new Set(vis().map(c=>c.id));
+  const before=animate&&!S.rm?new Map(toks.map(e=>[e,e.getBoundingClientRect()])):null;
+  toks.forEach(b=>{const c=items.find(x=>x.id==b.dataset.id);b.hidden=!v.has(c.id);b.classList.toggle('done',c.status=='done');b.classList.toggle('later',c.status=='later');
+    const st=c.status=='done'?'Done':c.status=='later'?'Later':KIND[c.kind][1];
+    $('.tx span',b).textContent=st;b.setAttribute('aria-label',`${c.name}. ${st}${c.status=='todo'?`, waiting ${c.days} days`:c.status=='later'?', activate to bring back':''}`);b.disabled=c.status=='done';
+    if(c.id==S.cur)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
+  const more=$('.tok[data-more]',rail);let extra=S.many?92:0;
+  if(!mqDesk.matches){const st=b=>items.find(x=>x.id==b.dataset.id).status,show=toks.filter(b=>!b.hidden).sort((a,b)=>(st(a)!='todo')-(st(b)!='todo')||(b.dataset.id==S.cur)-(a.dataset.id==S.cur));
+    show.slice(6).forEach(b=>{b.hidden=true;if(st(b)=='todo')extra++})}   // phone: the next six, then a count
+  more.hidden=!extra||!toks.some(b=>!b.hidden);$('.av',more).textContent='+'+extra;more.setAttribute('aria-label',`${extra} more clients. Open Clients`);
+  if(before)toks.forEach(e=>{if(e.hidden)return;const o=before.get(e),b=e.getBoundingClientRect();
+    if(!o.width)anim(e,[{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'none'}],{dur:300});
+    else if(o.left-b.left||o.top-b.top)anim(e,[{transform:`translate(${o.left-b.left}px,${o.top-b.top}px)`},{transform:'none'}],SP.layout)});
+  placeCursor()}
+function placeCursor(){const b=$(`.tok[data-id="${S.cur}"]`,rail);if(!b||b.hidden||!queue().length){cursor.style.opacity=0;return}
+  const o=mqDesk.matches?0:6;   // phone: a ring 6 px outside the token
+  cursor.style.opacity=1;cursor.style.width=b.offsetWidth+o*2+'px';cursor.style.height=b.offsetHeight+o*2+'px';cursor.style.transform=`translate(${b.offsetLeft-o}px,${b.offsetTop-o}px)`;
+  if(rail.scrollWidth>rail.clientWidth)rail.scrollTo({left:b.offsetLeft-rail.clientWidth/2+22,behavior:S.rm?'auto':'smooth'});
+  else if(rail.scrollHeight>rail.clientHeight)rail.scrollTo({top:b.offsetTop-rail.clientHeight/2,behavior:S.rm?'auto':'smooth'})}
+
+/* ---- narrowing, scope, week ---- */
+function renderCounts(zero){const todo=items.filter(c=>inScope(c)&&c.status=='todo');
+  $$('[data-n]').forEach(el=>{const k=el.dataset.n;setNum(el,zero?0:todo.filter(c=>k=='all'||c.kind==k).length)});
+  $$('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==S.filter));
+  $$('#scope button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scope==S.scope));
+  thumbs();
+  if(!(ready&&!zero&&!S.rm&&!todo.length&&!app.classList.contains('cleared')))renderWeek(zero)}   // the step that clears the day is held back: the ring shows it once it has reached the stage
+function renderWeek(zero){const [d1,t1]=WEEK[S.scope],d0=d1+(S.many?125:0),tot=t1+(S.many?236:0),d=zero?0:d0+items.filter(c=>inScope(c)&&c.status=='done'&&c.kind=='overdue').length;   // only a check-in that was owed moves the week: 3 + 6 = 9 (mine), 4 + 9 = 13 (all). Reviewing a flagged check-in or a draft does not
+  const sh=n=>n>=1000?(n/1000).toFixed(1)+'k':n;$('#ring').dataset.len=String(sh(d)).length;   // the ring holds two digits at full size: three shrink, four become 1.0k
+  setNum($('#wkDone'),sh(d));setNum($('#wkTotal'),tot);$('#ringArc').style.strokeDashoffset=100-100*d/tot;$('#ring').classList.toggle('full',d>=tot);
+  $('#week').setAttribute('aria-label',`${d} of ${tot} check-ins done this week`)}
+function renderDetail(c){const el=$('#detail');if(el.dataset.id==(c?c.id:''))return;el.dataset.id=c?c.id:'';
+  const fill=()=>{el.innerHTML=c?detailHTML(c):'';el.classList.remove('sw')};
+  if(S.rm||first)fill();else{el.classList.add('sw');setTimeout(fill,T(120))}}
+function render(animate){renderCounts();renderRail(animate);renderStack()}
+const say=t=>$('#live').textContent=t;
+
+/* ---- moves ---- */
+const needHome=()=>{need.classList.remove('drag');need.style.removeProperty('--nx');need.style.removeProperty('--ny')};
+function resetFace(el){['--x','--y','--r','--s','--pa','--pl','--ps'].forEach(p=>el.style.removeProperty(p));$$('#actions .act').forEach(b=>b.style.removeProperty('--g'))}
+/* v is the release speed along the throw in px/ms (0 from a button or key). A flick keeps its speed; a slow drag or a button accelerates from rest. */
+function fling(el,x,y,r,v){endTurn(el);cards.delete(+el.dataset.id);el.classList.remove('drag','front');el.classList.add('leave');el.style.zIndex=30;
+  const cx=parseFloat(el.style.getPropertyValue('--x'))||0,cy=parseFloat(el.style.getPropertyValue('--y'))||0,dist=Math.hypot(x-cx,y-cy);
+  let ms=300;if(v>.05){const s=v*300/dist;   // release speed over the default average speed
+    if(s>=1){ms=Math.max(110,dist/v);el.style.setProperty('--fe','linear')}else el.style.setProperty('--fe',`cubic-bezier(.4,${(.4*s).toFixed(3)},.9,.6)`)}   // slower than that: start at the finger's speed, then accelerate
+  el.style.setProperty('--fd',ms+'ms');el.dataset.fd=Math.round(ms);
+  if(!S.rm){el.style.setProperty('--x',x+'px');el.style.setProperty('--y',y+'px');el.style.setProperty('--r',r+'deg')}
+  $$('#actions .act').forEach(b=>b.style.removeProperty('--g'));setTimeout(()=>el.remove(),T(ms+30))}
+const cl=(n,a)=>Math.max(-a,Math.min(a,n)),pos=(el,p)=>parseFloat(el.style.getPropertyValue(p))||0;
+function later(v=0,slope=0){const q=queue(),c=q[0];if(!c||blocked())return;const el=cards.get(c.id);S.cur=q[1]?q[1].id:0;c.status='later';
+  const x=-Math.max(innerWidth*.8,420);fling(el,x,v?pos(el,'--y')+cl(slope,.6)*(pos(el,'--x')-x):pos(el,'--y')||20,-16,v);pop(c.id);render();say(`${c.name} moved to later.`+(q[1]?` Next: ${q[1].name}.`:''))}
+function skip(v=0,slope=0){const q=queue(),c=q[0];if(!c||blocked()||q.length<2)return;const el=cards.get(c.id);S.cur=q[1].id;
+  const y=-innerHeight*.6;fling(el,pos(el,'--x')+(v?cl(slope,.6)*(pos(el,'--y')-y):0),y,4,v);render();say(`Skipped. Next: ${q[1].name}.`)}
+function back(){const q=queue();if(q.length<2||blocked())return;S.cur=q[q.length-1].id;render();say(`Back to ${q[q.length-1].name}.`)}
+function jump(id){const c=items.find(x=>x.id==id);if(!c||blocked()||c.status=='done')return;if(c.status=='later'){c.status='todo';pop(id)}S.cur=id;render();say(`${c.name} is up.`)}
+function pop(id){const b=$(`.tok[data-id="${id}"]`);b.classList.remove('pop');b.offsetWidth;b.classList.add('pop')}
+/* phone only: the card turns over to what its front does not show. Desktop keeps that in the right pane, so there is nothing to turn.
+   dir: +1 the right edge goes away (tapped on the right half), -1 the left. Every keyframe below is in the spring's own progress, so 0.5 is exactly edge-on:
+   the lift, the shadow, the band of light and the dip of the stack all peak there, and the spring's one small overshoot is the landing. */
+function turning(el,A,then){el._turn={A,then};Promise.all(A.map(a=>a.finished)).then(()=>endTurn(el),()=>{})}
+function endTurn(el){const t=el._turn;if(!t)return;el._turn=null;el.classList.add('snap');el.classList.remove('turn');if(t.then)t.then();t.A.forEach(a=>a.cancel());el.offsetWidth;el.classList.remove('snap')}
+function flip(dir=1){const c=queue()[0];if(!c||blocked()||mqDesk.matches)return;const el=cards.get(c.id);if(!el||el._turn)return;
+  const was=el.classList.contains('flipped'),sA=$('.side.a',el),sB=$('.side.b',el),out=was?sB:sA,inn=was?sA:sB,focus=el.contains(document.activeElement);
+  const swap=()=>{el.classList.toggle('flipped',!was);if(focus)$('.more',inn).focus({preventScroll:true});say(`${c.name}: ${was?'summary':'earlier weigh-ins, notes and plan'}.`)};
+  if(S.rm){el.classList.add('xf');const o={duration:120,fill:'both'};   // reduced motion: a plain crossfade
+    return turning(el,[out.animate([{opacity:1},{opacity:0}],o),inn.animate([{opacity:0},{opacity:1}],o)],()=>{el.classList.remove('xf');swap()})}
+  const o={duration:T(SP.flip.dur),easing:SP.flip.ease,fill:'both'},from=was?180:0,gx=(dir>0?[-120,60,240]:[240,60,-120]).map(v=>`translateX(${v}%)`);
+  el.classList.add('turn');
+  turning(el,[
+    $('.face',el).animate([{transform:`rotateY(${from}deg)`,scale:1},{scale:1.05,offset:.5},{transform:`rotateY(${from+dir*180}deg)`,scale:1}],o),      // turns, lifts 5% toward the eye at edge-on, lands
+    $('.shd',el).animate([{transform:'none'},{transform:`translate(${-dir*10}px,14px) scaleX(.14)`,offset:.5},{transform:'none'}],o),                // its shadow narrows, drops and shifts
+    $('.shd i',el).animate([{opacity:0},{opacity:1,offset:.5},{opacity:0}],o),                                                                     // and grows softer and larger
+    $('.glint',out).animate([{transform:gx[0],opacity:0},{transform:gx[1],opacity:1,offset:.5},{transform:gx[1],opacity:1}],o),                     // a band of light crosses the leaving side
+    $('.glint',inn).animate([{transform:gx[1],opacity:1},{transform:gx[1],opacity:1,offset:.5},{transform:gx[2],opacity:0,offset:.9},{transform:gx[2],opacity:0}],o),   // and carries on across the arriving one
+    ...[...cards.values()].filter(x=>x!=el).map(x=>x.animate([{translate:'0 0',scale:1},{translate:'0 5px',scale:.985,offset:.5},{translate:'0 0',scale:1}],o))   // the stack behind dips and recovers
+  ],swap)}
+/* once, after the first deal: the top card rocks a little about the same axis, so the turn is found without a label */
+function nudge(){const c=queue()[0],el=c&&cards.get(c.id);if(!el||S.rm||mqDesk.matches||blocked()||drag||el._turn||el.classList.contains('flipped')||document.body.classList.contains('open')||S.view!='today')return;
+  el.classList.add('turn');
+  turning(el,[$('.face',el).animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-15deg)',offset:.4},{transform:'rotateY(3deg)',offset:.8},{transform:'rotateY(0deg)'}],{duration:T(760),easing:'cubic-bezier(.45,0,.25,1)'})])}
+
+/* ---- the form, then the done moment ---- */
+let opener;
+function act(){const c=queue()[0];if(!c||blocked())return;opener=document.activeElement;
+  $('#shT').textContent=c.name;$('#shK').textContent=c.kind=='draft'?`Review draft v${c.ver}.`:KIND[c.kind][2]+'.';$('#sheet').reset();$('#shW').hidden=$('#shC').hidden=c.kind=='draft';$('#fW').value=c.w[7].toFixed(1);
+  app.inert=true;document.body.classList.add('open');thumb($('#choice'));setTimeout(()=>$(c.kind=='draft'?'#fN':'#fW').focus({preventScroll:true}),60)}
+function closeForm(){document.body.classList.remove('open');app.inert=false;(opener&&opener!=document.body&&opener.isConnected?opener:$('#bGo')).focus({preventScroll:true})}
+function complete(){const q=queue(),c=q[0],el=cards.get(c.id);busy=true;endTurn(el);
+  const finish=()=>{c.status='done';S.cur=q[1]?q[1].id:0;cards.delete(c.id);pop(c.id);afterDone=true;render();afterDone=false;
+    const r=$('#ring');r.classList.remove('bump');r.offsetWidth;r.classList.add('bump');busy=false;
+    say(`${c.name} done.`+(q[1]?` Next: ${q[1].name}.`:queue().length?'':' Today is clear.'))};
+  if(S.rm){el.classList.add('gone');setTimeout(()=>el.remove(),150);finish();return}
+  el.classList.add('done');                                   // 0 ms: stamp lands, check draws, light sweeps the glass
+  setTimeout(()=>{const a=el.getBoundingClientRect(),b=$('#ring').getBoundingClientRect();   // 260 ms: the card flies into the ring
+    el.classList.add('fly');el.classList.remove('front');el.style.setProperty('--x',(b.left+b.width/2-a.left-a.width/2)+'px');el.style.setProperty('--y',(b.top+b.height/2-(a.top+a.height*.8))+'px');
+    el.style.setProperty('--s',.1);el.style.setProperty('--r','14deg')},T(260));
+  setTimeout(finish,T(480));                                  // 480 ms: ring advances and blooms, counts roll, the stack springs forward (settles by about 920 ms)
+  setTimeout(()=>el.remove(),T(700))}
+$('#sheet').addEventListener('submit',e=>{e.preventDefault();closeForm();setTimeout(complete,S.rm?0:T(200))});
+$('#shCancel').onclick=$('#scrim').onclick=closeForm;
+$('#choice').addEventListener('change',()=>thumb($('#choice')));
+
+/* ---- drag: right = act, left = later, up = skip; down rubber-bands ---- */
+const TH=96;let drag=null;
+const intent=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?(dx>0?['act',dx/TH]:[null,0]):dy<0?['skip',-dy/TH]:[null,0];
+deck.addEventListener('pointerdown',e=>{const el=e.target.closest('.card');if(!el||blocked()||e.button||!el.classList.contains('front')||e.target.closest('button'))return;
+  const r=el.getBoundingClientRect();drag={el,x0:e.clientX,y0:e.clientY,low:e.clientY>r.top+r.height*.6?-1:1,pts:[],dx:0,dy:0,moved:false,t0:e.timeStamp};
+  try{el.setPointerCapture(e.pointerId)}catch(_){}});
+deck.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+  if(!drag.moved){if(Math.hypot(dx,dy)<8)return;drag.moved=true;endTurn(drag.el);drag.el.classList.add('drag');need.classList.add('drag')}   // under 8 px it is still a tap; a turn in progress lands at once so the card can be thrown
+  if(dy>0)dy=dy*.22;if(dx<0)dx=dx*.22;                        // left is not an action either (snooze needs a backend feature that does not exist)
+                                          // rubber band: down is not an action
+  drag.dx=dx;drag.dy=dy;drag.pts.push([e.clientX,e.clientY,e.timeStamp]);if(drag.pts.length>5)drag.pts.shift();
+  const s=drag.el.style,[k,p]=intent(dx,dy),pc=Math.min(1,Math.max(0,p));
+  s.setProperty('--x',dx+'px');s.setProperty('--y',dy+'px');s.setProperty('--r',Math.max(-11,Math.min(11,dx/16*drag.low))+'deg');
+  need.style.setProperty('--nx',dx+'px');need.style.setProperty('--ny',dy+'px');      // the light goes with the card
+  s.setProperty('--pa',k=='act'?pc:0);s.setProperty('--pl',k=='later'?pc:0);s.setProperty('--ps',k=='skip'?pc:0);
+  $('#bGo').style.setProperty('--g',k=='act'?pc:0);$('#bSkip').style.setProperty('--g',k=='skip'?pc:0)});
+const end=e=>{if(!drag)return;const d=drag;drag=null;
+  if(!d.moved){if(e.type=='pointerup'&&e.timeStamp-d.t0<400){const r=d.el.getBoundingClientRect();flip(e.clientX<r.left+r.width/2?-1:1)}return}   // a short press that did not travel: turn the card, away from the half that was tapped
+  needHome();
+  if(e.type=='pointerup'&&e.timeStamp-d.t0<300&&Math.hypot(d.dx,d.dy)<24){d.el.classList.remove('drag');resetFace(d.el);const r=d.el.getBoundingClientRect();return flip(e.clientX<r.left+r.width/2?-1:1)}
+  const a=d.pts[0],b=d.pts[d.pts.length-1],dt=Math.max(1,b[2]-a[2]),vx=(b[0]-a[0])/dt,vy=(b[1]-a[1])/dt,[k,p]=intent(d.dx,d.dy);
+  const v=k=='act'?vx:k=='later'?-vx:k=='skip'?-vy:0,go=e.type!='pointercancel'&&k&&(p>=1||(v>.55&&p>.25));
+  d.el.dataset.dragged=1;setTimeout(()=>delete d.el.dataset.dragged,0);
+  if(go&&k=='later')return later(Math.max(0,v),vy/Math.max(.05,Math.abs(vx)));    // the release velocity goes into the throw
+  if(go&&k=='skip'&&queue().length>1)return skip(Math.max(0,v),vx/Math.max(.05,Math.abs(vy)));
+  d.el.classList.remove('drag');resetFace(d.el);              // snap back on the spring
+  if(go&&k=='act')act()};
+deck.addEventListener('pointerup',end);deck.addEventListener('pointercancel',end);
+deck.addEventListener('click',e=>{const el=e.target.closest('.card'),b=e.target.closest('[data-e]');
+  if(b){S.filter='all';render(true);return}
+  if(!el||el.dataset.dragged)return;
+  if(e.target.closest('.more'))flip();else if(!el.classList.contains('front'))jump(+el.dataset.id)});   // a peeking card comes up when tapped
+
+/* ---- buttons, keys, press ---- */
+$('#heroGo').onclick=()=>$('#dock [data-view=Clients]').click();
+$('#bGo').onclick=()=>act();$('#bSkip').onclick=()=>skip();
+rail.addEventListener('click',e=>{const b=e.target.closest('.tok');if(b&&b.dataset.more)return $('#dock [data-view=Clients]').click();if(b)jump(+b.dataset.id)});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!busy&&b.dataset.f!=S.filter){S.filter=b.dataset.f;render(true)}});
+
+document.addEventListener('keydown',e=>{
+  if(e.key=='Escape'){if(document.body.classList.contains('open'))closeForm();else if(!$('#pp').hidden)$('#proto>button').click();return}
+  if(document.body.classList.contains('open')||S.view!='today'||e.metaKey||e.ctrlKey||e.altKey||!e.target.closest||e.target.closest('input,textarea,.proto'))return;
+  const m={ArrowRight:act,ArrowUp:skip,ArrowDown:back}[e.key];
+  if(m){e.preventDefault();m()}else if(e.key=='Enter'&&!e.target.closest('button')){e.preventDefault();act()}});
+// press answers on pointer down, well inside 100 ms, and lets go on the spring
+const unpress=()=>$$('.pressed').forEach(el=>el.classList.remove('pressed'));
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-press]');if(el&&!el.disabled)el.classList.add('pressed')});
+for(const ev of ['pointerup','pointercancel','dragend'])document.addEventListener(ev,unpress);
+document.addEventListener('touchstart',()=>{},{passive:true});   // lets :active answer on iOS
+
+/* ---- dock stand-ins ---- */
+$('#dock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.view==S.view)return;S.view=b.dataset.view;
+  $$('#dock button').forEach(x=>x==b?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));thumb($('#dock'));
+  const s=$('#standin'),on=S.view!='today';s.hidden=!on;app.classList.toggle('away',on);$$('.t').forEach(x=>x.inert=on);
+  if(on)s.innerHTML=`<div class="panel glass g2"><h2>${S.view}</h2><p>Stand-in screen. The dock, the glass and the light carry over to every screen.</p></div>`;else placeCursor()});
+
+/* ---- the sky: time of day sets where the light stands and what colour it is ---- */
+const KEY=[[5,[255,157,108],[58,167,184]],[13,[255,210,122],[53,201,181]],[20,[255,111,60],[29,111,147]],[22,[255,111,60],[29,111,147]]];
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
+let hour=(()=>{const d=new Date();return Math.min(22,Math.max(5,d.getHours()+d.getMinutes()/60))})();
+function sky(){const w=innerWidth,h=innerHeight,u=(hour-5)/17;
+  const p0=[-.12*w,.46*h],p1=[.5*w,.02*h],p2=[1.12*w,.46*h],[x,y]=[0,1].map(i=>(1-u)*(1-u)*p0[i]+2*u*(1-u)*p1[i]+u*u*p2[i]);   // the sun rides an arc across the top
+  let i=0;while(i<KEY.length-2&&hour>KEY[i+1][0])i++;
+  const t=Math.min(1,Math.max(0,(hour-KEY[i][0])/(KEY[i+1][0]-KEY[i][0])));
+  $('#sun').style.cssText=`left:${x+48}px;top:${y+48}px;--pc:${mix(KEY[i][1],KEY[i+1][1],t)}`;
+  $('#cool').style.cssText=`left:${w-x+48}px;top:${h*.92+48}px;--pc:${mix(KEY[i][2],KEY[i+1][2],t)}`;
+  $('#time').value=hour;$('#pTime').textContent=`${String(Math.floor(hour)).padStart(2,'0')}:${String(Math.round(hour%1*60)).padStart(2,'0')}`}
+$('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
+
+/* ---- entrance, loading ---- */
+function enter(){setCleared(false,true);app.classList.remove('loading');first=true;ready=false;cards.forEach(el=>el.remove());cards.clear();
+  buildRail();renderCounts(true);first=false;ready=true;
+  renderRail();renderStack(true);renderCounts();
+  if(!S.rm)$$('.tok',rail).forEach((t,i)=>anim(t,[{opacity:0,transform:'translateY(8px) scale(.7)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*28}));
+  anim($('#dock'),[{transform:mqDesk.matches?'translate(-24px,-50%)':'translate(-50%,24px)',opacity:0},{transform:mqDesk.matches?'translateY(-50%)':'translateX(-50%)',opacity:1}],{...SP.layout,delay:120});
+  if(nudgeArmed){nudgeArmed=false;clearTimeout(nudge.t);nudge.t=setTimeout(nudge,T(1000))}
+  requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')))}
+function load(ms){setCleared(false,true);app.classList.add('loading');need.dataset.kind='';clearTimeout(load.t);if(ms)load.t=setTimeout(enter,ms)}
+
+/* ---- prototype controls ---- */
+$('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
+function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());
+  $('[data-p=rm]').setAttribute('aria-pressed',S.rm);$('[data-p=slow]').setAttribute('aria-pressed',S.slow);$('[data-p=many]').setAttribute('aria-pressed',S.many);
+  $('[data-p=theme]').textContent='Theme: '+(root.dataset.theme=='dark'?'dark':'light')}
+$('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{dataset:{}}).dataset.p;if(!p)return;const L=$('[data-p=loading]');
+  if(p=='many'){S.many=!S.many;render(true);renderWeek()}
+  if(p=='theme')root.dataset.theme=root.dataset.theme=='dark'?'light':'dark';   // a missing attribute counts as light, the default
+  if(p=='replay'){L.setAttribute('aria-pressed',false);nudgeArmed=true;load(T(650))}
+  if(p=='loading'){const on=L.getAttribute('aria-pressed')!='true';L.setAttribute('aria-pressed',on);on?load(0):enter()}
+  if(p=='reset'){build();L.setAttribute('aria-pressed',false);enter()}
+  if(p=='clear'&&!blocked()){items.forEach(c=>{if(inScope(c)&&c.status=='todo')c.status='done'});render(true)}   // jumps to day cleared
+  if(p=='slow')S.slow=!S.slow;
+  if(p=='rm')S.rm=!S.rm;
+  syncProto()});
+
+build();buildRail();syncProto();sky();renderCounts(true);
+const relayout=()=>{app.classList.add('no-t');$$('.seg').forEach(s=>s.classList.add('no-t'));sky();thumbs();if(!app.classList.contains('loading'))placeCursor();
+  requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')))};
+addEventListener('resize',relayout);
+mqDesk.addEventListener('change',()=>{cards.forEach(unflip);renderRail()});   // the six-token cap is the phone's: recount when the width crosses over   // the turned side belongs to the phone
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(relayout);
+load(700);
+window.__deck={S:()=>S,items:()=>items,queue,act,later,skip,back,jump,flip,complete,cards:()=>cards,endTurn,nudge,SP};   // for scripted checks only
+})();
+</script>
+</body>
+</html>

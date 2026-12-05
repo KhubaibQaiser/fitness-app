@@ -1,5 +1,7 @@
 # S01: Auth (login, signup, forgot password)
 
+> **Superseded as a design where they conflict (O182, O184).** This screen will be designed in the Glass Deck language (Auth first, then Clients, then the rest): [`../design/README.md`](../design/README.md), [`../design/shared/design.md`](../design/shared/design.md). Its own `design.md` will win over this spec. Floodlight restyling below is replaced by that language.
+
 - **Routes:** web `apps/web/app/(public)/login`, `signup`, `forgot-password`; native `apps/mobile/app/(auth)/login`, `signup`, `forgot-password`.
 - **Owned paths:**
   - `packages/app/src/features/auth/**`, `login/**`, `signup/**`, `forgot-password/**`.
