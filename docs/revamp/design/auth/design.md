@@ -567,7 +567,7 @@ His picks on the designer's questions:
 - Required marking: first "Keep 'required' on every field", then replaced by his words above. Final rule, for every form in the product: a red asterisk after the label of a required field; nothing on an optional field; the input itself still tells a screen reader it is required (shared 9.11).
 - Desktop layout: he answered "Let me review the design first", then approved with "rest looks good". So the pair layout stands as built (section 3.3).
 
-Recorded in [`../../rulings.md`](../../rulings.md) by the main session: the auth approval, the split messages, and the required-marking rule (which corrects the earlier "required" wording). Earlier rulings this design follows: O178 (only what the database can back), O182 (the Glass Deck language, auth first), O184 (all screens designed before any is built), O186 (no reviewer agent for a mock).
+Recorded in [`../../rulings.md`](../../rulings.md): O190 (the required-marking rule; his later words replace his first pick), O191 (the split messages) and O192 (the auth approval). Earlier rulings this design follows: O178 (only what the database can back), O182 (the Glass Deck language, auth first), O184 (all screens designed before any is built), O186 (no reviewer agent for a mock).
 
 ## 13. Acceptance
 
