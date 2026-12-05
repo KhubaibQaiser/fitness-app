@@ -1,8 +1,8 @@
 # Glass Deck: shared parts
 
-Every part that more than one screen uses, with the values needed to rebuild it pixel for pixel, motion included. Today is the first screen in this language ([`../today/design.md`](../today/design.md)); later screens reuse what is here and add their own parts to this file when the owner approves them.
+Every part that more than one screen uses, with the values needed to rebuild it pixel for pixel, motion included. Today is the first screen in this language ([`../today/design.md`](../today/design.md)); later screens reuse what is here and add their own parts to this file when the owner approves them. Auth ([`../auth/design.md`](../auth/design.md)) added the form parts in sections 9.10 to 9.15 and their motion in section 10.8.
 
-**Source of truth.** The locked prototype, [`../today/prototype.html`](../today/prototype.html), wins wherever this text and the file disagree. Every value below is read from its CSS or JavaScript, or from the designers' notes where the file agrees. "Computed" means worked out from the file's own CSS or script (for example the settle time of a spring the script samples). "Measured" means read from the file's layout in a browser at the stated size. Nothing is estimated from a screenshot. Where the file gives no value, the text says "not specified in the prototype" and the point is listed under [Open points](#open-points).
+**Source of truth.** The locked prototype, [`../today/prototype.html`](../today/prototype.html), wins wherever this text and the file disagree. For the form parts (9.10 to 9.15, 10.8) the source is the approved auth prototype, [`../auth/prototype.html`](../auth/prototype.html), which copies the Today tokens unchanged. Every value below is read from its CSS or JavaScript, or from the designers' notes where the file agrees. "Computed" means worked out from the file's own CSS or script (for example the settle time of a spring the script samples). "Measured" means read from the file's layout in a browser at the stated size. Nothing is estimated from a screenshot. Where the file gives no value, the text says "not specified in the prototype" and the point is listed under [Open points](#open-points).
 
 **Not part of the design.** The prototype's controls strip (the dashed "proto" pill on the left edge, with theme, replay, loading, reset, clear the day, many clients, slow motion, reduced motion and time of day) is a tool for judging the prototype. It is drawn off-system on purpose. Build none of it.
 
@@ -157,7 +157,7 @@ Two families, from Google Fonts in the prototype: Onest (weights 400 to 700 load
 | `f-ui`      | `"Onest", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`    |
 | `f-display` | `"Schibsted Grotesk", "Onest", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif` |
 
-Base: `400 16px/24px f-ui`, antialiased, no text-size adjust. Tabular figures are not used (they opened gaps in "12" and "19 Nov"). Letter spacing is 0 unless the table says otherwise.
+Base: `400 16px/24px f-ui`, antialiased, no text-size adjust. Tabular figures are not used (they opened gaps in "12" and "19 Nov"). Letter spacing is 0 unless the table says otherwise. The one exception to the three weights is the required asterisk, at 600 (section 9.11).
 
 | Role                                                   | Face    | Weight            | Size / line height (phone)                  | Desktop ≥ 1280                 | 1024 to 1279       | Tracking           |
 | ------------------------------------------------------ | ------- | ----------------- | ------------------------------------------- | ------------------------------ | ------------------ | ------------------ |
@@ -182,6 +182,11 @@ Base: `400 16px/24px f-ui`, antialiased, no text-size adjust. Tabular figures ar
 | Hero line                                              | display | 650               | 20/28 (its second sentence ui 400 16/28)    | same                           | same               | -.015em            |
 | Sheet title                                            | display | 650               | 24/28                                       | 24/28                          | 24/28              | -.02em             |
 | Drag stamp                                             | ui      | 650               | 16/20                                       | 16/20                          | 16/20              | 0                  |
+| Field label (inside the well)                          | ui      | 500               | 12/16                                       | 12/16                          | 12/16              | 0                  |
+| Field value and placeholder                            | ui      | 400               | 16/24                                       | 16/24                          | 16/24              | 0                  |
+| Field helper line                                      | ui      | 400               | 12/16                                       | 12/16                          | 12/16              | 0                  |
+| Field error line                                       | ui      | 500               | 14/20                                       | 14/20                          | 14/20              | 0                  |
+| Code cell digit                                        | display | 650               | 24/28                                       | 24/28                          | 24/28              | 0                  |
 
 Text set on the sky uses `ink-sky`. Text inside glass uses `ink` and `ink-2`.
 
@@ -193,39 +198,40 @@ Exceptions kept from the two source prototypes, all in the file: segmented contr
 
 ## 7. Radii by role
 
-| Role                                                                           | Radius  |
-| ------------------------------------------------------------------------------ | ------- |
-| Large surfaces: card, skeleton, desktop rail tray, detail pane, stand-in panel | 28      |
-| Sheet                                                                          | 32      |
-| Segmented control container / its thumb and buttons                            | 22 / 18 |
-| Phone filter tabs container / thumb and buttons                                | 17 / 14 |
-| Dock / its thumb and buttons, phone                                            | 26 / 22 |
-| Dock / its thumb and buttons, desktop                                          | 28 / 24 |
-| Desktop rail row and its cursor                                                | 20      |
-| Phone token (outer)                                                            | 22      |
-| Wells, buttons, inputs, text areas, `btn2`                                     | 16      |
-| Phone action buttons on Today                                                  | 14      |
-| Choice control in the sheet / its thumb and options                            | 18 / 14 |
-| Drag stamps, plan chip                                                         | 12      |
-| Skeleton bars                                                                  | 8       |
-| Weigh-in move bar                                                              | 2       |
-| Token discs, the ring, the done stamp, the badge, the turn seat, dots          | round   |
+| Role                                                                                       | Radius  |
+| ------------------------------------------------------------------------------------------ | ------- |
+| Large surfaces: card, skeleton, desktop rail tray, detail pane, stand-in panel, form panel | 28      |
+| Sheet                                                                                      | 32      |
+| Segmented control container / its thumb and buttons                                        | 22 / 18 |
+| Phone filter tabs container / thumb and buttons                                            | 17 / 14 |
+| Dock / its thumb and buttons, phone                                                        | 26 / 22 |
+| Dock / its thumb and buttons, desktop                                                      | 28 / 24 |
+| Desktop rail row and its cursor                                                            | 20      |
+| Phone token (outer)                                                                        | 22      |
+| Wells, buttons, inputs, text areas, `btn2`, the field well                                 | 16      |
+| Phone action buttons on Today                                                              | 14      |
+| Choice control in the sheet / its thumb and options                                        | 18 / 14 |
+| Drag stamps, plan chip, code cells, the reveal button                                      | 12      |
+| Skeleton bars                                                                              | 8       |
+| Weigh-in move bar                                                                          | 2       |
+| Token discs, the ring, the done stamp, the badge, the turn seat, dots                      | round   |
 
 ## 8. Icons
 
 Inline SVG symbols on a 24-unit view box, `fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round`. The stroke grows as the icon shrinks so the drawn weight stays near 1.5 px, the stem weight of Onest 500 at 14 px.
 
-| Size  | Stroke | Used for                                    |
-| ----- | ------ | ------------------------------------------- |
-| 48 px | 2.4    | The check in the done stamp                 |
-| 24 px | 1.75   | The check in the empty note's disc          |
-| 22 px | 1.75   | Dock icons                                  |
-| 20 px | 1.75   | Default: buttons, token state icons         |
-| 16 px | 2.2    | Kind icon in the card strip, the turn glyph |
-| 14 px | 2.2    | Well headings                               |
-| 12 px | 2.75   | Token badge, weigh-in direction glyph       |
+| Size  | Stroke | Used for                                                                                        |
+| ----- | ------ | ----------------------------------------------------------------------------------------------- |
+| 48 px | 2.4    | The check in the done stamp                                                                     |
+| 24 px | 2.4    | The check drawn in a primary button on success (9.14)                                           |
+| 24 px | 1.75   | The check in the empty note's disc                                                              |
+| 22 px | 1.75   | Dock icons                                                                                      |
+| 20 px | 1.75   | Default: buttons, token state icons, the reveal eye (9.12), the notice icon (auth)              |
+| 16 px | 2.2    | Kind icon in the card strip, the turn glyph, the field error icon (9.11), auth's links and mail |
+| 14 px | 2.2    | Well headings                                                                                   |
+| 12 px | 2.75   | Token badge, weigh-in direction glyph                                                           |
 
-Symbols in the file (paths are in the prototype): `flag`, `clock`, `doc`, `check`, `up`, `right`, `today`, `users`, `tools`, `turn`, `scale`, `note`, `ne`, `se`, `flat`, `user`. Icons beside text are hidden from assistive technology.
+Symbols in the file (paths are in the prototype): `flag`, `clock`, `doc`, `check`, `up`, `right`, `today`, `users`, `tools`, `turn`, `scale`, `note`, `ne`, `se`, `flat`, `user`. Auth added `left`, `warn`, `off` (no connection), `lock` and `mail` as symbols, and the reveal eye drawn inline (9.12), all on the same 24 grid and strokes (paths in [`../auth/prototype.html`](../auth/prototype.html)). Icons beside text are hidden from assistive technology.
 
 ## 9. Components
 
@@ -339,6 +345,109 @@ The Today doc lists the card, rail and pane skeletons block by block.
 
 A placeholder for a screen not yet designed, used only by the prototype's dock: mid glass, radius 28, padding 24 (32 and max width 620 on desktop), a 32/36 title and a line in `ink-2`, rising 8 px with a fade over 240 ms. Not part of any screen's design.
 
+### 9.10 Form panel, and its resize rule
+
+Introduced by auth. One sheet of mid glass that holds a form and changes size as one object.
+
+- Mid glass `g2` (blur 22, saturate 1.6, `shadow-near`, the light edge; section 4), radius 28, padding 12, clips its content (`overflow: clip`), no outline of its own. The 12 px padding makes the 16-radius wells inside concentric with the 28 radius, as in Today's detail pane.
+- Content: a grid with an 8 px gap. Every block (field, link row, notice, button, footer row) is one grid row.
+- The panel is focusable by script only (`tabindex="-1"`) and is labelled by the screen's heading (`aria-labelledby`).
+
+**Resize rule.** Any change to what the panel holds (an error arrives or leaves, a notice arrives, a helper line changes) resizes it on the layout spring (492 ms, section 10.1). The script reads the panel's height and top edge before the change, applies the change, then animates from the old box to the new one:
+
+```
+from: height h0, transform translateY(t0 - t1)
+to:   height h1, transform none
+duration: layout spring (492 ms), easing: its linear() curve
+```
+
+So when the layout around the panel moves it (a centred panel growing up and down, or a page that shifts to keep the form in view), the top edge travels with the height instead of jumping. No animation runs if neither the height nor the top changed, before the screen is ready, or under reduced motion (the panel then takes its new size at once).
+
+**Changing what the panel holds** (one form to another, the same panel): the old content is taken out of the flow (absolutely placed at the panel's 12 px padding) and fades out over 100 ms `linear` while sliding 16 px away (to the left going forward, to the right going back). The new content arrives from 16 px on the other side and opacity 0, on the layout spring, starting 100 ms in, so the two are never read through each other. The panel's height runs from the old height to the new one on the layout spring for the whole exchange. This animation runs on the height only; the top edge is not carried (auth's notes on the file record what that does on desktop). Under reduced motion it is a cut, and the new content fades in over 120 ms.
+
+React Native: an `Animated.View` panel whose height (and `translateY`) are shared values set from `onLayout` of the incoming content and moved with `withSpring({stiffness: 260, damping: 28})`; two keyed children with `exiting` and `entering`.
+
+### 9.11 Field well, with its label inside
+
+Introduced by auth. A text field is one of the recessed wells (section 4) with its label and its value inside it.
+
+| Part        | Value                                                                                                                                                                                                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Well        | `display: block`, height 56, radius 16, `background: well`, the well shadow (`inset 0 2px 4px -1px well-sh, inset 0 -1px 0 well-lo, 0 1px 0 well-lip`). Background and shadow transition over 240 ms                                                                                           |
+| Label       | Absolutely placed 16 from the left, 8 from the top, above the input; 12/16 weight 500 in `ink-2`; takes no pointer events. Colour transitions over 140 ms `linear`. Measured box: 16 tall at the well's y + 8                                                                                  |
+| Input       | Covers the whole well (`inset: 0`, full width and height), so a tap anywhere in the well focuses it. Padding `26px 16px 6px`; no border, no background, no outline of its own; caret `ink`; 16/24 weight 400; long values end in an ellipsis. Measured: the value line sits at y + 26, 24 tall |
+| Placeholder | `ink-2` at full opacity                                                                                                                                                                                                                                                                        |
+| Autofill    | The browser's autofill fill is held off (text fill `ink`, background colour transition 99999 s), so an autofilled field keeps the well's look. Untested (auth open points)                                                                                                                     |
+
+**Focus** (on `:focus`, so a tap shows it too, not only the keyboard): the well's fill changes from `well` to `field` over 240 ms; a 2 px `focus` ring cuts in, drawn inside at −2 px; the label turns to `ink` over 140 ms.
+
+**Required marking** (the owner's rule for every form in the product): a required field carries a red asterisk right after its label: the character `*`, 3 px after the label text, in `flag`, weight 600, not italic. An optional field carries nothing: no asterisk and no "optional" word. The asterisk is hidden from assistive technology (`aria-hidden`); the input itself says it is required (`aria-required="true"`). In his words: "for form fields that are required use red esterick \* instead of required label", then "just the required fields should get the esterick no need to show optional labels in optional fields thats understood by convention."
+
+**Helper line** (under the well, when the field has one): 12/16 weight 400 in `ink-2`, padding `4px 16px 0`. It adds 20 px under the well (measured). An empty line takes no space. The input points at it with `aria-describedby`.
+
+**Error.** An error replaces the helper line in the same place: a 16 px `warn` icon (stroke 2.2, 2 px down) and the sentence, gap 6, 14/20 weight 500 in `flag`. One line adds 24 px under the well; two lines add 44 (measured at 334 px wide). The well gains a fine edge, `inset 0 0 0 1px` of `flag` mixed 62% with transparent, on top of the well shadow: soft on purpose, so several empty fields do not read as a red wall; the sentence carries the meaning. The input takes `aria-invalid="true"` and keeps `aria-describedby` on the line, so the error is read with the field. When the error is withdrawn the helper text returns.
+
+- The error line arrives by fading in and dropping from −4 px over 240 ms (`OUT`, `cubic-bezier(.22,1,.36,1)`); it leaves without an animation of its own. The panel resizes for both (9.10).
+- A submit is never disabled. On submit every field is checked; each failing field shows its error, focus goes to the first failing input, and an alert region announces the sentences, prefixed by "N problems. " when there are more than one.
+- Editing a field withdraws its own error; the others stay.
+
+React Native: a `View` well with an absolutely placed label `Text` and a full-size `TextInput` (`paddingTop: 26`); focus colours through `interpolateColor` on a shared value set in `onFocus` and `onBlur`; the error line with `entering={FadeIn}` plus a 4 px `translateY`.
+
+### 9.12 Password reveal
+
+Introduced by auth. On every password field.
+
+- A real button (`type="button"`) inside the well's right edge: 44 by 44, 4 from the right, 6 from the top, radius 12, the icon centred in `ink-2`. The input keeps 52 px of padding on the right so text never runs under it.
+- Icon: a 20 px eye (stroke 1.75) with a slash. The slash is a stroke of length 22 (`stroke-dasharray: 22`): `stroke-dashoffset` 0 while the password is hidden, 22 while it shows, moving over 240 ms `cubic-bezier(.16,1,.3,1)`. So the slash draws away when the password shows and draws back when it hides.
+- Name and state: `aria-pressed` false or true, and the label "Show password" or "Hide password" to match.
+- A press switches the input between `password` and `text` and puts focus back in the input (without scrolling). It presses like every control (section 9.2).
+- Changing to another form resets every reveal to hidden.
+
+React Native: a `Pressable` toggling `secureTextEntry`; the slash's `strokeDashoffset` through `useAnimatedProps` (react-native-svg).
+
+### 9.13 Code cells
+
+Introduced by auth. A six-digit code, drawn as six small wells over one real input, so a paste or the keyboard's code suggestion fills them all.
+
+- The field: its label ("Verification code", with the required asterisk) sits 2 px from the top of a block with 24 px of top padding; the cells follow.
+- Cells: a row of six, equal widths (`flex: 1 1 0`), 8 apart, each 56 tall, radius 12, the well fill and shadow, the digit centred at 24/28 display 650. Measured widths: 49 at a 334 px panel content width (390 phone), 62.7 at 416 (1440 desktop). Background and shadow transition over 240 ms. The cells are hidden from assistive technology.
+- The input: one text input laid over the cells (left, right and bottom 0, full width, 56 tall), invisible (opacity 0), 16 px text (so iOS does not zoom), `inputmode="numeric"`, `pattern="[0-9]*"`, `autocomplete="one-time-code"`, `aria-required="true"`, described by the field's message line.
+- Input rule: every change keeps digits only and the first six (a pasted "12 34x56789" gives 123456). No `maxLength`: with it a pasted "123 456" would be cut to "123 45" before the filter ran. The caret is kept at the end (on focus, click and key up).
+- The active cell is the one after the last digit (the sixth once all are filled). While the input has focus the active cell takes the focus look (`field` fill, 2 px `focus` ring at −2 px) and, while empty, a caret: 1.5 by 24, radius 1, `ink`, blinking every 1.1 s (`steps(1)`, hidden at 50%).
+- A digit arrives by scaling from .5 and fading in on the control spring (416 ms). When more than one digit lands at once (a paste or a suggestion), they arrive 28 ms apart, left to right.
+- Error: every cell takes the error edge (9.11) and the error line shows under the row.
+- Clearing (after a resend) empties every cell.
+
+React Native: one hidden `TextInput` (`textContentType="oneTimeCode"`, `autoComplete="one-time-code"` or `"sms-otp"`, `keyboardType="number-pad"`) over six `Animated.View` cells.
+
+### 9.14 Primary button while it waits, and on success
+
+Introduced by auth. The primary (`a-go`, section 9.2) at full width, 4 px more space above it than the panel's gap (so 12 from the block before), clipping its contents.
+
+**Waiting** (after a submit, until the answer):
+
+- The label rolls to the waiting words (section 10.4: old out 200 ms, new in 260 ms), the arrow fades out over 140 ms `linear`, and the label slides 14 px right, to the middle, over 390 ms on the control spring curve.
+- A band of light crosses the button on a loop: 55% of the button wide, full height, `linear-gradient(100deg, ls0, ls 48%, ls0)`, from `translateX(-110%)` to `translateX(290%)`, every 1100 ms on `cubic-bezier(.4,0,.2,1)`, forever. It is the done moment's sweep on a loop.
+- The button says `aria-busy="true"`. It keeps its look (not dimmed) and a second submit, and the panel's other buttons and links, do nothing while it waits.
+- If no answer came (no connection), the label becomes "Try again"; editing any field rolls it back to the button's own words.
+
+| Token | Light                   | Dark               |
+| ----- | ----------------------- | ------------------ |
+| `ls`  | `rgba(242,247,246,.28)` | `rgba(6,20,23,.2)` |
+| `ls0` | `rgba(242,247,246,0)`   | `rgba(6,20,23,0)`  |
+
+`ls` is the on-lens colour, thinned. Two plain tokens, not `color-mix` with `transparent`, because that gave the gradient a hard edge.
+
+**Success:** the band stops, the label fades where it is over 140 ms, and a 24 px check (stroke 2.4, `on-lens`) centred in the button draws itself: `stroke-dashoffset` 30 → 0 over 240 ms `cubic-bezier(.16,1,.3,1)`, starting 140 ms in (after the label has gone).
+
+Reduced motion: no band; the label takes the middle at once; the waiting button sits at opacity .8; the old and new words crossfade over 120 ms instead of rolling (section 10.6).
+
+React Native: `withRepeat(withTiming(...))` on a translated `LinearGradient` clipped by the button; the check's `strokeDashoffset` with `withDelay(140, withTiming(0, {duration: 240}))`.
+
+### 9.15 Shake on a wrong answer
+
+Introduced by auth, for a wrong password or a wrong code: the field's well (or the row of code cells) shakes once, `translateX` 0, −6, 5, −3, 2, 0 px over 360 ms `cubic-bezier(.3,.7,.4,1)`. Never under reduced motion; the edge and the sentence carry the meaning. Whether to keep it is an open point in the auth doc. React Native: `withSequence` of `withTiming` steps on `translateX`, with an error haptic (not specified in the prototype).
+
 ## 10. Motion system
 
 Two spring families: the **control spring** for controls and layout, and the **card spring** for the card stack. One slow-motion factor `k` multiplies every duration (1 normally; the prototype's 5x control sets 5). Reduced motion follows section 10.6.
@@ -410,7 +519,26 @@ React Native: `useReducedMotion()`.
 
 ### 10.7 Haptics
 
-The prototype cannot express haptics. The designers' notes propose a success haptic on the done moment and on the ring's arrival in the hero. Not specified in the prototype (open point).
+The prototype cannot express haptics. The designers' notes propose a success haptic on the done moment and on the ring's arrival in the hero, and the auth notes an error haptic on a wrong answer and a success haptic when a form succeeds. Not specified in the prototype (open point).
+
+### 10.8 Form motion
+
+Introduced by auth. Each moment's look is in section 9; this is the list.
+
+| Moment                  | Values                                                                                                                                   | React Native                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Field focus             | Fill `well` → `field` 240 ms; ring cuts in; label colour 140 ms `linear` (9.11)                                                          | `interpolateColor` on a shared value from `onFocus` / `onBlur`         |
+| Error line arrives      | Fade in and drop from −4 px, 240 ms `OUT`; the panel resizes (9.10)                                                                      | `entering` fade plus `translateY`; layout spring for the panel         |
+| Panel resize            | Height and top edge from the old box to the new, layout spring 492 ms (9.10)                                                             | `withSpring({stiffness: 260, damping: 28})` on height and `translateY` |
+| Panel content exchange  | Old out 100 ms `linear` sliding 16 px; new in from 100 ms on the layout spring from 16 px; height on the layout spring throughout (9.10) | Keyed children with `exiting` / `entering`, animated height            |
+| Reveal                  | Slash `stroke-dashoffset` 0 ↔ 22, 240 ms `cubic-bezier(.16,1,.3,1)` (9.12)                                                               | `useAnimatedProps` on the path                                         |
+| Code digit arrives      | Scale .5 → 1 and fade in on the control spring (416 ms); 28 ms apart when several land at once (9.13)                                    | `withSpring({stiffness: 380, damping: 32})` per cell, `withDelay`      |
+| Caret in the empty cell | Blinks every 1.1 s, `steps(1)` (9.13)                                                                                                    | `withRepeat` of an opacity step                                        |
+| Primary waits           | Label roll; arrow out 140 ms; label 14 px on the control spring curve over 390 ms; band every 1100 ms `cubic-bezier(.4,0,.2,1)` (9.14)   | `withRepeat(withTiming)` on a `LinearGradient`                         |
+| Primary succeeds        | Label out 140 ms; check draws 240 ms `cubic-bezier(.16,1,.3,1)` after 140 ms (9.14)                                                      | `withDelay` and `strokeDashoffset`                                     |
+| Wrong answer            | Shake 0, −6, 5, −3, 2, 0 px over 360 ms `cubic-bezier(.3,.7,.4,1)` (9.15)                                                                | `withSequence` on `translateX`                                         |
+
+Reduced motion (section 10.6): no shake, no slide, no band, no panel resize; colour and opacity changes keep their 120 ms fade, and nothing is left hidden.
 
 ## 11. Breakpoints and safe areas
 
@@ -431,7 +559,7 @@ Nothing scrolls sideways: the root clips overflow. Overscroll is off on the body
 ## 12. Accessibility
 
 - **Touch targets:** 44 px or more everywhere. A control drawn smaller keeps a 44 px target through a transparent overhang (the phone filter tabs are 34 px tall with a 6 px overhang above and below; the turn glyph's seat is 28 px inside a 44 px button). Action buttons on the phone Today row are 46 px.
-- **Focus:** `2px solid focus`, drawn inside the glass where its contrast is controlled (offset −3 px). On a lens button it is drawn in `on-lens` at −4 px. Segmented buttons and desktop rail rows −2 px; the turn button −6 px and round; inputs and choice options +1 px.
+- **Focus:** `2px solid focus`, drawn inside the glass where its contrast is controlled (offset −3 px). On a lens button it is drawn in `on-lens` at −4 px. Segmented buttons and desktop rail rows −2 px; the turn button −6 px and round; inputs and choice options +1 px; the field well and the active code cell −2 px, shown on any focus, not only keyboard focus (9.11, 9.13).
 - **Names:** every control has a name; icon-only controls carry `aria-label`. Key shortcuts are exposed with `aria-keyshortcuts` and `title`, never drawn as key caps.
 - **Live region:** a polite live region announces the result of each move (the Today doc lists the phrases).
 - **Status is never colour alone:** each kind has an icon and words; done is a check on a filled token; the current client has a ring (phone) or the thumb and bold name (desktop), plus `aria-current`.
@@ -474,6 +602,22 @@ Nothing scrolls sideways: the root clips overflow. Overscroll is off on the body
 | Muted done token, secondary ink on far glass (estimated)       | 6.87    | 6.14    | 3     |
 | Turn glyph on its seat on the top card (estimated)             | about 7 | about 5 | 3     |
 
+The form parts (9.10 to 9.14), from the auth designer's computed figures (round 1, same method; round 2 changed no colour except adding the asterisk):
+
+| Pair                                                                 | Light        | Dark         | Needs                                   |
+| -------------------------------------------------------------------- | ------------ | ------------ | --------------------------------------- |
+| Ink on the form panel                                                | 12.24        | 7.76         | 4.5                                     |
+| Secondary ink on the form panel                                      | 6.87         | 5.66         | 4.5                                     |
+| Error sentence and icon on the form panel                            | 5.15         | 5.59         | 4.5                                     |
+| Ink in a well (typed value, code digits)                             | 11.15        | 10.66        | 4.5                                     |
+| Secondary ink in a well (label, placeholder, reveal icon)            | 6.25         | 7.78         | 4.5                                     |
+| Ink in a focused field (value, label, caret)                         | 14.73        | 6.40         | 4.5                                     |
+| Secondary ink in a focused field (placeholder; the lowest text pair) | 8.26         | 4.67         | 4.5                                     |
+| Focus ring against the form panel                                    | 12.24        | 7.76         | 3                                       |
+| Label on the primary, also under the waiting band                    | 6.50         | 11.34        | 4.5                                     |
+| Error edge against its well (not relied on: the sentence carries it) | 2.64         | 3.99         | none                                    |
+| The required asterisk (`flag`) in a well, resting and focused        | not computed | not computed | 3 (as a symbol beside text; open point) |
+
 Rows marked "estimated" were derived from the computed rows, not run afresh. Not covered: text while a card is dragged or mid-turn, the ring's figure during its bloom, disabled controls (exempt), decorative 1 px rules, and v6's 13 px phone tab text and 15 px phone button text (same colours as the rows above). A measured pass on each platform is part of building.
 
 ## Open points
@@ -487,3 +631,6 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 5. Right-to-left layout and Urdu type in this language. ADR-0019 item 7's Urdu faces are not superseded; their sizes and pairing with Onest and Schibsted Grotesk are not specified.
 6. Dynamic type (system text size) beyond the browser's default.
 7. Whether, and where, a tenant's brand colour appears (ADR-0022).
+8. Two field looks now exist: the sheet's bordered input (9.6, from Today's stand-in sheet) and the field well with its label inside (9.11, approved with auth). Which one later forms use is not specified; the required-asterisk rule applies to both.
+9. The required asterisk's contrast in a well, resting and focused, in both themes, was not computed (section 12).
+10. Haptics on a wrong answer and on a form's success (section 10.7).
