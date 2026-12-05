@@ -1,6 +1,6 @@
 # Trial build: Today in the Glass Deck design, with the native spike
 
-Status: a brief for one coding agent, to be run on any machine with this repo checked out. It is an experiment the owner asked for, not the start of the build phase (ruling O184: all screens are designed before the build starts). Nothing in it is pushed, opened as a pull request or merged unless the owner says so on that machine.
+Status: **superseded by [`build.md`](build.md)** (O202). The trial was run once and set aside; its code is not used, and its native-spike questions are now part of the build's log (`build-log.md`). Kept as the record of the trial. Originally: a brief for one coding agent, to be run on any machine with this repo checked out. It is an experiment the owner asked for, not the start of the build phase (ruling O184: all screens are designed before the build starts). Nothing in it is pushed, opened as a pull request or merged unless the owner says so on that machine.
 
 ## Why
 
