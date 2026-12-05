@@ -8,6 +8,8 @@ The design language of the UI revamp from 2026-12-05 on. The owner locked it on 
 - [`auth/design.md`](auth/design.md): the auth screens (sign in, create account, forgot password, the hand-off into Today), and [`auth/prototype.html`](auth/prototype.html), the approved prototype, a byte-for-byte copy that wins over the doc in the same way.
 - [`clients/design.md`](clients/design.md): the Clients roster, and [`clients/prototype.html`](clients/prototype.html), the approved prototype, a byte-for-byte copy that wins over the doc in the same way.
 
+Building a screen from these docs: section 7. Writing a new screen's doc: section 8.
+
 Quotes below are the owner's own words, exactly as he typed or picked them, in quotation marks. Anything outside quotation marks is a paraphrase and says so.
 
 ## 1. His instructions and intention
@@ -90,3 +92,38 @@ The ids match [`../screens/`](../screens/README.md). Each screen's spec there st
 | S12 | Inbox and 404                           | not designed        |                                                                                              |
 
 Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts; section 4.1 says how the glass is tuned (O196).
+
+## 7. How to build from these docs
+
+**Reading order.** This README; then [`shared/design.md`](shared/design.md) in full, since every screen doc names its parts and does not repeat them; then the screen's own `design.md`; then the screen's `prototype.html` only to settle a disagreement or to watch a motion. The prototypes are in the repo next to their docs, so one can always be opened, but the docs aim to need them only for a disagreement.
+
+**The prototype wins.** Where a doc and its prototype disagree, the file wins, and the doc is fixed in a docs pull request.
+
+**How a value is named.**
+
+- Colours, glass tints, shadows and durations by their token name (`ink-2`, `g1`, `shadow-near`, `t-move`), with both themes' values in the shared tables. A raw value appears only where the file writes a raw value.
+- Read from the file: the value as the CSS or script writes it, with no qualifier.
+- "Computed": worked out from the file's own CSS or script (a spring's settle time, a curve's overshoot, a segment's share of a keyframe animation, a scaled stroke).
+- "Measured": read from the file's layout in a browser at the stated size, with the fonts loaded.
+- "Not specified in the prototype": the file has no value; the point is listed in that doc's open points and waits for the owner or a designer. Never fill it with an estimate.
+
+**React Native.** Each screen doc ends with "React Native equivalents, in one place"; the shared doc gives each part's equivalent beside it (springs in section 10.1, keyframe timing in 10.10). Equivalents come from the designers' notes where the file agrees with them; where a note does not match the file (the card spring, shared 10.1), the doc says so and gives the file's motion. Platform questions the files cannot answer (blur intensity, shadows, fonts, text metrics, focus rings, the soft keyboard) are shared open points 19 to 32.
+
+## 8. What every screen's design.md must state
+
+A checklist for the doc written when a screen is approved, taken from an implementer's audit of the first three docs. For each part and each moment, as it applies:
+
+- **Colour** in both themes, by token; **size**; **spacing**; **radius**; **shadow**; **blur**; **type**, with its **line height** and tracking.
+- **Every breakpoint** the file draws: phone, 1024 to 1279, 1280 and up, under 360 and 400 where the file changes something, with measured boxes at the design sizes (390x844, 1440x1000, and 1100x760 for the compact desktop).
+- **Every state**: populated, loading, empty, error, offline, long names, large numbers, and each state the screen adds, with its words. Loading, empty and error states are required by the definition of done; where the file has none, say so.
+- **Motion, moment by moment**: the transition order, each **duration**, **easing or spring**, **delay** and **stagger**, the from-state of every arrival and the end of every exit, and what an interruption does. Name the default curve where none is given (shared 10.2) and whether a keyframe curve applies per segment or to the whole animation (shared 10.10).
+- **Gesture rules and thresholds**: distances, speeds, what commits and what snaps back.
+- **Z-order**, **focus order**, focus ring offsets, names and announcements.
+- **Reduced motion**, for every moment.
+- **Platform differences**: what changes on iOS, Android and the web, or "not specified in the prototype".
+- **Data fields**: which API field feeds each element, and what the API must change.
+- **Assets**: icon path data and any image or generated texture written into the doc, so a builder needs no file.
+- **No value stated twice.** A shared part's values live in [`shared/design.md`](shared/design.md); the screen doc points to them. Where two screens' files truly differ, say so with both values and do not choose.
+- **Owner-pending items as open points.** Every value the file does not give is "not specified in the prototype" in the text and a numbered open point at the end.
+- **A truth check before the pull request:** compare a sample of the doc's values (colours in both themes, sizes, spacing, radii, shadows, type, durations, easings, springs, delays, thresholds, state rules) with the file, line by line, and fix every mismatch.
+- **The prototype copied twice** (ruling O197): approving a screen writes two byte-for-byte copies of its prototype, `design/<screen>/prototype.html` beside its doc and `screens/<screen>.html`.
