@@ -710,7 +710,7 @@ Measured at 390 wide: 66.4, 112.7, 71.8 and 99.1 px for All, Needs you, New, On 
 
 ### 9.18 The weigh-in chart
 
-One shared part, drawn on Today's card (Today doc 3.6) and on the Clients card (Clients doc 5.6). Source: `.plot` and `plot()` in both prototypes. Where the two files differ the table says so; the owner ruled Today's values for both (O200, below the table).
+One shared part, drawn on Today's card (Today doc 3.6), on the Clients card (Clients doc 5.6) and on the client page (extended below; client page doc). Source: `.plot` and `plot()` in both prototypes. Where the two files differ the table says so; the owner ruled Today's values for both (O200, below the table).
 
 **Geometry.** An SVG in a `0 0 100 100` view box stretched over the plot area (`preserveAspectRatio="none"`, `overflow: visible`, absolutely filling it), every path with `vector-effect: non-scaling-stroke`, round caps and joins, no fill unless stated. With `w` the weights oldest first, `n` their count, `lo` and `hi` the lowest and highest and `span = max(hi - lo, .8)` kg: point `i` sits at `x = i / (n - 1) × 100`, `y = 8 + (1 - (w[i] - lo) / span) × 84`. So the line keeps 8% above and below, and a flat run of weights (span under .8 kg) does not swing across the whole height. Both files draw `n = 8`.
 
