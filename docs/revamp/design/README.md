@@ -4,8 +4,9 @@ The design language of the UI revamp from 2026-12-05 on. The owner locked it on 
 
 - [`shared/design.md`](shared/design.md): every shared part (colour, the sky, glass, type, spacing, radii, icons, controls, the dock, the sheet, the motion system, breakpoints, accessibility).
 - [`today/design.md`](today/design.md): the Today screen.
-- [`today/prototype.html`](today/prototype.html): the locked prototype, a byte-for-byte copy. It is the source of truth for every value, look and motion. Where a doc and the file disagree, the file wins.
+- [`today/prototype.html`](today/prototype.html): the locked prototype, a byte-for-byte copy, with the one value changed for the app-wide row inset when Clients was approved (Today doc 12.3). It is the source of truth for every value, look and motion. Where a doc and the file disagree, the file wins.
 - [`auth/design.md`](auth/design.md): the auth screens (sign in, create account, forgot password, the hand-off into Today), and [`auth/prototype.html`](auth/prototype.html), the approved prototype, a byte-for-byte copy that wins over the doc in the same way.
+- [`clients/design.md`](clients/design.md): the Clients roster, and [`clients/prototype.html`](clients/prototype.html), the approved prototype, a byte-for-byte copy that wins over the doc in the same way.
 
 Quotes below are the owner's own words, exactly as he typed or picked them, in quotation marks. Anything outside quotation marks is a paraphrase and says so.
 
@@ -73,19 +74,19 @@ Paraphrase, from the main session's record of how he reviewed the rounds:
 
 The ids match [`../screens/`](../screens/README.md). Each screen's spec there stays the record of its data, routes and owned paths; its `design.md` here wins where the two disagree.
 
-| Id  | Screen                                  | Design state        | Design doc                                                                       |
-| --- | --------------------------------------- | ------------------- | -------------------------------------------------------------------------------- |
-| S01 | Auth: login, signup, forgot password    | approved 2026-12-05 | [`auth/design.md`](auth/design.md), [`auth/prototype.html`](auth/prototype.html) |
-| S02 | Today queue                             | locked 2026-12-05   | [`today/design.md`](today/design.md)                                             |
-| S03 | Clients roster                          | not designed        |                                                                                  |
-| S04 | Client hub: Overview and Profile        | not designed        |                                                                                  |
-| S05 | Progress (Journey and History merged)   | not designed        |                                                                                  |
-| S06 | Plan tab, plan editor, Review & publish | not designed        |                                                                                  |
-| S07 | Check-in workspace, verdict, detail     | not designed        |                                                                                  |
-| S08 | New client intake                       | not designed        |                                                                                  |
-| S09 | Task sheets: vitals, goal, dietary      | not designed        |                                                                                  |
-| S10 | Tools and Guides                        | not designed        |                                                                                  |
-| S11 | Account                                 | not designed        |                                                                                  |
-| S12 | Inbox and 404                           | not designed        |                                                                                  |
+| Id  | Screen                                  | Design state        | Design doc                                                                                   |
+| --- | --------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------- |
+| S01 | Auth: login, signup, forgot password    | approved 2026-12-05 | [`auth/design.md`](auth/design.md), [`auth/prototype.html`](auth/prototype.html)             |
+| S02 | Today queue                             | locked 2026-12-05   | [`today/design.md`](today/design.md)                                                         |
+| S03 | Clients roster                          | approved 2026-12-05 | [`clients/design.md`](clients/design.md), [`clients/prototype.html`](clients/prototype.html) |
+| S04 | Client hub: Overview and Profile        | not designed        |                                                                                              |
+| S05 | Progress (Journey and History merged)   | not designed        |                                                                                              |
+| S06 | Plan tab, plan editor, Review & publish | not designed        |                                                                                              |
+| S07 | Check-in workspace, verdict, detail     | not designed        |                                                                                              |
+| S08 | New client intake                       | not designed        |                                                                                              |
+| S09 | Task sheets: vitals, goal, dietary      | not designed        |                                                                                              |
+| S10 | Tools and Guides                        | not designed        |                                                                                              |
+| S11 | Account                                 | not designed        |                                                                                              |
+| S12 | Inbox and 404                           | not designed        |                                                                                              |
 
-Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts.
+Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts.
