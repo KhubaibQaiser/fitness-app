@@ -298,6 +298,17 @@ describe('computeTargets', () => {
     );
   });
 
+  it('raises no warning when a coach target equals the recommendation', () => {
+    const input = { sex: 'M' as const, weightKg: 95 };
+    const { recommendedKcal } = resolvePaceEnergy(2270, 'LOSE', 'STANDARD', input);
+    const energy = resolvePaceEnergy(2270, 'LOSE', 'STANDARD', {
+      ...input,
+      targetKcal: recommendedKcal,
+    });
+    expect(energy.targetKcal).toBe(recommendedKcal);
+    expect(energy.overrideWarnings).toEqual([]);
+  });
+
   it('does not let a coach override drop below 800 kcal', () => {
     const energy = resolvePaceEnergy(2270, 'LOSE', 'AGGRESSIVE', {
       sex: 'M',

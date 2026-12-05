@@ -25,7 +25,7 @@ describe('contracts client — refresh mutex', () => {
       },
     });
 
-    global.fetch = vi.fn(async (url: string | URL, init?: RequestInit) => {
+    globalThis.fetch = vi.fn(async (url: string | URL, init?: RequestInit) => {
       const path = String(url);
       if (path.endsWith('/v1/auth/refresh')) {
         refreshCalls += 1;
@@ -65,7 +65,7 @@ describe('contracts client — refresh mutex', () => {
       onAuthFailure,
     });
 
-    global.fetch = vi.fn((url: string | URL) => {
+    globalThis.fetch = vi.fn((url: string | URL) => {
       const path = String(url);
       if (path.endsWith('/v1/auth/refresh')) {
         return Promise.resolve(
@@ -98,7 +98,7 @@ describe('contracts client — refresh mutex', () => {
       onAuthFailure,
     });
 
-    global.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+    globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
       const path = String(url);
       if (path.endsWith('/v1/auth/refresh')) {
         refreshCalls += 1;
@@ -138,7 +138,7 @@ describe('contracts client — refresh mutex', () => {
       onAuthFailure,
     });
 
-    global.fetch = vi.fn((url: string | URL) => {
+    globalThis.fetch = vi.fn((url: string | URL) => {
       const path = String(url);
       if (path.endsWith('/v1/auth/refresh')) {
         return Promise.resolve(
@@ -170,7 +170,7 @@ describe('contracts client — refresh mutex', () => {
       onAuthFailure,
     });
 
-    global.fetch = vi.fn((url: string | URL) => {
+    globalThis.fetch = vi.fn((url: string | URL) => {
       const path = String(url);
       if (path.endsWith('/v1/auth/refresh')) {
         return Promise.resolve(jsonResponse({ code: 'UPSTREAM', title: 'Try again' }, 503));
@@ -215,7 +215,7 @@ describe('contracts client — logout', () => {
       },
     });
 
-    global.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+    globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
       expect(String(url)).toMatch(/\/v1\/auth\/logout$/);
       expect(requestBody(init)).toEqual({ refreshToken: 'refresh-abc' });
       return Promise.resolve(jsonResponse({ ok: true }, 200));
@@ -223,7 +223,7 @@ describe('contracts client — logout', () => {
 
     await api.logout();
 
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(accessToken).toBeNull();
     expect(refreshToken).toBeNull();
   });
@@ -241,7 +241,7 @@ describe('contracts client — logout', () => {
       getRefreshToken: () => null,
     });
 
-    global.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+    globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
       expect(String(url)).toMatch(/\/v1\/auth\/logout$/);
       expect(requestBody(init)).toEqual({});
       return Promise.resolve(jsonResponse({ ok: true }, 200));
@@ -269,7 +269,7 @@ describe('contracts client — logout', () => {
       },
     });
 
-    global.fetch = vi.fn((url: string | URL) => {
+    globalThis.fetch = vi.fn((url: string | URL) => {
       expect(String(url)).toMatch(/\/v1\/auth\/logout$/);
       return Promise.resolve(jsonResponse({ code: 'UPSTREAM', title: 'Try again' }, 503));
     }) as unknown as typeof fetch;
@@ -296,7 +296,7 @@ describe('contracts client — logout', () => {
       },
     });
 
-    global.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+    globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
       expect(String(url)).toMatch(/\/v1\/auth\/logout-all$/);
       const headers = init?.headers as Record<string, string> | undefined;
       expect(headers?.authorization).toBe('Bearer access');
@@ -330,7 +330,7 @@ describe('contracts client — problem request reference', () => {
   });
 
   it('exposes the problem body requestId on ApiError', async () => {
-    global.fetch = vi.fn(() =>
+    globalThis.fetch = vi.fn(() =>
       Promise.resolve(jsonResponse(problem({ requestId: 'req-7f3a' }), 500)),
     );
 
@@ -342,7 +342,7 @@ describe('contracts client — problem request reference', () => {
   });
 
   it('leaves requestId undefined when the body has none (e.g. a proxy error page)', async () => {
-    global.fetch = vi.fn(() =>
+    globalThis.fetch = vi.fn(() =>
       Promise.resolve(new Response('Internal Server Error', { status: 500 })),
     );
 
@@ -354,7 +354,7 @@ describe('contracts client — problem request reference', () => {
   });
 
   it('exposes requestId when the refresh call itself fails with a problem', async () => {
-    global.fetch = vi.fn((url: string | URL) =>
+    globalThis.fetch = vi.fn((url: string | URL) =>
       Promise.resolve(
         String(url).endsWith('/v1/auth/refresh')
           ? jsonResponse(problem({ status: 503, code: 'UPSTREAM', requestId: 'req-refresh' }), 503)
@@ -390,7 +390,7 @@ describe('contracts client — pulse', () => {
   });
 
   const serve = (response: () => Response) => {
-    global.fetch = vi.fn((_url: string | URL, init?: RequestInit) => {
+    globalThis.fetch = vi.fn((_url: string | URL, init?: RequestInit) => {
       sentHeaders.push(init?.headers as Record<string, string>);
       return Promise.resolve(response());
     }) as unknown as typeof fetch;
@@ -411,7 +411,7 @@ describe('contracts client — pulse', () => {
 
   it('asks for a scope only when given one', async () => {
     const urls: string[] = [];
-    global.fetch = vi.fn((url: string | URL) => {
+    globalThis.fetch = vi.fn((url: string | URL) => {
       urls.push(String(url));
       return Promise.resolve(jsonResponse(pulse, 200));
     }) as unknown as typeof fetch;

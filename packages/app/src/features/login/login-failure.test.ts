@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import { afterFieldEdit, describeLoginFailure, loginView } from './login-failure';
 
 const WRONG_CREDENTIALS = 'Email or password is incorrect.';
 
 describe('describeLoginFailure (B3: login says what actually failed)', () => {
-  let warn: ReturnType<typeof vi.spyOn>;
+  let warn: MockInstance<typeof console.warn>;
 
   beforeEach(() => {
     warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
