@@ -157,7 +157,7 @@ Why: the designer's contrast run (9.4) found rows on the bare sky at 1.85:1 (dar
 
 ### 3.7 z-order
 
-Back to front: sky (0); the app (1), inside it the column (title row, then the plate at `z-index: 5` within the scroller, the scrubber at 6), the full-screen note (`#note`, 3), the stage (8: the stage light at −1 inside it, the card, "Open client"); the dock (20); the scrim (50); the sheet (51). The stand-in screen for other dock items is 5 (not the design).
+Back to front: sky (0); the app (1), inside it the column (title row, then the plate at `z-index: 5` within the scroller, the scrubber at 6), the full-screen note (`#note`, 3), the stage (8: the stage light at −1 inside it, the card, "Open client"); the dock (20); the scrim (50); the sheet (51). The stand-in screen for other dock items is 5 (not the design). The same stack holds on the phone: the column sets no z-index of its own, so the plate (5) and the scrubber (6) stack in the app's layer with the note (3), the stage (8) and the dock (20). The card that grows into the client's page lives in the stage, so on the phone it passes over the plate, the scrubber and the rows, and under the dock.
 
 ## 4. Scrolling and pinning
 
@@ -197,7 +197,7 @@ A text button under the plate: inline flex, gap 6, `min-height: 28px`, radius 8,
 
 The shared list tray, list row and lens (shared 9.16), with Clients' values: tray without a drop shadow, rows edge to edge, 68 px on the phone and 56 on desktop, discs on far glass, the lens with its lift shadow. The list is a `ul` with `role="list"`, named "Clients, N shown"; the lens is its first item, `role="presentation"` and hidden.
 
-**A row**, left to right: the disc (initials, shared 9.4's rule); the name (one line, ellipsis, `ink-sky`; 650 on the selected row on desktop); the status line (one line, ellipsis); the figure, only for an overdue client.
+**A row**, left to right: the disc (initials, shared 9.4's rule); the name (one line, ellipsis, `ink-sky`; 650 on the selected row on desktop); the status line (one line, ellipsis; shared 9.16); the figure, only for an overdue client (`ink-sky`, `ink` on the lens). The file sets `ink-sky` on the name and the figure although the rows lie on the far-glass tray, where shared section 5 says text uses `ink`; the two match in light and differ in dark (`#ffffff` against `#f4f8f7`). The file's value stands (shared 5 notes the exception).
 
 | Status (`status.code`) | Status line                                         | Icon (14 px) | Line colour        | Family (dot, light)   | Figure  |
 | ---------------------- | --------------------------------------------------- | ------------ | ------------------ | --------------------- | ------- |
@@ -218,7 +218,7 @@ Dates read "Today", "Yesterday", "Tomorrow" (lower case inside a sentence) or "W
 
 Today's card object (Today doc 3.6) holding one client, on mid glass `g2`, radius 28, `overflow: hidden`, flex column. Its content scrolls inside it (`overflow: hidden auto`, no scroll bar) when it is taller than the card. Padding `0 24px 24px` (desktop ≥ 1280 `0 32px 32px`; 1024 to 1279 `0 24px 24px`). Each fact once: the strip says the status, the sentence what it means, one figure, then the chart, then the rest in one well.
 
-1. **Strip**, 44 tall (Today's is 36): the status icon (16 px, stroke 2.2) and words, 14/20 650 in the family's colour, gap 8, no wrap. On the opened page only, the back button at its right (5.8).
+1. **Strip**, 44 tall (Today's is 36): the status icon (16 px, stroke 2.2) and words, 14/20 650 in the family's colour, gap 8, no wrap. The colours: red flag `flag`; overdue and off track `over`; due and new `draft`; on track `ink-2` (the Clients file gives the clear family `--c: ink-2`, which has no text token of its own). A new client has no icon: the words start at the strip's left edge (the 8 px gap is only between items). On the opened page only, the back button at its right (5.8).
 2. **Name**, 4 below the strip: 32/36 display 650, `−.025em` (desktop ≥ 1280: 40/44; 1024 to 1279: 32/36); at most two lines, then an ellipsis (`-webkit-line-clamp: 2`, `overflow-wrap: anywhere`); the full name in the `title` attribute.
 3. **Sentence**, 8 below: 16/24 `ink-2`, at most 36 characters wide, `text-wrap: pretty`.
 4. **Figure row**, 16 below, when there is a figure: baseline-aligned, wrapping, gap `0 8px`: the figure 48/48 display 650 `−.03em` (desktop ≥ 1280: 56/56; 1024 to 1279: 48/48), the unit 20/24 display 650, the caption 14/20 `ink-2`. A caption that does not fit wraps to its own line (measured on the phone for "−3.1 kg since the goal began").
@@ -252,14 +252,14 @@ The shared weigh-in chart (shared 9.18), Clients column: 112 px plot, flat 7% `i
 
 One recessed well (shared 4): radius 16, padding `4px 16px`, `well` fill and the well shadow, 20 below the chart, labelled "Details". A list of rows, each `min-height: 36px`, flex, space-between, items centred, gap 16, 14/20; a 1 px `rule` above every row but the first. Label `ink-2`, not shrinking; value weight 500, right-aligned, no wrap, gap 8 to a chip.
 
-| Row           | When                                               | Value                                                                                                                                                      |
-| ------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Goal          | always                                             | "Lose weight", "Gain weight", "Maintain", "Recomposition", or "Not set"                                                                                    |
-| Last check-in | always                                             | its date, or "None yet"                                                                                                                                    |
-| Adherence     | when there is a last check-in and a rating         | 1 to 5 as "Off plan", "Mostly off plan", "Partly on plan", "Mostly on plan", "Fully on plan"                                                               |
-| Weight        | overdue, with a weight, and no chart drawn         | "{X} kg", with ", {±change} since start" when there is a change                                                                                            |
-| Next check-in | not overdue, not due, not new, and there is a date | its date                                                                                                                                                   |
-| Plan          | always                                             | "Version {n}" and the raised chip (shared 4): "Published" with a filled 6 px dot; "Draft" or "Needs review" with a hollow dot (1.5 px ring); or "None yet" |
+| Row           | When                                               | Value                                                                                                                                                                                                                                                                            |
+| ------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Goal          | always                                             | "Lose weight", "Gain weight", "Maintain", "Recomposition", or "Not set"                                                                                                                                                                                                          |
+| Last check-in | always                                             | its date, or "None yet"                                                                                                                                                                                                                                                          |
+| Adherence     | when there is a last check-in and a rating         | 1 to 5 as "Off plan", "Mostly off plan", "Partly on plan", "Mostly on plan", "Fully on plan"                                                                                                                                                                                     |
+| Weight        | overdue, with a weight, and no chart drawn         | "{X} kg", with ", {±change} since start" when there is a change                                                                                                                                                                                                                  |
+| Next check-in | not overdue, not due, not new, and there is a date | its date                                                                                                                                                                                                                                                                         |
+| Plan          | always                                             | "Version {n}" and the raised chip (shared 4): "Published" with a filled 6 px dot; "Draft" or "Needs review" with a hollow dot (1.5 px ring); or "None yet". The chip's text is `ink` (inherited) and the dot draws in it (`currentColor`), so both dots are `ink` in both themes |
 
 ### 5.8 The back button (opened page only)
 
@@ -325,11 +325,11 @@ Values at normal speed (`k = 1`). Shared springs and easings: shared 10. The lis
 
 ### 7.1 First entrance
 
-1. Loading (state 1) while data loads. Controls jump to place on first layout (no transition) and their transitions return on the next frame.
+1. Loading (state 1) while data loads. Controls jump to place on first layout (no transition) and their transitions return on the next frame. The title, "New client", the plate and the sort line have no entrance of their own: they are on screen from the first frame of loading. The plate's counts are hidden while it is busy and show as a cut when the data arrives, then roll (step 2).
 2. On data: every count is set to 0, then to its value, so it rolls up (shared 10.4); the sort label is set fresh (no roll).
-3. Rows arrive: the first 16 in list order, 28 ms apart, from opacity 0, `translate: 0 8px`, `scale: .96`, on the layout spring (492 ms).
+3. Rows arrive: the waiting rows are removed at once (no fade) in the same frame, and the first 16 real rows enter in list order, 28 ms apart, from opacity 0, `translate: 0 8px`, `scale: .96`, on the layout spring (492 ms).
 4. "End of the list" fades in over 240 ms, `min(16, rows) × 28 + 120` ms in.
-5. Desktop: the card is dealt in from `translate: 0 46%`, `scale: .94`, opacity 0, on the card spring (440 ms `cubic-bezier(.3,1.4,.5,1)`); "Open client" fades in over 240 ms, 200 ms in. The chart draws in (520 ms after 120 ms).
+5. Desktop: the skeleton in the card is replaced by the client's content at once (no fade), and the card is dealt in from `translate: 0 46%`, `scale: .94`, opacity 0, on the card spring (440 ms `cubic-bezier(.3,1.4,.5,1)`); "Open client" fades in over 240 ms, 200 ms in. The chart draws in (520 ms after 120 ms).
 6. The dock rises (shared 9.3), 120 ms in, on the first load only.
 
 Not under reduced motion: rows, card and dock appear at once.
@@ -345,6 +345,8 @@ Every keystroke re-runs the search (no debounce in the file) and re-flows the li
 ### 7.4 Re-flow (search, chip, order)
 
 Shared 10.9: leavers out by 90 ms; 70 ms in, stayers slide over 240 ms on `out` and arrivals fade in over 260 ms from scale .96; the end line last (hidden for 60% of 420 ms, then in). Counts and the sort label roll. The chip thumb slides (shared 9.1). If the list was scrolled, it returns to its top first with the plate pinned. If the result is empty, the rows leave and the empty note arrives (opacity 240 ms, scale .96 → 1 on the card spring, 440 ms). On desktop, if the selected client left the list, the first client is selected and the card changes (7.6).
+
+**Interruptions.** Nothing queues; a new change takes over from where things are. A keystroke during a re-flow re-runs it: rows still sliding are retargeted from their current place (a fresh 240 ms slide after a fresh 70 ms wait), rows already leaving keep leaving, and new arrivals fade in after 70 ms. A chip, search or order change during the first entrance re-flows the rows that are still entering. Rapid arrow keys on desktop: the lens is retargeted on every key (its transition runs from where it is), the card's content stays faded until 120 ms after the last key and then shows only the last client (each key cancels the previous swap), and each key restarts the card's dip. Opening and going back ignore further opens and closes while they run (shared 9.20); opening during the 440 ms entrance is not guarded (14.2).
 
 ### 7.5 Scroll and the plate
 
@@ -616,4 +618,7 @@ For the owner. Each gives the prototype's current choice.
 13. The search debounce, and keeping the previous rows while a search loads (14.2).
 14. A failed next page, `422 INVALID_CURSOR`, offline, null fields for a narrower role (6, "Not drawn").
 15. Haptics on opening a client and on scrubbing: not specified in the prototype.
-16. The shared open points this screen raised: the tray and lens against Today's rail (shared 12), the chart's values against Today's (shared 13), the chart with 2 to 7 weigh-ins (shared 15), tabular figures in the row figure (shared 16), the waiting row's bar radius (shared 17).
+16. The shared open points this screen raised: the tray and lens against Today's rail (shared 12), the chart's values against Today's (shared 13), the chart with 2 to 7 weigh-ins (shared 15), tabular figures in the row figure (shared 16), the waiting row's bar radius (shared 17), the empty note's two title colours (shared 28), and the native points every screen shares (shared 19 to 27 and 29 to 32).
+17. **System back on the open page:** Android's back button and gesture and iOS's edge swipe (Escape and the back button close the page in the file): close with the move, or leave the screen. Not specified in the prototype.
+18. **The soft keyboard over the list:** with the phone search focused, the scroller's bottom padding, the scrubber's bounds and the dock's place. Not specified in the prototype (shared open point 26).
+19. **Refresh and live changes:** pull to refresh, a refetch on returning to the screen, and the motion when a client's status changes while the list is shown. Not specified in the prototype.
