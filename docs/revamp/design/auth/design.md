@@ -614,7 +614,7 @@ For the owner. Each says what is missing and the prototype's current choice.
 **Found while writing this doc:**
 
 6. **Focus on withdrawing an error** (14.2). The file moves focus to the next field with an error and replays the remaining error lines' animation on each keystroke. Not specified whether that is meant; the spec's rule is "focus moves to the first error" on submit.
-7. **The lock-out's wait.** The sentence says "Try again in 15 minutes", but the back-off is 1 minute doubling to at most 15 (`rate-limit.ts:85-86`), and the API does not send the wait. Not specified: the words, or an API that sends the remaining time (no database change: the row holds the failures and the last time).
+7. **The lock-out's wait.** The sentence says "Try again in 15 minutes", but the back-off is 1 minute doubling to at most 15 (`rate-limit.ts:85-86`), and the API does not send the wait. Not specified: the words, or an API that sends the remaining time (no database change: the row holds the failures and the last time). The new problem code's name for the account back-off is not specified either (10.4).
 8. **The undrawn outcomes** in 10.3: their words and placement.
 9. **The fit and the top edge on a change of content** (14.2): whether the panel should also carry its top edge, and the phone fit also run, when one form replaces another.
 10. **Loading:** how long the skeleton shows and how it hands over in the real app. The file waits a stand-in 700 ms.

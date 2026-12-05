@@ -622,3 +622,4 @@ For the owner. Each gives the prototype's current choice.
 17. **System back on the open page:** Android's back button and gesture and iOS's edge swipe (Escape and the back button close the page in the file): close with the move, or leave the screen. Not specified in the prototype.
 18. **The soft keyboard over the list:** with the phone search focused, the scroller's bottom padding, the scrubber's bounds and the dock's place. Not specified in the prototype (shared open point 26).
 19. **Refresh and live changes:** pull to refresh, a refetch on returning to the screen, and the motion when a client's status changes while the list is shown. Not specified in the prototype.
+20. **The page address on the router:** how search, chip and order in the address fragment map onto the app's router (search params on web, state on native) (8.3).
