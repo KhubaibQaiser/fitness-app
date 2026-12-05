@@ -93,6 +93,8 @@ The ids match [`../screens/`](../screens/README.md). Each screen's spec there st
 
 Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts; section 4.1 says how the glass is tuned (O196).
 
+Trial build: [`trial-build.md`](trial-build.md), a portable brief for one coding agent to build Today in this design on another machine, with the native spike folded in (O199). An experiment, not the start of the build phase (O184).
+
 ## 7. How to build from these docs
 
 **Reading order.** This README; then [`shared/design.md`](shared/design.md) in full, since every screen doc names its parts and does not repeat them; then the screen's own `design.md`; then the screen's `prototype.html` only to settle a disagreement or to watch a motion. The prototypes are in the repo next to their docs, so one can always be opened, but the docs aim to need them only for a disagreement.
