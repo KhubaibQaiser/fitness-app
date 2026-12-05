@@ -149,6 +149,34 @@ box-shadow: inset 0 0 0 1px edge, <shadow>;
 
 **Blur and motion.** Blur sits on mid and near glass only. While a finger is down only `transform` changes. `will-change: transform` exists only while a card is dragged or turning, never at rest (a standing `will-change` keeps a stale bitmap of the text and smears it). A turning card swaps its live blur for frozen glass (`g2f`); see the card turn in the Today doc.
 
+### 4.1 Tuning the glass
+
+The owner, in his words: "there needs be an easy way to fine tune the opacity or the glass effect of the glass ui. i might need to fine tune it" (O196).
+
+The whole glass look is driven by the small set of named tokens below. Every glass surface reads them; none hard-codes an alpha, a blur or a saturation. Changing these values in one place (the theme tokens) retunes the whole product on web, iPhone and Android at once. On native, blur and saturation map to the blur surface's intensity (expo-blur on iOS and Android 12 and up); the solid fallback (section 4) reads the same tint tokens.
+
+| Token   | Role                                                 | Light                   | Dark                    |
+| ------- | ---------------------------------------------------- | ----------------------- | ----------------------- |
+| `g1`    | Far glass tint                                       | `rgba(255,255,255,.58)` | `rgba(4,24,28,.72)`     |
+| `gd2`   | The second card behind (far glass, one step deeper)  | `rgba(255,255,255,.5)`  | `rgba(4,24,28,.6)`      |
+| `g2`    | Mid glass tint                                       | `rgba(255,255,255,.62)` | `rgba(4,24,28,.66)`     |
+| `g2f`   | Frozen mid glass (a turning card, no live blur)      | `rgba(255,255,255,.7)`  | `rgba(6,28,33,.8)`      |
+| `g3`    | Near glass tint (and the no-blur fallback)           | `rgba(255,255,255,.78)` | `rgba(5,26,31,.8)`      |
+| `thumb` | Sliding thumbs, raised chips                         | `rgba(255,255,255,.75)` | `rgba(255,255,255,.13)` |
+| `field` | Inset fields                                         | `rgba(255,255,255,.55)` | `rgba(255,255,255,.07)` |
+| `veil`  | The base laid over the sky behind a full-height list | `rgba(228,236,235,.62)` | `rgba(10,35,41,.62)`    |
+
+| Level | Blur  | Saturation |
+| ----- | ----- | ---------- |
+| Mid   | 22 px | 1.6        |
+| Near  | 40 px | 1.7        |
+
+Far glass has no blur. The values are the same in all three approved prototypes (Today, Auth, Clients).
+
+**How it is tuned.** Three multipliers per theme, as the prototypes' tuning panel applies them: one scales the alpha of every tint above (`g1`, `g2`, `g3`, `gd2`, `g2f`, `thumb`, `field`), one scales the mid and near blur, one scales their saturation. The build keeps the tokens in that shape so one change is one edit. The tuning panel is a prototype control, not part of the design; the approved files carry the values in the tables.
+
+**Contrast.** Lower opacity lowers contrast. When any of these values changes, the contrast table (section 12) is recomputed before the change ships.
+
 ## 5. Type
 
 Two families, from Google Fonts in the prototype: Onest (weights 400 to 700 loaded) and Schibsted Grotesk (500 to 800 loaded), `display=swap`. Only three weights are used: 400, 500 and 650. The prototype loads them by URL; how the app loads and bundles the fonts on web, iOS and Android is a build concern for the foundation tasks (ADR-0022).
