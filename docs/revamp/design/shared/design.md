@@ -436,7 +436,7 @@ Introduced by auth. The primary (`a-go`, section 9.2) at full width, 4 px more s
 | `ls`  | `rgba(242,247,246,.28)` | `rgba(6,20,23,.2)` |
 | `ls0` | `rgba(242,247,246,0)`   | `rgba(6,20,23,0)`  |
 
-`ls` is the on-lens colour, thinned. Two plain tokens, not `color-mix` with `transparent`, because that gave the gradient a hard edge.
+`ls` is the on-lens colour, thinned. Two plain tokens, not `color-mix` with `transparent`, because that gave the gradient a hard edge (from the auth designer's round-1 notes; the file uses the two tokens).
 
 **Success:** the band stops, the label fades where it is over 140 ms, and a 24 px check (stroke 2.4, `on-lens`) centred in the button draws itself: `stroke-dashoffset` 30 → 0 over 240 ms `cubic-bezier(.16,1,.3,1)`, starting 140 ms in (after the label has gone).
 

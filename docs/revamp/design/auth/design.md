@@ -147,7 +147,7 @@ The shared sky (shared 3) unchanged, except the top veil's height on the phone: 
 
 ## 4. Fit rules
 
-The owner's second-round fix: "the form card goes below the viewport when there are multiple errors specially on the signup screen". The file's answer:
+From the owner's first-round feedback, fixed in the second round: "the form card goes below the viewport when there are multiple errors specially on the signup screen". The file's answer:
 
 **Desktop (from 1024 px):** the pair is centred in the window (`justify-content: center`, `align-content: safe center`) and the statement is centred on the panel (`align-items: center`). When the panel grows, it grows up and down from the middle, the statement stays centred on it, and the shared resize rule carries the top edge (shared 9.10). `safe center` falls back to the start when the pair is taller than the window, so nothing is cut off at the top. Measured at 1440x1000: sign-up with four errors puts the panel at y 200, 600 tall; at 1100x760 at y 80.
 
@@ -237,7 +237,7 @@ A failure that belongs to no field is a quiet well with an icon and a sentence, 
 - Well fill and shadow (shared 4), radius 16, padding `12px 16px`, `display: flex`, gap 12, items at the top, 14/20 `ink`.
 - Icon 20 px (stroke 1.75) in `over` (the overdue amber), one per kind: `off` (no connection), `warn` (server trouble), `clock` (rate-limited), `lock` (locked out).
 - An optional second line (the request reference): 12/16 `ink-2`, 2 above, as a block.
-- Measured: one line 44 tall, two 64, three 82 (the server notice with its reference, phone).
+- Measured: one line 44 tall, two 64; two lines plus the reference line 82 (the server notice, phone); three lines 84 (implied by the locked-out panel's 408 in section 6).
 - It rises 8 px and fades in on the layout spring (492 ms) as the panel grows (shared 9.10). The alert region announces its sentence. The next submit clears it before the new answer.
 
 ### 5.5 Info line
@@ -587,7 +587,7 @@ The file wins in each case:
 
 ### 14.2 Behaviours of the file to know before building
 
-- **Focus jumps when an error is withdrawn.** Editing a field with an error re-runs the error check for the others, which sends focus to the first field that still has one. Measured: on sign-up with four errors, typing one letter in Full name moves focus to Email, and the next letter lands there. The alert region also repeats the remaining errors. Open point 6.
+- **Focus jumps when an error is withdrawn.** Editing a field with an error re-runs the error check for the others, which sends focus to the first field that still has one. Measured: on sign-up with four errors, typing one letter in Full name moves focus to Email, and the next letter lands there. The alert region also repeats the remaining errors, and the same call re-runs the 240 ms error-line animation on every remaining error line on each keystroke (`if(m&&ready)anim(p,…)`), so a build copying it would flicker. Open point 6.
 - **On a change of content the panel animates its height only.** The top edge is carried only for changes inside a form (shared 9.10). On desktop, where the panel is centred, a change of content moves its top edge at once while the height animates. The owner's note that the resize carries the top edge describes changes inside a form. Open point 9.
 - **The phone fit runs only for changes inside a form.** After a fit, a change of content keeps the raised padding until the next change inside a form, and a content that is taller than the screen on arrival (sign-up at 390x664) is not fitted. Open point 9.
 - The prototype's stand-in waits (900 ms for an answer, 700 ms for a resend and for loading) and its three failing values ("wrongpass", "000000", "taken@example.com") are not the design.
@@ -610,7 +610,7 @@ For the owner. Each says what is missing and the prototype's current choice.
 
 **Found while writing this doc:**
 
-6. **Focus on withdrawing an error** (14.2). The file moves focus to the next field with an error. Not specified whether that is meant; the spec's rule is "focus moves to the first error" on submit.
+6. **Focus on withdrawing an error** (14.2). The file moves focus to the next field with an error and replays the remaining error lines' animation on each keystroke. Not specified whether that is meant; the spec's rule is "focus moves to the first error" on submit.
 7. **The lock-out's wait.** The sentence says "Try again in 15 minutes", but the back-off is 1 minute doubling to at most 15 (`rate-limit.ts:85-86`), and the API does not send the wait. Not specified: the words, or an API that sends the remaining time (no database change: the row holds the failures and the last time).
 8. **The undrawn outcomes** in 10.3: their words and placement.
 9. **The fit and the top edge on a change of content** (14.2): whether the panel should also carry its top edge, and the phone fit also run, when one form replaces another.
