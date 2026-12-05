@@ -29,6 +29,9 @@ const item = (n: number, reason: TodayReason, coach?: TodayCoach | null): TodayI
     clientId: `c${n}`,
     clientName: `Demo client ${n}`,
     lastWeight: { kg: 70 + n / 10, at: '2026-11-16T09:00:00+05:00' },
+    weights: [],
+    notes: [],
+    livePlan: null,
     reason,
     ...(coach === undefined ? {} : { coach }),
   };
@@ -46,7 +49,12 @@ const flag = (n: number, since: string) => item(n, { kind: 'RED_FLAG', since });
 const blocked = (n: number) =>
   item(n, { kind: 'PLAN_NEEDS_REVIEW', planId: `p${n}`, planVersion: 2 });
 const draft = (n: number) =>
-  item(n, { kind: 'DRAFT_AWAITING_PUBLISH', planId: `p${n}`, planVersion: 1 });
+  item(n, {
+    kind: 'DRAFT_AWAITING_PUBLISH',
+    planId: `p${n}`,
+    planVersion: 1,
+    madeAt: '2026-11-16T09:00:00.000Z',
+  });
 const intake = (n: number, updatedAt: string, step = 3): IntakeDraftSummary => ({
   id: `d${n}`,
   clientName: `Demo client ${n}`,
@@ -458,6 +466,8 @@ describe('fix round 1: the hand-off, the roving list, offline and the fuller rea
               checkInId: 'k1',
               scheduledFor: '2026-11-16',
               flags: ['BP_CRISIS'],
+              reading: null,
+              moreFlags: 0,
             }),
           ],
         }),

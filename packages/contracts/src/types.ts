@@ -514,10 +514,16 @@ export type TodayReason =
   | { kind: 'PLAN_NEEDS_REVIEW'; planId: string; planVersion: number }
   | { kind: 'CHECKIN_OVERDUE'; checkInId: string; scheduledFor: string; daysOverdue: number }
   | { kind: 'CHECKIN_DUE'; checkInId: string; scheduledFor: string }
-  | { kind: 'DRAFT_AWAITING_PUBLISH'; planId: string; planVersion: number };
+  | { kind: 'DRAFT_AWAITING_PUBLISH'; planId: string; planVersion: number; madeAt: string };
 
 /** A client's coach on Today (F7.10); `isViewer` when it is the signed-in coach. */
 export type TodayCoach = { name: string; isViewer: boolean };
+
+/** A red flag's figure; a weight change is negative for a loss, over `days` between two weights. */
+export type FlaggedReading =
+  | { flag: 'BP_CRISIS' | 'BP_ELEVATED_WITH_MEDICAL'; systolic: number; diastolic: number }
+  | { flag: 'RHR_SPIKE'; bpm: number }
+  | { flag: 'RAPID_LOSS'; changeKg: number; days: number };
 
 /**
  * More of a reason (F7.10): the flags of the check-in that raised a red flag (needs checkin.read
@@ -525,7 +531,16 @@ export type TodayCoach = { name: string; isViewer: boolean };
  * (plan.read and dietary.read). `scheduledFor` is YYYY-MM-DD.
  */
 export type TodayReasonDetail =
-  | { kind: 'RED_FLAG'; checkInId: string; scheduledFor: string; flags: string[] }
+  | {
+      kind: 'RED_FLAG';
+      checkInId: string;
+      scheduledFor: string;
+      flags: string[];
+      /** The first flag's figure; null when the check-in holds none. */
+      reading: FlaggedReading | null;
+      /** Flags after the first. */
+      moreFlags: number;
+    }
   | { kind: 'PLAN_NEEDS_REVIEW'; conflicts: { foodName: string; allergen: string }[] };
 
 export type TodayItem = {
@@ -533,6 +548,12 @@ export type TodayItem = {
   clientName: string;
   /** Latest weigh-in (`at` is ISO 8601 with an offset); null when none or no vitals.read. */
   lastWeight: { kg: number; at: string } | null;
+  /** The newest 8 weigh-ins, oldest first; empty when none or no vitals.read. */
+  weights: { kg: number; at: string }[];
+  /** The newest 3 coach notes, newest first; empty without notes.read. */
+  notes: { id: string; body: string; createdAt: string }[];
+  /** The published plan; null when there is none or no plan.read. */
+  livePlan: { version: number; publishedAt: string } | null;
   reason: TodayReason;
   /** The client's active coach; null when unassigned. The API always sends it since F7.10. */
   coach?: TodayCoach | null;
