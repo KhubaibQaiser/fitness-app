@@ -165,14 +165,14 @@ This is a **pnpm + Turborepo** application monorepo, not a published npm library
 
 ## Getting started
 
-Requirements: **Node 22** (see `.nvmrc`), pnpm 10 (Corepack), Docker for local Postgres / queue-db / MinIO.
+Requirements: **Node 22** (see `.nvmrc`), pnpm 10 (Corepack), Docker for local Postgres / queue-db.
 
 ```bash
 nvm use                 # Node 22
 corepack enable         # pnpm version pinned in package.json
 pnpm install
 cp .env.example .env    # placeholders only — never commit .env
-docker compose up -d    # Postgres :5432, queue-db :5434, MinIO :9000
+docker compose up -d    # Postgres :5432, queue-db :5434
 pnpm db:migrate && pnpm db:seed
 pnpm dev                # web :3000, api :8080, worker
 ```
