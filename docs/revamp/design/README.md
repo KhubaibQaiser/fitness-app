@@ -71,7 +71,7 @@ Paraphrase, from the main session's record of how he reviewed the rounds:
 3. **All screens designed before any is built** (ruling O184, which replaces the build order of O149). "Design all screens first, then build (Recommended)".
 4. **The device spike after the set is designed** (rulings O180, O185): the glass card, the stack, the throw and the flip on a real iPhone and a mid-range Android. "Mock first, spike after"; "After all screens are designed".
 5. **Order:** login and signup first, then Clients, then the rest (ruling O182).
-6. **Models** (ruling O186): design agents on Fable 5.2 at medium effort; docs and builds on Opus.
+6. **Models** (rulings O186, O211): design agents on Fable 5.2 at medium effort; docs on Opus; screen builds on Opus; shared parts, API changes and reviewers on Sonnet.
 
 ## 6. Screens
 
@@ -94,7 +94,7 @@ The ids match [`../screens/`](../screens/README.md). Each screen's spec there st
 
 Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts; the client page added the pinned bar, the section control in a pane, the next-steps stack, the menu, the rich text field and the chart's time axis, goal line and range control; section 4.1 says how the glass is tuned (O196).
 
-Build: [`build.md`](build.md) is how the build starts: Today and the shared parts it needs first, on another machine, from what is on `main` (O202 to O205). Each later screen is built only after its `design.md` is on `main`. The build agent owns one file, `build-log.md` (doc gaps, contradictions and native values it tested); the design lane does not edit it and folds its entries back into these docs. [`trial-build.md`](trial-build.md), the earlier one-pass trial (O199), is superseded by `build.md`.
+Build: [`build.md`](build.md) is how the build starts: Today and the shared parts it needs first, from what is on `main` (O202 to O204), on the machine the owner chose (O213), with old and new designs side by side until each screen moves (O210) and each screen pull request working on web, iPhone and Android (O212). Each later screen is built only after its `design.md` is on `main`. The build agent owns one file, `build-log.md` (doc gaps, contradictions and native values it tested); the design lane does not edit it and folds its entries back into these docs. [`trial-build.md`](trial-build.md), the earlier one-pass trial (O199), is superseded by `build.md`.
 
 ## 7. How to build from these docs
 
