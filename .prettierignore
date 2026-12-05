@@ -15,3 +15,5 @@ graphify-out/
 .vercel/
 # The locked design prototypes are kept byte for byte as the owner approved them.
 docs/revamp/design/**/prototype.html
+# Copies of the approved prototypes, kept with the screen specs for review (O197).
+docs/revamp/screens/*.html

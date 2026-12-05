@@ -3,7 +3,7 @@
 **The prototype wins.** [`prototype.html`](prototype.html) in this folder is the locked design. Where this text and the file disagree, the file wins.
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay entrance, show loading, reset data, clear the day, many clients, slow motion, reduced motion, time of day) only exist to judge the prototype. Build none of it.
 
-- **State:** locked 2026-12-05 (ruling O182), after five prototype rounds. Six picks on the way are ruling O181.
+- **State:** locked 2026-12-05 (ruling O182), after five prototype rounds. Six picks on the way are ruling O181. One value changed after the lock, with the Clients approval: the desktop rail row's left inset, 8 → 12 px, the app-wide list row (12.3).
 - **Shared parts:** colour, sky, glass, type, spacing, radii, icons, the segmented control, buttons and press, the dock, the avatar token, the week ring, the sheet, the empty note, skeletons, motion, breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md). This file names them and adds only what is Today's.
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in a browser at the stated size, fonts loaded. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#14-open-points).
 - **Superseded:** the old S02 spec's look and the approved S02 mock, where they conflict with this file (rulings O182, O184). The spec's routes, hand-offs and owned paths stay the record.
@@ -79,7 +79,7 @@ Measured at 1440x1000:
 | Header        | 136   | 24  | 372   | 56      | Title 32/36 (36 tall) over the date 14/20; `justify-content: space-between`                          |
 | Filter tabs   | 136   | 96  | 372   | 52      | 16 above; padding 4; buttons 44 tall (first: 91 wide)                                                |
 | Rail tray     | 136   | 160 | 372   | content | 12 above; padding 8, radius 28, gap 4; rows 356 by 56; scrolls up and down; max height `100% - 12px` |
-| Rail row disc | 152   | 176 | 40    | 40      | Row padding `8px 16px 8px 8px`, gap 12                                                               |
+| Rail row disc | 156   | 176 | 40    | 40      | Row padding `8px 16px 8px 12px`, gap 12 (the app-wide list row, shared 9.16)                         |
 | Stage         | 532   | 24  | 496   | 756     |                                                                                                      |
 | Top card      | 560   | 160 | 440   | 620     | `width: min(440px, 100% - 48px)`, centred                                                            |
 | Card one back | 572.1 | 124 | 415.8 | 585.9   |                                                                                                      |
@@ -135,7 +135,7 @@ One token per client, in the deck's order. Each is the shared avatar token.
 
 **Current client, phone:** a ring 6 px outside the token (so 56 px), drawn as far glass with a 2 px `lens` inner ring, sliding to the current token on the control spring (390 ms; size and place). The row scrolls the current token to its centre (smooth; instant under reduced motion).
 
-**Desktop:** one far-glass tray, radius 28, padding 8, rows 4 apart, scrolling up and down. Each row: `min-height:56px`, padding `8px 16px 8px 8px`, radius 20, gap 12: the 40 px disc; the name (16/20, 500; 650 on the current row) over a status line (14/20 `ink-2`: the kind's words, "Red flag", "Check-in overdue", "Draft plan", or "Done"); then on the right the days waiting, "N d" (14/20, 500, `ink-2`). The current row has the shared thumb as its cursor (radius 20) and its status and days turn to `ink` (secondary ink on the thumb would drop under 4.5 in dark). Done rows show their name in `ink-2`. No badges on desktop.
+**Desktop:** one far-glass tray, radius 28, padding 8, rows 4 apart, scrolling up and down. Each row is the shared list row (shared 9.16): `min-height:56px`, padding `8px 16px 8px 12px` (12 px in on the left, 16 on the right), radius 20, gap 12: the 40 px disc; the name (16/20, 500; 650 on the current row) over a status line (14/20 `ink-2`: the kind's words, "Red flag", "Check-in overdue", "Draft plan", or "Done"); then on the right the days waiting, "N d" (14/20, 500, `ink-2`). The current row has the shared thumb as its cursor (radius 20) and its status and days turn to `ink` (secondary ink on the thumb would drop under 4.5 in dark). Done rows show their name in `ink-2`. No badges on desktop.
 
 **States of a token:** to do (initials; badge for flag or draft on the phone); current (ring or thumb, `aria-current="true"`); done (lens disc with a check, disabled, label "Done"). A done token pops (shared 9.4).
 
@@ -168,7 +168,7 @@ In order, each fact once: the strip says the kind, the figure says how much, the
 2. **Name**, 8 below the strip (shared type: card name).
 3. **Reason**, 8 below, 16/24 `ink-2`, at most 36 characters wide, `text-wrap: pretty`.
 4. **Figure row**, 16 below, baseline-aligned, gap 8: the figure (shared: card figure), the unit (display 650 20/24), the caption (14/20 `ink-2`).
-5. **Trend**, 16 below, takes the free height (at least 48): a label row (12/16 500 `ink-2`): "Last 8 weigh-ins" on the left, "latest **X kg**" on the right (the figure in `ink` 650); then the chart, 8 below, with 4 px kept on the right.
+5. **Trend**, 16 below, takes the free height (at least 48): the chart's caption line, then the chart (both shared 9.18, Today's column).
 6. **Last note**, 12 below, 14/20, at most two lines: "Last note, {date}." in `ink-2`, then the note in `ink`.
 
 **Copy per kind** (from the file):
@@ -181,14 +181,7 @@ In order, each fact once: the strip says the kind, the figure says how much, the
 
 Dates read as day and short month ("18 Aug").
 
-**The chart:** an SVG in a 100 by 100 box stretched to the area (`preserveAspectRatio: none`), strokes that do not scale (`vector-effect: non-scaling-stroke`), round caps and joins. With `lo` and `hi` the lowest and highest of the eight weights and `span = max(hi - lo, .8)`: point `i` sits at `x = i / 7 × 100`, `y = 8 + (1 - (w - lo) / span) × 84`.
-
-- Area under the line, down to the bottom: a vertical gradient of the current colour from 12% to 0.
-- Baseline: 1 px `rule` along the bottom.
-- Line: 1.5 px `ink`.
-- End marker: an 8 px dot in the kind's colour at the last point's height centred on the right edge, with a 4 px halo of the kind's colour at 20%. It is a plain dot, not a zero-length stroke (Safari squashes that).
-- The trend is `role="img"`, named "Last 8 weigh-ins, from {first} to {last} kilograms".
-- The chart wipes in from the left when the card becomes the top card (5.4).
+**The chart:** the shared weigh-in chart (shared 9.18), built with the values in the Today column of its table (area, baseline, plot height, caption, accessible name). The end dot takes the card's kind colour. It draws in when the card becomes the top card (5.4). A client with fewer than two weigh-ins shows the chart's no-data state (shared 9.18; open point 13).
 
 **Short cards** (container queries on the card's height):
 
@@ -314,7 +307,7 @@ What the file does: the card name wraps; the peek strip and the tab labels never
 
 ### 4.7 Error and offline (not drawn)
 
-Not specified in the prototype. The repo's definition of done still applies (an error state with a retry, never an infinite spinner; `AGENTS.md`), so the build needs one. A natural home is the shared empty note's form (disc, title, one line, one button), but that form is not approved for errors. Its words, icon and placement are open, as is any offline signal.
+Not specified in the prototype. The repo's definition of done still applies (an error state with a retry, never an infinite spinner; `AGENTS.md`), so the build needs one. A natural home is the shared empty note's form (disc, title, one line, one button); Clients has since had that form approved for its error note (shared 9.7), but Today's own words, icon and placement are not drawn. Its words, icon and placement are open, as is any offline signal.
 
 ## 5. Motion, moment by moment
 
@@ -347,7 +340,7 @@ Shared 10.3, on every pressable: tokens, tabs, buttons, the turn button, the doc
 
 ### 5.4 Chart wipe
 
-When a card becomes the top card its chart is revealed from left to right: `clip-path` from `inset(-12px 100% -12px -12px)` to `inset(-12px)` over 520 ms `cubic-bezier(.16,1,.3,1)`, starting 120 ms after. React Native: animate `strokeDashoffset`.
+When a card becomes the top card its chart draws in: shared 9.18 (520 ms after 120 ms; none under reduced motion).
 
 ### 5.5 Drag and throw
 
@@ -580,6 +573,10 @@ The file wins in each case:
 
 The prototype's red flag card always shows a weight loss ("−3.1 kg in 7 days", "Rapid weight loss at the {date} check-in."). A real red flag carries `detail.flags` (strings from the check-in engine) that may not be about weight. What the figure and sentence show for other flags is not specified in the prototype. Open point 3.
 
+### 12.3 The one change after the lock
+
+When he approved Clients, the owner asked that its roomier spacing reach other screens, in his words: "make sure the updated padding since its app wide should apply to other pages too where needed". On Today that is one value: the desktop rail row (`.tok` at 1024 px and up) is padded `8px 16px 8px 12px`, was `8px 16px 8px 8px`, so its disc sits 12 px in from the row's edge as a Clients roster row's does (shared 9.16). The prototype in this folder is that changed file (sha256 `3ad50d5395f067c9154375f40621ae3f0a305df8fbf3124ecaf89e63b34fb919`); the only other difference from the locked file is a CSS comment on that line. The phone layout is unchanged: its 16 px gutter and its title on the gutter already match the app-wide rule (shared 6).
+
 ## 13. React Native equivalents, in one place
 
 From the designers' notes, kept where the file agrees: controls `withSpring({stiffness: 380, damping: 32})`; layout `withSpring({stiffness: 260, damping: 28})`; card `withSpring({stiffness: 220, damping: 18})`; turn `withSpring(1, {stiffness: 240, damping: 24})`; fades `withTiming`; press `Pressable` plus `withSpring`; filter re-flow `LinearTransition.springify()`; counts two stacked `Animated.Text`; entrance Reanimated `entering` with delays and `strokeDashoffset` through `useAnimatedProps`; reduced motion `useReducedMotion()`. Web-only techniques and their stand-ins: `backdrop-filter` → expo-blur `BlurView`; the CSS mask light edge → a 1 px `LinearGradient` ring; `color-mix` → pre-mixed constants; the chart's `clip-path` wipe → `strokeDashoffset`; container queries → `onLayout`; `linear()` → a real spring; `inert` for the sheet → a Modal; Web Animations → layout transitions; SVG grain → a tiled PNG.
@@ -599,4 +596,5 @@ For the owner. Each says what is missing and, where there is one, the proposal.
 9. **Large numbers:** the card figure, the rail's days and the filter counts at three or more digits (4.6).
 10. **No week to show:** what the ring shows when `week` is null (the role may read no check-in) or its total is 0. Not specified in the prototype.
 11. **Loading hand-over:** how long the skeleton shows and how it hands over to data; refreshing while the screen is open. Not specified in the prototype (4.1).
-12. **The shared open points** that touch Today: haptics on the done moment and the ring's arrival; the desktop and hero ring digit rule; the solid glass fallback (`../shared/design.md`, Open points).
+12. **The shared open points** that touch Today: haptics on the done moment and the ring's arrival; the desktop and hero ring digit rule; the solid glass fallback; the rail tray and cursor against the Clients list (shared open point 12); the chart's values against the Clients chart (shared 13) (`../shared/design.md`, Open points).
+13. **The chart's no-data state on the card:** the rule is that it applies on Today's card; how its 72 px slot sits in the card's flexing trend area is not specified (shared 9.18, shared open point 14).
