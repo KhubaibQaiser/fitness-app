@@ -240,7 +240,7 @@ Today's card object (Today doc 3.6) holding one client, on mid glass `g2`, radiu
 
 ### 5.6 The weigh-in chart on the card
 
-The shared weigh-in chart (shared 9.18). The Clients file draws its own column (flat 7% `ink` area, `edge` baseline, 13/20 caption); ruled (O200), the build uses Today's values on both screens (the `ink` .12 → 0 gradient area, the `rule` baseline, the 12/16 500 caption), and keeps the 112 px plot, the end dot in the family's colour (on track: `ink-2`). The owner's words: "the client open modal should contain a related suitable graph too".
+The shared weigh-in chart (shared 9.18). The Clients file draws its own column (flat 7% `ink` area, `edge` baseline, 13/20 caption); ruled (O200), the build uses Today's values on both screens (the `ink` .12 → 0 gradient area, the `rule` baseline, the 12/16 500 caption), and keeps the 112 px plot, the end dot in the family's colour (on track: `ink-2`). Heights measured from the file elsewhere in this doc use its 13/20 caption; the built caption line is 4 px shorter. The owner's words: "the client open modal should contain a related suitable graph too".
 
 - Caption left "Last 8 weigh-ins". Caption right, only for an overdue client, "latest **{X} kg**": an overdue card's figure is days, so the chart says the weight. For every other status the figure row already says the weight, so the caption's right side is empty.
 - When the chart is drawn, the details well's "Weight" row is dropped, so the weight is said once.
