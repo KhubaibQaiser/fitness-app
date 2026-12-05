@@ -333,7 +333,7 @@ Values at normal speed. Shared springs, durations and easings: shared section 10
 3. When the form is ready (a stand-in 700 ms in the file; the real timing is open point 10), the skeleton fades out over 240 ms `linear` in place while each block of the form fades in over 240 ms `linear`, 20 ms apart. The skeleton's wells are the form's wells, so nothing moves.
 4. On a pointer device (`hover: hover` and `pointer: fine`) focus goes to Email. On touch nothing is focused, so the keyboard does not cover the screen.
 
-React Native: Reanimated `entering` with `withSpring({stiffness: 220, damping: 18})` for the deal; the skeleton and the form as two stacked views crossfaded with `withTiming(240)`.
+React Native: the deal is the card spring's curve, `withTiming` over 440 ms with `Easing.bezier(.3, 1.4, .5, 1)` (the designer's `withSpring({stiffness: 220, damping: 18})` is a different motion; shared 10.1); the skeleton and the form as two stacked views crossfaded with `withTiming(240)`.
 
 ### 7.2 Press
 
@@ -594,7 +594,7 @@ The file wins in each case:
 
 ## 15. React Native equivalents, in one place
 
-From the designer's notes, kept where the file agrees: the deal `withSpring({stiffness: 220, damping: 18})`; layout and the panel `withSpring({stiffness: 260, damping: 28})`; controls `withSpring({stiffness: 380, damping: 32})`; fades `withTiming`; press `Pressable` plus `withSpring`; the content exchange as keyed children with `exiting` and `entering` under an animated height; field focus `interpolateColor`; reveal and the success check `strokeDashoffset` through `useAnimatedProps`; the code one hidden `TextInput` with `textContentType="oneTimeCode"` over six `Animated.View`s; the waiting band `withRepeat(withTiming)` on a `LinearGradient`; the shake `withSequence`; the hand-off an overlay above the navigator, `measure()` and a spring on its box; reduced motion `useReducedMotion()`. Web-only techniques and their stand-ins: `:has()` for the focused well → a focus state in React; animating `height` and the box → Reanimated layout values; `backdrop-filter` → expo-blur `BlurView`; `linear()` → a real spring; `dvh` → the window height from `useWindowDimensions` less the safe areas.
+From the designer's notes, kept where the file agrees: the deal on the card spring's curve, `withTiming` 440 ms with `Easing.bezier(.3, 1.4, .5, 1)` (the notes' `withSpring({stiffness: 220, damping: 18})` does not match it; shared 10.1); layout and the panel `withSpring({stiffness: 260, damping: 28})`; controls `withSpring({stiffness: 380, damping: 32})`; fades `withTiming`; press `Pressable` plus `withSpring`; the content exchange as keyed children with `exiting` and `entering` under an animated height; field focus `interpolateColor`; reveal and the success check `strokeDashoffset` through `useAnimatedProps`; the code one hidden `TextInput` with `textContentType="oneTimeCode"` over six `Animated.View`s; the waiting band `withRepeat(withTiming)` on a `LinearGradient`; the shake `withSequence`; the hand-off an overlay above the navigator, `measure()` and a spring on its box; reduced motion `useReducedMotion()`. Web-only techniques and their stand-ins: `:has()` for the focused well → a focus state in React; animating `height` and the box → Reanimated layout values; `backdrop-filter` → expo-blur `BlurView`; `linear()` → a real spring; `dvh` → the window height from `useWindowDimensions` less the safe areas.
 
 ## 16. Open points
 

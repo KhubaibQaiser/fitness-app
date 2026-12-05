@@ -21,26 +21,26 @@ Light is the default, on `:root`. Dark is under `[data-theme=dark]`. The app fol
 
 ### 2.1 Ink, status and surfaces
 
-| Token     | Role                                                                     | Light                   | Dark                    |
-| --------- | ------------------------------------------------------------------------ | ----------------------- | ----------------------- |
-| `base`    | Sky floor, page background                                               | `#e4eceb`               | `#0a2329`               |
-| `vig`     | Vignette at the top of the sky, the hero's veil                          | `rgba(228,236,235,.5)`  | `rgba(10,35,41,.62)`    |
-| `ink`     | Primary text and lines                                                   | `#0c1f23`               | `#f4f8f7`               |
-| `ink-2`   | Secondary text, inactive labels, captions                                | `#34494c`               | `#cad8d7`               |
-| `ink-sky` | Text set straight on the sky (title, date, week text)                    | `#0c1f23`               | `#ffffff`               |
-| `flag`    | Red flag text, icon, chart end marker                                    | `#a12f18`               | `#ffc7ba`               |
-| `over`    | Overdue text, icon, chart end marker                                     | `#774600`               | `#ffd99f`               |
-| `draft`   | Draft text, icon, chart end marker                                       | `#0a5c55`               | `#a3ecdf`               |
-| `lens`    | Primary button, done token, badge, done stamp, ring arc, phone cursor    | `#0c1f23`               | `#f4f8f7`               |
-| `on-lens` | Text and icons on the lens                                               | `#f2f7f6`               | `#061417`               |
-| `focus`   | Focus ring                                                               | `#0c1f23`               | `#f4f8f7`               |
-| `rule`    | 1 px rules, field edges, chart baseline                                  | `rgba(12,31,35,.13)`    | `rgba(255,255,255,.16)` |
-| `arc`     | Week ring track                                                          | `rgba(12,31,35,.18)`    | `rgba(255,255,255,.14)` |
-| `thumb`   | Sliding thumb, plan chip                                                 | `rgba(255,255,255,.75)` | `rgba(255,255,255,.13)` |
-| `field`   | Inset fields, token disc (desktop), skeleton bars, Cancel, the turn seat | `rgba(255,255,255,.55)` | `rgba(255,255,255,.07)` |
-| `hover`   | Hover fill (declared; no rule in the file uses it)                       | `rgba(255,255,255,.3)`  | `rgba(255,255,255,.05)` |
-| `scrim`   | Behind the sheet                                                         | `rgba(20,44,50,.28)`    | `rgba(2,10,12,.5)`      |
-| `veil`    | The base colour laid over the sky behind a full-height list (Clients)    | `rgba(228,236,235,.62)` | `rgba(10,35,41,.62)`    |
+| Token     | Role                                                                       | Light                   | Dark                    |
+| --------- | -------------------------------------------------------------------------- | ----------------------- | ----------------------- |
+| `base`    | Sky floor, page background                                                 | `#e4eceb`               | `#0a2329`               |
+| `vig`     | Vignette at the top of the sky, the hero's veil                            | `rgba(228,236,235,.5)`  | `rgba(10,35,41,.62)`    |
+| `ink`     | Primary text and lines                                                     | `#0c1f23`               | `#f4f8f7`               |
+| `ink-2`   | Secondary text, inactive labels, captions                                  | `#34494c`               | `#cad8d7`               |
+| `ink-sky` | Text set straight on the sky (title, date, week text)                      | `#0c1f23`               | `#ffffff`               |
+| `flag`    | Red flag text, icon, chart end marker                                      | `#a12f18`               | `#ffc7ba`               |
+| `over`    | Overdue text, icon, chart end marker                                       | `#774600`               | `#ffd99f`               |
+| `draft`   | Draft text, icon, chart end marker                                         | `#0a5c55`               | `#a3ecdf`               |
+| `lens`    | Primary button, done token, badge, done stamp, ring arc, phone cursor      | `#0c1f23`               | `#f4f8f7`               |
+| `on-lens` | Text and icons on the lens                                                 | `#f2f7f6`               | `#061417`               |
+| `focus`   | Focus ring                                                                 | `#0c1f23`               | `#f4f8f7`               |
+| `rule`    | 1 px rules, field edges, chart baseline                                    | `rgba(12,31,35,.13)`    | `rgba(255,255,255,.16)` |
+| `arc`     | Week ring track                                                            | `rgba(12,31,35,.18)`    | `rgba(255,255,255,.14)` |
+| `thumb`   | Sliding thumb, plan chip                                                   | `rgba(255,255,255,.75)` | `rgba(255,255,255,.13)` |
+| `field`   | Inset fields, token disc (desktop), skeleton bars, Cancel, the turn seat   | `rgba(255,255,255,.55)` | `rgba(255,255,255,.07)` |
+| `hover`   | Hover fill of a desktop list row (Clients 9.16; Today declares it, unused) | `rgba(255,255,255,.3)`  | `rgba(255,255,255,.05)` |
+| `scrim`   | Behind the sheet                                                           | `rgba(20,44,50,.28)`    | `rgba(2,10,12,.5)`      |
+| `veil`    | The base colour laid over the sky behind a full-height list (Clients)      | `rgba(228,236,235,.62)` | `rgba(10,35,41,.62)`    |
 
 ### 2.2 Glass and edges
 
@@ -549,7 +549,7 @@ Clients drops the tray's drop shadow (the `.rows` rule writes its own `box-shado
 
 The disc differs per screen: on Clients it is far glass `g1` with no drop shadow; on Today's rail it is `field` with an `edge` ring (Today doc 3.4). Measured on Clients at 390x844 (first row at y 216): row 24, 216, 342 × 68; disc 36, 230 (12 in, 14 down); name 88, 230, 262 × 20; status line 88, 250, 20 tall; a trailing figure ends 16 px from the row's right edge. At 1440x1000: row 152, 240, 340 × 56; disc 164, 248; name 216, 248, 260 wide. Today's rail at 1440x1000: row 144, 168, 356 × 56; disc 156, 176.
 
-Hover (pointer, ≥ 1024 only): the row fills with `hover`; the current row does not. Press: the shared press (9.2) but to `scale(.98)`, not .96, because a row is wide and 2% is the travel a button gets from 4%. Under a finger (`pointerType == 'touch'`) the press waits 70 ms before it shows, so a scroll that starts on a row does not flash it; any scroll cancels it. Focus ring offset −2 px (section 12).
+Hover (Clients): at 1024 px and up the row fills with `hover`, as a cut (no transition); the selected row does not. The rule sits in the desktop width query, not in a `(hover: hover)` query, so it is width-bound, not pointer-bound. Today's rail rows have no hover in Today's file. Press: the shared press (9.2) but to `scale(.98)`, not .96, because a row is wide and 2% is the travel a button gets from 4%. Under a finger (`pointerType == 'touch'`) the press waits 70 ms before it shows, so a scroll that starts on a row does not flash it; any scroll cancels it. Focus ring offset −2 px (section 12).
 
 **The focus lens.** One raised plate of milk glass under the one row in focus: under the finger on a phone, under the selection on desktop. It is the sliding thumb (section 4), lifted.
 
@@ -711,7 +711,7 @@ Where `linear()` is not supported the fallback curve is `cubic-bezier(.3,1.3,.55
 
 The control spring's curve is applied by CSS over fixed durations: 390 ms for thumbs, cursor and rising text, 420 ms for the press release. The script runs the layout and turn springs at their own settle times. The v5 notes give the layout spring as "about 440 ms"; the file's function computes 492 ms, and the file wins.
 
-**Card spring:** `cubic-bezier(.3,1.4,.5,1)` over 440 ms, one small overshoot. Used for the stack's depth steps, snap back after a drag, the stage light's return, the empty note's scale and the done stamp. React Native (designers' notes): `withSpring({stiffness: 220, damping: 18})`.
+**Card spring:** `cubic-bezier(.3,1.4,.5,1)` over 440 ms, one small overshoot: peak 1.053 (5.3%) at 244 ms (computed). Used for the stack's depth steps, snap back after a drag, the stage light's return, the empty note's scale and the done stamp. The designers' notes give React Native `withSpring({stiffness: 220, damping: 18})`; computed with the file's own spring function, that spring overshoots 9.1% and settles in 668 ms, so it is a different motion. The file's motion is the curve: on React Native `withTiming(target, {duration: 440, easing: Easing.bezier(.3, 1.4, .5, 1)})` reproduces it exactly.
 
 ### 10.2 Durations and easings
 

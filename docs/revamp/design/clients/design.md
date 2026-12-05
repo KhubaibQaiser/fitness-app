@@ -355,7 +355,7 @@ The title leaves with the content (no script). The plate pins and becomes near g
 A click on another row (or an arrow key):
 
 1. The lens slides to the row (390 ms, control spring curve; a jump past one viewport cuts).
-2. The card's content fades out (240 ms); 120 ms in, the new client's content replaces it, scrolled to its top, and fades in (240 ms). At the same time the card dips to `scale: .985` at 30% and back to 1 over 416 ms (`ease-out`).
+2. The card's content fades toward 0 (opacity, 240 ms, default `ease`); 120 ms in, when it has reached about .2 (computed), the new client's content replaces it, scrolled to its top. The content box is the same element, so the fade reverses from where it was: the new content rises from about .2 back to 1, and the browser shortens a reversed transition in proportion, so this takes about 193 ms on `ease` (computed from the CSS reversing rule). At the same time the card dips to `scale: .985` at 30% and back to 1 over 416 ms (`ease-out`).
 3. The card's height eases to the new content over 390 ms on the control spring curve; "Open client" moves with it.
 4. The stage light crossfades to the new family over 500 ms `linear`.
 5. The new chart draws in (520 ms after 120 ms).
