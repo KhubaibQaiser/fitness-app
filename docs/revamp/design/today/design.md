@@ -3,7 +3,7 @@
 **The prototype wins.** [`prototype.html`](prototype.html) in this folder is the locked design. Where this text and the file disagree, the file wins.
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay entrance, show loading, reset data, clear the day, many clients, slow motion, reduced motion, time of day) only exist to judge the prototype. Build none of it.
 
-- **State:** locked 2026-12-05 (ruling O182), after five prototype rounds. Six picks on the way are ruling O181.
+- **State:** locked 2026-12-05 (ruling O182), after five prototype rounds. Six picks on the way are ruling O181. One value changed after the lock, with the Clients approval: the desktop rail row's left inset, 8 → 12 px, the app-wide list row (12.3).
 - **Shared parts:** colour, sky, glass, type, spacing, radii, icons, the segmented control, buttons and press, the dock, the avatar token, the week ring, the sheet, the empty note, skeletons, motion, breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md). This file names them and adds only what is Today's.
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in a browser at the stated size, fonts loaded. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#14-open-points).
 - **Superseded:** the old S02 spec's look and the approved S02 mock, where they conflict with this file (rulings O182, O184). The spec's routes, hand-offs and owned paths stay the record.
@@ -79,7 +79,7 @@ Measured at 1440x1000:
 | Header        | 136   | 24  | 372   | 56      | Title 32/36 (36 tall) over the date 14/20; `justify-content: space-between`                          |
 | Filter tabs   | 136   | 96  | 372   | 52      | 16 above; padding 4; buttons 44 tall (first: 91 wide)                                                |
 | Rail tray     | 136   | 160 | 372   | content | 12 above; padding 8, radius 28, gap 4; rows 356 by 56; scrolls up and down; max height `100% - 12px` |
-| Rail row disc | 152   | 176 | 40    | 40      | Row padding `8px 16px 8px 8px`, gap 12                                                               |
+| Rail row disc | 156   | 176 | 40    | 40      | Row padding `8px 16px 8px 12px`, gap 12 (the app-wide list row, shared 9.16)                         |
 | Stage         | 532   | 24  | 496   | 756     |                                                                                                      |
 | Top card      | 560   | 160 | 440   | 620     | `width: min(440px, 100% - 48px)`, centred                                                            |
 | Card one back | 572.1 | 124 | 415.8 | 585.9   |                                                                                                      |
@@ -135,7 +135,7 @@ One token per client, in the deck's order. Each is the shared avatar token.
 
 **Current client, phone:** a ring 6 px outside the token (so 56 px), drawn as far glass with a 2 px `lens` inner ring, sliding to the current token on the control spring (390 ms; size and place). The row scrolls the current token to its centre (smooth; instant under reduced motion).
 
-**Desktop:** one far-glass tray, radius 28, padding 8, rows 4 apart, scrolling up and down. Each row: `min-height:56px`, padding `8px 16px 8px 8px`, radius 20, gap 12: the 40 px disc; the name (16/20, 500; 650 on the current row) over a status line (14/20 `ink-2`: the kind's words, "Red flag", "Check-in overdue", "Draft plan", or "Done"); then on the right the days waiting, "N d" (14/20, 500, `ink-2`). The current row has the shared thumb as its cursor (radius 20) and its status and days turn to `ink` (secondary ink on the thumb would drop under 4.5 in dark). Done rows show their name in `ink-2`. No badges on desktop.
+**Desktop:** one far-glass tray, radius 28, padding 8, rows 4 apart, scrolling up and down. Each row is the shared list row (shared 9.16): `min-height:56px`, padding `8px 16px 8px 12px` (12 px in on the left, 16 on the right), radius 20, gap 12: the 40 px disc; the name (16/20, 500; 650 on the current row) over a status line (14/20 `ink-2`: the kind's words, "Red flag", "Check-in overdue", "Draft plan", or "Done"); then on the right the days waiting, "N d" (14/20, 500, `ink-2`). The current row has the shared thumb as its cursor (radius 20) and its status and days turn to `ink` (secondary ink on the thumb would drop under 4.5 in dark). Done rows show their name in `ink-2`. No badges on desktop.
 
 **States of a token:** to do (initials; badge for flag or draft on the phone); current (ring or thumb, `aria-current="true"`); done (lens disc with a check, disabled, label "Done"). A done token pops (shared 9.4).
 
@@ -579,6 +579,10 @@ The file wins in each case:
 ### 12.2 The red flag's figure
 
 The prototype's red flag card always shows a weight loss ("−3.1 kg in 7 days", "Rapid weight loss at the {date} check-in."). A real red flag carries `detail.flags` (strings from the check-in engine) that may not be about weight. What the figure and sentence show for other flags is not specified in the prototype. Open point 3.
+
+### 12.3 The one change after the lock
+
+When he approved Clients, the owner asked that its roomier spacing reach other screens, in his words: "make sure the updated padding since its app wide should apply to other pages too where needed". On Today that is one value: the desktop rail row (`.tok` at 1024 px and up) is padded `8px 16px 8px 12px`, was `8px 16px 8px 8px`, so its disc sits 12 px in from the row's edge as a Clients roster row's does (shared 9.16). The prototype in this folder is that changed file (sha256 `3ad50d5395f067c9154375f40621ae3f0a305df8fbf3124ecaf89e63b34fb919`); the only other difference from the locked file is a CSS comment on that line. The phone layout is unchanged: its 16 px gutter and its title on the gutter already match the app-wide rule (shared 6).
 
 ## 13. React Native equivalents, in one place
 
