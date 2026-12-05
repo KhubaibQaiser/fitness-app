@@ -1,6 +1,6 @@
 # ADR-0022: Glass Deck design language
 
-- **Status**: Proposed
+- **Status**: Accepted (O189, 2026-12-05)
 - **Date**: 2026-12-05
 
 ## Context
