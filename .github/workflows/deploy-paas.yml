@@ -1,14 +1,14 @@
 name: Deploy PaaS
 
-# Migrations for the free PaaS pilot (Vercel web + Render API + Neon).
-# App deploys are Git-driven (Vercel / Render autoDeploy). Keep the VM Deploy
+# Migrations for the free PaaS pilot (Vercel web + Vercel API + Neon).
+# App deploys are Git-driven (Vercel). Keep the VM Deploy
 # workflow gated off (PILOT_DEPLOY_ENABLED=false) while this path is active.
 
 on:
   push:
     branches: [main]
     # Skip Neon migrate when the commit is docs / PR-template only.
-    # Does not stop Vercel/Render autoDeploy — those are Git-driven outside this workflow.
+    # Does not stop Vercel Git deploys — those are Git-driven outside this workflow.
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
