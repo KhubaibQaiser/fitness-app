@@ -60,7 +60,7 @@ overrides:
   # ws high advisory (8.0.0 to below 8.23.0); ws 7.x is outside the range.
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
   'ws@>=8.0.0 <8.23.0': 8.23.1
-  # vite (dev only, via vitest) high advisories fixed in 7.3.7; vitest accepts ^7,
+  # vite (dev only, via vitest): Dependabot alerts 27-31 fixed in 7.3.7; vitest accepts ^7,
   # so pin the latest 7.3.x patch. Drop once vitest's lock entry resolves >=7.3.7.
   'vite@>=7.0.0 <7.3.7': 7.3.8
 
