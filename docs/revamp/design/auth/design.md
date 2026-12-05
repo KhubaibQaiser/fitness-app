@@ -187,7 +187,9 @@ The file's comment says "down to a 16 px top gap"; its code uses 24, and the own
 | Reset                   | "Reset your password."                  |
 | Reset done              | "Password updated. Signing you in."     |
 
-When it changes the old sentence fades out over 100 ms `linear` and the new one rises 8 px and fades in on the control spring (416 ms), starting at 100 ms. The two sit stacked in one box while they cross.
+When it changes the old sentence fades out over 100 ms `linear` and the new one rises 8 px and fades in on the control spring (416 ms), starting at 100 ms. The two sit stacked in one box while they cross: the new sentence is in the flow and sets the box, the old one is laid over it (absolutely placed at its top left). So the box takes the new sentence's height at once when the change starts, with no animation: on desktop sign in (132) to forgot or reset (88) shrinks it by 44, and because the brand is centred on the panel, the brand block re-centres at once (the wordmark moves by half the difference), while the panel's own height animates (7.6).
+
+On native the desktop sentence's balanced wrapping (`text-wrap: balance`), which sets these heights, has no equivalent; the accepted native wrapping, or explicit line breaks per sentence, are not specified in the prototype (shared open point 21).
 
 ### 5.2 Panel
 
@@ -235,20 +237,21 @@ The join code is not checked on the client.
 A failure that belongs to no field is a quiet well with an icon and a sentence, not a red band. It sits in a slot directly above the primary.
 
 - Well fill and shadow (shared 4), radius 16, padding `12px 16px`, `display: flex`, gap 12, items at the top, 14/20 `ink`.
-- Icon 20 px (stroke 1.75) in `over` (the overdue amber), one per kind: `off` (no connection), `warn` (server trouble), `clock` (rate-limited), `lock` (locked out).
+- Icon 20 px (stroke 1.75) in `over` (the overdue amber), set at the top of the text with no offset (`align-items: flex-start`, no margin: the 20 px icon's top meets the first 20 px line's top), one per kind: `off` (no connection), `warn` (server trouble), `clock` (rate-limited), `lock` (locked out).
 - An optional second line (the request reference): 12/16 `ink-2`, 2 above, as a block.
 - Measured: one line 44 tall, two 64; two lines plus the reference line 82 (the server notice, phone); three lines 84 (implied by the locked-out panel's 408 in section 6).
 - It rises 8 px and fades in on the layout spring (492 ms) as the panel grows (shared 9.10). The alert region announces its sentence. The next submit clears it before the new answer.
 
 ### 5.5 Info line
 
-On the code step and the reset step, first in the panel: 14/20 `ink-2`, a 16 px `mail` icon (stroke 2.2, 2 down), gap 8, padding `8px 16px 4px`; the address in `ink` 500, breaking anywhere so a long address wraps. Copy: "We sent a 6-digit code to **{email}**." (code step) and "If an account exists for **{email}**, we sent it a 6-digit code." (reset). Measured on the phone: 52 tall (two lines) and 72 (three lines); desktop 32 and 52.
+On the code step and the reset step, first in the panel: 14/20 `ink-2`, a 16 px `mail` icon (stroke 2.2, 2 down, in the line's `ink-2`), gap 8, padding `8px 16px 4px`; the address in `ink` 500, breaking anywhere so a long address wraps. Copy: "We sent a 6-digit code to **{email}**." (code step) and "If an account exists for **{email}**, we sent it a 6-digit code." (reset). Measured on the phone: 52 tall (two lines) and 72 (three lines); desktop 32 and 52.
 
 ### 5.6 Quiet links and the footer row
 
-- **Quiet link:** a button, `inline-flex`, gap 6, at least 44 tall, padding `0 8px`, radius 12, 14/20 weight 500 `ink-2`, underlined 1 px in `rule`, 4 px below the text. Hover (pointer devices): `ink`.
-- **Strong link** (the footer's way to the other form): `ink` 650, no underline, a trailing 16 px `right` arrow (stroke 2.2).
-- **"Back to sign in":** a quiet link with a leading 16 px `left` arrow.
+- **Quiet link:** a button, `inline-flex`, gap 6, at least 44 tall, padding `0 8px`, radius 12, 14/20 weight 500 `ink-2`, underlined 1 px in `rule`, 4 px below the text (`text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rule`). Hover (`(hover: hover)` only): `ink`, over 140 ms `linear` (auth's press rule adds a `color` transition). It presses like every control (scale .96, shared 9.2). Focus ring: the default, 2 px `focus` at −3 px inside its radius 12. Its icon draws in the link's colour (`currentColor`), so it turns `ink` with it.
+- On native, where the underline's offset and (on Android) its colour cannot be set, the recipe (for example a 1 px view under the text) is not specified in the prototype (open point 12).
+- **Strong link** (the footer's way to the other form): `ink` 650, no underline, a trailing 16 px `right` arrow (stroke 2.2) in `ink`. Its hover rule sets `ink`, which it already is, so it shows no hover change. Press and focus as the quiet link.
+- **"Back to sign in":** a quiet link with a leading 16 px `left` arrow, in the link's colour (`ink-2`, `ink` on hover).
 - **"Forgot password?" row:** right-aligned, margin `-4px 4px`, under the password.
 - **Footer row:** `display: flex`, centred, `space-between`, gap 8, at least 48 tall, 4 above, padding `0 4px 0 16px` (`0 4px` when it starts with a link), a 1 px `rule` on top, 14/20 `ink-2`.
 
@@ -274,7 +277,7 @@ The shared primary (`a-go`, shared 9.2) with the waiting and success looks (shar
 
 After "Can't reach GymOS" the sign-in button reads "Try again" until a field is edited.
 
-**Resend code:** the quiet link's words change to "Resending…" while it waits (a second press does nothing); then they return to "Resend code", every error in the form is withdrawn, the cells empty, the code field's line reads "A new code is on its way." (the helper style, 12/16 `ink-2`), the live region says so, and focus goes to the code input. The prototype's wait is 700 ms, a stand-in.
+**Resend code:** the quiet link's words change to "Resending…" while it waits (a second press does nothing); then they return to "Resend code", every error in the form is withdrawn, the cells empty, the code field's line reads "A new code is on its way." (the helper style, 12/16 `ink-2`), the live region says so, and focus goes to the code input. The prototype's wait is 700 ms, a stand-in. While it waits the link keeps its look: no dimming and no `aria-busy`; only its words change, and a second press is ignored (the panel's other buttons stay live). "A new code is on its way." arrives as a cut while the panel resizes (shared 9.10), and stays until an error replaces it under the cells or the form is left; typing in the code does not remove it.
 
 ### 5.8 Loading skeleton
 
@@ -328,8 +331,8 @@ Values at normal speed. Shared springs, durations and easings: shared section 10
 
 ### 7.1 Entrance
 
-1. The brand rises 8 px and fades in on the layout spring (492 ms).
-2. The panel is dealt like a card, holding its skeleton: from `translateY(46%) scale(.94)` and opacity 0 to rest over 440 ms `cubic-bezier(.3,1.4,.5,1)` (the card spring).
+1. The brand rises 8 px and fades in on the layout spring (492 ms), from 0 ms.
+2. The panel is dealt like a card, holding its skeleton: from `translateY(46%) scale(.94)` and opacity 0 to rest over 440 ms `cubic-bezier(.3,1.4,.5,1)` (the card spring), also from 0 ms: the brand and the panel start together.
 3. When the form is ready (a stand-in 700 ms in the file; the real timing is open point 10), the skeleton fades out over 240 ms `linear` in place while each block of the form fades in over 240 ms `linear`, 20 ms apart. The skeleton's wells are the form's wells, so nothing moves.
 4. On a pointer device (`hover: hover` and `pointer: fine`) focus goes to Email. On touch nothing is focused, so the keyboard does not cover the screen.
 
@@ -390,16 +393,16 @@ While it runs the panel takes no input. React Native: `withDelay` and `strokeDas
 
 The panel is not replaced by Today: it becomes Today's first card. The form leaves it, the card's face arrives in it, and it travels to the card's place on the layout spring while Today's chrome arrives around it. Then the real card takes over in the same box with the same glass. Times from the start of the hand-off:
 
-| Time   | What happens                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 ms   | The panel is lifted out of the auth layer at its box (`position: fixed`, z-index 6) and animated from its box to the card's box (left, top, width, height) on the layout spring (492 ms). The auth layer fades out (140 ms) under it; the form fades out of the panel (140 ms `linear`). Today's stage light comes up (500 ms `linear`). The phone's top veil returns to 260 px (390 ms). The live region speaks Today's line |
-| 120 ms | Today's title, tabs, ring, token row and buttons fade in (240 ms). The card's face fades into the panel (260 ms). The dock slides in 24 px (from below on the phone, from the left on desktop) on the layout spring                                                                                                                                                                                                           |
-| 160 ms | The tokens rise from `translateY(8px) scale(.7)` and opacity 0 on the layout spring, 28 ms apart; the current-client ring fades in with the first                                                                                                                                                                                                                                                                             |
-| 200 ms | The card's chart wipes in (Today 5.4: 520 ms after 120 ms)                                                                                                                                                                                                                                                                                                                                                                    |
-| 412 ms | The card two back rises from under it on the card spring; the card one back follows at 482 ms                                                                                                                                                                                                                                                                                                                                 |
-| 880 ms | The real card is shown in the same box without a transition and the panel is hidden                                                                                                                                                                                                                                                                                                                                           |
+| Time   | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 ms   | The panel is lifted out of the auth layer at its box (`position: fixed`, z-index 6) and animated from its box to the card's box (left, top, width, height) on the layout spring (492 ms). The auth layer fades out (140 ms, default `ease`) under it; the form fades out of the panel (140 ms `linear`). Today's stage light comes up (500 ms `linear`). The phone's top veil returns to 260 px (390 ms). The live region speaks Today's line |
+| 120 ms | Today's title, tabs, ring, token row and buttons fade in (240 ms, default `ease`). The card's face fades into the panel (260 ms, `OUT` `cubic-bezier(.22,1,.36,1)`, the script's default). The dock slides in 24 px (from below on the phone, from the left on desktop) on the layout spring                                                                                                                                                  |
+| 160 ms | The tokens rise from `translateY(8px) scale(.7)` and opacity 0 on the layout spring, 28 ms apart; the current-client ring fades in with the first                                                                                                                                                                                                                                                                                             |
+| 200 ms | The card's chart wipes in (Today 5.4: 520 ms after 120 ms)                                                                                                                                                                                                                                                                                                                                                                                    |
+| 412 ms | The card two back rises from under it on the card spring; the card one back follows at 482 ms. Each starts at the top card's box (depth 0: no offset, scale 1) at opacity 0, behind it (`z-index` 10 − depth), and moves to its depth (36 px up and 5.5% smaller per step) on the card spring (440 ms) while its opacity rises over 240 ms (default `ease`)                                                                                   |
+| 880 ms | The real card is shown in the same box without a transition and the panel is hidden                                                                                                                                                                                                                                                                                                                                                           |
 
-Sign-in's title and Today's are never on screen together: sign-in leaves first (140 ms), Today's chrome arrives at 120 ms and takes 240 ms to show. The end boxes, measured: (16, 248, 358, 442) at 390x844 and (560, 160, 440, 620) at 1440x1000, which are Today's top card boxes (Today 2.1, 2.2).
+Sign-in's title and Today's are never on screen together: sign-in leaves first (140 ms), Today's chrome arrives at 120 ms and takes 240 ms to show. The end boxes, measured: (16, 248, 358, 442) at 390x844, (560, 160, 440, 620) at 1440x1000 and (432, 220, 348, 436) at 1100x760, which are Today's top card boxes (Today 2.1, 2.2, 2.3). The script does not hold these numbers: it reads the card slot's box at the moment the hand-off starts, so any size lands on Today's card.
 
 The panel's last content is the card's own face (with no glass of its own), so the swap to the real card cannot be seen. A resize during the hand-off lands it at once.
 
@@ -616,5 +619,11 @@ For the owner. Each says what is missing and the prototype's current choice.
 9. **The fit and the top edge on a change of content** (14.2): whether the panel should also carry its top edge, and the phone fit also run, when one form replaces another.
 10. **Loading:** how long the skeleton shows and how it hands over in the real app. The file waits a stand-in 700 ms.
 11. **768 to 1023 px:** the phone layout at 520 wide, not designed separately.
+
+**Raised while filling the docs' gaps (not in the prototype):**
+
+12. **The links' underline on native:** the underline's 4 px offset and `rule` colour cannot be set on React Native (and its colour not on Android); the recipe is not specified (5.6).
+13. **The soft keyboard on the phone:** which field stays in view when the keyboard covers the lower half, whether the fit rule (section 4) runs, and whether the panel moves, per platform (shared open point 26).
+14. **Native autofill:** the iOS strong-password and password-manager overlays on native fields (the web's autofill colour is held off, shared 9.11): accept the native look, or override it.
 
 **Not checked by anyone:** Safari; a real iPhone (safe areas, the keyboard pushing the page, the one-time-code suggestion, `:has()`, `dvh`, animating `height` on blurred glass); screen readers (labels, `aria-invalid`, `aria-describedby` and the two regions were only read as attributes); password managers and browser autofill (including the autofill colour override); 768 to 1023 px; right-to-left. From the designer's notes, also unchecked: Firefox, landscape phones, 320 px width, 200% zoom, offline fonts, and the motion's feel on a device (it was sampled as stills under a script-driven clock). The contrast figures are computed from the tokens, not sampled from pixels.
