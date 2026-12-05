@@ -862,6 +862,11 @@ describe('assertNoRestrictedFoods (independent second allergen check)', () => {
     expect(result).toEqual({ ok: true, value: true });
   });
 
+  it('passes a food whose allergen tags are all unrestricted', () => {
+    const result = assertNoRestrictedFoods([{ foodId: 'almonds' }], foodsById, ['peanut']);
+    expect(result).toEqual({ ok: true, value: true });
+  });
+
   it('rejects any item carrying a restricted allergen tag', () => {
     const result = assertNoRestrictedFoods(
       [{ foodId: 'chicken' }, { foodId: 'almonds' }],
