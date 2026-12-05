@@ -93,7 +93,7 @@ The ids match [`../screens/`](../screens/README.md). Each screen's spec there st
 
 Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts; section 4.1 says how the glass is tuned (O196).
 
-Trial build: [`trial-build.md`](trial-build.md), a portable brief for one coding agent to build Today in this design on another machine, with the native spike folded in (O199). An experiment, not the start of the build phase (O184).
+Build: [`build.md`](build.md) is how the build starts: Today and the shared parts it needs first, on another machine, from what is on `main` (O202 to O205). Each later screen is built only after its `design.md` is on `main`. The build agent owns one file, `build-log.md` (doc gaps, contradictions and native values it tested); the design lane does not edit it and folds its entries back into these docs. [`trial-build.md`](trial-build.md), the earlier one-pass trial (O199), is superseded by `build.md`.
 
 ## 7. How to build from these docs
 
