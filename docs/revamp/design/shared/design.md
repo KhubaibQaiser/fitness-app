@@ -4,6 +4,8 @@ Every part that more than one screen uses, with the values needed to rebuild it 
 
 **Source of truth.** The locked prototype, [`../today/prototype.html`](../today/prototype.html), wins wherever this text and the file disagree. For the form parts (9.10 to 9.15, 10.8) the source is the approved auth prototype, [`../auth/prototype.html`](../auth/prototype.html), which copies the Today tokens unchanged. Section 4.1 (tuning the glass) records the owner's O196 and the token values all three files share. For 9.16 to 9.20 and 10.9 the source is the approved Clients prototype, [`../clients/prototype.html`](../clients/prototype.html), which copies the Today tokens unchanged and adds one (`veil`); where a part is drawn in both Today and Clients, both files are read and a difference between them is stated, never settled by choice. Every value below is read from its CSS or JavaScript, or from the designers' notes where the file agrees. "Computed" means worked out from the file's own CSS or script (for example the settle time of a spring the script samples). "Measured" means read from the file's layout in a browser at the stated size. Nothing is estimated from a screenshot. Where the file gives no value, the text says "not specified in the prototype" and the point is listed under [Open points](#open-points).
 
+**The files are in the repo.** Each approved prototype sits next to its screen doc (`../today/prototype.html`, `../auth/prototype.html`, `../clients/prototype.html`), so a builder can always open one. The docs aim to need them only for a disagreement: every value a build needs is meant to be written here, and the docs were truth-checked against the files (a sample of values compared line by line) at the commit that added this sentence.
+
 **Not part of the design.** The prototype's controls strip (the dashed "proto" pill on the left edge, with theme, replay, loading, reset, clear the day, many clients, slow motion, reduced motion and time of day) is a tool for judging the prototype. It is drawn off-system on purpose. Build none of it.
 
 ## 1. Principles
@@ -19,28 +21,30 @@ Every part that more than one screen uses, with the values needed to rebuild it 
 
 Light is the default, on `:root`. Dark is under `[data-theme=dark]`. The app follows the system setting with the Account override (ADR-0019 item 2, as amended by ADR-0022).
 
+**A gym's brand colour (ruled, O200)** appears nowhere in this build. Colour stays for the sky and for status (red flag, overdue, draft, clear); a gym is named in text where a screen needs it.
+
 ### 2.1 Ink, status and surfaces
 
-| Token     | Role                                                                     | Light                   | Dark                    |
-| --------- | ------------------------------------------------------------------------ | ----------------------- | ----------------------- |
-| `base`    | Sky floor, page background                                               | `#e4eceb`               | `#0a2329`               |
-| `vig`     | Vignette at the top of the sky, the hero's veil                          | `rgba(228,236,235,.5)`  | `rgba(10,35,41,.62)`    |
-| `ink`     | Primary text and lines                                                   | `#0c1f23`               | `#f4f8f7`               |
-| `ink-2`   | Secondary text, inactive labels, captions                                | `#34494c`               | `#cad8d7`               |
-| `ink-sky` | Text set straight on the sky (title, date, week text)                    | `#0c1f23`               | `#ffffff`               |
-| `flag`    | Red flag text, icon, chart end marker                                    | `#a12f18`               | `#ffc7ba`               |
-| `over`    | Overdue text, icon, chart end marker                                     | `#774600`               | `#ffd99f`               |
-| `draft`   | Draft text, icon, chart end marker                                       | `#0a5c55`               | `#a3ecdf`               |
-| `lens`    | Primary button, done token, badge, done stamp, ring arc, phone cursor    | `#0c1f23`               | `#f4f8f7`               |
-| `on-lens` | Text and icons on the lens                                               | `#f2f7f6`               | `#061417`               |
-| `focus`   | Focus ring                                                               | `#0c1f23`               | `#f4f8f7`               |
-| `rule`    | 1 px rules, field edges, chart baseline                                  | `rgba(12,31,35,.13)`    | `rgba(255,255,255,.16)` |
-| `arc`     | Week ring track                                                          | `rgba(12,31,35,.18)`    | `rgba(255,255,255,.14)` |
-| `thumb`   | Sliding thumb, plan chip                                                 | `rgba(255,255,255,.75)` | `rgba(255,255,255,.13)` |
-| `field`   | Inset fields, token disc (desktop), skeleton bars, Cancel, the turn seat | `rgba(255,255,255,.55)` | `rgba(255,255,255,.07)` |
-| `hover`   | Hover fill (declared; no rule in the file uses it)                       | `rgba(255,255,255,.3)`  | `rgba(255,255,255,.05)` |
-| `scrim`   | Behind the sheet                                                         | `rgba(20,44,50,.28)`    | `rgba(2,10,12,.5)`      |
-| `veil`    | The base colour laid over the sky behind a full-height list (Clients)    | `rgba(228,236,235,.62)` | `rgba(10,35,41,.62)`    |
+| Token     | Role                                                                       | Light                   | Dark                    |
+| --------- | -------------------------------------------------------------------------- | ----------------------- | ----------------------- |
+| `base`    | Sky floor, page background                                                 | `#e4eceb`               | `#0a2329`               |
+| `vig`     | Vignette at the top of the sky, the hero's veil                            | `rgba(228,236,235,.5)`  | `rgba(10,35,41,.62)`    |
+| `ink`     | Primary text and lines                                                     | `#0c1f23`               | `#f4f8f7`               |
+| `ink-2`   | Secondary text, inactive labels, captions                                  | `#34494c`               | `#cad8d7`               |
+| `ink-sky` | Text set straight on the sky (title, date, week text)                      | `#0c1f23`               | `#ffffff`               |
+| `flag`    | Red flag text, icon, chart end marker                                      | `#a12f18`               | `#ffc7ba`               |
+| `over`    | Overdue text, icon, chart end marker                                       | `#774600`               | `#ffd99f`               |
+| `draft`   | Draft text, icon, chart end marker                                         | `#0a5c55`               | `#a3ecdf`               |
+| `lens`    | Primary button, done token, badge, done stamp, ring arc, phone cursor      | `#0c1f23`               | `#f4f8f7`               |
+| `on-lens` | Text and icons on the lens                                                 | `#f2f7f6`               | `#061417`               |
+| `focus`   | Focus ring                                                                 | `#0c1f23`               | `#f4f8f7`               |
+| `rule`    | 1 px rules, field edges, chart baseline                                    | `rgba(12,31,35,.13)`    | `rgba(255,255,255,.16)` |
+| `arc`     | Week ring track                                                            | `rgba(12,31,35,.18)`    | `rgba(255,255,255,.14)` |
+| `thumb`   | Sliding thumb, plan chip                                                   | `rgba(255,255,255,.75)` | `rgba(255,255,255,.13)` |
+| `field`   | Inset fields, token disc (desktop), skeleton bars, Cancel, the turn seat   | `rgba(255,255,255,.55)` | `rgba(255,255,255,.07)` |
+| `hover`   | Hover fill of a desktop list row (Clients 9.16; Today declares it, unused) | `rgba(255,255,255,.3)`  | `rgba(255,255,255,.05)` |
+| `scrim`   | Behind the sheet                                                           | `rgba(20,44,50,.28)`    | `rgba(2,10,12,.5)`      |
+| `veil`    | The base colour laid over the sky behind a full-height list (Clients)      | `rgba(228,236,235,.62)` | `rgba(10,35,41,.62)`    |
 
 ### 2.2 Glass and edges
 
@@ -70,9 +74,11 @@ Light is the default, on `:root`. Dark is under `[data-theme=dark]`. The app fol
 
 The light theme's shadows are tinted with `rgb(16,48,56)` on purpose. The dark theme's are black.
 
+On React Native: how these two-layer, tinted, negative-spread shadows (and the primary's, the lens's lift, the turn's lift) are drawn on iOS and Android, and whether Android keeps the tint, is not specified in the prototype (open point 23). The designers' notes name no recipe beyond the inset well (section 4).
+
 ### 2.4 Light colours (the colour behind the glass)
 
-Each kind has a light colour `pc`. It is never used as text. It is mixed with white before use: `pcm = color-mix(in srgb, pc lm, white)`, where `lm` is `65%` in light (so 35% white) and `100%` in dark (unmixed). React Native has no `color-mix`: use pre-mixed constants.
+Each kind has a light colour `pc`. It is never used as text. It is mixed with white before use: `pcm = color-mix(in srgb, pc lm, white)`, where `lm` is `65%` in light (so 35% white) and `100%` in dark (unmixed). React Native has no `color-mix`. The four kind lights are fixed, so their `pcm` can be pre-mixed constants per theme. The two sky pools are not fixed: their colour follows the hour (section 3), so it is mixed at run time, the same sum `color-mix` makes in sRGB with white: each channel `= pc × lm + 255 × (1 − lm)`, with `lm` .65 in light and 1 in dark.
 
 | Kind                            | `pc`      |
 | ------------------------------- | --------- |
@@ -94,9 +100,15 @@ The sky fills the screen behind everything (`position:absolute; inset:0; z-index
 1. **Base.** A flat fill of `base`.
 2. **Two pools of light** in a box that overhangs the screen by 48 px on every side (`inset:-48px`). Each pool is a circle `120vmax` across, centred on its point (`margin:-60vmax 0 0 -60vmax`), filled with `radial-gradient(closest-side, pcm, transparent)` at `pool-a` opacity. Their colours and places follow the hour (below).
 3. **Vignette.** A band across the top, 260 px tall (320 px from 1024 px wide), `linear-gradient(vig 46%, transparent)`.
-4. **Grain.** An SVG noise tile, 160 by 160 px, at `grain-a` opacity: `feTurbulence type=fractalNoise baseFrequency=.9 numOctaves=2 stitchTiles=stitch`, then `feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0"` (mid grey, alpha .9). The exact data URL is in the prototype. React Native: a tiled PNG.
+4. **Grain.** An SVG noise tile, 160 by 160 px, at `grain-a` opacity: `feTurbulence type=fractalNoise baseFrequency=.9 numOctaves=2 stitchTiles=stitch`, then `feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0"` (mid grey, alpha .9). It tiles across the screen (`background` repeats; `position: absolute; inset: 0`). The exact asset, as all three files write it:
 
-**Where the light stands.** `hour` is the device clock in hours (minutes as a fraction), clamped to 5 to 22. `u = (hour - 5) / 17`. With the screen `w` by `h`, the sun pool rides a quadratic curve across the top: `p0 = (-.12w, .46h)`, `p1 = (.5w, .02h)`, `p2 = (1.12w, .46h)`, `point = (1-u)² p0 + 2u(1-u) p1 + u² p2`. The cool pool stands at `(w - x, .92h)`, where `x` is the sun's x. Both positions add 48 px to make up for the overhang. They are recomputed on load and on every resize; the prototype does not move them on a timer.
+```
+url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")
+```
+
+React Native: a tiled PNG, per the designers' notes. No PNG is committed, and its export (size per pixel density, how it is rendered from this filter) is not specified in the prototype (open point 23).
+
+**Where the light stands.** `hour` is the device clock in hours (minutes as a fraction), clamped to 5 to 22. `u = (hour - 5) / 17`. With the screen `w` by `h`, the sun pool rides a quadratic curve across the top: `p0 = (-.12w, .46h)`, `p1 = (.5w, .02h)`, `p2 = (1.12w, .46h)`, `point = (1-u)² p0 + 2u(1-u) p1 + u² p2`. The cool pool stands at `(w - x, .92h)`, where `x` is the sun's x. Both positions add 48 px to make up for the overhang. They are recomputed on load and on every resize; the prototype does not move them on a timer, reads the clock once at load, and a resize re-places them as a cut (their `left` and `top` have no transition). When a native app recomputes them (on coming to the foreground, on a timer, or never while open) and whether a change animates is not specified in the prototype (open point 22).
 
 **What colour the light is.** Linear interpolation, channel by channel, between keys:
 
@@ -135,9 +147,9 @@ box-shadow: inset 0 0 0 1px edge, <shadow>;
 | Mid, `g2`  | `g2` | `blur(22px) saturate(1.6)` | `shadow-near` | yes        | The top card, the dock (with a `g1` tint, section 9.3), stand-in panels                                                                                                                          |
 | Near, `g3` | `g3` | `blur(40px) saturate(1.7)` | `shadow-near` | yes        | The sheet                                                                                                                                                                                        |
 
-**The light edge** (mid and near only, and the sides of a turning card): a 1 px ring drawn inside the surface's radius, `linear-gradient(140deg, edge-hi, transparent 34%, transparent 66%, edge-lo)`, masked so only the 1 px border shows. It is bright where light enters (top left) and faint where it leaves (bottom right). React Native: a 1 px `LinearGradient` ring.
+**The light edge** (mid and near only, and the sides of a turning card): a 1 px ring drawn inside the surface's radius, `linear-gradient(140deg, edge-hi, transparent 34%, transparent 66%, edge-lo)`, masked so only the 1 px border shows. It is bright where light enters (top left) and faint where it leaves (bottom right). The web masks a gradient-filled pseudo-element to its 1 px padding box (`mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)`). React Native, per the designers' notes: a 1 px `LinearGradient` ring. How that ring is cut to 1 px inside a 28 or 32 radius on iOS and Android (a masked view, a Skia stroke) is not specified in the prototype (open point 23).
 
-**No blur available.** When the browser supports no `backdrop-filter`, mid and near glass take the near tint `g3` (solid, no blur). On Android below 12 every blurred surface is a solid tinted surface, the rule the app's blur surface already follows (ADR-0019 item 6, kept by ADR-0022). Reduce Transparency, high contrast and the "Solid bars" Account setting also switch to the solid fallback (ADR-0019 item 6, kept). How the solid fallback looks beyond "the `g3` tint" is not specified in the prototype.
+**No blur available.** When the browser supports no `backdrop-filter`, mid and near glass take the near tint `g3` (solid, no blur). On Android below 12 every blurred surface is a solid tinted surface, the rule the app's blur surface already follows (ADR-0019 item 6, kept by ADR-0022). Reduce Transparency, high contrast and the "Solid bars" Account setting also switch to the solid fallback (ADR-0019 item 6, kept). **The solid fallback (ruled, O200).** The same shape, edge, sheen and shadow, with an opaque fill in place of the see-through tint: the glass tint laid flat on the page colour. Mid and near glass (cards, the dock, the sheet): `#f9fbfb` light, `#061c21` dark (proposed default, O200; no approved file draws it). Far glass (tabs, tray, tokens): `#f4f7f7` light, `#061b20` dark (proposed default, O200; no approved file draws it). The sky still shows around the surfaces. In high contrast the 1 px edge is drawn in `ink-2`, so every surface has a clear outline.
 
 **Thumb recipe** (every sliding thumb, the desktop rail cursor): `background: thumb; box-shadow: inset 0 1px 0 edge-lo, inset 0 0 0 1px edge`.
 
@@ -173,64 +185,72 @@ The approved files keep these glass values as theme tokens and hard-code no othe
 
 Far glass has no blur. The values are the same in all three approved prototypes (Today, Auth, Clients).
 
+**On native.** expo-blur takes an `intensity` (0 to 100) and a `tint`, and has no saturation control. The `intensity` and `tint` per level (mid, near) and per platform (iOS, Android 12 and up), and what stands in for the saturation (accept its loss, or a colour matrix), are not specified in the prototype, and the designers' notes give no figure (open point 19). Glass is judged by eye per platform (section 1).
+
 **How it is tuned.** Not specified in the prototype: the approved files have no tuning control. For the owner's reviews the main session uses separate tuner copies of the prototypes (outside the repo, not approved files) with three multipliers per theme: one scales the alpha of every tint above (`g1`, `g2`, `g3`, `gd2`, `g2f`, `thumb`, `field`), one the mid and near blur, one their saturation. Keeping the build's tokens in that shape, so one change is one edit, is a proposal (open point 18). When he settles on new values, the tables above change and the approved files with them.
 
 **Contrast.** Lower opacity lowers contrast. When any of these values changes, the contrast table (section 12) is recomputed before the change ships.
 
 ## 5. Type
 
-Two families, from Google Fonts in the prototype: Onest (weights 400 to 700 loaded) and Schibsted Grotesk (500 to 800 loaded), `display=swap`. Only three weights are used: 400, 500 and 650. The prototype loads them by URL; how the app loads and bundles the fonts on web, iOS and Android is a build concern for the foundation tasks (ADR-0022).
+Two families, from Google Fonts in the prototype: Onest (weights 400 to 700 loaded) and Schibsted Grotesk (500 to 800 loaded), `display=swap`. Only three weights are used: 400, 500 and 650. The files load both families as variable fonts (`family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap`), so 650 is a point on the weight axis, not a static cut. The font files a native build bundles (a variable font, or static cuts at 400, 500, 600 and 650) and the `fontFamily` and `fontWeight` mapping on iOS and Android are not specified in the prototype (open point 20). The prototype loads them by URL; how the app loads and bundles the fonts on web, iOS and Android is a build concern for the foundation tasks (ADR-0022).
 
 | Stack       | Value                                                                                           |
 | ----------- | ----------------------------------------------------------------------------------------------- |
 | `f-ui`      | `"Onest", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`    |
 | `f-display` | `"Schibsted Grotesk", "Onest", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif` |
 
-Base: `400 16px/24px f-ui`, antialiased, no text-size adjust. Tabular figures are not used (they opened gaps in "12" and "19 Nov"), with one exception in the Clients file: a list row's trailing figure ("19 d") sets `font-variant-numeric: tabular-nums` (open point 16). Letter spacing is 0 unless the table says otherwise. The one exception to the three weights is the required asterisk, at 600 (section 9.11).
+Base: `400 16px/24px f-ui`, antialiased, no text-size adjust. Tabular figures are not used anywhere (they opened gaps in "12" and "19 Nov"). The Clients file sets `font-variant-numeric: tabular-nums` on a list row's trailing figure ("19 d"); ruled (O200): the build uses normal figures there too, and the right-aligned figure keeps the column's edge straight. Letter spacing is 0 unless the table says otherwise. The one exception to the three weights is the required asterisk, at 600 (section 9.11).
 
-| Role                                                         | Face    | Weight                                    | Size / line height (phone)                  | Desktop ≥ 1280                 | 1024 to 1279       | Tracking           |
-| ------------------------------------------------------------ | ------- | ----------------------------------------- | ------------------------------------------- | ------------------------------ | ------------------ | ------------------ |
-| Screen title                                                 | display | 650                                       | 24/28                                       | 32/36                          | 32/36              | -.02em             |
-| Date under the title                                         | ui      | 400                                       | hidden                                      | 14/20                          | 14/20              | 0                  |
-| Card name                                                    | display | 650                                       | 32/36 (24/28 on a short card)               | 40/44                          | 32/36              | -.025em            |
-| Card figure                                                  | display | 650                                       | 48/48 (40/40 short)                         | 56/56                          | 48/48              | -.03em             |
-| Card unit                                                    | display | 650                                       | 20/24                                       | 20/24                          | 20/24              | 0                  |
-| Body, reason line                                            | ui      | 400                                       | 16/24                                       | 16/24                          | 16/24              | 0                  |
-| Caption, strip, notes, list rows                             | ui      | 400                                       | 14/20                                       | 14/20                          | 14/20              | 0                  |
-| Kind label in the card strip                                 | ui      | 650                                       | 14/20                                       | 14/20                          | 14/20              | 0                  |
-| Name on the card back                                        | display | 650                                       | 16/20                                       | n/a                            | n/a                | -.01em             |
-| Small label (chart, well heading, chip, timeline date)       | ui      | 500                                       | 12/16                                       | 12/16                          | 12/16              | 0                  |
-| Segmented control label                                      | ui      | 500, 650 when on                          | 14 (13 on phone filter tabs), line height 1 | 14                             | 13                 | 0                  |
-| Dock label                                                   | ui      | 500                                       | 12, line height 1                           | 12                             | 12                 | 0                  |
-| Ring figure (44 px ring)                                     | display | 650                                       | 16/1                                        | 56/1 (120 px ring)             | 40/1 (88 px)       | 0 (−.03em desktop) |
-| Week text beside the ring                                    | ui      | 400                                       | 12/16                                       | 14/20, total 650 20/24 display | 14/20, total 20/24 | 0                  |
-| Token initials                                               | display | 650                                       | 14/1 ("+N" token 13)                        | 14/1                           | 14/1               | .02em              |
-| Button                                                       | ui      | 500 (primary 650)                         | 15 on the phone Today row, 16 elsewhere     | 16                             | 16                 | 0                  |
-| Empty note title                                             | display | 650                                       | 22/28                                       | 22/28                          | 22/28              | -.02em             |
-| Empty note line                                              | ui      | 400                                       | 15/22                                       | 15/22                          | 15/22              | 0                  |
-| Hero line                                                    | display | 650                                       | 20/28 (its second sentence ui 400 16/28)    | same                           | same               | -.015em            |
-| Sheet title                                                  | display | 650                                       | 24/28                                       | 24/28                          | 24/28              | -.02em             |
-| Drag stamp                                                   | ui      | 650                                       | 16/20                                       | 16/20                          | 16/20              | 0                  |
-| Field label (inside the well)                                | ui      | 500                                       | 12/16                                       | 12/16                          | 12/16              | 0                  |
-| Field value and placeholder                                  | ui      | 400                                       | 16/24                                       | 16/24                          | 16/24              | 0                  |
-| Field helper line                                            | ui      | 400                                       | 12/16                                       | 12/16                          | 12/16              | 0                  |
-| Field error line                                             | ui      | 500                                       | 14/20                                       | 14/20                          | 14/20              | 0                  |
-| Code cell digit                                              | display | 650                                       | 24/28                                       | 24/28                          | 24/28              | 0                  |
-| List row name                                                | ui      | 500 (650 current)                         | 16/20, one line, ellipsis                   | 16/20                          | 16/20              | 0                  |
-| List row status line                                         | ui      | 400 (500 in red flag and overdue colours) | 14/20, one line, ellipsis                   | 14/20                          | 14/20              | 0                  |
-| List row figure ("19 d")                                     | ui      | 500, tabular                              | 14/20                                       | 14/20                          | 14/20              | 0                  |
-| Search value and placeholder                                 | ui      | 400                                       | 16/24                                       | 16/24                          | 16/24              | 0                  |
-| Search key cap "/"                                           | ui      | 500                                       | n/a                                         | 13/1                           | 13/1               | 0                  |
-| Chips in the search plate                                    | ui      | 500, 650 when on                          | 13, line height 1 (12 under 360 px)         | 14                             | 13                 | 0                  |
-| Sort line label                                              | ui      | 500                                       | 13/20                                       | 13/20                          | 13/20              | 0                  |
-| End-of-list line                                             | ui      | 400                                       | 13/20                                       | 13/20                          | 13/20              | 0                  |
-| Weigh-in chart caption (Clients; Today's is the small label) | ui      | 400 (figure 650)                          | 13/20                                       | 13/20                          | 13/20              | 0                  |
-| Weigh-in chart note pill                                     | ui      | 400                                       | 13/20                                       | 13/20                          | 13/20              | 0                  |
-| Scrubber bubble                                              | ui      | 650                                       | 14/1                                        | 14/1                           | 14/1               | 0                  |
-| Header button ("New client")                                 | ui      | 500                                       | 14/20                                       | 14/20                          | 14/20              | 0                  |
-| Details row (label `ink-2`, value 500)                       | ui      | 400 / 500                                 | 14/20                                       | 14/20                          | 14/20              | 0                  |
+| Role                                                        | Face    | Weight                                    | Size / line height (phone)                  | Desktop ≥ 1280                 | 1024 to 1279       | Tracking           |
+| ----------------------------------------------------------- | ------- | ----------------------------------------- | ------------------------------------------- | ------------------------------ | ------------------ | ------------------ |
+| Screen title                                                | display | 650                                       | 24/28                                       | 32/36                          | 32/36              | -.02em             |
+| Date under the title                                        | ui      | 400                                       | hidden                                      | 14/20                          | 14/20              | 0                  |
+| Card name                                                   | display | 650                                       | 32/36 (24/28 on a short card)               | 40/44                          | 32/36              | -.025em            |
+| Card figure                                                 | display | 650                                       | 48/48 (40/40 short)                         | 56/56                          | 48/48              | -.03em             |
+| Card unit                                                   | display | 650                                       | 20/24                                       | 20/24                          | 20/24              | 0                  |
+| Body, reason line                                           | ui      | 400                                       | 16/24                                       | 16/24                          | 16/24              | 0                  |
+| Caption, strip, notes, list rows                            | ui      | 400                                       | 14/20                                       | 14/20                          | 14/20              | 0                  |
+| Kind label in the card strip                                | ui      | 650                                       | 14/20                                       | 14/20                          | 14/20              | 0                  |
+| Name on the card back                                       | display | 650                                       | 16/20                                       | n/a                            | n/a                | -.01em             |
+| Small label (chart, well heading, chip, timeline date)      | ui      | 500                                       | 12/16                                       | 12/16                          | 12/16              | 0                  |
+| Segmented control label                                     | ui      | 500, 650 when on                          | 14 (13 on phone filter tabs), line height 1 | 14                             | 13                 | 0                  |
+| Dock label                                                  | ui      | 500                                       | 12, line height 1                           | 12                             | 12                 | 0                  |
+| Ring figure (44 px ring)                                    | display | 650                                       | 16/1                                        | 56/1 (120 px ring)             | 40/1 (88 px)       | 0 (−.03em desktop) |
+| Week text beside the ring                                   | ui      | 400                                       | 12/16                                       | 14/20, total 650 20/24 display | 14/20, total 20/24 | 0                  |
+| Token initials                                              | display | 650                                       | 14/1 ("+N" token 13)                        | 14/1                           | 14/1               | .02em              |
+| Button                                                      | ui      | 500 (primary 650)                         | 15 on the phone Today row, 16 elsewhere     | 16                             | 16                 | 0                  |
+| Empty note title                                            | display | 650                                       | 22/28                                       | 22/28                          | 22/28              | -.02em             |
+| Empty note line                                             | ui      | 400                                       | 15/22                                       | 15/22                          | 15/22              | 0                  |
+| Hero line                                                   | display | 650                                       | 20/28 (its second sentence ui 400 16/28)    | same                           | same               | -.015em            |
+| Sheet title                                                 | display | 650                                       | 24/28                                       | 24/28                          | 24/28              | -.02em             |
+| Drag stamp                                                  | ui      | 650                                       | 16/20                                       | 16/20                          | 16/20              | 0                  |
+| Field label (inside the well)                               | ui      | 500                                       | 12/16                                       | 12/16                          | 12/16              | 0                  |
+| Field value and placeholder                                 | ui      | 400                                       | 16/24                                       | 16/24                          | 16/24              | 0                  |
+| Field helper line                                           | ui      | 400                                       | 12/16                                       | 12/16                          | 12/16              | 0                  |
+| Field error line                                            | ui      | 500                                       | 14/20                                       | 14/20                          | 14/20              | 0                  |
+| Code cell digit                                             | display | 650                                       | 24/28                                       | 24/28                          | 24/28              | 0                  |
+| List row name                                               | ui      | 500 (650 current)                         | 16/20, one line, ellipsis                   | 16/20                          | 16/20              | 0                  |
+| List row status line                                        | ui      | 400 (500 in red flag and overdue colours) | 14/20, one line, ellipsis                   | 14/20                          | 14/20              | 0                  |
+| List row figure ("19 d")                                    | ui      | 500, normal figures (O200)                | 14/20                                       | 14/20                          | 14/20              | 0                  |
+| Search value and placeholder                                | ui      | 400                                       | 16/24                                       | 16/24                          | 16/24              | 0                  |
+| Search key cap "/"                                          | ui      | 500                                       | n/a                                         | 13/1                           | 13/1               | 0                  |
+| Chips in the search plate                                   | ui      | 500, 650 when on                          | 13, line height 1 (12 under 360 px)         | 14                             | 13                 | 0                  |
+| Sort line label                                             | ui      | 500                                       | 13/20                                       | 13/20                          | 13/20              | 0                  |
+| End-of-list line                                            | ui      | 400                                       | 13/20                                       | 13/20                          | 13/20              | 0                  |
+| Weigh-in chart caption (Clients file only, not built: O200) | ui      | 400 (figure 650)                          | 13/20                                       | 13/20                          | 13/20              | 0                  |
+| Weigh-in chart note pill                                    | ui      | 400                                       | 13/20                                       | 13/20                          | 13/20              | 0                  |
+| Scrubber bubble                                             | ui      | 650                                       | 14/1                                        | 14/1                           | 14/1               | 0                  |
+| Header button ("New client")                                | ui      | 500                                       | 14/20                                       | 14/20                          | 14/20              | 0                  |
+| Details row (label `ink-2`, value 500)                      | ui      | 400 / 500                                 | 14/20                                       | 14/20                          | 14/20              | 0                  |
 
-Text set on the sky uses `ink-sky`. Text inside glass uses `ink` and `ink-2`.
+Text set on the sky uses `ink-sky`. Text inside glass uses `ink` and `ink-2`. One exception in the Clients file: a list row's name and trailing figure are `ink-sky` though the row lies on the far-glass tray (9.16).
+
+**Native text.** Every size above is a CSS size and line height (half-leading). How React Native reproduces the measured boxes (`includeFontPadding`, `textAlignVertical`, any per-family offset), and how it stands in for the CSS wrapping rules the docs use (`max-width` in `ch`, `text-wrap: pretty` and `balance`, `overflow-wrap: anywhere`), are not specified in the prototype (open point 21).
+
+**Right-to-left and Urdu (ruled, O200).** Not in this build: screens ship left to right in English. Every screen is still built with start and end spacing instead of left and right, so a later right-to-left pass mirrors the layout without a rewrite (back arrows flip; the ring, the chart and numbers do not). Urdu type sizes get their own moving prototype when the owner asks for Urdu (ADR-0019's Urdu faces stay). Open check: whether the shipped app has Urdu text today was not verified.
+
+**System text size (ruled, O200).** Reading text (names, sentences, notes, labels, errors) grows with the system setting up to 1.3 times (proposed default, O200; no approved file draws it); text inside fixed-height controls (tabs, buttons, the dock, chips) up to 1.15 times (proposed default, O200; no approved file draws it); big figures (the card figure, the ring, the hero) do not grow. A line that grows may wrap; nothing is cut off. The web follows browser zoom (section 11).
 
 ## 6. Spacing
 
@@ -297,7 +317,39 @@ Inline SVG symbols on a 24-unit view box, `fill:none; stroke:currentColor; strok
 | 14 px | 2.2    | List row status icons (`flag`, `clock`, `se`), the sort line's `sort`                           |
 | 14 px | 2.4    | `x` in the search well's clear button                                                           |
 
-Symbols in the file (paths are in the prototype): `flag`, `clock`, `doc`, `check`, `up`, `right`, `today`, `users`, `tools`, `turn`, `scale`, `note`, `ne`, `se`, `flat`, `user`. Clients added `search`, `x`, `plus`, `sort` and `alert`, and uses `se` for "Off track" (paths in [`../clients/prototype.html`](../clients/prototype.html)). Auth added `left`, `warn`, `off` (no connection), `lock` and `mail` as symbols, and the reveal eye drawn inline (9.12), all on the same 24 grid and strokes (paths in [`../auth/prototype.html`](../auth/prototype.html)). Icons beside text are hidden from assistive technology.
+Every symbol, as the files write it (view box `0 0 24 24`; the strokes and caps above; no fill). Today's sixteen, then the five Clients added (it uses `se` for "Off track"), then the five auth added and its inline eye (9.12). Icons beside text are hidden from assistive technology.
+
+| Symbol              | From    | Shapes                                                                                                                                                                                                                                                     |
+| ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flag`              | Today   | `<path d="M5 21V4.500M5 5c4-2.500 7 2.500 13 0v9c-6 2.500-9-2.500-13 0"/>`                                                                                                                                                                                 |
+| `clock`             | Today   | `<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>`                                                                                                                                                                                          |
+| `doc`               | Today   | `<path d="M7 3.500h7l4 4V20a.500.500 0 01-.500.500h-10.500a.500.500 0 01-.500-.500V4a.500.500 0 01.500-.500zM14 3.500v4h4M9.500 12.500h5M9.500 16h5"/>`                                                                                                    |
+| `check`             | Today   | `<path d="M5 12.500l4.500 4.500L19 7.500"/>`                                                                                                                                                                                                               |
+| `up`                | Today   | `<path d="M12 19.500v-15M6 10.500l6-6 6 6"/>`                                                                                                                                                                                                              |
+| `right`             | Today   | `<path d="M4.500 12h15M13.500 6l6 6-6 6"/>`                                                                                                                                                                                                                |
+| `today`             | Today   | `<path d="M3.500 6.500l1.800 1.800L8.500 5M3.500 13l1.800 1.800L8.500 11.500M12 7h8.500M12 13.500h8.500M4 19.500h16.500"/>`                                                                                                                                |
+| `users`             | Today   | `<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"/>`                                                               |
+| `tools`             | Today   | `<path d="M3.500 7h9M17.500 7h3M3.500 17h3M11.500 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/>`                                                                                                                             |
+| `turn`              | Today   | `<path d="M12 3.500v17M8.500 8l-4 4 4 4M15.500 8l4 4-4 4"/>`                                                                                                                                                                                               |
+| `scale`             | Today   | `<path d="M6 4.500h12a1.500 1.500 0 011.500 1.500v12a1.500 1.500 0 01-1.500 1.500H6A1.500 1.500 0 014.500 18V6A1.500 1.500 0 016 4.500zM8.500 10.500a5 5 0 017 0M12 11l1.300-2.600"/>`                                                                     |
+| `note`              | Today   | `<path d="M5.500 5h13a1 1 0 011 1v9.500a1 1 0 01-1 1H12l-4 3.500v-3.500H5.500a1 1 0 01-1-1V6a1 1 0 011-1z"/>`                                                                                                                                              |
+| `ne`                | Today   | `<path d="M6.500 17.500l11-11M9 6.500h8.500V15"/>`                                                                                                                                                                                                         |
+| `se`                | Today   | `<path d="M6.500 6.500l11 11M17.500 9v8.500H9"/>`                                                                                                                                                                                                          |
+| `flat`              | Today   | `<path d="M5 12h14"/>`                                                                                                                                                                                                                                     |
+| `user`              | Today   | `<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.300 19c1.100-2.300 3.200-3.500 5.700-3.500s4.600 1.200 5.700 3.500"/>`                                                                                                          |
+| `search`            | Clients | `<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>`                                                                                                                                                                                        |
+| `x`                 | Clients | `<path d="M6 6l12 12M18 6L6 18"/>`                                                                                                                                                                                                                         |
+| `plus`              | Clients | `<path d="M12 5v14M5 12h14"/>`                                                                                                                                                                                                                             |
+| `sort`              | Clients | `<path d="M8 4.500v15M4 8.500l4-4 4 4M16 19.500v-15M12 15.500l4 4 4-4"/>`                                                                                                                                                                                  |
+| `alert`             | Clients | `<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/>`                                                                                                                                                                              |
+| `left`              | Auth    | `<path d="M19.500 12h-15M10.500 6l-6 6 6 6"/>`                                                                                                                                                                                                             |
+| `warn`              | Auth    | `<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.200v.100"/>`                                                                                                                                                                            |
+| `off`               | Auth    | `<path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/>`                                                                                           |
+| `lock`              | Auth    | `<path d="M7 10.500h10a1.500 1.500 0 011.500 1.500v6a1.500 1.500 0 01-1.500 1.500H7A1.500 1.500 0 015.500 18v-6A1.500 1.500 0 017 10.500zM8.500 10.500V8a3.500 3.500 0 017 0v2.500"/>`                                                                     |
+| `mail`              | Auth    | `<path d="M4.500 6.500h15a1 1 0 011 1v9a1 1 0 01-1 1h-15a1 1 0 01-1-1v-9a1 1 0 011-1zM4 7.500l8 6 8-6"/>`                                                                                                                                                  |
+| reveal eye (inline) | Auth    | `<path d="M2.500 12c2.200-4.200 5.400-6.500 9.500-6.500s7.300 2.300 9.500 6.500c-2.200 4.200-5.400 6.500-9.500 6.500S4.700 16.200 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4.500 4.500l15 15"/>` (the slash is the last path, 9.12) |
+
+`alert` (Clients) and `warn` (auth) differ only in the dot's start (16.3 against 16.2).
 
 ## 9. Components
 
@@ -307,7 +359,7 @@ Symbols in the file (paths are in the prototype): `flag`, `clock`, `doc`, `check
 - Buttons: `min-height:44px`, padding `0 14px`, radius 18, gap 6, 14 px weight 500 in `ink-2`, no wrap. The active one (`aria-pressed=true`, `aria-current=page` or a checked radio) is `ink` at 650. A count inside a label stays `ink-2` at 500.
 - One sliding thumb per control, absolutely placed: script sets its width, height and `translate()` to the active button's offset box. Radius 18. Thumb recipe (section 4). If nothing is active its opacity is 0.
 - Motion: the thumb's `transform`, `width` and `height` move over 390 ms on the control spring curve (section 10.1). Label colour changes over 140 ms `linear`. On first layout and on resize the thumb jumps without a transition, then transitions return on the next frame.
-- Hover (pointer devices only): label goes to `ink`.
+- Hover (pointer devices only, `@media (hover: hover)`): label goes to `ink` over the label's 140 ms `linear`. In the dock the icon follows (it draws in `currentColor`).
 - Focus ring: offset −2 px.
 - React Native: one shared value per control, `withSpring({stiffness: 380, damping: 32})`.
 
@@ -320,6 +372,12 @@ Symbols in the file (paths are in the prototype): `flag`, `clock`, `doc`, `check
 | Quiet            | `act` on far glass (Skip, "Open Clients")                                                                                                                                                                                                                        |
 | `btn2`           | `min-height:48px`, padding `0 24px`, radius 16, `lens` fill, `on-lens` text, weight 650 (the empty note's "Show all N")                                                                                                                                          |
 | Cancel           | `act` on `field` with `inset 0 0 0 1px rule`                                                                                                                                                                                                                     |
+
+**One value in both themes.** The primary's `box-shadow` and its hover arrow are literal values with no dark override in any of the three files, so they are the same in dark.
+
+**Hover, everywhere it exists.** The files have four hover looks and no other: the primary's arrow moves 3 px (above, `(hover: hover)`); a segmented label, chip label or dock item turns `ink` (9.1, `(hover: hover)`); auth's quiet link turns `ink` over 140 ms `linear` (auth doc 5.6, `(hover: hover)`); a Clients list row fills with `hover` at 1024 px and up (9.16, width-bound). Action and quiet buttons, the primary's fill, `btn2`, field wells, the search well, avatar tokens, Today's rail rows and peeking cards, "New client", the sort line and the scrubber have no hover look in any file.
+
+**Disabled.** One rule in the files: a disabled action button (`.act:disabled`) sits at opacity .4 and takes no pointer events. A done token is disabled with the done look (9.4); a waiting row's button is disabled with the waiting look (9.16). A disabled segmented control, field well, text area, choice or code cell, and a read-only field, are not specified in the prototype (open point 25).
 
 **Press, one answer everywhere** (`data-press`): on pointer down the control scales to .96 within 80 ms, `ease-out`; on release it springs back over 420 ms on the control spring curve. Opacity changes take 240 ms. Text cannot be selected on a pressable. The press class is added on `pointerdown` and removed on `pointerup`, `pointercancel` and `dragend`; a disabled control does not press. Reduced motion: no scale; the control dims to opacity .8 while pressed. React Native: `Pressable` plus `withSpring`.
 
@@ -336,39 +394,39 @@ Floating glass, not a tab bar. Four items: Today (`today` icon), Clients (`users
 | Button         | `flex:1 1 0`, column, gap 4, `min-height:56px`, 12 px label, 22 px icon | `min-height:72px`, not flexed, radius 24                      |
 | z-index        | 20                                                                      | 20                                                            |
 
-Entrance: from `translate(-50%, 24px)` (phone) or `translate(-24px, -50%)` (desktop) and opacity 0, on the layout spring (section 10.1), 120 ms after the screen's entrance starts. Switching items moves the thumb like any segmented control. The selected item carries `aria-current="page"`. The landmark is named "Main". The phone screen keeps `84px` plus the bottom safe area clear under its content for the dock.
+Entrance: from `translate(-50%, 24px)` (phone) or `translate(-24px, -50%)` (desktop) and opacity 0, on the layout spring (section 10.1), 120 ms after the screen's entrance starts. It is one Web Animation carrying both `transform` and opacity, so the opacity rides the same layout spring curve over the same 492 ms. How the floating dock behaves when the phone's soft keyboard is open (stays above it, hides, stays behind) is not specified in the prototype (open point 26). Switching items moves the thumb like any segmented control. The selected item carries `aria-current="page"`. The landmark is named "Main". The phone screen keeps `84px` plus the bottom safe area clear under its content for the dock.
 
 ### 9.4 Avatar token
 
 Initials only (client photos are not in the database; ruling O178). Two letters: the first letter of the first word and of the last word of the name, upper case; a one-word name gives its first two letters.
 
-- Phone: a 44 px round disc on far glass, initials 14 px display 650, `.02em`. A 20 px `lens` badge at the top right (−4 px out) carries a 12 px kind icon for a red flag or a draft; an overdue client has none. Done: the disc fills with `lens`, the initials fade and a check (20 px) scales in; the badge scales out to .4 and fades.
-- Desktop: a 40 px disc on `field` with a 1 px `edge` ring; no badge.
+- Phone: a 44 px round disc on far glass, initials 14 px display 650, `.02em`. A 20 px `lens` badge at the top right (−4 px out) carries a 12 px kind icon (stroke 2.75) in `on-lens` for a red flag or a draft; the badge has no edge and no shadow; an overdue client has none. The "+N" token's text is `ink` (inherited), 13 px. Done: the disc fills with `lens` and its text and check turn `on-lens`, the initials fade and a check (20 px) scales in; the badge scales out to .4 and fades (both over 240 ms, default `ease`).
+- Desktop: Today's file draws a 40 px disc on `field` with a 1 px `edge` ring; no badge. Ruled (O200): the desktop rail takes the shared list row, so the build's disc is far glass `g1` with no drop shadow (9.16). Done on desktop: the done rule wins, so the disc fills with `lens`, the check is `on-lens` and the ring goes (`box-shadow: none`). The current row's disc does not change; the row's cursor marks it.
 - State changes: background, colour and shadow over 240 ms; the state icon fades over 240 ms and scales from .4 on the control spring over 390 ms.
-- Pop (when a client is done): a scale bump to 1.16 at 35% over 420 ms on the control spring curve.
+- Pop (when a client is done): a scale bump to 1.16 at 35% over 420 ms on the control spring curve, applied to each keyframe segment (10.10): 1 → 1.16 over 147 ms, then 1.16 → 1 over 273 ms.
 - Loading: the disc goes to `field` with an `edge` ring; initials, icons and badge hidden.
 
 ### 9.5 The week ring
 
-A round far-glass ring holding an SVG circle (`r = 19` in a `0 0 44 44` box, rotated −90° so it starts at the top), a track in `arc` and an arc in `lens` with round caps. The arc uses `pathLength = 100` and `stroke-dasharray: 100`; `stroke-dashoffset = 100 - 100 × done / total`. A full ring sets the dash array to 102 so it closes without a seam. A figure sits centred in the ring; the text beside it reads "of N" plus "this week" (phone) or "check-ins done this week" (desktop).
+A round far-glass ring holding an SVG circle (`r = 19` in a `0 0 44 44` box, rotated −90° so it starts at the top). The SVG fills the disc (`width: 100%; height: 100%`, no inset), so the view box scales to the diameter and the circle's centre line sits at `diameter × 19 / 44` from the centre; it holds a track in `arc` and an arc in `lens` with round caps. The arc uses `pathLength = 100` and `stroke-dasharray: 100`; `stroke-dashoffset = 100 - 100 × done / total`. A full ring sets the dash array to 102 so it closes without a seam. A figure sits centred in the ring; the text beside it reads "of N" plus "this week" (phone) or "check-ins done this week" (desktop).
 
-| Size   | Where                                    | Diameter            | Stroke (in 44 units, drawn px) | Figure                                                                 |
-| ------ | ---------------------------------------- | ------------------- | ------------------------------ | ---------------------------------------------------------------------- |
-| Small  | Phone header                             | 44                  | 3 (3 px)                       | 16 px display 650                                                      |
-| Large  | Desktop ≥ 1280, right column             | 120                 | 3 (computed 8.2 px)            | 56 px, −.03em                                                          |
-| Medium | Desktop 1024 to 1279                     | 88                  | 3 (computed 6 px)              | 40 px                                                                  |
-| Hero   | The stage when the day is cleared, phone | `min(208px, 26dvh)` | 1.1 (computed 5.2 px at 208)   | `ring × .365` (computed 75.9 px at 208), −.03em, raised by `ring × .1` |
-| Hero   | Desktop                                  | `min(224px, 26dvh)` | 1.1 (computed 5.6 px at 224)   | `ring × .464` (computed 103.9 px at 224)                               |
+| Size   | Where                                    | Diameter            | Stroke (in 44 units, drawn px) | Figure                                                                                                                         |
+| ------ | ---------------------------------------- | ------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Small  | Phone header                             | 44                  | 3 (3 px)                       | 16 px display 650                                                                                                              |
+| Large  | Desktop ≥ 1280, right column             | 120                 | 3 (computed 8.2 px)            | 56 px, −.03em                                                                                                                  |
+| Medium | Desktop 1024 to 1279                     | 88                  | 3 (computed 6 px)              | 40 px, −.03em (the desktop rule's tracking; the 1024 to 1279 rule changes only the size)                                       |
+| Hero   | The stage when the day is cleared, phone | `min(208px, 26dvh)` | 1.1 (computed 5.2 px at 208)   | `ring × .365` (computed 75.9 px at 208), −.03em, raised by `ring × .1`                                                         |
+| Hero   | Desktop                                  | `min(224px, 26dvh)` | 1.1 (computed 5.6 px at 224)   | `ring × .464` (computed 103.9 px at 224), −.03em, raised by `ring × .1` (the rule is not width-bound; computed 22.4 px at 224) |
 
-**The digit rule (phone header ring only):** one or two characters at full size; three digits at 13 px with `−.02em`; from 1000 the figure is written as thousands with one decimal ("1.0k", four characters) at 11 px with `−.02em` (ruling O181, "Shrink the digits"). The desktop and hero rings have no digit rule in the prototype (open point).
+**The digit rule (phone header ring only):** one or two characters at full size; three digits at 13 px with `−.02em`; from 1000 the figure is written as thousands with one decimal ("1.0k", four characters) at 11 px with `−.02em` (ruling O181, "Shrink the digits"). **Desktop and hero rings (ruled, O200):** the same rule scaled by the phone's ratios (16 → 13 → 11, so .81 and .69). The 120 px ring: 56 px, then 45 px for three digits, then "1.0k" at 38 px (proposed default, O200; no approved file draws it). The 88 px ring: 40, 32, 28 px (proposed default, O200; no approved file draws it). The hero ring: its figure size × .81 for three digits and × .69 for "1.0k" (proposed default, O200; no approved file draws it). Tracking stays as each ring has it.
 
-**Motion.** The arc moves over 620 ms `cubic-bezier(.16,1,.3,1)`. The stroke width changes over 390 ms on the same curve. A bump (when a check-in is done): scale 1.16 at 35% over 460 ms `cubic-bezier(.16,1,.3,1)`, with a bloom: a radial glow of the clear light (`pcm` of `#3fd98a`) 70% beyond the ring fades to .85 at 25% and out over 900 ms. In the hero the bump is gentler: scale 1.04 at 30% over 700 ms, bloom 1400 ms. The figure and the total roll (section 10.4).
+**Motion.** The arc moves over 620 ms `cubic-bezier(.16,1,.3,1)`. The stroke width changes over 390 ms on the same curve. A bump (when a check-in is done): scale 1.16 at 35% over 460 ms `cubic-bezier(.16,1,.3,1)`, with a bloom: a radial glow of the clear light (`pcm` of `#3fd98a`) fades to .85 at 25% and out over 900 ms on `out`. Both are CSS keyframes, so the curve runs per segment (10.10): the bump 1 → 1.16 over 161 ms then back over 299 ms; the bloom 0 → .85 over 225 ms then out over 675 ms. The bloom is the ring's `::before`: `inset: -70%` of the ring's box (so a disc 2.4 times the diameter, centred), round, `z-index: -1` (behind the ring), `radial-gradient(closest-side, pcm, transparent)` (two stops: `pcm` at the centre, transparent at the edge), opacity 0 at rest, no pointer events. In the hero the bump is gentler: scale 1.04 at 30% over 700 ms (210 ms up, 490 back), bloom 1400 ms (350 up, 1050 out), the same curve per segment. The figure and the total roll (section 10.4).
 
 The ring is one element: when the day is cleared it is moved into the stage and flown there, never shown twice (Today doc). The ring group is `role="img"` named "D of N check-ins done this week".
 
 ### 9.6 The sheet
 
-Near glass, floating, a modal dialog (`aria-modal`, labelled by its title, described by its hint). While it is open the screen behind is `inert`, the scrim covers it, and Escape or a tap on the scrim closes it. Focus moves in 60 ms after opening and returns to the control that opened it on close (or the primary button if that control is gone).
+Near glass, floating, a modal dialog (`aria-modal`, labelled by its title, described by its hint). While it is open the screen behind is `inert`, the scrim covers it, and Escape or a tap on the scrim closes it. Focus moves in 60 ms after opening, to the form's first visible field (Today: the weight field, or the note's text area for a draft, whose weight and choice are hidden; Clients: the name field), and returns to the control that opened it on close (or the primary button if that control is gone). Whether a drag down dismisses the phone sheet, and how the sheet moves when the soft keyboard opens, are not specified in the prototype (open points 26, 27).
 
 | Value            | Phone                                                                                                                  | Desktop ≥ 1024                                                                         |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -381,7 +439,7 @@ Near glass, floating, a modal dialog (`aria-modal`, labelled by its title, descr
 
 Scrim: `scrim` colour, z-index 50 (sheet 51), opacity over 240 ms. The page never scrolls sideways (the root clips), because the desktop sheet waits off the right edge.
 
-Inside: title (24/28 display 650), a hint line (14/20 `ink-2`, its bold part `ink` 500), fields 16 apart. A field label is 14/20 500 `ink-2`, 8 above its input. Inputs and text areas: `min-height:48px`, padding `12px 16px`, radius 16, `field` fill, `inset 0 0 0 1px rule`, caret `ink`, placeholder `ink-2`, focus ring offset 1 px. A choice is a segmented control on `field` with a `rule` edge, radius 18, thumb radius 14, options sharing the width. Two buttons, 8 apart, 24 below the last field: Cancel and the primary, each sharing the width. React Native: Reanimated on a `BlurView`, or a native sheet.
+Inside: title (24/28 display 650), a hint line (14/20 `ink-2`, its bold part `ink` 500), fields 16 apart. A field label is 14/20 500 `ink-2`, 8 above its input. Inputs and text areas: `min-height:48px`, padding `12px 16px`, radius 16, `field` fill, `inset 0 0 0 1px rule`, caret `ink`, placeholder `ink-2`, focus ring offset 1 px. A text area (`rows="3"`) is three lines tall (computed 96: 3 × 24 + 24 padding, so its 48 minimum does not bind), has no resize handle (`resize: none`) and does not grow; a longer note scrolls inside it. **One field look (ruled, O200):** later forms, the New client sheet included, use the field well of 9.11; this bordered input is retired, kept only in Today's stand-in sheet, which is not built. A multi-line field is the same well: label 8 from the top, at least 104 tall, growing with the text to 200, then scrolling inside (proposed default, O200; no approved file draws it). A choice is a segmented control on `field` with a `rule` edge, radius 18, thumb radius 14, options sharing the width. Two buttons, 8 apart, 24 below the last field: Cancel and the primary, each sharing the width. React Native (designers' notes): Reanimated on a `BlurView`, or a native sheet. A native sheet would not match this look; keeping or dropping that option is open point 27.
 
 The fields of the check-in form itself belong to the check-in screen (S07), which is not designed yet.
 
@@ -391,10 +449,10 @@ A filter or list with nothing in it is a quiet, centred note on the sky, not a s
 
 - Layout: fills its area, padding 24 (32 on desktop), column, centred, centred text.
 - A 56 px round far-glass disc holding a 24 px icon in `ink` (stroke 1.75), 16 above the title. Today uses `check`; Clients uses `check` for an empty chip, `search` for no matches, `users` for no clients yet and `alert` for the error note.
-- Title 22/28 display 650, `−.02em`.
+- Title 22/28 display 650, `−.02em`. Its colour differs between the files: Today sets none, so it inherits `ink`; Clients sets `ink-sky`. The two are the same in light (`#0c1f23`) and differ in dark (`#f4f8f7` against `#ffffff`). Open point 28.
 - One line, 15/22 in `ink-sky`, 4 below the title.
 - One way back: a `btn2`, 20 below the line.
-- The line is at most 30 characters wide (`max-width: 30ch`, `text-wrap: pretty`) and the title wraps anywhere (`overflow-wrap: anywhere`, `text-wrap: balance`), as the Clients file sets; Today's file sets neither.
+- The line is at most 30 characters wide (`max-width: 30ch`, `text-wrap: pretty`) and the title wraps anywhere (`overflow-wrap: anywhere`, `text-wrap: balance`), as the Clients file sets; Today's file sets neither. Both values stand until the owner rules (open point 28).
 - Clients approved this form for its error state ("Can't load your clients", one line, "Try again"; Clients doc 6).
 - Motion: opacity over 240 ms and scale from .96 to 1 over 440 ms `cubic-bezier(.3,1.4,.5,1)`.
 
@@ -403,11 +461,13 @@ A filter or list with nothing in it is a quiet, centred note on the sky, not a s
 A skeleton is the real part's own blocks, a slow breath of light instead of a spinner.
 
 - Blocks: `field` fill, radius 8.
-- Breath: opacity to .35 and back, 1.3 s `ease-in-out`, alternating, forever.
+- Breath: opacity to .35 and back, 1.3 s `ease-in-out`, alternating, forever. Every block runs its own copy of the animation, started in the same frame, so all blocks breathe in phase (no offset). Today's phone token discs do not breathe (they sit still on `field` with an `edge` ring).
 - The real part's place is held so nothing jumps when data arrives.
 - Values, numbers, counts and the ring's figure and arc are hidden while loading; controls that need data sit at opacity .4 with no pointer events.
 
 The Today doc lists the card, rail and pane skeletons block by block.
+
+**Handing over to content.** Ruled (O200) for the build on Today and auth: the skeleton shows only if data has not arrived after 150 ms, stays at least 400 ms, and fades out over 240 ms while the content enters (proposed default, O200; no approved file draws it); see open point 29 and each screen doc. What the three files do, for the record: Today removes the skeleton at once (`display: none`) and deals the cards in (Today doc 5.1); Clients removes the waiting rows at once as the real rows enter 28 ms apart, and on desktop replaces the skeleton card at once and deals the real card from below (Clients doc 7.1); auth crossfades in place, the skeleton out over 240 ms `linear` while each form block fades in over 240 ms `linear`, 20 ms apart (auth doc 7.1). A shared rule is not specified in the prototype (open point 29).
 
 ### 9.9 Stand-in panel
 
@@ -437,7 +497,7 @@ React Native: an `Animated.View` panel whose height (and `translateY`) are share
 
 ### 9.11 Field well, with its label inside
 
-Introduced by auth. A text field is one of the recessed wells (section 4) with its label and its value inside it.
+Introduced by auth. A text field is one of the recessed wells (section 4) with its label and its value inside it. Ruled (O200): it is the one field look for every later form (section 9.6).
 
 | Part        | Value                                                                                                                                                                                                                                                                                          |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -514,7 +574,7 @@ React Native: `withRepeat(withTiming(...))` on a translated `LinearGradient` cli
 
 ### 9.15 Shake on a wrong answer
 
-Introduced by auth, for a wrong password or a wrong code: the field's well (or the row of code cells) shakes once, `translateX` 0, −6, 5, −3, 2, 0 px over 360 ms `cubic-bezier(.3,.7,.4,1)`. Never under reduced motion; the edge and the sentence carry the meaning. Whether to keep it is an open point in the auth doc. React Native: `withSequence` of `withTiming` steps on `translateX`, with an error haptic (not specified in the prototype).
+Introduced by auth, for a wrong password or a wrong code: the field's well (or the row of code cells) shakes once, `translateX` 0, −6, 5, −3, 2, 0 px over 360 ms `cubic-bezier(.3,.7,.4,1)`. Never under reduced motion; the edge and the sentence carry the meaning. Ruled (O200): it stays, 6 px, once. React Native: `withSequence` of `withTiming` steps on `translateX`, with the system "error" haptic (O200, section 10.7).
 
 ### 9.16 The list tray, the list row and the focus lens
 
@@ -532,7 +592,7 @@ Introduced by Clients (the roster) and shared with Today's desktop rail (the own
 | Height           | `count × row height` plus the 16 px of padding, known at once from the count (9.16, long lists)                    | its content, up to `100% - 12px`, then it scrolls |
 | Scrolls          | with the page column it sits in                                                                                    | inside itself, up and down                        |
 
-Clients drops the tray's drop shadow (the `.rows` rule writes its own `box-shadow` with the edge only); Today's rail keeps far glass's `shadow`. Both are in the files; which one the shared part keeps is open point 12. A tray of height 0 (no rows) is not drawn (`display: none`).
+Clients drops the tray's drop shadow (the `.rows` rule writes its own `box-shadow` with the edge only); Today's rail keeps far glass's `shadow`. Both are in the files. **Ruled (O200): Clients' version is the shared part** and Today's desktop rail takes it: no drop shadow under the tray, rows edge to edge, discs on far glass `g1`, and the lens with its lift shadow. Tray radius 28 and padding 8 were already the same. Where the tables in this section give a Today column, it records Today's file, which still draws the older rail; the Clients column is the build. A tray of height 0 (no rows) is not drawn (`display: none`).
 
 **The row.** One client per row.
 
@@ -547,9 +607,9 @@ Clients drops the tray's drop shadow (the `.rows` rule writes its own `box-shado
 | Text block        | `flex: 1`, `min-width: 0`: name over one status line                                        | the same                                                         |
 | Trailing figure   | `flex: none`, 14/20 500                                                                     | the same                                                         |
 
-The disc differs per screen: on Clients it is far glass `g1` with no drop shadow; on Today's rail it is `field` with an `edge` ring (Today doc 3.4). Measured on Clients at 390x844 (first row at y 216): row 24, 216, 342 × 68; disc 36, 230 (12 in, 14 down); name 88, 230, 262 × 20; status line 88, 250, 20 tall; a trailing figure ends 16 px from the row's right edge. At 1440x1000: row 152, 240, 340 × 56; disc 164, 248; name 216, 248, 260 wide. Today's rail at 1440x1000: row 144, 168, 356 × 56; disc 156, 176.
+The files' discs differ (recorded; the build uses the Clients disc, O200): on Clients it is far glass `g1` with no drop shadow; on Today's rail it is `field` with an `edge` ring (Today doc 3.4). Measured on Clients at 390x844 (first row at y 216): row 24, 216, 342 × 68; disc 36, 230 (12 in, 14 down); name 88, 230, 262 × 20; status line 88, 250, 20 tall; a trailing figure ends 16 px from the row's right edge. At 1440x1000: row 152, 240, 340 × 56; disc 164, 248; name 216, 248, 260 wide. Today's rail at 1440x1000: row 144, 168, 356 × 56; disc 156, 176.
 
-Hover (pointer, ≥ 1024 only): the row fills with `hover`; the current row does not. Press: the shared press (9.2) but to `scale(.98)`, not .96, because a row is wide and 2% is the travel a button gets from 4%. Under a finger (`pointerType == 'touch'`) the press waits 70 ms before it shows, so a scroll that starts on a row does not flash it; any scroll cancels it. Focus ring offset −2 px (section 12).
+Hover (Clients): at 1024 px and up the row fills with `hover`, as a cut (no transition); the selected row does not. The rule sits in the desktop width query, not in a `(hover: hover)` query, so it is width-bound, not pointer-bound. Today's rail rows have no hover in Today's file. Press: the shared press (9.2) but to `scale(.98)`, not .96, because a row is wide and 2% is the travel a button gets from 4%. Under a finger (`pointerType == 'touch'`) the press waits 70 ms before it shows, so a scroll that starts on a row does not flash it; any scroll cancels it. Focus ring offset −2 px (section 12).
 
 **The focus lens.** One raised plate of milk glass under the one row in focus: under the finger on a phone, under the selection on desktop. It is the sliding thumb (section 4), lifted.
 
@@ -565,13 +625,15 @@ Hover (pointer, ≥ 1024 only): the row fills with `hover`; the current row does
 
 Motion: `transform` over 390 ms on the control spring curve (`t-ui`, `sp-ui`), `opacity` over 240 ms. When the target row is more than one viewport away, or the lens was off, it does not travel: its transform transition is switched off for that one move (it cuts there) and only its opacity transitions, so it never crosses a thousand rows on a spring. Off is opacity 0. Under reduced motion it cuts and fades in 120 ms (section 10.6). React Native: one shared value `translateY` with `withSpring({stiffness: 380, damping: 32})`, set without animation for a far jump.
 
+**The status line.** `display: flex`, items centred, gap 6: a 14 px icon (stroke 2.2), then the words (one line, ellipsis). The icon is centred on the 20 px line (3 px from its top) and draws in the line's colour (`currentColor`): `flag` for a red flag, `over` for overdue and off track (both weight 500), `ink-2` for due today (draft family, no colour of its own on the row); new and on track have no icon. The trailing figure is 14/20 500 `ink-sky`, in normal figures (section 5, O200; the Clients file sets tabular figures).
+
 **Text on the lens** (contrast, section 12): the status line and the figure turn from `ink-2` to `ink`. A red flag or overdue status line keeps its kind colour in light; in dark the words turn to `ink` and only the icon keeps the kind colour (a mark needs 3:1, the words would fall under 4.5). The current row's name is 650 on desktop. Today's cursor follows the same rule (its status and days turn to `ink`).
 
 **When the lens is on (Clients).** Desktop: always, under the selected client, while the list shows clients. Phone: while a row is pressed; for 4000 ms after an arrow key moves to a row; for 700 ms after the client's page has flown back into its row (9.20); for 900 ms after a close under reduced motion. It lets go on release, cancel or scroll, except a lens started by a timer (the 4000, 700 and 900 ms cases above), which stays until its timer ends; a scroll does not drop it.
 
 **Long lists.** Row `i` sits at `i × row height` in a container whose height is `count × row height`. Only rows within 4 rows of the viewport are in the page (21 on a 390x844 phone and 27 at 1440x1000 with 300 clients, measured). A row keeps its element while it stays near, which is what lets a re-flow move it instead of redrawing it (10.9). Rows load in pages of 50; a row whose page has not arrived is a waiting row (below) and fills when its page lands. React Native: a recycled list (`@shopify/flash-list`, or a tuned `FlatList`, chosen by measurement per the S03 spec) with a fixed item size of 68 (phone) or 56 (desktop) and an item type for loaded and waiting rows.
 
-**Waiting row** (loading, or a page not yet arrived): the disc on `field` with an `edge` ring and no initials; a name bar 58% wide × 14 tall (3 above and below) and a status bar 36% × 12 (5 above, 3 below), both `field`, radius 7, breathing (9.8); the figure hidden. The row's button is disabled and the row is hidden from assistive technology. When its page lands it fades from opacity .3 to 1 over 240 ms (`OUT`). Radius 7 here and 8 in the shared skeleton (9.8) are both in the files.
+**Waiting row** (loading, or a page not yet arrived): the disc on `field` with an `edge` ring and no initials; a name bar 58% wide × 14 tall (3 above and below) and a status bar 36% × 12 (5 above, 3 below), both `field`, radius 7, breathing (9.8); the figure hidden. The row's button is disabled and the row is hidden from assistive technology. When its page lands it fades from opacity .3 to 1 over 240 ms (`OUT`). The files draw these bars at radius 7, and Today's desktop rail draws its loading row with other bars (a name bar 60% × 16, 2 above and below; a status bar 40% × 12, 6 above, 2 below; radius 8). **Ruled (O200):** the waiting row is this one (58% × 14 and 36% × 12) on both screens, as the shared list part (open point 12), and every skeleton bar's radius is 8 (open point 17).
 
 ### 9.17 The search plate
 
@@ -598,20 +660,20 @@ It is pinned when the scroller's `scrollTop` is greater than the title row's hei
 
 **Chips.** The segmented control (9.1) inside the plate, with no glass of its own:
 
-| Value                    | Phone                                                                   | 1024 to 1279 | ≥ 1280  | Under 360 px |
-| ------------------------ | ----------------------------------------------------------------------- | ------------ | ------- | ------------ |
-| Button height            | 36, with a transparent 4 px overhang above and below (44 touch)         | 36           | 36      | 36           |
-| Padding                  | `0 6px`                                                                 | `0 4px`      | `0 6px` | `0 3px`      |
-| Gap (icon, label, count) | 6                                                                       | 4            | 6       | 4            |
-| Text                     | 13 px                                                                   | 13 px        | 14 px   | 12 px        |
-| Radius, thumb            | 20 / 20 (concentric with the plate's 24 at 4 px)                        | same         | same    | same         |
-| Width                    | `flex: 1 1 auto`: each takes its label's width plus a share of the rest | same         | same    | same         |
+| Value              | Phone                                                                   | 1024 to 1279 | ≥ 1280  | Under 360 px |
+| ------------------ | ----------------------------------------------------------------------- | ------------ | ------- | ------------ |
+| Button height      | 36, with a transparent 4 px overhang above and below (44 touch)         | 36           | 36      | 36           |
+| Padding            | `0 6px`                                                                 | `0 4px`      | `0 6px` | `0 3px`      |
+| Gap (label, count) | 6                                                                       | 4            | 6       | 4            |
+| Text               | 13 px                                                                   | 13 px        | 14 px   | 12 px        |
+| Radius, thumb      | 20 / 20 (concentric with the plate's 24 at 4 px)                        | same         | same    | same         |
+| Width              | `flex: 1 1 auto`: each takes its label's width plus a share of the rest | same         | same    | same         |
 
 Measured at 390 wide: 66.4, 112.7, 71.8 and 99.1 px for All, Needs you, New, On track. Labels and their rolling counts follow 9.1 and 10.4. The group is named for what it does (Clients: "Show").
 
 ### 9.18 The weigh-in chart
 
-One shared part, drawn on Today's card (Today doc 3.6) and on the Clients card (Clients doc 5.6). Source: `.plot` and `plot()` in both prototypes. Where the two files differ the table says so; those differences are open point 13.
+One shared part, drawn on Today's card (Today doc 3.6) and on the Clients card (Clients doc 5.6). Source: `.plot` and `plot()` in both prototypes. Where the two files differ the table says so; the owner ruled Today's values for both (O200, below the table).
 
 **Geometry.** An SVG in a `0 0 100 100` view box stretched over the plot area (`preserveAspectRatio="none"`, `overflow: visible`, absolutely filling it), every path with `vector-effect: non-scaling-stroke`, round caps and joins, no fill unless stated. With `w` the weights oldest first, `n` their count, `lo` and `hi` the lowest and highest and `span = max(hi - lo, .8)` kg: point `i` sits at `x = i / (n - 1) × 100`, `y = 8 + (1 - (w[i] - lo) / span) × 84`. So the line keeps 8% above and below, and a flat run of weights (span under .8 kg) does not swing across the whole height. Both files draw `n = 8`.
 
@@ -634,21 +696,23 @@ One shared part, drawn on Today's card (Today doc 3.6) and on the Clients card (
 | Accessible name | the trend block, `role="img"`: "Last 8 weigh-ins, from {first} to {last} kilograms"                                           | the chart block, `role="img"`: "Weight over the last 8 weigh-ins, latest {X} kilograms" (one decimal)                                                        |
 | Draw-in trigger | a CSS transition when the card becomes the top card (`.front`)                                                                | a CSS animation each time the card's content is drawn                                                                                                        |
 
-**Draw-in.** The plot is revealed left to right: `clip-path` from `inset(-12px 100% -12px -12px)` to `inset(-12px)` over 520 ms on `out` (`cubic-bezier(.16,1,.3,1)`), starting 120 ms after (both times the slow-motion factor `k`). The −12 px keeps the end dot's halo inside the clip. Under reduced motion there is no draw-in: the clip is removed and the chart shows at once. React Native (designers' notes): animate the line's `strokeDashoffset` (react-native-svg through `useAnimatedProps`) with `withDelay(120, withTiming(0, {duration: 520, easing: Easing.bezier(.16, 1, .3, 1)}))`, and fade or clip the area and the dot with it.
+**One chart (ruled, O200): Today's values on both screens.** The area fades from `ink` at .12 at the top to 0 (`url(#gArea)`); the baseline is `rule`; the caption is 12/16 weight 500 `ink-2`. One accessible name on both: "Weight over the last N weigh-ins, from X to Y kilograms" (N as defined below) (proposed default, O200; no approved file draws it). The plot height stays per screen (Today flexes, Clients 112). The Clients column above records the Clients file and is not built.
+
+**Draw-in.** The plot is revealed left to right: `clip-path` from `inset(-12px 100% -12px -12px)` to `inset(-12px)` over 520 ms on `out` (`cubic-bezier(.16,1,.3,1)`), starting 120 ms after (both times the slow-motion factor `k`). The −12 px keeps the end dot's halo inside the clip. Under reduced motion there is no draw-in: the clip is removed and the chart shows at once. React Native (designers' notes): animate the line's `strokeDashoffset` (react-native-svg through `useAnimatedProps`) with `withDelay(120, withTiming(0, {duration: 520, easing: Easing.bezier(.16, 1, .3, 1)}))`, and fade or clip the area and the dot with it. The values for the area and the dot on native (an animated clip width, or a timed fade) are not specified in the prototype (open point 30).
 
 **No data: too few weigh-ins for a trend.** The owner asked for it ("need to have a state for when there is no or insufficient check-ins to show on a graph") and picked "Short plot area with a note (Recommended)". The same plot slot, shorter:
 
 - Plot box: height 72, margin `8px 0 0 0` (no 4 px on the right), no clip and no draw-in; `display: flex`, its note centred both ways.
-- A dashed line where the trend will be: across the full width at mid-height (`top: 50%`), `border-top: 1px dashed ink-2` at opacity .45.
+- A dashed line where the trend will be: across the full width at mid-height (`top: 50%`), `border-top: 1px dashed ink-2` at opacity .45. The dash and gap lengths are the browser's (CSS gives none); in px for native they are not specified in the prototype (open point 30).
 - A note pill on the line: padding `2px 12px`, radius 10, `field` fill with `inset 0 0 0 1px edge`, 13/20 weight 400 `ink-2`, centred text. Measured 144 × 24 for "One weigh-in so far".
 - Words: "No weigh-ins yet" with none; "One weigh-in so far" with one. (The owner's option read longer; the main session shortened it because it wrapped, and the file is the truth.)
 - With one weigh-in, its dot (the end dot above, same 8 px, halo and `--c`) sits at the start of the line: `left: 0; right: auto; top: 50%; margin-left: -4px` (centred on the line's left end; measured at x −4 from the plot's left edge).
 - Caption above it: "Weigh-ins" on the left, nothing on the right.
 - The block carries no `role="img"` name; the note's words are read as text.
 
-**The rule:** the no-data state applies on Today's card too, whenever the client has fewer than two weigh-ins. Today's prototype has no client without weigh-ins, so how the 72 px slot sits in Today's flexing trend area (stays 72, the card's free height going to the note line below it, or grows) is not specified in the prototype (open point 14).
+**The rule:** the no-data state applies on Today's card too, whenever the client has fewer than two weigh-ins. Today's prototype has no client without weigh-ins. **Ruled (O200):** on Today's card the no-data plot fills the space the chart would take (never under 72 px), the dashed line across its middle and the note pill centred on it; the last note stays at the bottom of the card (proposed default, O200; no approved file draws it). Clients keeps its 72 px strip.
 
-**What counts as "too few".** The Clients file draws the trend when the client has a weight and a change since the goal began (a stand-in for "two or more weigh-ins"), one weigh-in when it has a weight and no change, and none when it has no weight. In the product the test is the length of the weigh-in series: 0, 1, or 2 and more. A series of 2 to 7 weigh-ins is spaced by the same formula (`x = i / (n - 1)`), but neither file draws one, and what the caption says then ("Last 8 weigh-ins" for three points) is not specified in the prototype (open point 15).
+**What counts as "too few".** The Clients file draws the trend when the client has a weight and a change since the goal began (a stand-in for "two or more weigh-ins"), one weigh-in when it has a weight and no change, and none when it has no weight. In the product the test is the length of the weigh-in series: 0, 1, or 2 and more. A series of 2 to 7 weigh-ins is spaced by the same formula (`x = i / (n - 1)`), but neither file draws one. **Ruled (O200):** the caption counts what is drawn, "Last 2 weigh-ins" to "Last 7 weigh-ins", and "Last 8 weigh-ins" from eight on; the accessible name uses the same number (proposed default, O200; no approved file draws it).
 
 ### 9.19 The scrubber
 
@@ -676,10 +740,10 @@ Introduced by Clients for opening a client's page from a list; the client's page
 
 **The one object.** The client card (`.card2`, mid glass, radius 28) is the page. The move animates its four insets (`top`, `left`, `right`, `bottom`, measured against its stage) and its `border-radius`, from the start box to the end box, on the layout spring (492 ms, its `linear()` curve, section 10.1), `fill: both`. Both boxes are measured with transitions switched off, so a height still easing cannot give a wrong target.
 
-| Moment | Phone (< 1024)                                                                                                                                                                                                                                                                                            | Desktop (≥ 1024)                                                                                                                                                                                                                                                            |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open   | From the tapped row's box, radius 20, to the page box (`inset: safe-t + 8px, 16px, safe-b + 92px`; measured 16, 8, 358 × 744 at 390x844), radius 28. The page's content is in the glass from the first frame: opacity 0 → 1 by 35% of the move, then 1 (`linear`, 492 ms), so no blank plate shows midway | From the card's resting box on the stage, radius 28, to the page box (`top` unchanged, `left: 0`, `right: max(0px, 100% - 900px)`, `bottom: 24px` of the stage; measured 532, 88, 876 × 888 at 1440x1000), radius 28. The content keeps its 440 px column and does not move |
-| Back   | From the page box to the row's box, radius 28 → 20. Content opacity 1 → 0 by 45%, then 0 (`linear`, 492 ms). The card's own opacity holds 1 to 75%, then fades to 0 by the end (`linear`), landing on the lens, which waits under the row for 492 + 700 ms and then lets go                               | From the page box back to the resting box, radius 28 → 28                                                                                                                                                                                                                   |
+| Moment | Phone (< 1024)                                                                                                                                                                                                                                                                                            | Desktop (≥ 1024)                                                                                                                                                                                                                                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open   | From the tapped row's box, radius 20, to the page box (`inset: safe-t + 8px, 16px, safe-b + 92px`; measured 16, 8, 358 × 744 at 390x844), radius 28. The page's content is in the glass from the first frame: opacity 0 → 1 by 35% of the move, then 1 (`linear`, 492 ms), so no blank plate shows midway | From the card's resting box on the stage, radius 28, to the page box (`top` unchanged, `left: 0`, `right: max(0px, 100% - 900px)`, `bottom: 24px` of the stage; measured 532, 88, 876 × 888 at 1440x1000), radius 28. The content keeps its 440 px column, does not move and keeps opacity 1 (no fade on open) |
+| Back   | From the page box to the row's box, radius 28 → 20. Content opacity 1 → 0 by 45%, then 0 (`linear`, 492 ms). The card's own opacity holds 1 to 75%, then fades to 0 by the end (`linear`), landing on the lens, which waits under the row for 492 + 700 ms and then lets go                               | From the page box back to the resting box, radius 28 → 28; the content and the card keep opacity 1 (no fade on back)                                                                                                                                                                                           |
 
 **Around it.** On open the list column fades out (opacity 0 over 240 ms, no pointer events) and is made `inert`; the lens lets go. On back the column fades back in over 240 ms and is no longer inert. While the move runs, further opens and closes are ignored. After open, focus goes to the page's back button (without scrolling); after back, to the row that opened it (or, if that is gone, the selected client's row). Live region: "{name}. Client page, stand-in." on open (the prototype's stand-in page), "Back to clients." on back.
 
@@ -709,9 +773,9 @@ Where `linear()` is not supported the fallback curve is `cubic-bezier(.3,1.3,.55
 | Layout  | 260       | 28      | 492 ms                | 0.4%                 | Tokens moving to new places, token and dock entrances, the ring's flight to the hero    | `withSpring({stiffness: 260, damping: 28})`    |
 | Turn    | 240       | 24      | 512 ms                | 2.1%                 | The card turning over (phone)                                                           | `withSpring(1, {stiffness: 240, damping: 24})` |
 
-The control spring's curve is applied by CSS over fixed durations: 390 ms for thumbs, cursor and rising text, 420 ms for the press release. The script runs the layout and turn springs at their own settle times. The v5 notes give the layout spring as "about 440 ms"; the file's function computes 492 ms, and the file wins.
+The control spring's curve is applied by CSS over fixed durations: 390 ms for thumbs, cursor and rising text, 420 ms for the press release. React Native's physical `withSpring({stiffness: 380, damping: 32})` settles in 416 ms (computed), so it does not match those clips frame for frame; whether native uses the physical spring or `withTiming` with the sampled curve over 390 and 420 ms is not specified in the prototype (open point 31). The script runs the layout and turn springs at their own settle times. The v5 notes give the layout spring as "about 440 ms"; the file's function computes 492 ms, and the file wins.
 
-**Card spring:** `cubic-bezier(.3,1.4,.5,1)` over 440 ms, one small overshoot. Used for the stack's depth steps, snap back after a drag, the stage light's return, the empty note's scale and the done stamp. React Native (designers' notes): `withSpring({stiffness: 220, damping: 18})`.
+**Card spring:** `cubic-bezier(.3,1.4,.5,1)` over 440 ms, one small overshoot: peak 1.053 (5.3%) at 244 ms (computed). Used for the stack's depth steps, snap back after a drag, the stage light's return, the empty note's scale and the done stamp. The designers' notes give React Native `withSpring({stiffness: 220, damping: 18})`; computed with the file's own spring function, that spring overshoots 9.1% and settles in 668 ms, so it is a different motion. The file's motion is the curve: on React Native `withTiming(target, {duration: 440, easing: Easing.bezier(.3, 1.4, .5, 1)})` reproduces it exactly.
 
 ### 10.2 Durations and easings
 
@@ -731,13 +795,15 @@ The control spring's curve is applied by CSS over fixed durations: 390 ms for th
 
 The CSS `out` and the script's `OUT` are two different curves in the file; keep each where the file uses it.
 
+**The default curve.** A CSS transition that names no timing function runs on `ease`, `cubic-bezier(.25,.1,.25,1)`. That is the curve of every opacity, colour, background and shadow transition in this doc that gives a duration and no curve (`t-move`, `t-fade` and the 500 ms light crossfades say `linear` where they are linear). React Native: `Easing.bezier(.25, .1, .25, 1)`. The script's own animations default to `OUT` (220 ms) unless they say otherwise.
+
 ### 10.3 Press
 
 Section 9.2. Scale .96, in 80 ms `ease-out`, back over 420 ms on the control spring. It answers on pointer down, well inside 100 ms. React Native: `Pressable` plus `withSpring`.
 
 ### 10.4 Counts that roll
 
-A changed number rolls: the old figure leaves by 80% of its height while fading out (200 ms, `IN`), the new one arrives from 80% on the other side while fading in (260 ms, `OUT`). A falling count rolls down, a rising one rolls up. The first value, and any value set before the screen is ready, appears without a roll. React Native: two stacked `Animated.Text`.
+A changed number rolls: the old figure leaves by 80% of its height while fading out (200 ms, `IN`), the new one arrives from 80% on the other side while fading in (260 ms, `OUT`). A falling count rolls down, a rising one rolls up. The first value, and any value set before the screen is ready, appears without a roll. The roll box is `display: inline-block; overflow: hidden; vertical-align: bottom`. The new figure is in the flow and sets the box; the old one is absolutely placed over it at its top left. So the travel is clipped to the figure's own line box, the box takes the new figure's width at once when the roll starts (no width animation: 9 → 10 widens at the first frame), and a wider old figure is clipped to the new width while it leaves. React Native: two stacked `Animated.Text`.
 
 ### 10.5 Moves between places
 
@@ -758,7 +824,7 @@ React Native: `useReducedMotion()`.
 
 ### 10.7 Haptics
 
-The prototype cannot express haptics. The designers' notes propose a success haptic on the done moment and on the ring's arrival in the hero, and the auth notes an error haptic on a wrong answer and a success haptic when a form succeeds. Not specified in the prototype (open point).
+The prototype cannot express haptics. **Ruled (O200):** five moments, nothing else. The done moment (the stamp lands): the system "success" pattern. The ring settling as the hero on a cleared day: one light tap. A wrong password or code (with the shake): the system "error" pattern. A form succeeding (the check draws in the button): "success". The scrubber: one selection tick each time the bubble's word changes (proposed default, O200; no approved file draws it). None for the turn, skip, a filter change or opening a client. Haptics follow the phone's own setting; nothing on the web. Open check: whether the app already has Expo's haptics module was not verified; if not, adding it is a dependency for the owner to approve.
 
 ### 10.8 Form motion
 
@@ -801,6 +867,13 @@ Introduced by Clients. Each part's look is in 9.16 to 9.20; this is the list, at
 
 Reduced motion (section 10.6): no entrance; rows that leave go at once; rows that stay jump; new rows fade in over 120 ms; counts and labels crossfade over 120 ms; no chart draw-in; the lens and the scrubber cut; open fades in over 120 ms and back is a cut (9.20).
 
+### 10.10 Keyframe timing (how a curve meets the keyframes)
+
+Two kinds of animation in the files, and the curve means a different thing in each:
+
+- **CSS `@keyframes` animations** apply their timing function to each segment between keyframes. The token pop (9.4), the ring's bump and bloom and the hero's (9.5), the sky's drift, the skeleton's breath, the caret's blink and the waiting band are of this kind. A segment's duration is its share of the whole: the pop, 1.16 at 35% of 420 ms, runs 147 ms up and 273 ms down, each on the full control spring curve. React Native: `withSequence` of one `withTiming` per segment, each with the curve.
+- **Web Animations** (`element.animate(keyframes, {easing})`, the script's `anim()`) apply the curve once to the whole animation, with straight lines between keyframes inside it. The nudge, the turn, the card's dip, the shake, the panel resize, the ring's flight, every entrance and the open-client move are of this kind. React Native: one progress value driven by the curve, mapped through the keyframes with `interpolate`.
+
 ## 11. Breakpoints and safe areas
 
 | Width           | Layout                                                                                |
@@ -812,7 +885,9 @@ Reduced motion (section 10.6): no entrance; rows that leave go at once; rows tha
 | 1024 to 1279 px | Compact desktop: three columns 272 / flexible / 256, ring 88, panes start 196 px down |
 | ≥ 1280 px       | Desktop: three columns 372 / flexible / 356, ring 120, panes start 136 px down        |
 
-Design sizes: 390x844 (phone) and 1440x1000 (desktop). 1024 to 1279 was checked at 1100x760 by the designers. Landscape phones, 320 px wide and 200% zoom are not specified in the prototype (open point).
+**Width, not input.** Layout follows the width only. Input changes little, and only where a file says so: hover looks follow `(hover: hover)` (the Clients row's hover is width-bound, 9.2); auth focuses Email on load only under `(hover: hover) and (pointer: fine)`; drag and throw use pointer events, so touch and mouse behave alike; the card turn is off at 1024 px and up whatever the input; a Clients row's press waits 70 ms only under a finger (`pointerType == 'touch'`). So an iPad in landscape or a touch laptop gets the desktop layout and its rules. Whether touch at desktop width should behave otherwise is not specified in the prototype (open point 32).
+
+Design sizes: 390x844 (phone) and 1440x1000 (desktop). 1024 to 1279 was checked at 1100x760 by the designers. **Landscape, 320 px and zoom (ruled, O200: "No separate landscape design. Meets the accessibility re-flow rule.").** The iPhone and Android apps are locked to portrait; tablets rotate (proposed default, O200; no approved file draws it). The web on a short sideways phone shows the phone layout, the page scrolls up and down, and the card keeps a minimum height of 360 px (proposed default, O200; no approved file draws it). At 320 px the under-360 rules apply, 16 px gutters kept, and the phone token row shows the next four, then "+N" (proposed default, O200; no approved file draws it). At 200% zoom the page re-flows as if half as wide (a 1440 window shows the phone layout); no fixed height clips text; nothing scrolls sideways (WCAG 1.4.10).
 
 Safe areas: the viewport is `viewport-fit=cover`. `safe-t = env(safe-area-inset-top, 0px)`, `safe-b = env(safe-area-inset-bottom, 0px)`. The phone screen is padded by `safe-t` at the top and `safe-b + 84px` at the bottom. The dock sits `safe-b + 12px` up; the sheet `safe-b + 8px`.
 
@@ -821,7 +896,7 @@ Nothing scrolls sideways: the root clips overflow. Overscroll is off on the body
 ## 12. Accessibility
 
 - **Touch targets:** 44 px or more everywhere. A control drawn smaller keeps a 44 px target through a transparent overhang (the phone filter tabs are 34 px tall with a 6 px overhang above and below; the turn glyph's seat is 28 px inside a 44 px button). Action buttons on the phone Today row are 46 px.
-- **Focus:** `2px solid focus`, drawn inside the glass where its contrast is controlled (offset −3 px). On a lens button it is drawn in `on-lens` at −4 px. Segmented buttons and desktop rail rows −2 px; the turn button −6 px and round; inputs and choice options +1 px; the field well and the active code cell −2 px, shown on any focus, not only keyboard focus (9.11, 9.13).
+- **Focus:** `2px solid focus`, drawn inside the glass where its contrast is controlled (offset −3 px). On the web rings show on `:focus-visible` (the keyboard), except the field well, the search well and the active code cell, which show on any focus. How a ring is drawn on native (no `outline` there) and when it shows (a hardware keyboard only, or every focus) are not specified in the prototype (open point 24). On a lens button it is drawn in `on-lens` at −4 px. Segmented buttons and desktop rail rows −2 px; the turn button −6 px and round; inputs and choice options +1 px; the field well and the active code cell −2 px, shown on any focus, not only keyboard focus (9.11, 9.13).
 - **Names:** every control has a name; icon-only controls carry `aria-label`. Key shortcuts are exposed with `aria-keyshortcuts` and `title`, never drawn as key caps, with one exception: the search plate's "/" key cap on desktop (9.17).
 - **Live region:** a polite live region announces the result of each move (the Today and Clients docs list the phrases).
 - **Long lists:** each row is a real button inside a `role="list"` named "Clients, N shown"; rows carry `aria-posinset` and `aria-setsize` because only rows near the viewport exist (9.16). Waiting rows are hidden from assistive technology.
@@ -867,41 +942,56 @@ Nothing scrolls sideways: the root clips overflow. Overscroll is off on the body
 
 The form parts (9.10 to 9.14), from the auth designer's computed figures (round 1, same method; round 2 changed no colour except adding the asterisk):
 
-| Pair                                                                 | Light        | Dark         | Needs                                   |
-| -------------------------------------------------------------------- | ------------ | ------------ | --------------------------------------- |
-| Ink on the form panel                                                | 12.24        | 7.76         | 4.5                                     |
-| Secondary ink on the form panel                                      | 6.87         | 5.66         | 4.5                                     |
-| Error sentence and icon on the form panel                            | 5.15         | 5.59         | 4.5                                     |
-| Ink in a well (typed value, code digits)                             | 11.15        | 10.66        | 4.5                                     |
-| Secondary ink in a well (label, placeholder, reveal icon)            | 6.25         | 7.78         | 4.5                                     |
-| Ink in a focused field (value, label, caret)                         | 14.73        | 6.40         | 4.5                                     |
-| Secondary ink in a focused field (placeholder; the lowest text pair) | 8.26         | 4.67         | 4.5                                     |
-| Focus ring against the form panel                                    | 12.24        | 7.76         | 3                                       |
-| Label on the primary, also under the waiting band                    | 6.50         | 11.34        | 4.5                                     |
-| Error edge against its well (not relied on: the sentence carries it) | 2.64         | 3.99         | none                                    |
-| The required asterisk (`flag`) in a well, resting and focused        | not computed | not computed | 3 (as a symbol beside text; open point) |
+| Pair                                                                 | Light                      | Dark                      | Needs                                                            |
+| -------------------------------------------------------------------- | -------------------------- | ------------------------- | ---------------------------------------------------------------- |
+| Ink on the form panel                                                | 12.24                      | 7.76                      | 4.5                                                              |
+| Secondary ink on the form panel                                      | 6.87                       | 5.66                      | 4.5                                                              |
+| Error sentence and icon on the form panel                            | 5.15                       | 5.59                      | 4.5                                                              |
+| Ink in a well (typed value, code digits)                             | 11.15                      | 10.66                     | 4.5                                                              |
+| Secondary ink in a well (label, placeholder, reveal icon)            | 6.25                       | 7.78                      | 4.5                                                              |
+| Ink in a focused field (value, label, caret)                         | 14.73                      | 6.40                      | 4.5                                                              |
+| Secondary ink in a focused field (placeholder; the lowest text pair) | 8.26                       | 4.67                      | 4.5                                                              |
+| Focus ring against the form panel                                    | 12.24                      | 7.76                      | 3                                                                |
+| Label on the primary, also under the waiting band                    | 6.50                       | 11.34                     | 4.5                                                              |
+| Error edge against its well (not relied on: the sentence carries it) | 2.64                       | 3.99                      | none                                                             |
+| The required asterisk (`flag`) in a well, resting and focused        | about 5.9 (estimate, O200) | above 10 (estimate, O200) | 3 (as a symbol beside text); the build must measure at least 4.5 |
 
-Rows marked "estimated" were derived from the computed rows, not run afresh. Not covered: text while a card is dragged or mid-turn, the ring's figure during its bloom, disabled controls (exempt), decorative 1 px rules, and v6's 13 px phone tab text and 15 px phone button text (same colours as the rows above). A measured pass on each platform is part of building.
+Rows marked "estimated" were derived from the computed rows, not run afresh. **The asterisk (ruled, O200):** `flag` stays as it is. The two figures are the design agent's arithmetic on flat fills, not measured. Open check: the build samples real pixels in both themes, resting and focused, and must show at least 4.5:1; the colour changes only if a measured value falls under that. Not covered: text while a card is dragged or mid-turn, the ring's figure during its bloom, disabled controls (exempt), decorative 1 px rules, and v6's 13 px phone tab text and 15 px phone button text (same colours as the rows above). A measured pass on each platform is part of building.
 
 ## Open points
 
-Values the prototype does not give. Each needs the owner's word or a designer's prototype before it is built.
+Values the prototype does not give. Each needs the owner's word or a designer's prototype before it is built. Points 1 to 17 were ruled by the owner on 2026-12-05 (O200) and are kept here, numbered, only so references to them still resolve.
 
-1. Haptics: which moments buzz and with which pattern (section 10.7).
-2. How the solid glass fallback looks (Android below 12, no `backdrop-filter`, Reduce Transparency, high contrast, "Solid bars") beyond taking the `g3` tint (section 4).
-3. The week ring's digit rule on the desktop ring and the hero ring (three and four characters) (section 9.5).
-4. Landscape phones, 320 px width and 200% zoom (section 11).
-5. Right-to-left layout and Urdu type in this language. ADR-0019 item 7's Urdu faces are not superseded; their sizes and pairing with Onest and Schibsted Grotesk are not specified.
-6. Dynamic type (system text size) beyond the browser's default.
-7. Whether, and where, a tenant's brand colour appears (ADR-0022).
-8. Two field looks now exist: the sheet's bordered input (9.6, from Today's stand-in sheet) and the field well with its label inside (9.11, approved with auth). Which one later forms use is not specified; the required-asterisk rule applies to both.
-9. The required asterisk's contrast in a well, resting and focused, in both themes, was not computed (section 12).
-10. Haptics on a wrong answer and on a form's success (section 10.7).
-11. Haptics on opening a client and on a scrubber drag: the Clients notes propose none and the file cannot express any. Not specified in the prototype.
-12. The list tray and lens differ between the two files that draw them: Clients' tray has no drop shadow, rows edge to edge, discs on far glass and a lens with a lift shadow (`0 10px 24px -14px lift-sh`); Today's rail keeps far glass's `shadow`, rows 4 apart, discs on `field`, and a cursor with no lift shadow (9.16). Which is the shared part, or whether each screen keeps its own, needs the owner's word.
-13. The weigh-in chart differs between Today's card and the Clients card: the area fill (gradient of `ink` .12 → 0 against a flat 7% `ink`), the baseline (`rule` against `edge`), the caption type (12/16 500 against 13/20 400) and the accessible name (9.18). His approval says the Clients chart is "drawn as Today's card draws it"; the files differ in these four values. Until he rules, each screen builds its own file's values.
-14. How the chart's no-data state (72 px) sits in Today's card, whose trend takes the card's free height (9.18).
-15. The chart with 2 to 7 weigh-ins: neither file draws it, and the caption's words then ("Last 8 weigh-ins") are not specified (9.18).
-16. Tabular figures: the shared rule says none; the Clients list row's figure uses them (section 5).
-17. Skeleton bar radius: 8 in the shared skeleton (9.8), 7 in a list's waiting row (9.16).
+1. Haptics: ruled (O200), section 10.7.
+2. The solid glass fallback: ruled (O200), section 4.
+3. The desktop and hero ring digit rule: ruled (O200), section 9.5.
+4. Landscape, 320 px, 200% zoom: ruled (O200), section 11.
+5. Right-to-left and Urdu: ruled (O200), section 5. Open check: whether the app has Urdu text today.
+6. System text size: ruled (O200), section 5.
+7. A tenant's brand colour: ruled (O200), section 2.
+8. One field look: ruled (O200), sections 9.6 and 9.11.
+9. The asterisk's contrast: ruled (O200), section 12. Open check: the measured figures.
+10. Haptics on a wrong answer and a form's success: ruled (O200), section 10.7.
+11. Haptics on opening a client and on the scrubber: ruled (O200), section 10.7.
+12. The list tray and lens: ruled (O200), Clients' version is shared, section 9.16.
+13. The weigh-in chart: ruled (O200), Today's values on both, section 9.18.
+14. The no-data chart on Today's card: ruled (O200), section 9.18.
+15. The chart with 2 to 7 weigh-ins: ruled (O200), section 9.18.
+16. Tabular figures: ruled (O200), none anywhere, section 5.
+17. Skeleton bar radius: ruled (O200), 8 everywhere, section 9.16.
 18. Tuning the glass (4.1): the build mechanism (three multipliers per theme over the tokens) is proposed, not designed or approved; the owner may settle new token values.
+19. Blur on native: expo-blur `intensity` and `tint` per level (mid, near) and per platform, and what stands in for the saturation (section 4.1).
+20. Fonts on native: the files to bundle (variable or static cuts) and the `fontFamily` and `fontWeight` mapping for 400, 500, 600 and 650 on iOS and Android (section 5).
+21. Native text: the line-height rules that reproduce the measured boxes, and the stand-ins for `ch` max widths, `text-wrap: pretty` and `balance` and `overflow-wrap: anywhere` (section 5).
+22. The sky on native: when the pools are re-placed and re-coloured while the app stays open, and whether a change animates (section 3).
+23. Shadows, the light edge and the grain on native: the recipe for the two-layer tinted shadows (and the lifts), whether Android keeps the tint, how the 1 px light edge is cut inside the radius, and the grain PNG's export (sections 2.3, 3, 4).
+24. Focus rings on native: how they are drawn and when they show (section 12).
+25. Disabled and read-only looks for the segmented control, field well, text area, choice and code cells (section 9.2). The multi-line field well is ruled (O200, section 9.6).
+26. The soft keyboard: the dock, the sheet, auth's phone layout and Clients' list when the phone keyboard is open (sections 9.3, 9.6; auth and Clients docs).
+27. The phone sheet: whether a drag down dismisses it (threshold, speed, motion), and whether the designers' "or a native sheet" stays (section 9.6).
+28. The empty note: its title colour (`ink` on Today, `ink-sky` on Clients) and its wrapping rules (set on Clients, not on Today) (section 9.7).
+29. Skeleton to content: one shared handover, or each screen its own (section 9.8). Today and auth are ruled (O200: placeholders only after 150 ms, held at least 400 ms, then a 240 ms fade under the entrance; Today doc 4.1, auth doc 7.1); Clients keeps its file's handover until ruled.
+30. The chart on native: the area's and the dot's draw-in, and the no-data line's dash and gap in px (section 9.18).
+31. The control spring on native: the physical spring (416 ms) or the sampled curve over the CSS durations (390, 420 ms) (section 10.1).
+32. Touch at desktop width: whether touch input should change any desktop rule (section 11).
+33. Clients' list row text on the tray: the Clients file sets the name and trailing figure in `ink-sky` though they sit on far glass, where text is `ink` elsewhere (section 5, 9.16). The file does this; keep or change is the owner's call.

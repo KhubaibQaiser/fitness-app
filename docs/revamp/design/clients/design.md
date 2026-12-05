@@ -153,11 +153,11 @@ The shared sky (shared 3) with one layer added between the pools and the grain: 
 - Phone: the veil covers the whole screen.
 - Desktop: `linear-gradient(90deg, veil 0, veil 540px, transparent 820px)` across the screen, so the roster side is veiled and the stage keeps the vivid sky (1024 to 1279: `veil 460px`, `transparent 700px`).
 
-Why: the designer's contrast run (9.4) found rows on the bare sky at 1.85:1 (dark) and 4.09:1 (light); 62% rather than `vig`'s 50% was needed for the red status line to reach 4.5:1 in light. The owner then added the far-glass tray on top (shared 9.16); the veil stays in the file, and whether both are needed is one of the designer's questions (16, item 7).
+Why: the designer's contrast run (9.4) found rows on the bare sky at 1.85:1 (dark) and 4.09:1 (light); 62% rather than `vig`'s 50% was needed for the red status line to reach 4.5:1 in light. The owner then added the far-glass tray on top (shared 9.16); the veil stays in the file, and the owner ruled that both stay (O200; 16, item 7).
 
 ### 3.7 z-order
 
-Back to front: sky (0); the app (1), inside it the column (title row, then the plate at `z-index: 5` within the scroller, the scrubber at 6), the full-screen note (`#note`, 3), the stage (8: the stage light at −1 inside it, the card, "Open client"); the dock (20); the scrim (50); the sheet (51). The stand-in screen for other dock items is 5 (not the design).
+Back to front: sky (0); the app (1), inside it the column (title row, then the plate at `z-index: 5` within the scroller, the scrubber at 6), the full-screen note (`#note`, 3), the stage (8: the stage light at −1 inside it, the card, "Open client"); the dock (20); the scrim (50); the sheet (51). The stand-in screen for other dock items is 5 (not the design). The same stack holds on the phone: the column sets no z-index of its own, so the plate (5) and the scrubber (6) stack in the app's layer with the note (3), the stage (8) and the dock (20). The card that grows into the client's page lives in the stage, so on the phone it passes over the plate, the scrubber and the rows, and under the dock.
 
 ## 4. Scrolling and pinning
 
@@ -187,7 +187,7 @@ The shared search plate (shared 9.17). Chips, each with a rolling count (shared 
 | New       | new clients                                 | `new`                                          |
 | On track  | on track                                    | `onTrack`: on track **and due today**          |
 
-The file and the server disagree on where a client who is due today belongs (10.3, open point 2).
+The file and the server disagree on where a client who is due today belongs. Ruled (O200): the file's chips stand, due today counts under **Needs you**, and the server's filter and counts change to match (10.2). Counts above 999 (ruled, O200) read "1.2k" (one decimal, small k, as the week ring writes thousands); assistive technology gets the exact number.
 
 ### 5.3 The sort line
 
@@ -197,7 +197,7 @@ A text button under the plate: inline flex, gap 6, `min-height: 28px`, radius 8,
 
 The shared list tray, list row and lens (shared 9.16), with Clients' values: tray without a drop shadow, rows edge to edge, 68 px on the phone and 56 on desktop, discs on far glass, the lens with its lift shadow. The list is a `ul` with `role="list"`, named "Clients, N shown"; the lens is its first item, `role="presentation"` and hidden.
 
-**A row**, left to right: the disc (initials, shared 9.4's rule); the name (one line, ellipsis, `ink-sky`; 650 on the selected row on desktop); the status line (one line, ellipsis); the figure, only for an overdue client.
+**A row**, left to right: the disc (initials, shared 9.4's rule); the name (one line, ellipsis, `ink-sky`; 650 on the selected row on desktop); the status line (one line, ellipsis; shared 9.16); the figure, only for an overdue client (`ink-sky`, `ink` on the lens). The file sets `ink-sky` on the name and the figure although the rows lie on the far-glass tray, where shared section 5 says text uses `ink`; the two match in light and differ in dark (`#ffffff` against `#f4f8f7`). Keep or change is the owner's call (open point 21); until he rules, build the file's value (shared 5 notes the exception).
 
 | Status (`status.code`) | Status line                                         | Icon (14 px) | Line colour        | Family (dot, light)   | Figure  |
 | ---------------------- | --------------------------------------------------- | ------------ | ------------------ | --------------------- | ------- |
@@ -218,7 +218,7 @@ Dates read "Today", "Yesterday", "Tomorrow" (lower case inside a sentence) or "W
 
 Today's card object (Today doc 3.6) holding one client, on mid glass `g2`, radius 28, `overflow: hidden`, flex column. Its content scrolls inside it (`overflow: hidden auto`, no scroll bar) when it is taller than the card. Padding `0 24px 24px` (desktop ≥ 1280 `0 32px 32px`; 1024 to 1279 `0 24px 24px`). Each fact once: the strip says the status, the sentence what it means, one figure, then the chart, then the rest in one well.
 
-1. **Strip**, 44 tall (Today's is 36): the status icon (16 px, stroke 2.2) and words, 14/20 650 in the family's colour, gap 8, no wrap. On the opened page only, the back button at its right (5.8).
+1. **Strip**, 44 tall (Today's is 36): the status icon (16 px, stroke 2.2) and words, 14/20 650 in the family's colour, gap 8, no wrap. The colours: red flag `flag`; overdue and off track `over`; due and new `draft`; on track `ink-2` (the Clients file gives the clear family `--c: ink-2`, which has no text token of its own). A new client has no icon: the words start at the strip's left edge (the 8 px gap is only between items). On the opened page only, the back button at its right (5.8).
 2. **Name**, 4 below the strip: 32/36 display 650, `−.025em` (desktop ≥ 1280: 40/44; 1024 to 1279: 32/36); at most two lines, then an ellipsis (`-webkit-line-clamp: 2`, `overflow-wrap: anywhere`); the full name in the `title` attribute.
 3. **Sentence**, 8 below: 16/24 `ink-2`, at most 36 characters wide, `text-wrap: pretty`.
 4. **Figure row**, 16 below, when there is a figure: baseline-aligned, wrapping, gap `0 8px`: the figure 48/48 display 650 `−.03em` (desktop ≥ 1280: 56/56; 1024 to 1279: 48/48), the unit 20/24 display 650, the caption 14/20 `ink-2`. A caption that does not fit wraps to its own line (measured on the phone for "−3.1 kg since the goal began").
@@ -236,15 +236,16 @@ Today's card object (Today doc 3.6) holding one client, on mid glass `g2`, radiu
 | New       | none, "New client"          | "No check-in yet. The first is due {date}."                                       | weight                                        |
 | On track  | `check`, "On track"         | "Nothing is waiting."                                                             | weight                                        |
 
-"Weight" is the latest weight to one decimal, unit "kg", caption "{−/+}{change} kg since the goal began" (the minus is U+2212), "no change since the goal began" at 0, "first weigh-in" when there is no change figure. A client with no weight has no figure row.
+"Weight" is the latest weight to one decimal, unit "kg", caption "{−/+}{change} kg since the goal began" (the minus is U+2212), "no change since the goal began" at 0, "first weigh-in" when there is no change figure. A client with no weight has no figure row. **As built (ruled, O200)**, the caption follows the weigh-in series (10.2): "first weigh-in" exactly when the series has one point; with an active goal and two or more, the change "since the goal began"; with two or more and no active goal, "latest weigh-in" (proposed default, O200; no approved file draws it); with none, no figure row.
 
 ### 5.6 The weigh-in chart on the card
 
-The shared weigh-in chart (shared 9.18), Clients column: 112 px plot, flat 7% `ink` area, `edge` baseline, 13/20 caption, the end dot in the family's colour (on track: `ink-2`). The owner's words: "the client open modal should contain a related suitable graph too".
+The shared weigh-in chart (shared 9.18). The Clients file draws its own column (flat 7% `ink` area, `edge` baseline, 13/20 caption); ruled (O200), the build uses Today's values on both screens (the `ink` .12 → 0 gradient area, the `rule` baseline, the 12/16 500 caption), and keeps the 112 px plot, the end dot in the family's colour (on track: `ink-2`). Heights measured from the file elsewhere in this doc use its 13/20 caption; the built caption line is 4 px shorter. The owner's words: "the client open modal should contain a related suitable graph too".
 
 - Caption left "Last 8 weigh-ins". Caption right, only for an overdue client, "latest **{X} kg**": an overdue card's figure is days, so the chart says the weight. For every other status the figure row already says the weight, so the caption's right side is empty.
 - When the chart is drawn, the details well's "Weight" row is dropped, so the weight is said once.
-- Named `role="img"` "Weight over the last 8 weigh-ins, latest {X} kilograms".
+- Named `role="img"` "Weight over the last 8 weigh-ins, latest {X} kilograms" in the file; as built (O200), the shared name "Weight over the last N weigh-ins, from X to Y kilograms" (shared 9.18). With 2 to 7 weigh-ins the caption reads "Last N weigh-ins" (shared 9.18).
+- Where the series comes from (ruled, O200): the card asks for its one client from the existing per-client progress endpoint and takes the last 8 weights, fetched as soon as a row is selected or hovered; until it arrives the chart's place shows one skeleton bar of the chart's exact height, so nothing shifts (proposed default, O200; no approved file draws it).
 - It draws in each time the card's content is drawn (selecting, opening): 520 ms after 120 ms (shared 9.18).
 - Too few weigh-ins: the shared no-data state, caption "Weigh-ins", "One weigh-in so far" with its dot at the line's start, or "No weigh-ins yet". Measured: one weigh-in, plot 72 tall (phone 40, 256, 310 × 72), pill 144 × 24, dot at x 36; none, pill 128 × 24 ("No weigh-ins yet", desktop, client 28 in the many-clients set).
 
@@ -252,14 +253,14 @@ The shared weigh-in chart (shared 9.18), Clients column: 112 px plot, flat 7% `i
 
 One recessed well (shared 4): radius 16, padding `4px 16px`, `well` fill and the well shadow, 20 below the chart, labelled "Details". A list of rows, each `min-height: 36px`, flex, space-between, items centred, gap 16, 14/20; a 1 px `rule` above every row but the first. Label `ink-2`, not shrinking; value weight 500, right-aligned, no wrap, gap 8 to a chip.
 
-| Row           | When                                               | Value                                                                                                                                                      |
-| ------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Goal          | always                                             | "Lose weight", "Gain weight", "Maintain", "Recomposition", or "Not set"                                                                                    |
-| Last check-in | always                                             | its date, or "None yet"                                                                                                                                    |
-| Adherence     | when there is a last check-in and a rating         | 1 to 5 as "Off plan", "Mostly off plan", "Partly on plan", "Mostly on plan", "Fully on plan"                                                               |
-| Weight        | overdue, with a weight, and no chart drawn         | "{X} kg", with ", {±change} since start" when there is a change                                                                                            |
-| Next check-in | not overdue, not due, not new, and there is a date | its date                                                                                                                                                   |
-| Plan          | always                                             | "Version {n}" and the raised chip (shared 4): "Published" with a filled 6 px dot; "Draft" or "Needs review" with a hollow dot (1.5 px ring); or "None yet" |
+| Row           | When                                               | Value                                                                                                                                                                                                                                                                            |
+| ------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Goal          | always                                             | "Lose weight", "Gain weight", "Maintain", "Recomposition", or "Not set"                                                                                                                                                                                                          |
+| Last check-in | always                                             | its date, or "None yet"                                                                                                                                                                                                                                                          |
+| Adherence     | when there is a last check-in and a rating         | 1 to 5 as "Off plan", "Mostly off plan", "Partly on plan", "Mostly on plan", "Fully on plan"                                                                                                                                                                                     |
+| Weight        | overdue, with a weight, and no chart drawn         | "{X} kg", with ", {±change} since start" when there is a change                                                                                                                                                                                                                  |
+| Next check-in | not overdue, not due, not new, and there is a date | its date                                                                                                                                                                                                                                                                         |
+| Plan          | always                                             | "Version {n}" and the raised chip (shared 4): "Published" with a filled 6 px dot; "Draft" or "Needs review" with a hollow dot (1.5 px ring); or "None yet". The chip's text is `ink` (inherited) and the dot draws in it (`currentColor`), so both dots are `ink` in both themes |
 
 ### 5.8 The back button (opened page only)
 
@@ -272,7 +273,7 @@ Today's turn-button seat with a cross: absolutely placed at the strip's right, `
 
 ### 5.10 The scrubber
 
-The shared scrubber (shared 9.19) at the column's right edge. Its words: "Red flag", "Overdue", "Off track", "Due", "New", "On track" in urgency order; the first letter of the name in name order.
+The shared scrubber (shared 9.19) at the column's right edge. Ruled (O200): it stays, with the API change that lets a drag reach any page (10.2). A selection haptic ticks each time its word changes (shared 10.7). Its words: "Red flag", "Overdue", "Off track", "Due", "New", "On track" in urgency order; the first letter of the name in name order.
 
 ### 5.11 The dock
 
@@ -313,11 +314,11 @@ The file's proto panel lists six (populated, loading, first run, error, end of l
 
 **Not drawn:**
 
-- A failed next page. The designer's proposal (not approved): the waiting rows of that page stop breathing and one reads "Couldn't load more. Try again" as a text button. Not specified in the prototype.
-- `422 INVALID_CURSOR` (the list changed under the cursor): not specified in the prototype; the API's own words are "This page link has expired. Reload the list." (2.2).
-- Offline: not specified beyond the error note's words.
-- A role that may not read a field (null fields, 2.2): what the row and the card show then is not specified in the prototype, except "Not set" for a goal and "None yet" for a plan, which the file uses for missing data.
-- Counts above 999 in the chips: not specified (designer's question 9).
+- A failed next page (ruled, O200): its waiting rows stop breathing and the first reads "Couldn't load more." with a "Try again" text button (proposed default, O200; no approved file draws it).
+- `422 INVALID_CURSOR` (the list changed under the cursor), ruled (O200): the app reloads the list from the top by itself, keeping the chip and the search; no message.
+- Offline (ruled, O200): with rows showing, they stay, with Today's quiet pill "Offline. Showing the last update." (proposed default, O200; no approved file draws it) (Today 4.7); with nothing loaded, the error note (state 7).
+- A role that may not read a field (null fields, 2.2), ruled (O200): that line is left out; a missing goal or plan still reads "Not set" or "None yet", as the file has.
+- Counts above 999 in the chips: ruled (O200), "1.2k" (5.2).
 
 ## 7. Motion, moment by moment
 
@@ -325,11 +326,11 @@ Values at normal speed (`k = 1`). Shared springs and easings: shared 10. The lis
 
 ### 7.1 First entrance
 
-1. Loading (state 1) while data loads. Controls jump to place on first layout (no transition) and their transitions return on the next frame.
+1. Loading (state 1) while data loads. Controls jump to place on first layout (no transition) and their transitions return on the next frame. The title, "New client", the plate and the sort line have no entrance of their own: they are on screen from the first frame of loading. The plate's counts are hidden while it is busy and show as a cut when the data arrives, then roll (step 2).
 2. On data: every count is set to 0, then to its value, so it rolls up (shared 10.4); the sort label is set fresh (no roll).
-3. Rows arrive: the first 16 in list order, 28 ms apart, from opacity 0, `translate: 0 8px`, `scale: .96`, on the layout spring (492 ms).
+3. Rows arrive: the waiting rows are removed at once (no fade) in the same frame, and the first 16 real rows enter in list order, 28 ms apart, from opacity 0, `translate: 0 8px`, `scale: .96`, on the layout spring (492 ms).
 4. "End of the list" fades in over 240 ms, `min(16, rows) × 28 + 120` ms in.
-5. Desktop: the card is dealt in from `translate: 0 46%`, `scale: .94`, opacity 0, on the card spring (440 ms `cubic-bezier(.3,1.4,.5,1)`); "Open client" fades in over 240 ms, 200 ms in. The chart draws in (520 ms after 120 ms).
+5. Desktop: the skeleton in the card is replaced by the client's content at once (no fade), and the card is dealt in from `translate: 0 46%`, `scale: .94`, opacity 0, on the card spring (440 ms `cubic-bezier(.3,1.4,.5,1)`); "Open client" fades in over 240 ms, 200 ms in. The chart draws in (520 ms after 120 ms).
 6. The dock rises (shared 9.3), 120 ms in, on the first load only.
 
 Not under reduced motion: rows, card and dock appear at once.
@@ -340,11 +341,13 @@ Shared 9.2 on every control; rows press to .98 and, under a finger, after 70 ms 
 
 ### 7.3 Typing in the search
 
-Every keystroke re-runs the search (no debounce in the file) and re-flows the list (7.4). 600 ms after the last keystroke the live region announces the count. The address is updated (8.3). The clear button arrives on the first character (shared 9.17).
+Every keystroke re-runs the search in the file (no debounce) and re-flows the list (7.4). **As built (ruled, O200):** the search runs 250 ms after the last key press (proposed default, O200; no approved file draws it), and at once on Enter or on clearing. The rows on screen stay until the new ones arrive (no skeleton); if the answer takes over 400 ms (proposed default, O200; no approved file draws it) the old rows dim to half opacity. Chip counts keep their old numbers and roll to the new ones. 600 ms after the last keystroke the live region announces the count. The address is updated (8.3). The clear button arrives on the first character (shared 9.17).
 
 ### 7.4 Re-flow (search, chip, order)
 
 Shared 10.9: leavers out by 90 ms; 70 ms in, stayers slide over 240 ms on `out` and arrivals fade in over 260 ms from scale .96; the end line last (hidden for 60% of 420 ms, then in). Counts and the sort label roll. The chip thumb slides (shared 9.1). If the list was scrolled, it returns to its top first with the plate pinned. If the result is empty, the rows leave and the empty note arrives (opacity 240 ms, scale .96 → 1 on the card spring, 440 ms). On desktop, if the selected client left the list, the first client is selected and the card changes (7.6).
+
+**Interruptions.** Nothing queues; a new change takes over from where things are. A keystroke during a re-flow re-runs it: rows still sliding are retargeted from their current place (a fresh 240 ms slide after a fresh 70 ms wait), rows already leaving keep leaving, and new arrivals fade in after 70 ms. A chip, search or order change during the first entrance re-flows the rows that are still entering. Rapid arrow keys on desktop: the lens is retargeted on every key (its transition runs from where it is), the card's content stays faded until 120 ms after the last key and then shows only the last client (each key cancels the previous swap), and each key restarts the card's dip. Opening and going back ignore further opens and closes while they run (shared 9.20); opening during the 440 ms entrance is not guarded (14.2).
 
 ### 7.5 Scroll and the plate
 
@@ -355,7 +358,7 @@ The title leaves with the content (no script). The plate pins and becomes near g
 A click on another row (or an arrow key):
 
 1. The lens slides to the row (390 ms, control spring curve; a jump past one viewport cuts).
-2. The card's content fades out (240 ms); 120 ms in, the new client's content replaces it, scrolled to its top, and fades in (240 ms). At the same time the card dips to `scale: .985` at 30% and back to 1 over 416 ms (`ease-out`).
+2. The card's content fades toward 0 (opacity, 240 ms, default `ease`); 120 ms in, when it has reached about .2 (computed), the new client's content replaces it, scrolled to its top. The content box is the same element, so the fade reverses from where it was: the new content rises from about .2 back to 1, and the browser shortens a reversed transition in proportion, so this takes about 193 ms on `ease` (computed from the CSS reversing rule). At the same time the card dips to `scale: .985` at 30% and back to 1 over 416 ms (`ease-out`).
 3. The card's height eases to the new content over 390 ms on the control spring curve; "Open client" moves with it.
 4. The stage light crossfades to the new family over 500 ms `linear`.
 5. The new chart draws in (520 ms after 120 ms).
@@ -424,7 +427,7 @@ Keys other than Escape are ignored while the sheet or a page is open, on another
 
 ### 8.3 The page address
 
-Search, chip and order live in the address fragment: `#q={query}&show={attention|new|onTrack}&sort=name`, each left out at its default (`replaceState`, no history entry). It is read on load (the query cut to 60 characters; an unknown chip or order is ignored), so a reload or a shared link keeps them. The open page and the selection are not kept. How the app maps this onto its router (search params on web, state on native) is not specified in the prototype.
+Search, chip and order live in the address fragment: `#q={query}&show={attention|new|onTrack}&sort=name`, each left out at its default (`replaceState`, no history entry). It is read on load (the query cut to 60 characters; an unknown chip or order is ignored), so a reload or a shared link keeps them. The open page and the selection are not kept. **As built (ruled, O200):** the chip and the order live in the address, replaced in place (no extra Back steps). The search text is kept in memory only, not in the address (proposed default, O200; no approved file draws it): it is usually a client's name, and names should not sit in addresses, history or logs. An open client adds one history step, so the browser's Back closes it. On the phone apps the same state lives in the screen, and the system back gesture closes an open client first.
 
 ## 9. Accessibility
 
@@ -518,18 +521,20 @@ Unused by this design: `counts.redFlag`, `counts.overdue`, the other five sorts,
 
 ### 10.2 Changes needed (no database change)
 
-1. **The weigh-in series for the chart.** The roster row has only the latest weight (`roster.ts:260-275`). The chart needs up to the last 8 weights (`vitals.weight_kg`, `vitals.recorded_at`, rows not replaced, as `roster.ts:271`). Where they come from is not decided: add them to the roster row, or read them for the one client on the card from `GET /v1/clients/{clientId}/vitals` (`apps/api/src/routes/vitals-goals.ts:20-39`, the history newest first, typed today only as an open object list) or from `GET /v1/clients/{clientId}/progress` (Today doc 8.3). Open point 11. The chart's empty states key off the series' length (shared 9.18).
-2. **The scrubber's jump to a far page.** Pages are keyset only (`roster.ts:116-137`, `:367-371`): to show row 240 the client must walk every page before it. A jump needs a page that is not the next one: an offset, or "the page holding position N". The server already sorts the whole list in memory (`roster.ts:361-371`), so the cut is cheap. Without it the scrubber can only reach loaded pages (open point 1, the designer's question).
+1. **The weigh-in series for the chart.** The roster row has only the latest weight (`roster.ts:260-275`). The chart needs up to the last 8 weights (`vitals.weight_kg`, `vitals.recorded_at`, rows not replaced, as `roster.ts:271`). Ruled (O200): read for the one client on the card from the existing per-client progress endpoint (5.6), so this item needs no API change. The options were: add them to the roster row, or read them for the one client on the card from `GET /v1/clients/{clientId}/vitals` (`apps/api/src/routes/vitals-goals.ts:20-39`, the history newest first, typed today only as an open object list) or from `GET /v1/clients/{clientId}/progress` (Today doc 8.3). The chart's empty states key off the series' length (shared 9.18).
+2. **The scrubber's jump to a far page.** Pages are keyset only (`roster.ts:116-137`, `:367-371`): to show row 240 the client must walk every page before it. A jump needs a page that is not the next one: an offset, or "the page holding position N". The server already sorts the whole list in memory (`roster.ts:361-371`), so the cut is cheap. Without it the scrubber can only reach loaded pages. Ruled (O200): the scrubber stays and the API makes this change.
+   **Owed API work (ruled, O200). None of it needs a database change.** (a) Item 35: the roster's `attention` chip and its count include CHECKIN_DUE (10.3). (b) Item 36: the `status` order ranks due today before new and sorts overdue by days, longest first (10.3). (c) Item 41: the roster can return the page holding a given position (item 2 above).
+
 3. **The list moves to `/v1/roster`.** The shipped screen reads `GET /v1/clients` (2.1), which has no paging, no server chips and a 200-client cap. The build uses `useRoster` and the roster prefetch (2.2). This is an app change, not an API change.
 
 ### 10.3 Where the file and the API disagree
 
 The file's demo data stands in for the API and gets two rules wrong against the code:
 
-- **Due today.** The file puts a client who is due today in **Needs you** (`FILT.attention` includes `due`). The API counts and filters them under **On track** (`roster.ts:186-192`, `attention.ts:6`). Either the server's `attention` chip changes (an API change: CHECKIN_DUE would need attention) or the design's chips follow the server. Open point 2.
-- **Most urgent first.** The file orders red flag, overdue (longest first), off track, due, new, on track, then name. The API orders red flag, overdue, off track, then due and new **mixed by name**, then on track, with **no** longest-overdue-first (`roster.ts:77-90`). Following the file needs an API change to the status rank and a days-overdue tie-break. Open point 10.
+- **Due today.** The file puts a client who is due today in **Needs you** (`FILT.attention` includes `due`). The API counts and filters them under **On track** (`roster.ts:186-192`, `attention.ts:6`). Ruled (O200): the server's `attention` chip changes (CHECKIN_DUE counts as needing the coach); the file's chips stand.
+- **Most urgent first.** The file orders red flag, overdue (longest first), off track, due, new, on track, then name. The API orders red flag, overdue, off track, then due and new **mixed by name**, then on track, with **no** longest-overdue-first (`roster.ts:77-90`). Ruled (O200): the file's order stands (red flag, overdue longest first, off track, due today, new, on track, then name A to Z), with the API change to the status rank and the days-overdue tie-break.
 
-Smaller points: the file's chart test (a change figure exists) is a stand-in for "two or more weigh-ins" (shared 9.18); `weightChangeKg` is latest weight minus the active goal's start weight, so it is null when there is no active goal (or no weight, or no grant), not when there is only one weigh-in; neither the chart test nor the "first weigh-in" caption can be read from it, and the caption needs the series' length (open point 12).
+Smaller points: the file's chart test (a change figure exists) is a stand-in for "two or more weigh-ins" (shared 9.18); `weightChangeKg` is latest weight minus the active goal's start weight, so it is null when there is no active goal (or no weight, or no grant), not when there is only one weigh-in; neither the chart test nor the "first weigh-in" caption can be read from it; the caption follows the series' length (ruled, O200, 5.5).
 
 ## 11. What was left out, and why
 
@@ -581,7 +586,7 @@ The file wins in each case:
 ### 14.2 Behaviours of the file to know before building
 
 - The prototype's demo order and chips assume rules the API does not have (10.3).
-- The file searches on every keystroke; the shipped screen debounces 300 ms; the designer's notes suggest about 150 ms and keeping the previous rows until the answer arrives. The debounce is not specified in the prototype (open point 13).
+- The file searches on every keystroke; the shipped screen debounces 300 ms; the designer's notes suggest about 150 ms and keeping the previous rows until the answer arrives. Ruled (O200): 250 ms, keeping the previous rows (7.3).
 - The card's content height is measured by script on desktop (`--chc`) after every content change and on resize.
 - The scrubber and the end-of-list control are fed by local pages; a real far jump needs 10.2 item 2.
 - Opening a client during the 440 ms entrance starts the flight from wherever the card is; the file does not guard it (designer's notes).
@@ -594,26 +599,31 @@ From the designer's notes, kept where the file agrees: rows `@shopify/flash-list
 
 For the owner. Each gives the prototype's current choice.
 
-**The designer's nine questions (none answered):**
+**The designer's nine questions (all ruled on 2026-12-05, O200):**
 
-1. **Keep the scrubber?** It needs the far-page API change (10.2). The file keeps it.
-2. **The four chips.** The file has All, Needs you, New, On track, with due-today clients in Needs you; the API puts them in On track (10.3).
-3. **"Next check-in {date}" on calm rows** instead of "On track" 243 times. The file does it.
-4. **Adherence words** "Off plan" … "Fully on plan" for 1 to 5 are the designer's. The file uses them.
-5. **"Off track"**: the file says "Progress is off track for the goal." The red flag sentence does not say why, because the roster does not carry the reason.
-6. **Desktop: a click selects, a second click opens.** The file does it (and a double click opens).
-7. **The 62% veil behind the roster.** The file keeps it under the owner's tray.
-8. **The dock over moving rows**: the file keeps the shared dock unchanged.
-9. **Counts above 999 in the chips**: the file does not shorten them.
+1. **Keep the scrubber?** Ruled (O200): kept, with the far-page API change (10.2).
+2. **The four chips.** Ruled (O200): the file's chips; due today under Needs you; the API changes (10.2).
+3. **"Next check-in {date}" on calm rows.** Ruled (O200): kept as the file has it.
+4. **Adherence words.** Ruled (O200): kept as the file has them.
+5. **"Off track" sentence.** Ruled (O200): kept as the file has it.
+6. **Desktop: a click selects, a second click opens.** Ruled (O200): kept (a double click or Enter opens too).
+7. **The 62% veil behind the roster.** Ruled (O200): kept under the tray.
+8. **The dock over moving rows.** Ruled (O200): kept unchanged.
+9. **Counts above 999 in the chips.** Ruled (O200): "1.2k" (5.2).
 
 **Not checked by anyone:** Safari; a real phone; 768 to 1023 px; screen-reader audio; frame rate with 300 clients; the zero-weigh-in card on screen (it is in the 300 set, clients 28, 60, 72, 164; measured here headless, never looked at); the dark theme after the owner's edits.
 
 **Raised while writing this doc:**
 
-10. The default order: follow the file (needs an API change) or the API (10.3).
-11. Where the weigh-in series comes from (10.2 item 1).
-12. The caption "first weigh-in": in the file it shows whenever the change since the goal began is missing; in the product it must come from the series having one point (10.3).
-13. The search debounce, and keeping the previous rows while a search loads (14.2).
-14. A failed next page, `422 INVALID_CURSOR`, offline, null fields for a narrower role (6, "Not drawn").
-15. Haptics on opening a client and on scrubbing: not specified in the prototype.
-16. The shared open points this screen raised: the tray and lens against Today's rail (shared 12), the chart's values against Today's (shared 13), the chart with 2 to 7 weigh-ins (shared 15), tabular figures in the row figure (shared 16), the waiting row's bar radius (shared 17).
+10. The default order: ruled (O200), the file's order with the API change (10.3).
+11. Where the weigh-in series comes from: ruled (O200), the per-client progress endpoint (5.6).
+12. The caption "first weigh-in": ruled (O200), from the series' length (5.5).
+13. The search debounce: ruled (O200), 250 ms, keeping the previous rows (7.3).
+14. A failed next page, `422 INVALID_CURSOR`, offline, null fields: ruled (O200), section 6 "Not drawn".
+15. Haptics on opening a client and on scrubbing: ruled (O200), none on opening, a tick on the scrubber (shared 10.7).
+16. The shared open points this screen raised (tray and lens, chart values, 2 to 7 weigh-ins, tabular figures, bar radius): all ruled (O200), see the shared doc. Still open there: the empty note's two title colours (shared 28) and the native points (shared 19 to 27, 29 to 33).
+17. **System back on the open page:** ruled (O200, 8.3): the system back gesture (and the browser's Back) closes an open client first. Whether it plays the back move of shared 9.20 or cuts is not specified in the prototype.
+18. **The soft keyboard over the list:** with the phone search focused, the scroller's bottom padding, the scrubber's bounds and the dock's place. Not specified in the prototype (shared open point 26).
+19. **Refresh and live changes:** pull to refresh, a refetch on returning to the screen, and the motion when a client's status changes while the list is shown. Not specified in the prototype.
+20. **The page address on the router:** ruled (O200), 8.3.
+21. **The row text on the tray:** the file sets the row's name and figure in `ink-sky` though they sit on the far-glass tray (5.4; shared open point 33). The file does this; keep or change is the owner's call.

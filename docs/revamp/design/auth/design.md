@@ -97,7 +97,7 @@ Other contents at this size (measured, panel heights in section 6): the signup d
 
 The same rules. `atop` is 92.96, so everything sits 25.2 higher: wordmark y 93, sentence y 125, panel y 169, the top veil 341.2 tall (measured). Sign in idle ends at y 485 and fits with room to spare.
 
-The signup details (504 tall) end at y 673 with the auth column 697 tall, so the page scrolls by 33 px; the primary (y 545 to 601) and the footer row (613 to 661) are in view (measured). The fit rule (section 4) does not run when the panel changes to another form, only when the form already showing changes; see open point 9.
+The signup details (504 tall) end at y 673 with the auth column 697 tall, so the page scrolls by 33 px; the primary (y 545 to 601) and the footer row (613 to 661) are in view (measured). In the file the fit rule (section 4) does not run when the panel changes to another form, only when the form already showing changes; ruled (O200): the build runs it on every change, so the arriving sign-up is fitted too (section 4).
 
 ### 3.3 Desktop, designed at 1440x1000
 
@@ -139,7 +139,7 @@ Columns `minmax(0, 320px) minmax(0, 400px)`, gap 40; sentence 32/36, at least 72
 
 ### 3.5 768 to 1023
 
-The phone layout, centred at 520 wide. Not designed separately and not checked (open point).
+The phone layout, centred at 520 wide. Ruled (O200): no separate tablet design. Not checked in a browser at these widths.
 
 ### 3.6 The sky and the veil
 
@@ -170,6 +170,8 @@ So the brand and the panel move up, never closer than 24 px to the top, until th
 
 The file's comment says "down to a 16 px top gap"; its code uses 24, and the owner's note says 24. Build 24.
 
+**On a change of content too (ruled, O200).** The fit rule runs on any change of what the panel holds, one form replacing another included, and the panel changes height and position in one layout-spring move that settles once (the resize rule of shared 9.10, carrying the top edge). The file runs it only for changes inside a form (14.2); the build does not copy that.
+
 ## 5. Parts
 
 ### 5.1 Brand
@@ -187,7 +189,9 @@ The file's comment says "down to a 16 px top gap"; its code uses 24, and the own
 | Reset                   | "Reset your password."                  |
 | Reset done              | "Password updated. Signing you in."     |
 
-When it changes the old sentence fades out over 100 ms `linear` and the new one rises 8 px and fades in on the control spring (416 ms), starting at 100 ms. The two sit stacked in one box while they cross.
+When it changes the old sentence fades out over 100 ms `linear` and the new one rises 8 px and fades in on the control spring (416 ms), starting at 100 ms. The two sit stacked in one box while they cross: the new sentence is in the flow and sets the box, the old one is laid over it (absolutely placed at its top left). So the box takes the new sentence's height at once when the change starts, with no animation: on desktop sign in (132) to forgot or reset (88) shrinks it by 44, and because the brand is centred on the panel, the brand block re-centres at once (the wordmark moves by half the difference), while the panel's own height animates (7.6).
+
+On native the desktop sentence's balanced wrapping (`text-wrap: balance`), which sets these heights, has no equivalent; the accepted native wrapping, or explicit line breaks per sentence, are not specified in the prototype (shared open point 21).
 
 ### 5.2 Panel
 
@@ -235,30 +239,35 @@ The join code is not checked on the client.
 A failure that belongs to no field is a quiet well with an icon and a sentence, not a red band. It sits in a slot directly above the primary.
 
 - Well fill and shadow (shared 4), radius 16, padding `12px 16px`, `display: flex`, gap 12, items at the top, 14/20 `ink`.
-- Icon 20 px (stroke 1.75) in `over` (the overdue amber), one per kind: `off` (no connection), `warn` (server trouble), `clock` (rate-limited), `lock` (locked out).
+- Icon 20 px (stroke 1.75) in `over` (the overdue amber), set at the top of the text with no offset (`align-items: flex-start`, no margin: the 20 px icon's top meets the first 20 px line's top), one per kind: `off` (no connection), `warn` (server trouble), `clock` (rate-limited), `lock` (locked out).
 - An optional second line (the request reference): 12/16 `ink-2`, 2 above, as a block.
 - Measured: one line 44 tall, two 64; two lines plus the reference line 82 (the server notice, phone); three lines 84 (implied by the locked-out panel's 408 in section 6).
 - It rises 8 px and fades in on the layout spring (492 ms) as the panel grows (shared 9.10). The alert region announces its sentence. The next submit clears it before the new answer.
 
 ### 5.5 Info line
 
-On the code step and the reset step, first in the panel: 14/20 `ink-2`, a 16 px `mail` icon (stroke 2.2, 2 down), gap 8, padding `8px 16px 4px`; the address in `ink` 500, breaking anywhere so a long address wraps. Copy: "We sent a 6-digit code to **{email}**." (code step) and "If an account exists for **{email}**, we sent it a 6-digit code." (reset). Measured on the phone: 52 tall (two lines) and 72 (three lines); desktop 32 and 52.
+On the code step and the reset step, first in the panel: 14/20 `ink-2`, a 16 px `mail` icon (stroke 2.2, 2 down, in the line's `ink-2`), gap 8, padding `8px 16px 4px`; the address in `ink` 500, breaking anywhere so a long address wraps. Copy: "We sent a 6-digit code to **{email}**." (code step) and "If an account exists for **{email}**, we sent it a 6-digit code." (reset). Measured on the phone: 52 tall (two lines) and 72 (three lines); desktop 32 and 52.
 
 ### 5.6 Quiet links and the footer row
 
-- **Quiet link:** a button, `inline-flex`, gap 6, at least 44 tall, padding `0 8px`, radius 12, 14/20 weight 500 `ink-2`, underlined 1 px in `rule`, 4 px below the text. Hover (pointer devices): `ink`.
-- **Strong link** (the footer's way to the other form): `ink` 650, no underline, a trailing 16 px `right` arrow (stroke 2.2).
-- **"Back to sign in":** a quiet link with a leading 16 px `left` arrow.
+- **Quiet link:** a button, `inline-flex`, gap 6, at least 44 tall, padding `0 8px`, radius 12, 14/20 weight 500 `ink-2`, underlined 1 px in `rule`, 4 px below the text (`text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rule`). Hover (`(hover: hover)` only): `ink`, over 140 ms `linear` (auth's press rule adds a `color` transition). It presses like every control (scale .96, shared 9.2). Focus ring: the default, 2 px `focus` at −3 px inside its radius 12. Its icon draws in the link's colour (`currentColor`), so it turns `ink` with it.
+- On native, where the underline's offset and (on Android) its colour cannot be set, the recipe (for example a 1 px view under the text) is not specified in the prototype (open point 12).
+- **Strong link** (the footer's way to the other form): `ink` 650, no underline, a trailing 16 px `right` arrow (stroke 2.2) in `ink`. Its hover rule sets `ink`, which it already is, so it shows no hover change. Press and focus as the quiet link.
+- **"Back to sign in":** a quiet link with a leading 16 px `left` arrow, in the link's colour (`ink-2`, `ink` on hover).
 - **"Forgot password?" row:** right-aligned, margin `-4px 4px`, under the password.
 - **Footer row:** `display: flex`, centred, `space-between`, gap 8, at least 48 tall, 4 above, padding `0 4px 0 16px` (`0 4px` when it starts with a link), a 1 px `rule` on top, 14/20 `ink-2`.
 
-| Content                 | Footer left                    | Footer right                    |
-| ----------------------- | ------------------------------ | ------------------------------- |
-| Sign in                 | "New to GymOS?"                | "Create coach account" (strong) |
-| Create account, details | "Already have an account?"     | "Sign in" (strong)              |
-| Create account, code    | "Resend code" (quiet link)     | "Sign in" (strong)              |
-| Forgot password         | "Back to sign in" (quiet link) | none                            |
-| Reset                   | "Resend code" (quiet link)     | "Back to sign in" (quiet link)  |
+| Content                 | Footer left                                    | Footer right                    |
+| ----------------------- | ---------------------------------------------- | ------------------------------- |
+| Sign in                 | "New to GymOS?"                                | "Create coach account" (strong) |
+| Create account, details | "Already have an account?"                     | "Sign in" (strong)              |
+| Create account, code    | "Resend code" and "Edit details" (quiet links) | "Sign in" (strong)              |
+| Forgot password         | "Back to sign in" (quiet link)                 | none                            |
+| Reset                   | "Resend code" (quiet link)                     | "Back to sign in" (quiet link)  |
+
+**"Edit details" (ruled, O200)** (proposed default, O200; no approved file draws it): a quiet link beside "Resend code" on the code step, returning to the details form with every value still filled in (the content exchange of 7.6, backwards). Open check: whether the server accepts a second sign-up start for the same email was not verified; if it refuses, that is a small API fix (10.4).
+
+**The light and dark switch (ruled, O201).** The owner, on these screens: "need a way to toggle on these screens too". A quiet switch on every auth content, built from the shared language: the segmented control of shared 9.1 on far glass (radius 22, padding 4, buttons 44 tall, 14/20 500 `ink-2`, the active one `ink` 650 on the sliding thumb), two buttons, "Light" and "Dark" (proposed default, O201; no approved file draws it), the pressed one showing the theme in use. Choosing one changes the app's existing theme setting (the Account override of ADR-0019 item 2, as amended by ADR-0022), the same setting the Account screen changes, so the choice carries past sign-in. Placement: absolutely placed so it takes no space in the flow and the fit rules (section 4) are unchanged: on the phone at the top right of the auth column, its centre on the wordmark's line, 16 from the right edge (proposed default, O201; no approved file draws it); on desktop fixed at the window's top right, 32 from the top and the right (proposed default, O201; no approved file draws it). It is named "Theme" (a group with `aria-pressed` buttons). Its exact look (control, words, size, placement, the theme change's motion) is owed to the next auth prototype round (O201); the prototype's own theme button is a proto control, not this.
 
 ### 5.7 Buttons
 
@@ -274,7 +283,7 @@ The shared primary (`a-go`, shared 9.2) with the waiting and success looks (shar
 
 After "Can't reach GymOS" the sign-in button reads "Try again" until a field is edited.
 
-**Resend code:** the quiet link's words change to "Resending…" while it waits (a second press does nothing); then they return to "Resend code", every error in the form is withdrawn, the cells empty, the code field's line reads "A new code is on its way." (the helper style, 12/16 `ink-2`), the live region says so, and focus goes to the code input. The prototype's wait is 700 ms, a stand-in.
+**Resend code:** the quiet link's words change to "Resending…" while it waits (a second press does nothing); then they return to "Resend code", every error in the form is withdrawn, the cells empty, the code field's line reads "A new code is on its way." (the helper style, 12/16 `ink-2`), the live region says so, and focus goes to the code input. The prototype's wait is 700 ms, a stand-in. While it waits the link keeps its look: no dimming and no `aria-busy`; only its words change, and a second press is ignored (the panel's other buttons stay live). "A new code is on its way." arrives as a cut while the panel resizes (shared 9.10), and stays until an error replaces it under the cells or the form is left; typing in the code does not remove it.
 
 ### 5.8 Loading skeleton
 
@@ -293,34 +302,34 @@ Bars: radius 8, `field` fill, the shared breath (opacity to .35 and back, 1.3 s)
 
 All 22 states in the prototype's state list, in its order. Panel heights measured at 390x844 and 1440x1000.
 
-| #   | Group          | State                | What it shows                                                                                                                                                                                                     | Panel phone / desktop |
-| --- | -------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| 1   | Screen         | Sign in, idle        | Email, Password with reveal, "Forgot password?", "Sign in", the footer row (section 3.1)                                                                                                                          | 316 / 316             |
-| 2   | Screen         | Loading the screen   | The skeleton (5.8) in the panel; brand shown                                                                                                                                                                      | 316 / 316             |
-| 3   | Sign in        | Field errors         | Submit with both fields empty: "Enter your email address." and "Enter your password." under their wells, both edged; focus on Email; alert "2 problems. Enter your email address. Enter your password."           | 364 / 364             |
-| 4   | Sign in        | Submitting           | The primary waiting (shared 9.14): "Signing in…", the band crossing                                                                                                                                               | 316 / 316             |
-| 5   | Sign in        | Wrong credentials    | "Email or password is incorrect." under the password well, its edge, focus there, one shake (shared 9.15)                                                                                                         | 340 / 340             |
-| 6   | Sign in        | Can't reach GymOS    | Notice, `off` icon: "Can't reach GymOS. Check your connection."; the button reads "Try again"                                                                                                                     | 388 / 368             |
-| 7   | Sign in        | Server trouble       | Notice, `warn` icon: "GymOS is having trouble. Try again in a minute." with the line "Reference: {request id}" (synthetic in the file)                                                                            | 406 / 386             |
-| 8   | Sign in        | Rate-limited         | Notice, `clock` icon: "Too many sign-in attempts. Try again in a few minutes."                                                                                                                                    | 388 / 388             |
-| 9   | Sign in        | Locked out           | Notice, `lock` icon: "Sign-in is paused for this account after too many attempts. Try again in 15 minutes, or reset your password." (open point 7)                                                                | 408 / 408             |
-| 10  | Sign in        | Success, hand-off    | The check draws in the button (shared 9.14); live "Signed in."; 400 ms later the hand-off (7.9). Ends as Today's first card: 358 by 442 at (16, 248) on the phone, 440 by 620 at (560, 160) on desktop (measured) | ends as the card      |
-| 11  | Create account | Details, idle        | Full name, Email, Phone with its helper, Password with reveal, Gym join code (no asterisk) with its helper, "Continue", the footer row                                                                            | 504 / 504             |
-| 12  | Create account | Field errors         | Submit empty: four errors (name, email, phone, password), the phone error on two lines on the phone; the join code untouched; focus on Full name; alert "4 problems. …". Fit rule at 664 (section 4)              | 600 / 600             |
-| 13  | Create account | Duplicate email      | "An account with this email already exists." under Email                                                                                                                                                          | 528 / 528             |
-| 14  | Create account | Duplicate phone      | "An account with this phone already exists." under Phone, in place of its helper                                                                                                                                  | 528 / 508             |
-| 15  | Create account | Code sent            | Info line "We sent a 6-digit code to coach@example.com.", the code cells, "Verify and create account", footer "Resend code" and "Sign in"                                                                         | 292 / 272             |
-| 16  | Create account | Code wrong           | "That code doesn't match. Check it and try again." under the cells, every cell edged, one shake of the row                                                                                                        | 336 / 296             |
-| 17  | Create account | Code expired, resend | "That code has expired. Send a new one." under the cells, edged, no shake. "Resend code" as in 5.7                                                                                                                | 316 / 296             |
-| 18  | Forgot         | Email, idle          | Email with its helper (carried over from sign in when typed there), "Send code", footer "Back to sign in"                                                                                                         | 228 / 228             |
-| 19  | Forgot         | Code sent            | Info line "If an account exists for coach@example.com, we sent it a 6-digit code.", the cells, New password with reveal, "Update password", footer "Resend code" and "Back to sign in"                            | 376 / 356             |
-| 20  | Forgot         | Code wrong           | As 16, on the reset form                                                                                                                                                                                          | 420 / 380             |
-| 21  | Forgot         | Code expired, resend | As 17, on the reset form                                                                                                                                                                                          | 400 / 380             |
-| 22  | Forgot         | Reset done           | The check draws in the button; the sentence on the sky becomes "Password updated. Signing you in."; live "Password updated. Signing you in."; 700 ms later the hand-off (the state list's preview waits 1400)     | 376 / 356             |
+| #   | Group          | State                | What it shows                                                                                                                                                                                                           | Panel phone / desktop |
+| --- | -------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 1   | Screen         | Sign in, idle        | Email, Password with reveal, "Forgot password?", "Sign in", the footer row (section 3.1)                                                                                                                                | 316 / 316             |
+| 2   | Screen         | Loading the screen   | The skeleton (5.8) in the panel; brand shown                                                                                                                                                                            | 316 / 316             |
+| 3   | Sign in        | Field errors         | Submit with both fields empty: "Enter your email address." and "Enter your password." under their wells, both edged; focus on Email; alert "2 problems. Enter your email address. Enter your password."                 | 364 / 364             |
+| 4   | Sign in        | Submitting           | The primary waiting (shared 9.14): "Signing in…", the band crossing                                                                                                                                                     | 316 / 316             |
+| 5   | Sign in        | Wrong credentials    | "Email or password is incorrect." under the password well, its edge, focus there, one shake (shared 9.15)                                                                                                               | 340 / 340             |
+| 6   | Sign in        | Can't reach GymOS    | Notice, `off` icon: "Can't reach GymOS. Check your connection."; the button reads "Try again"                                                                                                                           | 388 / 368             |
+| 7   | Sign in        | Server trouble       | Notice, `warn` icon: "GymOS is having trouble. Try again in a minute." with the line "Reference: {request id}" (synthetic in the file)                                                                                  | 406 / 386             |
+| 8   | Sign in        | Rate-limited         | Notice, `clock` icon: "Too many sign-in attempts. Try again in a few minutes."                                                                                                                                          | 388 / 388             |
+| 9   | Sign in        | Locked out           | Notice, `lock` icon: "Sign-in is paused for this account after too many attempts. Try again in 15 minutes, or reset your password." As built (O200): "Try again in {N} minutes" from the server's remaining wait (10.4) | 408 / 408             |
+| 10  | Sign in        | Success, hand-off    | The check draws in the button (shared 9.14); live "Signed in."; 400 ms later the hand-off (7.9). Ends as Today's first card: 358 by 442 at (16, 248) on the phone, 440 by 620 at (560, 160) on desktop (measured)       | ends as the card      |
+| 11  | Create account | Details, idle        | Full name, Email, Phone with its helper, Password with reveal, Gym join code (no asterisk) with its helper, "Continue", the footer row                                                                                  | 504 / 504             |
+| 12  | Create account | Field errors         | Submit empty: four errors (name, email, phone, password), the phone error on two lines on the phone; the join code untouched; focus on Full name; alert "4 problems. …". Fit rule at 664 (section 4)                    | 600 / 600             |
+| 13  | Create account | Duplicate email      | "An account with this email already exists." under Email                                                                                                                                                                | 528 / 528             |
+| 14  | Create account | Duplicate phone      | "An account with this phone already exists." under Phone, in place of its helper                                                                                                                                        | 528 / 508             |
+| 15  | Create account | Code sent            | Info line "We sent a 6-digit code to coach@example.com.", the code cells, "Verify and create account", footer "Resend code", "Edit details" (O200) and "Sign in"                                                        | 292 / 272             |
+| 16  | Create account | Code wrong           | "That code doesn't match. Check it and try again." under the cells, every cell edged, one shake of the row                                                                                                              | 336 / 296             |
+| 17  | Create account | Code expired, resend | "That code has expired. Send a new one." under the cells, edged, no shake. "Resend code" as in 5.7                                                                                                                      | 316 / 296             |
+| 18  | Forgot         | Email, idle          | Email with its helper (carried over from sign in when typed there), "Send code", footer "Back to sign in"                                                                                                               | 228 / 228             |
+| 19  | Forgot         | Code sent            | Info line "If an account exists for coach@example.com, we sent it a 6-digit code.", the cells, New password with reveal, "Update password", footer "Resend code" and "Back to sign in"                                  | 376 / 356             |
+| 20  | Forgot         | Code wrong           | As 16, on the reset form                                                                                                                                                                                                | 420 / 380             |
+| 21  | Forgot         | Code expired, resend | As 17, on the reset form                                                                                                                                                                                                | 400 / 380             |
+| 22  | Forgot         | Reset done           | The check draws in the button; the sentence on the sky becomes "Password updated. Signing you in."; live "Password updated. Signing you in."; 700 ms later the hand-off (the state list's preview waits 1400)           | 376 / 356             |
 
 The file also reaches, by hand, "Account created." (live) when the code step succeeds, then the hand-off after 400 ms.
 
-**Not drawn** (each needs words before it is built; section 10.3 lists the API outcomes behind them, open point 8): `INVALID_PHONE` and `INVALID_JOIN_CODE` at sign-up; a 429 at sign-up, code confirm, resend, forgot and reset; too many wrong codes (`OTP_LOCKED`); no pending code (`OTP_NOT_FOUND`); a failed resend; `USER_NOT_FOUND` at reset; a 422 from the API; any other error status. Long emails and names: the info line wraps the address anywhere; the field value ends in an ellipsis; nothing else is specified in the prototype.
+**Not drawn by the prototype, ruled (O200; words in 10.3):** `INVALID_PHONE` and `INVALID_JOIN_CODE` at sign-up; a 429 at sign-up, code confirm, resend, forgot and reset; too many wrong codes (`OTP_LOCKED`); no pending code (`OTP_NOT_FOUND`); a failed resend; `USER_NOT_FOUND` at reset; a 422 from the API; any other error status. Long emails and names: the info line wraps the address anywhere; the field value ends in an ellipsis; nothing else is specified in the prototype.
 
 ## 7. Motion, moment by moment
 
@@ -328,12 +337,12 @@ Values at normal speed. Shared springs, durations and easings: shared section 10
 
 ### 7.1 Entrance
 
-1. The brand rises 8 px and fades in on the layout spring (492 ms).
-2. The panel is dealt like a card, holding its skeleton: from `translateY(46%) scale(.94)` and opacity 0 to rest over 440 ms `cubic-bezier(.3,1.4,.5,1)` (the card spring).
-3. When the form is ready (a stand-in 700 ms in the file; the real timing is open point 10), the skeleton fades out over 240 ms `linear` in place while each block of the form fades in over 240 ms `linear`, 20 ms apart. The skeleton's wells are the form's wells, so nothing moves.
+1. The brand rises 8 px and fades in on the layout spring (492 ms), from 0 ms.
+2. The panel is dealt like a card, holding its skeleton: from `translateY(46%) scale(.94)` and opacity 0 to rest over 440 ms `cubic-bezier(.3,1.4,.5,1)` (the card spring), also from 0 ms: the brand and the panel start together.
+3. When the form is ready, the skeleton fades out over 240 ms `linear` in place while each block of the form fades in over 240 ms `linear`, 20 ms apart. The skeleton's wells are the form's wells, so nothing moves. Timing (ruled, O200, the same rule as Today 4.1): the skeleton shows only if the screen is not ready after 150 ms, then stays at least 400 ms (proposed default, O200; no approved file draws it); the file's 700 ms is a stand-in.
 4. On a pointer device (`hover: hover` and `pointer: fine`) focus goes to Email. On touch nothing is focused, so the keyboard does not cover the screen.
 
-React Native: Reanimated `entering` with `withSpring({stiffness: 220, damping: 18})` for the deal; the skeleton and the form as two stacked views crossfaded with `withTiming(240)`.
+React Native: the deal is the card spring's curve, `withTiming` over 440 ms with `Easing.bezier(.3, 1.4, .5, 1)` (the designer's `withSpring({stiffness: 220, damping: 18})` is a different motion; shared 10.1); the skeleton and the form as two stacked views crossfaded with `withTiming(240)`.
 
 ### 7.2 Press
 
@@ -373,7 +382,7 @@ React Native: one `Animated.View` panel with an animated height from `onLayout` 
 
 ### 7.7 Edit after an error
 
-Editing a field withdraws that field's error (the panel resizes) and turns "Try again" back into the button's words. Open point 6 records a defect in how the file does this.
+Editing a field withdraws that field's error (the panel resizes) and turns "Try again" back into the button's words. Ruled (O200): the file's focus jump is a defect and is not built. Focus stays in the field being typed in; withdrawing an error moves nothing and replays no animation; focus moves to the first error only on submit (14.2).
 
 ### 7.8 Success
 
@@ -384,26 +393,26 @@ Editing a field withdraws that field's error (the panel resizes) and turns "Try 
 | 0 ms (reset only)                      | The sentence on the sky changes to "Password updated. Signing you in." (5.1)                 |
 | 400 ms (700 ms after a password reset) | The hand-off starts (7.9). The reset waits longer so the sentence can be read                |
 
-While it runs the panel takes no input. React Native: `withDelay` and `strokeDashoffset`; a success haptic (not specified in the prototype).
+While it runs the panel takes no input. React Native: `withDelay` and `strokeDashoffset`; the system "success" haptic (O200, shared 10.7).
 
 ### 7.9 The hand-off into Today
 
 The panel is not replaced by Today: it becomes Today's first card. The form leaves it, the card's face arrives in it, and it travels to the card's place on the layout spring while Today's chrome arrives around it. Then the real card takes over in the same box with the same glass. Times from the start of the hand-off:
 
-| Time   | What happens                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 ms   | The panel is lifted out of the auth layer at its box (`position: fixed`, z-index 6) and animated from its box to the card's box (left, top, width, height) on the layout spring (492 ms). The auth layer fades out (140 ms) under it; the form fades out of the panel (140 ms `linear`). Today's stage light comes up (500 ms `linear`). The phone's top veil returns to 260 px (390 ms). The live region speaks Today's line |
-| 120 ms | Today's title, tabs, ring, token row and buttons fade in (240 ms). The card's face fades into the panel (260 ms). The dock slides in 24 px (from below on the phone, from the left on desktop) on the layout spring                                                                                                                                                                                                           |
-| 160 ms | The tokens rise from `translateY(8px) scale(.7)` and opacity 0 on the layout spring, 28 ms apart; the current-client ring fades in with the first                                                                                                                                                                                                                                                                             |
-| 200 ms | The card's chart wipes in (Today 5.4: 520 ms after 120 ms)                                                                                                                                                                                                                                                                                                                                                                    |
-| 412 ms | The card two back rises from under it on the card spring; the card one back follows at 482 ms                                                                                                                                                                                                                                                                                                                                 |
-| 880 ms | The real card is shown in the same box without a transition and the panel is hidden                                                                                                                                                                                                                                                                                                                                           |
+| Time   | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 ms   | The panel is lifted out of the auth layer at its box (`position: fixed`, z-index 6) and animated from its box to the card's box (left, top, width, height) on the layout spring (492 ms). The auth layer fades out (140 ms, default `ease`) under it; the form fades out of the panel (140 ms `linear`). Today's stage light comes up (500 ms `linear`). The phone's top veil returns to 260 px (390 ms). The live region speaks Today's line |
+| 120 ms | Today's title, tabs, ring, token row and buttons fade in (240 ms, default `ease`). The card's face fades into the panel (260 ms, `OUT` `cubic-bezier(.22,1,.36,1)`, the script's default). The dock slides in 24 px (from below on the phone, from the left on desktop) on the layout spring                                                                                                                                                  |
+| 160 ms | The tokens rise from `translateY(8px) scale(.7)` and opacity 0 on the layout spring, 28 ms apart; the current-client ring fades in with the first                                                                                                                                                                                                                                                                                             |
+| 200 ms | The card's chart wipes in (Today 5.4: 520 ms after 120 ms)                                                                                                                                                                                                                                                                                                                                                                                    |
+| 412 ms | The card two back rises from under it on the card spring; the card one back follows at 482 ms. Each starts at the top card's box (depth 0: no offset, scale 1) at opacity 0, behind it (`z-index` 10 − depth), and moves to its depth (36 px up and 5.5% smaller per step) on the card spring (440 ms) while its opacity rises over 240 ms (default `ease`)                                                                                   |
+| 880 ms | The real card is shown in the same box without a transition and the panel is hidden                                                                                                                                                                                                                                                                                                                                                           |
 
-Sign-in's title and Today's are never on screen together: sign-in leaves first (140 ms), Today's chrome arrives at 120 ms and takes 240 ms to show. The end boxes, measured: (16, 248, 358, 442) at 390x844 and (560, 160, 440, 620) at 1440x1000, which are Today's top card boxes (Today 2.1, 2.2).
+Sign-in's title and Today's are never on screen together: sign-in leaves first (140 ms), Today's chrome arrives at 120 ms and takes 240 ms to show. The end boxes, measured: (16, 248, 358, 442) at 390x844, (560, 160, 440, 620) at 1440x1000 and (432, 220, 348, 436) at 1100x760, which are Today's top card boxes (Today 2.1, 2.2, 2.3). The script does not hold these numbers: it reads the card slot's box at the moment the hand-off starts, so any size lands on Today's card.
 
 The panel's last content is the card's own face (with no glass of its own), so the swap to the real card cannot be seen. A resize during the hand-off lands it at once.
 
-What it lands on in the file is a still of Today built from Today's own rules and synthetic data; nothing in it is live. Whether Today's data is there when the hand-off starts is open point 4.
+What it lands on in the file is a still of Today built from Today's own rules and synthetic data; nothing in it is live. **Landing before Today's data (ruled, O200).** Today starts loading the instant sign-in succeeds, which gives it about 1.3 s (the check, then the move). If the data is there the panel lands as the real first card; if not, it lands as Today's card skeleton in the same box, which then hands over as in Today 4.1. The move never waits and never plays twice. If the day is already clear, the panel fades as the hero ring comes in (proposed default, O200; no approved file draws it).
 
 React Native (designer's notes): keep the panel in an overlay above the navigator; `measure()` the card slot on the Today screen; animate `left`, `top`, `width`, `height` with `withSpring({stiffness: 260, damping: 28})`; crossfade its two children; Today's own entrance runs under it; remove the overlay in the spring's completion callback. The panel and the card are the same `BlurView` recipe. On native the route change is the root stack guard's (2.1), so the overlay must sit above it.
 
@@ -513,14 +522,29 @@ A code lives 10 minutes and allows 5 tries (`packages/modules/src/identity/otp.t
 | 429 `RATE_LIMITED`                                                  | Sign-up start, confirm, resend, forgot, reset | "Too many attempts. …" as a form message                                    |
 | 422 `VALIDATION_FAILED` (for example an email the server rejects)   | Every call                                    | Sign in: "Sign-in failed (error 422)."; others: the API's title             |
 
-Each needs its words and placement (open point 8). The prototype's own forms suggest a field error for the field-shaped ones and a notice for the rest, but that is not specified.
+**Their words and places (ruled, O200)**, every sentence (proposed default, O200; no approved file draws it):
+
+| Outcome                                        | Where               | Words                                                                                     |
+| ---------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------- |
+| `INVALID_PHONE`                                | under Phone         | "Enter a valid phone number, with the country code."                                      |
+| `INVALID_JOIN_CODE`                            | under Gym join code | "That join code doesn't match a gym. Check it with your gym."                             |
+| `OTP_LOCKED` (five wrong codes)                | under the cells     | "Too many wrong codes. Send a new one."                                                   |
+| `OTP_NOT_FOUND`                                | under the cells     | "That code is no longer valid. Send a new one."                                           |
+| `USER_NOT_FOUND` at reset                      | under the cells     | "That code doesn't match. Check it and try again." (never says whether an account exists) |
+| 429 at sign-up, confirm, resend, forgot, reset | notice, `clock`     | "Too many attempts. Try again in a few minutes."                                          |
+| A failed resend                                | notice              | "We couldn't send a new code. Try again."                                                 |
+| 422 `VALIDATION_FAILED`, 400 `INVALID_PAYLOAD` | notice              | "Something in the form wasn't accepted. Check it and try again."                          |
+| Any other error                                | notice, `warn`      | "GymOS is having trouble. Try again in a minute." with the reference line                 |
+| `EMAIL_TAKEN` or `PHONE_TAKEN` at confirm      | back to the details | that field's existing "already exists" sentence                                           |
 
 ### 10.4 Changes needed
 
 **The split messages** (his pick, "Split them (Recommended)"):
 
 1. **"Code wrong" and "code expired": a client change only.** The API already tells them apart: `OTP_INVALID` and `OTP_EXPIRED` on confirm and on reset (`auth.ts:158-161`, `227-229`), carried in `ApiError.code`. The client collapses them into one sentence (`signup/index.tsx:83-90`, `forgot-password/index.tsx:61-65`). The build maps the code to the two sentences in section 6.
-2. **"Locked out" and "too many tries": a small API change, no database change.** The login route answers the same 429 `RATE_LIMITED` whether the per-IP limiter or the per-account back-off refused (`auth.ts:53-58`). The change: answer the account back-off with its own problem code, and keep `RATE_LIMITED` for the per-IP limit; the client maps each to its notice (`login-failure.ts:32-34`). The back-off already lives in the existing `rate_limits` table (`packages/db/src/schema/ops.ts:75`; `rate-limit.ts:95-126`), so no table or column changes. The new code's name is not specified in the prototype. The owner's brief describes both splits as needing the API change; per the code, only this one does.
+2. **"Locked out" and "too many tries": a small API change, no database change.** The login route answers the same 429 `RATE_LIMITED` whether the per-IP limiter or the per-account back-off refused (`auth.ts:53-58`). The change: answer the account back-off with its own problem code, and keep `RATE_LIMITED` for the per-IP limit; the client maps each to its notice (`login-failure.ts:32-34`). The back-off already lives in the existing `rate_limits` table (`packages/db/src/schema/ops.ts:75`; `rate-limit.ts:95-126`), so no table or column changes. Ruled (O200): the new problem code is `ACCOUNT_LOCKED` (proposed default, O200; no approved file draws it), and the answer also carries the remaining wait. The notice then reads "... Try again in {N} minutes, or reset your password.", minutes rounded up, "in 1 minute" for the last one, no ticking countdown; with no time in the answer, "in a few minutes". The owner's brief describes both splits as needing the API change; per the code, only this one does.
+
+**Owed API work (ruled, O200). None of it needs a database change.** (1) The account back-off answers `ACCOUNT_LOCKED` with the remaining wait (above). (2) Possibly, for "Edit details": if the server refuses a second sign-up start for the same email, it must accept one (not verified; open check).
 
 **Client changes the prototype needs (no API change):**
 
@@ -539,9 +563,9 @@ Each needs its words and placement (open point 8). The prototype's own forms sug
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | The photograph and the split layout (`auth-split-layout.tsx`, `auth-hero-column.tsx`) | Replaced by the sky                                                                                          |
 | The tracked-caps eyebrows ("COACH" and the others)                                    | The S01 spec already removes them; the sentence on the sky does their job                                    |
-| The theme toggle on the auth screen (`auth-form-column.tsx:22`)                       | Open point 1                                                                                                 |
+| The code's theme toggle on the auth screen (`auth-form-column.tsx:22`)                | Replaced by the light and dark switch (O201, 5.6)                                                            |
 | "Pilot build · Pakistan region" (`login/index.tsx:154-156`)                           | A build note, not something a coach acts on. Open point 2                                                    |
-| A way back from the sign-up code step to the details                                  | The code has none; whether starting sign-up twice with the same email is allowed was not known. Open point 3 |
+| (Was left out) A way back from the sign-up code step to the details                   | The code has none; whether starting sign-up twice with the same email is allowed was not known. Open point 3 |
 | Social sign-in, "remember me", biometrics                                             | Not in the code                                                                                              |
 | Auto-submit when the sixth digit lands                                                | Not in the code                                                                                              |
 | A countdown on the rate limit and the lock-out                                        | The server does not send the wait                                                                            |
@@ -587,34 +611,43 @@ The file wins in each case:
 
 ### 14.2 Behaviours of the file to know before building
 
-- **Focus jumps when an error is withdrawn.** Editing a field with an error re-runs the error check for the others, which sends focus to the first field that still has one. Measured: on sign-up with four errors, typing one letter in Full name moves focus to Email, and the next letter lands there. The alert region also repeats the remaining errors, and the same call re-runs the 240 ms error-line animation on every remaining error line on each keystroke (`if(m&&ready)anim(p,…)`), so a build copying it would flicker. Open point 6.
-- **On a change of content the panel animates its height only.** The top edge is carried only for changes inside a form (shared 9.10). On desktop, where the panel is centred, a change of content moves its top edge at once while the height animates. The owner's note that the resize carries the top edge describes changes inside a form. Open point 9.
-- **The phone fit runs only for changes inside a form.** After a fit, a change of content keeps the raised padding until the next change inside a form, and a content that is taller than the screen on arrival (sign-up at 390x664) is not fitted. Open point 9.
+- **Focus jumps when an error is withdrawn** (not built, O200, 7.7). Editing a field with an error re-runs the error check for the others, which sends focus to the first field that still has one. Measured: on sign-up with four errors, typing one letter in Full name moves focus to Email, and the next letter lands there. The alert region also repeats the remaining errors, and the same call re-runs the 240 ms error-line animation on every remaining error line on each keystroke (`if(m&&ready)anim(p,…)`), so a build copying it would flicker. Open point 6.
+- **On a change of content the panel animates its height only** (not built: the fit and the top edge run on every change, O200, section 4). The top edge is carried only for changes inside a form (shared 9.10). On desktop, where the panel is centred, a change of content moves its top edge at once while the height animates. The owner's note that the resize carries the top edge describes changes inside a form. Open point 9.
+- **The phone fit runs only for changes inside a form** (not built, O200, section 4). After a fit, a change of content keeps the raised padding until the next change inside a form, and a content that is taller than the screen on arrival (sign-up at 390x664) is not fitted. Open point 9.
 - The prototype's stand-in waits (900 ms for an answer, 700 ms for a resend and for loading) and its three failing values ("wrongpass", "000000", "taken@example.com") are not the design.
 
 ## 15. React Native equivalents, in one place
 
-From the designer's notes, kept where the file agrees: the deal `withSpring({stiffness: 220, damping: 18})`; layout and the panel `withSpring({stiffness: 260, damping: 28})`; controls `withSpring({stiffness: 380, damping: 32})`; fades `withTiming`; press `Pressable` plus `withSpring`; the content exchange as keyed children with `exiting` and `entering` under an animated height; field focus `interpolateColor`; reveal and the success check `strokeDashoffset` through `useAnimatedProps`; the code one hidden `TextInput` with `textContentType="oneTimeCode"` over six `Animated.View`s; the waiting band `withRepeat(withTiming)` on a `LinearGradient`; the shake `withSequence`; the hand-off an overlay above the navigator, `measure()` and a spring on its box; reduced motion `useReducedMotion()`. Web-only techniques and their stand-ins: `:has()` for the focused well → a focus state in React; animating `height` and the box → Reanimated layout values; `backdrop-filter` → expo-blur `BlurView`; `linear()` → a real spring; `dvh` → the window height from `useWindowDimensions` less the safe areas.
+From the designer's notes, kept where the file agrees: the deal on the card spring's curve, `withTiming` 440 ms with `Easing.bezier(.3, 1.4, .5, 1)` (the notes' `withSpring({stiffness: 220, damping: 18})` does not match it; shared 10.1); layout and the panel `withSpring({stiffness: 260, damping: 28})`; controls `withSpring({stiffness: 380, damping: 32})`; fades `withTiming`; press `Pressable` plus `withSpring`; the content exchange as keyed children with `exiting` and `entering` under an animated height; field focus `interpolateColor`; reveal and the success check `strokeDashoffset` through `useAnimatedProps`; the code one hidden `TextInput` with `textContentType="oneTimeCode"` over six `Animated.View`s; the waiting band `withRepeat(withTiming)` on a `LinearGradient`; the shake `withSequence`; the hand-off an overlay above the navigator, `measure()` and a spring on its box; reduced motion `useReducedMotion()`. Web-only techniques and their stand-ins: `:has()` for the focused well → a focus state in React; animating `height` and the box → Reanimated layout values; `backdrop-filter` → expo-blur `BlurView`; `linear()` → a real spring; `dvh` → the window height from `useWindowDimensions` less the safe areas.
 
 ## 16. Open points
 
 For the owner. Each says what is missing and the prototype's current choice.
 
-**The designer's questions he has not answered:**
+**The designer's questions (all ruled on 2026-12-05, O200 and O201):**
 
-1. **A theme toggle on the auth screen.** The code has one. Current choice: left out; the screen follows the app's theme (the prototype's theme switch is a proto control).
-2. **The "Pilot build · Pakistan region" footer line.** Current choice: left out.
-3. **A way back from the sign-up code step** to correct the details. Current choice: not built; the footer's "Sign in" leaves sign-up.
-4. **The hand-off landing on Today before its data is there.** Current choice: it lands on a filled Today. Not specified: whether Today's skeleton sits between, or the data is fetched during the 880 ms.
-5. **The wrong-password shake.** Current choice: kept, 6 px, once (shared 9.15), also on a wrong code.
+1. **A theme toggle on the auth screen.** Ruled (O201): a light and dark switch (5.6); its exact look is owed to the next auth prototype round.
+2. **The "Pilot build · Pakistan region" footer line.** Ruled (O200): left out.
+3. **A way back from the code step.** Ruled (O200): "Edit details" (5.6). Open check: whether the server accepts a second sign-up start for the same email.
+4. **The hand-off before Today's data.** Ruled (O200), 7.9.
+5. **The wrong-password shake.** Ruled (O200): kept, 6 px, once, also on a wrong code.
 
 **Found while writing this doc:**
 
-6. **Focus on withdrawing an error** (14.2). The file moves focus to the next field with an error and replays the remaining error lines' animation on each keystroke. Not specified whether that is meant; the spec's rule is "focus moves to the first error" on submit.
-7. **The lock-out's wait.** The sentence says "Try again in 15 minutes", but the back-off is 1 minute doubling to at most 15 (`rate-limit.ts:85-86`), and the API does not send the wait. Not specified: the words, or an API that sends the remaining time (no database change: the row holds the failures and the last time).
-8. **The undrawn outcomes** in 10.3: their words and placement.
-9. **The fit and the top edge on a change of content** (14.2): whether the panel should also carry its top edge, and the phone fit also run, when one form replaces another.
-10. **Loading:** how long the skeleton shows and how it hands over in the real app. The file waits a stand-in 700 ms.
-11. **768 to 1023 px:** the phone layout at 520 wide, not designed separately.
+6. **Focus on withdrawing an error.** Ruled (O200): the jump is a defect, 7.7.
+7. **The lock-out's wait and the new code's name.** Ruled (O200): `ACCOUNT_LOCKED` with the remaining wait, 10.4.
+8. **The undrawn outcomes.** Ruled (O200), words in 10.3.
+9. **The fit and the top edge on a change of content.** Ruled (O200), section 4.
+10. **Loading.** Ruled (O200), 7.1.
+11. **768 to 1023 px.** Ruled (O200): the phone layout at 520, 3.5.
+
+**Raised while filling the docs' gaps (not in the prototype):**
+
+12. **The links' underline on native:** the underline's 4 px offset and `rule` colour cannot be set on React Native (and its colour not on Android); the recipe is not specified (5.6).
+13. **The soft keyboard on the phone:** which field stays in view when the keyboard covers the lower half, whether the fit rule (section 4) runs, and whether the panel moves, per platform (shared open point 26).
+14. **Native autofill:** the iOS strong-password and password-manager overlays on native fields (the web's autofill colour is held off, shared 9.11): accept the native look, or override it.
+15. **The strong link's hover:** its hover rule sets `ink`, which it already is, so it shows no hover change (5.6). The file does this; keep or change is the owner's call.
+16. **The desktop brand during a panel resize:** on desktop the brand block is centred on the panel, so when the panel changes height on the one spring that carries its top edge (O200, section 4) the brand would re-centre at once while the panel glides. Whether the brand rides the same spring is not specified; the likely answer is that it does. Owed to the next auth prototype round.
+17. **The theme switch on a 390 px phone (O201):** estimated, not measured: centred on the wordmark line, the control may overlap the sentence row ("Sign in to your coaching workstation."). Check its placement in the next auth prototype round.
 
 **Not checked by anyone:** Safari; a real iPhone (safe areas, the keyboard pushing the page, the one-time-code suggestion, `:has()`, `dvh`, animating `height` on blurred glass); screen readers (labels, `aria-invalid`, `aria-describedby` and the two regions were only read as attributes); password managers and browser autofill (including the autofill colour override); 768 to 1023 px; right-to-left. From the designer's notes, also unchecked: Firefox, landscape phones, 320 px width, 200% zoom, offline fonts, and the motion's feel on a device (it was sampled as stills under a script-driven clock). The contrast figures are computed from the tokens, not sampled from pixels.
