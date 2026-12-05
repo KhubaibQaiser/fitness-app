@@ -95,6 +95,7 @@ Last updated: 2026-12-05. The owner rejected the shipped Today as a design (O177
 
 ## Waiting on the owner
 
+- **A reviewed state for red flags** (O187): owed backend work he asked for, with a database change, to be scheduled by him. Today's red flag line "Nobody has reviewed it yet." waits on it. Related: #130.
 - **ADR-0019's two edits** were accepted with F1c's merge (O116). ADR-0021's wording is fixed (#162).
 - **Mock work is parked** until the owner says resume (O84), apart from the kit calendar (O118). F9's batch (PR #186) is written and waiting.
 - **D1** (volt only for chart marks) stands unless the owner overrules it, per [`rulings.md`](rulings.md). F1's sheet proposes how the tokens meet it.

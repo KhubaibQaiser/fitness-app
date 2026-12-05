@@ -519,11 +519,11 @@ The contract is `packages/contracts/src/types.ts:512-587`.
 - when a completed check-in is edited and re-run (`checkins.ts:426`);
 - by the nightly job, which overwrites the reasons of any client with a due or overdue check-in (`packages/modules/src/maintenance/checkins-roll.ts:174-201`).
 
-So the card's sentence "Nobody has reviewed it yet." has no data behind it. Open point 2.
+So the card's sentence "Nobody has reviewed it yet." has no data behind it today. The owner keeps it and has asked for a reviewed state for red flags, to be scheduled by him (O187). Until that lands the line is not backed by data; a build before then follows his word at that time.
 
 ### 8.4 In the API but not yet placed
 
-- **Due today** (`groups.dueToday`, reason `CHECKIN_DUE`) and **plans blocked** (`groups.plansBlocked`, reason `PLAN_NEEDS_REVIEW` with `detail.conflicts`). Proposal (the main session's, from the owner's direction): they are kinds of card in the same deck, in the API's urgency order, with their own filter only if the owner asks. Their strip words, icon, colour, light colour, figure and action are not specified in the prototype. Open point 1.
+- **Due today** (`groups.dueToday`, reason `CHECKIN_DUE`) and **plans blocked** (`groups.plansBlocked`, reason `PLAN_NEEDS_REVIEW` with `detail.conflicts`). Ruled (O188): they are two more kinds of card in the one deck, ordered by urgency, each with its own tint and action; no new filter tabs unless the owner asks. Their strip words, icon, colour, light colour, figure and action are not specified in the prototype until drawn.
 - **The coach's intake drafts** (`groups.intakeDrafts`), **the next due date** (`nextDueOn`), **recent activity** (`activity`) and the **unread count** (`GET /v1/pulse`): not in the design. Open point 6.
 
 ### 8.5 Where the actions go
@@ -588,8 +588,8 @@ From the designers' notes, kept where the file agrees: controls `withSpring({sti
 
 For the owner. Each says what is missing and, where there is one, the proposal.
 
-1. **Due today and plans blocked.** Proposal: two more kinds of card in the same deck, in the API's order, with their own filter only if you ask. Their words, icon, colour and action are not specified in the prototype (8.4).
-2. **"Nobody has reviewed it yet."** No reviewed state exists for a red flag (8.3). Proposal: drop the sentence, keeping "Rapid weight loss at the {date} check-in." A reviewed state would be a new feature with a database change, which O178 rules out.
+1. **Due today and plans blocked.** Ruled (O188): two more kinds of card in the one deck, ordered by urgency, each with its own tint and action; no new filter tabs unless you ask. Their words, icon, colour and action stay not specified in the prototype until drawn (8.4).
+2. **"Nobody has reviewed it yet."** Ruled (O187): the line stays, and a reviewed state for red flags is owed backend work, with a database change, that you will schedule (8.3).
 3. **The red flag's figure for flags that are not weight** (12.2).
 4. **The shape of the API change for the chart and the notes:** add the last eight weights and the latest notes to `GET /v1/today`, or read the per-client progress and notes endpoints per card (8.2).
 5. **Deck order.** Proposal: the API's urgency order (red flags, plans blocked, overdue by days, due today, drafts). The prototype's demo order is synthetic.
