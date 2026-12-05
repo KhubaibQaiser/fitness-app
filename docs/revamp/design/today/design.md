@@ -136,6 +136,7 @@ The shared week ring (shared 9.5). Ring first, then the text.
 - Phone digit rule (ruling O181, "Shrink the digits"): shared 9.5.
 - Empty filter on desktop: the whole week group fades out (opacity 0 over 240 ms, no pointer events) so only the centred note shows (ruling O181, "Hide the ring on an empty filter"). On the phone it stays.
 - Day cleared: the ring moves to the stage (5.5).
+- No week to show (ruled, O200): when `week` is null (the role may read no check-in) or its total is 0, the ring and its "of N this week" text are hidden and nothing takes their place; never "0 of 0". If the day is also clear, the stage shows the shared empty note in place of the hero ring: check disc, "Today is clear.", then "Next check-in {date}." when a next due date exists, and the "Open Clients" button (proposed default, O200; no approved file draws it).
 
 ### 3.3 Filter tabs
 
@@ -153,7 +154,9 @@ One token per client, in the deck's order. Each is the shared avatar token.
 
 **Current client, phone:** a disc 6 px outside the token (so 56 px), filled with the `g1` tint only (no sheen, no `edge` ring, no drop shadow: not the far-glass recipe) with a 2 px `lens` ring at its outer edge (`box-shadow: inset 0 0 0 2px lens`). It sits under the token (`z-index: 0`; tokens are `z-index: 1`), so it shows as a 6 px band around the token's own far-glass disc. It slides to the current token on the control spring curve (390 ms; size and place) and fades over 240 ms. The row scrolls so the current token's centre sits at the row's middle (`scrollLeft = token left - row width / 2 + 22`; smooth, instant under reduced motion).
 
-**Desktop:** one far-glass tray, radius 28, padding 8, rows 4 apart, scrolling up and down. Each row is the shared list row (shared 9.16): `min-height:56px`, padding `8px 16px 8px 12px` (12 px in on the left, 16 on the right), radius 20, gap 12: the 40 px disc; the name (16/20, 500; 650 on the current row) over a status line (14/20 `ink-2`: the kind's words, "Red flag", "Check-in overdue", "Draft plan", or "Done"); then on the right the days waiting, "N d" (14/20, 500, `ink-2`). The current row has the shared thumb as its cursor (radius 20) and its status and days turn to `ink` (secondary ink on the thumb would drop under 4.5 in dark). Done rows show their name in `ink-2`. No badges on desktop. The status line is words only, with no icon (unlike the Clients row, shared 9.16), and every row shows its "N d", a done row too, except in day cleared (4.3) and while loading. When the current row is out of view the tray scrolls so the row's top edge sits at the tray's middle (`scrollTop = row top - tray height / 2`; smooth, instant under reduced motion). The rows have no hover look in this file.
+**Desktop, as built (ruled, O200):** the rail is the shared list of shared 9.16, Clients' version: the tray with no drop shadow, rows edge to edge (no gap), 40 px discs on far glass `g1`, and the lens with its lift shadow (`0 10px 24px -14px lift-sh`) under the current row in place of the flat cursor. **The Today prototype file still draws the older rail**, described in the rest of this paragraph; where they differ, the shared list part wins.
+
+**Desktop, as the file draws it:** one far-glass tray, radius 28, padding 8, rows 4 apart, scrolling up and down. Each row is the shared list row (shared 9.16): `min-height:56px`, padding `8px 16px 8px 12px` (12 px in on the left, 16 on the right), radius 20, gap 12: the 40 px disc; the name (16/20, 500; 650 on the current row) over a status line (14/20 `ink-2`: the kind's words, "Red flag", "Check-in overdue", "Draft plan", or "Done"); then on the right the days waiting, "N d" (14/20, 500, `ink-2`). The current row has the shared thumb as its cursor (radius 20) and its status and days turn to `ink` (secondary ink on the thumb would drop under 4.5 in dark). Done rows show their name in `ink-2`. No badges on desktop. The status line is words only, with no icon (unlike the Clients row, shared 9.16), and every row shows its "N d", a done row too, except in day cleared (4.3) and while loading. When the current row is out of view the tray scrolls so the row's top edge sits at the tray's middle (`scrollTop = row top - tray height / 2`; smooth, instant under reduced motion). The rows have no hover look in this file.
 
 **States of a token:** to do (initials; badge for flag or draft on the phone); current (ring or thumb, `aria-current="true"`); done (lens disc with a check, disabled, label "Done"). A done token pops (shared 9.4).
 
@@ -197,9 +200,18 @@ In order, each fact once: the strip says the kind, the figure says how much, the
 | Overdue  | `clock`, "Check-in overdue" | Days overdue, "day" or "days"         | "since {date}"       | "The check-in has not been started.", with "Long overdue. " in front past 30 days  | "Overdue N d" | "Start check-in"  |
 | Draft    | `doc`, "Draft plan"         | Days since the draft was made, "days" | "waiting to publish" | "Plan v{n} is ready. The client cannot see it until you publish."                  | "Draft v{n}"  | "Review draft"    |
 
+Two more kinds (ruled, O200; they appear under All only, no new filter tab), with the shared tokens and no new colour:
+
+| Kind         | Strip                                    | Figure, unit                                    | Caption                   | Reason                                                                                           | Peek status    | Primary action   | Light           |
+| ------------ | ---------------------------------------- | ----------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------ | -------------- | ---------------- | --------------- |
+| Due today    | `clock`, "Check-in due today" in `ink-2` | latest weight, "kg" (no figure row without one) | "latest weigh-in"         | "The check-in is due today."                                                                     | "Due today"    | "Start check-in" | draft (teal)    |
+| Plan blocked | `alert`, "Plan blocked" in `over`        | number of clashes, "clash" or "clashes"         | "with their restrictions" | "Plan v{n} includes {item}, which clashes with {restriction}.", plus " and {N} more" when needed | "Blocked v{n}" | "Review plan"    | overdue (amber) |
+
+Every word, colour and light in these two rows is (proposed default, O200; no approved file draws it); the `alert` symbol is the Clients one (shared 8).
+
 Dates read as day and short month ("18 Aug").
 
-**The chart:** the shared weigh-in chart (shared 9.18), built with the values in the Today column of its table (area, baseline, plot height, caption, accessible name). The end dot takes the card's kind colour. It draws in when the card becomes the top card (5.4). A client with fewer than two weigh-ins shows the chart's no-data state (shared 9.18; open point 13).
+**The chart:** the shared weigh-in chart (shared 9.18), built with the values in the Today column of its table (area, baseline, plot height, caption, accessible name). The end dot takes the card's kind colour. It draws in when the card becomes the top card (5.4). A client with fewer than two weigh-ins shows the chart's no-data state, filling the trend's space (shared 9.18, ruled O200).
 
 **Short cards** (container queries on the card's height):
 
@@ -275,12 +287,12 @@ The screen's own blocks breathe (shared 9.8); no spinner.
 
 - **Card skeleton**, in the deck's place: far glass, radius 28, padding `10px 24px 24px` (`10px 32px 32px` desktop), a column of bars: 30% × 16; 64% × 32, 20 above; 92% × 16, 14 above; 60% × 16, 8 above; 40% × 44, 20 above; a bar taking the free height, 24 above; 84% × 14, 16 above.
 - **Tokens** (phone): discs on `field` with an `edge` ring, no initials, icons or badge; no current-client ring.
-- **Rail rows** (desktop): the disc as above; a name bar 60% × 16 (2 above and below) and a status bar 40% × 12 (6 above, 2 below); days hidden.
+- **Rail rows** (desktop): the disc as above; a name bar 60% × 16 (2 above and below) and a status bar 40% × 12 (6 above, 2 below); days hidden. As built (O200), the rail's loading row is the shared waiting row (shared 9.16: 58% × 14 and 36% × 12, radius 8).
 - **Detail pane** (desktop): an empty far-glass pane, at least 336 tall, with no bars: its content is hidden (on first load it has none yet).
 - **How many:** the file draws one waiting token or row per client it already holds (the twelve demo clients on first load, plus the "+N" disc on the phone, whose six-and-count is applied only once data arrives; on a replay the previous count stays). A fixed number of waiting tokens and rows before the data is known is not specified in the prototype (open point 17).
 - Hidden: the cards, the empty note, every count, the ring's figure and arc, the week text.
 - The actions sit at opacity .4 with no input.
-- The prototype's loading lasts a timed 700 ms (650 on replay). How long the real skeleton shows and how it hands over to data is not specified in the prototype.
+- The prototype's loading lasts a timed 700 ms (650 on replay). **Ruled (O200):** the skeleton shows only if data has not arrived after 150 ms, and then stays at least 400 ms so it never flashes (proposed default, O200; no approved file draws it). It fades out over 240 ms while the normal entrance (the deal, 5.1) plays. No answer after 10 s (proposed default, O200; no approved file draws it): the error state (4.7). Refresh: quietly when the coach returns to the screen or the app, never with the skeleton; changes use the filter re-deal motion (5.3) and counts roll. The top card is never swapped while a finger is on it or it is turned. No pull to refresh (the deck does not scroll).
 
 ### 4.2 Empty filter
 
@@ -317,17 +329,20 @@ Nobody left to do (ruling O181, "Ring becomes the hero"). The week ring itself, 
 
 ### 4.5 Long names (not drawn)
 
-What the file does: the card name wraps; the peek strip and the tab labels never wrap and are clipped by their card; desktop rail names wrap. A truncation rule (ellipsis, line limit) is not specified in the prototype. Initials always take two letters, so the token is safe.
+What the file does: the card name wraps; the peek strip and the tab labels never wrap and are clipped by their card; desktop rail names wrap. **Ruled (O200), the Clients file's approved rule:** the card name takes two lines, then an ellipsis; the name on a peeking card and on the card's back one line, then an ellipsis, with the short status on the right always keeping its space; a desktop rail row one line, then an ellipsis. Assistive technology always gets the full name. The filter tabs hold fixed words and never shorten. Initials always take two letters, so the token is safe.
 
 ### 4.6 Large numbers (partly drawn)
 
 - Week ring (phone): specified (shared 9.5).
-- The card figure (days overdue, days waiting, kg) at three or more digits, and the rail's "N d" at three or more digits: not specified in the prototype. The demo data reaches 109 days, which fits at 48 px.
-- Filter counts at three digits: not specified in the prototype.
+- Ruled (O200): days (the card figure and the rail's "N d") in full up to 999, then "999+" (proposed default, O200; no approved file draws it). A weight change has one decimal and never more than five characters ("−12.5"). Type never shrinks in these places. The demo data reaches 109 days, which fits at 48 px.
+- Filter counts (ruled, O200): in full up to 999, then "1.2k", as the ring writes thousands; assistive technology gets the exact number.
 
 ### 4.7 Error and offline (not drawn)
 
-Not specified in the prototype. The repo's definition of done still applies (an error state with a retry, never an infinite spinner; `AGENTS.md`), so the build needs one. A natural home is the shared empty note's form (disc, title, one line, one button); Clients has since had that form approved for its error note (shared 9.7), but Today's own words, icon and placement are not drawn. Its words, icon and placement are open, as is any offline signal.
+Not drawn by the prototype. **Ruled (O200):**
+
+- **Cannot load:** the title and date stay; the ring, tabs, tokens and buttons are hidden; centred on the screen, the shared note (shared 9.7) with the `alert` disc: "Can't load today" (proposed default, O200; no approved file draws it), "Check your connection, then try again.", button "Try again". If the server answered with a fault, the line reads "GymOS is having trouble. Try again in a minute." (auth's notice words).
+- **Offline, or a failed refresh with data on screen:** everything stays; one quiet pill under the date with the `off` icon: "Offline. Showing the last update." (proposed default, O200; no approved file draws it). It leaves by itself when the connection returns. The pill's exact look is not drawn: the shared note pill (shared 9.18: `field` fill, `edge` ring, 13/20 `ink-2`) is the nearest approved part.
 
 ## 5. Motion, moment by moment
 
@@ -505,30 +520,35 @@ Rule (ruling O178): only what the database already holds. An API may change or b
 
 The contract is `packages/contracts/src/types.ts:512-587`.
 
-| Element                                               | Field                                                                                                                    |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Card kind, strip words, icon, colour, action words    | `reason.kind` (`types.ts:512-517`): `RED_FLAG` → red flag; `CHECKIN_OVERDUE` → overdue; `DRAFT_AWAITING_PUBLISH` → draft |
-| Client name, token initials                           | `clientName` (`types.ts:533`)                                                                                            |
-| Overdue figure and caption                            | `reason.daysOverdue`, `reason.scheduledFor`                                                                              |
-| Draft version ("Plan v{n}", "Draft v{n}")             | `reason.planVersion`                                                                                                     |
-| Red flag date in the reason, "Review check-in" target | `detail.scheduledFor`, `detail.checkInId` (`types.ts:527-529`, `RED_FLAG`)                                               |
-| Red flag since (rail days)                            | `reason.since`                                                                                                           |
-| "latest X kg"                                         | `lastWeight.kg` (`types.ts:535`)                                                                                         |
-| Week ring figure and total                            | `week.done`, `week.total` (`types.ts:544`)                                                                               |
-| Filter counts                                         | `counts.overdue`, `counts.drafts`, `counts.redFlags` (`types.ts:587`); All is the number of to-do cards in the deck      |
-| Deck order                                            | `groups` come in urgency order, overdue by days, most first (`types.ts:562`)                                             |
+| Element                                               | Field                                                                                                                                                                                       |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Card kind, strip words, icon, colour, action words    | `reason.kind` (`types.ts:512-517`): `RED_FLAG` → red flag; `CHECKIN_OVERDUE` → overdue; `DRAFT_AWAITING_PUBLISH` → draft                                                                    |
+| Client name, token initials                           | `clientName` (`types.ts:533`)                                                                                                                                                               |
+| Overdue figure and caption                            | `reason.daysOverdue`, `reason.scheduledFor`                                                                                                                                                 |
+| Draft version ("Plan v{n}", "Draft v{n}")             | `reason.planVersion`                                                                                                                                                                        |
+| Red flag date in the reason, "Review check-in" target | `detail.scheduledFor`, `detail.checkInId` (`types.ts:527-529`, `RED_FLAG`)                                                                                                                  |
+| Red flag since (rail days)                            | `reason.since`                                                                                                                                                                              |
+| "latest X kg"                                         | `lastWeight.kg` (`types.ts:535`)                                                                                                                                                            |
+| Week ring figure and total                            | `week.done`, `week.total` (`types.ts:544`)                                                                                                                                                  |
+| Filter counts                                         | `counts.overdue`, `counts.drafts`, `counts.redFlags` (`types.ts:587`); All is the number of to-do cards in the deck                                                                         |
+| Deck order                                            | `groups` come in urgency order, overdue by days, most first (`types.ts:562`). Ruled (O200): the deck takes this order: red flags, blocked plans, overdue (longest first), due today, drafts |
 
 `coach` (`types.ts:538`) is not shown: one coach for now (ruling O179).
 
 ### 8.2 In the database, needing an API change
 
-| Element                                                                                 | Table and columns                                                    | Change needed                                                                                                                                                            |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The chart (last 8 weigh-ins) and the earlier weigh-ins (4, each against the one before) | `vitals.weight_kg`, `vitals.recorded_at`                             | `lastWeight` holds only the latest. Either add the last eight weights to each Today item, or read `GET /v1/clients/{id}/progress` per card (below). Open point 4         |
-| Red flag figure and caption ("−3.1 kg", "in 7 days")                                    | `vitals` through the flagged check-in (`check_ins.vitals_id`)        | Add the flagged check-in's change in weight and the days it covers to the `RED_FLAG` detail. `ProgressCheckIn.changeKg` already computes the change (`types.ts:454-471`) |
-| Last note on the front; two earlier notes on the back and pane                          | `coach_notes.body`, `coach_notes.created_at`                         | Add the latest notes to each Today item, or read `GET /v1/clients/{id}/notes` per card (below). Open point 4                                                             |
-| Plan line and chip ("Plan v3, published 8 Oct", Live)                                   | `meal_plans.version`, `meal_plans.status`, `meal_plans.published_at` | Add the live plan's version and published date to each Today item                                                                                                        |
-| Draft figure ("3 days waiting to publish") and the draft's rail days                    | `meal_plans.created_at`                                              | Add when the draft version was made to the `DRAFT_AWAITING_PUBLISH` reason                                                                                               |
+| Element                                                                                 | Table and columns                                                    | Change needed                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The chart (last 8 weigh-ins) and the earlier weigh-ins (4, each against the one before) | `vitals.weight_kg`, `vitals.recorded_at`                             | `lastWeight` holds only the latest. Either add the last eight weights to each Today item, or read `GET /v1/clients/{id}/progress` per card (below). Ruled (O200): the first, see below |
+| Red flag figure and caption ("−3.1 kg", "in 7 days")                                    | `vitals` through the flagged check-in (`check_ins.vitals_id`)        | Add the flagged check-in's change in weight and the days it covers to the `RED_FLAG` detail. `ProgressCheckIn.changeKg` already computes the change (`types.ts:454-471`)               |
+| Last note on the front; two earlier notes on the back and pane                          | `coach_notes.body`, `coach_notes.created_at`                         | Add the latest notes to each Today item, or read `GET /v1/clients/{id}/notes` per card (below). Ruled (O200): the first, see below                                                     |
+| Plan line and chip ("Plan v3, published 8 Oct", Live)                                   | `meal_plans.version`, `meal_plans.status`, `meal_plans.published_at` | Add the live plan's version and published date to each Today item                                                                                                                      |
+| Draft figure ("3 days waiting to publish") and the draft's rail days                    | `meal_plans.created_at`                                              | Add when the draft version was made to the `DRAFT_AWAITING_PUBLISH` reason                                                                                                             |
+
+**Owed API work (ruled, O200). None of it needs a database change.**
+
+- Item 23: `GET /v1/today` carries, for every card, the last 8 weights, the latest 3 notes, the live plan's version and publish date, when a draft was made, and the flagged reading. Nothing loads per card, so cards arrive whole.
+- Item 21: the `RED_FLAG` detail carries the flagged reading (blood pressure, resting heart rate or the weight change) that the card's figure shows (12.2).
 
 ### 8.3 The two points that were not verified, and what the code says
 
@@ -543,12 +563,12 @@ The contract is `packages/contracts/src/types.ts:512-587`.
 - when a completed check-in is edited and re-run (`checkins.ts:426`);
 - by the nightly job, which overwrites the reasons of any client with a due or overdue check-in (`packages/modules/src/maintenance/checkins-roll.ts:174-201`).
 
-So the card's sentence "Nobody has reviewed it yet." has no data behind it today. The owner keeps it and has asked for a reviewed state for red flags, to be scheduled by him (O187). Until that lands the line is not backed by data; a build before then follows his word at that time.
+So the card's sentence "Nobody has reviewed it yet." has no data behind it today. The owner keeps it and has asked for a reviewed state for red flags, to be scheduled by him (O187). Until that lands the line is not backed by data; ruled again in the 44 decisions (O200): it stays on every red flag card exactly as drawn, and nothing more is built for it now.
 
 ### 8.4 In the API but not yet placed
 
-- **Due today** (`groups.dueToday`, reason `CHECKIN_DUE`) and **plans blocked** (`groups.plansBlocked`, reason `PLAN_NEEDS_REVIEW` with `detail.conflicts`). Ruled (O188): they are two more kinds of card in the one deck, ordered by urgency, each with its own tint and action; no new filter tabs unless the owner asks. Their strip words, icon, colour, light colour, figure and action are not specified in the prototype until drawn.
-- **The coach's intake drafts** (`groups.intakeDrafts`), **the next due date** (`nextDueOn`), **recent activity** (`activity`) and the **unread count** (`GET /v1/pulse`): not in the design. Open point 6.
+- **Due today** (`groups.dueToday`, reason `CHECKIN_DUE`) and **plans blocked** (`groups.plansBlocked`, reason `PLAN_NEEDS_REVIEW` with `detail.conflicts`). Ruled (O188): they are two more kinds of card in the one deck, ordered by urgency, each with its own tint and action; no new filter tabs unless the owner asks. Their strip words, icon, colour, light colour, figure and action are ruled (O200) in 3.6 as proposed defaults; both groups and their details are already in the API.
+- **The coach's intake drafts** (`groups.intakeDrafts`), **the next due date** (`nextDueOn`), **recent activity** (`activity`) and the **unread count** (`GET /v1/pulse`). Ruled (O200): the next due date shows as one quiet line on a cleared day under "Today is clear.": "Next check-in {date}." (proposed default, O200; no approved file draws it). Intake drafts are not on Today; they belong in the New client sheet on Clients as a "Continue" row, drawn when that flow is designed. Recent activity is not shown (O177). The unread count is not shown and the dock has no badge until a screen exists that it would open.
 
 ### 8.5 Where the actions go
 
@@ -602,7 +622,7 @@ The file wins in each case:
 
 ### 12.2 The red flag's figure
 
-The prototype's red flag card always shows a weight loss ("−3.1 kg in 7 days", "Rapid weight loss at the {date} check-in."). A real red flag carries `detail.flags` (strings from the check-in engine) that may not be about weight. What the figure and sentence show for other flags is not specified in the prototype. Open point 3.
+The prototype's red flag card always shows a weight loss ("−3.1 kg in 7 days", "Rapid weight loss at the {date} check-in."). A real red flag carries `detail.flags` (strings from the check-in engine) that may not be about weight. **Ruled (O200)** (proposed default, O200; no approved file draws it): rapid weight loss as drawn. Very high blood pressure: figure "182/121" style, unit "mmHg", sentence "Very high blood pressure at the {date} check-in." Raised blood pressure with a medical condition: the same figure, "Raised blood pressure with a medical condition on file, at the {date} check-in." A resting heart rate jump: figure in bpm, unit "bpm", caption "resting", "Resting heart rate jumped at the {date} check-in." Several flags at once: the most serious leads (blood pressure first) and the sentence ends "and {N} more flag(s)". A value not available: no figure row, the sentence only. The chart stays the weight chart. Needs the API work in 8.2.
 
 ### 12.3 The one change after the lock
 
@@ -616,20 +636,21 @@ From the designers' notes, kept where the file agrees: controls `withSpring({sti
 
 For the owner. Each says what is missing and, where there is one, the proposal.
 
-1. **Due today and plans blocked.** Ruled (O188): two more kinds of card in the one deck, ordered by urgency, each with its own tint and action; no new filter tabs unless you ask. Their words, icon, colour and action stay not specified in the prototype until drawn (8.4).
-2. **"Nobody has reviewed it yet."** Ruled (O187): the line stays, and a reviewed state for red flags is owed backend work, with a database change, that you will schedule (8.3).
-3. **The red flag's figure for flags that are not weight** (12.2).
-4. **The shape of the API change for the chart and the notes:** add the last eight weights and the latest notes to `GET /v1/today`, or read the per-client progress and notes endpoints per card (8.2).
-5. **Deck order.** Proposal: the API's urgency order (red flags, plans blocked, overdue by days, due today, drafts). The prototype's demo order is synthetic.
-6. **Intake drafts, the next due date, recent activity and the unread count** are not placed (8.4).
-7. **Error and offline states** (4.7).
-8. **Long names:** a truncation rule (4.5).
-9. **Large numbers:** the card figure, the rail's days and the filter counts at three or more digits (4.6).
-10. **No week to show:** what the ring shows when `week` is null (the role may read no check-in) or its total is 0. Not specified in the prototype.
-11. **Loading hand-over:** how long the skeleton shows and how it hands over to data; refreshing while the screen is open. Not specified in the prototype (4.1).
-12. **The shared open points** that touch Today: haptics on the done moment and the ring's arrival; the desktop and hero ring digit rule; the solid glass fallback; the rail tray and cursor against the Clients list (shared open point 12); the chart's values against the Clients chart (shared 13) (`../shared/design.md`, Open points).
-13. **The chart's no-data state on the card:** the rule is that it applies on Today's card; how its 72 px slot sits in the card's flexing trend area is not specified (shared 9.18, shared open point 14).
+1. **Due today and plans blocked.** Ruled (O188, O200): words, icon, colour and action in 3.6.
+2. **"Nobody has reviewed it yet."** Ruled (O187, O200): the line stays (8.3).
+3. **The red flag's figure for flags that are not weight.** Ruled (O200), 12.2; API work in 8.2.
+4. **The API for the chart and the notes.** Ruled (O200): `GET /v1/today` carries them (8.2).
+5. **Deck order.** Ruled (O200): the API's urgency order (8.1).
+6. **Intake drafts, the next due date, recent activity, the unread count.** Ruled (O200), 8.4.
+7. **Error and offline states.** Ruled (O200), 4.7.
+8. **Long names.** Ruled (O200), 4.5.
+9. **Large numbers.** Ruled (O200), 4.6.
+10. **No week to show.** Ruled (O200), 3.2.
+11. **Loading hand-over and refresh.** Ruled (O200), 4.1.
+12. **The shared open points that touch Today** (haptics, ring digits, solid fallback, the rail against the Clients list, the chart): all ruled (O200), see the shared doc. Today's rail takes the Clients list (3.4).
+13. **The chart's no-data state on the card.** Ruled (O200), shared 9.18.
 14. **Leaving to an action and coming back:** the route transition out of Today to the check-in or plan editor and back, and when the done moment starts on return (8.5).
 15. **The turn's shadows on Android:** an image or a Skia shadow, with values, for the narrowing shadow and the lift shadow (5.6; shared open point 23).
 16. **Work returning after the day is cleared:** what triggers the ring's way back in the product (new work while the screen is open); the file's script holds the reverse flight (4.3).
-17. **Skeleton counts:** how many waiting tokens (phone) and rail rows (desktop) show before the client count is known (4.1).
+17. **Skeleton counts:** how many waiting tokens (phone) and rail rows (desktop) show before the client count is known (4.1). The file also keeps the previous count when the entrance is replayed; keep or change is the owner's call.
+18. **The token stagger counts hidden tokens:** the file staggers the tokens by their place in the markup, hidden ones included, so on the phone the "+N" token rises 336 ms in with twelve clients (5.1). The file does this; keep or change is the owner's call.
