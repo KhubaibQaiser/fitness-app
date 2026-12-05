@@ -168,7 +168,7 @@ In order, each fact once: the strip says the kind, the figure says how much, the
 2. **Name**, 8 below the strip (shared type: card name).
 3. **Reason**, 8 below, 16/24 `ink-2`, at most 36 characters wide, `text-wrap: pretty`.
 4. **Figure row**, 16 below, baseline-aligned, gap 8: the figure (shared: card figure), the unit (display 650 20/24), the caption (14/20 `ink-2`).
-5. **Trend**, 16 below, takes the free height (at least 48): a label row (12/16 500 `ink-2`): "Last 8 weigh-ins" on the left, "latest **X kg**" on the right (the figure in `ink` 650); then the chart, 8 below, with 4 px kept on the right.
+5. **Trend**, 16 below, takes the free height (at least 48): the chart's caption line, then the chart (both shared 9.18, Today's column).
 6. **Last note**, 12 below, 14/20, at most two lines: "Last note, {date}." in `ink-2`, then the note in `ink`.
 
 **Copy per kind** (from the file):
@@ -181,14 +181,7 @@ In order, each fact once: the strip says the kind, the figure says how much, the
 
 Dates read as day and short month ("18 Aug").
 
-**The chart:** an SVG in a 100 by 100 box stretched to the area (`preserveAspectRatio: none`), strokes that do not scale (`vector-effect: non-scaling-stroke`), round caps and joins. With `lo` and `hi` the lowest and highest of the eight weights and `span = max(hi - lo, .8)`: point `i` sits at `x = i / 7 × 100`, `y = 8 + (1 - (w - lo) / span) × 84`.
-
-- Area under the line, down to the bottom: a vertical gradient of the current colour from 12% to 0.
-- Baseline: 1 px `rule` along the bottom.
-- Line: 1.5 px `ink`.
-- End marker: an 8 px dot in the kind's colour at the last point's height centred on the right edge, with a 4 px halo of the kind's colour at 20%. It is a plain dot, not a zero-length stroke (Safari squashes that).
-- The trend is `role="img"`, named "Last 8 weigh-ins, from {first} to {last} kilograms".
-- The chart wipes in from the left when the card becomes the top card (5.4).
+**The chart:** the shared weigh-in chart (shared 9.18), built with the values in the Today column of its table (area, baseline, plot height, caption, accessible name). The end dot takes the card's kind colour. It draws in when the card becomes the top card (5.4). A client with fewer than two weigh-ins shows the chart's no-data state (shared 9.18; open point 13).
 
 **Short cards** (container queries on the card's height):
 
@@ -314,7 +307,7 @@ What the file does: the card name wraps; the peek strip and the tab labels never
 
 ### 4.7 Error and offline (not drawn)
 
-Not specified in the prototype. The repo's definition of done still applies (an error state with a retry, never an infinite spinner; `AGENTS.md`), so the build needs one. A natural home is the shared empty note's form (disc, title, one line, one button), but that form is not approved for errors. Its words, icon and placement are open, as is any offline signal.
+Not specified in the prototype. The repo's definition of done still applies (an error state with a retry, never an infinite spinner; `AGENTS.md`), so the build needs one. A natural home is the shared empty note's form (disc, title, one line, one button); Clients has since had that form approved for its error note (shared 9.7), but Today's own words, icon and placement are not drawn. Its words, icon and placement are open, as is any offline signal.
 
 ## 5. Motion, moment by moment
 
@@ -347,7 +340,7 @@ Shared 10.3, on every pressable: tokens, tabs, buttons, the turn button, the doc
 
 ### 5.4 Chart wipe
 
-When a card becomes the top card its chart is revealed from left to right: `clip-path` from `inset(-12px 100% -12px -12px)` to `inset(-12px)` over 520 ms `cubic-bezier(.16,1,.3,1)`, starting 120 ms after. React Native: animate `strokeDashoffset`.
+When a card becomes the top card its chart draws in: shared 9.18 (520 ms after 120 ms; none under reduced motion).
 
 ### 5.5 Drag and throw
 
@@ -603,4 +596,5 @@ For the owner. Each says what is missing and, where there is one, the proposal.
 9. **Large numbers:** the card figure, the rail's days and the filter counts at three or more digits (4.6).
 10. **No week to show:** what the ring shows when `week` is null (the role may read no check-in) or its total is 0. Not specified in the prototype.
 11. **Loading hand-over:** how long the skeleton shows and how it hands over to data; refreshing while the screen is open. Not specified in the prototype (4.1).
-12. **The shared open points** that touch Today: haptics on the done moment and the ring's arrival; the desktop and hero ring digit rule; the solid glass fallback (`../shared/design.md`, Open points).
+12. **The shared open points** that touch Today: haptics on the done moment and the ring's arrival; the desktop and hero ring digit rule; the solid glass fallback; the rail tray and cursor against the Clients list (shared open point 12); the chart's values against the Clients chart (shared 13) (`../shared/design.md`, Open points).
+13. **The chart's no-data state on the card:** the rule is that it applies on Today's card; how its 72 px slot sits in the card's flexing trend area is not specified (shared 9.18, shared open point 14).
