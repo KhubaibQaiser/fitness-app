@@ -7,6 +7,7 @@ The design language of the UI revamp from 2026-12-05 on. The owner locked it on 
 - [`today/prototype.html`](today/prototype.html): the locked prototype, a byte-for-byte copy, with the one value changed for the app-wide row inset when Clients was approved (Today doc 12.3). It is the source of truth for every value, look and motion. Where a doc and the file disagree, the file wins.
 - [`auth/design.md`](auth/design.md): the auth screens (sign in, create account, forgot password, the hand-off into Today), and [`auth/prototype.html`](auth/prototype.html), the approved prototype, a byte-for-byte copy that wins over the doc in the same way.
 - [`clients/design.md`](clients/design.md): the Clients roster, and [`clients/prototype.html`](clients/prototype.html), the approved prototype, a byte-for-byte copy that wins over the doc in the same way.
+- [`client-page/design.md`](client-page/design.md): the client page (header, Overview, Journey, Plan, History), and [`client-page/prototype.html`](client-page/prototype.html), the approved v3 prototype (O206), a byte-for-byte copy that wins over the doc in the same way.
 
 Building a screen from these docs: section 7. Writing a new screen's doc: section 8.
 
@@ -76,22 +77,22 @@ Paraphrase, from the main session's record of how he reviewed the rounds:
 
 The ids match [`../screens/`](../screens/README.md). Each screen's spec there stays the record of its data, routes and owned paths; its `design.md` here wins where the two disagree.
 
-| Id  | Screen                                  | Design state        | Design doc                                                                                   |
-| --- | --------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------- |
-| S01 | Auth: login, signup, forgot password    | approved 2026-12-05 | [`auth/design.md`](auth/design.md), [`auth/prototype.html`](auth/prototype.html)             |
-| S02 | Today queue                             | locked 2026-12-05   | [`today/design.md`](today/design.md)                                                         |
-| S03 | Clients roster                          | approved 2026-12-05 | [`clients/design.md`](clients/design.md), [`clients/prototype.html`](clients/prototype.html) |
-| S04 | Client hub: Overview and Profile        | not designed        |                                                                                              |
-| S05 | Progress (Journey and History merged)   | not designed        |                                                                                              |
-| S06 | Plan tab, plan editor, Review & publish | not designed        |                                                                                              |
-| S07 | Check-in workspace, verdict, detail     | not designed        |                                                                                              |
-| S08 | New client intake                       | not designed        |                                                                                              |
-| S09 | Task sheets: vitals, goal, dietary      | not designed        |                                                                                              |
-| S10 | Tools and Guides                        | not designed        |                                                                                              |
-| S11 | Account                                 | not designed        |                                                                                              |
-| S12 | Inbox and 404                           | not designed        |                                                                                              |
+| Id  | Screen                                  | Design state               | Design doc                                                                                                                                                                        |
+| --- | --------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S01 | Auth: login, signup, forgot password    | approved 2026-12-05        | [`auth/design.md`](auth/design.md), [`auth/prototype.html`](auth/prototype.html)                                                                                                  |
+| S02 | Today queue                             | locked 2026-12-05          | [`today/design.md`](today/design.md)                                                                                                                                              |
+| S03 | Clients roster                          | approved 2026-12-05        | [`clients/design.md`](clients/design.md), [`clients/prototype.html`](clients/prototype.html)                                                                                      |
+| S04 | Client page (the client hub)            | approved 2026-12-06 (O206) | [`client-page/design.md`](client-page/design.md), [`client-page/prototype.html`](client-page/prototype.html): the client page, with Overview, Journey, Plan and History           |
+| S05 | Progress (Journey and History merged)   | sections drawn in S04      | Journey and History are sections of the client page ([`client-page/design.md`](client-page/design.md)); a Progress screen of its own is not designed                              |
+| S06 | Plan tab, plan editor, Review & publish | Plan section drawn in S04  | The Plan section is in the client page ([`client-page/design.md`](client-page/design.md)); the plan editor and Review & publish are not designed                                  |
+| S07 | Check-in workspace, verdict, detail     | not designed               |                                                                                                                                                                                   |
+| S08 | New client intake                       | not designed               | Rule for its design (O207 item 5, his note): "Date of birth input was there in the old design in the first step of the client intake. Should remain there in the new design too." |
+| S09 | Task sheets: vitals, goal, dietary      | not designed               |                                                                                                                                                                                   |
+| S10 | Tools and Guides                        | not designed               |                                                                                                                                                                                   |
+| S11 | Account                                 | not designed               |                                                                                                                                                                                   |
+| S12 | Inbox and 404                           | not designed               |                                                                                                                                                                                   |
 
-Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts; section 4.1 says how the glass is tuned (O196).
+Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts; the client page added the pinned bar, the section control in a pane, the next-steps stack, the menu, the rich text field and the chart's time axis, goal line and range control; section 4.1 says how the glass is tuned (O196).
 
 Build: [`build.md`](build.md) is how the build starts: Today and the shared parts it needs first, on another machine, from what is on `main` (O202 to O205). Each later screen is built only after its `design.md` is on `main`. The build agent owns one file, `build-log.md` (doc gaps, contradictions and native values it tested); the design lane does not edit it and folds its entries back into these docs. [`trial-build.md`](trial-build.md), the earlier one-pass trial (O199), is superseded by `build.md`.
 
