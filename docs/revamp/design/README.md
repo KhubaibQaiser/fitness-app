@@ -90,3 +90,5 @@ The ids match [`../screens/`](../screens/README.md). Each screen's spec there st
 | S12 | Inbox and 404                           | not designed        |                                                                                              |
 
 Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts; section 4.1 says how the glass is tuned (O196).
+
+Trial build: [`trial-build.md`](trial-build.md), a portable brief for one coding agent to build Today in this design on another machine, with the native spike folded in (O199). An experiment, not the start of the build phase (O184).
