@@ -89,4 +89,4 @@ The ids match [`../screens/`](../screens/README.md). Each screen's spec there st
 | S11 | Account                                 | not designed        |                                                                                              |
 | S12 | Inbox and 404                           | not designed        |                                                                                              |
 
-Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts.
+Shared parts: [`shared/design.md`](shared/design.md), started with Today; auth added the form parts; Clients added the app-wide spacing rules and the list, search, chart, scrubber and open-client parts; section 4.1 says how the glass is tuned (O196).

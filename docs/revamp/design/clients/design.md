@@ -361,7 +361,7 @@ A click on another row (or an arrow key):
 5. The new chart draws in (520 ms after 120 ms).
 6. Live region: "{name}. {status line}."
 
-Reduced motion: the content is replaced at once; height and light change with the 120 ms fades.
+Reduced motion: the content is replaced at once; the card's height cuts (reduced motion limits transitions to opacity, background colour, colour and visibility) and only the light fades, over 120 ms.
 
 ### 7.7 Opening a client
 
