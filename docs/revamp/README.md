@@ -10,7 +10,7 @@ Make the coach app truthful, fast and distinctive on web, iOS and Android:
 
 - **Truthful:** status, dates, units and adherence agree everywhere; no dead ends.
 - **Fast:** phone LCP of 2.5 s or less on a cold load; no long task over 200 ms on the roster at 500 clients.
-- **Distinctive:** the Glass Deck language ([`design/`](design/README.md), O182, ADR-0022 proposed), which replaces the Floodlight look, chrome-only glass and the "Pressed, not bounced" motion where they differ.
+- **Distinctive:** the Glass Deck language ([`design/`](design/README.md), O182, ADR-0022 accepted, O189), which replaces the Floodlight look, chrome-only glass and the "Pressed, not bounced" motion where they differ.
 
 Nutrition safety rules do not change: numbers come only from Layers 1–2, publish is always a human, and allergens are hard-filtered and post-checked.
 
@@ -82,7 +82,7 @@ flowchart LR
 - **Phase 2 runs F1 first.** F2, F3, F4 and F8 then run in parallel, because they own different folders (§6). F5 starts when F2–F4 have merged, F9 when F2 and F4 have. F6 follows F5 and the F7.1 and F7.2 slices, and F10 follows F6 and F7.3. F7 (API and contracts) runs from U2 onwards in parallel with everything, one slice per PR.
 - **Design every screen first, then build (rulings O184).** Each screen is prototyped in the Glass Deck language ([`design/`](design/README.md)), approved by the owner, and given its own `design.md`. Building starts once the set is designed, and a device spike runs before it (O185). This replaces O149's one-screen-at-a-time order. When building starts, a screen still merges only on the owner's approval of its built screenshots (O149). A screen also waits for its F7 slice (listed in its spec). S04–S07 and S09 also wait for F10.
 - **After the track:** L1 redraws the illustrations (rulings O6). It is low priority and swaps art behind F8's exports, so no screen changes.
-- **Prototypes run ahead of the builds (O184).** It replaces O149's rule that no mock runs ahead. Today's design is locked as Glass Deck (O182); ADR-0022 records the language, proposed (O183).
+- **Prototypes run ahead of the builds (O184).** It replaces O149's rule that no mock runs ahead. Today's design is locked as Glass Deck (O182); ADR-0022 records the language, accepted (O183, O189).
 
 ## 5. Roles and loop
 

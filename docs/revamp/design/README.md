@@ -1,6 +1,6 @@
 # Glass Deck: design direction
 
-The design language of the UI revamp from 2026-12-05 on. The owner locked it on the Today screen after five prototype rounds (ruling O182). Every later screen is designed in it. [ADR-0022](../../adr/0022-glass-deck-design-language.md) (proposed) records what it replaces in ADR-0019 and ADR-0020.
+The design language of the UI revamp from 2026-12-05 on. The owner locked it on the Today screen after five prototype rounds (ruling O182). Every later screen is designed in it. [ADR-0022](../../adr/0022-glass-deck-design-language.md) (accepted, O189) records what it replaces in ADR-0019 and ADR-0020.
 
 - [`shared/design.md`](shared/design.md): every shared part (colour, the sky, glass, type, spacing, radii, icons, controls, the dock, the sheet, the motion system, breakpoints, accessibility).
 - [`today/design.md`](today/design.md): the Today screen.
