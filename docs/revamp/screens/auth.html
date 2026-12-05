@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GymOS · Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap">
+<style>
+/* Auth in the Glass Deck language. Tokens, sky, glass, press, segmented control, dock, card and reduced-motion rules are copied from prototype-today-v6-glassdeck. New rules are marked "auth:". */
+:root{
+  color-scheme:light;
+  --base:#e4eceb; --vig:rgba(228,236,235,.5);
+  --ink:#0c1f23; --ink-2:#34494c; --ink-sky:#0c1f23;
+  --flag:#a12f18; --over:#774600; --draft:#0a5c55;
+  --g1:rgba(255,255,255,.58); --g2:rgba(255,255,255,.62); --g3:rgba(255,255,255,.78); --gd2:rgba(255,255,255,.5);
+  --edge:rgba(12,31,35,.07); --edge-hi:rgba(255,255,255,.98); --edge-lo:rgba(255,255,255,.5); --sheen:rgba(255,255,255,.4); --rule:rgba(12,31,35,.13);
+  --shadow:0 1px 1px rgba(16,48,56,.05),0 14px 34px -12px rgba(16,48,56,.24);
+  --shadow-near:0 2px 2px rgba(16,48,56,.06),0 30px 70px -18px rgba(16,48,56,.36);
+  --lens:#0c1f23; --on-lens:#f2f7f6;
+  --thumb:rgba(255,255,255,.75); --field:rgba(255,255,255,.55); --hover:rgba(255,255,255,.3);
+  --scrim:rgba(20,44,50,.28); --arc:rgba(12,31,35,.18);
+  --pool-a:.8; --need-a:.55; --grain-a:.035; --lm:65%;
+  --focus:#0c1f23;
+  --ls:rgba(242,247,246,.28); --ls0:rgba(242,247,246,0);   /* auth: the light that crosses the primary while it waits (the on-lens colour, thinned) */
+  --well:rgba(12,31,35,.05); --well-sh:rgba(16,48,56,.22); --well-lo:rgba(255,255,255,.85); --well-lip:rgba(255,255,255,.6); --g2f:rgba(255,255,255,.7); --lift-sh:rgba(16,48,56,.34);
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --base:#0a2329; --vig:rgba(10,35,41,.62);
+  --ink:#f4f8f7; --ink-2:#cad8d7; --ink-sky:#ffffff;
+  --flag:#ffc7ba; --over:#ffd99f; --draft:#a3ecdf;
+  --g1:rgba(4,24,28,.72); --g2:rgba(4,24,28,.66); --g3:rgba(5,26,31,.8); --gd2:rgba(4,24,28,.6);
+  --edge:rgba(255,255,255,.1); --edge-hi:rgba(255,255,255,.46); --edge-lo:rgba(255,255,255,.14); --sheen:rgba(255,255,255,.06); --rule:rgba(255,255,255,.16);
+  --shadow:0 1px 1px rgba(0,0,0,.22),0 14px 34px -10px rgba(0,0,0,.5);
+  --shadow-near:0 2px 2px rgba(0,0,0,.25),0 30px 70px -16px rgba(0,0,0,.62);
+  --lens:#f4f8f7; --on-lens:#061417;
+  --thumb:rgba(255,255,255,.13); --field:rgba(255,255,255,.07); --hover:rgba(255,255,255,.05);
+  --scrim:rgba(2,10,12,.5); --arc:rgba(255,255,255,.14);
+  --pool-a:.5; --need-a:.34; --grain-a:.06; --lm:100%;
+  --focus:#f4f8f7;
+  --ls:rgba(6,20,23,.2); --ls0:rgba(6,20,23,0);
+  --well:rgba(0,0,0,.26); --well-sh:rgba(0,0,0,.55); --well-lo:rgba(255,255,255,.09); --well-lip:rgba(255,255,255,.06); --g2f:rgba(6,28,33,.8); --lift-sh:rgba(0,0,0,.6);
+}
+:root{
+  --k:1;
+  --t-press:calc(80ms*var(--k)); --t-fade:calc(140ms*var(--k)); --t-move:calc(240ms*var(--k)); --t-ui:calc(390ms*var(--k)); --t-rel:calc(420ms*var(--k)); --t-card:calc(440ms*var(--k));
+  --sp-ui:cubic-bezier(.3,1.3,.55,1); --sp-card:cubic-bezier(.3,1.4,.5,1); --out:cubic-bezier(.16,1,.3,1);
+  --f-ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:"Schibsted Grotesk","Onest",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --peek:36px; --ring:44px;
+  --atop:clamp(16px,14dvh,140px);   /* auth: where the brand starts, below the safe area */
+  --wellbox:inset 0 2px 4px -1px var(--well-sh),inset 0 -1px 0 var(--well-lo),0 1px 0 var(--well-lip);   /* the reference's well shadow, named */
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{overflow:hidden;-webkit-text-size-adjust:100%;scrollbar-color:var(--edge-lo) transparent;scrollbar-width:thin}
+body{background:var(--base);color:var(--ink);font:400 16px/24px var(--f-ui);overflow:hidden;overflow:clip;position:relative;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+::selection{background:var(--lens);color:var(--on-lens)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+.a-go:focus-visible{outline-color:var(--on-lens);outline-offset:-4px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.k-flag{--c:var(--flag);--pc:#ff6a4d}.k-overdue{--c:var(--over);--pc:#ffb347}.k-draft{--c:var(--draft);--pc:#35c9b5}.k-clear{--pc:#3fd98a}
+.k-flag,.k-overdue,.k-draft,.k-clear,.ring{--pcm:color-mix(in srgb,var(--pc) var(--lm),white)}
+
+/* ---------- the sky (reference, verbatim) ---------- */
+.sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:var(--base)}
+.sky-in{position:absolute;inset:-48px}
+.pool{position:absolute;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;opacity:var(--pool-a);background:radial-gradient(closest-side,color-mix(in srgb,var(--pc) var(--lm),white),transparent)}
+.pool.sun{animation:drift-a calc(46s*var(--k)) ease-in-out infinite alternate}
+.pool.cool{animation:drift-b calc(58s*var(--k)) ease-in-out infinite alternate}
+@keyframes drift-a{to{transform:translate3d(5vmax,3vmax,0) scale(1.06)}}
+@keyframes drift-b{to{transform:translate3d(-6vmax,-4vmax,0) scale(.95)}}
+/* auth: the same veil, tall enough that the brand sits in its full-strength part (the first 46%). At hand-off it returns to the reference's 260 px */
+.vig{position:absolute;inset:0 0 auto;height:calc((var(--safe-t) + var(--atop) + 64px)/.46);background:linear-gradient(var(--vig) 46%,transparent);transition:height var(--t-ui) var(--out)}
+.athome .vig{height:260px}
+.grain{position:absolute;inset:0;opacity:var(--grain-a);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- glass (reference, verbatim) ---------- */
+.glass{position:relative;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--tint);box-shadow:inset 0 0 0 1px var(--edge),var(--sh,var(--shadow))}
+.g1{--tint:var(--g1)}
+.g2,.lit .face{--tint:var(--g2);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+.g2::before,.lit .face::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,var(--edge-hi),transparent 34%,transparent 66%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g2,.lit .face{--tint:var(--g3)}}
+
+/* ---------- press (reference, verbatim) ---------- */
+[data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move),color var(--t-fade) linear;-webkit-user-select:none;user-select:none}
+[data-press].pressed,[data-press]:active{transition-duration:var(--t-press);transition-timing-function:ease-out}
+[data-press].pressed,[data-press]:active{transform:scale(.96)}
+
+/* ---------- auth: layout. One scrolling layer over the sky; the brand on the sky, one mid-glass panel under it ---------- */
+.scr{position:absolute;inset:0;z-index:2;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;transition:opacity var(--t-move)}
+.scr::-webkit-scrollbar{display:none}
+.athome .scr{opacity:0;pointer-events:none;transition-duration:var(--t-fade)}
+.auth{position:relative;width:100%;max-width:520px;margin:0 auto;padding:calc(var(--safe-t) + var(--atop)) 16px calc(var(--safe-b) + 24px)}
+.brand{position:relative;z-index:0;padding:0 8px;color:var(--ink-sky)}
+.wm{font:650 24px/28px var(--f-display);letter-spacing:-.02em}
+.say{position:relative;margin-top:4px;font:400 16px/24px var(--f-ui);min-height:24px}
+.say span{display:block}
+.say span+span{position:absolute;left:0;top:0;right:0}
+.panel{margin-top:20px;border-radius:28px;padding:12px;overflow:hidden;overflow:clip;outline:0}   /* 12 px: the wells (radius 16) are concentric with the 28 radius, as in the reference's detail pane */
+.view{display:grid;gap:8px;min-width:0}
+.view.out{position:absolute;left:12px;right:12px;top:12px;pointer-events:none}
+
+/* auth: a field is one of the reference's wells. Label and value sit inside it; focus fills it with light */
+.f{min-width:0}
+.fld{position:relative;display:block;height:56px;border-radius:16px;background:var(--well);box-shadow:var(--wellbox);transition:background-color var(--t-move),box-shadow var(--t-move)}
+.lb{position:absolute;left:16px;top:8px;z-index:1;display:flex;gap:6px;font:500 12px/16px var(--f-ui);color:var(--ink-2);pointer-events:none;transition:color var(--t-fade) linear}
+.lb i{font-style:normal;font-weight:400}
+.lb{gap:3px}.lb i:not(.req){margin-left:3px}
+.lb .req{color:var(--flag);font-weight:600}   /* a required field carries a red asterisk; the input itself says required to a screen reader */
+.fld input{position:absolute;inset:0;width:100%;height:100%;padding:26px 16px 6px;border:0;border-radius:inherit;background:none;outline:0;caret-color:var(--ink);font:400 16px/24px var(--f-ui);text-overflow:ellipsis}
+.fld.pw input{padding-right:52px}
+.fld ::placeholder{color:var(--ink-2);opacity:1}
+.fld input:-webkit-autofill{-webkit-text-fill-color:var(--ink);transition:background-color 99999s}
+.fld:has(input:focus){background:var(--field);outline:2px solid var(--focus);outline-offset:-2px}
+.fld:has(input:focus) .lb{color:var(--ink)}
+.bad .fld,.bad .cells i{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent),var(--wellbox)}   /* a fine, softened edge: four empty fields must not read as a red wall. The sentence under the field carries the meaning */
+.eye{position:absolute;right:4px;top:6px;z-index:1;width:44px;height:44px;display:grid;place-items:center;color:var(--ink-2);border-radius:12px}
+.eye .sl{stroke-dasharray:22;stroke-dashoffset:0;transition:stroke-dashoffset var(--t-move) var(--out)}
+.eye[aria-pressed=true] .sl{stroke-dashoffset:22}
+.msg{display:flex;gap:6px;align-items:flex-start;padding:4px 16px 0;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.msg:empty{display:none}
+.msg.err{font:500 14px/20px var(--f-ui);color:var(--flag)}
+.msg .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+/* auth: the code. Six small wells drawn under one real input, so a paste or the keyboard's code suggestion fills them all */
+.otp{position:relative;padding-top:24px}
+.otp .lb{top:2px}
+.cells{display:flex;gap:8px}
+.cells i{position:relative;flex:1 1 0;height:56px;border-radius:12px;display:grid;place-items:center;font:650 24px/28px var(--f-display);font-style:normal;background:var(--well);box-shadow:var(--wellbox);transition:background-color var(--t-move),box-shadow var(--t-move)}
+.cells b{font-weight:inherit;display:block}
+.otp input{position:absolute;left:0;right:0;bottom:0;width:100%;height:56px;opacity:0;border:0;padding:0;font-size:16px}
+.otp:has(input:focus) .at{background:var(--field);outline:2px solid var(--focus);outline-offset:-2px}
+.otp:has(input:focus) .at:empty::after{content:"";width:1.5px;height:24px;border-radius:1px;background:var(--ink);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* auth: a failure that belongs to no field is a quiet well with an icon and a sentence, not a red band */
+.slot:empty{display:none}
+.note{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox);font-size:14px;line-height:20px}
+.note .i{color:var(--over)}
+.note small{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--ink-2)}
+.info{display:flex;gap:8px;padding:8px 16px 4px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.info .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.info b{color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+/* buttons: the reference's .act and .a-go */
+.act{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+.a-go{background:var(--lens);color:var(--on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45)}
+.a-go .i{transition:transform var(--t-move) var(--out),opacity var(--t-fade) linear}
+@media (hover:hover){.a-go:hover .i{transform:translateX(3px)}.seg button:hover,.lnk:hover{color:var(--ink)}}
+.roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;font-weight:650;white-space:nowrap}
+.roll>span{display:block}
+.roll>span+span{position:absolute;left:0;top:0}
+/* auth: the primary while it waits (a band of light crosses it, the done moment's sweep on a loop) and when it succeeds (the done stamp's check, drawn) */
+.go{position:relative;width:100%;overflow:hidden;margin-top:4px}
+.go .gl{transition:opacity var(--t-fade) linear,transform var(--t-ui) var(--sp-ui)}
+.go.busy .gl,.go.ok .gl{transform:translateX(14px)}   /* the arrow is gone while it waits: the label takes the middle */
+.go .sw{position:absolute;top:0;bottom:0;left:0;width:55%;pointer-events:none;opacity:0;background:linear-gradient(100deg,var(--ls0),var(--ls) 48%,var(--ls0));transform:translateX(-110%)}
+.go.busy .sw{opacity:1;animation:sweep calc(1100ms*var(--k)) cubic-bezier(.4,0,.2,1) infinite}
+@keyframes sweep{to{transform:translateX(290%)}}
+.go.busy>.i:not(.ck),.go.ok>.i:not(.ck),.go.ok .gl{opacity:0}
+.go .ck{position:absolute;inset:0;margin:auto;width:24px;height:24px;stroke-width:2.4;stroke-dasharray:30;stroke-dashoffset:30;transition:stroke-dashoffset calc(240ms*var(--k)) var(--out) calc(140ms*var(--k))}
+.go.ok .ck{stroke-dashoffset:0}
+/* auth: quiet text buttons */
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border-radius:12px;font:500 14px/20px var(--f-ui);color:var(--ink-2);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--rule)}
+.lnk.s{color:var(--ink);font-weight:650;text-decoration:none}
+.lnk .i{width:16px;height:16px;stroke-width:2.2}
+.rr{display:flex;justify-content:flex-end;margin:-4px 4px}
+.alt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;margin-top:4px;padding:0 4px 0 16px;border-top:1px solid var(--rule);font-size:14px;line-height:20px;color:var(--ink-2)}
+.alt.b{padding-left:4px}
+/* auth: loading. The panel's own blocks at their final sizes, a slow breath of light (reference skeleton) */
+.skel{display:none;gap:8px}
+.loading .skel,.skel.out{display:grid}
+.skel.out{position:absolute;left:12px;right:12px;top:12px;pointer-events:none}
+.loading .view{display:none!important}
+.skel .w{display:block;height:56px;border-radius:16px;background:var(--well);box-shadow:var(--wellbox);padding:10px 16px}
+.skel b,.skel u{display:block;height:12px;border-radius:8px;background:var(--field);animation:breathe calc(1.3s*var(--k)) ease-in-out infinite alternate}
+.skel b{width:64px}
+@keyframes breathe{to{opacity:.35}}
+
+/* ---------- the Today stand-in the hand-off lands on: reference rules, verbatim, minus what a still screen does not need ---------- */
+.app{position:absolute;inset:0;z-index:1;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  grid-template-areas:"head week" "chips chips" "rail rail" "stage stage" "actions actions";
+  padding:var(--safe-t) 0 calc(var(--safe-b) + 84px);max-width:520px;margin:0 auto}
+.app.off{visibility:hidden}
+.t{transition:opacity var(--t-move)}
+.away .t{opacity:0;pointer-events:none}
+.head{grid-area:head;display:flex;align-items:center;gap:12px;min-height:56px;padding-left:16px;min-width:0}
+.app h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky)}
+.date{display:none;font-size:14px;line-height:20px;color:var(--ink-sky);white-space:nowrap}
+.seg{position:relative;display:flex;border-radius:22px;padding:4px}
+.seg .thumb{position:absolute;left:0;top:0;border-radius:18px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge);pointer-events:none}
+.seg button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:18px;font-size:14px;line-height:1;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.seg [aria-pressed=true],.seg [aria-current=page]{color:var(--ink);font-weight:650}
+.seg .n{color:var(--ink-2);font-weight:650}
+.week{grid-area:week;display:flex;flex-direction:row-reverse;align-items:center;gap:8px;padding:0 16px 0 8px}
+.wk-t{font-size:12px;line-height:16px;color:var(--ink-sky);text-align:left}
+.wk-t b{font-weight:650}
+.wk-long{display:none}
+.ring{width:var(--ring);height:var(--ring);flex:none;border-radius:50%;--pc:#3fd98a}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:3}
+.ring .tr{stroke:var(--arc)}
+.ring .ar{stroke:var(--lens);stroke-linecap:round;stroke-dasharray:100}
+.ring .n{position:absolute;inset:0;display:grid;place-items:center;font:650 16px/1 var(--f-display)}
+.chips{grid-area:chips;margin:8px 16px 0}
+.chips button{flex:1 1 0;padding:0 6px}
+.rail{grid-area:rail;display:flex;gap:12px;padding:12px 16px;overflow-x:auto;scrollbar-width:none;scroll-padding:0 22px}
+.rail::-webkit-scrollbar{display:none}
+.tok{position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:12px;text-align:left;border-radius:22px}
+.tok .disc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:650 16px/1 var(--f-display)}
+.tok .disc .av{font-style:normal;font-size:14px;letter-spacing:.02em}
+.tok .bd{position:absolute;right:-4px;top:-4px;width:20px;height:20px;border-radius:50%;background:var(--lens);color:var(--on-lens);display:grid;place-items:center}
+.tok .bd .i{width:12px;height:12px;stroke-width:2.75}
+.tok .tx,.tok .m{display:none}
+.cursor{position:absolute;left:0;top:0;z-index:0;border-radius:50%;background:var(--g1);box-shadow:inset 0 0 0 2px var(--lens);pointer-events:none}
+@media (max-width:1023px){.rail.glass{background:none;box-shadow:none}}
+.tok[data-more] .av{font-size:13px}
+@media (min-width:1024px){.tok[data-more]{display:none}}
+@media (max-width:1023px){
+  .chips{margin-top:4px;padding:3px;border-radius:17px;box-shadow:inset 0 0 0 1px var(--edge)}
+  .chips button{min-height:34px;font-size:13px;border-radius:14px}
+  .chips .thumb{border-radius:14px}
+  .actions{padding:6px 16px}
+  .actions .act{height:46px;border-radius:14px;font-size:15px}
+  .tok.x{display:none}
+}
+.need{grid-area:stage;position:relative;z-index:-1;pointer-events:none}
+.need i{position:absolute;inset:-14% -34% -24%;border-radius:50%;opacity:0;background:radial-gradient(closest-side,var(--pcm),transparent);transition:opacity calc(500ms*var(--k)) linear}
+.need[data-kind=flag] .k-flag{opacity:var(--need-a)}
+.stage{grid-area:stage;position:relative;z-index:0;min-height:0}
+.deck{position:absolute;inset:calc(var(--peek)*2 + 8px) 16px 8px}
+.card{position:absolute;inset:0;transform:translateY(calc(var(--d,0)*var(--peek)*-1)) scale(calc(1 - var(--d,0)*.055));transform-origin:50% 0;transition:transform var(--t-card) var(--sp-card),opacity var(--t-move)}
+.card.gone{opacity:0;pointer-events:none}
+.face{position:absolute;inset:0;border-radius:28px;--tint:var(--g1);overflow:hidden;container-type:size}
+.card[data-d="2"] .face{--tint:var(--gd2)}
+.strip{position:relative;height:var(--peek);flex:none;font-size:14px;line-height:20px}
+.kind,.peek{position:absolute;inset:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.kind{color:var(--c);font-weight:650}
+.kind .i{width:16px;height:16px;stroke-width:2.2}
+.peek{justify-content:space-between}
+.peek b{font-weight:650}
+.peek span{color:var(--ink-2)}
+.side{position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:flex;flex-direction:column;padding:0 24px 24px}
+.body{flex:1;min-height:0;display:flex;flex-direction:column}
+.face h2{font:650 32px/36px var(--f-display);letter-spacing:-.025em;margin-top:8px}
+.why{color:var(--ink-2);margin-top:8px;max-width:36ch;text-wrap:pretty}
+.metric{display:flex;align-items:baseline;gap:8px;margin-top:16px}
+.num{font:650 48px/48px var(--f-display);letter-spacing:-.03em}
+.unit{font:650 20px/24px var(--f-display)}
+.cap{color:var(--ink-2);font-size:14px;line-height:20px}
+.trend{flex:1 1 0;min-height:48px;display:flex;flex-direction:column;margin-top:16px}
+.lab{display:flex;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--ink-2)}
+.lab b{color:var(--ink);font-weight:650}
+.plot{flex:1;min-height:0;position:relative;margin:8px 4px 0 0;clip-path:inset(-12px 100% -12px -12px);transition:clip-path calc(520ms*var(--k)) var(--out) calc(120ms*var(--k))}
+.front .plot{clip-path:inset(-12px)}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot path{vector-effect:non-scaling-stroke;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.plot .ar{fill:url(#gArea);stroke:none}
+.plot .gr{stroke:var(--rule);stroke-width:1}
+.plot .ln{stroke:var(--ink);stroke-width:1.5}
+.plot .pt{position:absolute;right:-4px;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 20%,transparent)}
+.note2{margin-top:12px;font-size:14px;line-height:20px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.note2 span{color:var(--ink-2);font-weight:400}
+.dt{gap:8px}
+.well{flex:none;border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox)}
+.well h3{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--f-ui);color:var(--ink-2);margin-bottom:4px}
+.well h3 .i{width:14px;height:14px;stroke-width:2.2}
+.wi,.tl{list-style:none;padding:0}
+.wi li{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;line-height:20px;border-top:1px solid var(--rule)}
+.wi li:first-child{border-top:0}
+.wi time{color:var(--ink-2);margin-right:auto}
+.wi b{font-weight:500;min-width:7ch;text-align:right}
+.mk{display:flex;align-items:center;gap:4px;color:var(--ink-2)}
+.mk i{order:1;width:20px;height:3px;border-radius:2px;background:linear-gradient(90deg,currentColor calc(var(--m,0)*100%),var(--rule) 0)}
+.mk .i{width:12px;height:12px;stroke-width:2.75}
+.tl{position:relative;display:grid;gap:8px;padding-top:4px}
+.tl::before{content:"";position:absolute;left:3px;top:12px;bottom:0;width:1px;background:linear-gradient(var(--rule) 70%,transparent)}
+.tl li{position:relative;padding-left:20px}
+.tl li::before{content:"";position:absolute;left:0;top:5px;width:7px;height:7px;border-radius:50%;background:var(--ink-2)}
+.tl time{display:block;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.tl p{font-size:14px;line-height:20px;margin-top:2px}
+.pl{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;font-size:14px;line-height:20px}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:12px;font:500 12px/16px var(--f-ui);font-style:normal;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge),0 1px 2px var(--well-sh)}
+.chip i{width:6px;height:6px;border-radius:50%;background:currentColor}
+@container (max-height:340px){.note2{display:none}.face h2{font-size:24px;line-height:28px}.metric{margin-top:8px}.num{font-size:40px;line-height:40px}}
+@container (max-height:260px){.why{display:none}}
+.actions{grid-area:actions;display:flex;gap:8px;padding:8px 16px}
+.a-skip{flex:0 0 84px}
+.actions .a-go{flex:1}
+.dock{--tint:var(--g1);position:absolute;z-index:20;left:50%;bottom:calc(var(--safe-b) + 12px);transform:translateX(-50%);width:min(360px,calc(100% - 32px));border-radius:26px}
+.dock .thumb{border-radius:22px}
+.dock button{flex:1 1 0;flex-direction:column;gap:4px;min-height:56px;padding:0;border-radius:22px;font-size:12px}
+.dock .i{width:22px;height:22px}
+.detail{display:none}
+/* auth: the panel's last content is the card's own face, so the swap to the real card at the end cannot be seen */
+.cardv{position:absolute;inset:0}
+.cardv .face{background:none;box-shadow:none}
+
+/* ---------- prototype controls: the reference's, off-system on purpose ---------- */
+.proto{position:absolute;z-index:80;left:0;bottom:calc(var(--safe-b) + 24px);font:500 12px/1.2 ui-monospace,Menlo,monospace;color:#111}
+.proto>button{writing-mode:vertical-rl;padding:8px 2px;min-height:52px;background:#fffd;color:#111;border:1px dashed #111;border-left:0;border-radius:0 6px 6px 0;position:relative}
+.proto>button::after{content:"";position:absolute;inset:-6px -22px -6px 0}
+.proto .pp{position:absolute;left:26px;bottom:0;width:236px;max-height:calc(100dvh - 64px);overflow:auto;background:#fff;border:1px dashed #111;border-radius:6px;padding:8px;display:grid;gap:4px}
+.proto .pp b{font-weight:700;padding:2px 4px 4px}
+.proto .pp button{text-align:left;padding:9px 8px;border-radius:4px;color:#111;min-height:36px}
+.proto .pp button:hover{background:#eee}
+.proto .pp button[aria-pressed=true]{background:#111;color:#fff}
+.proto .pp label{display:grid;gap:4px;padding:6px 8px}
+.proto .pp input{width:100%;accent-color:#111}
+.proto .pp select{width:100%;min-height:36px;background:#fff;color:#111;border:1px dashed #111;border-radius:4px;padding:0 4px;color-scheme:light}
+.proto .pp p{padding:4px 8px;color:#444;font-weight:400;line-height:1.4}
+.proto :focus-visible{outline-color:#111}
+
+/* ---------- reduced motion (reference): fades and cuts only, nothing left hidden ---------- */
+.rm *,.rm *::before,.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important}
+.rm .plot{clip-path:none!important}
+.rm [data-press].pressed,.rm [data-press]:active{transform:none;opacity:.8}
+.rm .go.busy{opacity:.8}
+
+/* ---------- desktop ---------- */
+@media (min-width:1024px){
+  :root{--ring:120px;--top:136px;--ch:min(620px,calc(100dvh - var(--top) - 128px));--atop:clamp(96px,26dvh,280px)}
+  /* auth: the statement and the panel stand side by side on one sky, top edges aligned, as one centred pair */
+  .vig{height:320px}.athome .vig{height:320px}
+  .auth{max-width:none;min-height:100%;display:grid;grid-template-columns:minmax(0,372px) 440px;column-gap:56px;justify-content:center;align-content:safe center;align-items:center;padding:calc(var(--safe-t) + 32px) 32px 32px}   /* the pair is centred in the window, and the statement is centred on the panel: a taller panel (errors, sign-up) grows up and down from the middle and stays in view */
+  .brand{padding:0}
+  .brand::before{content:"";position:absolute;inset:-110% -90%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,var(--vig) 30%,transparent);pointer-events:none}   /* the reference's round veil (day-cleared hero), sized so the text sits in its core */
+  .wm{font-size:20px;line-height:24px}
+  .say{margin-top:16px;min-height:88px;font:650 40px/44px var(--f-display);letter-spacing:-.025em;text-wrap:balance}
+  .panel{margin-top:0}
+  /* the stand-in: reference desktop rules */
+  .app{max-width:none;padding:24px 32px 24px 136px;column-gap:24px;grid-template-columns:372px minmax(0,1fr) 356px;grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"head stage week" "chips stage week" "rail stage detail" "rail actions detail"}
+  .head{justify-content:space-between;padding:0}
+  .app h1{font-size:32px;line-height:36px}
+  .date{display:block}
+  .chips{margin:16px 0 0}
+  .rail{flex-direction:column;gap:4px;align-self:start;max-height:calc(100% - 12px);margin-top:12px;padding:8px;border-radius:28px;overflow:hidden auto}
+  .tok{width:100%;min-height:56px;padding:8px 16px 8px 8px;border-radius:20px}
+  .tok .disc{width:40px;height:40px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .tok .bd{display:none}
+  .tok .tx{display:block;flex:1;min-width:0}
+  .tok .tx b{display:block;font-weight:500;line-height:20px}
+  .tok .tx span{display:block;font-size:14px;line-height:20px;color:var(--ink-2)}
+  .tok .m{display:block;font-size:14px;line-height:20px;font-weight:500;color:var(--ink-2)}
+  .tok[aria-current] .tx b{font-weight:650}
+  .tok[aria-current] .tx span,.tok[aria-current] .m{color:var(--ink)}
+  .cursor{border-radius:20px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge)}
+  .stage,.need{grid-area:1/2/-1/3;align-self:start;height:calc(var(--top) + var(--ch))}
+  .need i{inset:10% 0 -10%}
+  .deck{inset:var(--top) 0 0;margin:0 auto;width:min(440px,calc(100% - 48px))}
+  .side.a{padding:0 32px 32px}
+  .face h2{font-size:40px;line-height:44px}.num{font-size:56px;line-height:56px}
+  .actions{grid-area:1/2/-1/3;align-self:start;justify-self:center;width:min(440px,calc(100% - 48px));margin-top:calc(var(--top) + var(--ch));padding:24px 0 0}
+  .actions .a-skip{flex:0 0 96px}
+  .week{flex-direction:row-reverse;justify-content:flex-end;gap:24px;padding:0}
+  .wk-t{text-align:left;font-size:14px;line-height:20px}.wk-t b{font:650 20px/24px var(--f-display)}
+  .wk-short{display:none}.wk-long{display:inline}
+  .ring .n{font-size:56px;letter-spacing:-.03em}
+  .detail{display:flex;flex-direction:column;grid-area:detail;align-self:start;max-height:calc(100% - 12px);margin-top:12px;padding:12px;border-radius:28px;overflow:auto}
+  .detail .well{padding:16px}
+  .dock{left:28px;top:50%;bottom:auto;transform:translateY(-50%);width:84px;flex-direction:column;border-radius:28px}
+  .dock button{min-height:72px;flex:none;border-radius:24px}
+  .dock .thumb{border-radius:24px}
+}
+@media (min-width:1024px) and (max-width:1279px){
+  :root{--ring:88px;--top:196px}
+  .auth{grid-template-columns:minmax(0,320px) minmax(0,400px);column-gap:40px}
+  .say{font-size:32px;line-height:36px;min-height:72px}
+  .app{padding:24px 24px 24px 120px;column-gap:16px;grid-template-columns:272px minmax(0,1fr) 256px}
+  .dock{left:16px}
+  .head{flex-direction:column;align-items:flex-start;gap:8px}
+  .chips button{font-size:13px;padding:0 2px;gap:4px}
+  .week{gap:16px}.ring .n{font-size:40px}
+  .side.a{padding:0 24px 24px}.face h2{font-size:32px;line-height:36px}.num{font-size:48px;line-height:48px}
+  .actions .a-skip{flex:0 0 56px;font-size:0;gap:0}
+}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="sky-in">
+    <div class="pool sun" id="sun"></div>
+    <div class="pool cool" id="cool"></div>
+  </div>
+  <div class="vig"></div>
+  <div class="grain"></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".12"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4.500M5 5c4-2.500 7 2.500 13 0v9c-6 2.500-9-2.500-13 0"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.500h7l4 4V20a.500.500 0 01-.500.500h-10.500a.500.500 0 01-.500-.500V4a.500.500 0 01.500-.500zM14 3.500v4h4M9.500 12.500h5M9.500 16h5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19.500v-15M6 10.500l6-6 6 6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M4.500 12h15M13.500 6l6 6-6 6"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M19.500 12h-15M10.500 6l-6 6 6 6"/></symbol>
+<symbol id="i-today" viewBox="0 0 24 24"><path d="M3.500 6.500l1.800 1.800L8.500 5M3.500 13l1.800 1.800L8.500 11.500M12 7h8.500M12 13.500h8.500M4 19.500h16.500"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M3.500 7h9M17.500 7h3M3.500 17h3M11.500 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M6 4.500h12a1.500 1.500 0 011.500 1.500v12a1.500 1.500 0 01-1.500 1.500H6A1.500 1.500 0 014.500 18V6A1.500 1.500 0 016 4.500zM8.500 10.500a5 5 0 017 0M12 11l1.300-2.600"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M5.500 5h13a1 1 0 011 1v9.500a1 1 0 01-1 1H12l-4 3.500v-3.500H5.500a1 1 0 01-1-1V6a1 1 0 011-1z"/></symbol>
+<symbol id="i-ne" viewBox="0 0 24 24"><path d="M6.500 17.500l11-11M9 6.500h8.500V15"/></symbol>
+<symbol id="i-se" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 9v8.500H9"/></symbol>
+<symbol id="i-flat" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.300 19c1.100-2.300 3.200-3.500 5.700-3.500s4.600 1.200 5.700 3.500"/></symbol>
+<!-- auth: new glyphs, drawn on the same 24 grid at the same stroke -->
+<symbol id="i-warn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.200v.100"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10.500h10a1.500 1.500 0 011.500 1.500v6a1.500 1.500 0 01-1.500 1.500H7A1.500 1.500 0 015.500 18v-6A1.500 1.500 0 017 10.500zM8.500 10.500V8a3.500 3.500 0 017 0v2.500"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><path d="M4.500 6.500h15a1 1 0 011 1v9a1 1 0 01-1 1h-15a1 1 0 01-1-1v-9a1 1 0 011-1zM4 7.500l8 6 8-6"/></symbol>
+</defs></svg>
+
+<div class="scr" id="scr">
+  <main class="auth" id="auth">
+    <header class="brand" id="brand">
+      <p class="wm">GymOS</p>
+      <h1 class="say" id="say"><span>Sign in to your coaching workstation.</span></h1>
+    </header>
+    <div class="panel glass g2 loading" id="panel" tabindex="-1" aria-labelledby="say">
+      <div class="skel" aria-hidden="true"><i class="w"><b></b></i><i class="w"><b></b></i><u style="width:112px;margin:12px 12px 12px auto"></u><i class="w" style="background:var(--field);box-shadow:none;margin-top:4px"></i><u style="width:56%;margin:22px 16px 18px"></u></div>
+    </div>
+  </main>
+</div>
+
+<!-- the Today stand-in: what the hand-off lands on. A still, not the screen -->
+<div class="app away off" id="home" inert>
+  <header class="head t"><div class="ttl"><h1>Today</h1><p class="date">Saturday 5 December</p></div></header>
+  <div class="week t" role="img" aria-label="3 of 9 check-ins done this week">
+    <div class="wk-t">of <b>9</b> <span class="wk-short"><br>this week</span><span class="wk-long"><br>check-ins done this week</span></div>
+    <div class="ring glass g1"><svg viewBox="0 0 44 44"><circle class="tr" cx="22" cy="22" r="19"/><circle class="ar" cx="22" cy="22" r="19" pathLength="100" stroke-dashoffset="66.7"/></svg><span class="n">3</span></div>
+  </div>
+  <div class="chips seg glass g1 t" id="chips">
+    <span class="thumb"></span>
+    <button aria-pressed="true">All <span class="n">8</span></button><button aria-pressed="false">Overdue <span class="n">6</span></button><button aria-pressed="false">Drafts <span class="n">1</span></button><button aria-pressed="false">Flags <span class="n">1</span></button>
+  </div>
+  <nav class="rail glass g1 t" id="rail" aria-label="Today's clients, in order"><span class="cursor" id="cursor"></span></nav>
+  <div class="need t" id="need" aria-hidden="true"><i class="k-flag"></i></div>
+  <div class="stage" id="stage"><div class="deck" id="deck"></div></div>
+  <div class="actions t">
+    <button class="act a-skip glass g1"><svg class="i"><use href="#i-up"/></svg>Skip</button>
+    <button class="act a-go">Review check-in<svg class="i"><use href="#i-right"/></svg></button>
+  </div>
+  <aside class="detail dt glass g1 t" id="detail" aria-label="Client detail"></aside>
+  <nav class="dock seg glass g2" aria-label="Main" id="dock">
+    <span class="thumb"></span>
+    <button aria-current="page"><svg class="i"><use href="#i-today"/></svg>Today</button>
+    <button><svg class="i"><use href="#i-users"/></svg>Clients</button>
+    <button><svg class="i"><use href="#i-tools"/></svg>Tools</button>
+    <button><svg class="i"><use href="#i-user"/></svg>Account</button>
+  </nav>
+</div>
+
+<div class="sr" aria-live="polite" id="live"></div>
+<div class="sr" role="alert" id="alert"></div>
+
+<div class="proto" id="proto">
+  <button aria-expanded="false" aria-controls="pp" aria-label="Prototype controls">proto</button>
+  <div class="pp" id="pp" hidden>
+    <b>prototype controls</b>
+    <button data-p="theme">Theme: light</button>
+    <button data-p="replay">Replay entrance</button>
+    <label>State<select id="pState">
+      <optgroup label="Screen"><option value="idle">Sign in, idle</option><option value="loading">Loading the screen</option></optgroup>
+      <optgroup label="Sign in"><option value="si-errors">Field errors</option><option value="si-busy">Submitting</option><option value="si-wrong">Wrong credentials</option><option value="si-offline">Can't reach GymOS</option><option value="si-server">Server trouble</option><option value="si-rate">Rate-limited</option><option value="si-locked">Locked out</option><option value="handoff">Success, hand-off</option></optgroup>
+      <optgroup label="Create account"><option value="su-idle">Details, idle</option><option value="su-errors">Field errors</option><option value="su-dup-email">Duplicate email</option><option value="su-dup-phone">Duplicate phone</option><option value="su-sent">Code sent</option><option value="su-wrong">Code wrong</option><option value="su-expired">Code expired, resend</option></optgroup>
+      <optgroup label="Forgot password"><option value="fp-idle">Email, idle</option><option value="fp-sent">Code sent</option><option value="fp-wrong">Code wrong</option><option value="fp-expired">Code expired, resend</option><option value="fp-done">Reset done</option></optgroup>
+    </select></label>
+    <button data-p="slow" aria-pressed="false">Slow motion (5x)</button>
+    <button data-p="rm" aria-pressed="false">Reduced motion</button>
+    <button data-p="reset">Reset</button>
+    <label>Time of day <span id="pTime"></span><input type="range" id="time" min="5" max="22" step="0.25"></label>
+    <p>By hand every submit succeeds, except: password "wrongpass", code "000000", email "taken@example.com".</p>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const root=document.documentElement,body=document.body,panel=$('#panel'),auth=$('#auth'),home=$('#home'),scr=$('#scr');
+const mqDesk=matchMedia('(min-width:1024px)'),fine=matchMedia('(hover:hover) and (pointer:fine)');
+const ic=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const S={view:'signin',busy:false,slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,email:''};
+let ready=false,timers=[];
+const K=()=>S.slow?5:1,T=ms=>ms*K();
+const later=(fn,ms)=>{const t=setTimeout(fn,T(ms));timers.push(t);return t};   // every timer can be cancelled, so a state picked mid-flight is never overtaken by an old one
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+
+/* ---- motion: the reference's springs, sampled into linear() ---- */
+function spring(k,c){const w0=Math.sqrt(k),z=c/(2*w0),wd=w0*Math.sqrt(1-z*z),f=t=>1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+z*w0/wd*Math.sin(wd*t));
+  let end=0;for(let t=0;t<1.5;t+=.004)if(Math.abs(1-f(t))>.002)end=t;end+=.004;
+  const pts=[];for(let i=0;i<=40;i++)pts.push(+f(end*i/40).toFixed(4));pts[40]=1;
+  return {dur:Math.round(end*1000),ease:CSS.supports('transition-timing-function','linear(0,1)')?`linear(${pts})`:'cubic-bezier(.3,1.3,.55,1)'}}
+const SP={ui:spring(380,32),layout:spring(260,28)},OUT='cubic-bezier(.22,1,.36,1)',IN='cubic-bezier(.5,0,.9,.4)',CARD='cubic-bezier(.3,1.4,.5,1)';
+root.style.setProperty('--sp-ui',SP.ui.ease);
+function anim(el,kf,o={}){let dur=o.dur||220,ease=o.ease||OUT,delay=o.delay||0;
+  if(S.rm){if(!kf.some(k=>'opacity' in k))return Promise.resolve();kf=kf.map(k=>'opacity' in k?{opacity:k.opacity}:{});dur=120;ease='linear';delay=0}
+  else{dur*=K();delay*=K()}
+  return el.animate(kf,{duration:dur,easing:ease,delay,fill:o.fill||'backwards'}).finished.catch(()=>{})}
+const stop=el=>el.getAnimations().forEach(a=>a.cancel());
+const say=t=>{$('#live').textContent='';$('#live').textContent=t},shout=t=>{$('#alert').textContent='';$('#alert').textContent=t};
+/* a label that changes rolls: old out 200 ms, new in 260 ms (the reference's count roll) */
+function roll(el,v){const prev=el.lastElementChild;if(prev&&prev.textContent===v)return;const nx=document.createElement('span');nx.textContent=v;
+  if(!ready||!prev){el.replaceChildren(nx);return}
+  $$('span',el).forEach(s=>s!==prev&&s.remove());el.prepend(nx);
+  anim(prev,[{transform:'none',opacity:1},{transform:'translateY(-80%)',opacity:0}],{dur:200,ease:IN,fill:'both'}).then(()=>prev.remove());
+  anim(nx,[{transform:'translateY(80%)',opacity:0},{transform:'none',opacity:1}],{dur:260})}
+/* the panel is one object: any change to what it holds resizes it on the layout spring */
+/* phone: when the panel grows (errors, sign-up) the brand and panel move up so the whole form stays in view, down to a 16 px top gap */
+function fit(){const a=panel.parentElement;a.style.removeProperty('padding-top');if(matchMedia('(min-width:1024px)').matches)return;
+  const top=parseFloat(getComputedStyle(a).paddingTop),over=a.scrollHeight-$('.scr').clientHeight;
+  if(over>0)a.style.paddingTop=Math.max(24,top-over)+'px'}
+function reflow(fn){const h0=panel.offsetHeight,t0=panel.getBoundingClientRect().top;fn();fit();const h1=panel.offsetHeight,t1=panel.getBoundingClientRect().top;
+  if((h0!=h1||t0!=t1)&&ready&&!S.rm)panel.animate([{height:h0+'px',transform:`translateY(${t0-t1}px)`},{height:h1+'px',transform:'none'}],{duration:T(SP.layout.dur),easing:SP.layout.ease})}
+const shake=el=>{if(!S.rm)el.animate(['0','-6px','5px','-3px','2px','0'].map(x=>({transform:`translateX(${x})`})),{duration:T(360),easing:'cubic-bezier(.3,.7,.4,1)'})};
+const rise=(el,i=0)=>anim(el,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*28});
+
+/* ---- the forms: fields, labels and rules are the app's own (packages/app/src/features/login, signup, forgot-password) ---- */
+const EYE='<button type="button" class="eye" data-press="in" aria-pressed="false" aria-label="Show password"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12c2.200-4.200 5.400-6.500 9.500-6.500s7.300 2.300 9.500 6.500c-2.200 4.200-5.400 6.500-9.500 6.500S4.700 16.200 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4.500 4.500l15 15"/></svg></button>';
+const F=(v,k,label,o={})=>`<div class="f" data-f="${k}"><div class="fld${o.pw?' pw':''}"><label class="lb" for="${v}-${k}">${label}${o.opt?'':'<i class="req" aria-hidden="true">*</i>'}</label><input id="${v}-${k}" name="${k}" type="${o.type||'text'}" ${o.a||''}${o.opt?'':' aria-required="true"'} aria-describedby="${v}-${k}-m" placeholder="${o.ph||''}">${o.pw?EYE:''}</div><p class="msg" id="${v}-${k}-m" data-hint="${o.hint||''}">${o.hint||''}</p></div>`;
+const OTP=v=>`<div class="f" data-f="code"><div class="otp"><label class="lb" for="${v}-code">Verification code<i class="req" aria-hidden="true">*</i></label><div class="cells" aria-hidden="true">${'<i></i>'.repeat(6)}</div><input id="${v}-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" aria-required="true" aria-describedby="${v}-code-m"></div><p class="msg" id="${v}-code-m" data-hint=""></p></div>`;
+const GO=t=>`<div class="slot"></div><button type="submit" class="act a-go go" data-press="in"><span class="gl roll"><span>${t}</span></span>${ic('right')}<svg class="i ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg><i class="sw"></i></button>`;
+const L=(to,t,c='')=>`<button type="button" class="lnk ${c}" data-press="in" data-go="${to}">${t}</button>`;
+const INFO=`<p class="info">${ic('mail')}<span>We sent a 6-digit code to <b class="em"></b>.</span></p>`;
+const EM='type="email" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete=',PW='autocapitalize="none" spellcheck="false" autocomplete=';
+const VIEWS={
+  signin:F('si','email','Email',{a:EM+'"username"',ph:'coach@example.com'})+F('si','password','Password',{type:'password',pw:1,a:PW+'"current-password"',ph:'Your password'})
+    +`<div class="rr">${L('forgot','Forgot password?')}</div>`+GO('Sign in')+`<div class="alt"><span>New to GymOS?</span>${L('signup','Create coach account'+ic('right'),'s')}</div>`,
+  signup:F('su','name','Full name',{a:'autocapitalize="words" autocomplete="name"',ph:'Your name'})+F('su','email','Email',{a:EM+'"email"',ph:'coach@example.com'})
+    +F('su','phone','Phone',{type:'tel',a:'inputmode="tel" autocomplete="tel"',ph:'+923000000000 or 03000000000',hint:'Used to prevent duplicate accounts'})
+    +F('su','password','Password',{type:'password',pw:1,a:PW+'"new-password"',ph:'At least 8 characters'})
+    +F('su','joinCode','Gym join code',{opt:1,a:'autocapitalize="characters" autocomplete="off" spellcheck="false"',hint:'Leave blank to create your own coaching workspace'})
+    +GO('Continue')+`<div class="alt"><span>Already have an account?</span>${L('signin','Sign in'+ic('right'),'s')}</div>`,
+  code:INFO+OTP('sc')+GO('Verify and create account')+`<div class="alt b"><button type="button" class="lnk" data-press="in" data-resend>Resend code</button>${L('signin','Sign in'+ic('right'),'s')}</div>`,
+  forgot:F('fp','email','Email',{a:EM+'"username"',ph:'coach@example.com',hint:'We will email a verification code if the account exists'})+GO('Send code')+`<div class="alt b">${L('signin',ic('left')+'Back to sign in')}</div>`,
+  reset:INFO.replace('We sent a 6-digit code to <b class="em"></b>.','If an account exists for <b class="em"></b>, we sent it a 6-digit code.')+OTP('rs')+F('rs','password','New password',{type:'password',pw:1,a:PW+'"new-password"',ph:'At least 8 characters'})
+    +GO('Update password')+`<div class="alt b"><button type="button" class="lnk" data-press="in" data-resend>Resend code</button>${L('signin',ic('left')+'Back to sign in')}</div>`
+};
+const SAY={signin:'Sign in to your coaching workstation.',signup:'Create your coaching workspace.',code:'Create your coaching workspace.',forgot:'Reset your password.',reset:'Reset your password.'};
+const ORDER=['signin','forgot','reset','signup','code'];
+const need=(n,m)=>v=>v.trim().length<n&&m,pw8=m=>v=>v.length<8&&m,six=v=>v.length!=6&&'Enter all 6 digits of the code.';
+const RULES={   // the app's own thresholds; the app disables the button, the spec says keep it enabled and say what is missing
+  signin:{email:need(3,'Enter your email address.'),password:v=>!v?'Enter your password.':v.length<8&&'Passwords have at least 8 characters.'},
+  signup:{name:need(1,'Enter your full name.'),email:need(4,'Enter your email address.'),phone:need(7,'Enter your phone number, with its country or area code.'),password:pw8('Use at least 8 characters.')},
+  code:{code:six},forgot:{email:need(4,'Enter your email address.')},reset:{code:six,password:pw8('Use at least 8 characters.')}
+};
+const BAD="That code doesn't match. Check it and try again.";
+/* what the stand-in server answers. By hand everything succeeds, except three values that show a failure */
+const FLOW={
+  signin:{idle:'Sign in',busy:'Signing in…',run:v=>v.password=='wrongpass'?{err:{password:'Email or password is incorrect.'},shake:1}:{ok:'Signed in.'}},
+  signup:{idle:'Continue',busy:'Sending code…',run:v=>v.email.trim()=='taken@example.com'?{err:{email:'An account with this email already exists.'}}:{to:'code',email:v.email.trim()}},
+  code:{idle:'Verify and create account',busy:'Creating account…',run:v=>v.code=='000000'?{err:{code:BAD},shake:1}:{ok:'Account created.'}},
+  forgot:{idle:'Send code',busy:'Sending…',run:v=>({to:'reset',email:v.email.trim()})},
+  reset:{idle:'Update password',busy:'Updating…',run:v=>v.code=='000000'?{err:{code:BAD},shake:1}:{ok:'Password updated. Signing you in.',hold:1}}
+};
+const V={};
+for(const k in VIEWS){const f=document.createElement('form');f.className='view';f.id='v-'+k;f.noValidate=true;f.hidden=k!='signin';f.dataset.v=k;f.innerHTML=VIEWS[k];panel.append(f);V[k]=f}
+const vals=f=>Object.fromEntries($$('input',f).map(i=>[i.name,i.value]));
+const fieldOf=(f,k)=>$(`.f[data-f="${k}"]`,f);
+
+function setErr(f,errs,o={}){
+  reflow(()=>$$('.f',f).forEach(x=>{const m=errs[x.dataset.f],p=$('.msg',x),inp=$('input',x),was=x.classList.contains('bad');
+    if(!m&&!was)return;
+    x.classList.toggle('bad',!!m);m?inp.setAttribute('aria-invalid','true'):inp.removeAttribute('aria-invalid');
+    p.classList.toggle('err',!!m);p.innerHTML=m?ic('warn')+`<span>${m}</span>`:p.dataset.hint;
+    if(m&&ready)anim(p,[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{dur:240})}));
+  const bad=$$('.f.bad',f);if(!bad.length)return;
+  $('input',bad[0]).focus({preventScroll:false});                 // focus goes to the first problem
+  if(o.shake)shake($('.fld,.cells',bad[0]));
+  shout((bad.length>1?bad.length+' problems. ':'')+bad.map(x=>$('.msg',x).textContent).join(' '))}
+function setNote(f,n){const s=$('.slot',f);if(!n&&!s.firstChild)return;
+  reflow(()=>s.innerHTML=n?`<div class="note">${ic(n.icon)}<p>${n.text}${n.ref?`<small>${n.ref}</small>`:''}</p></div>`:'');
+  if(n){if(ready)rise(s.firstChild);shout(n.text)}}
+function setBusy(f,on,label){S.busy=on;const b=$('.go',f);b.classList.toggle('busy',on);b.classList.remove('ok');on?b.setAttribute('aria-busy','true'):b.removeAttribute('aria-busy');roll($('.gl',b),label||FLOW[f.dataset.v][on?'busy':'idle'])}
+function answer(f,r){
+  if(r.ok){const b=$('.go',f);b.classList.remove('busy');b.classList.add('ok');b.removeAttribute('aria-busy');S.busy=true;say(r.ok);   // the label fades where it is, then the check draws
+    if(r.hold)setSay('Password updated. Signing you in.');
+    return later(handoff,r.hold?(r.long?1400:700):400)}
+  setBusy(f,false,r.retry?'Try again':undefined);
+  if(r.err)return setErr(f,r.err,r);
+  if(r.note)return setNote(f,r.note);
+  if(r.to){S.email=r.email;return go(r.to)}}
+panel.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.v;if(S.busy)return;
+  const v=vals(f),errs={};for(const n in RULES[k]){const m=RULES[k][n](v[n]);if(m)errs[n]=m}
+  setNote(f,null);setErr(f,errs);
+  if(Object.keys(errs).length)return;
+  setBusy(f,true);say(FLOW[k].busy);later(()=>answer(f,FLOW[k].run(v)),900)});
+panel.addEventListener('input',e=>{const x=e.target.closest('.f'),f=e.target.form;if(!x)return;
+  if(x.classList.contains('bad'))setErr(f,Object.fromEntries($$('.f.bad',f).filter(y=>y!=x).map(y=>[y.dataset.f,$('.msg',y).textContent])));   // editing a field withdraws its own error
+  const lab=$('.go .gl',f);if(lab.textContent=='Try again')roll(lab,FLOW[f.dataset.v].idle)});
+panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||S.busy)return;
+  if(b.dataset.go)go(b.dataset.go);
+  if(b.classList.contains('eye')){const inp=b.previousElementSibling,on=inp.type=='password';inp.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Hide password':'Show password');inp.focus({preventScroll:true})}
+  if('resend' in b.dataset&&!b.dataset.w){const f=b.form,x=fieldOf(f,'code'),inp=$('input',x);b.dataset.w=1;b.textContent='Resending…';
+    later(()=>{delete b.dataset.w;b.textContent='Resend code';setErr(f,{});inp.value='';paint(inp);reflow(()=>$('.msg',x).textContent='A new code is on its way.');say('A new code is on its way.');inp.focus({preventScroll:true})},700)}});
+
+/* ---- the code cells: one input, six wells. Digits only, six at most, a paste fills them all ---- */
+function paint(inp,many){const v=inp.value;$$('.cells i',inp.parentElement).forEach((c,i)=>{const d=v[i]||'';
+  if(c.textContent!=d){c.innerHTML=d?`<b>${d}</b>`:'';if(d&&ready)anim(c.firstChild,[{transform:'scale(.5)',opacity:0},{transform:'none',opacity:1}],{...SP.ui,delay:many?i*28:0})}
+  c.classList.toggle('at',i==Math.min(v.length,5))})}
+$$('.otp input').forEach(inp=>{let n=0;paint(inp);
+  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,6);paint(inp,inp.value.length-n>1);n=inp.value.length});
+  for(const ev of ['focus','click','keyup'])inp.addEventListener(ev,()=>{try{inp.setSelectionRange(9,9)}catch(_){}})});
+
+/* ---- one panel, five contents: the old content leaves, the new arrives, the glass resizes on the layout spring ---- */
+function setSay(t){const el=$('#say'),prev=el.lastElementChild;if(prev.textContent==t)return;const nx=document.createElement('span');nx.textContent=t;
+  if(!ready||S.rm){el.replaceChildren(nx);return}
+  $$('span',el).forEach(s=>s!==prev&&s.remove());el.prepend(nx);
+  anim(prev,[{opacity:1},{opacity:0}],{dur:100,ease:'linear',fill:'both'}).then(()=>prev.remove());
+  anim(nx,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{...SP.ui,delay:100})}
+function settle(){$$('.view.out',panel).forEach(v=>{v.hidden=true;v.classList.remove('out');stop(v)})}
+function fresh(f){f.reset();$$('.f.bad',f).forEach(x=>{x.classList.remove('bad');$('input',x).removeAttribute('aria-invalid')});$$('.msg',f).forEach(p=>{p.classList.remove('err');p.textContent=p.dataset.hint});
+  $('.slot',f).innerHTML='';$$('.otp input',f).forEach(i=>paint(i));$$('.eye[aria-pressed=true]',f).forEach(b=>{b.previousElementSibling.type='password';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Show password')});
+  const b=$('.go',f);b.classList.remove('busy','ok');b.removeAttribute('aria-busy');const l=$('.gl',b);l.innerHTML=`<span>${FLOW[f.dataset.v].idle}</span>`}
+function go(next,o={}){const from=S.view;if(next==from||!V[next])return;settle();
+  const a=V[from],b=V[next],dir=ORDER.indexOf(next)>ORDER.indexOf(from)?1:-1,h0=panel.offsetHeight,mail=$('input[name=email]',a);
+  if(mail&&mail.value.trim())S.email=mail.value.trim();
+  fresh(b);$$('.em',b).forEach(x=>x.textContent=S.email||'coach@example.com');
+  const to=$('input[name=email]',b);if(to&&next!='signup')to.value=S.email;      // the email follows the coach between sign in and reset
+  S.view=next;setSay(SAY[next]);
+  if(!ready||S.rm||o.cut){a.hidden=true;b.hidden=false;if(ready)anim(b,[{opacity:0},{opacity:1}])}
+  else{a.classList.add('out');b.hidden=false;const h1=panel.offsetHeight;
+    stop(panel);panel.animate([{height:h0+'px'},{height:h1+'px'}],{duration:T(SP.layout.dur),easing:SP.layout.ease});
+    anim(a,[{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-16*dir}px)`}],{dur:100,ease:'linear',fill:'both'}).then(()=>{if(a.classList.contains('out')){a.hidden=true;a.classList.remove('out');stop(a)}});
+    anim(b,[{opacity:0,transform:`translateX(${16*dir}px)`},{opacity:1,transform:'none'}],{...SP.layout,delay:100})}   // the old content is gone before the new arrives: two forms are never read through each other
+  scr.scrollTo({top:0,behavior:S.rm?'auto':'smooth'});
+  if(!o.quiet){say(SAY[next]);const first=$('input:placeholder-shown,.otp input',b)||$('input',b);fine.matches?first.focus({preventScroll:true}):panel.focus({preventScroll:true})}}   // on touch the keyboard waits for a tap
+
+/* ---- the Today stand-in (a still), built from the reference's own data and markup ---- */
+const TODAY=new Date(2026,11,5),ago=n=>{const d=new Date(TODAY);d.setDate(d.getDate()-n);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const NOTES=['Travelling for work, will weigh in on Sunday.','Knee felt fine on the long run. Wants to add a fourth day.','Sleep has been poor this fortnight, energy low in the evening.','Asked to swap the Thursday session for a home workout.','Hit every session last week. Appetite is up.','Missed two sessions, back from a cold.'];
+const RAW=[[1,'flag',19],[4,'overdue',109],[5,'overdue',47],[2,'draft',3],[6,'overdue',33],[8,'overdue',14],[10,'overdue',6],[12,'overdue',2]],KIND={flag:['flag','Red flag'],overdue:['clock','Check-in overdue'],draft:['doc','Draft plan']};
+const W=[84.2,84,83.9,83.6,83.8,83.4,83.1,80];
+function plot(w){const lo=Math.min(...w),hi=Math.max(...w),sp=Math.max(hi-lo,.8),X=i=>(i/(w.length-1)*100).toFixed(1),Y=v=>(8+(1-(v-lo)/sp)*84).toFixed(1);
+  const p=w.map((v,i)=>`${i?'L':'M'}${X(i)} ${Y(v)}`).join('');
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${p}L100 100L0 100Z"/><path class="gr" d="M0 100H100"/><path class="ln" d="${p}"/></svg><i class="pt" style="top:${Y(w[w.length-1])}%"></i>`}
+const SIDE=`<div class="side a"><div class="strip"><span class="kind">${ic('flag')}Red flag</span></div><div class="body"><h2>Demo client 1</h2><p class="why">Rapid weight loss at the ${ago(19)} check-in. Nobody has reviewed it yet.</p>
+  <div class="metric"><span class="num">−3.1</span><span class="unit">kg</span><span class="cap">in 7 days</span></div>
+  <div class="trend"><div class="lab"><span>Last 8 weigh-ins</span><span>latest <b>80.0 kg</b></span></div><div class="plot">${plot(W)}</div></div>
+  <p class="note2"><span>Last note, ${ago(26)}.</span> ${NOTES[1]}</p></div></div>`;
+const peek=(d,n,s)=>`<article class="card k-overdue gone" data-d="${d}" style="--d:0;z-index:${10-d}" aria-hidden="true"><div class="face glass"><div class="side a"><div class="strip"><span class="peek"><b>Demo client ${n}</b><span>${s}</span></span></div></div></div></article>`;
+$('#deck').innerHTML=peek(2,5,'Overdue 47 d')+peek(1,4,'Overdue 109 d')+`<article class="card k-flag front lit gone" id="hcard" style="z-index:10"><div class="face glass">${SIDE}</div></article>`;
+const cardv=document.createElement('div');cardv.className='cardv k-flag';cardv.hidden=true;cardv.innerHTML=`<div class="face">${SIDE}</div>`;panel.append(cardv);
+RAW.forEach(([n,k,d],i)=>{const b=document.createElement('button');b.className='tok k-'+k+(i>5?' x':'');if(!i)b.setAttribute('aria-current','true');
+  b.innerHTML=`<span class="disc glass g1"><i class="av">D${n}</i>${k=='overdue'?'':`<span class="bd">${ic(KIND[k][0])}</span>`}</span><span class="tx"><b>Demo client ${n}</b><span>${KIND[k][1]}</span></span><span class="m">${d} d</span>`;$('#rail').append(b)});
+$('#rail').insertAdjacentHTML('beforeend','<button class="tok" data-more="1"><span class="disc glass g1"><i class="av">+2</i></span></button>');
+const TR={up:'ne',down:'se',flat:'flat'},dl=[6,5,4,3].map(k=>+(W[k]-W[k-1]).toFixed(1)),mx=Math.max(.1,...dl.map(Math.abs));
+$('#detail').innerHTML=`<section class="well"><h3>${ic('scale')}Earlier weigh-ins</h3><ul class="wi">${[6,5,4,3].map((k,i)=>`<li><time>${ago(19+(i+1)*7)}</time><span class="mk" style="--m:${(Math.abs(dl[i])/mx).toFixed(2)}"><i></i>${ic(TR[dl[i]>0?'up':dl[i]<0?'down':'flat'])}</span><b>${W[k].toFixed(1)} kg</b></li>`).join('')}</ul></section>
+  <section class="well"><h3>${ic('note')}Earlier notes</h3><ol class="tl"><li><time>${ago(33)}</time><p>${NOTES[3]}</p></li><li><time>${ago(40)}</time><p>${NOTES[5]}</p></li></ol></section>
+  <section class="well"><h3>${ic('doc')}Plan</h3><p class="pl"><span>Plan v2, published ${ago(49)}</span><em class="chip"><i></i>Live</em></p></section>`;
+function thumb(seg){const t=$('.thumb',seg),b=$('[aria-pressed=true],[aria-current=page]',seg);t.style.width=b.offsetWidth+'px';t.style.height=b.offsetHeight+'px';t.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}
+function placeHome(){thumb($('#chips'));thumb($('#dock'));const b=$('.tok',home),c=$('#cursor'),o=mqDesk.matches?0:6;
+  c.style.width=b.offsetWidth+o*2+'px';c.style.height=b.offsetHeight+o*2+'px';c.style.transform=`translate(${b.offsetLeft-o}px,${b.offsetTop-o}px)`}
+
+/* ---- the hand-off: the panel is not replaced by Today, it becomes Today's first card.
+   The form leaves it, the card's face arrives in it, and it travels to the card's place on the layout spring while Today's chrome arrives around it.
+   The chart wipes in last; then the real card takes over, in the same place with the same glass. ---- */
+function landed(){const c=$('#hcard');c.style.transition='none';c.classList.remove('gone');c.offsetWidth;c.style.transition='';panel.hidden=true}
+function dealPeeks(){$$('.card[data-d]',home).forEach(c=>later(()=>{c.style.setProperty('--d',c.dataset.d);c.classList.remove('gone')},(2-c.dataset.d)*70))}
+function handoff(){const cur=V[S.view];S.view='home';settle();
+  home.classList.remove('off');placeHome();home.offsetWidth;
+  $('#need').dataset.kind='flag';say('Today. 8 clients need you.');
+  if(S.rm){body.classList.add('athome');home.classList.remove('away');$$('.card[data-d]',home).forEach(c=>{c.style.setProperty('--d',c.dataset.d);c.classList.remove('gone')});landed();return}
+  const a=panel.getBoundingClientRect(),b=$('#deck').getBoundingClientRect(),px=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+  stop(panel);panel.style.cssText=`position:fixed;z-index:6;margin:0;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`;
+  body.append(panel);                                          // out of the auth layer, which now fades away under it
+  body.classList.add('athome');later(()=>home.classList.remove('away'),120);   // sign-in leaves first (140 ms), then Today's chrome arrives: the two titles are never on screen together
+  cur.classList.add('out');anim(cur,[{opacity:1},{opacity:0}],{dur:140,ease:'linear',fill:'both'});
+  cardv.hidden=false;anim(cardv,[{opacity:0},{opacity:1}],{dur:260,delay:120});
+  panel.animate([px(a),px(b)],{duration:T(SP.layout.dur),easing:SP.layout.ease,fill:'forwards'});
+  later(()=>cardv.classList.add('front'),200);                 // the chart wipes in (520 ms after a 120 ms wait), as on every card that comes to the front
+  later(dealPeeks,SP.layout.dur-80);                           // the two cards behind rise from under it as it lands
+  later(landed,880);
+  anim($('#cursor'),[{opacity:0},{opacity:1}],{...SP.layout,delay:160});   // the ring arrives with the token it marks
+  $$('.tok',home).forEach((t,i)=>anim(t,[{opacity:0,transform:'translateY(8px) scale(.7)'},{opacity:1,transform:'none'}],{...SP.layout,delay:160+i*28}));
+  anim($('#dock'),[{transform:mqDesk.matches?'translate(-24px,-50%)':'translate(-50%,24px)',opacity:0},{transform:mqDesk.matches?'translateY(-50%)':'translateX(-50%)',opacity:1}],{...SP.layout,delay:120})}
+function toAuth(){clearT();S.busy=false;stop(panel);settle();const sk=$('.skel',panel);sk.classList.remove('out');stop(sk);if(S.view=='home')S.view='signin';
+  panel.style.cssText='';panel.hidden=false;if(panel.parentElement!=auth)auth.append(panel);
+  cardv.hidden=true;cardv.classList.remove('front');stop(cardv);
+  body.classList.remove('athome');home.classList.add('away','off');$('#need').dataset.kind='';
+  $$('.card',home).forEach(c=>{c.classList.add('gone');c.style.setProperty('--d',0)});
+  for(const k in V){stop(V[k]);V[k].classList.remove('out');V[k].hidden=k!=S.view}}
+
+/* ---- entrance and loading: the panel is dealt from below like a card, holding its own skeleton; then the fields arrive in place ---- */
+function enter(){const sk=$('.skel',panel),was=panel.classList.contains('loading');panel.classList.remove('loading');ready=true;
+  if(was&&!S.rm){sk.classList.add('out');anim(sk,[{opacity:1},{opacity:0}],{dur:240,ease:'linear',fill:'both'}).then(()=>{sk.classList.remove('out');stop(sk)})}   // the skeleton's wells are the form's wells: they stay, the bars give way to the words, in place
+  [...V[S.view].children].filter(c=>c.getClientRects().length).forEach((c,i)=>anim(c,[{opacity:0},{opacity:1}],{dur:240,ease:'linear',delay:i*20}));
+  if(fine.matches&&S.view=='signin')$('#si-email').focus({preventScroll:true})}
+function load(ms,deal=true){ready=false;toAuth();if(S.view!='signin'){V[S.view].hidden=true;S.view='signin';V.signin.hidden=false}
+  for(const k in V)fresh(V[k]);S.email='';setSay(SAY.signin);panel.classList.add('loading');scr.scrollTop=0;
+  if(deal&&!S.rm){rise($('#brand'));panel.animate([{transform:'translateY(46%) scale(.94)',opacity:0},{transform:'none',opacity:1}],{duration:T(440),easing:CARD,fill:'backwards'})}
+  if(ms)later(enter,ms)}
+
+/* ---- states: each one is reached the way the app would reach it, then held ---- */
+const fill=(k,o)=>{const f=V[k];for(const n in o){const i=$(`input[name=${n}]`,f);i.value=o[n];if(n=='code')paint(i,true)}return f};
+const ME={email:'coach@example.com',password:'correct-horse'},NEW={name:'Sample Coach',email:'coach@example.com',phone:'+923000000000',password:'correct-horse'};
+const show=(k,then)=>{load(0,false);enter();if(k!='signin')go(k,{cut:1,quiet:1});if(then)later(then,260)};
+const STATES={
+  idle:()=>show('signin'),
+  loading:()=>load(0,false),
+  'si-errors':()=>show('signin',()=>V.signin.requestSubmit()),
+  'si-busy':()=>show('signin',()=>setBusy(fill('signin',ME),true)),
+  'si-wrong':()=>show('signin',()=>answer(fill('signin',ME),{err:{password:'Email or password is incorrect.'},shake:1})),
+  'si-offline':()=>show('signin',()=>answer(fill('signin',ME),{retry:1,note:{icon:'off',text:"Can't reach GymOS. Check your connection."}})),
+  'si-server':()=>show('signin',()=>answer(fill('signin',ME),{note:{icon:'warn',text:'GymOS is having trouble. Try again in a minute.',ref:'Reference: req_8f2c41d0'}})),
+  'si-rate':()=>show('signin',()=>answer(fill('signin',ME),{note:{icon:'clock',text:'Too many sign-in attempts. Try again in a few minutes.'}})),
+  'si-locked':()=>show('signin',()=>answer(fill('signin',ME),{note:{icon:'lock',text:'Sign-in is paused for this account after too many attempts. Try again in 15 minutes, or reset your password.'}})),
+  handoff:()=>show('signin',()=>answer(fill('signin',ME),{ok:'Signed in.'})),
+  'su-idle':()=>show('signup'),
+  'su-errors':()=>show('signup',()=>V.signup.requestSubmit()),
+  'su-dup-email':()=>show('signup',()=>answer(fill('signup',NEW),{err:{email:'An account with this email already exists.'}})),
+  'su-dup-phone':()=>show('signup',()=>answer(fill('signup',NEW),{err:{phone:'An account with this phone already exists.'}})),
+  'su-sent':()=>{S.email=ME.email;show('code')},
+  'su-wrong':()=>{S.email=ME.email;show('code',()=>answer(fill('code',{code:'000000'}),{err:{code:BAD},shake:1}))},
+  'su-expired':()=>{S.email=ME.email;show('code',()=>answer(fill('code',{code:'481516'}),{err:{code:'That code has expired. Send a new one.'}}))},
+  'fp-idle':()=>show('forgot'),
+  'fp-sent':()=>{S.email=ME.email;show('reset')},
+  'fp-wrong':()=>{S.email=ME.email;show('reset',()=>answer(fill('reset',{code:'000000',password:'correct-horse'}),{err:{code:BAD},shake:1}))},
+  'fp-expired':()=>{S.email=ME.email;show('reset',()=>answer(fill('reset',{code:'481516',password:'correct-horse'}),{err:{code:'That code has expired. Send a new one.'}}))},
+  'fp-done':()=>{S.email=ME.email;show('reset',()=>answer(fill('reset',{code:'481516',password:'correct-horse'}),{ok:'Password updated. Signing you in.',hold:1,long:1}))}
+};
+
+/* ---- press, keys ---- */
+const unpress=()=>$$('.pressed').forEach(el=>el.classList.remove('pressed'));
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-press]');if(el&&!el.disabled)el.classList.add('pressed')});
+for(const ev of ['pointerup','pointercancel','dragend'])document.addEventListener(ev,unpress);
+document.addEventListener('touchstart',()=>{},{passive:true});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#pp').hidden)$('#proto>button').click()});
+
+/* ---- the sky (reference): the hour sets where the light stands and what colour it is ---- */
+const KEY=[[5,[255,157,108],[58,167,184]],[13,[255,210,122],[53,201,181]],[20,[255,111,60],[29,111,147]],[22,[255,111,60],[29,111,147]]];
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
+let hour=(()=>{const d=new Date();return Math.min(22,Math.max(5,d.getHours()+d.getMinutes()/60))})();
+function sky(){const w=innerWidth,h=innerHeight,u=(hour-5)/17;
+  const p0=[-.12*w,.46*h],p1=[.5*w,.02*h],p2=[1.12*w,.46*h],[x,y]=[0,1].map(i=>(1-u)*(1-u)*p0[i]+2*u*(1-u)*p1[i]+u*u*p2[i]);
+  let i=0;while(i<KEY.length-2&&hour>KEY[i+1][0])i++;
+  const t=Math.min(1,Math.max(0,(hour-KEY[i][0])/(KEY[i+1][0]-KEY[i][0])));
+  $('#sun').style.cssText=`left:${x+48}px;top:${y+48}px;--pc:${mix(KEY[i][1],KEY[i+1][1],t)}`;
+  $('#cool').style.cssText=`left:${w-x+48}px;top:${h*.92+48}px;--pc:${mix(KEY[i][2],KEY[i+1][2],t)}`;
+  $('#time').value=hour;$('#pTime').textContent=`${String(Math.floor(hour)).padStart(2,'0')}:${String(Math.round(hour%1*60)).padStart(2,'0')}`}
+$('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
+
+/* ---- prototype controls ---- */
+$('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
+function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());
+  $('[data-p=rm]').setAttribute('aria-pressed',S.rm);$('[data-p=slow]').setAttribute('aria-pressed',S.slow);
+  $('[data-p=theme]').textContent='Theme: '+(root.dataset.theme=='dark'?'dark':'light')}
+$('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{dataset:{}}).dataset.p;if(!p)return;
+  if(p=='theme')root.dataset.theme=root.dataset.theme=='dark'?'light':'dark';
+  if(p=='replay'){$('#pState').value='idle';load(700)}
+  if(p=='reset'){S.slow=false;S.rm=matchMedia('(prefers-reduced-motion: reduce)').matches;$('#pState').value='idle';load(700)}
+  if(p=='slow')S.slow=!S.slow;
+  if(p=='rm')S.rm=!S.rm;
+  syncProto()});
+$('#pState').addEventListener('change',e=>STATES[e.target.value]());
+
+syncProto();sky();
+addEventListener('resize',()=>{sky();if(S.view=='home'){placeHome();if(!panel.hidden){stop(panel);clearT();$$('.card[data-d]',home).forEach(c=>{c.style.setProperty('--d',c.dataset.d);c.classList.remove('gone')});landed()}}});
+load(700);
+window.__auth={S,go,load,enter,handoff,toAuth,STATES,SP,V,panel};   // for scripted checks only
+})();
+</script>
+</body>
+</html>
