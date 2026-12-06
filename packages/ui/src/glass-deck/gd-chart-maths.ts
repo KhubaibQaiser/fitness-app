@@ -1,3 +1,5 @@
+import { hexToRgb, rgbString } from './color-mix';
+
 /** The weigh-in chart, Today's subset (shared design.md section 9.18). `gd-chart-maths.test.ts` compares it with the doc. */
 export const GD_CHART = {
   /** The most weigh-ins drawn; the chart keeps the latest ones. */
@@ -96,9 +98,8 @@ export const gdChartLatest = (weights: readonly number[]): string | null => {
   return last === undefined ? null : `${kg(last)} kg`;
 };
 
-/** The end dot's halo: its colour at 20% opacity (`--c` mixed 20% with transparent). A hex token only; anything else throws. */
-export const gdHaloColor = (hex: string): string => {
-  if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`gdHaloColor: not a #rrggbb colour: ${hex}`);
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return `rgba(${r},${g},${b},.2)`;
-};
+/** The end dot's halo is its colour at this opacity (`--c` mixed 20% with transparent), drawn as a separate disc. */
+export const GD_HALO_OPACITY = 0.2;
+
+/** The halo disc's colour (opaque `rgb()`; the caller sets `GD_HALO_OPACITY`). A hex token only; anything else throws. */
+export const gdHaloColor = (hex: string): string => rgbString(hexToRgb(hex));

@@ -8,6 +8,7 @@ import {
   gdLensReduce,
   gdRowHeight,
   gdRowOffset,
+  gdRowPressLook,
   gdRowStatusLook,
   gdTrayHeight,
 } from './gd-list-logic';
@@ -115,6 +116,7 @@ describe('the status line', () => {
   });
   it('on the lens: words and figure turn to ink; light keeps the kind colour, dark only the icon', () => {
     expect(gdRowStatusLook('ok', true, false)).toMatchObject({ text: 'ink', figure: 'ink' });
+    expect(gdRowStatusLook('ok', false, false).figure).toBe('inkSky');
     expect(gdRowStatusLook('flag', true, false).text).toBe('flag');
     expect(gdRowStatusLook('overdue', true, false).text).toBe('over');
     expect(gdRowStatusLook('flag', true, true)).toMatchObject({ text: 'ink', iconColor: 'flag' });
@@ -122,5 +124,15 @@ describe('the status line', () => {
       text: 'ink',
       iconColor: 'over',
     });
+  });
+});
+
+describe('the row press', () => {
+  it('scales to .98, not the shared .96', () => {
+    expect(gdRowPressLook(true, false)).toEqual({ scale: 0.98, opacity: 1 });
+    expect(gdRowPressLook(false, false)).toEqual({ scale: 1, opacity: 1 });
+  });
+  it('reduced motion dims to .8 and never scales', () => {
+    expect(gdRowPressLook(true, true)).toEqual({ scale: 1, opacity: 0.8 });
   });
 });

@@ -1,6 +1,12 @@
 import { Text, View } from 'react-native';
 import { GLASS_DECK_COLORS } from './colors';
-import { GD_CHART, gdChartNote, gdHaloColor, type GdChartMode } from './gd-chart-maths';
+import {
+  GD_CHART,
+  GD_HALO_OPACITY,
+  gdChartNote,
+  gdHaloColor,
+  type GdChartMode,
+} from './gd-chart-maths';
 import { GdDashedLine } from './gd-dashed-line';
 import { gdTextProps } from './gd-text-props';
 import { GD_RADIUS } from './radii';
@@ -47,11 +53,20 @@ export const GdChartNote = ({
             width: halo,
             height: halo,
             borderRadius: halo / 2,
-            backgroundColor: gdHaloColor(dotColor),
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
+          <View
+            style={{
+              position: 'absolute',
+              width: halo,
+              height: halo,
+              borderRadius: halo / 2,
+              backgroundColor: gdHaloColor(dotColor),
+              opacity: GD_HALO_OPACITY,
+            }}
+          />
           <View
             style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: dotColor }}
           />

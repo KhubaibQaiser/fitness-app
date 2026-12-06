@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { docSection } from './doc-section';
 import {
   GD_CHART,
+  GD_HALO_OPACITY,
   gdAreaPath,
   gdChartCaption,
   gdChartMode,
@@ -123,7 +124,8 @@ describe('caption and name', () => {
 describe('the end dot halo', () => {
   it('is the colour at 20%', () => {
     expect(doc).toContain('mixed 20% with transparent');
-    expect(gdHaloColor('#a12f18')).toBe('rgba(161,47,24,.2)');
+    expect(gdHaloColor('#a12f18')).toBe('rgb(161,47,24)');
+    expect(GD_HALO_OPACITY).toBe(0.2);
     expect(() => gdHaloColor('red')).toThrow();
   });
 });

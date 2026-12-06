@@ -3,6 +3,7 @@ import { View, type ViewProps } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import {
   GD_CHART,
+  GD_HALO_OPACITY,
   gdAreaPath,
   gdChartPixels,
   gdChartPoints,
@@ -99,6 +100,7 @@ export const GdChartLayers = ({
             height: halo,
             borderRadius: halo / 2,
             backgroundColor: gdHaloColor(dotColor),
+            opacity: GD_HALO_OPACITY,
           }}
         />
         <View

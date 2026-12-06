@@ -1,3 +1,5 @@
+import { GD_PRESS_REDUCED_OPACITY } from './gd-motion';
+
 /** The list tray, row, focus lens and waiting row, Clients' version (shared design.md section 9.16, ruling O200). */
 export const GD_LIST = {
   tray: { radius: 28, padY: 8, padX: 8 },
@@ -103,7 +105,7 @@ export const gdLensOn = (
 ): boolean => (layout === 'desktop' ? hasSelection : state.pressed || now < state.holdUntil);
 
 export type GdRowKind = 'flag' | 'overdue' | 'off' | 'due' | 'new' | 'ok';
-type Color = 'flag' | 'over' | 'ink' | 'ink2';
+type Color = 'flag' | 'over' | 'ink' | 'ink2' | 'inkSky';
 
 /**
  * The status line of a row (9.16): its icon and colours, off and on the lens, light and dark. Icons: `flag`,
@@ -125,6 +127,13 @@ export const gdRowStatusLook = (kind: GdRowKind, onLens: boolean, dark: boolean)
     // Off the lens a status in a kind colour wears it; on the lens only light keeps it (dark words fall under 4.5:1).
     text: strong ? (onLens ? (keepsKind ? own : 'ink') : own) : base,
     iconColor: strong ? own : onLens ? 'ink' : 'ink2',
-    figure: base,
+    // The trailing figure is `ink-sky` off the lens (O200), `ink` on it.
+    figure: onLens ? 'ink' : 'inkSky',
   } as const;
 };
+
+/** A row's press: the shared press (9.2) but to .98, a wide row's 2%; reduced motion dims to .8 and never scales. */
+export const gdRowPressLook = (pressed: boolean, reduced: boolean) =>
+  reduced
+    ? { scale: 1, opacity: pressed ? GD_PRESS_REDUCED_OPACITY : 1 }
+    : { scale: pressed ? GD_LIST.pressScale : 1, opacity: 1 };
