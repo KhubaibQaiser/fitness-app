@@ -207,3 +207,23 @@ export { GlassDeckRecipe } from './glass-deck/glass-deck-recipe';
 export { GdIcon } from './glass-deck/gd-icon';
 export { GD_ICON_USES } from './glass-deck/gd-icon-strokes';
 export type { GdIconName } from './glass-deck/gd-icon-shapes';
+export { GD_BEZIER, GD_MS, GD_SPRINGS, cssBezier, scaleMs } from './glass-deck/gd-motion';
+export { gdSpringCurve, gdSpringEasing, sampleSpring } from './glass-deck/gd-spring-curve';
+export { gdAnimate, resolveAnim } from './glass-deck/gd-anim';
+export { useGdPress } from './glass-deck/use-gd-press';
+export { GdRoll } from './glass-deck/gd-roll';
+export { interpolateStops, segmentDurations } from './glass-deck/gd-keyframes';
+export {
+  GD_BUTTON,
+  GD_DOCK,
+  GD_EMPTY_NOTE,
+  GD_SEGMENTED,
+  GD_SKELETON,
+} from './glass-deck/gd-controls-spec';
+export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
+export { activeKey, thumbPlace } from './glass-deck/gd-thumb-maths';
+export type { ThumbBox, ThumbPlace } from './glass-deck/gd-thumb-maths';
+export { gdButtonLook } from './glass-deck/gd-button-look';
+export type { GdButtonKind, GdButtonLook } from './glass-deck/gd-button-look';
+export { gdDockEntranceFrom, gdDockPlace } from './glass-deck/gd-dock-place';
+export type { GdDockPlace } from './glass-deck/gd-dock-place';

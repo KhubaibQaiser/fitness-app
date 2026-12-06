@@ -12,6 +12,11 @@ export type RouteEntry = {
   pushes?: true;
   /** No native route today (section 7). */
   webOnly?: true;
+  /**
+   * A Glass Deck screen owns the whole viewport: no top bar, sidebar or tab bar from the old shell, and it
+   * draws its own dock (ruling O210). A screen opts in here; no route does yet.
+   */
+  fullViewport?: true;
 };
 
 /** The mock's section 7 table (O71): every pre-revamp URL inside the coach shell, and its tab. */
