@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAG, intentOf, release, rubberBand, tiltDeg } from './today-deck-drag';
+import { DRAG, flingTiming, intentOf, release, rubberBand, tiltDeg } from './today-deck-drag';
 import { ignoredKey } from './use-today-keys';
 
 const base = { moved: true, cancelled: false, heldMs: 600, pts: [], canTurn: true, canSkip: true };
@@ -25,6 +25,18 @@ describe('the drag (design.md 5.5, 5.6)', () => {
     const tap = { ...base, moved: false, heldMs: 120, dx: 0, dy: 0 };
     expect(release(tap)).toEqual({ kind: 'turn' });
     expect(release({ ...tap, canTurn: false })).toEqual({ kind: 'snap' });
+  });
+
+  it('the fling gives native the same curve as numbers (5.5)', () => {
+    expect(flingTiming(400, 0)).toMatchObject({ ms: 300, curve: [0.4, 0, 0.9, 0.6] });
+    // Faster than the default average speed: leaves at the finger's speed, linear.
+    expect(flingTiming(300, 2)).toEqual({ ms: 150, easing: 'linear', curve: null });
+    // Slower: starts at the finger's speed (s = .5) and accelerates.
+    expect(flingTiming(300, 0.5)).toEqual({
+      ms: 300,
+      easing: 'cubic-bezier(.4,0.200,.9,.6)',
+      curve: [0.4, 0.2, 0.9, 0.6],
+    });
   });
 
   it('the tilt is capped and leans the other way from below', () => {

@@ -39,11 +39,13 @@ const TRIGGERS = PRIMARY_NAV.map(({ stack, label, sf, md }) => (
 export default function CoachLayout() {
   const pathname = usePathname();
   const { wash, ink } = useTabBarColors();
+  const policy = getAppRouteChromePolicy(pathname);
   return (
     <PathnameProvider pathname={pathname}>
       <GateGuard>
         <NativeTabs
-          hidden={!getAppRouteChromePolicy(pathname).allowMobileTabBar}
+          // A Glass Deck screen (Today) owns the viewport and draws its own dock (O210).
+          hidden={!policy.allowMobileTabBar || policy.fullViewport}
           minimizeBehavior="never"
           disableTransparentOnScrollEdge
           sidebarAdaptable

@@ -39,13 +39,17 @@ export const DRAG = {
 
 export type Intent = { kind: 'act' | 'skip' | null; progress: number };
 
+// The three functions below are marked 'worklet' so the native drag runs them on the UI thread every
+// frame (Reanimated's Babel plugin); on the web the directive is an unused string.
+
 /** Left and down are not actions: they move at 22% of the finger. */
-export const rubberBand = (dx: number, dy: number): { dx: number; dy: number } => ({
-  dx: dx < 0 ? dx * DRAG.rubber : dx,
-  dy: dy > 0 ? dy * DRAG.rubber : dy,
-});
+export const rubberBand = (dx: number, dy: number): { dx: number; dy: number } => {
+  'worklet';
+  return { dx: dx < 0 ? dx * DRAG.rubber : dx, dy: dy > 0 ? dy * DRAG.rubber : dy };
+};
 
 export const intentOf = (dx: number, dy: number): Intent => {
+  'worklet';
   const raw =
     Math.abs(dx) >= Math.abs(dy)
       ? dx > 0
@@ -57,8 +61,10 @@ export const intentOf = (dx: number, dy: number): Intent => {
   return { kind: raw.kind, progress: Math.min(1, Math.max(0, raw.p)) };
 };
 
-export const tiltDeg = (dx: number, low: boolean): number =>
-  Math.max(-DRAG.tiltMax, Math.min(DRAG.tiltMax, dx * DRAG.tiltPerPx * (low ? -1 : 1)));
+export const tiltDeg = (dx: number, low: boolean): number => {
+  'worklet';
+  return Math.max(-DRAG.tiltMax, Math.min(DRAG.tiltMax, dx * DRAG.tiltPerPx * (low ? -1 : 1)));
+};
 
 export type Sample = { x: number; y: number; t: number };
 
@@ -111,12 +117,23 @@ export const release = (r: {
  * The fling's duration and curve (Today 5.5): 300 ms accelerating from rest; a release faster than the
  * default average speed leaves at the finger's speed, a slower one starts at it and accelerates.
  */
-export const flingTiming = (dist: number, v: number): { ms: number; easing: string } => {
+export type FlingCurve = readonly [number, number, number, number] | null;
+
+/** `curve` is the same bezier as numbers, for native `Easing.bezier`; null is linear. */
+export const flingTiming = (
+  dist: number,
+  v: number,
+): { ms: number; easing: string; curve: FlingCurve } => {
   if (v <= DRAG.flingSlowSpeed || dist <= 0)
-    return { ms: DRAG.flingMs, easing: 'cubic-bezier(.4,0,.9,.6)' };
+    return { ms: DRAG.flingMs, easing: 'cubic-bezier(.4,0,.9,.6)', curve: [0.4, 0, 0.9, 0.6] };
   const s = (v * DRAG.flingMs) / dist;
-  if (s >= 1) return { ms: Math.max(DRAG.flingMinMs, dist / v), easing: 'linear' };
-  return { ms: DRAG.flingMs, easing: `cubic-bezier(.4,${(0.4 * s).toFixed(3)},.9,.6)` };
+  if (s >= 1) return { ms: Math.max(DRAG.flingMinMs, dist / v), easing: 'linear', curve: null };
+  const y1 = (0.4 * s).toFixed(3);
+  return {
+    ms: DRAG.flingMs,
+    easing: `cubic-bezier(.4,${y1},.9,.6)`,
+    curve: [0.4, Number(y1), 0.9, 0.6],
+  };
 };
 
 /** Where a skipped card flies: up to 60% of the window, carrying its sideways drift. */
