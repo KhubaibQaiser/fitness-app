@@ -1,12 +1,6 @@
-'use client';
-
 import type { ReactNode } from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-/**
- * The Gesture Handler root. Gestures (the Today card's drag, the scrubber) do not run without it, on web
- * as on native. One root around the whole shell, filling the viewport the shell already bounds.
- */
-export const GestureRoot = ({ children }: { children: ReactNode }) => (
-  <GestureHandlerRootView style={{ flex: 1 }}>{children}</GestureHandlerRootView>
-);
+// Web draws no Gesture Handler root: no web screen uses Gesture Handler, and importing it in Next
+// throws during server render (it reads Metro's `__DEV__` and schedules an animation frame at load).
+// The native root is in `gesture-root.native.tsx`.
+export const GestureRoot = ({ children }: { children: ReactNode }) => <>{children}</>;
