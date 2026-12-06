@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GLASS_DECK_COLORS } from './colors';
-import { docRows } from './doc-tables';
+import { docRows, docRowsAll } from './doc-tables';
 import { GLASS_DECK_STRENGTH } from './kind-lights';
 import { GLASS_DECK_SHADOWS, shadowsCss } from './shadows';
 import { GLASS_BLUR, GLASS_SOLID, GLASS_TINTS } from './tuning';
@@ -20,8 +20,41 @@ describe('tokens against the doc tables (sections 2.1, 2.2, 4.1)', () => {
     for (const [k, v] of Object.entries(GLASS_DECK_COLORS[mode]))
       expect(norm(v), k).toBe(cell(kebab(k), mode));
   });
-  it.each(['light', 'dark'] as const)('%s tints equal the doc', (mode) => {
-    for (const [k, v] of Object.entries(GLASS_TINTS[mode])) expect(norm(v), k).toBe(cell(k, mode));
+  it.each(['light', 'dark'] as const)(
+    '%s tints equal the doc, in both tables that list them',
+    (mode) => {
+      // 2.2 and 4.1 each list the glass tints: a tint is checked against every table that names it.
+      const tables = [docRowsAll('### 2.2', '### 2.3'), docRowsAll('### 4.1', '## 5.')];
+      for (const [k, v] of Object.entries(GLASS_TINTS[mode])) {
+        const listed = tables.filter((t) => t.has(k));
+        expect(listed.length, `${k} is in no doc table`).toBeGreaterThan(0);
+        for (const t of listed)
+          for (const r of t.get(k) ?? [])
+            expect(norm(v), k).toBe(norm(r[r.length - (mode === 'light' ? 2 : 1)] ?? ''));
+      }
+    },
+  );
+  it('the two doc tint tables agree with each other', () => {
+    const a = docRowsAll('### 2.2', '### 2.3');
+    for (const [name, rows] of docRowsAll('### 4.1', '## 5.')) {
+      const other = a.get(name);
+      if (other === undefined) continue;
+      for (const r of rows)
+        expect(r.slice(-2).map(norm), name).toEqual(other[0]?.slice(-2).map(norm));
+    }
+  });
+  it('has every doc colour and tint token in code (a doc token missing from code fails)', () => {
+    const camel = (n: string) => n.replace(/-(\w)/g, (_m, c: string) => c.toUpperCase());
+    const named = [
+      ...docRowsAll('### 2.1', '### 2.3').keys(),
+      ...docRowsAll('### 4.1', '## 5.').keys(),
+    ];
+    for (const name of named) {
+      const key = camel(name);
+      expect(key in GLASS_DECK_COLORS.light || key in GLASS_TINTS.light, `doc token ${name}`).toBe(
+        true,
+      );
+    }
   });
   it.each(['light', 'dark'] as const)('%s shadows equal the doc', (mode) => {
     // The doc writes `0 1px 1px rgba(...)`: a missing spread is 0.

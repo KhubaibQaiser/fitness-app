@@ -54,7 +54,7 @@ export const glassDeckWebCss = (): string =>
   `${S}[data-gd-depth="near"]{--gd-fill:var(--gd-g3);--gd-shadow-now:var(--gd-shadow-near);${blur('near')}}` +
   `${S}[data-gd-tint="g1"]{--gd-fill:var(--gd-g1);}` +
   `${S}[data-gd-tint="gd2"]{--gd-fill:var(--gd-gd2);}` +
-  `${S}[data-gd-tint="g2f"]{--gd-fill:var(--gd-g2f);${backdrop('none')}}` +
+  `${S}[data-gd-tint="g2f"]{--gd-fill:var(--gd-g2f);--gd-shadow-now:0 0 0 0 transparent;${backdrop('none')}}` +
   // The light edge: a 1 px ring inside the radius, masked so only the border shows (mid and near).
   `${S}[data-gd-depth="mid"]::before,${S}[data-gd-depth="near"]::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;` +
   `background:${LIGHT_EDGE};` +

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { glassDeckLook, glassDeckSpec, raisedChipRecipe, wellRecipe } from './glass-spec';
 import { glassDeckWebCss } from './glass-web-css';
+import { GLASS_DECK_SHADOWS } from './shadows';
 import { GLASS_SOLID, GLASS_TINTS } from './tuning';
 import { glassDeckVars } from './web-vars';
 
@@ -44,8 +45,17 @@ describe('glassDeckSpec', () => {
     expect(glassDeckSpec('mid', 'light', 'glass', 'g2f').blur).toBeNull();
     expect(glassDeckSpec('mid', 'light', 'glass', 'g1').blur).toEqual({ px: 22, saturation: 1.6 });
     expect(glassDeckWebCss()).toContain(
-      '[data-gd-tint="g2f"]{--gd-fill:var(--gd-g2f);-webkit-backdrop-filter:none',
+      '[data-gd-tint="g2f"]{--gd-fill:var(--gd-g2f);--gd-shadow-now:0 0 0 0 transparent;-webkit-backdrop-filter:none',
     );
+  });
+  it('gives a turning card (g2f) no outer shadow, as the prototype does; other tints keep theirs', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      expect(glassDeckSpec('mid', mode, 'glass', 'g2f').shadow).toEqual([]);
+      expect(glassDeckSpec('mid', mode, 'solid', 'g2f').shadow).toEqual([]);
+      expect(glassDeckSpec('mid', mode, 'glass', 'g1').shadow).toEqual(
+        GLASS_DECK_SHADOWS[mode].shadowNear,
+      );
+    }
   });
   it('uses the ruled opaque fills and no blur on the solid fallback, keeping edge, sheen, shadow', () => {
     const s = glassDeckSpec('mid', 'light', 'solid');

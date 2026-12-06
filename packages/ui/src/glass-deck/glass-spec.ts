@@ -73,7 +73,8 @@ export const glassDeckSpec = (
     sheen: c.sheen,
     sheenStop: 0.42,
     edge: look === 'contrast' ? c.ink2 : c.edge,
-    shadow: GLASS_DECK_SHADOWS[mode][blurred ? 'shadowNear' : 'shadow'],
+    // A turning card has no outer shadow: the lift is a separate layer under the slab (today.html `.shd i`).
+    shadow: tint === 'g2f' ? [] : GLASS_DECK_SHADOWS[mode][blurred ? 'shadowNear' : 'shadow'],
     // A turning card wears frozen glass (`g2f`): its live blur is swapped out (section 4).
     blur: glass && blurred && tint !== 'g2f' ? GLASS_BLUR[depth] : null,
     lightEdge:
