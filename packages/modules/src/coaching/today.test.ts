@@ -11,6 +11,7 @@ import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { resolvePrincipal } from '../identity';
 import { writeDietaryProfileTx } from '../nutrition/dietary';
 import { resolveClientScope, type ClientScopeChoice } from './client-scope';
+import { getProgressSeries } from './progress';
 import { getTodayQueue, orderTodayGroups, type TodayItem, type TodayQueue } from './today';
 
 const migrationsFolder = path.resolve(
@@ -156,6 +157,8 @@ beforeAll(async () => {
       { version: 2, status: 'PUBLISHED' },
     ],
   });
+  // Only a v1 draft, while other clients have a v2: the latest-version check is per client.
+  await addClient({ name: 'Lone Draft', plans: [{ version: 1, status: 'DRAFT' }] });
   await addClient({
     name: 'Off Track',
     reasons: [{ code: 'OFF_TRACK', weight: 60, since: '2026-11-20T09:00:00Z' }],
@@ -217,13 +220,13 @@ describe('getTodayQueue', () => {
     expect(names(queue.groups.plansBlocked)).toEqual(['Bilal']);
     expect(names(queue.groups.overdue)).toEqual(['Zara', 'Rana', 'Ahmed']);
     expect(names(queue.groups.dueToday)).toEqual(['Adnan (Demo)']);
-    expect(names(queue.groups.drafts)).toEqual(['Bilal']);
+    expect(names(queue.groups.drafts)).toEqual(['Bilal', 'Lone Draft']);
     expect(queue.counts).toEqual({
       redFlags: 1,
       plansBlocked: 1,
       overdue: 3,
       dueToday: 1,
-      drafts: 1,
+      drafts: 2,
       intakeDrafts: 0,
     });
   });
@@ -237,6 +240,9 @@ describe('getTodayQueue', () => {
       clientId: ids.Zara,
       clientName: 'Zara',
       lastWeight: null,
+      weights: [],
+      notes: [],
+      livePlan: null,
       reason: {
         kind: 'CHECKIN_OVERDUE',
         checkInId: due?.id,
@@ -324,6 +330,9 @@ describe('orderTodayGroups', () => {
     clientId: 'client-1',
     clientName: 'Twin Tariq',
     lastWeight: null,
+    weights: [],
+    notes: [],
+    livePlan: null,
     reason,
     coach: null,
     detail: null,
@@ -334,7 +343,12 @@ describe('orderTodayGroups', () => {
     item({ kind: 'CHECKIN_DUE', checkInId, scheduledFor: '2026-11-26' });
   const blocked = (planId: string) => item({ kind: 'PLAN_NEEDS_REVIEW', planId, planVersion: 1 });
   const draft = (planId: string) =>
-    item({ kind: 'DRAFT_AWAITING_PUBLISH', planId, planVersion: 2 });
+    item({
+      kind: 'DRAFT_AWAITING_PUBLISH',
+      planId,
+      planVersion: 2,
+      madeAt: '2026-11-20T09:00:00.000Z',
+    });
   const groups = (flip: boolean) => {
     const pair = <T>(a: T, b: T) => (flip ? [b, a] : [a, b]);
     return {
@@ -530,6 +544,8 @@ describe('F7.10: the coach, the reason detail, the week and recent activity', ()
       checkInId: flagCheckInId,
       scheduledFor: '2026-11-16',
       flags: ['BP_CRISIS'],
+      reading: null,
+      moreFlags: 0,
     });
     // Rana's flag has no completed check-in behind it.
     expect(detailOf(ids.Rana ?? '')).toBeNull();
@@ -620,5 +636,249 @@ describe('F7.10: the coach, the reason detail, the week and recent activity', ()
     expect(
       (await queueWithout(seeded.coachUserId, 'plan.read')).activity.map((a) => a.kind),
     ).toEqual(['CLIENT_ADDED']);
+  });
+});
+
+describe('the data each card carries (Today 8.2)', () => {
+  const clientIdsOf = (q: TodayQueue) => new Set(clientItems(q).map((i) => i.clientId));
+  const NOTE_AT = (day: number) => `2026-11-${String(day).padStart(2, '0')}T09:00:00Z`;
+  let cardId = '';
+  let bpId = '';
+  let rhrId = '';
+  let draftOnlyId = '';
+
+  /** A red-flag client with a goal and `checkIns`, each completed, weighed or not, with its vitals. */
+  const flaggedClient = async (
+    name: string,
+    checkIns: {
+      on: string;
+      weightKg?: number;
+      bp?: [number, number];
+      restingHr?: number;
+      flags?: string[];
+    }[],
+  ) => {
+    const clientId = await addClient({
+      name,
+      reasons: [{ code: 'RED_FLAG', weight: 100, since: '2026-11-19T10:00:00Z' }],
+    });
+    const [goal] = await db
+      .insert(s.clientGoals)
+      .values({
+        clientId,
+        outletId: seeded.outletId,
+        preset: 'LOSE',
+        rate: 'STANDARD',
+        startDate: '2026-09-01',
+        startWeightKg: 90,
+        expectedWeeklyDeltaKg: -0.5,
+      })
+      .returning();
+    if (!goal) throw new Error('goal insert failed');
+    for (const c of checkIns) {
+      const [vitals] = await db
+        .insert(s.vitals)
+        .values({
+          clientId,
+          outletId: seeded.outletId,
+          recordedAt: `${c.on}T07:00:00Z`,
+          recordedBy: seeded.coachUserId,
+          ...(c.weightKg === undefined ? {} : { weightKg: c.weightKg }),
+          ...(c.bp === undefined ? {} : { bpSystolic: c.bp[0], bpDiastolic: c.bp[1] }),
+          ...(c.restingHr === undefined ? {} : { restingHr: c.restingHr }),
+        })
+        .returning();
+      await db.insert(s.checkIns).values({
+        clientId,
+        outletId: seeded.outletId,
+        goalId: goal.id,
+        scheduledFor: c.on,
+        status: 'COMPLETED',
+        completedAt: `${c.on}T10:00:00Z`,
+        vitalsId: vitals?.id ?? null,
+        engineOutput:
+          c.flags === undefined ? { type: 'HOLD' } : { type: 'REFER_REVIEW', flags: c.flags },
+      });
+    }
+    return clientId;
+  };
+
+  const card = async (userId = seeded.coachUserId, denied?: Action) => {
+    const q = denied === undefined ? await queueFor(userId) : await queueWithout(userId, denied);
+    const find = (id: string) => clientItems(q).find((i) => i.clientId === id);
+    return { q, find };
+  };
+
+  beforeAll(async () => {
+    // Weight falls 82 to 78.9 over the 7 days between two weighed check-ins, flagged for loss and
+    // then heart rate. Ten more weigh-ins stand behind them, so only the newest eight can show.
+    cardId = await flaggedClient('Card Data', [
+      { on: '2026-11-02', weightKg: 82 },
+      { on: '2026-11-09', weightKg: 78.9, restingHr: 99, flags: ['RAPID_LOSS', 'RHR_SPIKE'] },
+    ]);
+    for (let week = 0; week < 8; week += 1) {
+      await db.insert(s.vitals).values({
+        clientId: cardId,
+        outletId: seeded.outletId,
+        recordedAt: `2026-09-${String(7 + week).padStart(2, '0')}T07:00:00Z`,
+        recordedBy: seeded.coachUserId,
+        weightKg: 90 - week,
+      });
+    }
+    // Four notes, the newest deleted; a published v1 and a draft v2 made on the 20th.
+    const note = (body: string, day: number, deleted = false) => ({
+      clientId: cardId,
+      outletId: seeded.outletId,
+      coachId: seeded.coachId,
+      body,
+      createdAt: NOTE_AT(day),
+      ...(deleted ? { deletedAt: NOTE_AT(day + 1) } : {}),
+    });
+    await db
+      .insert(s.coachNotes)
+      .values([
+        note('first', 1),
+        note('second', 2),
+        note('third', 3),
+        note('fourth', 4),
+        note('gone', 5, true),
+      ]);
+    await db.insert(s.mealPlans).values([
+      {
+        clientId: cardId,
+        coachId: seeded.coachId,
+        outletId: seeded.outletId,
+        version: 1,
+        status: 'PUBLISHED',
+        publishedAt: '2026-10-08T09:00:00Z',
+        targets: TARGETS,
+      },
+      {
+        clientId: cardId,
+        coachId: seeded.coachId,
+        outletId: seeded.outletId,
+        version: 2,
+        status: 'DRAFT',
+        createdAt: '2026-11-20T08:30:00Z',
+        targets: TARGETS,
+      },
+    ]);
+    bpId = await flaggedClient('Card BP', [
+      { on: '2026-11-09', weightKg: 85, bp: [182, 121], flags: ['BP_CRISIS'] },
+    ]);
+    rhrId = await flaggedClient('Card RHR', [
+      { on: '2026-11-09', weightKg: 85, restingHr: 112, flags: ['RHR_SPIKE'] },
+    ]);
+    draftOnlyId = await addClient({
+      name: 'Card Draft Only',
+      plans: [{ version: 1, status: 'DRAFT' }],
+    });
+  });
+
+  it('carries the newest eight weigh-ins oldest first, ending on the last weight', async () => {
+    const item = (await card()).find(cardId);
+    expect(item?.weights).toHaveLength(8);
+    expect(item?.weights.map((w) => w.at)).toEqual(
+      [...(item?.weights ?? [])].map((w) => w.at).sort(),
+    );
+    expect(item?.weights.at(-1)).toEqual({ kg: 78.9, at: '2026-11-09T07:00:00.000Z' });
+    expect(item?.weights.at(-1)).toEqual(item?.lastWeight);
+    expect(item?.weights[0]).toEqual({ kg: 88, at: '2026-09-09T07:00:00.000Z' });
+  });
+
+  it('carries the newest three notes, deleted ones left out, and only the client own', async () => {
+    const { find } = await card();
+    expect(find(cardId)?.notes.map((n) => n.body)).toEqual(['fourth', 'third', 'second']);
+    expect(find(cardId)?.notes[0]).toMatchObject({ createdAt: '2026-11-04T09:00:00.000Z' });
+    expect(find(ids.Zara ?? '')?.notes).toEqual([]);
+  });
+
+  it('carries the live plan, null without one, and when a draft was made', async () => {
+    const { find } = await card();
+    expect(find(cardId)?.livePlan).toEqual({ version: 1, publishedAt: '2026-10-08T09:00:00.000Z' });
+    expect(find(ids.Zara ?? '')?.livePlan).toBeNull();
+    const draft = (await queueFor(seeded.coachUserId)).groups.drafts.find(
+      (i) => i.clientId === cardId,
+    );
+    expect(draft?.reason).toMatchObject({
+      kind: 'DRAFT_AWAITING_PUBLISH',
+      planVersion: 2,
+      madeAt: '2026-11-20T08:30:00.000Z',
+    });
+  });
+
+  it('shows a lone v1 draft whatever versions other clients have (latest is per client)', async () => {
+    const { groups } = await queueFor(seeded.coachUserId);
+    expect(groups.drafts.map((i) => i.clientId)).toContain(draftOnlyId);
+    expect(groups.drafts.map((i) => i.clientId)).toContain(cardId);
+  });
+
+  it("gives the flagged weight change and the days it covers, as the progress series' changeKg", async () => {
+    const { groups } = await queueFor(seeded.coachUserId);
+    const detail = groups.redFlags.find((i) => i.clientId === cardId)?.detail;
+    expect(detail).toMatchObject({
+      kind: 'RED_FLAG',
+      flags: ['RAPID_LOSS', 'RHR_SPIKE'],
+      reading: { flag: 'RAPID_LOSS', changeKg: -3.1, days: 7 },
+      moreFlags: 1,
+    });
+    const series = await getProgressSeries(db, cardId, NOW);
+    const event = series?.events.find((e) => e.kind === 'CHECK_IN' && e.date === '2026-11-09');
+    expect(event).toMatchObject({ changeKg: -3.1 });
+  });
+
+  it('gives blood pressure or resting heart rate when that is the first flag', async () => {
+    const { groups } = await queueFor(seeded.coachUserId);
+    const detailOf = (id: string) => groups.redFlags.find((i) => i.clientId === id)?.detail;
+    expect(detailOf(bpId)).toMatchObject({
+      reading: { flag: 'BP_CRISIS', systolic: 182, diastolic: 121 },
+      moreFlags: 0,
+    });
+    expect(detailOf(rhrId)).toMatchObject({
+      reading: { flag: 'RHR_SPIKE', bpm: 112 },
+      moreFlags: 0,
+    });
+  });
+
+  it('leaves the reading null when the check-in holds no such figure', async () => {
+    const { groups } = await queueFor(seeded.coachUserId);
+    // Demo client 1's flagged check-in has no linked vitals.
+    const detail = groups.redFlags.find(
+      (i) => i.detail?.kind === 'RED_FLAG' && i.detail.reading === null,
+    );
+    expect(detail).toBeDefined();
+  });
+
+  it('gives no weights or flagged reading without vitals.read, the rest unchanged', async () => {
+    const { q, find } = await card(seeded.coachUserId, 'vitals.read');
+    const item = find(cardId);
+    expect(item?.weights).toEqual([]);
+    expect(item?.lastWeight).toBeNull();
+    expect(item?.detail).toBeNull();
+    expect(item?.notes).toHaveLength(3);
+    expect(item?.livePlan).not.toBeNull();
+    expect(JSON.stringify(q)).not.toContain('"changeKg"');
+    expect(JSON.stringify(q)).not.toContain('"systolic"');
+    expect(JSON.stringify(q)).not.toContain('"bpm"');
+  });
+
+  it('gives no notes without notes.read, the rest unchanged', async () => {
+    const { q, find } = await card(seeded.coachUserId, 'notes.read');
+    expect(find(cardId)?.notes).toEqual([]);
+    expect(find(cardId)?.weights).toHaveLength(8);
+    expect(JSON.stringify(q)).not.toContain('fourth');
+  });
+
+  it('gives no live plan without plan.read (and no draft cards at all)', async () => {
+    const { q, find } = await card(seeded.coachUserId, 'plan.read');
+    expect(find(cardId)?.livePlan).toBeNull();
+    expect(q.groups.drafts).toEqual([]);
+    expect(find(cardId)?.weights).toHaveLength(8);
+  });
+
+  it("never carries another coach's client history, or a client outside the queue", async () => {
+    const coachB = await queueFor(coachBUserId);
+    expect(clientIdsOf(coachB).has(cardId)).toBe(false);
+    expect(JSON.stringify(coachB)).not.toContain('fourth');
   });
 });

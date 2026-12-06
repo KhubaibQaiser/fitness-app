@@ -365,7 +365,13 @@ describe('scope: my clients or all', () => {
     expect(desk.scope).toBe('all');
     // Front desk may read check-ins at outlet level, as the manager does.
     expect(desk.groups.overdue).toEqual(
-      manager.groups.overdue.map((i) => ({ ...i, lastWeight: null })),
+      manager.groups.overdue.map((i) => ({
+        ...i,
+        lastWeight: null,
+        weights: [],
+        notes: [],
+        livePlan: null,
+      })),
     );
     expect(names({ ...desk, groups: { ...desk.groups, overdue: [] } })).toEqual(
       manager.groups.dueToday.map((i) => i.clientName),
@@ -383,6 +389,8 @@ describe('scope: my clients or all', () => {
     const raw = await (await get('/v1/today', tokenDesk)).text();
     expect(raw).not.toContain('"kg"');
     expect(raw).not.toContain('planId');
+    expect(raw).not.toContain('"body"');
+    expect(raw).not.toContain('"livePlan":{');
     for (const [group, items] of Object.entries(desk.groups)) {
       expect(desk.counts[group as keyof typeof desk.counts]).toBe(items.length);
     }
@@ -462,6 +470,26 @@ describe('GET /v1/pulse', () => {
     const after = pulseResponse.parse(await res.json());
     expect(after.counts.overdue).toBe(before.counts.overdue + 1);
     expect(after.etag).not.toBe(before.etag);
+  });
+
+  it('changes the ETag when a card carries a new note, and keeps it otherwise', async () => {
+    const [omar] = await db
+      .select({ id: schema.clients.id })
+      .from(schema.clients)
+      .where(eq(schema.clients.name, 'Overdue Omar'));
+    const etagNow = async () =>
+      pulseResponse.parse(await (await get('/v1/pulse', tokenA)).json()).etag;
+    const before = await etagNow();
+    expect(await etagNow()).toBe(before);
+    await db.insert(schema.coachNotes).values({
+      clientId: omar?.id ?? '',
+      outletId: seeded.outletId,
+      coachId: seeded.coachId,
+      body: 'Knee is better',
+    });
+    expect(await etagNow()).not.toBe(before);
+    const today = todayResponse.parse(await (await get('/v1/today', tokenA)).json());
+    expect(today.groups.overdue[0]?.notes.map((n) => n.body)).toEqual(['Knee is better']);
   });
 
   it('changes the ETag when the unread count changes', async () => {
