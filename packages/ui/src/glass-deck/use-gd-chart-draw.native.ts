@@ -1,0 +1,69 @@
+import { useEffect, useMemo, type ComponentRef, type Ref } from 'react';
+import type { View, ViewProps } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
+import { Path } from 'react-native-svg';
+import { useReducedMotion } from '../motion/use-reduced-motion';
+import type { GdChartParts } from './gd-chart-layers';
+import { GD_CHART, gdChartPixels, gdChartPoints, gdPolylineLength } from './gd-chart-maths';
+import { GD_BEZIER } from './gd-motion';
+import { useBoxSize } from './use-box-size';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+/**
+ * Native draw-in (9.18, designers' notes): the line's `strokeDashoffset` runs from its length to 0 over 520 ms on
+ * `out` after 120 ms; the area and the end dot fade with it (the doc leaves their native values open, point 30).
+ * Reduced motion shows the finished chart at once.
+ */
+export const useGdChartDraw = (weights: readonly number[], drawn: boolean) => {
+  const { size, onLayout } = useBoxSize();
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(reduced ? 1 : 0);
+  const length = useMemo(
+    () =>
+      size === null || weights.length < GD_CHART.minPoints
+        ? 0
+        : gdPolylineLength(gdChartPixels(gdChartPoints(weights), size.width, size.height)),
+    [weights, size],
+  );
+  useEffect(() => {
+    if (reduced) {
+      progress.value = 1;
+      return;
+    }
+    progress.value = drawn
+      ? withDelay(
+          GD_CHART.drawDelayMs,
+          withTiming(1, { duration: GD_CHART.drawMs, easing: Easing.bezier(...GD_BEZIER.out) }),
+        )
+      : 0;
+  }, [drawn, reduced, progress]);
+  const lineAnimated = useAnimatedProps(
+    () => ({ strokeDashoffset: length * (1 - progress.value) }),
+    [length],
+  );
+  const areaAnimated = useAnimatedProps(() => ({ opacity: progress.value }));
+  const dotStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const parts: GdChartParts = {
+    Line: AnimatedPath as NonNullable<GdChartParts['Line']>,
+    lineProps: { animatedProps: lineAnimated, strokeDasharray: `${length}` },
+    Area: AnimatedPath as NonNullable<GdChartParts['Area']>,
+    areaProps: { animatedProps: areaAnimated },
+    Dot: Animated.View,
+    dotStyle: dotStyle as ViewProps['style'],
+  };
+  return {
+    size,
+    onLayout,
+    plotRef: undefined as Ref<ComponentRef<typeof View>> | undefined,
+    plotStyle: {},
+    parts,
+  };
+};
