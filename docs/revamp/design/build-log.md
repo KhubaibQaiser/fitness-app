@@ -21,6 +21,16 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 13. **A Metro-bundled PNG needs a type declaration** (`assets.d.ts`); no repo precedent existed for images in `packages/ui`.
 14. **Token "+N" at 1024 and up.** Section 5's Token initials row gives 14/1 for desktop and 1024 to 1279 and names the 13 for the "+N" token only in the phone cell. The prototype draws 13 at every width, and the build follows it (`tokenMore`). The doc row should say so; `type-doc.test.ts` checks that role at the phone width only.
 
+### 2026-12-06, PR 2 (Motion helpers)
+
+1. **`withSpring({stiffness: 380, damping: 32})` as the doc writes it (10.1) omits `mass`.** The doc's `linear()` function is mass 1. Reanimated 4.7.1's default mass is 4 (`springConfigs.ts`), so the snippet as written would be a different, slower motion. Built with `mass: 1` explicit for all three springs; `gd-motion.test.ts` reads stiffness and damping from the doc table and checks mass 1. The doc snippets should add `mass: 1`.
+2. **Open point 31 (native thumbs: physical spring or `withTiming` over the sampled curve) stays open.** Built both ways the doc gives: web runs the sampled `linear()` curve over fixed clips; native uses the physical spring (416 ms, not the 390 ms and 420 ms clips). The sampled curve is exported (`gdSpringCurve(...).points`) for a native `withTiming` if the owner rules for it.
+3. **The doc does not give CSS `ease-out` for the press in (10.3).** Used the standard `cubic-bezier(0,0,.58,1)` on both platforms; the prototype's `ease-out` is the same.
+4. **Reduced motion drops keyframe offsets (10.6, `anim()`).** The prototype keeps only `opacity` of each keyframe and re-spaces them evenly (an `offset` is lost). Built the same; no current Today animation depends on an offset under reduced motion (the ring's flight is skipped outright).
+5. **The roll's fill and the old figure's end state are not in the doc (10.4).** The prototype removes the old figure after its fade; the build keeps it hidden (`fill: both`, `aria-hidden`) until the next change, so no completion callback is needed. Looks the same.
+6. **The doc does not say how the roll box lays out on native** beyond "two stacked `Animated.Text`". Built a clipped `View` whose line height is a required prop (the travel is 80% of it).
+7. **Card spring (`sp-card`) and the layout spring's "about 440 ms" note.** Nothing built for `sp-card` beyond the constants (`GD_BEZIER.card`, 440 ms); the stack and done stamp that use it belong to later pull requests.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -45,6 +55,21 @@ No native value was run on a device in this pull request: the unit's brief limit
 | Sky pools                                             | "a Skia canvas, or two gradient views" | SVG radial gradient, Reanimated drift 46 s and 58 s       | not run |
 | Icon path strings with `.500.500` and `01-` arc flags | exact strings of section 8             | kept character for character, drawn by `react-native-svg` | not run |
 
+### 2026-12-06, PR 2 (Motion helpers)
+
+No native value was run on a device (the brief forbids the simulator and emulator). First values to test, all "not run":
+
+| Value                                            | Doc says                                               | Value built                                                          | Device  |
+| ------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------- | ------- |
+| Control spring on native                         | `withSpring({stiffness: 380, damping: 32})`, 416 ms    | the same plus `mass: 1`                                              | not run |
+| Layout spring (FLIP, panel)                      | `withSpring({stiffness: 260, damping: 28})`, 492 ms    | the same plus `mass: 1`                                              | not run |
+| Turn spring                                      | `withSpring(1, {stiffness: 240, damping: 24})`, 512 ms | constants only (`GD_SPRINGS.turn`); the turn is a later pull request | not run |
+| Card curve                                       | `withTiming` 440 ms `Easing.bezier(.3, 1.4, .5, 1)`    | constants only                                                       | not run |
+| Press in and release                             | `Pressable` plus `withSpring`                          | `withTiming` 80 ms bezier(0,0,.58,1), `withSpring` control           | not run |
+| Count roll                                       | two stacked `Animated.Text`, 200 ms `IN`, 260 ms `OUT` | `withTiming` per figure, travel 80% of line height                   | not run |
+| Arrival                                          | fade and scale in from .5 over 300 ms `OUT`            | `withTiming` on opacity and scale                                    | not run |
+| `withSpring` rest thresholds (`energyThreshold`) | not specified                                          | Reanimated defaults                                                  | not run |
+
 ## 4. Evidence notes
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -53,3 +78,9 @@ No native value was run on a device in this pull request: the unit's brief limit
 2. **No prototype sample for the solid fallback.** The prototype has only a stale `@supports` rule for g3; `solid-build-*` has no pair.
 3. **No Today sample for `chartNotePill`**, and the `alert` and `off` icons come from the clients and auth prototypes (their `<symbol>` markup is injected into today.html for the icon pairs).
 4. **Compact (1024 to 1279) type metrics** are not in the 1440 pair. `type-doc.test.ts` reads section 5's type-role table and compares the roles built here (size, line height, face, weight, tracking) at the phone, 1024 to 1279 and desktop columns. It resolves "same" cells, and a variant the doc names inside another role's cell (a short card, filter tabs, the "+N" token, the Today-row button, the hero's second sentence, the week total) is checked only at the widths where the doc names it (item 14 of section 1). The button's line height is not in the doc (item 5), so it is checked for size only.
+
+### 2026-12-06, PR 2 (Motion helpers)
+
+1. **Frame sequences** are in `docs/pr/feat-gd-02-motion/`: each shows the prototype (`today.html`) above the build, frozen at 0, 25, 50 (midpoint), 75 and 100% of the clip, by pausing every Web Animation and CSS transition and setting its time. The build is rendered on a temporary harness (deleted) that bundled the real helper sources with react-native-web in Chromium; the harness is not in the branch. The three springs' `linear()` strings and settle times are identical to the prototype's `SP.ui`, `SP.layout` and `SP.flip` (compared as strings in the browser).
+2. **No prototype counterpart:** the turn spring (the prototype's card turn is a rotation, not a helper-level motion) and the card curve `sp-card` (used by the stack, drag snap-back and stamp, which are later pull requests). Their constants are checked against the doc text only. The layout-spring frames compare the prototype's rail tokens (different tokens, same spring and FLIP step) with the harness tokens.
+3. **Native frames were not captured**; the native hooks are checked by a Reanimated-mocked test (press) and by typecheck.
