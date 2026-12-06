@@ -84,3 +84,20 @@ No native value was run on a device (the brief forbids the simulator and emulato
 1. **Frame sequences** are in `docs/pr/feat-gd-02-motion/`: each shows the prototype (`today.html`) above the build, frozen at 0, 25, 50 (midpoint), 75 and 100% of the clip, by pausing every Web Animation and CSS transition and setting its time. The build is rendered on a temporary harness (deleted) that bundled the real helper sources with react-native-web in Chromium; the harness is not in the branch. The three springs' `linear()` strings and settle times are identical to the prototype's `SP.ui`, `SP.layout` and `SP.flip` (compared as strings in the browser).
 2. **No prototype counterpart:** the turn spring (the prototype's card turn is a rotation, not a helper-level motion) and the card curve `sp-card` (used by the stack, drag snap-back and stamp, which are later pull requests). Their constants are checked against the doc text only. The layout-spring frames compare the prototype's rail tokens (different tokens, same spring and FLIP step) with the harness tokens.
 3. **Native frames were not captured**; the native hooks are checked by a Reanimated-mocked test (press) and by typecheck.
+
+### 2026-12-06, PR B (avatar token, week ring, weigh-in chart, list parts)
+
+Checked by tests against the doc's own text and tables (`gd-avatar-logic`, `gd-ring-maths`, `gd-chart-maths`, `gd-list-logic`), by typecheck and lint. Nothing was rendered: no browser, device or simulator was run, so every web CSS or Web Animations path and every native Reanimated path below is **not run on a device**.
+
+1. **The doc's ring figure sizes do not follow one rounding.** The 120 px ring's 56 to 45 to 38 and the 88 px ring's 40 to 32 to 28 cannot both come from the phone's ratios (.81, .69, or 13/16 and 11/16) with one rounding rule (56 x .69 = 38.6 gives 38 only by cutting; 40 x .69 = 27.6 gives 28 only by rounding). Built: the doc's stated numbers as a table for the 44, 88 and 120 rings; the hero uses its size x .81 and x .69 unrounded.
+2. **"1.0k" is cut, not rounded** (1999 gives "1.9k"), so the figure never overstates. The doc does not say. Counts from 10000 would give five characters; not specified.
+3. **"+N" counts hidden to-do clients only** (Today 3.4). Hidden done clients are not counted; the doc is silent on a mix. Order: current first, then to-do, then done.
+4. **The shared press is .96 only** (`useGdPress` takes no scale), but a list row presses to .98 (9.16). Built a row hook with .98 that reuses `gdPressTransition` and the press springs. Suggest `useGdPress` take a scale.
+5. **Checkmark in the token:** 9.4 gives its size (20 px) but not its stroke; built with the default icon use (20 px, 1.75).
+6. **The status-line icons are not named in 9.16.** Built from the Clients prototype: `flag`, `clock` (overdue, due), `se` (off track), none for new and on track.
+7. **Native dash and gap of the no-data line** are not specified (open point 30): built 4 and 4. Native area and end-dot draw-in values are open too: built as a fade with the line's progress. Not run on a device.
+8. **The waiting row does not breathe**: that is the skeleton's (9.8), another part's. Bars are static `field`.
+9. **Row focus ring (offset -2) is not built**; it is the screen's focus style (section 12).
+10. **`GlassSurfaceBase` always draws far glass's drop shadow**, which the tray and the token disc must not have (O200), so `GdFarPlate` is a shadowless far-glass plate (same spec, fill, sheen, edge).
+11. **react-native-svg has no `pathLength`**, so the arc is drawn in the circle's own units (circumference 119.38); the doc's 100-unit formula is tested and scaled.
+12. **The motion helper `withGdSegments` is native-only** (`gd-sequence.native.ts`); the web parts use Web Animations with the curve per keyframe segment through `gdAnimate`.
