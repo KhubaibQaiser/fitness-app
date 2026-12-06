@@ -12,6 +12,9 @@ import { seed } from '../seed';
  *
  * Also loads `infra/tenants/pilot.json` into `tenant_configs` so the API registry
  * has a per-org manifest from day one.
+ *
+ * An optional first argument adds that many extra demo clients for a full local roster:
+ * `pnpm db:seed 500`. Without it the seed is unchanged.
  */
 const scrypt = (
   password: string,
@@ -57,6 +60,15 @@ if (coachPasswordHash === undefined) {
   process.exit(1);
 }
 
+const extraClientsArg = process.argv[2];
+const extraClients = extraClientsArg === undefined ? 0 : Number(extraClientsArg);
+if (!Number.isInteger(extraClients) || extraClients < 0) {
+  console.error(
+    `usage: seed [extraClients]: a whole number of zero or more, got "${extraClientsArg}"`,
+  );
+  process.exit(1);
+}
+
 const manifestPath =
   process.env.TENANT_MANIFEST_PATH ??
   path.resolve(
@@ -71,7 +83,12 @@ const tenantSlug =
 
 const { db, close } = createDb(url, 1);
 try {
-  const result = await seed(db, { coachPasswordHash, tenantManifest, tenantSlug });
+  const result = await seed(db, {
+    coachPasswordHash,
+    tenantManifest,
+    tenantSlug,
+    extraClients,
+  });
   console.log('seeded:', result);
   console.log('tenant registry slug:', tenantSlug);
   console.log('pilot coach login: coach@pilot.local (password from PILOT_COACH_PASSWORD)');

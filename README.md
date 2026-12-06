@@ -177,7 +177,7 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev                # web :3000, api :8080, worker
 ```
 
-Before `pnpm db:seed`, set `PILOT_COACH_PASSWORD` in `.env` to a value you choose, at least 12 characters. There is no default: the seed stops if it is missing or shorter. Then open `http://localhost:3000/login` as `coach@pilot.local` with that password.
+Before `pnpm db:seed`, set `PILOT_COACH_PASSWORD` in `.env` to a value you choose, at least 12 characters. There is no default: the seed stops if it is missing or shorter. Then open `http://localhost:3000/login` as `coach@pilot.local` with that password. The seed creates one demo client; `pnpm db:seed 500` on a fresh database adds 500 more in mixed states for a full roster.
 
 Useful scripts:
 
