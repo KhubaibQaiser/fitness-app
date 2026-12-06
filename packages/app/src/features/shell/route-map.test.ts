@@ -303,19 +303,23 @@ describe('the bell', () => {
 });
 
 describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', () => {
-  it('no route of the old shell owns it, so every old screen keeps its bars', () => {
-    expect(ROUTE_MAP.filter((entry) => entry.fullViewport)).toEqual([]);
-    for (const entry of ROUTE_MAP) {
+  it('only Today owns it, so every old screen keeps its bars', () => {
+    expect(ROUTE_MAP.filter((entry) => entry.fullViewport).map((e) => e.pattern)).toEqual(['/']);
+    expect(getAppRouteChromePolicy('/').fullViewport).toBe(true);
+    for (const entry of ROUTE_MAP.filter((e) => e.pattern !== '/')) {
       expect(getAppRouteChromePolicy(entry.pattern.replace(/\[\w+\]/g, 'x')).fullViewport).toBe(
         false,
       );
     }
   });
+  it('owning the viewport leaves the native tab bar to the task rule (the native Today is a later phase)', () => {
+    expect(getAppRouteChromePolicy('/').allowMobileTabBar).toBe(true);
+  });
   it('a route that opts in owns it; one that does not, or an unknown path, does not', () => {
-    const [today] = ROUTE_MAP;
-    if (today === undefined) throw new Error('no routes');
-    expect(ownsViewport({ ...today, fullViewport: true })).toBe(true);
-    expect(ownsViewport(today)).toBe(false);
+    const [today, inbox] = ROUTE_MAP;
+    if (today === undefined || inbox === undefined) throw new Error('no routes');
+    expect(ownsViewport(today)).toBe(true);
+    expect(ownsViewport(inbox)).toBe(false);
     expect(ownsViewport(undefined)).toBe(false);
   });
 });

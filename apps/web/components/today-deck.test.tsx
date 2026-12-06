@@ -1,0 +1,260 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Today, TodayItem } from '@gymos/contracts';
+import type * as UiKit from '@gymos/ui';
+import type * as ScreenModule from '../../../packages/app/src/features/today-deck/today-deck-screen';
+
+/**
+ * Glass Deck Today (PR 8), rendered on the web: the deck, its states (loading, error, bad data, cleared),
+ * the action's hand-off and the keys. packages/app's vitest runs in node, with no DOM. Synthetic names only.
+ */
+
+// The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
+// The window's size is the test's to set: jsdom does not lay out, so React Native Web cannot measure it.
+const dims = vi.hoisted(() => ({ width: 390, height: 844, scale: 1, fontScale: 1 }));
+vi.mock('react-native', async () => ({
+  ...(await vi.importActual<object>('react-native-web')),
+  useWindowDimensions: () => dims,
+}));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('solito/navigation', () => ({
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => '/',
+}));
+
+type Query = {
+  data: Today | undefined;
+  isError: boolean;
+  error: unknown;
+  fetchStatus: 'idle' | 'fetching' | 'paused';
+  refetch: () => Promise<unknown>;
+};
+const api = vi.hoisted((): { today: unknown } => ({ today: undefined }));
+vi.mock('../../../packages/app/src/api', () => ({ useToday: () => api.today }));
+
+const query = (data: Today | undefined, over: Partial<Query> = {}): Query => ({
+  data,
+  isError: false,
+  error: null,
+  fetchStatus: 'idle',
+  refetch: () => Promise.resolve(),
+  ...over,
+});
+const overdue = (n: number, days: number): TodayItem => ({
+  clientId: `c${n}`,
+  clientName: `Demo client ${n}`,
+  lastWeight: null,
+  weights: [
+    { kg: 80.4 + n, at: '2026-11-08' },
+    { kg: 80 + n, at: '2026-11-15' },
+    { kg: 79.5 + n, at: '2026-11-22' },
+  ],
+  notes: [],
+  livePlan: null,
+  reason: {
+    kind: 'CHECKIN_OVERDUE',
+    checkInId: `k${n}`,
+    scheduledFor: '2026-11-20',
+    daysOverdue: days,
+  },
+  coach: null,
+  detail: null,
+});
+const today = (
+  items: TodayItem[],
+  week: Today['week'] = { done: 2, total: 8, endsOn: '2026-12-13' },
+): Today => ({
+  scope: 'mine',
+  groups: {
+    redFlags: [],
+    plansBlocked: [],
+    overdue: items,
+    dueToday: [],
+    drafts: [],
+    intakeDrafts: [],
+  },
+  counts: {
+    redFlags: 0,
+    plansBlocked: 0,
+    overdue: items.length,
+    dueToday: 0,
+    drafts: 0,
+    intakeDrafts: 0,
+  },
+  nextDueOn: '2026-12-09',
+  week,
+  activity: [],
+});
+const THREE = today([overdue(1, 9), overdue(2, 5), overdue(3, 2)]);
+
+let ui: typeof UiKit;
+let screen: typeof ScreenModule;
+beforeAll(async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom has no media queries; React Native Web still listens with the old addListener.
+  window.matchMedia = (media: string) => {
+    const mql = {
+      media,
+      matches: false,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    };
+    return mql;
+  };
+  vi.stubGlobal('CSS', { escape: (value: string) => value, supports: () => true });
+  // jsdom has no Web Animations: every animation ends at once.
+  Element.prototype.animate = function animate() {
+    return { finished: Promise.resolve(), cancel: () => undefined } as unknown as Animation;
+  };
+  ui = await import('@gymos/ui');
+  screen = await import('../../../packages/app/src/features/today-deck/today-deck-screen');
+}, 60_000);
+
+let unmount: () => void = () => undefined;
+afterEach(() => {
+  act(() => unmount());
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  push.mockClear();
+});
+
+const mount = () => {
+  const host = document.createElement('div');
+  document.body.replaceChildren(host);
+  const root = createRoot(host);
+  act(() => {
+    root.render(
+      <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+        <screen.TodayDeckScreen />
+      </ui.TamaguiProvider>,
+    );
+  });
+  unmount = () => root.unmount();
+  return host;
+};
+const tick = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+const button = (host: HTMLElement, name: string) => {
+  const found = [...host.querySelectorAll<HTMLElement>('[role="button"],button')].find((b) =>
+    b.textContent.includes(name),
+  );
+  if (found === undefined) throw new Error(`no button "${name}"`);
+  return found;
+};
+
+describe('Glass Deck Today', () => {
+  it('deals the queue: the first client on top, its action under the stack', () => {
+    vi.useFakeTimers();
+    api.today = query(THREE);
+    const host = mount();
+    tick(1000);
+    expect(host.textContent).toContain('Demo client 1');
+    expect(host.textContent).toContain('Check-in overdue');
+    expect(host.textContent).toContain('Start check-in');
+    expect(
+      host.querySelector('[aria-label="Demo client 2. Check-in overdue, waiting 5 days"]'),
+    ).not.toBeNull();
+  });
+
+  it('the primary opens the check-in with the check-ins after it, never a sheet (O214)', () => {
+    vi.useFakeTimers();
+    api.today = query(THREE);
+    const host = mount();
+    tick(1000);
+    act(() => button(host, 'Start check-in').click());
+    expect(push).toHaveBeenCalledWith('/clients/c1/check-in?from=today&next=c2,c3');
+  });
+
+  it('Right arrow takes the action; a modified key such as Cmd+K is left alone', () => {
+    vi.useFakeTimers();
+    api.today = query(THREE);
+    mount();
+    tick(1000);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }));
+    });
+    expect(push).not.toHaveBeenCalled();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    });
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it('bad data shows the designed error, not a crash (issue 328)', () => {
+    vi.useFakeTimers();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.today = query(today([overdue(1, 9)], { done: 9, total: 8, endsOn: '2026-12-13' }));
+    const host = mount();
+    tick(1000);
+    expect(host.textContent).toContain("Can't load today");
+    expect(host.textContent).toContain('GymOS is having trouble');
+    expect(logged).toHaveBeenCalledWith(
+      '[today] GET /v1/today did not match the deck',
+      expect.anything(),
+    );
+  });
+
+  it('a lost connection with nothing to show says so and offers a retry', () => {
+    vi.useFakeTimers();
+    const refetch = vi.fn(() => Promise.resolve());
+    api.today = query(undefined, {
+      isError: true,
+      error: new TypeError('Failed to fetch'),
+      refetch,
+    });
+    const host = mount();
+    tick(1000);
+    expect(host.textContent).toContain('Check your connection, then try again.');
+    act(() => button(host, 'Try again').click());
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('waits without an error, then times out at 10 s (no endless spinner)', () => {
+    vi.useFakeTimers();
+    api.today = query(undefined, { fetchStatus: 'fetching' });
+    const host = mount();
+    tick(1000);
+    expect(host.textContent).not.toContain("Can't load today");
+    tick(10_000);
+    expect(host.textContent).toContain("Can't load today");
+  });
+
+  it('a cleared day shows the hero: the line, the next check-in and Open Clients', () => {
+    vi.useFakeTimers();
+    api.today = query(today([], { done: 8, total: 8, endsOn: '2026-12-13' }));
+    const host = mount();
+    tick(1000);
+    expect(host.textContent).toContain('Today is clear.');
+    expect(host.textContent).toContain('Next check-in 9 Dec.');
+    act(() => button(host, 'Open Clients').click());
+    expect(push).toHaveBeenCalledWith('/clients');
+  });
+
+  it('desktop: the queue as a list with the client up selected, and their detail beside the stack', () => {
+    vi.useFakeTimers();
+    dims.width = 1440;
+    dims.height = 900;
+    try {
+      api.today = query(THREE);
+      const host = mount();
+      tick(1000);
+      expect(host.querySelector('[aria-label="Today\'s clients, in order"]')).not.toBeNull();
+      expect(host.querySelector('[aria-label="Client detail"]')?.textContent).toContain(
+        'Earlier weigh-ins',
+      );
+      expect(host.textContent).toContain('check-ins done this week');
+    } finally {
+      dims.width = 390;
+      dims.height = 844;
+    }
+  });
+});
