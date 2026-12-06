@@ -32,3 +32,16 @@ export const gdPressTransition = (
   }
   return `transform ${scaleMs(GD_MS.release, k)}ms ${spring}, opacity ${scaleMs(GD_MS.move, k)}ms ${cssBezier(GD_BEZIER.ease)}`;
 };
+
+/**
+ * The web press style. Opacity is left out at rest so the control's own opacity holds: a disabled
+ * button sits at .4 (9.2) and this style comes last in its style list.
+ */
+export const gdPressWebStyle = (pressed: boolean, reduced: boolean, spring: string) => {
+  const { scale, opacity } = gdPressLook(pressed, reduced);
+  return {
+    transform: scale === 1 ? 'none' : `scale(${scale})`,
+    ...(opacity === 1 ? {} : { opacity }),
+    transition: gdPressTransition(pressed, reduced, spring),
+  };
+};

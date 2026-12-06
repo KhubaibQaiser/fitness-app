@@ -231,3 +231,17 @@ export { GdFocusLens } from './glass-deck/gd-focus-lens';
 export { GdWaitingRow } from './glass-deck/gd-waiting-row';
 export { GD_LENS_OFF, gdLensOn, gdLensReduce } from './glass-deck/gd-list-logic';
 export type { GdListLayout, GdRowKind } from './glass-deck/gd-list-logic';
+export {
+  GD_BUTTON,
+  GD_DOCK,
+  GD_EMPTY_NOTE,
+  GD_SEGMENTED,
+  GD_SKELETON,
+} from './glass-deck/gd-controls-spec';
+export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
+export { activeKey, thumbPlace } from './glass-deck/gd-thumb-maths';
+export type { ThumbBox, ThumbPlace } from './glass-deck/gd-thumb-maths';
+export { gdButtonLook } from './glass-deck/gd-button-look';
+export type { GdButtonKind, GdButtonLook } from './glass-deck/gd-button-look';
+export { gdDockEntranceFrom, gdDockPlace } from './glass-deck/gd-dock-place';
+export type { GdDockPlace } from './glass-deck/gd-dock-place';

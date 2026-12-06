@@ -21,7 +21,7 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 13. **A Metro-bundled PNG needs a type declaration** (`assets.d.ts`); no repo precedent existed for images in `packages/ui`.
 14. **Token "+N" at 1024 and up.** Section 5's Token initials row gives 14/1 for desktop and 1024 to 1279 and names the 13 for the "+N" token only in the phone cell. The prototype draws 13 at every width, and the build follows it (`tokenMore`). The doc row should say so; `type-doc.test.ts` checks that role at the phone width only.
 
-### 2026-12-06, PR 2 (Motion helpers)
+### 2026-12-06, PR A (Motion helpers)
 
 1. **`withSpring({stiffness: 380, damping: 32})` as the doc writes it (10.1) omits `mass`.** The doc's `linear()` function is mass 1. Reanimated 4.7.1's default mass is 4 (`springConfigs.ts`), so the snippet as written would be a different, slower motion. Built with `mass: 1` explicit for all three springs; `gd-motion.test.ts` reads stiffness and damping from the doc table and checks mass 1. The doc snippets should add `mass: 1`.
 2. **Open point 31 (native thumbs: physical spring or `withTiming` over the sampled curve) stays open.** Built both ways the doc gives: web runs the sampled `linear()` curve over fixed clips; native uses the physical spring (416 ms, not the 390 ms and 420 ms clips). The sampled curve is exported (`gdSpringCurve(...).points`) for a native `withTiming` if the owner rules for it.
@@ -30,6 +30,21 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 5. **The roll's fill and the old figure's end state are not in the doc (10.4).** The prototype removes the old figure after its fade; the build keeps it hidden (`fill: both`, `aria-hidden`) until the next change, so no completion callback is needed. Looks the same.
 6. **The doc does not say how the roll box lays out on native** beyond "two stacked `Animated.Text`". Built a clipped `View` whose line height is a required prop (the travel is 80% of it).
 7. **Card spring (`sp-card`) and the layout spring's "about 440 ms" note.** Nothing built for `sp-card` beyond the constants (`GD_BEZIER.card`, 440 ms); the stack and done stamp that use it belong to later pull requests.
+
+### 2026-12-06, PR A (controls, dock, shell)
+
+1. **Where the controls live.** The doc names no package. Glass surfaces need the platform package (`GlassDeckSurface`), which depends on `@gymos/ui`, so the components are in `packages/app/src/glass-deck/` and only their numbers (`gd-controls-spec.ts`), thumb maths, button looks and the dock's place are in `packages/ui`, where tests compare them with the doc.
+2. **Dock side padding.** The doc's dock table gives no button padding; the prototype's `.dock button{padding:0}` wins, so the dock's buttons have none (the full control's are `0 14px`).
+3. **Quiet phone tabs have no outer shadow.** The doc says only "3 px padding, 6 px side padding"; the prototype's phone rule (`today.html` line 164) replaces the glass shadow with the inset edge. Built as far glass inside a clip, since the shadow falls outside the box.
+4. **Quiet tabs keep a 44 px touch area** through `::after { inset: -6px 0 }` in the prototype. Built as a 6 px slop: an absolutely placed child on web, `hitSlop` on native.
+5. **The label colour's 140 ms `linear` fade (9.1) is web only.** The doc gives no native mechanism ("`interpolateColor`" is named only for form fields); native cuts the colour. To add on native if the owner wants it.
+6. **`30ch` and text wrapping in the empty note (9.7).** React Native has no `ch`, `overflow-wrap` or `text-wrap`; they are applied on web only. The native line is as wide as its container. A native width in px needs the owner's call (the doc's `ch` depends on the font).
+7. **Empty note title colour (open point 28):** built `ink` (Today's), since `ink` and `ink-sky` are equal in light and the doc leaves dark open.
+8. **How the dock behaves with the soft keyboard open (open point 26)** is not specified; the dock does nothing special (it stays at its place).
+9. **The dock in right-to-left.** The thumb's offset is measured from the track's inline-start edge and mirrored (`thumbPlace`); not run in an RTL browser or on a device.
+10. **Native label weight 650 throws** (O217, unchanged): the active label of every segmented control uses the `segmentedLabel`, `filterTabLabel` and `button` roles' heavier weight, so on native an active segment or a primary button throws until the owner picks the substitute.
+11. **The Gesture Handler root on web (build.md).** `GestureHandlerRootView` now wraps the web shell; `react-native-gesture-handler` is added to `transpilePackages` in `apps/web/next.config.mjs`. Not run in a browser or built locally (the build is CI's gate); the jsdom shell test mocks it, as jsdom has no native module. The doc has no gesture notes beyond the scrubber's `Pan` (10.9), so the Today card's drag set-up is for its screen pull request. Native has no root either (apps/mobile has none today): not added, since no native screen uses a gesture yet.
+12. **The shell opt-in is web only.** `RouteEntry.fullViewport` makes the web shell draw no top bar, sidebar or tab bar; no route sets it. Native draws its own tabs in `apps/mobile/app/(coach)/_layout.tsx`: hiding them for a Glass Deck screen is for the Today screen pull request.
 
 ## 2. Contradictions
 
@@ -55,7 +70,7 @@ No native value was run on a device in this pull request: the unit's brief limit
 | Sky pools                                             | "a Skia canvas, or two gradient views" | SVG radial gradient, Reanimated drift 46 s and 58 s       | not run |
 | Icon path strings with `.500.500` and `01-` arc flags | exact strings of section 8             | kept character for character, drawn by `react-native-svg` | not run |
 
-### 2026-12-06, PR 2 (Motion helpers)
+### 2026-12-06, PR A (Motion helpers)
 
 No native value was run on a device (the brief forbids the simulator and emulator). First values to test, all "not run":
 
@@ -79,7 +94,7 @@ No native value was run on a device (the brief forbids the simulator and emulato
 3. **No Today sample for `chartNotePill`**, and the `alert` and `off` icons come from the clients and auth prototypes (their `<symbol>` markup is injected into today.html for the icon pairs).
 4. **Compact (1024 to 1279) type metrics** are not in the 1440 pair. `type-doc.test.ts` reads section 5's type-role table and compares the roles built here (size, line height, face, weight, tracking) at the phone, 1024 to 1279 and desktop columns. It resolves "same" cells, and a variant the doc names inside another role's cell (a short card, filter tabs, the "+N" token, the Today-row button, the hero's second sentence, the week total) is checked only at the widths where the doc names it (item 14 of section 1). The button's line height is not in the doc (item 5), so it is checked for size only.
 
-### 2026-12-06, PR 2 (Motion helpers)
+### 2026-12-06, PR A (Motion helpers)
 
 1. **Frame sequences** are in `docs/pr/feat-gd-02-motion/`: each shows the prototype (`today.html`) above the build, frozen at 0, 25, 50 (midpoint), 75 and 100% of the clip, by pausing every Web Animation and CSS transition and setting its time. The build is rendered on a temporary harness (deleted) that bundled the real helper sources with react-native-web in Chromium; the harness is not in the branch. The three springs' `linear()` strings and settle times are identical to the prototype's `SP.ui`, `SP.layout` and `SP.flip` (compared as strings in the browser).
 2. **No prototype counterpart:** the turn spring (the prototype's card turn is a rotation, not a helper-level motion) and the card curve `sp-card` (used by the stack, drag snap-back and stamp, which are later pull requests). Their constants are checked against the doc text only. The layout-spring frames compare the prototype's rail tokens (different tokens, same spring and FLIP step) with the harness tokens.
@@ -101,3 +116,4 @@ Checked by tests against the doc's own text and tables (`gd-avatar-logic`, `gd-r
 10. **`GlassSurfaceBase` always draws far glass's drop shadow**, which the tray and the token disc must not have (O200), so `GdFarPlate` is a shadowless far-glass plate (same spec, fill, sheen, edge).
 11. **react-native-svg has no `pathLength`**, so the arc is drawn in the circle's own units (circumference 119.38); the doc's 100-unit formula is tested and scaled.
 12. **The motion helper `withGdSegments` is native-only** (`gd-sequence.native.ts`); the web parts use Web Animations with the curve per keyframe segment through `gdAnimate`.
+    Shared-parts pull requests carry no screenshots or frame sequences (new ruling, 2026-12-06). The motion helpers are proved by tests against the doc's values. In a throwaway browser run (not kept) the three springs' `linear()` strings and settle times matched the prototype's `SP.ui`, `SP.layout` and `SP.flip` exactly, and the press, roll and thumb frames matched by eye. No prototype counterpart: the turn spring and the card curve `sp-card` (later pull requests). Native was not run; the native press hook is checked by a Reanimated-mocked test.
