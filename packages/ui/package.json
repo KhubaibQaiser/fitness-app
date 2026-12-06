@@ -20,6 +20,8 @@
     "@fontsource-variable/archivo": "^5.3.0",
     "@fontsource-variable/noto-naskh-arabic": "^5.3.0",
     "@fontsource-variable/noto-nastaliq-urdu": "^5.3.0",
+    "@fontsource-variable/onest": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.0",
     "@fontsource/inter": "^5.2.6",
     "@tamagui/config": "^3.3.3",
     "@tamagui/helpers-icon": "3.3.3",
