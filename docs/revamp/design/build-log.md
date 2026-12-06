@@ -21,7 +21,7 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 13. **A Metro-bundled PNG needs a type declaration** (`assets.d.ts`); no repo precedent existed for images in `packages/ui`.
 14. **Token "+N" at 1024 and up.** Section 5's Token initials row gives 14/1 for desktop and 1024 to 1279 and names the 13 for the "+N" token only in the phone cell. The prototype draws 13 at every width, and the build follows it (`tokenMore`). The doc row should say so; `type-doc.test.ts` checks that role at the phone width only.
 
-### 2026-12-06, PR 2 (Motion helpers)
+### 2026-12-06, PR A (Motion helpers)
 
 1. **`withSpring({stiffness: 380, damping: 32})` as the doc writes it (10.1) omits `mass`.** The doc's `linear()` function is mass 1. Reanimated 4.7.1's default mass is 4 (`springConfigs.ts`), so the snippet as written would be a different, slower motion. Built with `mass: 1` explicit for all three springs; `gd-motion.test.ts` reads stiffness and damping from the doc table and checks mass 1. The doc snippets should add `mass: 1`.
 2. **Open point 31 (native thumbs: physical spring or `withTiming` over the sampled curve) stays open.** Built both ways the doc gives: web runs the sampled `linear()` curve over fixed clips; native uses the physical spring (416 ms, not the 390 ms and 420 ms clips). The sampled curve is exported (`gdSpringCurve(...).points`) for a native `withTiming` if the owner rules for it.
@@ -55,7 +55,7 @@ No native value was run on a device in this pull request: the unit's brief limit
 | Sky pools                                             | "a Skia canvas, or two gradient views" | SVG radial gradient, Reanimated drift 46 s and 58 s       | not run |
 | Icon path strings with `.500.500` and `01-` arc flags | exact strings of section 8             | kept character for character, drawn by `react-native-svg` | not run |
 
-### 2026-12-06, PR 2 (Motion helpers)
+### 2026-12-06, PR A (Motion helpers)
 
 No native value was run on a device (the brief forbids the simulator and emulator). First values to test, all "not run":
 
@@ -79,8 +79,6 @@ No native value was run on a device (the brief forbids the simulator and emulato
 3. **No Today sample for `chartNotePill`**, and the `alert` and `off` icons come from the clients and auth prototypes (their `<symbol>` markup is injected into today.html for the icon pairs).
 4. **Compact (1024 to 1279) type metrics** are not in the 1440 pair. `type-doc.test.ts` reads section 5's type-role table and compares the roles built here (size, line height, face, weight, tracking) at the phone, 1024 to 1279 and desktop columns. It resolves "same" cells, and a variant the doc names inside another role's cell (a short card, filter tabs, the "+N" token, the Today-row button, the hero's second sentence, the week total) is checked only at the widths where the doc names it (item 14 of section 1). The button's line height is not in the doc (item 5), so it is checked for size only.
 
-### 2026-12-06, PR 2 (Motion helpers)
+### 2026-12-06, PR A (Motion helpers)
 
-1. **Frame sequences** are in `docs/pr/feat-gd-02-motion/`: each shows the prototype (`today.html`) above the build, frozen at 0, 25, 50 (midpoint), 75 and 100% of the clip, by pausing every Web Animation and CSS transition and setting its time. The build is rendered on a temporary harness (deleted) that bundled the real helper sources with react-native-web in Chromium; the harness is not in the branch. The three springs' `linear()` strings and settle times are identical to the prototype's `SP.ui`, `SP.layout` and `SP.flip` (compared as strings in the browser).
-2. **No prototype counterpart:** the turn spring (the prototype's card turn is a rotation, not a helper-level motion) and the card curve `sp-card` (used by the stack, drag snap-back and stamp, which are later pull requests). Their constants are checked against the doc text only. The layout-spring frames compare the prototype's rail tokens (different tokens, same spring and FLIP step) with the harness tokens.
-3. **Native frames were not captured**; the native hooks are checked by a Reanimated-mocked test (press) and by typecheck.
+Shared-parts pull requests carry no screenshots or frame sequences (new ruling, 2026-12-06). The motion helpers are proved by tests against the doc's values. In a throwaway browser run (not kept) the three springs' `linear()` strings and settle times matched the prototype's `SP.ui`, `SP.layout` and `SP.flip` exactly, and the press, roll and thumb frames matched by eye. No prototype counterpart: the turn spring and the card curve `sp-card` (later pull requests). Native was not run; the native press hook is checked by a Reanimated-mocked test.
