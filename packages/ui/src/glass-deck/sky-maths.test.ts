@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampHour,
+  GRAIN_TILE_PX,
+  grainTilesPerSide,
   hourOfDay,
   poolColors,
   poolPlaces,
@@ -63,5 +65,14 @@ describe('small rules', () => {
   it('makes the vignette 320 px from 1024 px wide', () => {
     expect(vignetteHeightPx(1023)).toBe(260);
     expect(vignetteHeightPx(1024)).toBe(320);
+  });
+});
+
+describe('grainTilesPerSide', () => {
+  it('covers the long side in whole tiles, whichever way the phone is held', () => {
+    expect(grainTilesPerSide(390, 844)).toBe(6);
+    expect(grainTilesPerSide(844, 390)).toBe(6);
+    expect(grainTilesPerSide(GRAIN_TILE_PX, GRAIN_TILE_PX)).toBe(1);
+    expect(grainTilesPerSide(GRAIN_TILE_PX + 1, 1)).toBe(2);
   });
 });

@@ -1,6 +1,6 @@
 import { Image, StyleSheet, View } from 'react-native';
 import grain from './grain.png';
-import { vignetteHeightPx } from './sky-maths';
+import { GRAIN_TILE_PX, grainTilesPerSide, vignetteHeightPx } from './sky-maths';
 import { SkyPool } from './sky-pool.native';
 import { SkyVignette } from './sky-vignette.native';
 import { useSkyScene } from './use-sky-scene.native';
@@ -11,7 +11,8 @@ import { useSkyScene } from './use-sky-scene.native';
  * Behind everything and hidden from assistive technology. Web: `sky.tsx`.
  */
 export const GlassDeckSky = () => {
-  const { width, colors, strength, places, pools, radius, vmax } = useSkyScene();
+  const { width, height, colors, strength, places, pools, radius, vmax } = useSkyScene();
+  const tiles = grainTilesPerSide(width, height);
   return (
     <View
       pointerEvents="none"
@@ -38,11 +39,21 @@ export const GlassDeckSky = () => {
         opacity={strength.poolA}
       />
       <SkyVignette width={width} height={vignetteHeightPx(width)} vig={colors.vig} />
-      <Image
-        source={grain}
-        resizeMode="repeat"
-        style={[StyleSheet.absoluteFill, { opacity: strength.grainA }]}
-      />
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          start: 0,
+          width: tiles * GRAIN_TILE_PX,
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          opacity: strength.grainA,
+        }}
+      >
+        {Array.from({ length: tiles * tiles }, (_, i) => (
+          <Image key={i} source={grain} style={{ width: GRAIN_TILE_PX, height: GRAIN_TILE_PX }} />
+        ))}
+      </View>
     </View>
   );
 };

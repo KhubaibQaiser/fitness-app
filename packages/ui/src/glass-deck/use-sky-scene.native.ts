@@ -12,6 +12,7 @@ export const useSkyScene = () => {
   const { width, height } = useWindowDimensions();
   return {
     width,
+    height,
     colors: GLASS_DECK_COLORS[mode],
     strength: GLASS_DECK_STRENGTH[mode],
     places: poolPlaces(hour, width, height),

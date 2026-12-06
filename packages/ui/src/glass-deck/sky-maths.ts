@@ -92,3 +92,10 @@ export const vignetteHeightPx = (w: number): number => (w >= 1024 ? 320 : 260);
 
 /** The grain tile edge in px. */
 export const GRAIN_TILE_PX = 160;
+
+/**
+ * Native: how many grain tiles a side needs to cover a `w` × `h` window in either orientation. iOS draws an
+ * `Image` with `resizeMode="repeat"` once, not tiled, so the native sky lays the tiles out itself.
+ */
+export const grainTilesPerSide = (w: number, h: number): number =>
+  Math.ceil(Math.max(w, h) / GRAIN_TILE_PX);

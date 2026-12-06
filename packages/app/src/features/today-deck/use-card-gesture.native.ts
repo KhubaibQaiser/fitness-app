@@ -1,6 +1,13 @@
+import {
+  GestureStateManager,
+  useExclusiveGestures,
+  usePanGesture,
+  useTapGesture,
+  type GestureTouchEvent,
+} from 'react-native-gesture-handler';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { DRAG, intentOf, release, rubberBand, tiltDeg, type Release } from './today-deck-drag';
-import { exclusiveGestures, panGesture, tapGesture, toJS } from './today-legacy-api.native';
 
 /** The face values the drag writes on the UI thread. */
 export type Face = {
@@ -41,18 +48,17 @@ const onTurnButton = (x: number, y: number, width: number) => {
 };
 
 /**
- * Native: the top card's drag and tap (design.md 5.5, 5.6, 6.1), as the designers' notes give it:
- * `Gesture.Exclusive(pan.minDistance(8), tap.maxDuration(400))`. The pan writes the face, the stamps, the
+ * Native: the top card's drag and tap (design.md 5.5, 5.6, 6.1), the designers'
+ * `Gesture.Exclusive(pan.minDistance(8), tap.maxDuration(400))` in Gesture Handler 3's hook API. The pan writes the face, the stamps, the
  * light and the swells on the UI thread; the release goes to the JS thread and `release()` decides it. The
  * release speed is the pan's own velocity (Gesture Handler's estimate, not the prototype's last five
  * samples). A press on the turn button belongs to the button.
  */
 export const useCardGesture = (env: CardGestureEnv) => {
-  const { face, drag, width, height } = env;
+  const { face, drag, width, height, onStart } = env;
   const t0 = useSharedValue(0);
   const low = useSharedValue(false);
   const half = useSharedValue<1 | -1>(1);
-  const active = useSharedValue(false);
 
   const end = (r: {
     dx: number;
@@ -81,23 +87,30 @@ export const useCardGesture = (env: CardGestureEnv) => {
   };
   const tap = (dir: 1 | -1) => env.onRelease({ kind: 'turn' }, dir);
 
-  const pan = panGesture()
-    .enabled(env.enabled)
-    .minDistance(DRAG.tapPx)
-    .onTouchesDown((e, state) => {
-      const t = e.allTouches[0];
-      if (t !== undefined && onTurnButton(t.x, t.y, width)) state.fail();
-    })
-    .onBegin((e) => {
+  /** A press on the turn button fails the card's gesture: the button takes it. */
+  const onTouchesDown = (e: GestureTouchEvent) => {
+    'worklet';
+    const t = e.allTouches[0];
+    if (t !== undefined && onTurnButton(t.x, t.y, width)) GestureStateManager.fail(e.handlerTag);
+  };
+
+  // Every callback runs on the UI thread ('worklet'); only the release and the tap hop to the JS thread.
+  const pan = usePanGesture({
+    enabled: env.enabled,
+    minDistance: DRAG.tapPx,
+    onTouchesDown,
+    onBegin: (e) => {
+      'worklet';
       t0.value = Date.now();
       low.value = e.y > height * DRAG.lowShare;
       half.value = e.x < width / 2 ? -1 : 1;
-    })
-    .onStart(() => {
-      active.value = true;
-      toJS(env.onStart)();
-    })
-    .onUpdate((e) => {
+    },
+    onActivate: () => {
+      'worklet';
+      scheduleOnRN(onStart);
+    },
+    onUpdate: (e) => {
+      'worklet';
       const { dx, dy } = rubberBand(e.translationX, e.translationY);
       face.x.value = dx;
       face.y.value = dy;
@@ -110,32 +123,32 @@ export const useCardGesture = (env: CardGestureEnv) => {
       drag.lightY.value = dy * DRAG.light;
       drag.act.value = face.act.value;
       drag.skip.value = face.skip.value;
-    })
-    .onFinalize((e, success) => {
-      if (!active.value) return;
-      active.value = false;
-      toJS(end)({
+    },
+    // Runs only for a pan that activated, whether it ended or was cancelled.
+    onDeactivate: (e) => {
+      'worklet';
+      scheduleOnRN(end, {
         dx: face.x.value,
         dy: face.y.value,
         vx: e.velocityX,
         vy: e.velocityY,
         heldMs: Date.now() - t0.value,
-        cancelled: !success,
+        cancelled: e.canceled,
         dir: half.value,
       });
-    });
+    },
+  });
 
-  const turnTap = tapGesture()
-    .enabled(env.enabled)
-    .maxDuration(DRAG.tapMs)
-    .maxDistance(DRAG.tapPx)
-    .onTouchesDown((e, state) => {
-      const t = e.allTouches[0];
-      if (t !== undefined && onTurnButton(t.x, t.y, width)) state.fail();
-    })
-    .onEnd((e, success) => {
-      if (success) toJS(tap)(e.x < width / 2 ? -1 : 1);
-    });
+  const turnTap = useTapGesture({
+    enabled: env.enabled,
+    maxDuration: DRAG.tapMs,
+    maxDistance: DRAG.tapPx,
+    onTouchesDown,
+    onDeactivate: (e) => {
+      'worklet';
+      if (!e.canceled) scheduleOnRN(tap, e.x < width / 2 ? -1 : 1);
+    },
+  });
 
-  return exclusiveGestures(pan, turnTap);
+  return useExclusiveGestures(pan, turnTap);
 };

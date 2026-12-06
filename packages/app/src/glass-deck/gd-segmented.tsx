@@ -35,7 +35,9 @@ export const GdSegmented = ({
       depth={spec.depth}
       tint={spec.tint}
       radius={spec.trackRadius}
-      style={{ flexDirection: spec.direction, padding: spec.padding, flex: 1 }}
+      // `flexGrow`, not `flex: 1`: on native `flex: 1` sets a zero basis, and in a parent with no set height
+      // the track collapses to its padding while the buttons spill out of it.
+      style={{ flexDirection: spec.direction, padding: spec.padding, flexGrow: 1 }}
     >
       <GdThumb place={place} radius={spec.thumbRadius} jump={jump} />
       {items.map((item) => (

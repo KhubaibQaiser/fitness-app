@@ -8,10 +8,10 @@ import {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { GD_MS, GD_SPRINGS } from '@gymos/ui';
 import { SAY } from './today-deck-copy';
 import type { DeckClient } from './today-deck-data';
-import { toJS } from './today-legacy-api.native';
 import { NUDGE, turnDegrees } from './today-native-frames';
 
 type Host = ComponentRef<typeof View>;
@@ -118,7 +118,8 @@ export const useCardTurn = (
         1,
         { duration: NUDGE.ms, easing: Easing.bezier(...NUDGE.curve) },
         (done) => {
-          if (done === true) toJS(finish)(n);
+          'worklet';
+          if (done === true) scheduleOnRN(finish, n);
         },
       );
     }, NUDGE.afterMs);
@@ -136,7 +137,7 @@ export const useCardTurn = (
     setTurning(t);
     const done = (fin?: boolean) => {
       'worklet';
-      if (fin === true) toJS(finish)(n);
+      if (fin === true) scheduleOnRN(finish, n);
     };
     if (reduced) {
       fade.value = 0;

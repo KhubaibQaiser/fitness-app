@@ -7,9 +7,9 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { GD_BEZIER, GD_MS } from '@gymos/ui';
 import { DRAG, flingTarget, flingTiming } from './today-deck-drag';
-import { toJS } from './today-legacy-api.native';
 import { flyOffset } from './today-native-frames';
 import type { DragShared, Face } from './use-card-gesture.native';
 
@@ -80,7 +80,7 @@ export const useCardFace = (env: CardFaceEnv) => {
     const t = flingTiming(Math.hypot(to.x - from.x, to.y - from.y), leave.speed);
     const done = (fin?: boolean) => {
       'worklet';
-      if (fin === true) toJS(left)();
+      if (fin === true) scheduleOnRN(left);
     };
     if (env.reduced) {
       opacity.value = withTiming(0, { duration: GD_MS.reduced, easing: Easing.linear }, done);

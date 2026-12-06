@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
+import { useTapGesture } from 'react-native-gesture-handler';
 import { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { GLASS_DECK_COLORS, GLASS_DECK_SHADOWS, shadowsCss, useGlassDeckMode } from '@gymos/ui';
 import type { Release } from './today-deck-drag';
 import { shortCard } from './today-deck-layout';
-import { tapGesture, toJS } from './today-legacy-api.native';
 import { glintStops, NUDGE, shadowShift, TURN } from './today-native-frames';
 import { useCardFace, type CardFaceEnv } from './use-card-face.native';
 import { useCardGesture } from './use-card-gesture.native';
@@ -55,6 +56,8 @@ export const useTodayCard = (env: TodayCardEnv) => {
   const flipped = env.top && turn.flipped;
   const dir = turn.dir;
   const stops = glintStops(dir);
+  // Worked out here, not in the style worklet: a plain function called on the UI thread throws and aborts the app.
+  const shift = shadowShift(dir);
   const band = size.w * TURN.glintShare;
   const { p, deg, nudge, fade } = turn;
 
@@ -82,11 +85,13 @@ export const useTodayCard = (env: TodayCardEnv) => {
     },
   });
   const peek = () => env.onPeek(env.id);
-  const peekTap = tapGesture()
-    .enabled(!env.top && !env.busy && env.leave === null && env.depth <= 2)
-    .onEnd((_e, ok) => {
-      if (ok) toJS(peek)();
-    });
+  const peekTap = useTapGesture({
+    enabled: !env.top && !env.busy && env.leave === null && env.depth <= 2,
+    onDeactivate: (e) => {
+      'worklet';
+      if (!e.canceled) scheduleOnRN(peek);
+    },
+  });
 
   // A side's turn: its own rotation in perspective (React Native has no `preserve-3d`), shown while it faces
   // the eye. Under reduced motion the sides crossfade; at rest the shown side is cut in.
@@ -154,7 +159,7 @@ export const useTodayCard = (env: TodayCardEnv) => {
     shadowBox: useAnimatedStyle(() => ({
       opacity: turning ? 1 : 0,
       transform: [
-        { translateX: interpolate(p.value, HALF, [0, shadowShift(dir), 0], CLAMP) },
+        { translateX: interpolate(p.value, HALF, [0, shift, 0], CLAMP) },
         { translateY: interpolate(p.value, HALF, [0, TURN.shadowDrop, 0], CLAMP) },
         { scaleX: interpolate(p.value, HALF, [1, TURN.shadowScaleX, 1], CLAMP) },
       ],

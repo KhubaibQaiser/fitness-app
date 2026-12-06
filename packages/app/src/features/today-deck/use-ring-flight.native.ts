@@ -8,16 +8,17 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { GD_BEZIER, GD_SPRINGS, gdSpringCurve } from '@gymos/ui';
-import { toJS } from './today-legacy-api.native';
 import { flightFrom, type Box } from './today-native-frames';
 import type { RingAt } from './use-deck-state';
 
 /**
  * Native: the week ring moves between the header and the stage (design.md 5.8, O224) as one flight. Each
  * place the ring is drawn reports its box (`onLayout`); when the ring has just moved, the new one starts
- * over the old box and springs home on the layout spring, its text hidden for the first 70%. Until the new
- * box is known the ring is hidden, so it never shows a frame in its final place first. `onLanded` runs when
+ * over the old box and springs home on the layout spring, its text hidden for the first 70%. The new box is
+ * measured when the move commits and on layout; until it is known the ring is hidden, so it never shows a
+ * frame in its final place first. `onLanded` runs when
  * it lands, at once when there is no flight.
  */
 export const useRingFlight = (ring: RingAt, reduced: boolean, onLanded: () => void) => {
@@ -32,18 +33,6 @@ export const useRingFlight = (ring: RingAt, reduced: boolean, onLanded: () => vo
   const scale = useSharedValue(1);
   const shown = useSharedValue(1);
   const text = useSharedValue(1);
-
-  useLayoutEffect(() => {
-    if (played.current === ring.n) return;
-    played.current = ring.n;
-    if (!ring.fly || reduced || last.current === null) {
-      pending.current = false;
-      landed.current();
-      return;
-    }
-    pending.current = true;
-    shown.value = 0;
-  }, [ring.n, ring.fly, reduced, shown]);
 
   const land = () => landed.current();
 
@@ -69,7 +58,8 @@ export const useRingFlight = (ring: RingAt, reduced: boolean, onLanded: () => vo
       tx.value = withSpring(0, spring);
       ty.value = withSpring(0, spring);
       scale.value = withSpring(1, spring, (done) => {
-        if (done === true) toJS(land)();
+        'worklet';
+        if (done === true) scheduleOnRN(land);
       });
       text.value = withTiming(1, {
         duration: gdSpringCurve('layout').durationMs,
@@ -77,6 +67,21 @@ export const useRingFlight = (ring: RingAt, reduced: boolean, onLanded: () => vo
       });
     });
   };
+
+  useLayoutEffect(() => {
+    if (played.current === ring.n) return;
+    played.current = ring.n;
+    if (!ring.fly || reduced || last.current === null) {
+      pending.current = false;
+      landed.current();
+      return;
+    }
+    pending.current = true;
+    shown.value = 0;
+    // Measured now as well as on layout: a ring that stays in the same view gets no new `onLayout`, and
+    // would stay hidden (the web measures every commit the same way).
+    onLayout();
+  }, [ring.n, ring.fly, reduced, shown]);
 
   return {
     ref,
