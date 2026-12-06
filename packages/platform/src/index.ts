@@ -26,3 +26,5 @@ export {
   useSolidBars,
 } from './reduce-transparency';
 export type { GlassAccessibility } from './reduce-transparency';
+export { GlassDeckSurface } from './glass-deck-surface';
+export type { GlassDeckSurfaceProps } from './glass-deck-surface';

@@ -1,0 +1,27 @@
+/**
+ * Size and stroke by use (shared design.md section 8): the stroke grows as the icon shrinks, so the drawn
+ * weight stays near 1.5 px. Two sizes have two strokes (24 px: 2.4 and 1.75; 14 px: 2.2 and 2.4), so the
+ * stroke is chosen by use, never by size alone. Only the uses Today and its shared parts have.
+ */
+export const GD_ICON_USES = {
+  /** The check in the done stamp. */
+  doneStamp: { size: 48, stroke: 2.4 },
+  /** The check drawn in a primary button on success. */
+  buttonCheck: { size: 24, stroke: 2.4 },
+  /** The icon in an empty or error note's disc. */
+  noteDisc: { size: 24, stroke: 1.75 },
+  /** Dock icons. */
+  dock: { size: 22, stroke: 1.75 },
+  /** Default: buttons, token state icons. */
+  default: { size: 20, stroke: 1.75 },
+  /** Kind icon in the card strip, the turn glyph. */
+  kind: { size: 16, stroke: 2.2 },
+  /** Well headings. */
+  wellHeading: { size: 14, stroke: 2.2 },
+  /** List row status icons (`flag`, `clock`, `se`). */
+  listStatus: { size: 14, stroke: 2.2 },
+  /** Token badge, weigh-in direction glyph. */
+  badge: { size: 12, stroke: 2.75 },
+} as const;
+
+export type GdIconUse = keyof typeof GD_ICON_USES;

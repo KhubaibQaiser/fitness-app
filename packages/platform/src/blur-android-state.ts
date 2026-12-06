@@ -5,7 +5,7 @@ import { useGlassSurface } from './blur-look';
 import { GlassTargetContext } from './blur-target-context';
 
 // Efficient blur needs RenderNode (API 31). Below it the fallback is solid.
-const BLUR_API = typeof Platform.Version === 'number' && Platform.Version >= 31;
+export const BLUR_API = typeof Platform.Version === 'number' && Platform.Version >= 31;
 
 /**
  * Android only (`blur-surface.android.tsx`): the blur target, the look, the radius and the tint key.
