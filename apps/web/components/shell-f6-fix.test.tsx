@@ -47,6 +47,10 @@ vi.mock('../../../packages/app/src/api', () => ({
   useClientDetail: () => mockClientDetail,
 }));
 // The shell's other parts have their own tests; these cases look at the frame, the title and the palette.
+// Gesture Handler needs the native module, which jsdom does not have; the root is a pass-through here.
+vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
+  GestureRoot: ({ children }: { children: unknown }) => children,
+}));
 vi.mock('../../../packages/app/src/features/shell/shell-sidebar', () => ({ SideNav: () => null }));
 vi.mock('../../../packages/app/src/features/shell/shell-tab-bar', () => ({
   MobileTabBar: () => null,

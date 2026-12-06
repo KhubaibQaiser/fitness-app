@@ -6,7 +6,7 @@ import { bellBadge, bellLabel, nextSeenBaseline } from './bell';
 import { navTransition } from './nav-transition';
 import { paletteOptions } from './palette-options';
 import { activeNavHref, PRIMARY_NAV } from './primary-nav';
-import { getAppRouteChromePolicy } from './route-chrome-policy';
+import { getAppRouteChromePolicy, ownsViewport } from './route-chrome-policy';
 import { breadcrumbs, matchRoute, parentHref, ROUTE_MAP, routePath, routeTitle } from './route-map';
 import { BAR_MEDIA, locksPortrait, webShellNav } from './shell-layout';
 
@@ -299,5 +299,23 @@ describe('the bell', () => {
   it('names the count', () => {
     expect(bellLabel('3')).toBe('Inbox, 3 unread');
     expect(bellLabel(null)).toBe('Inbox');
+  });
+});
+
+describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', () => {
+  it('no route of the old shell owns it, so every old screen keeps its bars', () => {
+    expect(ROUTE_MAP.filter((entry) => entry.fullViewport)).toEqual([]);
+    for (const entry of ROUTE_MAP) {
+      expect(getAppRouteChromePolicy(entry.pattern.replace(/\[\w+\]/g, 'x')).fullViewport).toBe(
+        false,
+      );
+    }
+  });
+  it('a route that opts in owns it; one that does not, or an unknown path, does not', () => {
+    const [today] = ROUTE_MAP;
+    if (today === undefined) throw new Error('no routes');
+    expect(ownsViewport({ ...today, fullViewport: true })).toBe(true);
+    expect(ownsViewport(today)).toBe(false);
+    expect(ownsViewport(undefined)).toBe(false);
   });
 });

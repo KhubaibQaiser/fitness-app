@@ -17,6 +17,7 @@ const nextConfig = {
     'react-native',
     'react-native-web',
     'react-native-svg',
+    'react-native-gesture-handler',
     'tamagui',
     '@gymos/platform',
     '@gymos/ui',
