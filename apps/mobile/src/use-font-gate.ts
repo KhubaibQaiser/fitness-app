@@ -10,7 +10,11 @@ import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-ur
 import { NotoNastaliqUrdu_600SemiBold } from '@expo-google-fonts/noto-nastaliq-urdu/600SemiBold';
 import { Onest_400Regular } from '@expo-google-fonts/onest/400Regular';
 import { Onest_500Medium } from '@expo-google-fonts/onest/500Medium';
+import { Onest_600SemiBold } from '@expo-google-fonts/onest/600SemiBold';
+import { Onest_700Bold } from '@expo-google-fonts/onest/700Bold';
 import { SchibstedGrotesk_500Medium } from '@expo-google-fonts/schibsted-grotesk/500Medium';
+import { SchibstedGrotesk_600SemiBold } from '@expo-google-fonts/schibsted-grotesk/600SemiBold';
+import { SchibstedGrotesk_700Bold } from '@expo-google-fonts/schibsted-grotesk/700Bold';
 import { loadAsync } from 'expo-font';
 import { useCallback, useEffect, useState } from 'react';
 // The fonts entry, not the whole kit: app/_layout.tsx imports this file for the splash.
@@ -25,11 +29,15 @@ const LATIN_FONTS = {
   'Inter-Bold': Inter_700Bold,
   'Inter-ExtraBold': Inter_800ExtraBold,
   ...DISPLAY_FONT_ASSETS,
-  // Glass Deck (O210), beside the faces above. Both packages ship static cuts only, so there is no 650
-  // (build-log.md); the face names are the ones packages/ui/src/glass-deck/font-family.native.ts uses.
+  // Glass Deck (O210), beside the faces above, named as packages/ui/src/glass-deck/font-family.native.ts
+  // names them. There is no 650 cut: O217 draws it at 600 or 700, so both load and the switch is one value.
   Onest_400Regular,
   Onest_500Medium,
+  Onest_600SemiBold,
+  Onest_700Bold,
   SchibstedGrotesk_500Medium,
+  SchibstedGrotesk_600SemiBold,
+  SchibstedGrotesk_700Bold,
 };
 
 // Urdu reading (Nastaliq) and dense UI (Naskh), weights 400 and 600 (tokens.md §10).
