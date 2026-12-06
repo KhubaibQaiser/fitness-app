@@ -26,6 +26,8 @@ export type SeedOptions = {
   /** Optional tenant manifest JSON to register for the seeded org. */
   tenantManifest?: Record<string, unknown> | undefined;
   tenantSlug?: string | undefined;
+  /** Extra demo clients beside the one demo client, for a full local roster. Default 0. */
+  extraClients?: number | undefined;
 };
 
 const seedWeeklyDeltaKg = (
@@ -51,6 +53,10 @@ const seedWeeklyDeltaKg = (
  * of realistic history so the app never opens empty.
  */
 export const seed = async (db: Db, options: SeedOptions = {}): Promise<SeedResult> => {
+  const extraClients = options.extraClients ?? 0;
+  if (!Number.isInteger(extraClients) || extraClients < 0) {
+    throw new Error(`extraClients must be a whole number of zero or more, got ${extraClients}`);
+  }
   const existing = await db.select({ id: s.organizations.id }).from(s.organizations).limit(1);
   if (existing.length > 0) {
     throw new Error('database already seeded — refusing to double-seed');
@@ -269,6 +275,14 @@ export const seed = async (db: Db, options: SeedOptions = {}): Promise<SeedResul
     computedAt: nowIso(),
   });
 
+  await seedExtraClients(db, extraClients, {
+    outletId: outlet.id,
+    coachId: coach.id,
+    coachUserId: coachUser.id,
+    timezone: outlet.timezone,
+    weeklyDeltaKg,
+  });
+
   return {
     orgId: org.id,
     outletId: outlet.id,
@@ -276,4 +290,240 @@ export const seed = async (db: Db, options: SeedOptions = {}): Promise<SeedResul
     coachId: coach.id,
     demoClientId: demo.id,
   };
+};
+
+const FIRST_F = [
+  'Ayesha',
+  'Zainab',
+  'Fatima',
+  'Mariam',
+  'Hira',
+  'Sana',
+  'Noor',
+  'Amna',
+  'Rabia',
+  'Iqra',
+  'Maham',
+  'Sadia',
+  'Hania',
+];
+const FIRST_M = [
+  'Bilal',
+  'Hamza',
+  'Usman',
+  'Ali',
+  'Saad',
+  'Omar',
+  'Imran',
+  'Danish',
+  'Faisal',
+  'Kamran',
+  'Tariq',
+  'Waleed',
+  'Junaid',
+];
+const LAST = [
+  'Khan',
+  'Ahmed',
+  'Malik',
+  'Qureshi',
+  'Siddiqui',
+  'Butt',
+  'Chaudhry',
+  'Raza',
+  'Sheikh',
+  'Hashmi',
+  'Mirza',
+  'Javed',
+  'Aslam',
+  'Farooqi',
+  'Abbasi',
+  'Ansari',
+  'Baig',
+  'Gill',
+  'Lodhi',
+  'Zaidi',
+];
+const ACTIVITY = [1.2, 1.375, 1.55, 1.725] as const;
+
+const pick = <T>(list: readonly T[], index: number): T => {
+  const item = list[index % list.length];
+  if (item === undefined) throw new Error('seed list is empty');
+  return item;
+};
+
+// Postgres caps one statement at 65,535 parameters, so large inserts go in slices.
+const inChunks = async <T>(rows: T[], insert: (slice: T[]) => Promise<unknown>): Promise<void> => {
+  for (let at = 0; at < rows.length; at += 500) await insert(rows.slice(at, at + 500));
+};
+
+/**
+ * Extra demo clients for a full local roster (`pnpm db:seed <count>`). Deterministic, so the same
+ * count gives the same roster. Every tenth client is brand new (no goal, no weigh-ins); the rest
+ * have a gentle weight-loss goal and weekly weigh-ins, every seventh of them stalled (off track)
+ * and every fifth with no weigh-in for three weeks; a third have a check-in due today.
+ */
+const seedExtraClients = async (
+  db: Db,
+  count: number,
+  ctx: {
+    outletId: string;
+    coachId: string;
+    coachUserId: string;
+    timezone: string;
+    weeklyDeltaKg: number | undefined;
+  },
+): Promise<void> => {
+  if (count === 0) return;
+  const now = DateTime.utc();
+  const profiles = Array.from({ length: count }, (_, i) => {
+    const sex = i % 2 === 0 ? ('F' as const) : ('M' as const);
+    const k = Math.floor(i / 2); // 13 first names x 20 last names: 260 distinct names per sex
+    const birthYear = 1975 + ((i * 7) % 30);
+    return {
+      name: `${pick(sex === 'F' ? FIRST_F : FIRST_M, k)} ${pick(LAST, k)}`,
+      sex,
+      dob: `${birthYear}-${String(1 + (i % 12)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`,
+      ageYears: now.year - birthYear,
+      heightCm: sex === 'F' ? 152 + ((i * 3) % 18) : 165 + ((i * 3) % 22),
+      activityLevel: pick(ACTIVITY, i),
+    };
+  });
+
+  const clients: { id: string }[] = [];
+  await inChunks(profiles, async (slice) => {
+    clients.push(
+      ...(await db
+        .insert(s.clients)
+        .values(
+          slice.map(({ name, sex, dob, heightCm, activityLevel }) => ({
+            outletId: ctx.outletId,
+            name,
+            sex,
+            dob,
+            heightCm,
+            activityLevel,
+            status: 'active' as const,
+            intake: null,
+          })),
+        )
+        .returning({ id: s.clients.id })),
+    );
+  });
+  if (clients.length !== count) throw new Error('extra client insert failed');
+  await inChunks(clients, (slice) =>
+    db.insert(s.coachAssignments).values(
+      slice.map((c) => ({
+        coachId: ctx.coachId,
+        clientId: c.id,
+        outletId: ctx.outletId,
+        assignedBy: ctx.coachUserId,
+      })),
+    ),
+  );
+
+  const goals: (typeof s.clientGoals.$inferInsert)[] = [];
+  const vitals: (typeof s.vitals.$inferInsert)[] = [];
+  const dueClientIds: string[] = [];
+  // The roster takes a client's status from these reasons, as the app writes them itself.
+  const reasons = new Map<string, { code: string; weight: number; since: string }[]>();
+  const flag = (clientId: string, code: string, weight: number): void => {
+    reasons.set(clientId, [...(reasons.get(clientId) ?? []), { code, weight, since: nowIso() }]);
+  };
+  for (const [i, profile] of profiles.entries()) {
+    const clientId = clients[i]?.id;
+    if (clientId === undefined) throw new Error('extra client insert failed');
+    if (i % 10 === 9) {
+      flag(clientId, 'NEW_CLIENT', 50); // brand new: no goal, no weigh-ins
+      continue;
+    }
+
+    const startWeight = 60 + ((i * 13) % 45);
+    const computation = computeTargets(
+      {
+        sex: profile.sex,
+        ageYears: profile.ageYears,
+        heightCm: profile.heightCm,
+        weightKg: startWeight,
+        activity: profile.activityLevel,
+      },
+      'LOSE',
+      'CONSERVATIVE',
+      ctx.weeklyDeltaKg !== undefined ? { weeklyDeltaKg: ctx.weeklyDeltaKg } : undefined,
+    );
+    if (!computation.ok) throw new Error(`seed target computation failed for extra client ${i}`);
+    const weeks = 4 + ((i * 5) % 16);
+    const start = now.minus({ weeks });
+    goals.push({
+      clientId,
+      outletId: ctx.outletId,
+      preset: 'LOSE',
+      rate: 'CONSERVATIVE',
+      startDate: isoDate(start),
+      startWeightKg: startWeight,
+      targetWeightKg: startWeight - 6,
+      expectedWeeklyDeltaKg: computation.value.expectedWeeklyDeltaKg,
+      initialTargets: computation.value.targets,
+      tdeeEstimate: computation.value.tdee,
+      targetKcal: computation.value.targets.kcal,
+      checkinWeekday: 1,
+      status: 'ACTIVE',
+    });
+
+    const weeklyLossKg = i % 7 === 3 ? 0 : 0.4; // every seventh is stalled
+    const lastWeek = i % 5 === 4 ? weeks - 3 : weeks; // every fifth went quiet three weeks ago
+    for (let week = 0; week <= lastWeek; week += 1) {
+      const jitter = (((i + week) * 7919) % 5) * 0.05 - 0.1;
+      vitals.push({
+        clientId,
+        outletId: ctx.outletId,
+        recordedAt: iso(start.plus({ weeks: week })),
+        recordedBy: ctx.coachUserId,
+        source: 'coach',
+        weightKg: Number((startWeight - week * weeklyLossKg + jitter).toFixed(2)),
+      });
+    }
+    if (weeklyLossKg === 0) flag(clientId, 'OFF_TRACK', 60);
+    if (i % 3 === 0) {
+      dueClientIds.push(clientId);
+      flag(clientId, 'CHECKIN_DUE', 60);
+    }
+  }
+
+  const goalIds = new Map<string, string>();
+  await inChunks(goals, async (slice) => {
+    const rows = await db
+      .insert(s.clientGoals)
+      .values(slice)
+      .returning({ id: s.clientGoals.id, clientId: s.clientGoals.clientId });
+    for (const row of rows) goalIds.set(row.clientId, row.id);
+  });
+  await inChunks(vitals, (slice) => db.insert(s.vitals).values(slice));
+  // "Today" is the outlet's own day, which is what the roster and Today compare against.
+  const today = isoDate(now.setZone(ctx.timezone));
+  await inChunks(dueClientIds, (slice) =>
+    db.insert(s.checkIns).values(
+      slice.map((clientId) => {
+        const goalId = goalIds.get(clientId);
+        if (goalId === undefined) throw new Error('extra client goal insert failed');
+        return {
+          clientId,
+          outletId: ctx.outletId,
+          goalId,
+          scheduledFor: today,
+          status: 'DUE' as const,
+        };
+      }),
+    ),
+  );
+  await inChunks([...reasons], (slice) =>
+    db.insert(s.clientAttention).values(
+      slice.map(([clientId, list]) => ({
+        clientId,
+        score: Math.max(...list.map((reason) => reason.weight)),
+        reasons: list,
+        computedAt: nowIso(),
+      })),
+    ),
+  );
 };
