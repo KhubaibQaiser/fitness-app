@@ -44,15 +44,23 @@ describe('seed extraClients', () => {
       .where(ne(s.vitals.clientId, seeded.demoClientId));
     expect(weighed).toHaveLength(27);
 
-    // Some have a check-in due today, with the attention row the roster sorts by.
+    // A third of those with a goal have a check-in due today: 9 extras and the demo client.
     const due = await db
       .select({ clientId: s.checkIns.clientId })
       .from(s.checkIns)
       .where(eq(s.checkIns.status, 'DUE'));
-    expect(due.length).toBeGreaterThan(1);
-    expect(due.length).toBeLessThan(27);
-    const [attention] = await db.select({ n: count() }).from(s.clientAttention);
-    expect(attention?.n).toBe(due.length);
+    expect(due).toHaveLength(10);
+
+    // The roster reads each client's status from its attention reasons.
+    const attention = await db
+      .select({ reasons: s.clientAttention.reasons })
+      .from(s.clientAttention)
+      .where(ne(s.clientAttention.clientId, seeded.demoClientId));
+    const codes = attention.flatMap((row) => row.reasons.map((reason) => reason.code));
+    const tally = (code: string) => codes.filter((c) => c === code).length;
+    expect(tally('NEW_CLIENT')).toBe(3);
+    expect(tally('CHECKIN_DUE')).toBe(9);
+    expect(tally('OFF_TRACK')).toBe(4);
   });
 
   it('refuses a count that is not a whole number of zero or more', async () => {

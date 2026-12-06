@@ -62,9 +62,10 @@ if (coachPasswordHash === undefined) {
 
 const extraClientsArg = process.argv[2];
 const extraClients = extraClientsArg === undefined ? 0 : Number(extraClientsArg);
-if (!Number.isInteger(extraClients) || extraClients < 0) {
+// Digits only (Number() also takes '', '1e3' and '0x10'), and capped so a typo cannot exhaust memory.
+if (!/^\d+$/.test(extraClientsArg ?? '0') || extraClients > 5000) {
   console.error(
-    `usage: seed [extraClients]: a whole number of zero or more, got "${extraClientsArg}"`,
+    `usage: seed [extraClients]: a whole number from 0 to 5000, got "${extraClientsArg}"`,
   );
   process.exit(1);
 }

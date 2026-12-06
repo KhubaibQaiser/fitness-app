@@ -72,7 +72,7 @@ describe('seed CLI coach password', () => {
   });
 
   it('refuses an extra-clients argument that is not a whole number, before the database', async () => {
-    for (const bad of ['abc', '-3', '2.5']) {
+    for (const bad of ['abc', '-3', '2.5', '', '1e3', '5001']) {
       const { code, output } = await runSeed({ PILOT_COACH_PASSWORD: 'x'.repeat(12) }, [bad]);
       expect(code).toBe(1);
       expect(output).toContain('usage: seed [extraClients]');
