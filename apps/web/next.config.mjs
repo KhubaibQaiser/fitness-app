@@ -26,6 +26,20 @@ const nextConfig = {
     'solito',
   ],
   turbopack: {
+    // React Native libraries (Gesture Handler) ship their browser code as `.web.js`
+    // beside native-only files; without this Turbopack parses the native ones and fails.
+    resolveExtensions: [
+      '.web.tsx',
+      '.web.ts',
+      '.web.jsx',
+      '.web.js',
+      '.tsx',
+      '.ts',
+      '.jsx',
+      '.js',
+      '.mjs',
+      '.json',
+    ],
     resolveAlias: {
       'react-native': 'react-native-web',
       'react-native-svg': '@tamagui/react-native-svg',
