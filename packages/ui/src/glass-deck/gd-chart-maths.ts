@@ -95,3 +95,10 @@ export const gdChartLatest = (weights: readonly number[]): string | null => {
   const last = weights[weights.length - 1];
   return last === undefined ? null : `${kg(last)} kg`;
 };
+
+/** The end dot's halo: its colour at 20% opacity (`--c` mixed 20% with transparent). A hex token only; anything else throws. */
+export const gdHaloColor = (hex: string): string => {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`gdHaloColor: not a #rrggbb colour: ${hex}`);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},.2)`;
+};

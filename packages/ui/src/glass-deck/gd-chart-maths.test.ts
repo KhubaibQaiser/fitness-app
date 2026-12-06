@@ -10,6 +10,7 @@ import {
   gdChartPixels,
   gdChartPoints,
   gdChartWeights,
+  gdHaloColor,
   gdLinePath,
   gdPolylineLength,
 } from './gd-chart-maths';
@@ -116,5 +117,13 @@ describe('caption and name', () => {
     );
     expect(gdChartName([80])).toBeNull();
     expect(gdChartName([])).toBeNull();
+  });
+});
+
+describe('the end dot halo', () => {
+  it('is the colour at 20%', () => {
+    expect(doc).toContain('mixed 20% with transparent');
+    expect(gdHaloColor('#a12f18')).toBe('rgba(161,47,24,.2)');
+    expect(() => gdHaloColor('red')).toThrow();
   });
 });
