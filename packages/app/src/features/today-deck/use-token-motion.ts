@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { cssBezier, GD_BEZIER, gdSpringCurve, gdSpringEasing } from '@gymos/ui';
 import {
   riseDelay,
@@ -63,8 +63,17 @@ export const useTokenMotion = (
     }
   });
 
-  return (id: string) => (node: unknown) => {
-    if (node === null) els.current.delete(id);
-    else els.current.set(id, node as HTMLElement);
-  };
+  // One ref callback per id for the screen's life: a new one each render would make React detach and
+  // re-attach every row's ref on every render, and would break the rows' memo.
+  const refs = useRef(new Map<string, (node: unknown) => void>());
+  return useCallback((id: string) => {
+    const known = refs.current.get(id);
+    if (known !== undefined) return known;
+    const ref = (node: unknown) => {
+      if (node === null) els.current.delete(id);
+      else els.current.set(id, node as HTMLElement);
+    };
+    refs.current.set(id, ref);
+    return ref;
+  }, []);
 };

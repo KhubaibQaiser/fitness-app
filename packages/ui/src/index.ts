@@ -231,7 +231,15 @@ export { GdListRow } from './glass-deck/gd-list-row';
 export type { GdListRowProps } from './glass-deck/gd-list-row-props';
 export { GdFocusLens } from './glass-deck/gd-focus-lens';
 export { GdWaitingRow } from './glass-deck/gd-waiting-row';
-export { GD_LENS_OFF, gdLensOn, gdLensReduce } from './glass-deck/gd-list-logic';
+export {
+  GD_LENS_OFF,
+  GD_LIST,
+  gdLensOn,
+  gdLensReduce,
+  gdListWindow,
+  gdRowHeight,
+  gdRowOffset,
+} from './glass-deck/gd-list-logic';
 export type { GdListLayout, GdRowKind } from './glass-deck/gd-list-logic';
 export {
   GD_BUTTON,

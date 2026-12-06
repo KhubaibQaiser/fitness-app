@@ -6,6 +6,7 @@ import {
   gdLensMove,
   gdLensOn,
   gdLensReduce,
+  gdListWindow,
   gdRowHeight,
   gdRowOffset,
   gdRowPressLook,
@@ -124,6 +125,26 @@ describe('the status line', () => {
       text: 'ink',
       iconColor: 'over',
     });
+  });
+});
+
+describe('the drawn window of a long list (O227)', () => {
+  it('draws the rows in view plus six each side, not all 500', () => {
+    // Desktop rows are 56 tall: a 560 view at the top shows rows 0 to 9, so 0 to 16 are drawn.
+    expect(gdListWindow(500, 'desktop', 0, 560)).toEqual({ start: 0, end: 16 });
+  });
+  it('follows the scroll, counting the tray padding above the first row', () => {
+    // 8 of padding + 100 rows scrolled away: row 100 is the first in view.
+    expect(gdListWindow(500, 'desktop', 8 + 100 * 56, 560)).toEqual({ start: 94, end: 116 });
+  });
+  it('stops at the last row', () => {
+    expect(gdListWindow(500, 'desktop', 8 + 495 * 56, 560)).toEqual({ start: 489, end: 500 });
+    expect(gdListWindow(3, 'phone', 0, 800)).toEqual({ start: 0, end: 3 });
+  });
+  it('draws nothing for no rows and refuses nonsense', () => {
+    expect(gdListWindow(0, 'desktop', 0, 560)).toEqual({ start: 0, end: 0 });
+    expect(() => gdListWindow(-1, 'desktop', 0, 560)).toThrow();
+    expect(() => gdListWindow(5, 'desktop', 0, Number.NaN)).toThrow();
   });
 });
 
