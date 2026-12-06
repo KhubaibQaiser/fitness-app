@@ -31,6 +31,21 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 6. **The doc does not say how the roll box lays out on native** beyond "two stacked `Animated.Text`". Built a clipped `View` whose line height is a required prop (the travel is 80% of it).
 7. **Card spring (`sp-card`) and the layout spring's "about 440 ms" note.** Nothing built for `sp-card` beyond the constants (`GD_BEZIER.card`, 440 ms); the stack and done stamp that use it belong to later pull requests.
 
+### 2026-12-06, PR A (controls, dock, shell)
+
+1. **Where the controls live.** The doc names no package. Glass surfaces need the platform package (`GlassDeckSurface`), which depends on `@gymos/ui`, so the components are in `packages/app/src/glass-deck/` and only their numbers (`gd-controls-spec.ts`), thumb maths, button looks and the dock's place are in `packages/ui`, where tests compare them with the doc.
+2. **Dock side padding.** The doc's dock table gives no button padding; the prototype's `.dock button{padding:0}` wins, so the dock's buttons have none (the full control's are `0 14px`).
+3. **Quiet phone tabs have no outer shadow.** The doc says only "3 px padding, 6 px side padding"; the prototype's phone rule (`today.html` line 164) replaces the glass shadow with the inset edge. Built as far glass inside a clip, since the shadow falls outside the box.
+4. **Quiet tabs keep a 44 px touch area** through `::after { inset: -6px 0 }` in the prototype. Built as a 6 px slop: an absolutely placed child on web, `hitSlop` on native.
+5. **The label colour's 140 ms `linear` fade (9.1) is web only.** The doc gives no native mechanism ("`interpolateColor`" is named only for form fields); native cuts the colour. To add on native if the owner wants it.
+6. **`30ch` and text wrapping in the empty note (9.7).** React Native has no `ch`, `overflow-wrap` or `text-wrap`; they are applied on web only. The native line is as wide as its container. A native width in px needs the owner's call (the doc's `ch` depends on the font).
+7. **Empty note title colour (open point 28):** built `ink` (Today's), since `ink` and `ink-sky` are equal in light and the doc leaves dark open.
+8. **How the dock behaves with the soft keyboard open (open point 26)** is not specified; the dock does nothing special (it stays at its place).
+9. **The dock in right-to-left.** The thumb's offset is measured from the track's inline-start edge and mirrored (`thumbPlace`); not run in an RTL browser or on a device.
+10. **Native label weight 650 throws** (O217, unchanged): the active label of every segmented control uses the `segmentedLabel`, `filterTabLabel` and `button` roles' heavier weight, so on native an active segment or a primary button throws until the owner picks the substitute.
+11. **The Gesture Handler root on web (build.md).** `GestureHandlerRootView` now wraps the web shell; `react-native-gesture-handler` is added to `transpilePackages` in `apps/web/next.config.mjs`. Not run in a browser or built locally (the build is CI's gate); the jsdom shell test mocks it, as jsdom has no native module. The doc has no gesture notes beyond the scrubber's `Pan` (10.9), so the Today card's drag set-up is for its screen pull request. Native has no root either (apps/mobile has none today): not added, since no native screen uses a gesture yet.
+12. **The shell opt-in is web only.** `RouteEntry.fullViewport` makes the web shell draw no top bar, sidebar or tab bar; no route sets it. Native draws its own tabs in `apps/mobile/app/(coach)/_layout.tsx`: hiding them for a Glass Deck screen is for the Today screen pull request.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
