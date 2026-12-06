@@ -76,6 +76,21 @@ export const gdListWindow = (
 };
 
 /**
+ * The row indexes to draw, in order: the window, plus rows pinned outside it (the selected row, the focused
+ * row's neighbours). Pins that are null or past either end are dropped.
+ */
+export const gdDrawnRows = (
+  win: { start: number; end: number },
+  count: number,
+  pinned: readonly (number | null)[],
+): number[] => {
+  const rows = new Set<number>();
+  for (let i = win.start; i < win.end; i += 1) rows.add(i);
+  for (const p of pinned) if (p !== null && Number.isInteger(p) && p >= 0 && p < count) rows.add(p);
+  return [...rows].sort((a, b) => a - b);
+};
+
+/**
  * How the lens gets to its next row: it springs, unless it was off or the row is more than one viewport away,
  * when it cuts (only its opacity changes) so it never crosses a thousand rows on a spring.
  */

@@ -16,6 +16,8 @@ export type TodayRailRowProps = {
   look: GlassLook;
   register: (id: string) => (node: unknown) => void;
   onJump: (id: string) => void;
+  /** Focus reached this row: the list keeps its neighbours drawn. */
+  onFocusRow: (index: number) => void;
 };
 
 /**
@@ -34,10 +36,12 @@ export const TodayRailRow = memo(
     look,
     register,
     onJump,
+    onFocusRow,
   }: TodayRailRowProps) => (
     <View
       ref={register(c.id)}
       role="listitem"
+      onFocus={() => onFocusRow(index)}
       aria-posinset={index + 1}
       aria-setsize={count}
       style={{

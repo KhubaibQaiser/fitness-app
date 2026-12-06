@@ -1,11 +1,13 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { gdDrawnRows } from '@gymos/ui';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 
 /**
- * The desktop list's drawn window and a jump that keeps one identity, so the memoised rows re-render only
- * when their own props change. The client who is up is always drawn (the lens sits on it), even scrolled away.
+ * The desktop list's drawn rows and handlers that keep one identity, so the memoised rows re-render only
+ * when their own props change. Drawn beyond the scrolled window: the client who is up (the lens sits on it)
+ * and the focused row's neighbours, so Tab and Shift+Tab always find the next row drawn.
  */
 export const useTodayRail = (
   count: number,
@@ -14,14 +16,16 @@ export const useTodayRail = (
   onJump: (id: string) => void,
 ) => {
   const win = useGdListWindow(count, 'desktop', viewportHeight);
+  const [focused, setFocused] = useState<number | null>(null);
   const latest = useRef(onJump);
   latest.current = onJump;
   const jump = useCallback((id: string) => latest.current(id), []);
-  const drawn: number[] = [];
-  for (let i = win.start; i < win.end; i += 1) drawn.push(i);
-  if (lens !== null && lens >= 0 && (lens < win.start || lens >= win.end)) {
-    drawn.push(lens);
-    drawn.sort((a, b) => a - b);
-  }
-  return { drawn, jump, onScroll: win.onScroll, onLayout: win.onLayout };
+  const pinned = focused === null ? [lens] : [lens, focused - 1, focused, focused + 1];
+  return {
+    drawn: gdDrawnRows(win, count, pinned),
+    jump,
+    onFocusRow: setFocused,
+    onScroll: win.onScroll,
+    onLayout: win.onLayout,
+  };
 };

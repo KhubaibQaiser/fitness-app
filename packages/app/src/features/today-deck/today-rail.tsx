@@ -77,6 +77,7 @@ export const TodayRail = ({
                     look={look}
                     register={register}
                     onJump={rail.jump}
+                    onFocusRow={rail.onFocusRow}
                   />
                 );
               })}

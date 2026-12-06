@@ -3,6 +3,7 @@ import { docSection, docTableRows } from './doc-section';
 import {
   GD_LENS_OFF,
   GD_LIST,
+  gdDrawnRows,
   gdLensMove,
   gdLensOn,
   gdLensReduce,
@@ -145,6 +146,17 @@ describe('the drawn window of a long list (O227)', () => {
     expect(gdListWindow(0, 'desktop', 0, 560)).toEqual({ start: 0, end: 0 });
     expect(() => gdListWindow(-1, 'desktop', 0, 560)).toThrow();
     expect(() => gdListWindow(5, 'desktop', 0, Number.NaN)).toThrow();
+  });
+});
+
+describe('the drawn rows', () => {
+  it('adds the pinned rows outside the window, in order, once each', () => {
+    expect(gdDrawnRows({ start: 10, end: 13 }, 500, [400, 12, 9, null])).toEqual([
+      9, 10, 11, 12, 400,
+    ]);
+  });
+  it('drops pins past either end (the neighbour of the first or last row)', () => {
+    expect(gdDrawnRows({ start: 0, end: 2 }, 3, [-1, 3, 2])).toEqual([0, 1, 2]);
   });
 });
 

@@ -234,6 +234,7 @@ export { GdWaitingRow } from './glass-deck/gd-waiting-row';
 export {
   GD_LENS_OFF,
   GD_LIST,
+  gdDrawnRows,
   gdLensOn,
   gdLensReduce,
   gdListWindow,
