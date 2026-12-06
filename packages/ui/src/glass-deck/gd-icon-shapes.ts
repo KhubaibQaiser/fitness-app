@@ -1,0 +1,33 @@
+/**
+ * The Glass Deck icons Today uses, with the exact shapes of shared design.md section 8 (view box `0 0 24 24`,
+ * `fill:none`, `stroke:currentColor`, round caps and joins). The shape strings are the doc's, character
+ * for character; `gd-icon-paths.test.ts` reads the doc and compares each one. A new Glass Deck set beside
+ * `icon-set`, not an edit to it.
+ */
+export const GD_ICON_SHAPES = {
+  flag: '<path d="M5 21V4.500M5 5c4-2.500 7 2.500 13 0v9c-6 2.500-9-2.500-13 0"/>',
+  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
+  doc: '<path d="M7 3.500h7l4 4V20a.500.500 0 01-.500.500h-10.500a.500.500 0 01-.500-.500V4a.500.500 0 01.500-.500zM14 3.500v4h4M9.500 12.500h5M9.500 16h5"/>',
+  check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  up: '<path d="M12 19.500v-15M6 10.500l6-6 6 6"/>',
+  /** The doc's `right`; renamed because the repo bans physical direction names as keys. */
+  rightArrow: '<path d="M4.500 12h15M13.500 6l6 6-6 6"/>',
+  today:
+    '<path d="M3.500 6.500l1.800 1.800L8.500 5M3.500 13l1.800 1.800L8.500 11.500M12 7h8.500M12 13.500h8.500M4 19.500h16.500"/>',
+  users:
+    '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"/>',
+  tools:
+    '<path d="M3.500 7h9M17.500 7h3M3.500 17h3M11.500 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/>',
+  turn: '<path d="M12 3.500v17M8.500 8l-4 4 4 4M15.500 8l4 4-4 4"/>',
+  scale:
+    '<path d="M6 4.500h12a1.500 1.500 0 011.500 1.500v12a1.500 1.500 0 01-1.500 1.500H6A1.500 1.500 0 014.500 18V6A1.500 1.500 0 016 4.500zM8.500 10.500a5 5 0 017 0M12 11l1.300-2.600"/>',
+  note: '<path d="M5.500 5h13a1 1 0 011 1v9.500a1 1 0 01-1 1H12l-4 3.500v-3.500H5.500a1 1 0 01-1-1V6a1 1 0 011-1z"/>',
+  ne: '<path d="M6.500 17.500l11-11M9 6.500h8.500V15"/>',
+  se: '<path d="M6.500 6.500l11 11M17.500 9v8.500H9"/>',
+  flat: '<path d="M5 12h14"/>',
+  user: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.300 19c1.100-2.300 3.200-3.500 5.700-3.500s4.600 1.200 5.700 3.500"/>',
+  alert: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/>',
+  off: '<path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/>',
+} as const;
+
+export type GdIconName = keyof typeof GD_ICON_SHAPES;

@@ -183,3 +183,27 @@ export {
   XStack,
   YStack,
 } from 'tamagui';
+
+// Glass Deck (ADR-0022): added beside Floodlight (ruling O210), nothing above reads these.
+export { GLASS_DECK_COLORS } from './glass-deck/colors';
+export type { GlassDeckColors } from './glass-deck/colors';
+export { GLASS_DECK_SHADOWS, shadowsCss } from './glass-deck/shadows';
+export { GLASS_BLUR, GLASS_SOLID, GLASS_TINTS } from './glass-deck/tuning';
+export { GLASS_DECK_STRENGTH, KIND_LIGHT_PCM } from './glass-deck/kind-lights';
+export type { LightKind } from './glass-deck/kind-lights';
+export type { GlassDeckMode } from './glass-deck/mode';
+export { useGlassDeckMode } from './glass-deck/use-glass-deck-mode';
+export { GD_TYPE_ROLES, GD_TEXT_GROWTH, gdBreakpoint } from './glass-deck/type-roles';
+export type { GdBreakpoint, GdTypeRole } from './glass-deck/type-roles';
+export { gdTextStyle } from './glass-deck/text-style';
+export { GD_SPACE, GD_PHONE_GUTTER, GD_CARD_PADDING, GD_TOUCH_TARGET } from './glass-deck/spacing';
+export { GD_RADIUS, GD_RADIUS_ROUND } from './glass-deck/radii';
+export { GlassDeckSky } from './glass-deck/sky';
+export { glassDeckLook, glassDeckSpec } from './glass-deck/glass-spec';
+export type { GlassDepth, GlassSpec } from './glass-deck/glass-spec';
+export { GlassSurfaceBase } from './glass-deck/glass-surface-base';
+export type { GlassSurfaceBaseProps } from './glass-deck/glass-surface-base-types';
+export { GlassDeckRecipe } from './glass-deck/glass-deck-recipe';
+export { GdIcon } from './glass-deck/gd-icon';
+export { GD_ICON_USES } from './glass-deck/gd-icon-strokes';
+export type { GdIconName } from './glass-deck/gd-icon-shapes';
