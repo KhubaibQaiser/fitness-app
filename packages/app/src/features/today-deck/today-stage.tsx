@@ -53,14 +53,17 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
           action={{ label: ERROR_COPY.action, onPress: m.retry }}
         />
       ) : m.mode === 'emptyFilter' && filter !== 'all' ? (
-        <GdEmptyNote
-          icon="check"
-          {...emptyFilterNote(filter, m.counts.all)}
-          action={{
-            label: emptyFilterNote(filter, m.counts.all).action,
-            onPress: () => m.filter('all'),
-          }}
-        />
+        // Centred in the deck's box, not the whole stage (today.html: `.empty` lives in `.deck`).
+        <View style={deckBox as never}>
+          <GdEmptyNote
+            icon="check"
+            {...emptyFilterNote(filter, m.counts.all)}
+            action={{
+              label: emptyFilterNote(filter, m.counts.all).action,
+              onPress: () => m.filter('all'),
+            }}
+          />
+        </View>
       ) : hero ? (
         <TodayHero
           week={m.week}
