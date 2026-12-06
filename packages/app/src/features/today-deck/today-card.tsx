@@ -65,6 +65,7 @@ export const TodayCard = (p: TodayCardProps) => {
         c={c}
         mode={mode}
         disabled={!front}
+        reduced={reduced}
         onPress={p.onTurn}
       />
     ) : null;
@@ -109,18 +110,18 @@ export const TodayCard = (p: TodayCardProps) => {
         <GlassDeckSurface
           depth="mid"
           radius={28}
-          style={[FILL, { opacity: depth === 0 && !p.turning ? 1 : 0 }, fade] as never}
+          style={{ ...FILL, opacity: depth === 0 && !p.turning ? 1 : 0, ...fade }}
         />
         <GlassDeckSurface
           depth="far"
           radius={28}
-          style={[FILL, { opacity: depth === 1 ? 1 : 0 }, fade] as never}
+          style={{ ...FILL, opacity: depth === 1 ? 1 : 0, ...fade }}
         />
         <GlassDeckSurface
           depth="far"
           tint="gd2"
           radius={28}
-          style={[FILL, { opacity: depth >= 2 ? 1 : 0 }, fade] as never}
+          style={{ ...FILL, opacity: depth >= 2 ? 1 : 0, ...fade }}
         />
         <View
           ref={card.refs.sideA}

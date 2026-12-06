@@ -71,7 +71,11 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
           viewportHeight={layout.height}
           look={m.look}
           c={c}
+          landed={m.heroIn}
+          veil={m.heroVeil}
+          reduced={reduced}
           ringRef={m.refs.ringEl}
+          ringTextRef={m.refs.ringText}
           openClients={openClients}
         />
       ) : (

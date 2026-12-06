@@ -8,6 +8,7 @@ import type { DeckClient } from './today-deck-data';
 import { TodayDetail } from './today-detail';
 import { TodayFilters } from './today-filters';
 import { TodayHeader } from './today-header';
+import { tr } from './today-motion-style';
 import { TodayRail } from './today-rail';
 import { TodayStage } from './today-stage';
 import { TodayWeek } from './today-week';
@@ -46,7 +47,8 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
             <TodayFilters
               value={m.deck?.filter ?? 'all'}
               counts={m.counts}
-              phone={false}
+              bp={layout.bp}
+              loading={m.loading}
               onChange={m.filter}
             />
             <TodayRail
@@ -56,13 +58,16 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
               waiting={m.waiting}
               viewportHeight={layout.height}
               look={m.look}
+              register={m.registerToken}
+              quiet={hero}
               onJump={m.jump}
             />
           </>
         )}
       </View>
+      {/* The cleared day's hero spans the middle and end columns at the stage's height (today.html grid-column 2/4). */}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ height: hero || m.failed ? '100%' : layout.top + layout.ch }}>
+        <View style={{ height: m.failed ? '100%' : layout.top + layout.ch }}>
           <TodayStage m={m} />
         </View>
         {m.failed || hero ? null : (
@@ -70,8 +75,7 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
             <TodayActions
               action={m.top === null ? null : KIND_COPY[m.top.kind].action}
               loading={m.loading}
-              canSkip={m.queue.length > 1}
-              phone={false}
+              bp={layout.bp}
               reduced={m.reduced}
               skipRef={m.refs.skipButton}
               goRef={m.refs.goButton}
@@ -81,26 +85,33 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
           </View>
         )}
       </View>
-      <View style={{ width: cols.end, minHeight: 0 }}>
-        {m.week === null || hero || m.failed ? null : (
-          <View style={{ opacity: m.mode === 'emptyFilter' ? 0 : 1 }}>
-            <TodayWeek
-              week={m.week}
-              done={m.shownDone}
-              bump={m.bump}
-              ready={m.counting}
-              bp={layout.bp}
-              tiny={false}
-              look={m.look}
-              c={c}
-              ringRef={m.refs.ringEl}
-            />
-          </View>
-        )}
-        {m.failed || hero || !hasDetail(m.top, m.loading) ? null : (
-          <TodayDetail client={m.top} loading={m.loading} bp={layout.bp} reduced={m.reduced} />
-        )}
-      </View>
+      {hero ? null : (
+        <View style={{ width: cols.end, minHeight: 0 }}>
+          {(m.week === null && !m.loading) || m.failed ? null : (
+            <View
+              pointerEvents={m.mode === 'emptyFilter' ? 'none' : 'auto'}
+              style={[{ opacity: m.mode === 'emptyFilter' ? 0 : 1 }, tr('fade', m.reduced)]}
+            >
+              <TodayWeek
+                week={m.week}
+                done={m.shownDone}
+                bump={m.bump}
+                ready={m.counting}
+                bp={layout.bp}
+                tiny={false}
+                narrow={false}
+                look={m.look}
+                c={c}
+                ringRef={m.refs.ringEl}
+                textRef={m.refs.ringText}
+              />
+            </View>
+          )}
+          {m.failed || !hasDetail(m.top, m.loading) ? null : (
+            <TodayDetail client={m.top} loading={m.loading} bp={layout.bp} reduced={m.reduced} />
+          )}
+        </View>
+      )}
     </View>
   );
 };

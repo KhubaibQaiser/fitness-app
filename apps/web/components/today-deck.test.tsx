@@ -137,8 +137,17 @@ const mount = () => {
     );
   });
   unmount = () => root.unmount();
+  rerender = () =>
+    act(() => {
+      root.render(
+        <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+          <screen.TodayDeckScreen />
+        </ui.TamaguiProvider>,
+      );
+    });
   return host;
 };
+let rerender: () => void = () => undefined;
 const tick = (ms: number) =>
   act(() => {
     vi.advanceTimersByTime(ms);
@@ -237,6 +246,55 @@ describe('Glass Deck Today', () => {
     expect(host.textContent).toContain('Next check-in 9 Dec.');
     act(() => button(host, 'Open Clients').click());
     expect(push).toHaveBeenCalledWith('/clients');
+  });
+
+  it('Skip names what it does and its key (3.10)', () => {
+    vi.useFakeTimers();
+    api.today = query(THREE);
+    const host = mount();
+    tick(1000);
+    const skip = host.querySelector(
+      '[aria-label="Skip: send this client to the back of the queue"]',
+    );
+    expect(skip?.getAttribute('aria-keyshortcuts')).toBe('ArrowUp');
+  });
+
+  it('desktop: the detail pane fades out, then shows the next client (5.4, 120 ms out and in)', () => {
+    vi.useFakeTimers();
+    dims.width = 1440;
+    dims.height = 900;
+    try {
+      api.today = query(THREE);
+      const host = mount();
+      tick(1000);
+      const detail = () => host.querySelector('[aria-label="Client detail"]')?.textContent ?? '';
+      expect(detail()).toContain('81.0');
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      });
+      expect(detail()).toContain('81.0');
+      tick(200);
+      expect(detail()).toContain('82.0');
+      expect(detail()).not.toContain('81.0');
+    } finally {
+      dims.width = 390;
+      dims.height = 844;
+    }
+  });
+
+  it('every client who leaves in one answer is done, and the day clears into the hero', () => {
+    vi.useFakeTimers();
+    api.today = query(THREE);
+    const host = mount();
+    tick(1000);
+    api.today = query(today([], { done: 5, total: 8, endsOn: '2026-12-13' }));
+    rerender();
+    // The done moment (700 ms), the wait before the ring flies (460 ms), the flight and the landing.
+    for (let i = 0; i < 6; i++) tick(500);
+    for (const n of [1, 2, 3])
+      expect(host.querySelector(`[aria-label="Demo client ${n}. Done"]`)).not.toBeNull();
+    expect(host.textContent).toContain('Today is clear.');
+    expect(host.textContent).toContain('of 8 this week');
   });
 
   it('desktop: the queue as a list with the client up selected, and their detail beside the stack', () => {

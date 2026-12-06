@@ -15,17 +15,22 @@ import type { DeckWeek } from './today-deck-data';
 import type { ViewHandle } from './today-view-handle';
 
 export type TodayWeekProps = {
-  week: DeckWeek;
+  /** Null while loading: the ring's disc only; the arc, figure and text keep their place, hidden (4.1). */
+  week: DeckWeek | null;
   done: number;
   bump: number;
   ready: boolean;
   bp: GdBreakpoint;
   /** Under 375 px the phone drops "this week" (2.1). */
   tiny: boolean;
+  /** Under 400 px the phone group tightens: gap 6, 4 px in on the left (today.html max-width 399px). */
+  narrow: boolean;
   look: GlassLook;
   c: GlassDeckColors;
   /** The ring's box, for its flight to the stage (5.8). */
   ringRef: RefObject<ViewHandle | null>;
+  /** The text beside the ring, hidden for the first 70% of the flight back from the stage (5.8). */
+  textRef: RefObject<ViewHandle | null>;
 };
 
 const SIZE = { phone: 'small', compact: 'medium', desktop: 'large' } as const;
@@ -41,39 +46,51 @@ export const TodayWeek = ({
   ready,
   bp,
   tiny,
+  narrow,
   look,
   c,
   ringRef,
+  textRef,
 }: TodayWeekProps) => {
   const phone = bp === 'phone';
+  const total = week?.total ?? 0;
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: phone ? 8 : bp === 'compact' ? 16 : 24,
-        paddingStart: phone ? 8 : 0,
+        // Desktop: the group spans the header and tab rows (56 + 16 + 52), the ring centred in them (2.2).
+        minHeight: phone ? 56 : 124,
+        gap: phone ? (narrow ? 6 : 8) : bp === 'compact' ? 16 : 24,
+        paddingStart: phone ? (narrow ? 4 : 8) : 0,
         paddingEnd: phone ? 16 : 0,
       }}
     >
       <View ref={ringRef}>
         <GdWeekRing
-          done={done}
-          total={week.total}
+          done={week === null ? 0 : done}
+          // A placeholder total while loading: the arc is not drawn (`empty`).
+          total={week === null ? 1 : total}
           size={SIZE[bp]}
           bump={bump}
           ready={ready}
+          empty={week === null}
           look={look}
         />
       </View>
-      <Text aria-hidden style={[gdText('weekText', bp), { color: c.inkSky }]}>
-        {'of '}
-        {/* The phone has no weekTotal size: the total is the line's own size at 650 (prototype `.roll`). */}
-        <Text style={phone ? { fontWeight: '650' as never } : gdText('weekTotal', bp)}>
-          <GdRoll value={countText(week.total)} ready={ready} />
+      <View ref={textRef}>
+        <Text
+          aria-hidden
+          style={[gdText('weekText', bp), { color: c.inkSky, opacity: week === null ? 0 : 1 }]}
+        >
+          {'of '}
+          {/* The phone has no weekTotal size: the total is the line's own size at 650 (prototype `.roll`). */}
+          <Text style={phone ? { fontWeight: '650' as never } : gdText('weekTotal', bp)}>
+            <GdRoll value={countText(total)} ready={ready} />
+          </Text>
+          {phone ? (tiny ? '' : '\nthis week') : '\ncheck-ins done this week'}
         </Text>
-        {phone ? (tiny ? '' : '\nthis week') : '\ncheck-ins done this week'}
-      </Text>
+      </View>
     </View>
   );
 };

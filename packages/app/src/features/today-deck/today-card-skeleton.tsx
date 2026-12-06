@@ -8,7 +8,7 @@ import { tr } from './today-motion-style';
 export type TodayCardSkeletonProps = { pad: number; fading: boolean; reduced: boolean };
 
 /**
- * The card's waiting shape (design.md 4.1): the card's own lines as breathing blocks on near glass, shown
+ * The card's waiting shape (design.md 4.1): the card's own lines as breathing blocks on far glass, shown
  * after 150 ms, kept at least 400 ms, faded out over 240 ms as the deck deals.
  */
 export const TodayCardSkeleton = ({ pad, fading, reduced }: TodayCardSkeletonProps) => (
@@ -20,9 +20,9 @@ export const TodayCardSkeleton = ({ pad, fading, reduced }: TodayCardSkeletonPro
     ]}
   >
     <GlassDeckSurface
-      depth="mid"
+      depth="far"
       radius={28}
-      style={{ flex: 1, padding: pad, paddingTop: pad - 4, flexDirection: 'column' }}
+      style={{ flex: 1, padding: pad, paddingTop: 10, flexDirection: 'column' }}
     >
       <GdSkeletonBlock width="30%" height={16} />
       <View style={{ height: 20 }} />
@@ -33,8 +33,8 @@ export const TodayCardSkeleton = ({ pad, fading, reduced }: TodayCardSkeletonPro
       <GdSkeletonBlock width="60%" height={16} />
       <View style={{ height: 20 }} />
       <GdSkeletonBlock width="40%" height={44} />
-      <View style={{ flex: 1, marginTop: 24, minHeight: 24, overflow: 'hidden' }}>
-        <GdSkeletonBlock width="100%" height={400} />
+      <View style={{ flex: 1, marginTop: 24 }}>
+        <GdSkeletonBlock width="100%" height="100%" />
       </View>
       <View style={{ height: 16 }} />
       <GdSkeletonBlock width="84%" height={14} />

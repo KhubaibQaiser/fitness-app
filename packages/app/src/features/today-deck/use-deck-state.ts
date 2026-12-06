@@ -60,6 +60,8 @@ export const useDeckState = (data: DeckData | null, reduced: boolean) => {
   const [bump, setBump] = useState(0);
   const [pop, setPop] = useState<{ id: string; n: number } | null>(null);
   const [ring, setRing] = useState<RingAt>({ at: 'header', fly: false, n: 0 });
+  // The hero's line and button rise once the ring has landed on the stage (4.3, 5.8 step 3).
+  const [heroIn, setHeroIn] = useState(false);
   const [say, setSay] = useState('');
   const gone = useRef<string[]>([]);
   const enteredAt = useRef(0);
@@ -80,6 +82,8 @@ export const useDeckState = (data: DeckData | null, reduced: boolean) => {
       const after = markedDone(before, id);
       const name = before.clients.find((c) => c.id === id)?.name ?? '';
       const nextUp = deckQueue(after)[0]?.name ?? null;
+      // Several clients can leave in one answer: each next call must start from this one's result.
+      deckRef.current = after;
       setDeck(after);
       setMove({ kind: 'done', id, n: next() });
       setPop({ id, n: next() });
@@ -103,6 +107,7 @@ export const useDeckState = (data: DeckData | null, reduced: boolean) => {
       setWeek(data.week);
       setEntrance((e) => e + 1);
       enteredAt.current = Date.now();
+      setHeroIn(false);
       setRing({ at: deckMode(first) === 'cleared' ? 'hero' : 'header', fly: !reduced, n: next() });
       return;
     }
@@ -161,7 +166,10 @@ export const useDeckState = (data: DeckData | null, reduced: boolean) => {
   useEffect(() => {
     if (!cleared || ring.at === 'hero') return undefined;
     const t = setTimeout(
-      () => setRing({ at: 'hero', fly: !reduced, n: next() }),
+      () => {
+        setHeroIn(false);
+        setRing({ at: 'hero', fly: !reduced, n: next() });
+      },
       reduced ? 0 : MOMENT.heroWaitMs,
     );
     return () => clearTimeout(t);
@@ -170,6 +178,7 @@ export const useDeckState = (data: DeckData | null, reduced: boolean) => {
   const onRingLanded = useCallback(() => {
     if (data !== null) setWeek(data.week);
     if (deckRef.current !== null && deckMode(deckRef.current) === 'cleared') {
+      setHeroIn(true);
       setSay(SAY.clear);
       haptic('drop');
     }
@@ -195,6 +204,7 @@ export const useDeckState = (data: DeckData | null, reduced: boolean) => {
     bump,
     pop,
     ring,
+    heroIn,
     say,
     /** Puts a line in the live region (the turn says which side shows). */
     announce: setSay,

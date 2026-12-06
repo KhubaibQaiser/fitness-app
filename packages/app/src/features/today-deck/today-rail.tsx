@@ -12,6 +12,10 @@ export type TodayRailProps = {
   waiting: number;
   viewportHeight: number;
   look: GlassLook;
+  /** A row box's ref: the rows rise in and slide on a filter change, as the phone's tokens (5.1). */
+  register: (id: string) => (node: unknown) => void;
+  /** The day is cleared: done rows go quiet so the ring is the one loud thing (today.html `.cleared`). */
+  quiet: boolean;
   onJump: (id: string) => void;
 };
 
@@ -26,6 +30,8 @@ export const TodayRail = ({
   waiting,
   viewportHeight,
   look,
+  register,
+  quiet,
   onJump,
 }: TodayRailProps) => {
   const count = clients === null ? waiting : clients.length;
@@ -47,20 +53,22 @@ export const TodayRail = ({
           : clients.map((c) => {
               const isDone = done.has(c.id);
               return (
-                <GdListRow
-                  key={c.id}
-                  name={c.name}
-                  statusKind={isDone ? 'ok' : KIND_COPY[c.kind].row}
-                  statusText={isDone ? 'Done' : KIND_COPY[c.kind].strip}
-                  {...(isDone || c.days === null ? {} : { figure: `${c.days} d` })}
-                  layout="desktop"
-                  selected={c.id === current}
-                  onLens={c.id === current}
-                  done={isDone}
-                  look={look}
-                  accessibilityLabel={tokenName(c, isDone)}
-                  onPress={() => onJump(c.id)}
-                />
+                <View key={c.id} ref={register(c.id)}>
+                  <GdListRow
+                    name={c.name}
+                    statusKind={isDone ? 'ok' : KIND_COPY[c.kind].row}
+                    statusText={isDone ? 'Done' : KIND_COPY[c.kind].strip}
+                    {...(isDone || c.days === null ? {} : { figure: `${c.days} d` })}
+                    layout="desktop"
+                    selected={c.id === current}
+                    onLens={c.id === current}
+                    done={isDone}
+                    quiet={quiet}
+                    look={look}
+                    accessibilityLabel={tokenName(c, isDone)}
+                    onPress={() => onJump(c.id)}
+                  />
+                </View>
               );
             })}
       </GdListTray>

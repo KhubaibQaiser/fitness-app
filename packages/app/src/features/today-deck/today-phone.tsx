@@ -27,7 +27,7 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <TodayHeader bp={layout.bp} c={c} offline={m.offline} date={date} />
-        {m.week === null || m.ring.at === 'hero' || m.failed ? null : (
+        {(m.week === null && !m.loading) || m.ring.at === 'hero' || m.failed ? null : (
           <TodayWeek
             week={m.week}
             done={m.shownDone}
@@ -35,9 +35,11 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
             ready={m.counting}
             bp={layout.bp}
             tiny={layout.tiny}
+            narrow={layout.narrow}
             look={m.look}
             c={c}
             ringRef={m.refs.ringEl}
+            textRef={m.refs.ringText}
           />
         )}
       </View>
@@ -46,7 +48,8 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
           <TodayFilters
             value={m.deck?.filter ?? 'all'}
             counts={m.counts}
-            phone
+            bp={layout.bp}
+            loading={m.loading}
             onChange={m.filter}
           />
           <View style={{ opacity: emptyFilter ? 0 : 1 }} aria-hidden={emptyFilter}>
@@ -57,6 +60,10 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
               pop={m.pop}
               waiting={m.waiting}
               look={m.look}
+              mode={m.theme}
+              reduced={m.reduced}
+              register={m.registerToken}
+              quiet={m.ring.at === 'hero'}
               onJump={m.jump}
               openClients={() => m.navigate('/clients')}
             />
@@ -68,8 +75,7 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
         <TodayActions
           action={m.top === null ? null : KIND_COPY[m.top.kind].action}
           loading={m.loading}
-          canSkip={m.queue.length > 1}
-          phone
+          bp={layout.bp}
           reduced={m.reduced}
           skipRef={m.refs.skipButton}
           goRef={m.refs.goButton}

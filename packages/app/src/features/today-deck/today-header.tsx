@@ -23,12 +23,13 @@ export const TodayHeader = ({ bp, c, offline, date }: TodayHeaderProps) => {
       style={{
         flexShrink: 1,
         minWidth: 0,
-        minHeight: phone ? 56 : undefined,
+        minHeight: 56,
         paddingStart: phone ? 16 : 0,
-        flexDirection: bp === 'compact' ? 'column' : 'row',
-        alignItems: bp === 'compact' ? 'flex-start' : 'center',
-        justifyContent: phone ? 'flex-start' : 'space-between',
-        gap: phone ? 12 : 8,
+        // Desktop: the title over the date, one block (today.html `.ttl`), so no gap between them.
+        flexDirection: phone ? 'row' : 'column',
+        alignItems: phone ? 'center' : 'flex-start',
+        justifyContent: phone ? 'flex-start' : 'center',
+        gap: phone ? 12 : 0,
       }}
     >
       <Text role="heading" aria-level={1} style={[gdText('screenTitle', bp), { color: c.inkSky }]}>

@@ -5,10 +5,13 @@ import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility } from '@gymos/platform';
 import { glassDeckLook, useGlassDeckMode } from '@gymos/ui';
 import { visibleClients } from './today-deck-queue';
+import { MORE_KEY } from './today-token-moves';
 import type { ViewHandle } from './today-view-handle';
+import { useHeroVeil } from './use-hero-veil';
 import { useRingFlight } from './use-ring-flight';
 import { useTodayDeck } from './use-today-deck';
 import { useTodayKeys } from './use-today-keys';
+import { useTokenMotion } from './use-token-motion';
 
 // Before the count is known the row shows 6 waiting tokens (phone) or 8 waiting rows (desktop); a later
 // load keeps the last count it knew (O225).
@@ -30,7 +33,7 @@ export const useTodayScreen = () => {
   const light = useRef<ViewHandle>(null);
   const skipButton = useRef<ViewHandle>(null);
   const goButton = useRef<ViewHandle>(null);
-  const ringEl = useRingFlight(m.ring, m.reduced, m.onRingLanded);
+  const { el: ringEl, text: ringText } = useRingFlight(m.ring, m.reduced, m.onRingLanded);
 
   useTodayKeys({
     enabled: m.mode === 'deck' && !m.busy,
@@ -40,6 +43,14 @@ export const useTodayScreen = () => {
   });
 
   const visible = m.deck === null ? null : visibleClients(m.deck);
+  const heroVeil = useHeroVeil(m.mode === 'cleared' && m.ring.at === 'hero');
+  // One motion for whichever row is drawn: the phone tokens ("+N" last) or the desktop list rows.
+  const registerToken = useTokenMotion(
+    m.entrance,
+    m.deck?.filter ?? 'all',
+    visible === null ? [] : [...visible.map((c) => c.id), MORE_KEY],
+    m.reduced,
+  );
   if (visible !== null) knownCount = visible.length;
   const waiting = knownCount ?? (m.layout.phone ? WAITING.phone : WAITING.desktop);
 
@@ -50,13 +61,15 @@ export const useTodayScreen = () => {
     mounted,
     visible: visible ?? [],
     waiting,
+    heroVeil,
+    registerToken,
     // Drawn only after mount (the gate above), so the server and the client never disagree on the day.
     date: new Date().toLocaleDateString('en-GB', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
     }),
-    refs: { light, skipButton, goButton, ringEl },
+    refs: { light, skipButton, goButton, ringEl, ringText },
     dom: {
       light: asDom(light),
       skipButton: asDom(skipButton),
