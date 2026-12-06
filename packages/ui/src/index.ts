@@ -222,6 +222,7 @@ export type { GdTokenClient, GdTokenState } from './glass-deck/gd-avatar-logic';
 export { GdWeekRing } from './glass-deck/gd-week-ring';
 export type { GdWeekRingProps } from './glass-deck/gd-week-ring-props';
 export type { GdRingSize } from './glass-deck/gd-ring-maths';
+export { gdRingDiameter } from './glass-deck/gd-ring-maths';
 export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export { GdListTray } from './glass-deck/gd-list-tray';

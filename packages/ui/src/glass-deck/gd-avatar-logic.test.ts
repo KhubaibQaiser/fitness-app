@@ -72,6 +72,10 @@ describe('state looks', () => {
       showBadge: false,
     });
   });
+  it('a quiet done token (the cleared day) is g1 with an ink-2 check', () => {
+    expect(gdTokenLook('done', true)).toMatchObject({ fill: 'g1', text: 'ink2', showCheck: true });
+    expect(gdTokenLook('todo', true)).toMatchObject({ fill: 'g1', text: 'ink' });
+  });
   it('loading is field with an edge ring and nothing drawn', () => {
     expect(gdTokenLook('loading')).toMatchObject({
       fill: 'field',

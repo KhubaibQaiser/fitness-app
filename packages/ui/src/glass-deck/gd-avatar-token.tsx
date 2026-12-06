@@ -25,6 +25,8 @@ export type GdAvatarTokenProps = {
   badge?: 'flag' | 'draft';
   /** Count up to play the pop (a client was just done). */
   pop?: number;
+  /** A done token goes quiet on Today's cleared day (`gdTokenLook`). */
+  quiet?: boolean;
   look: GlassLook;
 };
 
@@ -35,7 +37,15 @@ const fill = { position: 'absolute', inset: 0 } as const;
  * pop is a Web Animation, one curve per keyframe segment. Hidden from assistive technology: the row or
  * button around it carries the client's name.
  */
-export const GdAvatarToken = ({ name, size, state, badge, pop = 0, look }: GdAvatarTokenProps) => {
+export const GdAvatarToken = ({
+  name,
+  size,
+  state,
+  badge,
+  pop = 0,
+  quiet = false,
+  look,
+}: GdAvatarTokenProps) => {
   if (badge !== undefined && size !== 'phone')
     throw new Error('GdAvatarToken: only the phone token has a badge');
   const mode = useGlassDeckMode();
@@ -43,7 +53,7 @@ export const GdAvatarToken = ({ name, size, state, badge, pop = 0, look }: GdAva
   const reduced = useReducedMotion();
   const rm = reduced ? ' gd-rm' : '';
   const d = GD_TOKEN[size];
-  const l = gdTokenLook(state);
+  const l = gdTokenLook(state, quiet);
   const ref = useGdTokenPop(pop, reduced);
   return (
     <View
@@ -74,7 +84,7 @@ export const GdAvatarToken = ({ name, size, state, badge, pop = 0, look }: GdAva
           ...fill,
           borderRadius: GD_RADIUS_ROUND,
           backgroundColor: c.lens,
-          opacity: l.showCheck ? 1 : 0,
+          opacity: l.fill === 'lens' ? 1 : 0,
         }}
       />
       <View
@@ -100,7 +110,7 @@ export const GdAvatarToken = ({ name, size, state, badge, pop = 0, look }: GdAva
           transform: [{ scale: l.showCheck ? 1 : GD_TOKEN.iconScale }],
         }}
       >
-        <GdIcon name="check" use="default" color={c.onLens} />
+        <GdIcon name="check" use="default" color={quiet ? c.ink2 : c.onLens} />
       </View>
       {badge === undefined ? null : (
         <View

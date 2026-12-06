@@ -21,6 +21,9 @@ export const GdSegmented = ({
   semantics = 'pressed',
   equal = false,
   label,
+  buttonPadX,
+  gap,
+  countsHidden = false,
 }: GdSegmentedProps) => {
   const spec = GD_SEGMENTED[variant];
   const { place, jump, onTrackLayout, onItemLayout } = useGdSegmented(
@@ -45,6 +48,9 @@ export const GdSegmented = ({
           active={item.id === value}
           semantics={semantics}
           equal={equal}
+          padX={buttonPadX ?? spec.buttonPadX}
+          gap={gap ?? spec.gap}
+          countHidden={countsHidden}
           onPress={() => onChange(item.id)}
           onLayout={onItemLayout(item.id)}
         />

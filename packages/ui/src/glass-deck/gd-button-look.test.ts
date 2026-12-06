@@ -44,6 +44,17 @@ describe('gdButtonLook against doc 9.2', () => {
   });
 });
 
+describe("Today's hero button (today.html .hero-go)", () => {
+  it('is 48 high, padded 20, on far glass, with the arrow', () => {
+    expect(gdButtonLook('hero')).toMatchObject({
+      height: 48,
+      padX: 20,
+      ground: 'far',
+      arrow: true,
+    });
+  });
+});
+
 describe('gdDockPlace against doc 9.3', () => {
   it('phone: 358 wide at 390, 12 above the safe area', () => {
     expect(gdDockPlace(390, 34)).toEqual({ layout: 'phone', width: 358, height: 64, bottom: 46 });

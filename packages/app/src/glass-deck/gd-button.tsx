@@ -11,6 +11,7 @@ import {
   GdIcon,
   GlassDeckRecipe,
   type GdButtonKind,
+  type GdIconName,
 } from '@gymos/ui';
 import { GdPressable } from './gd-pressable';
 import { useGdButton } from './use-gd-button';
@@ -23,6 +24,14 @@ export type GdButtonProps = {
   disabled?: boolean;
   /** The phone Today row's smaller buttons (46 high, 15 px). */
   todayRow?: boolean;
+  /** A leading icon (Today's Skip: `up`), 20 px like every button icon. */
+  icon?: GdIconName;
+  /** The accessible name when it says more than the label (Today's Skip, 3.10). */
+  name?: string;
+  /** Icon only: the label is not drawn (Today's compact Skip, 2.3); `name` or the label still names it. */
+  iconOnly?: boolean;
+  /** `aria-keyshortcuts` on the web. */
+  shortcuts?: string;
 };
 
 /** The primary's arrow moves 3 px on hover over 240 ms `out`; the transition is web only. */
@@ -42,15 +51,21 @@ export const GdButton = ({
   onPress,
   disabled = false,
   todayRow = false,
+  icon,
+  name,
+  iconOnly = false,
+  shortcuts,
 }: GdButtonProps) => {
   const { look, lens, color, text, reduced } = useGdButton(kind, todayRow);
   const [hover, setHover] = useState(false);
   const onLens = look.ground === 'lens';
   const body = (
     <>
-      <Text style={[text, { color }]}>{label}</Text>
+      {icon === undefined ? null : <GdIcon name={icon} color={color} />}
+      {iconOnly ? null : <Text style={[text, { color }]}>{label}</Text>}
       {look.arrow ? (
-        <View style={arrowStyle(hover, reduced)}>
+        // Only the primary's arrow moves on hover (today.html `.a-go:hover .i`).
+        <View style={arrowStyle(hover && onLens, reduced)}>
           <GdIcon name="rightArrow" color={color} />
         </View>
       ) : null}
@@ -70,7 +85,8 @@ export const GdButton = ({
   return (
     <GdPressable
       role="button"
-      aria-label={label}
+      aria-label={name ?? label}
+      {...(shortcuts === undefined ? {} : { 'aria-keyshortcuts': shortcuts })}
       disabled={disabled}
       onPress={onPress}
       onHoverIn={() => setHover(true)}

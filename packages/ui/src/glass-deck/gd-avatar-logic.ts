@@ -63,11 +63,15 @@ export const gdVisibleTokens = (
 
 export type GdTokenState = 'todo' | 'done' | 'loading';
 
-/** What the disc, its text and its parts wear in a state (9.4). `onLens`: the done fill. */
-export const gdTokenLook = (state: GdTokenState) =>
+/**
+ * What the disc, its text and its parts wear in a state (9.4). `onLens`: the done fill. `quiet`: on Today's
+ * cleared day a done token goes quiet, `g1` with an `ink-2` check, so the ring is the one loud thing
+ * (today.html `.cleared .tok.done .disc`).
+ */
+export const gdTokenLook = (state: GdTokenState, quiet = false) =>
   ({
-    fill: state === 'done' ? 'lens' : state === 'loading' ? 'field' : 'g1',
-    text: state === 'done' ? 'onLens' : 'ink',
+    fill: state === 'done' ? (quiet ? 'g1' : 'lens') : state === 'loading' ? 'field' : 'g1',
+    text: state === 'done' ? (quiet ? 'ink2' : 'onLens') : 'ink',
     ring: state === 'loading' ? 'edge' : null,
     showInitials: state === 'todo',
     showCheck: state === 'done',
