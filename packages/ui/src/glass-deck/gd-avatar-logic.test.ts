@@ -36,6 +36,9 @@ describe('initials', () => {
     ['Cher', 'CH'],
     ['x', 'X'],
     ['élodie dupont', 'ÉD'],
+    ['Adnan (Demo)', 'AD'],
+    ['Demo client 12', 'D1'],
+    ['Sara —', 'SA'],
   ])('%s gives %s', (name, expected) => expect(gdInitials(name)).toBe(expected));
   it('throws on a name with no letters', () => expect(() => gdInitials('   ')).toThrow());
 });
