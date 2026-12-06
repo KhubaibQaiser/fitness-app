@@ -1,0 +1,128 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { gdSpringCurve, gdSpringEasing } from '@gymos/ui';
+import type { CardRegistry } from './today-card-registry';
+import { SAY } from './today-deck-copy';
+import type { DeckClient } from './today-deck-data';
+import type { ViewHandle } from './today-view-handle';
+
+/** The nudge that shows the card turns: once per entrance on the phone, 1 s after the deal (5.6). */
+const NUDGE = { afterMs: 1000, ms: 600, deg: 10 } as const;
+
+type Turning = { id: string; back: boolean; dir: 1 | -1 };
+
+const focus = (ref: { current: ViewHandle | null }) =>
+  (ref.current as unknown as HTMLElement | null)?.focus({ preventScroll: true });
+
+/**
+ * Web, phone only: the top card turns over to show its back (design.md 5.6). While it turns both sides draw
+ * on frozen glass and the face runs the turn spring, growing 5% at the half; the lift and the glints follow.
+ * Reduced motion swaps the sides on the 120 ms crossfade. A drag starting mid-turn lands it at once.
+ */
+export const useCardTurn = (
+  registry: CardRegistry,
+  front: DeckClient | null,
+  phone: boolean,
+  reduced: boolean,
+  say: (text: string) => void,
+  entrance: number,
+) => {
+  const [backOf, setBackOf] = useState<string | null>(null);
+  const [turning, setTurning] = useState<Turning | null>(null);
+  const [refs] = useState(() => ({
+    a: { current: null as ViewHandle | null },
+    b: { current: null as ViewHandle | null },
+  }));
+  const running = useRef<Animation[]>([]);
+  const frontId = front?.id ?? null;
+  // A card shows its back only while it is the top card on a phone; anything else turns it face up.
+  const flipped = phone && backOf !== null && backOf === frontId;
+
+  const finish = (t: Turning) => {
+    running.current.forEach((a) => a.cancel());
+    running.current = [];
+    setTurning(null);
+    setBackOf(t.back ? t.id : null);
+    focus(t.back ? refs.b : refs.a);
+  };
+
+  useLayoutEffect(() => {
+    if (turning === null) return;
+    const parts = registry.get(turning.id);
+    if (parts === undefined) {
+      finish(turning);
+      return;
+    }
+    const from = turning.back ? 0 : 180;
+    const to = turning.back ? 180 * turning.dir : 0;
+    const timing = { duration: gdSpringCurve('turn').durationMs, easing: gdSpringEasing('turn') };
+    const face = parts.face.animate(
+      [
+        { transform: `rotateY(${from}deg) scale(1)` },
+        { transform: `rotateY(${(from + to) / 2}deg) scale(1.05)`, offset: 0.5 },
+        { transform: `rotateY(${to}deg) scale(1)` },
+      ],
+      timing,
+    );
+    parts.shadow.style.display = 'block';
+    running.current = [
+      face,
+      parts.lift.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], timing),
+      parts.glintA.animate([{ opacity: 0 }, { opacity: 0.5, offset: 0.4 }, { opacity: 0 }], timing),
+      parts.glintB.animate([{ opacity: 0 }, { opacity: 0.5, offset: 0.6 }, { opacity: 0 }], timing),
+    ];
+    face.finished.then(
+      () => {
+        parts.shadow.style.display = 'none';
+        finish(turning);
+      },
+      (error: unknown) => {
+        parts.shadow.style.display = 'none';
+        // A cancelled turn (landed by a drag, or the card left) rejects with AbortError; that is expected.
+        if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+      },
+    );
+    // `finish` reads only refs and setters; the turn runs once per `turning`.
+  }, [turning, registry]);
+
+  // The nudge: a small turn and back, once per entrance, so the coach sees the card has a back.
+  useEffect(() => {
+    if (!phone || reduced || entrance === 0 || frontId === null) return undefined;
+    const t = setTimeout(() => {
+      registry
+        .get(frontId)
+        ?.face.animate(
+          [
+            { transform: 'rotateY(0deg)' },
+            { transform: `rotateY(${-NUDGE.deg}deg)` },
+            { transform: 'rotateY(0deg)' },
+          ],
+          { duration: NUDGE.ms, easing: gdSpringEasing('turn') },
+        );
+    }, NUDGE.afterMs);
+    return () => clearTimeout(t);
+    // Once per entrance: the top card at the deal is nudged, later top cards are not.
+  }, [entrance, phone, reduced]);
+
+  return {
+    refs,
+    id: frontId,
+    flipped,
+    turning: turning !== null,
+    turn: (dir: 1 | -1) => {
+      if (!phone || front === null || turning !== null) return;
+      const t: Turning = { id: front.id, back: !flipped, dir };
+      say(SAY.turned(front.name, t.back));
+      if (reduced) {
+        setBackOf(t.back ? t.id : null);
+        focus(t.back ? refs.b : refs.a);
+        return;
+      }
+      setTurning(t);
+    },
+    land: () => {
+      if (turning !== null) finish(turning);
+    },
+  };
+};
