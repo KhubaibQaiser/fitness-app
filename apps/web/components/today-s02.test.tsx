@@ -83,6 +83,9 @@ const overdue = (n: number, days: number): TodayItem => ({
   clientId: `c${n}`,
   clientName: `Demo client ${n}`,
   lastWeight: null,
+  weights: [],
+  notes: [],
+  livePlan: null,
   reason: {
     kind: 'CHECKIN_OVERDUE',
     checkInId: `k${n}`,

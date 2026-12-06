@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { type Action } from '@gymos/core/rbac';
 import { dbTimestampToMillis, iso, isoDate, schema as s, toStrictIso, type Db } from '@gymos/db';
@@ -7,6 +7,7 @@ import { attentionStatus } from './attention';
 import { type ClientScope } from './client-scope';
 import { listIntakeDrafts, type IntakeDraftSummary } from './intake-drafts';
 import { daysBetween, outletToday } from './outlet-day';
+import { weightChanges, type WeightPoint } from './progress';
 
 /** Why a client is in the queue, as data: the UI phrases it ("Check-in 10 days overdue"). */
 export type TodayReason =
@@ -14,25 +15,57 @@ export type TodayReason =
   | { kind: 'PLAN_NEEDS_REVIEW'; planId: string; planVersion: number }
   | { kind: 'CHECKIN_OVERDUE'; checkInId: string; scheduledFor: string; daysOverdue: number }
   | { kind: 'CHECKIN_DUE'; checkInId: string; scheduledFor: string }
-  | { kind: 'DRAFT_AWAITING_PUBLISH'; planId: string; planVersion: number };
+  | { kind: 'DRAFT_AWAITING_PUBLISH'; planId: string; planVersion: number; madeAt: string };
 
 /** A client's coach (F7.10); `isViewer` when it is the signed-in coach. */
 export type TodayCoach = { name: string; isViewer: boolean };
 
 /**
+ * The reading behind the first flag of a red-flag check-in, as the card's figure. A weight change
+ * is `ProgressCheckIn.changeKg` (negative is a loss) over the `days` since the weight it is
+ * measured against.
+ */
+export type FlaggedReading =
+  | { flag: 'BP_CRISIS' | 'BP_ELEVATED_WITH_MEDICAL'; systolic: number; diastolic: number }
+  | { flag: 'RHR_SPIKE'; bpm: number }
+  | { flag: 'RAPID_LOSS'; changeKg: number; days: number };
+
+/**
  * More of a reason (F7.10), only where the role may read it elsewhere in the API: the flags of the
  * check-in that raised a red flag (`checkin.read` and `vitals.read`), and the foods that clash with
- * the client's restrictions on a blocked plan (`plan.read` and `dietary.read`).
+ * the client's restrictions on a blocked plan (`plan.read` and `dietary.read`). `reading` is the
+ * first flag's figure, null when the check-in holds none; `moreFlags` counts the other flags.
  */
 export type TodayReasonDetail =
-  | { kind: 'RED_FLAG'; checkInId: string; scheduledFor: string; flags: string[] }
+  | {
+      kind: 'RED_FLAG';
+      checkInId: string;
+      scheduledFor: string;
+      flags: string[];
+      reading: FlaggedReading | null;
+      moreFlags: number;
+    }
   | { kind: 'PLAN_NEEDS_REVIEW'; conflicts: { foodName: string; allergen: string }[] };
+
+/** The newest weigh-ins a card carries, for the chart and the earlier-weigh-ins well. */
+export const TODAY_WEIGHTS_MAX = 8;
+/** The newest coach notes a card carries. */
+export const TODAY_NOTES_MAX = 3;
+
+export type TodayWeight = { kg: number; at: string };
+export type TodayNote = { id: string; body: string; createdAt: string };
 
 export type TodayItem = {
   clientId: string;
   clientName: string;
   /** Latest weigh-in; `at` is ISO 8601 with an offset. Null when none or no vitals.read. */
-  lastWeight: { kg: number; at: string } | null;
+  lastWeight: TodayWeight | null;
+  /** The newest `TODAY_WEIGHTS_MAX` weigh-ins, oldest first. Empty when none or no vitals.read. */
+  weights: TodayWeight[];
+  /** The newest `TODAY_NOTES_MAX` notes (deleted ones left out), newest first. Empty without notes.read. */
+  notes: TodayNote[];
+  /** The published plan; null when there is none or no plan.read. */
+  livePlan: { version: number; publishedAt: string } | null;
   reason: TodayReason;
   /** The client's active coach; null when unassigned. */
   coach: TodayCoach | null;
@@ -155,6 +188,155 @@ const flagsOf = (engineOutput: Record<string, unknown> | null): string[] => {
 };
 
 /**
+ * The figure of each flagged check-in's first flag (engine order: blood pressure, resting heart
+ * rate, weight loss), keyed by check-in id. The weight change is `weightChanges`, the progress
+ * series' own `changeKg`, with the days back to the weight it is measured against. Null where the
+ * check-in holds no such reading, or its flag is not one the engine names today.
+ */
+const flaggedReadings = async (
+  db: Db,
+  flagged: { id: string; clientId: string; engineOutput: Record<string, unknown> | null }[],
+): Promise<Map<string, FlaggedReading | null>> => {
+  const clientIds = [...new Set(flagged.map((f) => f.clientId))];
+  if (clientIds.length === 0) return new Map();
+  const [rows, goals] = await Promise.all([
+    db
+      .select({
+        id: s.checkIns.id,
+        goalId: s.checkIns.goalId,
+        scheduledFor: s.checkIns.scheduledFor,
+        weightKg: s.vitals.weightKg,
+        systolic: s.vitals.bpSystolic,
+        diastolic: s.vitals.bpDiastolic,
+        restingHr: s.vitals.restingHr,
+      })
+      .from(s.checkIns)
+      .leftJoin(s.vitals, eq(s.checkIns.vitalsId, s.vitals.id))
+      .where(inArray(s.checkIns.clientId, clientIds))
+      .orderBy(asc(s.checkIns.scheduledFor), asc(s.checkIns.id)),
+    db
+      .select({
+        id: s.clientGoals.id,
+        startDate: s.clientGoals.startDate,
+        startWeightKg: s.clientGoals.startWeightKg,
+      })
+      .from(s.clientGoals)
+      .where(inArray(s.clientGoals.clientId, clientIds)),
+  ]);
+  const starts = new Map<string, WeightPoint>(
+    goals.map((g) => [g.id, { kg: g.startWeightKg, date: g.startDate }]),
+  );
+  const changes = weightChanges(rows, starts);
+  const at = new Map(rows.map((r, i) => [r.id, { row: r, change: changes[i] }]));
+
+  return new Map(
+    flagged.map((f) => {
+      const found = at.get(f.id);
+      const lead = flagsOf(f.engineOutput)[0];
+      if (found === undefined) throw new Error(`Today: flagged check-in ${f.id} vanished mid-read`);
+      const { row, change } = found;
+      let reading: FlaggedReading | null = null;
+      if (lead === 'BP_CRISIS' || lead === 'BP_ELEVATED_WITH_MEDICAL') {
+        if (row.systolic !== null && row.diastolic !== null) {
+          reading = { flag: lead, systolic: row.systolic, diastolic: row.diastolic };
+        }
+      } else if (lead === 'RHR_SPIKE') {
+        if (row.restingHr !== null) reading = { flag: lead, bpm: row.restingHr };
+      } else if (lead === 'RAPID_LOSS') {
+        if (change?.changeKg != null && change.since !== null) {
+          reading = {
+            flag: lead,
+            changeKg: change.changeKg,
+            days: daysBetween(change.since, row.scheduledFor),
+          };
+        }
+      }
+      return [f.id, reading];
+    }),
+  );
+};
+
+/** Each client's newest weigh-ins (not replaced ones), oldest first, `TODAY_WEIGHTS_MAX` at most. */
+const recentWeights = async (db: Db, clientIds: string[]) => {
+  const byClient = new Map<string, TodayWeight[]>();
+  if (clientIds.length === 0) return byClient;
+  const ranked = db
+    .select({
+      clientId: s.vitals.clientId,
+      kg: sql<number>`${s.vitals.weightKg}::float`.as('kg'),
+      at: sql<string>`${s.vitals.recordedAt}`.as('at'),
+      rank: sql<number>`(row_number() over (
+        partition by ${s.vitals.clientId} order by ${s.vitals.recordedAt} desc, ${s.vitals.id} desc
+      ))::int`.as('rank'),
+    })
+    .from(s.vitals)
+    .where(
+      and(
+        inArray(s.vitals.clientId, clientIds),
+        isNotNull(s.vitals.weightKg),
+        s.vitalsNotReplaced(s.vitals.id),
+      ),
+    )
+    .as('ranked_weights');
+  const rows = await db
+    .select()
+    .from(ranked)
+    .where(lte(ranked.rank, TODAY_WEIGHTS_MAX))
+    .orderBy(asc(ranked.clientId), desc(ranked.rank));
+  for (const r of rows) {
+    byClient.set(r.clientId, [
+      ...(byClient.get(r.clientId) ?? []),
+      { kg: r.kg, at: toStrictIso(r.at) },
+    ]);
+  }
+  return byClient;
+};
+
+/** Each client's newest notes that are not deleted, newest first, `TODAY_NOTES_MAX` at most. */
+const recentNotes = async (db: Db, clientIds: string[]) => {
+  const byClient = new Map<string, TodayNote[]>();
+  if (clientIds.length === 0) return byClient;
+  const ranked = db
+    .select({
+      id: s.coachNotes.id,
+      clientId: s.coachNotes.clientId,
+      body: s.coachNotes.body,
+      createdAt: sql<string>`${s.coachNotes.createdAt}`.as('created_at'),
+      rank: sql<number>`(row_number() over (
+        partition by ${s.coachNotes.clientId} order by ${s.coachNotes.createdAt} desc, ${s.coachNotes.id} desc
+      ))::int`.as('rank'),
+    })
+    .from(s.coachNotes)
+    .where(and(inArray(s.coachNotes.clientId, clientIds), isNull(s.coachNotes.deletedAt)))
+    .as('ranked_notes');
+  const rows = await db
+    .select()
+    .from(ranked)
+    .where(lte(ranked.rank, TODAY_NOTES_MAX))
+    .orderBy(asc(ranked.clientId), asc(ranked.rank));
+  for (const r of rows) {
+    byClient.set(r.clientId, [
+      ...(byClient.get(r.clientId) ?? []),
+      { id: r.id, body: r.body, createdAt: toStrictIso(r.createdAt) },
+    ]);
+  }
+  return byClient;
+};
+
+/** Each client's published plan (at most one per client, meal_plans_one_published_uq). */
+const livePlans = async (db: Db, clientIds: string[]) =>
+  clientIds.length === 0
+    ? []
+    : db
+        .select({
+          clientId: s.mealPlans.clientId,
+          version: s.mealPlans.version,
+          publishedAt: s.mealPlans.publishedAt,
+        })
+        .from(s.mealPlans)
+        .where(and(inArray(s.mealPlans.clientId, clientIds), eq(s.mealPlans.status, 'PUBLISHED')));
+
+/**
  * A blocked plan's foods that clash with the client's restrictions now, by publish's own check.
  * ponytail: a few reads per blocked plan, on every pulse too; batch them if blocked plans pile up.
  */
@@ -249,8 +431,11 @@ export const getTodayQueue = async (
         clientId: s.mealPlans.clientId,
         version: s.mealPlans.version,
         status: s.mealPlans.status,
+        createdAt: s.mealPlans.createdAt,
+        // The outer column is written out: ${s.mealPlans.clientId} renders unqualified in this
+        // one-table select, so inside the subquery it would be m.client_id compared with itself.
         isLatest: sql<boolean>`${s.mealPlans.version} = (
-          select max(m.version) from meal_plans m where m.client_id = ${s.mealPlans.clientId}
+          select max(m.version) from meal_plans m where m.client_id = "meal_plans"."client_id"
         )`,
       })
       .from(s.mealPlans)
@@ -314,7 +499,17 @@ export const getTodayQueue = async (
   // Details are read only where the role may read them elsewhere: the check-in (GET
   // /v1/check-ins/{id}), and the plan with the client's restrictions (dietary.read). The red-flag
   // reason is health detail, so on Today it also needs vitals.read (owner's ruling, F7.10).
-  const [flagCheckIns, conflicts] = await Promise.all([
+  // Each card carries its own history, read once for all of them. A grant is applied here, where
+  // the rows are read, so a role never loads what the card would not show: weights need
+  // vitals.read (as lastWeight does), notes notes.read and the live plan plan.read, the grants of
+  // their own endpoints.
+  const queued = new Set([
+    ...dueCheckIns.map((d) => d.clientId),
+    ...plans.map((p) => p.clientId),
+    ...flagged.map((f) => f.id),
+  ]);
+  const idsAllowing = (action: Action) => [...queued].filter((id) => readable(id, action));
+  const [flagCheckIns, conflicts, weightsOf, notesOf, live] = await Promise.all([
     redFlagCheckIns(
       db,
       flagged
@@ -326,9 +521,22 @@ export const getTodayQueue = async (
         .filter((p) => readable(p.clientId, 'plan.read') && readable(p.clientId, 'dietary.read'))
         .map(async (p) => [p.id, await planConflicts(db, p.id)] as const),
     ),
+    recentWeights(db, idsAllowing('vitals.read')),
+    recentNotes(db, idsAllowing('notes.read')),
+    livePlans(db, idsAllowing('plan.read')),
   ]);
+  const readings = await flaggedReadings(db, flagCheckIns);
+  const liveOf = new Map(live.map((p) => [p.clientId, p]));
   const flagCheckIn = new Map(flagCheckIns.map((c) => [c.clientId, c]));
   const conflictsOf = new Map(conflicts);
+
+  const livePlanOf = (clientId: string) => {
+    const plan = liveOf.get(clientId);
+    // A published plan always has its date; a row without one is not shown as live.
+    return plan === undefined || plan.publishedAt === null
+      ? null
+      : { version: plan.version, publishedAt: toStrictIso(plan.publishedAt) };
+  };
 
   // Each item needs its reason's grant, and the weight needs vitals.read; what a role may not read
   // is left out, so the counts (group lengths) match what it sees.
@@ -349,6 +557,9 @@ export const getTodayQueue = async (
           !scope.allows('vitals.read', client)
             ? null
             : { kg: client.lastWeightKg, at: toStrictIso(client.lastWeightAt) },
+        weights: weightsOf.get(clientId) ?? [],
+        notes: notesOf.get(clientId) ?? [],
+        livePlan: livePlanOf(clientId),
         reason,
         coach: coachOf(client.coachId, client.coachName),
         detail,
@@ -390,6 +601,7 @@ export const getTodayQueue = async (
 
   const redFlags = flagged.flatMap(({ id, since }) => {
     const checkIn = flagCheckIn.get(id);
+    const flags = flagsOf(checkIn?.engineOutput ?? null);
     return item(
       id,
       { kind: 'RED_FLAG', since },
@@ -399,7 +611,9 @@ export const getTodayQueue = async (
             kind: 'RED_FLAG',
             checkInId: checkIn.id,
             scheduledFor: checkIn.scheduledFor,
-            flags: flagsOf(checkIn.engineOutput),
+            flags,
+            reading: readings.get(checkIn.id) ?? null,
+            moreFlags: Math.max(0, flags.length - 1),
           },
     );
   });
@@ -414,7 +628,12 @@ export const getTodayQueue = async (
   });
   const drafts = plans.flatMap((p) =>
     p.status === 'DRAFT' && p.isLatest
-      ? item(p.clientId, { kind: 'DRAFT_AWAITING_PUBLISH', planId: p.id, planVersion: p.version })
+      ? item(p.clientId, {
+          kind: 'DRAFT_AWAITING_PUBLISH',
+          planId: p.id,
+          planVersion: p.version,
+          madeAt: toStrictIso(p.createdAt),
+        })
       : [],
   );
 
