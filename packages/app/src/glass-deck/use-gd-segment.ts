@@ -3,6 +3,7 @@
 import { useWindowDimensions } from 'react-native';
 import {
   GD_SEGMENTED,
+  GD_TYPE_ROLES,
   gdBreakpoint,
   GLASS_DECK_COLORS,
   useGlassDeckMode,
@@ -20,7 +21,8 @@ export const useGdSegment = (variant: GdSegmentedVariant, active: boolean, hover
     // Active or hovered (pointer devices): `ink`; else `ink-2`.
     color: active || hover ? c.ink : c.ink2,
     countColor: c.ink2,
-    label: gdText(spec.role, breakpoint, active),
+    // A role with no alt weight (the dock label, 500 in shared design.md 5) keeps its weight when active.
+    label: gdText(spec.role, breakpoint, active && 'weightAlt' in GD_TYPE_ROLES[spec.role]),
     count: gdText(spec.role, breakpoint),
   };
 };
