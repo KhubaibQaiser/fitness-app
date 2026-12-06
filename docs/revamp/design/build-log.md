@@ -1,0 +1,54 @@
+# Build log: Glass Deck
+
+The build's own file (design/build.md, "Reporting doc gaps and tested values"). The design lane folds these entries back into the docs. Newest entries last in each section.
+
+## 1. Doc gaps (a doc failed the builder)
+
+### 2026-12-06, PR 1 (Foundation)
+
+1. **`expo-linear-gradient` is named by the docs' React Native notes (shared 3, 4, 9.x "LinearGradient") but is not installed** in `apps/mobile`, `packages/ui` or `packages/platform`. Used instead, all installed: `react-native-svg` gradients for the pools (radial, `closest-side` is the default `r=50%` of a square), the vignette, the sheen and the light edge ring (a 1 px gradient stroke inside the radius, which needs no mask); `react-native-reanimated` for the drift; a tiled PNG for the grain. React Native 0.88 also has `backgroundImage` gradient styles; not used because nothing about them is tested here.
+2. **`expo-haptics` is installed** (`apps/mobile` and `packages/platform` list `~58.0.8`; `packages/platform/src/haptics.native.ts` wraps it). This settles the open check in shared 10.7.
+3. **Native fonts, weight 650 (shared open point 20).** Checked in the installed packages (0.4.2): `@expo-google-fonts/onest` ships static cuts 100, 200, 300, 400, 500, 600, 700, 800, 900; `@expo-google-fonts/schibsted-grotesk` ships static cuts 400, 500, 600, 700, 800, 900 (plus italics). Neither ships a variable font and neither has 650. Nothing is substituted: `font-family.native.ts` maps only the cuts the doc's weights have (Onest 400 and 500; Schibsted Grotesk 500) and throws for 650, so a screen cannot silently draw the wrong weight. The use-font-gate loads those three. Options for the owner: (a) 600 or 700 as the stand-in for 650, per role or everywhere; (b) commit a variable TTF for each family beside the Archivo files (O90 is the precedent) and drive the weight with font variation settings where React Native supports them (not checked here, and not known to work on iOS); (c) a different weight set for native only, chosen by eye on the device. A contrast and wrapping check follows any choice, since 650 to 600 or 700 changes text width. **Ruled (O217, 2026-12-06): decide by eye in the Today screen pull request.** Native keeps throwing for 650 until then; he sees 600 and 700 on the simulator beside the prototype and chooses per role.
+4. **Web fonts.** Loaded as `@fontsource-variable/onest` and `@fontsource-variable/schibsted-grotesk` through `fonts.web.css` (O216). Their own families are named "Onest Variable" and "Schibsted Grotesk Variable"; the CSS registers the same files as "Onest" and "Schibsted Grotesk", the names the doc's `f-ui` and `f-display` stacks use (the Archivo precedent).
+5. **Button line height.** Section 5's Button row gives a size (15 or 16) and no line height. The prototype's buttons compute 24px (`.act` 16/24, `.a-go` 15/24, inherited from the body), and the prototype wins, so both button roles use 24. The doc should add it.
+6. **Ring figure tracking at 1024 to 1279.** The row says "0 (-.03em desktop)" and sizes 40/1 for 1024 to 1279. Read as: -.03em at both desktop widths, 0 on the phone. Confirm.
+7. **Growth class of the card unit and the hero's second sentence.** Section 5's text-size rule names "the card figure, the ring, the hero" as not growing and says nothing of the unit ("kg") that sits beside the figure. Treated as fixed (so the pair keeps its proportion). Confirm.
+8. **High-contrast light edge.** Section 4 says the 1 px edge is drawn in `ink-2` in high contrast; it does not say whether the light edge (mid and near) stays. It is dropped there, so the outline reads as one clear line. Confirm.
+9. **The grain PNG (open point 23).** Not specified. Rendered from the doc's own SVG filter in Chromium (Playwright) at 160 px, 320 px and 480 px, transparent background, as `grain.png`, `grain@2x.png`, `grain@3x.png` beside `sky.native.tsx`; Metro picks the density.
+10. **Shadows and the light edge on native (open point 23).** Not specified. Used React Native's `boxShadow` (stable in 0.88): it takes several layers, a negative spread, a tint and `inset`, which draws the two-layer tinted shadows, the plain edge, the thumb highlight and the well's inset shadow and lip as the CSS writes them. The doc's two 1 px gradient strips for the well are not needed.
+11. **Native blur values (open point 19).** Not specified. Android: expo-blur `intensity` is the radius in px at reduction factor 1, the rule the Floodlight surface already follows, so intensity is the tuning token's px (22, 40). iOS: the system chrome material (mid) or sheet material (near) at intensity 100 under the Glass Deck tint, as `blur-surface.ios.tsx` does. Saturation (1.6, 1.7) has no native control and is lost.
+12. **When the sky re-places itself on native (open point 22).** Not specified. The hour is read once and held, as the prototype does; the light does not move while the app is open.
+13. **A Metro-bundled PNG needs a type declaration** (`assets.d.ts`); no repo precedent existed for images in `packages/ui`.
+
+## 2. Contradictions
+
+### 2026-12-06, PR 1 (Foundation)
+
+1. **No-blur fallback.** Section 4 first says that with no `backdrop-filter` mid and near glass "take the near tint `g3` (solid, no blur)", then, in the same paragraph, rules (O200) an opaque fill (`#f9fbfb` / `#061c21`; far `#f4f7f7` / `#061b20`). Built the ruling; the `g3` sentence is stale.
+2. **The glass tint tokens appear twice** (sections 2.1/2.2 and 4.1) with equal values. A test reads the doc tables and compares every token, so a change to one table without the other fails it.
+
+## 3. Tested native values (doc says / tested value / device)
+
+### 2026-12-06, PR 1 (Foundation)
+
+No native value was run on a device in this pull request: the unit's brief limits it to what tests can verify. Every row below is therefore "not run" and is a first value to test, not a tested one.
+
+| Value                                                 | Doc says                               | Value built                                               | Device  |
+| ----------------------------------------------------- | -------------------------------------- | --------------------------------------------------------- | ------- |
+| Mid and near blur, Android 12 and up                  | not specified (open point 19)          | `intensity` 22 and 40, reduction factor 1                 | not run |
+| Mid and near blur, iOS                                | not specified (open point 19)          | system chrome and sheet material, intensity 100           | not run |
+| Saturation 1.6 and 1.7 on native                      | not specified                          | dropped                                                   | not run |
+| Weight 650 on native                                  | not specified (open point 20)          | none, throws (item 3 of section 1)                        | not run |
+| Shadows, inset edges and wells                        | not specified (open point 23)          | `boxShadow` layers                                        | not run |
+| Light edge ring                                       | not specified (open point 23)          | SVG gradient stroke, 1 px, inset 0.5                      | not run |
+| Sky pools                                             | "a Skia canvas, or two gradient views" | SVG radial gradient, Reanimated drift 46 s and 58 s       | not run |
+| Icon path strings with `.500.500` and `01-` arc flags | exact strings of section 8             | kept character for character, drawn by `react-native-svg` | not run |
+
+## 4. Evidence notes
+
+### 2026-12-06, PR 1 (Foundation)
+
+1. **Turning card (g2f).** The prototype's turning `.side` has no outer shadow (the near `--sh` is swapped out); the build's g2f keeps the near shadow. Visible as a soft halo under the g2f sample in `surfaces-build-*` against `surfaces-proto-*`. Not changed here: the doc (lines 57, 163, 176) says only that g2f has no live blur and is silent on the shadow. Confirm which is meant.
+2. **No prototype sample for the solid fallback.** The prototype has only a stale `@supports` rule for g3; `solid-build-*` has no pair.
+3. **No Today sample for `chartNotePill`**, and the `alert` and `off` icons come from the clients and auth prototypes (their `<symbol>` markup is injected into today.html for the icon pairs).
+4. **Compact (1024 to 1279) type metrics** are not in the 1440 pair; they are covered by `type.test.ts` against the doc table.
