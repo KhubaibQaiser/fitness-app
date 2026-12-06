@@ -46,12 +46,29 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 11. **The Gesture Handler root on web (build.md).** `GestureHandlerRootView` now wraps the web shell; `react-native-gesture-handler` is added to `transpilePackages` in `apps/web/next.config.mjs`. Not run in a browser or built locally (the build is CI's gate); the jsdom shell test mocks it, as jsdom has no native module. The doc has no gesture notes beyond the scrubber's `Pan` (10.9), so the Today card's drag set-up is for its screen pull request. Native has no root either (apps/mobile has none today): not added, since no native screen uses a gesture yet.
 12. **The shell opt-in is web only.** `RouteEntry.fullViewport` makes the web shell draw no top bar, sidebar or tab bar; no route sets it. Native draws its own tabs in `apps/mobile/app/(coach)/_layout.tsx`: hiding them for a Glass Deck screen is for the Today screen pull request.
 
+### 2026-12-06, PR 8 (Today, web)
+
+1. **A blocked plan has no date** in `GET /v1/today` (`PLAN_NEEDS_REVIEW` carries a plan id and version only), so its card has no "N d" in the list and no waiting days in the token's name. Built: no figure; the name says the kind only.
+2. **A red flag with no reading, or a reading the doc does not word**, has no sentence in 3.6. Built: "Red flag at the {date} check-in." then "+ and N more flags" and "Nobody has reviewed it yet."
+3. **The wells and the detail pane hide when they have nothing.** With no earlier weigh-in (each row needs one before it), no earlier note and no live plan, the well is not drawn; the desktop pane is not drawn either (prototype `.detail:empty`). A client who is not a draft and has no live plan gets no plan well. The doc is silent.
+4. **List rows for drafts and blocked plans.** 9.16 names no status kind for them; built `new` (no icon), with the card's strip words as the status line.
+5. **The phone week total has no type role**: `weekTotal` is drawn at 1024 px and up only. Built: the "of N" line's own size at 650 (prototype `.roll`).
+6. **The desktop detail pane has no name.** The prototype's `detailHTML` draws only the wells (what the front does not say); `cardBackName` is phone-only. Built as the prototype.
+7. **Cmd+K does nothing on Today.** The web command palette is drawn only by the old shell's bars (`app-shell.tsx`), which a full-viewport screen does not draw. Neither Today's doc nor the shared doc says whether a Glass Deck screen keeps the palette. Today's keys ignore any key with Cmd, Ctrl or Alt held, so a palette added later is not taken over. Not built here; the owner's call.
+8. **The shared dock threw on every render with an active item**: the segmented control asked the `dockLabel` role for its heavier weight, which section 5 does not give it (500 only). Fixed in `use-gd-segment.ts`: a role with no alt weight keeps its weight when active. No screen drew the dock before Today, so no existing screen changes.
+9. **The deck entrance plays on every visit** (the screen remounts when the coach comes back from an action); the deck's place (top client, filter, done clients) survives through module state, so the card is as it was (O215). The doc does not say whether the deal replays on return.
+10. **The skeleton is web-only** with the shared skeleton block; the 6 waiting tokens (phone) and 8 waiting rows (desktop) show before the count is known, and a later load keeps the last count (O225).
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
 
 1. **No-blur fallback.** Section 4 first says that with no `backdrop-filter` mid and near glass "take the near tint `g3` (solid, no blur)", then, in the same paragraph, rules (O200) an opaque fill (`#f9fbfb` / `#061c21`; far `#f4f7f7` / `#061b20`). Built the ruling; the `g3` sentence is stale.
 2. **The glass tint tokens appear twice** (sections 2.2 and 4.1) with equal values. `tokens.test.ts` checks every code tint against each table that lists it, compares the two doc tables with each other, and fails when a token the doc names in 2.1, 2.2 or 4.1 is missing from code, so changing one table without the other fails a test.
+
+### 2026-12-06, PR 8 (Today, web)
+
+1. **O222 and the brief.** Where the ruling's wording and the PR 8 brief's order of work differ on what the web build covers first, the brief's web-first scope was built; native is a later phase (section 3 below).
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -85,6 +102,14 @@ No native value was run on a device (the brief forbids the simulator and emulato
 | Arrival                                          | fade and scale in from .5 over 300 ms `OUT`            | `withTiming` on opacity and scale                                    | not run |
 | `withSpring` rest thresholds (`energyThreshold`) | not specified                                          | Reanimated defaults                                                  | not run |
 
+### 2026-12-06, PR 8 (Today, web)
+
+No native screen is built in this pull request: the native app keeps the old Today (`HomeScreen`) and its tabs. The one native value set here is the 650 substitute.
+
+| Value              | Doc says                         | Value built                                                                                                                       | Device  |
+| ------------------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Weight 650, native | O217: one substitute, 600 or 700 | 600 (`GD_NATIVE_650_SUBSTITUTE` in `packages/ui/src/glass-deck/font-family.native.ts`); the font gate loads both 600 and 700 cuts | not run |
+
 ## 4. Evidence notes
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -117,3 +142,7 @@ Checked by tests against the doc's own text and tables (`gd-avatar-logic`, `gd-r
 11. **react-native-svg has no `pathLength`**, so the arc is drawn in the circle's own units (circumference 119.38); the doc's 100-unit formula is tested and scaled.
 12. **The motion helper `withGdSegments` is native-only** (`gd-sequence.native.ts`); the web parts use Web Animations with the curve per keyframe segment through `gdAnimate`.
     Shared-parts pull requests carry no screenshots or frame sequences (new ruling, 2026-12-06). The motion helpers are proved by tests against the doc's values. In a throwaway browser run (not kept) the three springs' `linear()` strings and settle times matched the prototype's `SP.ui`, `SP.layout` and `SP.flip` exactly, and the press, roll and thumb frames matched by eye. No prototype counterpart: the turn spring and the card curve `sp-card` (later pull requests). Native was not run; the native press hook is checked by a Reanimated-mocked test.
+
+### 2026-12-06, PR 8 (Today, web)
+
+Checked by unit tests (data, queue, drag, layout, keys), a jsdom render of the screen on the web (deck, action hand-off, keys, bad data, lost connection, 10 s time-out, cleared day, desktop list and detail) and `pnpm --filter @gymos/web build`. No browser, simulator or device run was made by the builder; screenshots and frame sequences are the coordinator's. Motion (deal, drag, throw, turn, done moment, ring flight) is therefore **not seen in a browser** yet; jsdom ends every Web Animation at once.
