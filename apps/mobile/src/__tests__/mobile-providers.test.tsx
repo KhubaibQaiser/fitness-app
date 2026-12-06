@@ -64,6 +64,9 @@ describe('MobileProviders font gate (N8)', () => {
       'Inter-ExtraBold',
       'archivo-wdth112-700',
       'archivo-wdth125-700',
+      'Onest_400Regular',
+      'Onest_500Medium',
+      'SchibstedGrotesk_500Medium',
     ]);
   });
 
