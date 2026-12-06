@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { ViewStyle } from 'react-native';
 import { useReducedMotion } from '../motion/use-reduced-motion';
-import { gdPressLook, gdPressTransition } from './gd-press';
+import { gdPressWebStyle } from './gd-press';
 import { gdSpringEasing } from './gd-spring-curve';
 
 /**
@@ -13,13 +13,12 @@ import { gdSpringEasing } from './gd-spring-curve';
 export const useGdPress = () => {
   const reduced = useReducedMotion();
   const [pressed, setPressed] = useState(false);
-  const { scale, opacity } = gdPressLook(pressed, reduced);
   // CSS declarations: React Native Web writes them through, `transition` included. The type is the
   // native hook's too, so one consumer file compiles against both.
-  const style = {
-    transform: scale === 1 ? 'none' : `scale(${scale})`,
-    opacity,
-    transition: gdPressTransition(pressed, reduced, gdSpringEasing('control')),
-  } as unknown as ViewStyle;
+  const style = gdPressWebStyle(
+    pressed,
+    reduced,
+    gdSpringEasing('control'),
+  ) as unknown as ViewStyle;
   return { style, onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) };
 };
