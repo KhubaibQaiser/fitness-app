@@ -49,3 +49,10 @@ export const shadowCss = (l: ShadowLayer): string =>
 /** A shadow as the CSS value the doc writes: layers joined by a comma. */
 export const shadowsCss = (layers: readonly ShadowLayer[]): string =>
   layers.map(shadowCss).join(', ');
+
+/**
+ * The primary button's two shadow layers (shared design.md 9.2): literal values with no dark override in any
+ * of the three prototype files, so one string for both themes.
+ */
+export const GD_PRIMARY_SHADOW =
+  '0 1px 0 rgba(255,255,255,.3) inset, 0 8px 20px -8px rgba(0,0,0,.45)';
