@@ -559,6 +559,7 @@ export const todayReasonSchema = z
       kind: z.literal('DRAFT_AWAITING_PUBLISH'),
       planId: z.uuid(),
       planVersion: z.number().int(),
+      madeAt: isoInstant.openapi({ description: 'When this draft version was made.' }),
     }),
   ])
   .openapi('TodayReason');
@@ -569,6 +570,24 @@ export const todayCoachSchema = z
     description: "A client's coach; isViewer when it is the signed-in coach.",
   });
 
+export const flaggedReadingSchema = z
+  .discriminatedUnion('flag', [
+    z.object({
+      flag: z.enum(['BP_CRISIS', 'BP_ELEVATED_WITH_MEDICAL']),
+      systolic: z.number().int(),
+      diastolic: z.number().int(),
+    }),
+    z.object({ flag: z.literal('RHR_SPIKE'), bpm: z.number().int() }),
+    z.object({
+      flag: z.literal('RAPID_LOSS'),
+      changeKg: z.number().openapi({
+        description: 'Weight minus the previous weighed check-in of the goal (negative is a loss).',
+      }),
+      days: z.number().int().openapi({ description: 'Days between those two weights.' }),
+    }),
+  ])
+  .openapi('FlaggedReading');
+
 export const todayReasonDetailSchema = z
   .discriminatedUnion('kind', [
     z.object({
@@ -576,6 +595,11 @@ export const todayReasonDetailSchema = z
       checkInId: z.uuid(),
       scheduledFor: z.iso.date(),
       flags: z.array(z.string()),
+      reading: flaggedReadingSchema.nullable().openapi({
+        description:
+          "The first flag's figure; null when the check-in holds no such reading. Same grant as the detail itself (checkin.read and vitals.read).",
+      }),
+      moreFlags: z.number().int().min(0).openapi({ description: 'Flags after the first.' }),
     }),
     z.object({
       kind: z.literal('PLAN_NEEDS_REVIEW'),
@@ -593,6 +617,23 @@ export const todayItemSchema = z
     clientName: z.string(),
     lastWeight: z.object({ kg: z.number(), at: isoInstant }).nullable().openapi({
       description: 'The latest weigh-in; null when there is none or the role may not read vitals.',
+    }),
+    weights: z
+      .array(z.object({ kg: z.number(), at: isoInstant }))
+      .max(8)
+      .openapi({
+        description:
+          'The newest 8 weigh-ins, oldest first (the last is lastWeight); empty when none or the role may not read vitals.',
+      }),
+    notes: z
+      .array(z.object({ id: z.uuid(), body: z.string(), createdAt: isoInstant }))
+      .max(3)
+      .openapi({
+        description:
+          'The newest 3 coach notes, deleted ones left out, newest first; empty without notes.read.',
+      }),
+    livePlan: z.object({ version: z.number().int(), publishedAt: isoInstant }).nullable().openapi({
+      description: 'The published plan; null when there is none or the role may not read plans.',
     }),
     reason: todayReasonSchema,
     coach: todayCoachSchema

@@ -97,6 +97,30 @@ const goalOf = (row: GoalRow): ProgressGoal => ({
 
 const round2 = (kg: number): number => Math.round(kg * 100) / 100;
 
+/** A weight and the day it was taken (YYYY-MM-DD): a check-in's own day, or a goal's start. */
+export type WeightPoint = { kg: number; date: string };
+
+/**
+ * Check-ins oldest first, each with its weight change (ProgressCheckIn.changeKg): weight minus
+ * the previous weighed check-in of the same goal, or the goal's start weight for the first, and
+ * the day that earlier weight was taken (`since`). Both null when there is nothing to compare.
+ */
+export const weightChanges = (
+  rows: readonly { goalId: string; scheduledFor: string; weightKg: number | null }[],
+  goalStarts: ReadonlyMap<string, WeightPoint>,
+): { changeKg: number | null; since: string | null }[] => {
+  const last = new Map<string, WeightPoint>();
+  return rows.map((row) => {
+    const previous = last.get(row.goalId) ?? goalStarts.get(row.goalId);
+    if (row.weightKg !== null) last.set(row.goalId, { kg: row.weightKg, date: row.scheduledFor });
+    return {
+      changeKg:
+        row.weightKg === null || previous === undefined ? null : round2(row.weightKg - previous.kg),
+      since: previous?.date ?? null,
+    };
+  });
+};
+
 /**
  * One client's progress on one time axis (F7.4, S05): check-ins with weight, change and
  * adherence, the vitals entries no check-in links to (a linked entry is that check-in's weight),
@@ -123,12 +147,13 @@ export const getProgressSeries = async (
     listPlans(db, clientId),
   ]);
 
-  const startWeight = new Map(goals.map((g) => [g.id, g.startWeightKg]));
   // ponytail: past PROGRESS_LIMIT check-ins the oldest one read compares to its goal's start.
-  const lastWeight = new Map<string, number>();
-  const checkInEvents = [...checkIns].reverse().map((row): ProgressCheckIn => {
-    const previous = lastWeight.get(row.goalId) ?? startWeight.get(row.goalId);
-    if (row.weightKg !== null) lastWeight.set(row.goalId, row.weightKg);
+  const oldestFirst = [...checkIns].reverse();
+  const changes = weightChanges(
+    oldestFirst,
+    new Map(goals.map((g) => [g.id, { kg: g.startWeightKg, date: g.startDate }])),
+  );
+  const checkInEvents = oldestFirst.map((row, i): ProgressCheckIn => {
     const verdict = row.engineOutput?.type as AdjustmentRecommendation['type'] | undefined;
     return {
       kind: 'CHECK_IN',
@@ -138,8 +163,7 @@ export const getProgressSeries = async (
       status: row.status,
       completedAt: row.completedAt === null ? null : toStrictIso(row.completedAt),
       weightKg: row.weightKg,
-      changeKg:
-        row.weightKg === null || previous === undefined ? null : round2(row.weightKg - previous),
+      changeKg: changes[i]?.changeKg ?? null,
       adherenceRating: row.adherenceRating,
       verdict: verdict ?? null,
       verdictReasons: (row.engineOutput?.reasonData as VerdictReason[] | undefined) ?? null,
