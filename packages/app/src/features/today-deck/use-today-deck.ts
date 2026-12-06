@@ -5,13 +5,15 @@ import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { useSafeAreaInsets } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
-import { useToday } from '../../api';
 import { isNetworkFailure } from '../home/today-queue';
 import { parseTodayDeck } from './today-deck-data';
 import { deckLayout } from './today-deck-layout';
-import { actionHref, deckCounts, deckMode, deckQueue } from './today-deck-queue';
+import { actionHref, deckView } from './today-deck-queue';
 import { useDeckState } from './use-deck-state';
 import { useLoadPhase } from './use-load-phase';
+import { useTodaySource } from './use-today-source';
+
+const NO_COUNTS = { all: 0, overdue: 0, draft: 0, flag: 0 } as const;
 
 /**
  * Everything the Glass Deck Today screen draws, from one `GET /v1/today`, checked at the boundary. The
@@ -19,7 +21,7 @@ import { useLoadPhase } from './use-load-phase';
  */
 export const useTodayDeck = () => {
   const router = useRouter();
-  const today = useToday();
+  const today = useTodaySource();
   const { width, height } = useWindowDimensions();
   const layout = deckLayout(width, height, useSafeAreaInsets().bottom);
   const reduced = useReducedMotion();
@@ -39,8 +41,10 @@ export const useTodayDeck = () => {
   const badData = parsed !== null && !parsed.ok;
 
   const load = useLoadPhase(data !== null || badData, attempt);
-  const state = useDeckState(load.phase === 'ready' ? data : null, reduced);
+  const state = useDeckState(load.phase === 'ready' ? data : null, reduced, today.startFilter);
   const deck = state.deck;
+  // The queue, mode, counts and visible list change only with the deck, never on a frame or a timer.
+  const view = useMemo(() => (deck === null ? null : deckView(deck)), [deck]);
 
   // On data the counts start at 0 and roll up, the arc draws from 0 (5.1): one frame at 0, then the values.
   const [rolled, setRolled] = useState(0);
@@ -53,10 +57,10 @@ export const useTodayDeck = () => {
 
   const failed =
     badData || load.phase === 'timedOut' || (today.isError && today.data === undefined);
-  const queue = deck === null ? [] : deckQueue(deck);
+  const queue = view?.queue ?? [];
   const top = queue[0] ?? null;
-  const mode = deck === null ? null : deckMode(deck);
-  const counts = deck === null ? { all: 0, overdue: 0, draft: 0, flag: 0 } : deckCounts(deck);
+  const mode = view?.mode ?? null;
+  const counts = view?.counts ?? NO_COUNTS;
 
   return {
     layout,
@@ -75,7 +79,9 @@ export const useTodayDeck = () => {
     queue,
     top,
     mode,
-    counts: counting ? counts : { all: 0, overdue: 0, draft: 0, flag: 0 },
+    /** The visible clients (done ones too), or null before the deck is dealt. */
+    visibleClients: view?.visible ?? null,
+    counts: counting ? counts : NO_COUNTS,
     counting,
     shownDone: counting ? (state.week?.done ?? 0) : 0,
     nextDueOn: data?.nextDueOn ?? null,

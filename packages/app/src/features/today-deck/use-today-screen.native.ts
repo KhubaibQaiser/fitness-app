@@ -5,7 +5,6 @@ import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import { glassDeckLook, useGlassDeckMode } from '@gymos/ui';
 import { deckLayout } from './today-deck-layout';
-import { visibleClients } from './today-deck-queue';
 import { useHeroVeil } from './use-hero-veil';
 import { useRingFlight } from './use-ring-flight.native';
 import { useTodayDeck } from './use-today-deck';
@@ -41,7 +40,7 @@ export const useTodayScreen = () => {
     if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
   }, [m.say]);
 
-  const visible = m.deck === null ? null : visibleClients(m.deck);
+  const visible = m.visibleClients;
   if (visible !== null) knownCount = visible.length;
 
   return {

@@ -41,17 +41,22 @@ export type RingAt = { at: 'header' | 'hero'; fly: boolean; n: number };
 // The deck's place survives leaving Today for an action and coming back, so the card is as it was (O215).
 let saved: { cur: string | null; filter: DeckFilter; done: string[] } | null = null;
 
-const freshState = (data: DeckData): DeckState => {
+const freshState = (data: DeckData, startFilter: DeckFilter | null): DeckState => {
   const known = new Set(data.clients.map((c) => c.id));
   return settle({
     clients: data.clients,
     done: new Set((saved?.done ?? []).filter((id) => !known.has(id))),
-    filter: saved?.filter ?? 'all',
+    filter: startFilter ?? saved?.filter ?? 'all',
     cur: saved?.cur ?? null,
   });
 };
 
-export const useDeckState = (data: DeckData | null, reduced: boolean) => {
+/** `startFilter`: a dev fixture's opening filter (it wins over the saved place); null for live data. */
+export const useDeckState = (
+  data: DeckData | null,
+  reduced: boolean,
+  startFilter: DeckFilter | null = null,
+) => {
   const [deck, setDeck] = useState<DeckState | null>(null);
   const [entrance, setEntrance] = useState(0);
   const [move, setMove] = useState<DeckMove>({ kind: 'other', n: 0 });
@@ -102,7 +107,7 @@ export const useDeckState = (data: DeckData | null, reduced: boolean) => {
     if (data === null) return;
     const current = deckRef.current;
     if (current === null) {
-      const first = freshState(data);
+      const first = freshState(data, startFilter);
       setDeck(first);
       setWeek(data.week);
       setEntrance((e) => e + 1);
@@ -118,7 +123,7 @@ export const useDeckState = (data: DeckData | null, reduced: boolean) => {
     gone.current = [...gone.current, ...result.gone];
     if (wasCleared && deckMode(result.state) !== 'cleared')
       setRing({ at: 'header', fly: !reduced, n: next() });
-  }, [data, reduced]);
+  }, [data, reduced, startFilter]);
 
   // The moment's timers live past re-renders (each step changes state); they stop only on unmount.
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);

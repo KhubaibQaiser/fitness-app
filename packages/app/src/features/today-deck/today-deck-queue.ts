@@ -66,6 +66,25 @@ export const deckCounts = (s: DeckState): DeckCounts => {
 export const deckMode = (s: DeckState): DeckMode =>
   deckCounts(s).all === 0 ? 'cleared' : deckQueue(s).length === 0 ? 'emptyFilter' : 'deck';
 
+export type DeckView = {
+  visible: DeckClient[];
+  queue: DeckClient[];
+  mode: DeckMode;
+  counts: DeckCounts;
+};
+
+/** Everything the screen derives from one deck state, computed together so a render does it once (O227). */
+export const deckView = (s: DeckState): DeckView => {
+  const counts = deckCounts(s);
+  const queue = deckQueue(s);
+  return {
+    visible: visibleClients(s),
+    queue,
+    mode: counts.all === 0 ? 'cleared' : queue.length === 0 ? 'emptyFilter' : 'deck',
+    counts,
+  };
+};
+
 export const skipped = (s: DeckState): DeckState => {
   const q = deckQueue(s);
   const next = q[1];

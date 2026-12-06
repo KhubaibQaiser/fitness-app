@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility } from '@gymos/platform';
 import { glassDeckLook, useGlassDeckMode } from '@gymos/ui';
-import { visibleClients } from './today-deck-queue';
 import { MORE_KEY } from './today-token-moves';
 import type { ViewHandle } from './today-view-handle';
 import { useHeroVeil } from './use-hero-veil';
@@ -42,15 +41,14 @@ export const useTodayScreen = () => {
     back: m.back,
   });
 
-  const visible = m.deck === null ? null : visibleClients(m.deck);
+  const visible = m.visibleClients;
   const heroVeil = useHeroVeil(m.mode === 'cleared' && m.ring.at === 'hero');
-  // One motion for whichever row is drawn: the phone tokens ("+N" last) or the desktop list rows.
-  const registerToken = useTokenMotion(
-    m.entrance,
-    m.deck?.filter ?? 'all',
-    visible === null ? [] : [...visible.map((c) => c.id), MORE_KEY],
-    m.reduced,
+  const order = useMemo(
+    () => (visible === null ? [] : [...visible.map((c) => c.id), MORE_KEY]),
+    [visible],
   );
+  // One motion for whichever row is drawn: the phone tokens ("+N" last) or the desktop list rows.
+  const registerToken = useTokenMotion(m.entrance, m.deck?.filter ?? 'all', order, m.reduced);
   if (visible !== null) knownCount = visible.length;
   const waiting = knownCount ?? (m.layout.phone ? WAITING.phone : WAITING.desktop);
 

@@ -26,6 +26,8 @@
     "./features/not-found": "./src/features/not-found/index.tsx",
     "./features/today-deck/today-deck-screen": "./src/features/today-deck/today-deck-screen.tsx",
     "./features/today-deck/today-native-screen": "./src/features/today-deck/today-native-screen.tsx",
+    "./features/today-deck/today-fixture-frame": "./src/features/today-deck/today-fixture-frame.tsx",
+    "./features/shell/full-viewport-frame": "./src/features/shell/full-viewport-frame.tsx",
     "./features/signup": "./src/features/signup/index.tsx",
     "./features/forgot-password": "./src/features/forgot-password/index.tsx",
     "./features/home": "./src/features/home/index.tsx",

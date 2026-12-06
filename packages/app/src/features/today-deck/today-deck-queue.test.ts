@@ -6,11 +6,13 @@ import {
   deckCounts,
   deckMode,
   deckQueue,
+  deckView,
   filtered,
   markedDone,
   merged,
   settle,
   skipped,
+  visibleClients,
   type DeckState,
 } from './today-deck-queue';
 
@@ -35,6 +37,26 @@ const start = (...clients: DeckClient[]): DeckState =>
   settle({ clients, done: new Set(), filter: 'all', cur: null });
 
 const ids = (s: DeckState) => deckQueue(s).map((c) => c.id);
+
+describe('the derived view, computed once per deck state', () => {
+  it('agrees with the queue, mode, counts and visible list on their own', () => {
+    const base = start(client('a', 'flag'), client('b', 'overdue'), client('c', 'draft'));
+    const states: DeckState[] = [
+      base,
+      filtered(base, 'draft'),
+      markedDone(base, 'a'),
+      filtered(markedDone(base, 'a'), 'flag'),
+      markedDone(markedDone(markedDone(base, 'a'), 'b'), 'c'),
+    ];
+    for (const s of states) {
+      const v = deckView(s);
+      expect(v.queue).toEqual(deckQueue(s));
+      expect(v.mode).toBe(deckMode(s));
+      expect(v.counts).toEqual(deckCounts(s));
+      expect(v.visible).toEqual(visibleClients(s));
+    }
+  });
+});
 
 describe('the queue', () => {
   const s = start(client('a', 'flag'), client('b', 'overdue'), client('c', 'draft'));
