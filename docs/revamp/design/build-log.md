@@ -19,13 +19,14 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 11. **Native blur values (open point 19).** Not specified. Android: expo-blur `intensity` is the radius in px at reduction factor 1, the rule the Floodlight surface already follows, so intensity is the tuning token's px (22, 40). iOS: the system chrome material (mid) or sheet material (near) at intensity 100 under the Glass Deck tint, as `blur-surface.ios.tsx` does. Saturation (1.6, 1.7) has no native control and is lost.
 12. **When the sky re-places itself on native (open point 22).** Not specified. The hour is read once and held, as the prototype does; the light does not move while the app is open.
 13. **A Metro-bundled PNG needs a type declaration** (`assets.d.ts`); no repo precedent existed for images in `packages/ui`.
+14. **Token "+N" at 1024 and up.** Section 5's Token initials row gives 14/1 for desktop and 1024 to 1279 and names the 13 for the "+N" token only in the phone cell. The prototype draws 13 at every width, and the build follows it (`tokenMore`). The doc row should say so; `type-doc.test.ts` checks that role at the phone width only.
 
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
 
 1. **No-blur fallback.** Section 4 first says that with no `backdrop-filter` mid and near glass "take the near tint `g3` (solid, no blur)", then, in the same paragraph, rules (O200) an opaque fill (`#f9fbfb` / `#061c21`; far `#f4f7f7` / `#061b20`). Built the ruling; the `g3` sentence is stale.
-2. **The glass tint tokens appear twice** (sections 2.1/2.2 and 4.1) with equal values. A test reads the doc tables and compares every token, so a change to one table without the other fails it.
+2. **The glass tint tokens appear twice** (sections 2.2 and 4.1) with equal values. `tokens.test.ts` checks every code tint against each table that lists it, compares the two doc tables with each other, and fails when a token the doc names in 2.1, 2.2 or 4.1 is missing from code, so changing one table without the other fails a test.
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -48,7 +49,7 @@ No native value was run on a device in this pull request: the unit's brief limit
 
 ### 2026-12-06, PR 1 (Foundation)
 
-1. **Turning card (g2f).** The prototype's turning `.side` has no outer shadow (the near `--sh` is swapped out); the build's g2f keeps the near shadow. Visible as a soft halo under the g2f sample in `surfaces-build-*` against `surfaces-proto-*`. Not changed here: the doc (lines 57, 163, 176) says only that g2f has no live blur and is silent on the shadow. Confirm which is meant.
+1. **Turning card (g2f), decided.** The prototype's turning `.side` wears only the inset 1 px edge (`today.html` lines 199 and 203); the lift under it is a separate `.shd i` layer drawn with `lift-sh`. The prototype wins, so `g2f` has no outer shadow on web (`--gd-shadow-now:0 0 0 0 transparent`) and on native (`shadow` is empty); a test in `glass-spec.test.ts` fails if it comes back. The doc (lines 57, 163, 176) says only "no live blur" and is silent on the shadow; it should say so. The lift (`lift-sh`) is not built here: it belongs to the card turn, a later pull request.
 2. **No prototype sample for the solid fallback.** The prototype has only a stale `@supports` rule for g3; `solid-build-*` has no pair.
 3. **No Today sample for `chartNotePill`**, and the `alert` and `off` icons come from the clients and auth prototypes (their `<symbol>` markup is injected into today.html for the icon pairs).
-4. **Compact (1024 to 1279) type metrics** are not in the 1440 pair; they are covered by `type.test.ts` against the doc table.
+4. **Compact (1024 to 1279) type metrics** are not in the 1440 pair. `type-doc.test.ts` reads section 5's type-role table and compares the roles built here (size, line height, face, weight, tracking) at the phone, 1024 to 1279 and desktop columns. It resolves "same" cells, and a variant the doc names inside another role's cell (a short card, filter tabs, the "+N" token, the Today-row button, the hero's second sentence, the week total) is checked only at the widths where the doc names it (item 14 of section 1). The button's line height is not in the doc (item 5), so it is checked for size only.
