@@ -69,6 +69,27 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 13. **Pass 2, glass depth of the waiting card and the detail pane.** The prototype draws both on far glass (`.card.wait`, `.detail`); pass 1 built them mid. Built far.
 14. **Pass 2, a bug in the deck: several clients leaving in one answer.** Each was marked done from the same stale deck, so only the last stuck. Fixed; a jsdom test covers it.
 
+### 2026-12-07, PR A1a (form parts: field well, reveal, code cells, shake)
+
+1. **`pattern="[0-9]*"` (9.13) has no React Native prop.** `TextInput` takes no `pattern`. The numeric keyboard comes from `inputMode="numeric"` on the web and `keyboardType="number-pad"` on native; the digits-only rule is the input filter, which does not need the attribute. `GD_FORM.cells.input` keeps only `inputMode` and `autoComplete`.
+2. **The doc's `<label for>` has no React Native element.** The input carries `aria-label` (the label text without the asterisk), and the label `Text` is drawn over the well. The asterisk is `aria-hidden` on the web and hidden from accessibility on native.
+3. **Native has no `aria-describedby`.** The web input points at its message line; on native the input's `accessibilityHint` carries the error (or helper) sentence, and the error line is a polite live region. `aria-required` and `aria-invalid` are passed on both.
+4. **The asterisk's weight 600 (9.11) has no native cut.** `font-family.native.ts` maps only Onest 400 and 500. The asterisk is a nested `Text` with `fontWeight: '600'` over the label's face: true 600 on the web (variable font), the label's 500 on a device. Part of the owner's weight call (O217).
+5. **The code digit is display 650, so it throws on native** (O217, unchanged): `GdCodeDigit` cannot draw on iPhone or Android until the owner picks the stand-in. The new `codeDigit` role follows `type-doc.test.ts` like the others.
+6. **Autofill hold-off (9.11) not built.** The doc marks it untested; it needs a pseudo-class rule on the input, and React Native Web's `TextInput` takes no class. A web-only input would be needed. Left out.
+7. **Digit arrival delay is the cell's own index times 28 ms** (the prototype's `i*28`), so a paste that fills cells 3 to 5 starts 84 ms in. The doc says "28 ms apart, left to right", which fits both; the prototype wins.
+8. **The "caret kept at the end on focus, click and key up" is a controlled `selection`** (`start` and `end` at the value's length on every render), not three event handlers. Same result for the user; not run in a browser or on a device.
+9. **The shake's "error" haptic also fires under reduced motion.** The doc says the shake never plays under reduced motion and says nothing of the haptic, which follows the phone's own setting (10.7). Built so: motion off, haptic on. Confirm.
+10. **The reveal puts focus back with `focus()`**, which React Native Web gives no `preventScroll`. The prototype passes it; a page that scrolls on focus would need the screen to hold its scroll.
+11. **"Changing to another form resets every reveal to hidden" (9.12)** is by remount: the reveal's state lives in the field, so a screen that keys each form (the panel's `contentKey`, A1b) resets it. A field that stays mounted across forms would keep its state.
+12. **The slash is an SVG presentation attribute moved by a CSS transition** (`.gd-reveal-slash`), as the ring's arc is. It relies on the browser transitioning `stroke-dashoffset` set through the attribute; not run in a browser.
+
+### 2026-12-07, PR A1a fix round 1
+
+1. **The native reveal's pressed state.** React Native 0.88 has no `aria-pressed`. It has `accessibilityRole="togglebutton"` and `accessibilityState.checked`; the reveal uses those (it exposed `selected` before). A screen reader says "on" or "off" where the web says "pressed". Closest supported; owner to confirm on a device.
+2. **The code cells' label stays `ink-2` on focus** (9.13 and the prototype's `.otp .lb`); 9.11's label-to-`ink` rule is for the field well only. Fixed.
+3. **An empty string is no line.** A helper or error of `""` takes no space and sets no `aria-describedby` (9.11); one function, `gdLine`, decides.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -79,6 +100,10 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 ### 2026-12-06, PR 8 (Today, web)
 
 1. **O222 and the brief.** Where the ruling's wording and the PR 8 brief's order of work differ on what the web build covers first, the brief's web-first scope was built; native is a later phase (section 3 below).
+
+### 2026-12-07, PR A1a (form parts)
+
+None found in this unit. The doc and the prototype agree on every number the tests compare (`gd-form-spec.test.ts`, section 9.11 to 9.13 and 9.15).
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -119,6 +144,22 @@ No native screen is built in this pull request: the native app keeps the old Tod
 | Value              | Doc says                         | Value built                                                                                                                       | Device  |
 | ------------------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | Weight 650, native | O217: one substitute, 600 or 700 | 600 (`GD_NATIVE_650_SUBSTITUTE` in `packages/ui/src/glass-deck/font-family.native.ts`); the font gate loads both 600 and 700 cuts | not run |
+
+### 2026-12-07, PR A1a (form parts)
+
+Nothing was run on a device or in a browser (the brief forbids both). First values to test, all "not run":
+
+| Value                       | Doc says                                          | Value built                                                                         | Device  |
+| --------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- | ------- |
+| Focus fill and label colour | `interpolateColor` on a shared value              | `withTiming` 0 to 1: fill 240 ms `ease`, label 140 ms `linear`                      | not run |
+| Focus ring                  | "a 2 px `focus` ring cuts in, drawn inside at -2" | an inset `boxShadow` layer of 2 px (no outline in React Native), on top of the edge | not run |
+| Error edge                  | `inset 0 0 0 1px` of `flag` 62%                   | an inset 1 px layer in `flag` at .62 alpha (`hexWithAlpha`)                         | not run |
+| Error line arrives          | `entering` fade plus a 4 px drop                  | custom entering worklet, 240 ms `OUT`; reduced motion: `FadeIn` 120 ms              | not run |
+| Reveal slash                | `useAnimatedProps` on the path                    | `strokeDashoffset` `withTiming` 240 ms `out`, dash array 22                         | not run |
+| Code digit arrival          | `withSpring(control)` per cell, `withDelay`       | `withDelay(i * 28, withSpring(1, control))` on scale and opacity                    | not run |
+| Caret blink                 | `withRepeat` of an opacity step                   | `withRepeat(withSequence(withDelay(550, 0), withDelay(550, 1)), -1)`                | not run |
+| Shake                       | `withSequence` of `withTiming` steps              | five `withTiming` steps of 72 ms, the doc's bezier on each; "error" haptic          | not run |
+| Code input                  | hidden `TextInput`, `oneTimeCode`, `sms-otp`      | as written, plus `keyboardType="number-pad"`; opacity 0, 16 px text                 | not run |
 
 ### 2026-12-07, PR 8 pass 4 (Today, native, device run)
 
@@ -176,6 +217,29 @@ Checked by tests against the doc's own text and tables (`gd-avatar-logic`, `gd-r
 Checked by unit tests (data, queue, drag, layout, keys), a jsdom render of the screen on the web (deck, action hand-off, keys, bad data, lost connection, 10 s time-out, cleared day, desktop list and detail) and `pnpm --filter @gymos/web build`. No browser, simulator or device run was made by the builder; screenshots and frame sequences are the coordinator's. Motion (deal, drag, throw, turn, done moment, ring flight) is therefore **not seen in a browser** yet; jsdom ends every Web Animation at once.
 
 Pass 2 (browser, Playwright Chromium on a temporary harness route with fixture answers, the prototype's clock and data): each state in 4.x beside the prototype at 390 by 844 and 1440 by 1000, light and dark, as prototype, build and difference, in `docs/pr/feat-gd-08-today/states/`. Skip, back, filter change, turn and deal were paused at their start, middle and end beside the prototype, light only, in `docs/pr/feat-gd-08-today/motion/`. Not frame-compared: drag and throw, the done moment and the ring flight (checked by the end state and a jsdom test only), the count roll, the nudge. The deal's middle frame is not in step: the build's deal starts on the data answer and the capture paused it late.
+
+### 2026-12-07, PR A1a (form parts)
+
+Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: numbers and timings of 9.11 to 9.13 and 9.15; `gd-form-logic.test.ts`: the code input rule, the active cell and caret, the arrival delays, the accessibility attribute set, the error edge colour, the reveal state, the shake steps; `gd-form-look.test.ts`: the well shadow string against 9.11 and the stylesheet's timings; `type-doc.test.ts`: five new type roles; `gd-icon-paths.test.ts`: `warn`), by typecheck, lint and format check. Nothing was rendered: every web CSS or Web Animations path and every native Reanimated path is **not run**.
+
+1. **This pull request is the first half of S01.** The whole unit (these parts plus the panel, its resize rule and content exchange, and the waiting and success primary) came to about 2,450 changed lines without tests, past the brief's 1,200. It is cut as the brief proposes: A1a (field well, reveal, code cells, shake, the `warn` icon, five type roles) here; A1b (panel, resize, exchange, the primary's waiting and success, `ls` and `ls0`) on its own branch cut from this one.
+2. **Accessibility attributes are tested through `gdFieldA11y`** (`aria-required` only when required, `aria-invalid` always, `aria-describedby` when there is a message line), which both field files and the code cells spread onto the input. The hidden asterisk and cells are `aria-hidden` (web) and hidden from accessibility (native) in the component files; there is no renderer in the unit-test setup (`.test.ts` only, node), so the components themselves are checked by typecheck and lint, not rendered.
+3. **Parts and numbers.** The numbers live in `packages/ui/src/glass-deck/gd-form-spec.ts`, the maths in `gd-form-logic.ts`, the well shadow in `gd-form-look.ts`, the web motion in `gd-form-web-css.ts`; the components are in `packages/app/src/glass-deck/` (`gd-field`, `gd-password-reveal`, `gd-code-cells`, `gd-shake`, each with a `.native.tsx`).
+
+### 2026-12-07, PR A1a fix round 1
+
+1. **Decided (owner, 2026-12-07, "Keep the haptic"):** the shake's "error" haptic also fires under reduced motion; the motion is off, the haptic follows the phone's own setting.
+2. **Tests added.** `use-gd-error-arrive.test.ts` reads the hook as the effect it registers (React and the ui package stood in for): the arrival is keyed on an error being present and plays the 240 ms fade and 4 px drop, and does not re-key for an unchanged line; the forwarded ref is re-attached when it changes. `gd-field-wiring.test.ts` reads the field and code-cell files for the wiring a renderer would see (the well gets `shakeTrigger`; the code label stays `ink-2`), because the package has no renderer. `gdLine` is tested in `gd-form-logic.test.ts`.
+
+### 2026-12-07, PR A1a fix round 2
+
+1. **The shake plays only when its trigger rises** (9.15: "goes up"); a lower value resets what was seen. The haptic follows the same rule and still fires under reduced motion.
+2. **Tests.** `fake-react.ts` is a small React for hook tests (this package has no renderer): refs, state and memo slots by call order, effects that run when their deps changed, cleanups on re-run and unmount. `use-gd-shake.test.ts` (web and native), `use-gd-error-arrive.test.ts` and the forwarded-ref test run the real hooks through it. `gd-field.test.ts` and `gd-code-cells.test.ts` call the components and read the element tree they return (the well receives the shake trigger and wraps the input, the message line gets the normalised helper and error, the code label stays `ink-2`). The source-text assertions are gone.
+
+### 2026-12-07, PR A1a fix round 3
+
+1. **Test helper renamed** `fake-react.ts` to `fake-react-test-runtime.ts` (the repo's own test helper is `blur-test-mocks.ts`: a `-test-` word before the noun), and its header now lists every way it differs from React (cleanups and setups one effect at a time, `===` for deps, `useImperativeHandle` deps, `setState` that does not re-render, Strict Mode per effect, no providers).
+2. **The code cells' label colour is tested on native** as well as on the web (`gd-code-cells.test.ts` runs the same assertions on both files).
 
 ### 2026-12-07, PR 8 pass 4 (Today, native, device run)
 

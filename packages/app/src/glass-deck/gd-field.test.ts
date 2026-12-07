@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
+import { fakeReact, resetRuntime } from './fake-react-test-runtime';
+
+// The field is read as the element tree it returns; its parts and the ui package are stood in for.
+const colors = { ink: 'ink', ink2: 'ink2', flag: 'flag', well: 'well', focus: 'focus' };
+const field = {
+  mode: 'light',
+  c: colors,
+  fieldFill: 'fill',
+  reduced: false,
+  focused: false,
+  onFocus: () => undefined,
+  onBlur: () => undefined,
+  invalid: false,
+  helper: 'normalised helper',
+  error: undefined,
+  messageId: 'x-m',
+  a11y: { 'aria-invalid': false },
+  edge: undefined,
+  text: { label: {}, value: {}, helper: {}, error: {} },
+};
+
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
+vi.mock('react-native', () => ({ Text: 'Text', TextInput: 'TextInput', View: 'RnView' }));
+vi.mock('react-native-reanimated', () => ({ default: { View: 'AnimView', Text: 'AnimText' } }));
+vi.mock('tamagui', () => ({ View: 'TView' }));
+vi.mock('@gymos/ui', () => ({
+  GD_FORM,
+  GD_MS: { reduced: 120 },
+  GD_FORM_STYLE_HREF: 'gd-form',
+  gdFormWebCss: () => '',
+  gdWellShadowCss: () => '',
+  gdWellShadowNative: () => [],
+}));
+vi.mock('./gd-field-message', () => ({ GdFieldMessage: 'Message' }));
+vi.mock('./gd-password-reveal', () => ({ GdPasswordReveal: 'Reveal' }));
+vi.mock('./gd-shake', () => ({ GdShake: 'Shake' }));
+vi.mock('./use-gd-field', () => ({ useGdField: () => field }));
+vi.mock('./use-gd-field-motion.native', () => ({
+  useGdFieldMotion: () => ({ wellStyle: {}, labelStyle: {} }),
+}));
+
+type El = { type: unknown; props: Record<string, unknown> };
+const isEl = (v: unknown): v is El => typeof v === 'object' && v !== null && 'props' in v;
+const findAll = (node: unknown, type: string): El[] => {
+  if (Array.isArray(node)) return node.flatMap((n) => findAll(n, type));
+  if (!isEl(node)) return [];
+  const here = node.type === type ? [node] : [];
+  return [...here, ...findAll(node.props.children, type)];
+};
+
+const props = (extra: Record<string, unknown> = {}) => ({
+  id: 'si-email',
+  label: 'Email',
+  value: '',
+  onChangeText: () => undefined,
+  helper: '',
+  ...extra,
+});
+
+beforeEach(() => resetRuntime());
+
+describe.each([
+  ['web', () => import('./gd-field')],
+  ['native', () => import('./gd-field.native')],
+])('GdField on %s (doc 9.11, 9.15)', (_name, load) => {
+  const render = async (extra?: Record<string, unknown>) => {
+    const { GdField } = await load();
+    fakeReact.useRef(null);
+    return GdField(props(extra)) as unknown as El;
+  };
+
+  it('gives its shakeTrigger to the well', async () => {
+    const tree = await render({ shakeTrigger: 3 });
+    const shakes = findAll(tree, 'Shake');
+    expect(shakes).toHaveLength(1);
+    expect(shakes[0]?.props.trigger).toBe(3);
+  });
+  it('does not shake without one', async () => {
+    const tree = await render();
+    expect(findAll(tree, 'Shake')[0]?.props.trigger).toBe(0);
+  });
+  it('the shake wraps the well and its input, not the message line', async () => {
+    const tree = await render({ password: true });
+    const shake = findAll(tree, 'Shake')[0];
+    expect(findAll(shake, 'TextInput')).toHaveLength(1);
+    expect(findAll(shake, 'Reveal')).toHaveLength(1);
+    expect(findAll(shake, 'Message')).toHaveLength(0);
+  });
+  it('describes the message line with the normalised helper and error, not the raw props', async () => {
+    const tree = await render({ error: '' });
+    const message = findAll(tree, 'Message')[0];
+    expect(message?.props.helper).toBe('normalised helper');
+    expect(message?.props.error).toBeUndefined();
+  });
+});

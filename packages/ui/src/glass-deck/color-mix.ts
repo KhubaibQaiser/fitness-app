@@ -29,3 +29,9 @@ export const colorAndOpacity = (css: string): { color: string; opacity: number }
   if (m === null) throw new Error(`colorAndOpacity: not an rgb() or rgba() colour: ${css}`);
   return { color: `rgb(${m[1]},${m[2]},${m[3]})`, opacity: m[4] === undefined ? 1 : Number(m[4]) };
 };
+
+/** `#rrggbb` at a share of its alpha: `color-mix(in srgb, token 62%, transparent)` as one colour string. */
+export const hexWithAlpha = (hex: string, alpha: number): string => {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r},${g},${b},${alpha})`;
+};

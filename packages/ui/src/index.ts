@@ -253,6 +253,21 @@ export {
 export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
 export { activeKey, thumbPlace } from './glass-deck/gd-thumb-maths';
 export type { ThumbBox, ThumbPlace } from './glass-deck/gd-thumb-maths';
+export { GD_FORM, GD_REVEAL_EYE } from './glass-deck/gd-form-spec';
+export {
+  gdCodeCells,
+  gdCodeDigits,
+  gdDigitDelays,
+  gdErrorEdge,
+  gdFieldA11y,
+  gdLine,
+  gdRevealState,
+  gdShakeFrames,
+  GD_REVEAL_SHAPES,
+} from './glass-deck/gd-form-logic';
+export { gdWellShadowCss, gdWellShadowNative } from './glass-deck/gd-form-look';
+export { GD_FORM_STYLE_HREF, gdFormWebCss } from './glass-deck/gd-form-web-css';
+export type { GdCodeCell } from './glass-deck/gd-form-logic';
 export { gdButtonLook } from './glass-deck/gd-button-look';
 export type { GdButtonKind, GdButtonLook } from './glass-deck/gd-button-look';
 export { gdDockEntranceFrom, gdDockPlace } from './glass-deck/gd-dock-place';
