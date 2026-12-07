@@ -22,22 +22,20 @@ const veil = (vig: string) =>
     pointerEvents: 'none',
   }) as unknown as ViewStyle;
 
-const SWITCH_HEIGHT = GD_SEGMENTED.full.buttonMinHeight + 2 * GD_SEGMENTED.full.padding;
+export const AUTH_SWITCH_HEIGHT =
+  GD_SEGMENTED.switch.buttonMinHeight + 2 * GD_SEGMENTED.switch.padding;
 
 /**
  * The brand on the sky (auth design.md 5.1): the wordmark, a paragraph, and the sentence. On the phone it
  * also carries the theme switch at the column's end, its foot on the wordmark's foot so it clears the
- * sentence row (5.6, open point 17).
+ * sentence row (5.6, open point 17); the phone fit counts its rise, so it keeps 16 px from the top.
  */
 export const AuthBrand = ({
   sentence,
-  top,
   brandRef,
   onLayout,
 }: {
   sentence: string;
-  /** Where the brand starts, below the safe area: the phone's switch never rises nearer the top than 4 px. */
-  top: number;
   brandRef: RefObject<ComponentRef<typeof View> | null>;
   onLayout: ((event: LayoutChangeEvent) => void) | undefined;
 }) => {
@@ -62,7 +60,7 @@ export const AuthBrand = ({
           style={{
             position: 'absolute',
             end: 0,
-            top: Math.max(type.wordmark.lineHeight - SWITCH_HEIGHT, AUTH.themePhoneMinTop - top),
+            top: type.wordmark.lineHeight - AUTH_SWITCH_HEIGHT,
           }}
         >
           <AuthThemeSwitch />

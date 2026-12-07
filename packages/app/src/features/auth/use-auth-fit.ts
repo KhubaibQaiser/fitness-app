@@ -22,6 +22,7 @@ export const useAuthFit = ({
   phone,
   top,
   windowHeight,
+  floor,
   rideKey,
   ready,
 }: {
@@ -29,6 +30,8 @@ export const useAuthFit = ({
   /** The unfitted top padding: safe-top plus `atop`. */
   top: number;
   windowHeight: number;
+  /** The least top padding on the phone (the theme switch counted). */
+  floor: number;
   rideKey: string;
   ready: boolean;
 }) => {
@@ -48,7 +51,7 @@ export const useAuthFit = ({
       f.offsetHeight +
       2 * GD_FORM.panel.padding +
       AUTH.phone.bottom;
-    const next = phone ? authFitTop({ top, column, window: windowHeight }) : top;
+    const next = phone ? authFitTop({ top, column, window: windowHeight, floor }) : top;
     if (next !== fitted) {
       // Renders again before paint; the ride is judged on that commit.
       setFitted(next);

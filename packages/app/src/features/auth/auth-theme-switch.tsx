@@ -18,6 +18,7 @@ export const AuthThemeSwitch = () => {
   return (
     <GdSegmented
       label="Theme"
+      variant="switch"
       items={ITEMS}
       value={mode}
       onChange={(id) => setMode(id === 'dark' ? 'dark' : 'light')}

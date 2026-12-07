@@ -20,6 +20,7 @@ import type { GdCodeCellsProps } from '../../glass-deck/gd-code-cells-types';
 import type { GdFieldProps, GdInputInstance } from '../../glass-deck/gd-field-types';
 import { setSessionPresence } from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
+import { AUTH_SWITCH_HEIGHT } from './auth-brand';
 import {
   AUTH_BUTTON,
   AUTH_FIELDS,
@@ -36,7 +37,7 @@ import { authResend, authSubmit, type AuthFlowDeps } from './auth-flow';
 import { authDeal, authFormArrive } from './auth-motion';
 import { authPointerFine } from './auth-platform';
 import { authAnswerGuard, authBeginSession, authFollows, authRouteOf } from './auth-route';
-import { AUTH, authTop } from './auth-spec';
+import { AUTH, authFitFloor, authTop } from './auth-spec';
 import { authReduce, initialAuthState } from './auth-state';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
@@ -71,6 +72,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
       ? insets.top + authTop(look.height - insets.top - insets.bottom)
       : insets.top + AUTH.desktop.padding,
     windowHeight: look.height,
+    floor: insets.top + authFitFloor(AUTH_SWITCH_HEIGHT, look.type.wordmark.lineHeight),
     rideKey: state.view,
     ready: settled,
   });
