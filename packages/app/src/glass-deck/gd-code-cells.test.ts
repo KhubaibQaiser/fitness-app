@@ -74,3 +74,15 @@ describe.each([
     expect(findAll(shake, 'TextInput')).toHaveLength(0);
   });
 });
+
+describe('GdCodeCells marks its input for the leaving copy of the panel (web, doc 9.10)', () => {
+  it('the code input carries dataSet gdSecret', async () => {
+    const { GdCodeCells } = await import('./gd-code-cells');
+    const tree = GdCodeCells({
+      id: 'c',
+      value: '',
+      onChangeText: () => undefined,
+    }) as unknown as El;
+    expect(findAll(tree, 'TextInput')[0]?.props.dataSet).toEqual({ gdSecret: 'true' });
+  });
+});

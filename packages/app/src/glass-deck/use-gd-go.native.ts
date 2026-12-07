@@ -13,6 +13,7 @@ import {
 import { haptic } from '@gymos/platform';
 import { GD_FORM, GD_MS, GD_SPRINGS } from '@gymos/ui';
 import type { gdGoState } from '@gymos/ui';
+import { useGdLeaving } from './gd-leaving-context';
 
 type State = ReturnType<typeof gdGoState>;
 
@@ -23,6 +24,7 @@ type State = ReturnType<typeof gdGoState>;
  * label takes the middle at once, no band, the check fades in over 120 ms.
  */
 export const useGdGoMotion = (state: State, reduced: boolean) => {
+  const leaving = useGdLeaving();
   const shift = useSharedValue(state.labelShift);
   const label = useSharedValue(state.label ? 1 : 0);
   const arrow = useSharedValue(state.arrow ? 1 : 0);
@@ -31,7 +33,8 @@ export const useGdGoMotion = (state: State, reduced: boolean) => {
   const checkOpacity = useSharedValue(state.check ? 1 : 0);
   // The "success" haptic (10.7) as the check starts to draw, once per success (the effect runs when `check` turns true).
   useEffect(() => {
-    if (!state.check) return;
+    // The old content of an exchange did not succeed: it does not buzz.
+    if (!state.check || leaving) return;
     const timer = setTimeout(() => haptic('success'), reduced ? 0 : GD_FORM.go.check.delayMs);
     return () => clearTimeout(timer);
     // Read as it is when `check` turns true; a later Reduce Motion change must not buzz again.

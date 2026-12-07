@@ -95,3 +95,17 @@ describe.each([
     expect(message?.props.error).toBeUndefined();
   });
 });
+
+describe('GdField marks its secret input for the leaving copy of the panel (web, doc 9.10)', () => {
+  const input = async (extra?: Record<string, unknown>) => {
+    const { GdField } = await import('./gd-field');
+    fakeReact.useRef(null);
+    return findAll(GdField(props(extra)), 'TextInput')[0];
+  };
+  it('the password field carries dataSet gdSecret', async () => {
+    expect((await input({ password: true }))?.props.dataSet).toEqual({ gdSecret: 'true' });
+  });
+  it('another field does not', async () => {
+    expect((await input())?.props.dataSet).toBeUndefined();
+  });
+});
