@@ -1,6 +1,3 @@
-'use client';
-
-import { LoginScreen } from '@gymos/app/features/login';
-
-const Page = () => <LoginScreen />;
+// The auth screen is drawn by the layout, which stays mounted across the three public routes.
+const Page = () => null;
 export default Page;

@@ -1,3 +1,4 @@
+import type { TextStyle } from 'react-native';
 import { gdFontFace, type GdBreakpoint } from '@gymos/ui';
 
 /** Auth's own numbers (auth design.md sections 3, 5 and 7). The shared form parts' numbers are `GD_FORM`. */
@@ -31,17 +32,17 @@ export const AUTH = {
   sentence: { outMs: 100, rise: 8 },
 } as const;
 
-const ui = (weight: 400 | 500 | 650, size: number, line: number) => ({
-  ...gdFontFace('ui', weight),
-  fontSize: size,
-  lineHeight: line,
-});
-const display = (size: number, line: number, tracking: number) => ({
-  ...gdFontFace('display', 650),
-  fontSize: size,
-  lineHeight: line,
-  letterSpacing: tracking * size,
-});
+/** Weight 650 is a string React Native's `fontWeight` type does not list (see `gdText`). */
+type Metrics = TextStyle & { fontSize: number; lineHeight: number };
+const ui = (weight: 400 | 500 | 650, size: number, line: number) =>
+  ({ ...gdFontFace('ui', weight), fontSize: size, lineHeight: line }) as unknown as Metrics;
+const display = (size: number, line: number, tracking: number) =>
+  ({
+    ...gdFontFace('display', 650),
+    fontSize: size,
+    lineHeight: line,
+    letterSpacing: tracking * size,
+  }) as unknown as Metrics;
 
 /** Auth's type (5.1, 5.4 to 5.6). The fields, the button and the code digits are the shared roles. */
 export const authType = (breakpoint: GdBreakpoint) => ({

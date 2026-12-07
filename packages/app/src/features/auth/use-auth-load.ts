@@ -1,0 +1,55 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { authFontsReady } from './auth-platform';
+import { AUTH, authLoadPhase } from './auth-spec';
+
+/**
+ * What the panel holds while the screen loads (7.1, O200): null before the first client render (the server
+ * draws only the sky, so no layout is shown at the wrong width), then `hold`, `skeleton` or `form`; `leaving`
+ * is true for the 240 ms the skeleton fades out over the arriving form. The screen is ready when its fonts are.
+ */
+export const useAuthLoad = () => {
+  const [phase, setPhase] = useState<'hold' | 'skeleton' | 'form' | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    const t0 = Date.now();
+    let ready = false;
+    let shownAt: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
+      clearTimeout(timer);
+      const elapsedMs = Date.now() - t0;
+      const next = authLoadPhase({ ready, elapsedMs, shownAtMs: shownAt });
+      if (next === 'skeleton') shownAt ??= elapsedMs;
+      setPhase(next);
+      if (next === 'form') {
+        if (shownAt === null) return;
+        setLeaving(true);
+        timer = setTimeout(() => setLeaving(false), AUTH.load.crossfadeMs);
+        return;
+      }
+      const wait =
+        shownAt === null
+          ? AUTH.load.showAfterMs - elapsedMs
+          : ready
+            ? shownAt + AUTH.load.holdMs - elapsedMs
+            : null;
+      if (wait !== null) timer = setTimeout(tick, Math.max(0, wait));
+    };
+    const fonts = authFontsReady();
+    let live = true;
+    if (fonts === null) ready = true;
+    else
+      void fonts.then(() => {
+        ready = true;
+        if (live) tick();
+      });
+    tick();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, []);
+  return { phase, leaving };
+};
