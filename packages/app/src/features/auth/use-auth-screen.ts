@@ -175,6 +175,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     });
   const handoff = useAuthHandoff({ panel, seat: dealt, form: fit.form }, reduced, {
     forget: () => dispatch({ type: 'forget' }),
+    say: (text) => dispatch({ type: 'say', text }),
     // The session went while the hand-off ran (a 401): sign in again, with the trouble notice.
     reopen: () => {
       dispatch({ type: 'forget' });

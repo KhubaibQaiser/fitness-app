@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { handoffTodayInert } from './handoff-spec';
 import { createHandoffStore } from './handoff-store';
 
-const TODAY = { slot: {}, stage: {}, state: 'card', face: null } as const;
+const TODAY = { slot: {}, stage: {}, state: 'card', face: null, line: null } as const;
 
 const make = () => {
   let t = 1000;
@@ -97,6 +97,7 @@ describe('the hand-off store', () => {
       const m = make();
       m.store.setRoute(true);
       m.store.begin();
+      expect(handoffTodayInert(m.store.get().phase)).toBe(true);
       m.store.release();
       if (flying) m.store.setToday(TODAY);
       expect(handoffTodayInert(m.store.get().phase)).toBe(true);
@@ -116,5 +117,25 @@ describe('the hand-off store', () => {
     back.setRoute(false);
     back.land();
     expect(handoffTodayInert(back.get().phase)).toBe(false);
+  });
+  it('late is set once, only while flying, and gone with the hand-off (fix round 2, H2)', () => {
+    const { store, tick } = make();
+    store.setLate();
+    expect(store.get().late).toBe(false);
+    store.setRoute(true);
+    store.begin();
+    store.release();
+    store.setToday({ ...TODAY, state: 'waiting' });
+    // The first frame after the lift gives the clock its zero.
+    store.rezero(1012);
+    expect(store.get().startedAt).toBe(1012);
+    expect(store.elapsed()).toBe(-12);
+    tick(600);
+    store.setLate();
+    expect(store.get().late).toBe(true);
+    store.land();
+    expect(store.get().late).toBe(false);
+    store.rezero(5);
+    expect(store.get().startedAt).toBeNull();
   });
 });

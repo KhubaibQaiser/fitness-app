@@ -6,7 +6,9 @@ import {
   handoffCalledOff,
   handoffDataLate,
   handoffLanding,
+  handoffTodayDraws,
   handoffTodayInert,
+  handoffTodayLine,
   handoffWait,
 } from './handoff-spec';
 
@@ -94,11 +96,21 @@ describe('a hand-off that is called off or interrupted (fix round 1, item 1)', (
   });
 });
 
-describe('Today under the auth layer (fix round 1, item 3)', () => {
-  it('is inert while arriving and flying, and at no other time', () => {
+describe('Today under the auth layer (fix round 1, item 3; fix round 2, H3 and H7)', () => {
+  it('is inert for as long as a hand-off is open, and at no other time', () => {
+    expect(handoffTodayInert('pending')).toBe(true);
     expect(handoffTodayInert('arriving')).toBe(true);
     expect(handoffTodayInert('flying')).toBe(true);
-    expect(handoffTodayInert('pending')).toBe(false);
     expect(handoffTodayInert('idle')).toBe(false);
+  });
+  it('draws during the hold only under reduced motion, so the cut finds its entrance over (7.10)', () => {
+    expect(handoffTodayDraws('pending', false)).toBe(false);
+    expect(handoffTodayDraws('pending', true)).toBe(true);
+    for (const phase of ['idle', 'arriving', 'flying'] as const)
+      expect(handoffTodayDraws(phase, false)).toBe(true);
+  });
+  it('says Today’s line with the real count', () => {
+    expect(handoffTodayLine(8)).toBe('Today. 8 clients need you.');
+    expect(handoffTodayLine(1)).toBe('Today. 1 client needs you.');
   });
 });

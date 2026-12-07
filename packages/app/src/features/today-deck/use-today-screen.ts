@@ -25,6 +25,13 @@ export const useTodayScreen = () => {
   const m = useTodayDeck();
   const router = useRouter();
   const flying = useHandoff().phase !== 'idle';
+  // The dock enters once per entrance, but not again for an entrance that starts under the panel arriving
+  // from sign-in: the hand-off has already brought the dock in (auth design.md 7.9).
+  const dock = useRef({ seen: m.entrance, skipped: 0 });
+  if (dock.current.seen !== m.entrance) {
+    if (flying) dock.current.skipped += m.entrance - dock.current.seen;
+    dock.current.seen = m.entrance;
+  }
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const theme = useGlassDeckMode();
   // The server does not know the window: the screen draws after the first client frame.
@@ -60,6 +67,7 @@ export const useTodayScreen = () => {
     look,
     theme,
     mounted,
+    dockKey: m.entrance - dock.current.skipped,
     visible: visible ?? [],
     waiting,
     heroVeil,

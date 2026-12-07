@@ -62,6 +62,8 @@ export type AuthAction =
   | { type: 'go'; view: AuthView; fine: boolean; keep?: boolean }
   /** What was typed in secret is dropped: the password, the code, the kept sign-up details (the hand-off, 7.9). */
   | { type: 'forget' }
+  /** A line for the polite region that is not the form's own: Today's, when the hand-off starts (7.9). */
+  | { type: 'say'; text: string }
   | { type: 'resend' }
   | { type: 'resent'; from: AuthView };
 
@@ -201,6 +203,8 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
         live: say(s, words),
       };
     }
+    case 'say':
+      return { ...s, live: say(s, a.text) };
     case 'forget':
       return { ...s, values: { ...s.values, password: '', code: '' }, details: null };
     case 'go': {

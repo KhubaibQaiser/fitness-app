@@ -62,6 +62,19 @@ export const handoffCalledOff = (now: {
   onPublic: boolean;
 }): 'reopen' | 'home' | 'none' => (!now.session ? 'reopen' : now.onPublic ? 'home' : 'none');
 
-/** Today under the auth layer takes no input and is hidden from assistive technology: while arriving or flying only. */
+/**
+ * Today under the auth layer takes no input and is hidden from assistive technology for as long as a hand-off
+ * is open: while it arrives and flies, and during the hold when it is already drawn (reduced motion).
+ */
 export const handoffTodayInert = (phase: 'idle' | 'pending' | 'arriving' | 'flying'): boolean =>
-  phase === 'arriving' || phase === 'flying';
+  phase !== 'idle';
+
+/** Today may draw during the hold only under reduced motion, where it must be in place, entrance over, at the cut (7.10). */
+export const handoffTodayDraws = (
+  phase: 'idle' | 'pending' | 'arriving' | 'flying',
+  reduced: boolean,
+): boolean => phase !== 'pending' || reduced;
+
+/** Today's line for the live region when the move starts (7.9), with the real count. */
+export const handoffTodayLine = (clients: number): string =>
+  `Today. ${clients} ${clients === 1 ? 'client needs' : 'clients need'} you.`;

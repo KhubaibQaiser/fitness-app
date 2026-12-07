@@ -43,6 +43,8 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
     none: m.failed || hero || m.mode === 'emptyFilter',
     layout,
     reduced,
+    clients: m.queue.length,
+    announce: m.announce,
   });
   return (
     <View ref={handoff.stage} style={{ flex: 1, position: 'relative', minHeight: 0 }}>

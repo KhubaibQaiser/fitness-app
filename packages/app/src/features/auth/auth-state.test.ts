@@ -470,4 +470,10 @@ describe('what was typed in secret is dropped at the hand-off (PR A4 fix round 1
     expect(after.details).toBeNull();
     expect(after.phase).toBe('success');
   });
+  it('says a line that is not the form’s own in the polite region, once per call (fix round 2, H7)', () => {
+    const start = initialAuthState('signin');
+    const said = authReduce(start, { type: 'say', text: 'Today. 8 clients need you.' });
+    expect(said.live).toEqual({ text: 'Today. 8 clients need you.', n: start.live.n + 1 });
+    expect(said.alert).toBe(start.alert);
+  });
 });

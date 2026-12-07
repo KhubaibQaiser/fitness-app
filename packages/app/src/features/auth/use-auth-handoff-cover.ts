@@ -24,7 +24,7 @@ export const useAuthHandoffCover = () => {
   }, []);
   /** Each layer fades in when it is first drawn: 260 ms on the script's `out`, never before 120 ms. */
   const arrive = useCallback((node: unknown) => {
-    if (node !== null) handoffFaceIn(node, handoffStore.elapsed());
+    if (node !== null) handoffFaceIn(node);
   }, []);
   return { skeleton, card: today?.state === 'card' ? today.face : null, arrive };
 };

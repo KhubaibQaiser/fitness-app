@@ -17,18 +17,28 @@ export type HandoffToday = {
   state: HandoffTodayState;
   /** What the panel shows for that state: the card's face, or Today's skeleton. */
   face: ReactNode;
+  /** Today's line for the live region, once it knows who needs the coach; null before. */
+  line: string | null;
 };
 
 export type HandoffSnapshot = {
   phase: HandoffPhase;
-  /** `now()` when the move started, the hand-off's 0 ms; null unless flying. */
+  /** The clock's time when the move started, the hand-off's 0 ms and its animations' start time; null unless flying. */
   startedAt: number | null;
   /** `now()` of the last landing, for what must outlast it (the skeleton's minimum time). */
   landedAt: number | null;
   today: HandoffToday | null;
+  /** Too late for the data to land as the card (`dataBy`): Today draws its skeleton under the panel. */
+  late: boolean;
 };
 
-const IDLE: HandoffSnapshot = { phase: 'idle', startedAt: null, landedAt: null, today: null };
+const IDLE: HandoffSnapshot = {
+  phase: 'idle',
+  startedAt: null,
+  landedAt: null,
+  today: null,
+  late: false,
+};
 
 export const createHandoffStore = (now: () => number) => {
   let snap = IDLE;
@@ -74,6 +84,14 @@ export const createHandoffStore = (now: () => number) => {
       if (snap.phase === 'arriving') set({ ...snap, phase: 'flying', startedAt: now(), today });
       else if (snap.phase === 'flying') set({ ...snap, today });
     },
+    /** The first frame after the lift: its time is the clock's zero, for the timers as for the animations. */
+    rezero: (zero: number) => {
+      if (snap.phase === 'flying') set({ ...snap, startedAt: zero });
+    },
+    /** `dataBy` has passed. */
+    setLate: () => {
+      if (snap.phase === 'flying' && !snap.late) set({ ...snap, late: true });
+    },
     /** The move is over: the real card (or the skeleton) has the box. Also the resize and reduced-motion cut. */
     land: () => {
       if (snap.phase !== 'flying') return;
@@ -95,5 +113,11 @@ export const createHandoffStore = (now: () => number) => {
 
 export type HandoffStore = ReturnType<typeof createHandoffStore>;
 
-/** The app's one hand-off. */
-export const handoffStore = createHandoffStore(() => performance.now());
+/**
+ * The app's one hand-off. Its clock is the document's timeline, the time of the frame being drawn: Web
+ * Animations start from that time, so the clock's zero is the animations' zero (not `performance.now()`,
+ * which runs on inside a frame).
+ */
+export const handoffStore = createHandoffStore(() =>
+  typeof document === 'undefined' ? 0 : Number(document.timeline.currentTime ?? 0),
+);

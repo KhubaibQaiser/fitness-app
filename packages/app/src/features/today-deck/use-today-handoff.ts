@@ -1,7 +1,7 @@
 'use client';
 
-import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { HANDOFF, handoffWait, type HandoffTodayState } from '../handoff/handoff-spec';
+import { createElement, useEffect, useLayoutEffect, useRef } from 'react';
+import { handoffTodayLine, type HandoffTodayState } from '../handoff/handoff-spec';
 import { handoffStore } from '../handoff/handoff-store';
 import { useHandoff } from '../handoff/use-handoff';
 import { TodayCardSkeleton } from './today-card-skeleton';
@@ -22,25 +22,31 @@ export const useTodayHandoff = (now: {
   none: boolean;
   layout: DeckLayout;
   reduced: boolean;
+  /** How many clients need the coach, for Today's line. */
+  clients: number;
+  /** Today's own live region. */
+  announce: (text: string) => void;
 }) => {
-  const phase = useHandoff().phase;
+  const h = useHandoff();
+  const phase = h.phase;
   const flying = phase === 'arriving' || phase === 'flying';
   const slot = useRef<ViewHandle>(null);
   const stage = useRef<ViewHandle>(null);
-  // Too late to become the card: from here the slot draws Today's skeleton, under the panel that fades over it.
-  const [late, setLate] = useState(false);
+  // Too late to become the card (the hand-off says when): the slot then draws Today's skeleton, under the panel.
+  const late = h.late;
+  const { top, none, layout, reduced, clients, announce } = now;
+  // Today's line (auth design.md 7.9): the auth screen's live region says it while the panel travels; when
+  // the data comes only after the landing, Today's own region does.
+  const line = top === null ? null : handoffTodayLine(clients);
+  const covered = useRef(false);
+  const spoken = useRef(false);
+  if (flying) covered.current = true;
   useEffect(() => {
-    if (!flying) {
-      setLate(false);
-      return undefined;
-    }
-    const timer = setTimeout(
-      () => setLate(true),
-      handoffWait(HANDOFF.dataBy, handoffStore.elapsed()),
-    );
-    return () => clearTimeout(timer);
-  }, [flying]);
-  const { top, none, layout, reduced } = now;
+    if (line === null || spoken.current || !covered.current) return;
+    spoken.current = true;
+    if (!flying) announce(line);
+    // Once per hand-off; while flying the line goes out with Today's report below.
+  }, [line, flying]);
   const state: HandoffTodayState = none ? 'none' : top === null ? 'waiting' : 'card';
   useLayoutEffect(() => {
     if (!flying) return;
@@ -49,6 +55,7 @@ export const useTodayHandoff = (now: {
       slot: node,
       stage: stage.current,
       state,
+      line,
       face:
         top !== null
           ? createElement(TodayHandoffFace, {
@@ -61,6 +68,6 @@ export const useTodayHandoff = (now: {
             : null,
     });
     // The layout is worked out again each render; its numbers follow the window's size.
-  }, [flying, state, top, layout.width, layout.height, reduced]);
+  }, [flying, state, top, line, layout.width, layout.height, reduced]);
   return { slot, stage, hidesSlot: flying && !late };
 };
