@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility } from '@gymos/platform';
 import { glassDeckLook, useGlassDeckMode } from '@gymos/ui';
+import { useHandoff } from '../handoff/use-handoff';
 import { MORE_KEY } from './today-token-moves';
 import type { ViewHandle } from './today-view-handle';
 import { useHeroVeil } from './use-hero-veil';
@@ -23,6 +24,14 @@ const asDom = (r: RefObject<ViewHandle | null>) => r as unknown as RefObject<HTM
 export const useTodayScreen = () => {
   const m = useTodayDeck();
   const router = useRouter();
+  const flying = useHandoff().phase !== 'idle';
+  // The dock enters once per entrance, but not again for an entrance that starts under the panel arriving
+  // from sign-in: the hand-off has already brought the dock in (auth design.md 7.9).
+  const dock = useRef({ seen: m.entrance, skipped: 0 });
+  if (dock.current.seen !== m.entrance) {
+    if (flying) dock.current.skipped += m.entrance - dock.current.seen;
+    dock.current.seen = m.entrance;
+  }
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const theme = useGlassDeckMode();
   // The server does not know the window: the screen draws after the first client frame.
@@ -35,7 +44,8 @@ export const useTodayScreen = () => {
   const { el: ringEl, text: ringText } = useRingFlight(m.ring, m.reduced, m.onRingLanded);
 
   useTodayKeys({
-    enabled: m.mode === 'deck' && !m.busy,
+    // Not while the panel from sign-in is still becoming the top card (auth design.md 7.9).
+    enabled: m.mode === 'deck' && !m.busy && !flying,
     act: m.act,
     skip: () => m.skip(),
     back: m.back,
@@ -61,6 +71,7 @@ export const useTodayScreen = () => {
     look,
     theme,
     mounted,
+    dockKey: m.entrance - dock.current.skipped,
     visible: visible ?? [],
     waiting,
     heroVeil,

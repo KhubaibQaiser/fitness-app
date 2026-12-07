@@ -8,6 +8,7 @@ import { emptyFilterNote, ERROR_COPY, KIND_COPY } from './today-deck-copy';
 import { TodayHero } from './today-hero';
 import { TodayStack } from './today-stack';
 import { TodayStageLight } from './today-stage-light';
+import { useTodayHandoff } from './use-today-handoff';
 import type { TodayScreenModel } from './use-today-screen';
 
 /**
@@ -36,8 +37,17 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
       };
   const openClients = () => m.navigate('/clients');
   const filter = m.deck?.filter ?? 'all';
+  // The hand-off from sign-in (auth design.md 7.9): the arriving panel is the top card until it lands.
+  const handoff = useTodayHandoff({
+    top: m.top,
+    none: m.failed || hero || m.mode === 'emptyFilter',
+    layout,
+    reduced,
+    clients: m.queue.length,
+    announce: m.announce,
+  });
   return (
-    <View style={{ flex: 1, position: 'relative', minHeight: 0 }}>
+    <View ref={handoff.stage} style={{ flex: 1, position: 'relative', minHeight: 0 }}>
       <TodayStageLight
         ref={m.refs.light}
         kind={lightKind}
@@ -82,8 +92,8 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
           openClients={openClients}
         />
       ) : (
-        <View style={deckBox as never}>
-          {m.skeleton ? (
+        <View ref={handoff.slot} style={deckBox as never}>
+          {m.skeleton && !handoff.hidesSlot ? (
             <TodayCardSkeleton
               pad={layout.cardPad}
               fading={m.skeletonFading}

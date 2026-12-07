@@ -10,3 +10,9 @@ export const authFontsReady = (): Promise<unknown> | null =>
   FACES.every((face) => document.fonts.check(face))
     ? null
     : Promise.all(FACES.map((face) => document.fonts.load(face)));
+
+/**
+ * Web: Today's route loads under the auth screen while the check draws, and the panel then becomes Today's
+ * first card (auth design.md 7.9). Native changes screen after the hold, as before.
+ */
+export const authHandsOff = (): boolean => true;

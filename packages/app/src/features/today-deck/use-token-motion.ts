@@ -2,6 +2,9 @@
 
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { cssBezier, GD_BEZIER, gdSpringCurve, gdSpringEasing } from '@gymos/ui';
+import { handoffOnClock } from '../handoff/handoff-motion';
+import { HANDOFF } from '../handoff/handoff-spec';
+import { handoffStore } from '../handoff/handoff-store';
 import {
   riseDelay,
   TOKEN_APPEAR,
@@ -42,8 +45,18 @@ export const useTokenMotion = (
       easing: gdSpringEasing('layout'),
     };
     if (entrance !== prev.entrance && entrance > 0) {
-      for (const [id, el] of els.current)
-        el.animate(TOKEN_RISE, { ...layout, delay: riseDelay(order, id), fill: 'backwards' });
+      // Under the panel arriving from sign-in the tokens start 160 ms into the hand-off, on its clock, and
+      // the current client's ring arrives with the first of them (auth design.md 7.9).
+      const under = handoffStore.under();
+      const base = under ? HANDOFF.tokensAt : 0;
+      const rise = (el: Element, frames: Keyframe[], delay: number) => {
+        const run = el.animate(frames, { ...layout, delay, fill: 'backwards' });
+        if (under) handoffOnClock(run);
+      };
+      for (const [id, el] of els.current) rise(el, TOKEN_RISE, base + riseDelay(order, id));
+      const ring = els.current.values().next().value?.parentElement?.firstElementChild;
+      if (under && ring?.getAttribute('aria-hidden') === 'true')
+        rise(ring, [{ opacity: 0, offset: 0 }], base);
       return;
     }
     if (filter === prev.filter) return;

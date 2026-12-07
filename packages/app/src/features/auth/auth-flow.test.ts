@@ -47,11 +47,14 @@ const screen = (start: AuthState) => {
       return Promise.resolve();
     },
     clearSession: () => log.push('clearSession'),
+    begin: () => log.push('begin'),
     // The session replaces the auth screen: the route changes on the web, the root guard acts on native.
     signedIn: () => {
       log.push('signedIn');
       world.on = false;
     },
+    leaving: () => false,
+    callOff: () => log.push('calledOff'),
   };
   return { world, log, api, deps };
 };
@@ -82,7 +85,15 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     });
     await authSubmit(s.world.state, s.deps);
     expect(s.api.login).toHaveBeenCalledWith('coach@example.com', 'correct-horse');
-    expect(s.log).toEqual(['submit', 'tokens', 'succeeded', 'wait 400', 'signedIn', 'wait 8000']);
+    expect(s.log).toEqual([
+      'submit',
+      'tokens',
+      'succeeded',
+      'begin',
+      'wait 400',
+      'signedIn',
+      'wait 8000',
+    ]);
   });
   it('a reset holds 700 ms so the sentence can be read', async () => {
     const reset = typed(
@@ -106,7 +117,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       '481516',
       'correct-horse',
     );
-    expect(s.log).toEqual(['submit', 'succeeded', 'wait 700', 'signedIn', 'wait 8000']);
+    expect(s.log).toEqual(['submit', 'succeeded', 'begin', 'wait 700', 'signedIn', 'wait 8000']);
     // The reset goes through, the sign-in after it does not: on to sign in, and the reset form shows no failure.
     const t = screen(reset);
     t.api.login.mockRejectedValue(new ApiError(500, 'X', 't'));
@@ -169,7 +180,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       return Promise.resolve();
     };
     await authSubmit(during.world.state, during.deps);
-    expect(during.log).toEqual(['submit', 'succeeded']);
+    expect(during.log).toEqual(['submit', 'succeeded', 'begin']);
   });
   it('a fault after the answer (the cache, the route) clears the hint, is logged, and opens sign in with the trouble notice (C3, R2)', async () => {
     const s = screen(signin);
@@ -182,8 +193,10 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     expect(s.log).toEqual([
       'submit',
       'succeeded',
+      'begin',
       'wait 400',
       'signedIn',
+      'calledOff',
       'clearSession',
       'faulted',
     ]);
@@ -197,12 +210,23 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     expect(stuck.log).toEqual([
       'submit',
       'succeeded',
+      'begin',
       'wait 400',
       'signedIn',
       'wait 8000',
+      'calledOff',
       'clearSession',
       'faulted',
     ]);
+    // One clock for the route change and the hand-off: a screen still showing after 8 s is not a fault while
+    // its panel is on the way to Today, which ends by itself.
+    const flying = screen(signin);
+    flying.deps.signedIn = () => {
+      flying.log.push('signedIn');
+    };
+    flying.deps.leaving = () => true;
+    await authSubmit(flying.world.state, flying.deps);
+    expect(flying.log.slice(-2)).toEqual(['signedIn', 'wait 8000']);
     expect(stuck.world.state).toMatchObject({ phase: 'idle', notice: { icon: 'warn' } });
     expect(s.world.state).toMatchObject({
       view: 'signin',

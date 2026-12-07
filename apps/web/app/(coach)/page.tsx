@@ -1,4 +1,5 @@
 import { HydrationBoundary } from '@tanstack/react-query';
+import { HandoffGate } from '@gymos/app/features/handoff/handoff-gate';
 import { TodayDeckScreen } from '@gymos/app/features/today-deck/today-deck-screen';
 import { dehydrateToday } from '../../lib/prefetch-today';
 import { requestCookieHeader } from '../../lib/request-cookies';
@@ -9,7 +10,9 @@ const Page = async () => {
   const state = await dehydrateToday({ cookieHeader: await requestCookieHeader() });
   return (
     <HydrationBoundary state={state}>
-      <TodayDeckScreen />
+      <HandoffGate>
+        <TodayDeckScreen />
+      </HandoffGate>
     </HydrationBoundary>
   );
 };

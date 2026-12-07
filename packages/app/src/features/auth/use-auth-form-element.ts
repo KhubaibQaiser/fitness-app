@@ -15,12 +15,17 @@ const prevent = (event: Event) => event.preventDefault();
  * Both call the one submit function.
  * Native: `.native.ts`.
  */
-export const useAuthFormElement = (form: RefObject<ComponentRef<typeof View> | null>) => {
+export const useAuthFormElement = (
+  form: RefObject<ComponentRef<typeof View> | null>,
+  /** From success on the form takes no input and is out of the tab and reading order (7.8). */
+  inert: boolean,
+) => {
   // After every commit: the form is drawn after the first client render, and the primary again with each content.
   useLayoutEffect(() => {
     const el = form.current as unknown;
     if (!(el instanceof HTMLFormElement)) return;
     el.noValidate = true;
+    el.inert = inert;
     el.querySelector('.gd-auth-go button')?.setAttribute('type', 'submit');
     el.addEventListener('submit', prevent);
     return () => el.removeEventListener('submit', prevent);

@@ -60,6 +60,10 @@ export type AuthAction =
   | { type: 'faulted'; fine: boolean; from: AuthView }
   /** `fine`: a pointer device, where the first input takes focus; on touch the panel does. `keep`: "Edit details". */
   | { type: 'go'; view: AuthView; fine: boolean; keep?: boolean }
+  /** What was typed in secret is dropped: the password, the code, the kept sign-up details (the hand-off, 7.9). */
+  | { type: 'forget' }
+  /** A line for the polite region that is not the form's own: Today's, when the hand-off starts (7.9). */
+  | { type: 'say'; text: string }
   | { type: 'resend' }
   | { type: 'resent'; from: AuthView };
 
@@ -199,6 +203,10 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
         live: say(s, words),
       };
     }
+    case 'say':
+      return { ...s, live: say(s, a.text) };
+    case 'forget':
+      return { ...s, values: { ...s.values, password: '', code: '' }, details: null };
     case 'go': {
       if (s.phase !== 'idle' || a.view === s.view) return s;
       const typed = AUTH_FIELDS[s.view].includes('email') ? s.values.email.trim() : '';

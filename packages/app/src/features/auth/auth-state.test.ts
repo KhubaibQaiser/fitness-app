@@ -454,3 +454,26 @@ describe('a fault of the app after a good answer (fix round 3, R3 and R4)', () =
     expect(run(start, { type: 'faulted', fine: true, from: 'reset' })).toBe(start);
   });
 });
+
+describe('what was typed in secret is dropped at the hand-off (PR A4 fix round 1, item 2)', () => {
+  it('clears the password, the code and the kept details, and nothing else', () => {
+    const start: AuthState = initialAuthState('signin');
+    const typed = (['email', 'password', 'code'] as const).reduce(
+      (s, field) => authReduce(s, { type: 'edit', field, value: `${field}-typed` }),
+      start,
+    );
+    const after = authReduce(
+      { ...typed, phase: 'success', details: { ...typed.values, name: 'S' } },
+      { type: 'forget' },
+    );
+    expect(after.values).toMatchObject({ email: 'email-typed', password: '', code: '' });
+    expect(after.details).toBeNull();
+    expect(after.phase).toBe('success');
+  });
+  it('says a line that is not the form’s own in the polite region, once per call (fix round 2, H7)', () => {
+    const start = initialAuthState('signin');
+    const said = authReduce(start, { type: 'say', text: 'Today. 8 clients need you.' });
+    expect(said.live).toEqual({ text: 'Today. 8 clients need you.', n: start.live.n + 1 });
+    expect(said.alert).toBe(start.alert);
+  });
+});

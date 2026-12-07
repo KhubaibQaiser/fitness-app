@@ -28,6 +28,7 @@ export const GdFormPanel = ({
   labelledBy,
   ready = true,
   panelRef,
+  cover,
   children,
 }: GdFormPanelProps) => {
   const panel = useGdForwardedRef(panelRef, 'GdFormPanel');
@@ -67,6 +68,14 @@ export const GdFormPanel = ({
             top: spec.padding,
           }}
         />
+        {cover === undefined ? null : (
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }}
+          >
+            {cover}
+          </View>
+        )}
       </GlassDeckSurface>
     </View>
   );

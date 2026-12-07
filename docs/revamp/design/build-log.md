@@ -201,6 +201,18 @@ Not changed, with the measurement:
 6. **Fix round 1 (2026-12-07).** A lock-out stays a lock-out when the wait cannot be read: the answer is `ACCOUNT_LOCKED` with no wait, which the screen reads as "in a few minutes". The wait is clamped to the back-off's 15-minute cap.
 7. **The doc's open words stay as ruled (O200).** 10.2 still says "RATE_LIMITED" for the lock-out in its table row; the code now answers `ACCOUNT_LOCKED`. The pairs for state 9 are added by the screens builder.
 
+### 2026-12-07, PR A4 (the hand-off into Today, auth 7.9, web)
+
+1. **The panel is not moved in the page; the auth screen outlives the route change.** The file lifts the panel into `body`. In the app the three public routes and Today are different routes, so the auth screen is now drawn above the routes (the web root layout) and stays mounted until the landing; the panel is set `position: fixed` where it is and its box animated, as the file does. Everything else of the auth layer fades under it.
+2. **Today's route loads from the answer, not from the hand-off's start (O200).** The session and the route change begin when the answer comes, so Today's route and data load while the check draws. Today draws nothing until the hold is over (a gate around its route), so its entrance starts with the hand-off.
+3. **0 ms is the frame Today first draws in.** The slot can only be measured once Today has drawn, which is one frame after the hold ends. Every time in 7.9 counts from that frame. If Today's route has not mounted when the hold ends (a slow route change), the hand-off starts when it has: it waits for the route, never for the data. After 10 s without the route it is called off and logged.
+4. **When "the data is there" is decided (the doc gives no time).** Built: the deck must be dealt by 600 ms, which leaves the face its 260 ms before the landing at 880 ms with 20 ms for the frame that deals it. Data that arrives later is held until the skeleton has landed and had its 400 ms (Today 4.1), then Today deals as on any load.
+5. **Landing as the skeleton: the glass differs.** The panel is mid glass and Today's skeleton is far glass (build log, PR 8 pass 2), so "the same box" would still show a change of glass at the landing. Built: the panel shows the skeleton's bars from 120 ms; if the data is still not there at 600 ms, Today's own skeleton is drawn in the slot under the panel and the panel fades over it (260 ms), so nothing changes at 880 ms. If the data comes before 600 ms the face fades in over the bars.
+6. **A cleared day, a failed load, an empty saved filter: no slot.** The panel fades where it is over 240 ms (`ease`) from the frame Today says it has no card, and Today's own entrance (the hero ring) runs. O200 gives the cleared day only; the other two were built the same.
+7. **Today's chrome has no single element.** The file fades each `.t`; the build fades every element beside the path from Today's content root down to its stage, plus the stage's light. The dock, the tokens and the cards keep their own entrances; the tokens start at 160 ms.
+8. **Today's own entrance still runs under the panel** (7.9's React Native note says so; the file's Today is a still): the counts roll, the week ring's arc draws, and on the phone the card's turn nudge plays 1 s after the deal, which is 120 ms after the landing.
+9. **Native is not built.** `authHandsOff()` is false on native: the session begins after the hold and the root stack's guard changes the screen, as before this pull request.
+
 ### 2026-12-07, PR A2 fix round 3
 
 1. **Shared part: a change of content no longer counts the top's move twice** (`gdPanelCarry` in `gd-form-logic.ts`, used by `use-gd-panel-resize.ts`). The resize carried the top edge by `t0 - t1` on every change. Where the layout centres the panel (desktop), the animated height already moves the top, so on an exchange the top lurched: at 1440x1000, sign in to sign-up, 342/658 then 436/752 on the first moving frame. The rule now: a change inside one content carries the whole move of the top, as the prototype's reflow does; a change of content carries only what the layout does not move by itself, which is the old top less where the new layout puts the top at the old height (read by holding the old height for a moment). That is nothing where the panel is centred, and the fit's move where its top is anchored (a phone, O200). It is one rule, not a desktop case. This corrects the earlier entries that say the exchange carries the top on the web (PR A1b item 3, and the first PR A2 entry's item 9 where it speaks of a change of content).
@@ -209,6 +221,25 @@ Not changed, with the measurement:
 4. **After a fault on a code step the screen goes to sign in,** the email carried, with the trouble notice and the sentence no longer saying the reset is done: the one-time code is spent, so the form could not be sent again. The coordinator's default; a choice for the owner.
 5. **The notice that arrives with a content does not also rise** (the reset that cannot sign in): it slid in with its content and rose 8 px at once, so it travelled diagonally.
 6. **The asker, the routed dispatch and the content counter are pure functions in `auth-route.ts`, tested;** the switch's height is spec data (`AUTH.themeSwitchHeight`); the ride's easing (its clamp and its fallback) is `authRideEasing`, tested.
+
+### 2026-12-07, PR A4 fix round 1
+
+1. **One clock for a route change that never comes.** The auth stack's flow gives up 8 s after the hold (`AUTH.leaveGiveUpMs`) when the auth screen is still showing; the hand-off's own 10 s time-out is removed. A screen still showing because its panel is travelling to Today is not a fault (the move ends by itself). On the give-up the hand-off is called off (a lifted panel goes back to its place), the session hint is cleared and sign in opens again with the trouble notice, as the flow already did.
+2. **A hand-off interrupted from outside.** A 401 during it (the session hint goes): called off, and sign in opens with the trouble notice. Back to an auth route during it with the session on: the app goes on to Today.
+3. **What was typed in secret.** The password, the code and the kept sign-up details leave the state and the inputs when the form has faded out of the panel (140 ms after the lift; at once under reduced motion) and on a call-off. The form is inert from success on.
+4. **Today under the auth layer** is inert and hidden from assistive technology while the hand-off is arriving or flying; the phase itself releases it. At the landing focus goes to Today's screen as a whole, so the next Tab enters at its first control: Today's doc sets no `tabindex` and names no first focus (a doc gap).
+
+### 2026-12-07, PR A4 fix round 2
+
+1. **One clock.** Every animation of the hand-off starts from one zero on the document's timeline, the time of the first frame drawn after the lift, with the doc's time as its delay; nothing subtracts wall-clock time. The dock's own entrance and the tokens are put on the same clock. The timers (the cards behind, the chart, the landing) read the same zero.
+2. **The panel's shadow is drawn in Today's slot,** under Today's buttons, as the Today prototype's card has it; the panel in the auth layer keeps only its edges. The buttons no longer change at the landing.
+3. **A fault in Today that the hand-off does not hide:** Today's real top card paints no drop shadow on the web (its face wrapper clips it), so the shadow the panel carried goes at the landing, in one frame.
+4. **The glass fades, not the panel's box** (a cleared day, the skeleton landing): opacity on the box made it the backdrop's root and the glass stopped blurring Today. On a cleared day the hero is held under the chrome's fade and the panel fades from 120 ms. Landing as the skeleton, Today's skeleton fades in under the panel's glass as it fades out.
+5. **Reduced motion:** Today draws during the hold, under the auth layer and inert, so the cut finds its entrance over.
+6. **The current client's ring** arrives with the first token (160 ms, the layout spring).
+7. **An entrance that starts under the panel does not replay the dock:** the dock's key skips entrances that start during a hand-off.
+8. **Today's line** ("Today. 8 clients need you.", with the real count) is spoken once by the auth screen's polite region when the move starts or as soon as the count is known; when the data comes after the landing, by Today's own region. The count is the queue's length.
+9. **The face in the panel is inert.**
 
 ## 2. Contradictions
 
@@ -233,6 +264,11 @@ None found in this unit. The doc and the prototype agree on every number the tes
 ### 2026-12-07, PR A2 fix round 1 and 2
 
 1. **The switch's label size at 1024 to 1279.** Shared section 5's row "Segmented control label" gives 13 px there; auth 5.6 and shared 9.1 give the segmented control 14 px. The approved prototype decides: its `.seg button` is 14 px with line height 1 at every width, and its only 13 px rule in that range is `.chips button`, Today's filter chips, which is where section 5's 13 comes from. Built (round 2): the switch is 14 px at every width through its own role; the shared control's other uses keep the table's sizes. For the design lane: section 5's row should say the 13 is the chips'.
+
+### 2026-12-07, PR A4 (the hand-off into Today)
+
+1. **7.9 names the face's curve `OUT` `cubic-bezier(.22,1,.36,1)`; the shared `out` is `(.16,1,.3,1)`.** The face uses the script's (`GD_BEZIER.scriptOut`), as the file does; the veil uses the CSS `out`, as the file does.
+2. **14.1: the reset's hold is 700 ms by hand and 1400 ms in the file's "Reset done" preview.** Built 700 ms (`AUTH.leaveMs.reset`, unchanged from PR A2).
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -307,6 +343,22 @@ Seen on the iPhone 17 simulator (iOS 26.5, Expo Go, Metro in watch mode) by eye,
 | Gesture velocity (throw)                 | as `today-drag` thresholds                             | as built; velocity read from the pan's `onDeactivate` (Gesture Handler 3 hook API)                 | iPhone 17 sim: a fast upward fling skips; a slow short drag snaps back                                        |
 | Weight 650, native                       | O217: one substitute, 600 or 700                       | 600 is the value left in the branch; 700 was shown for comparison and reverted                     | iPhone 17 sim: `native/ios-650-as-600-light.png` and `native/ios-650-as-700-light.png` for the owner's choice |
 | Grain                                    | a tiled texture                                        | a grid of 160 px tiles (`grainTilesPerSide`), since iOS Fabric does not tile `resizeMode="repeat"` | iPhone 17 sim: no lighter 160 px patch any more                                                               |
+
+### 2026-12-07, PR A1a (form parts)
+
+Nothing was run on a device or in a browser (the brief forbids both). First values to test, all "not run":
+
+| Value                       | Doc says                                          | Value built                                                                         | Device  |
+| --------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- | ------- |
+| Focus fill and label colour | `interpolateColor` on a shared value              | `withTiming` 0 to 1: fill 240 ms `ease`, label 140 ms `linear`                      | not run |
+| Focus ring                  | "a 2 px `focus` ring cuts in, drawn inside at -2" | an inset `boxShadow` layer of 2 px (no outline in React Native), on top of the edge | not run |
+| Error edge                  | `inset 0 0 0 1px` of `flag` 62%                   | an inset 1 px layer in `flag` at .62 alpha (`hexWithAlpha`)                         | not run |
+| Error line arrives          | `entering` fade plus a 4 px drop                  | custom entering worklet, 240 ms `OUT`; reduced motion: `FadeIn` 120 ms              | not run |
+| Reveal slash                | `useAnimatedProps` on the path                    | `strokeDashoffset` `withTiming` 240 ms `out`, dash array 22                         | not run |
+| Code digit arrival          | `withSpring(control)` per cell, `withDelay`       | `withDelay(i * 28, withSpring(1, control))` on scale and opacity                    | not run |
+| Caret blink                 | `withRepeat` of an opacity step                   | `withRepeat(withSequence(withDelay(550, 0), withDelay(550, 1)), -1)`                | not run |
+| Shake                       | `withSequence` of `withTiming` steps              | five `withTiming` steps of 72 ms, the doc's bezier on each; "error" haptic          | not run |
+| Code input                  | hidden `TextInput`, `oneTimeCode`, `sms-otp`      | as written, plus `keyboardType="number-pad"`; opacity 0, 16 px text                 | not run |
 
 ### 2026-12-07, PR A1b (form parts)
 
@@ -484,6 +536,8 @@ Release build of `78014af7`, iPhone 17 simulator, Intel Mac under load, 151 clie
 8. **Pass 9, small pools (`622a6fa4`, O234), checked on the release app:** each pool is drawn 128 pt square and scaled up by the drift transform. Memory at rest fell from 474 MB to 397 MB (CoreAnimation 220 MB to 146 MB), both read with Reduce Motion on, 14 s after launch. A still screenshot before and after differs only in the status-bar clock (377 of 3,162,132 px, at a threshold of 6 summed over the colour channels), so no banding or shift shows at that threshold. Frame rate and launch time were not re-measured after the change, and the pools were not compared while drifting.
 9. **Not measured:** anything on a phone, drag frame rate (synthetic drags did not move the card), JavaScript hot spots by function, a long memory soak. Each figure is from one to three runs.
 
+### 2026-12-07, PR A1a (form parts)
+
 ### 2026-12-07, PR 8 pass 10 (three-card skeleton, no week ring while loading; rulings O235, O236)
 
 1. **The waiting deck is three cards (O235).** Before, the deck's place showed one skeleton card and the loaded deck added two strips above it, so the top of the deck jumped. Now the skeleton draws the two cards behind as the loaded stack does (`today-skeleton-back.tsx`, shared by web and native): the same box as the front, scaled from the top centre by `depthPlace(d)` (`today-native-frames.ts`, the numbers of `depthTransform` in `today-deck-layout.ts`), on the same glass per depth (far, then far `gd2`). Each strip holds a name bar on the left and a status bar on the right in its 36 px row, inset by the card's padding as the loaded strip is. Bar sizes: 20 px high, the line box of the strip's `kindLabel` name and `caption` status on the phone; widths 40% and 24% of the strip, chosen (the doc gives none). The front skeleton card already filled the deck box exactly as the loaded front card does, so its place and its bars are unchanged. The strips sit inside the skeleton's faded view, so they breathe and fade with it (240 ms, reduced motion as before). The desktop deck is unchanged.
@@ -516,3 +570,26 @@ Release build of `78014af7`, iPhone 17 simulator, Intel Mac under load, 151 clie
 3. **Three holds used only for the pictures:** the loading state holds the fonts' load open so the skeleton stays; the two success states hold the 400 ms and 700 ms timers (in both files) so the drawn check can be pictured before the route changes; the Next.js development badge is hidden.
 4. **Measured, prototype and build, panel height and top and the wordmark's top, for every pair:** equal in every state at the three sizes and both themes, except state 11 at 390x664 (section 2, item 1). Sign in, idle, also matches every row of the tables in auth 3.1 and 3.3 to the tenth of a pixel (wordmark, sentence, wells, reveal, "Forgot password?" at x 222.1 and 1002.1, the primary, the footer link at x 172.7 and 952.7, the top veil 396 and 320).
 5. **Frame sequences** (0, 25, 50, 75 and 100% of the clip, prototype above build): every Web Animation is paused as it is made and its time set by hand. CSS transitions (the well's fill, the primary's label) run free, so they are not stepped.
+
+### 2026-12-07, PR A4 (the hand-off into Today, web)
+
+1. **How the frames were made.** Headless Chromium (Playwright), the prototype file and the local production build, real time, every composited frame taken by the DevTools screencast with its timestamp; 0 ms is the first frame in which the panel is `position: fixed`, in both. Each column is the last frame painted at or before its time (within 4 ms). On the phone the picked frames are within 5 ms of their time; at 1440x1000 and 1100x760 up to 20 ms, because frames are dropped there.
+2. **At the desktop sizes the build's first frames trail the clock in this renderer.** The panel's box, read every frame from the page, is the same as the file's to the pixel at 100, 200 and 300 ms; the painted frames of the first 100 ms or so show an earlier state, while Today's glass is painted for the first time in software. Not measured on a real GPU or a device.
+3. **The API in the frames is a stand-in:** Playwright's request routing in the browser, and a local stand-in on port 8080 for the Next server's own prefetches (the coach layout's prefetch throws when nothing listens there). Synthetic data only (Today's dev fixtures); no API, database or sign-in was run.
+4. **Measured end boxes**, light and dark: (16, 248, 358, 442) at 390x844, (560, 160, 440, 620) at 1440x1000, (432, 220, 348, 436) at 1100x760, equal to the doc's; the panel's first box equals the file's at each size.
+5. **The resize sequence** shows the state before and after: the screencast gives no frames while the window changes size. The panel's last box was read 16 ms before the resize and the card's box after it.
+6. **Not captured:** the scenarios other than the plain hand-off at 1100x760 and in dark; Safari, Firefox, a phone, a screen reader.
+
+### 2026-12-07, PR A4 fix round 2
+
+1. **Start times** (the reviewer's script, each animation's start on the timeline plus its delay, against the move's): face 120, chrome 120, dock 120, tokens 160 then 28 ms apart, ring 160, the auth layer and the form 0, at full speed and at 4x CPU throttle, at 390x844 and 1440x1000. The prototype's are the same.
+2. **The swap at the landing**, luminance below the card in the last frame with the panel and the first without: 161.5 to 192.3 (390x844 light), 45.8 to 73.2 (390x844 dark), 171.9 to 206 (1440x1000 light), 40.2 to 64.7 (1440x1000 dark), 38.4 to 61.3 (1100x760 dark); the prototype's stays (161.5, 171.4). Before the landing the build's equals the prototype's. The change is the shadow Today's card does not paint (section 1, item 3). The buttons row: unchanged on the phone (45.4 light, 227.7 dark), 63.8 to 68.7 and 203.9 to 207.2 at 1440x1000.
+3. **The skeleton's hand-over at 600 ms:** the largest change in one frame is 6 of 255 at any pixel (it was 67), mean 1.4 to 1.9, falling.
+4. **In the painted frames the build reads one to two frames ahead of the prototype between 100 and 260 ms.** Measured in the page: the first frame after the lift is drawn 14 ms late against the wall clock, so the timeline runs that far ahead of it; the rest is the capture's own delay, which differs between the two pages. On the timeline both are exact (item 1).
+5. **Reduced motion:** one frame is painted after the cut, and it is the settled screen.
+
+### 2026-12-07, PR A4 on main (Today merged, pull request 341)
+
+1. **What Today's later commits changed for the hand-off.** The waiting deck is three cards on the phone (O235): the panel still wears the front card's bars only, and Today's own skeleton, with its two cards behind, fades in under the panel from 600 ms. No week ring while loading (O236) and the sky standing still (O237) needed no change. The count Today keeps in an effect is the waiting tokens' and is not the count Today's line speaks (the queue's length).
+2. **Today's top card still paints no drop shadow on the web** (`today-card.tsx` is unchanged), so the shadow the panel carries still goes at the landing: below the card 160.4 to 190.9 at 390x844 and 175.4 to 210.3 at 1440x1000, light.
+3. **Run again after the merge**, 390x844 and 1440x1000, light: the plain hand-off lands on (16, 248, 358, 442) and (560, 160, 440, 620); the skeleton landing, the cleared day and reduced motion (one frame after the cut) play as before.

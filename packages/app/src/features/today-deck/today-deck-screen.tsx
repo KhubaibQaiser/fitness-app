@@ -31,7 +31,7 @@ export const TodayDeckScreen = () => {
           ) : (
             <TodayDesktop m={m} date={m.date} />
           )}
-          <GdDock key={m.entrance} active="/" onNavigate={m.navigate} />
+          <GdDock key={m.dockKey} active="/" onNavigate={m.navigate} />
           <View aria-live="polite" style={HIDDEN}>
             <Text>{m.say}</Text>
           </View>

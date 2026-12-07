@@ -5,6 +5,7 @@ import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { useSafeAreaInsets } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
+import { useHandoffDataHold } from '../handoff/use-handoff-data-hold';
 import { isNetworkFailure } from '../home/today-queue';
 import { parseTodayDeck } from './today-deck-data';
 import { deckLayout } from './today-deck-layout';
@@ -40,7 +41,8 @@ export const useTodayDeck = () => {
   const data = parsed?.ok ? parsed.data : null;
   const badData = parsed !== null && !parsed.ok;
 
-  const load = useLoadPhase(data !== null || badData, attempt);
+  // Data that comes too late in the hand-off from sign-in waits for the skeleton to land (O200).
+  const load = useLoadPhase(useHandoffDataHold(data !== null || badData), attempt);
   const state = useDeckState(load.phase === 'ready' ? data : null, reduced, today.startFilter);
   const deck = state.deck;
   // The queue, mode, counts and visible list change only with the deck, never on a frame or a timer.

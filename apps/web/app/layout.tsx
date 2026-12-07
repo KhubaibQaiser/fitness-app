@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { type ReactNode } from 'react';
 import { AppProviders } from '@gymos/app/provider';
 import { parseThemeMode, THEME_MODE_KEY, themeBootstrapScript } from '@gymos/platform';
+import { AuthLayer } from '../components/auth-layer';
 import { NextTamaguiProvider } from '../components/next-tamagui-provider';
 import './globals.css';
 
@@ -46,7 +47,10 @@ const RootLayout = async ({ children }: { children: ReactNode }) => {
       </head>
       <body style={{ margin: 0, WebkitFontSmoothing: 'antialiased' }}>
         <NextTamaguiProvider {...(initialTheme !== null ? { initialTheme } : {})}>
-          <AppProviders>{children}</AppProviders>
+          <AppProviders>
+            {children}
+            <AuthLayer />
+          </AppProviders>
         </NextTamaguiProvider>
       </body>
     </html>
