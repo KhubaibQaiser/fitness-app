@@ -1,16 +1,22 @@
 'use client';
 
-import { useEffect, useRef, type ComponentRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type ComponentRef, type RefObject } from 'react';
 import type { View } from 'react-native';
 import { gdPanelResize, gdSpringCurve, gdSpringEasing, useReducedMotion } from '@gymos/ui';
 
-type Box = { h: number; t: number };
+/** The panel at rest: its height (`offsetHeight`, as the prototype reads it: no transform in it), its top edge, and its content's height. */
+type Box = { h: number; t: number; c: number };
 
 /**
  * Web: the resize rule of 9.10. Any change to what the panel holds resizes it on the layout spring (492 ms):
  * from the old height, the top edge carried (`t0 - t1`), to the new. A `ResizeObserver` on the content tells
  * when it changed; the box before the change is the one kept from the last settle, or the in-flight one if an
  * animation was running. No animation if neither changed, before the screen is ready, or under reduced motion.
+ *
+ * The observer is set up in a layout effect, so the "from" box is taken before the first paint of new content.
+ * While the screen is not ready the box is re-read on every change and again the moment it turns ready, so an
+ * entrance that moves or scales the panel does not leave a wrong first box. A scroll or resize of the page
+ * refreshes only the panel's top, and not while a content change is waiting for the observer.
  */
 export const useGdPanelResize = (
   panel: RefObject<ComponentRef<typeof View> | null>,
@@ -20,17 +26,20 @@ export const useGdPanelResize = (
 ) => {
   const reduced = useReducedMotion();
   const last = useRef<Box | null>(null);
+  const wasReady = useRef(false);
   const running = useRef<Animation | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = panel.current as unknown;
     const inner = content.current as unknown;
     if (!(el instanceof HTMLElement) || !(inner instanceof HTMLElement)) return;
-    const rest = (): Box => {
-      const r = el.getBoundingClientRect();
-      return { h: r.height, t: r.top };
-    };
-    // Kept across a change of content: the box before it is what the new content animates from.
-    last.current ??= rest();
+    const rest = (): Box => ({
+      h: el.offsetHeight,
+      t: el.getBoundingClientRect().top,
+      c: inner.offsetHeight,
+    });
+    // Kept across a change of content (it is what the new content animates from), except before ready and as it turns ready.
+    if (last.current === null || !ready || !wasReady.current) last.current = rest();
+    wasReady.current = ready;
     const observer = new ResizeObserver(() => {
       const wasRunning = running.current !== null;
       const now = rest();
@@ -66,15 +75,18 @@ export const useGdPanelResize = (
         });
     });
     observer.observe(inner);
-    // The page moving the panel (scroll, resize) is not a content change: keep the resting box fresh.
+    // The page moving the panel (scroll, resize) is not a content change: keep the resting top fresh, unless
+    // the content's height is not the one at the last settle, which means a change the observer has not reported yet.
     const refresh = () => {
-      if (running.current === null) last.current = rest();
+      const settled = last.current;
+      if (running.current !== null || settled?.c !== inner.offsetHeight) return;
+      last.current = { ...settled, t: el.getBoundingClientRect().top };
     };
-    window.addEventListener('scroll', refresh, true);
-    window.addEventListener('resize', refresh);
+    window.addEventListener('scroll', refresh, { capture: true, passive: true });
+    window.addEventListener('resize', refresh, { passive: true });
     return () => {
       observer.disconnect();
-      window.removeEventListener('scroll', refresh, true);
+      window.removeEventListener('scroll', refresh, { capture: true });
       window.removeEventListener('resize', refresh);
     };
   }, [panel, content, contentKey, ready, reduced]);

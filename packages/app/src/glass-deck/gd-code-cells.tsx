@@ -77,6 +77,8 @@ export const GdCodeCells = (props: GdCodeCellsProps) => {
           onFocus={k.f.onFocus}
           onBlur={k.f.onBlur}
           selection={k.selection}
+          // The panel's leaving copy empties every secret input (web: `data-gd-secret`).
+          {...({ dataSet: { gdSecret: 'true' } } as object)}
           inputMode={cells.input.inputMode}
           autoComplete={cells.input.autoComplete}
           style={

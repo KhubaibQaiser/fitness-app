@@ -1,27 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gdExchangeMoves } from '../../../ui/src/glass-deck/gd-form-logic';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
+import { commit, render, resetRuntime } from './fake-react';
 import type { useGdPanelExchange } from './use-gd-panel-exchange';
 
-// A tiny React: refs that persist across "renders", and layout effects run on a "commit" when their deps changed.
-const rt = vi.hoisted(() => ({
-  refs: [] as { current: unknown }[],
-  index: 0,
-  pending: [] as { run: () => unknown; deps: unknown[] }[],
-  last: [] as { deps: unknown[]; cleanup: unknown }[],
-  animate: vi.fn(),
-  reduced: false,
-}));
+const rt = vi.hoisted(() => ({ animate: vi.fn(), reduced: false }));
 
-vi.mock('react', () => ({
-  useRef: (initial: unknown) => {
-    const at = rt.index++;
-    rt.refs[at] ??= { current: initial };
-    return rt.refs[at];
-  },
-  useCallback: (fn: unknown) => fn,
-  useLayoutEffect: (run: () => unknown, deps: unknown[]) => rt.pending.push({ run, deps }),
-}));
+vi.mock('react', async () => (await import('./fake-react')).fakeReact);
 vi.mock('@gymos/ui', () => ({
   GD_FORM,
   gdAnimate: rt.animate,
@@ -30,17 +15,11 @@ vi.mock('@gymos/ui', () => ({
   gdSpringEasing: () => 'spring',
   useReducedMotion: () => rt.reduced,
 }));
+const stripped: unknown[] = [];
+vi.mock('./gd-panel-copy', () => ({ gdStripCopy: (node: unknown) => stripped.push(node) }));
 
 class FakeElement {
-  attrs = new Map<string, string>();
-  removed: string[] = [];
-  children: FakeElement[] = [];
-  removeAttribute(name: string) {
-    this.removed.push(name);
-  }
-  querySelectorAll() {
-    return this.children;
-  }
+  readonly fake = true;
 }
 class FakeHTMLElement extends FakeElement {
   inert = false;
@@ -60,73 +39,63 @@ type Hook = ReturnType<typeof useGdPanelExchange>;
 let hook: Hook;
 let layer: FakeHTMLElement;
 let incoming: FakeElement;
+let ready = true;
 
-/** One render of the hook, then its commit (a layout effect runs when its deps changed; `strict` runs it twice, as Strict Mode does on mount). */
-const commit = async (key: string, strict = false) => {
-  const { useGdPanelExchange } = await import('./use-gd-panel-exchange');
-  rt.index = 0;
-  rt.pending = [];
-  hook = useGdPanelExchange(key, 1, true);
+const frame = async (key: string, { strict = false } = {}) => {
+  const { useGdPanelExchange: useIt } = await import('./use-gd-panel-exchange');
+  hook = render(() => useIt(key, 1, ready));
   hook.arrive.current = incoming as never;
   hook.leave.current = layer as never;
-  rt.pending.forEach((e, i) => {
-    const before = rt.last[i];
-    const first = before === undefined;
-    if (!first && before.deps.every((d, k) => d === e.deps[k])) return;
-    if (typeof before?.cleanup === 'function') (before.cleanup as () => void)();
-    let cleanup = e.run();
-    if (strict && first) {
-      if (typeof cleanup === 'function') (cleanup as () => void)();
-      cleanup = e.run();
-    }
-    rt.last[i] = { deps: e.deps, cleanup };
-  });
+  commit({ strict });
 };
 
 const deferred = () => {
   let done: () => void = () => undefined;
-  const promise = new Promise<void>((resolve) => (done = resolve));
-  return { promise, done };
+  let fail: (e: unknown) => void = () => undefined;
+  const promise = new Promise<void>((resolve, reject) => {
+    done = resolve;
+    fail = reject;
+  });
+  return { promise, done, fail };
 };
 
 beforeEach(() => {
-  rt.refs.length = 0;
-  rt.last.length = 0;
+  resetRuntime();
   rt.animate.mockReset();
   rt.reduced = false;
+  ready = true;
+  stripped.length = 0;
   layer = new FakeHTMLElement();
   incoming = new FakeElement();
 });
 
 describe('the content exchange (doc 9.10)', () => {
   it('does not play on mount, also when Strict Mode runs the effect twice', async () => {
-    await commit('signin', true);
+    await frame('signin', { strict: true });
     expect(rt.animate).not.toHaveBeenCalled();
   });
 
   it('plays once on a change of key, also under Strict Mode, with the doc timings', async () => {
-    await commit('signin');
-    await commit('forgot', true);
-    const incomingRun = rt.animate.mock.calls.find((c) => c[0] === incoming);
-    expect(incomingRun?.[2]).toMatchObject({ delay: 100, dur: 492 });
-    expect(incomingRun?.[1]).toEqual([
+    await frame('signin');
+    await frame('forgot', { strict: true });
+    const run = rt.animate.mock.calls.find((c) => c[0] === incoming);
+    expect(run?.[2]).toMatchObject({ delay: 100, dur: 492 });
+    expect(run?.[1]).toEqual([
       { opacity: 0, transform: 'translateX(16px)' },
       { opacity: 1, transform: 'none' },
     ]);
     expect(rt.animate.mock.calls.filter((c) => c[0] === incoming)).toHaveLength(1);
   });
 
-  it('shows the old content as a copy with its identity stripped, inert, fading out over 100 ms', async () => {
+  it('shows the old content as a stripped copy, inert, fading out over 100 ms', async () => {
     rt.animate.mockReturnValue(new Promise(() => undefined));
-    await commit('signin');
+    await frame('signin');
     const old = new FakeElement();
-    old.children = [new FakeElement()];
     hook.onLeave('signin', old as never);
-    await commit('forgot');
+    expect(stripped).toEqual([old]);
+    await frame('forgot');
     expect(layer.content).toEqual([old]);
     expect(layer.inert).toBe(true);
-    expect(old.removed).toEqual(expect.arrayContaining(['id', 'name', 'for']));
-    expect(old.children[0]?.removed).toEqual(expect.arrayContaining(['id', 'name', 'for']));
     const out = rt.animate.mock.calls.find((c) => c[0] === layer);
     expect(out?.[1]).toEqual([
       { opacity: 1, transform: 'none' },
@@ -145,12 +114,12 @@ describe('the content exchange (doc 9.10)', () => {
           : second.promise
         : Promise.resolve(),
     );
-    await commit('a');
+    await frame('a');
     hook.onLeave('a', new FakeElement() as never);
-    await commit('b');
+    await frame('b');
     const bCopy = new FakeElement();
     hook.onLeave('b', bCopy as never);
-    await commit('c');
+    await frame('c');
     expect(layer.content).toEqual([bCopy]);
     first.done();
     await first.promise;
@@ -162,11 +131,44 @@ describe('the content exchange (doc 9.10)', () => {
     expect(layer.content).toEqual([]);
   });
 
+  it('clears the copy when the fade fails, and does not swallow the failure', async () => {
+    const failing = deferred();
+    rt.animate.mockImplementation((el: unknown) =>
+      el === layer ? failing.promise : Promise.resolve(),
+    );
+    const unhandled: unknown[] = [];
+    const collect = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', collect);
+    await frame('a');
+    hook.onLeave('a', new FakeElement() as never);
+    await frame('b');
+    expect(layer.content).toHaveLength(1);
+    const boom = new Error('boom');
+    failing.fail(boom);
+    await new Promise((r) => setTimeout(r, 0));
+    process.off('unhandledRejection', collect);
+    expect(layer.content).toEqual([]);
+    expect(unhandled).toEqual([boom]);
+  });
+
+  it('before the screen is ready nothing plays and the copy is not kept', async () => {
+    ready = false;
+    await frame('signin');
+    hook.onLeave('signin', new FakeElement() as never);
+    await frame('forgot');
+    expect(rt.animate).not.toHaveBeenCalled();
+    expect(layer.content).toEqual([]);
+    // The copy was taken: a later change with no new copy shows nothing from the old one.
+    ready = true;
+    await frame('reset');
+    expect(layer.content).toEqual([]);
+  });
+
   it('under reduced motion it is a cut: a 120 ms fade in, no leaving copy', async () => {
     rt.reduced = true;
-    await commit('signin');
+    await frame('signin');
     hook.onLeave('signin', new FakeElement() as never);
-    await commit('forgot');
+    await frame('forgot');
     expect(layer.content).toEqual([]);
     expect(rt.animate.mock.calls.every((c) => c[0] !== layer)).toBe(true);
     expect(rt.animate.mock.calls[0]?.[3]).toEqual({ reduced: true });

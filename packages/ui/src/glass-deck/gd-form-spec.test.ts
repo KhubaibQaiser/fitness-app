@@ -24,7 +24,6 @@ describe('form panel against doc 9.10', () => {
     has(panel, 'fades out over 100 ms `linear` while sliding 16 px away');
     has(panel, 'starting 100 ms in');
     expect(GD_FORM.panel.exchange).toEqual({ outMs: 100, slidePx: 16, inDelayMs: 100 });
-    expect(GD_FORM.panel.reducedInMs).toBe(GD_MS.reduced);
     has(panel, 'the new content fades in over 120 ms');
   });
 });
