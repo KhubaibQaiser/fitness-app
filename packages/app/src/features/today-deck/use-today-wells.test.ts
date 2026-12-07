@@ -50,7 +50,7 @@ describe('todayWellsState', () => {
     expect(w.showPlan).toBe(true);
     expect(w.rowsEmpty).toBe(true);
     expect(w.notesEmpty).toBe(true);
-    expect(w.planEmpty).toBe(true);
+    expect(w.plan).toBeNull();
   });
 
   it('shows the content of a client that has it, not empty', () => {
@@ -59,7 +59,7 @@ describe('todayWellsState', () => {
     expect(w.showPlan).toBe(true);
     expect(w.rowsEmpty).toBe(false);
     expect(w.notesEmpty).toBe(false);
-    expect(w.planEmpty).toBe(false);
+    expect(w.plan).not.toBeNull();
     expect(w.plan).toEqual({ line: 'Plan v3', live: true });
   });
 
@@ -82,7 +82,7 @@ describe('todayWellsState', () => {
       notes: false,
     });
     expect(w.showPlan).toBe(false);
-    expect(w.planEmpty).toBe(true);
+    expect(w.plan).toBeNull();
   });
 
   it('keeps the first earlier note and the first three weigh-ins under the drops', () => {

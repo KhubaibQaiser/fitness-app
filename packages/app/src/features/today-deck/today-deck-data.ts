@@ -36,7 +36,7 @@ export type DeckClient = {
   lastNote: DeckNote | null;
   earlierNotes: DeckNote[];
   weighIns: DeckWeighIn[];
-  /** Null: no plan well (no live plan and not a draft; see build-log). */
+  /** Null: no live plan and not a draft; the plan well says "No plan yet." (O255). */
   plan: { line: string; live: boolean } | null;
 };
 

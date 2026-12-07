@@ -30,7 +30,6 @@ export const todayWellsState = (client: DeckClient, drops: WellDrops | undefined
     showPlan: !drops?.plan,
     rowsEmpty: rows.length === 0,
     notesEmpty: notes.length === 0,
-    planEmpty: client.plan === null,
   };
 };
 
