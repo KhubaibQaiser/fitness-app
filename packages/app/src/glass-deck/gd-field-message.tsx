@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View } from 'react-native';
-import { GD_FORM, GdIcon } from '@gymos/ui';
+import { GD_FORM, GdIcon, gdLine } from '@gymos/ui';
 import type { GdFieldMessageProps } from './gd-field-types';
 import { gdText } from './gd-text';
 import { useGdErrorArrive } from './use-gd-error-arrive';
@@ -12,9 +12,15 @@ import { useGdFormColors } from './use-gd-form-colors';
  * 16 px `warn` icon. The error fades in and drops from -4 px over 240 ms; it leaves with no animation. Nothing
  * is drawn, and no space taken, when there is neither. Native: `.native.tsx`.
  */
-export const GdFieldMessage = ({ id, helper, error }: GdFieldMessageProps) => {
+export const GdFieldMessage = ({
+  id,
+  helper: helperProp,
+  error: errorProp,
+}: GdFieldMessageProps) => {
   const { c } = useGdFormColors();
-  const arrive = useGdErrorArrive();
+  const helper = gdLine(helperProp);
+  const error = gdLine(errorProp);
+  const arrive = useGdErrorArrive(error !== undefined);
   if (error !== undefined)
     return (
       <View

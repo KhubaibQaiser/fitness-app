@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { gdErrorEdge, gdFieldA11y } from '@gymos/ui';
+import { gdErrorEdge, gdFieldA11y, gdLine } from '@gymos/ui';
 import type { GdFieldProps } from './gd-field-types';
 import { gdText } from './gd-text';
 import { useGdFormColors } from './use-gd-form-colors';
@@ -13,11 +13,13 @@ import { useGdFormColors } from './use-gd-form-colors';
 export const useGdField = ({
   id,
   required = false,
-  helper,
-  error,
+  helper: helperProp,
+  error: errorProp,
 }: Pick<GdFieldProps, 'id' | 'required' | 'helper' | 'error'>) => {
   const { mode, c, fieldFill, reduced } = useGdFormColors();
   const [focused, setFocused] = useState(false);
+  const helper = gdLine(helperProp);
+  const error = gdLine(errorProp);
   const invalid = error !== undefined;
   const messageId = `${id}-m`;
   return {
@@ -29,6 +31,8 @@ export const useGdField = ({
     onFocus: () => setFocused(true),
     onBlur: () => setFocused(false),
     invalid,
+    helper,
+    error,
     messageId,
     a11y: gdFieldA11y({
       required,

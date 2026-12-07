@@ -61,6 +61,12 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 11. **"Changing to another form resets every reveal to hidden" (9.12)** is by remount: the reveal's state lives in the field, so a screen that keys each form (the panel's `contentKey`, A1b) resets it. A field that stays mounted across forms would keep its state.
 12. **The slash is an SVG presentation attribute moved by a CSS transition** (`.gd-reveal-slash`), as the ring's arc is. It relies on the browser transitioning `stroke-dashoffset` set through the attribute; not run in a browser.
 
+### 2026-12-07, PR A1a fix round 1
+
+1. **The native reveal's pressed state.** React Native 0.88 has no `aria-pressed`. It has `accessibilityRole="togglebutton"` and `accessibilityState.checked`; the reveal uses those (it exposed `selected` before). A screen reader says "on" or "off" where the web says "pressed". Closest supported; owner to confirm on a device.
+2. **The code cells' label stays `ink-2` on focus** (9.13 and the prototype's `.otp .lb`); 9.11's label-to-`ink` rule is for the field well only. Fixed.
+3. **An empty string is no line.** A helper or error of `""` takes no space and sets no `aria-describedby` (9.11); one function, `gdLine`, decides.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -160,3 +166,8 @@ Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: 
 1. **This pull request is the first half of S01.** The whole unit (these parts plus the panel, its resize rule and content exchange, and the waiting and success primary) came to about 2,450 changed lines without tests, past the brief's 1,200. It is cut as the brief proposes: A1a (field well, reveal, code cells, shake, the `warn` icon, five type roles) here; A1b (panel, resize, exchange, the primary's waiting and success, `ls` and `ls0`) on its own branch cut from this one.
 2. **Accessibility attributes are tested through `gdFieldA11y`** (`aria-required` only when required, `aria-invalid` always, `aria-describedby` when there is a message line), which both field files and the code cells spread onto the input. The hidden asterisk and cells are `aria-hidden` (web) and hidden from accessibility (native) in the component files; there is no renderer in the unit-test setup (`.test.ts` only, node), so the components themselves are checked by typecheck and lint, not rendered.
 3. **Parts and numbers.** The numbers live in `packages/ui/src/glass-deck/gd-form-spec.ts`, the maths in `gd-form-logic.ts`, the well shadow in `gd-form-look.ts`, the web motion in `gd-form-web-css.ts`; the components are in `packages/app/src/glass-deck/` (`gd-field`, `gd-password-reveal`, `gd-code-cells`, `gd-shake`, each with a `.native.tsx`).
+
+### 2026-12-07, PR A1a fix round 1
+
+1. **Decided (owner, 2026-12-07, "Keep the haptic"):** the shake's "error" haptic also fires under reduced motion; the motion is off, the haptic follows the phone's own setting.
+2. **Tests added.** `use-gd-error-arrive.test.ts` reads the hook as the effect it registers (React and the ui package stood in for): the arrival is keyed on an error being present and plays the 240 ms fade and 4 px drop, and does not re-key for an unchanged line; the forwarded ref is re-attached when it changes. `gd-field-wiring.test.ts` reads the field and code-cell files for the wiring a renderer would see (the well gets `shakeTrigger`; the code label stays `ink-2`), because the package has no renderer. `gdLine` is tested in `gd-form-logic.test.ts`.

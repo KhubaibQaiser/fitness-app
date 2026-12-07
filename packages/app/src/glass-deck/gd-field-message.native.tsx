@@ -5,7 +5,7 @@ import Animated, {
   withTiming,
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
-import { GD_FORM, GD_MS, GdIcon } from '@gymos/ui';
+import { GD_FORM, GD_MS, GdIcon, gdLine } from '@gymos/ui';
 import type { GdFieldMessageProps } from './gd-field-types';
 import { gdText } from './gd-text';
 import { useGdFormColors } from './use-gd-form-colors';
@@ -14,7 +14,13 @@ import { useGdFormColors } from './use-gd-form-colors';
  * Native: the line under a well (9.11). The error arrives with `FadeIn` and a 4 px drop (240 ms `OUT`); reduced
  * motion: a 120 ms fade. The error line is a live region so a screen reader reads it when it arrives.
  */
-export const GdFieldMessage = ({ id, helper, error }: GdFieldMessageProps) => {
+export const GdFieldMessage = ({
+  id,
+  helper: helperProp,
+  error: errorProp,
+}: GdFieldMessageProps) => {
+  const helper = gdLine(helperProp);
+  const error = gdLine(errorProp);
   const { c, reduced } = useGdFormColors();
   const pad = {
     paddingTop: GD_FORM.field.helperPadding.top,

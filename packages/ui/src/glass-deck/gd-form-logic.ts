@@ -25,6 +25,10 @@ export const gdDigitDelays = (previousLength: number, nextLength: number): numbe
   );
 };
 
+/** A helper or error sentence, or undefined when there is none: an empty string takes no space and describes nothing (9.11). */
+export const gdLine = (text: string | undefined): string | undefined =>
+  text === undefined || text === '' ? undefined : text;
+
 /** The accessibility attributes of an input (9.11): required says so, an error is invalid, both point at the message line. */
 export const gdFieldA11y = ({
   required,

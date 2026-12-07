@@ -11,6 +11,6 @@ export const useGdForwardedRef = <T>(forwarded: Ref<T> | undefined, name: string
   useImperativeHandle(forwarded, () => {
     if (inner.current === null) throw new Error(`${name}: the element is not mounted`);
     return inner.current;
-  }, [name]);
+  }, [forwarded, name]);
   return inner;
 };

@@ -19,15 +19,7 @@ const { cells, field } = GD_FORM;
  * Native: `.native.tsx`.
  */
 export const GdCodeCells = (props: GdCodeCellsProps) => {
-  const {
-    id,
-    label = 'Verification code',
-    value,
-    helper,
-    error,
-    shakeTrigger = 0,
-    inputRef,
-  } = props;
+  const { id, label = 'Verification code', value, shakeTrigger = 0, inputRef } = props;
   const k = useGdCodeCells(props);
   const inner = useGdForwardedRef(inputRef, `GdCodeCells ${id}`);
   return (
@@ -44,7 +36,7 @@ export const GdCodeCells = (props: GdCodeCellsProps) => {
               start: field.labelStart,
               top: cells.labelTop,
               zIndex: 1,
-              color: k.f.focused ? k.f.c.ink : k.f.c.ink2,
+              color: k.f.c.ink2,
               pointerEvents: 'none',
             } as unknown as TextStyle,
           ]}
@@ -102,7 +94,7 @@ export const GdCodeCells = (props: GdCodeCellsProps) => {
           }
         />
       </View>
-      <GdFieldMessage id={k.f.messageId} helper={helper} error={error} />
+      <GdFieldMessage id={k.f.messageId} helper={k.f.helper} error={k.f.error} />
     </RnView>
   );
 };

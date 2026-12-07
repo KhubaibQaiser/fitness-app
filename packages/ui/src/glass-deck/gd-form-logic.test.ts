@@ -6,6 +6,7 @@ import {
   gdDigitDelays,
   gdErrorEdge,
   gdFieldA11y,
+  gdLine,
   gdRevealState,
   gdShakeFrames,
 } from './gd-form-logic';
@@ -105,5 +106,13 @@ describe('reveal shapes', () => {
     expect(eye?.kind === 'path' && eye.d.startsWith('M2.500 12c2.200-4.200')).toBe(true);
     expect(pupil).toEqual({ kind: 'circle', cx: 12, cy: 12, r: 3 });
     expect(GD_REVEAL_SHAPES.slash).toBe('M4.500 4.500l15 15');
+  });
+});
+
+describe('message lines (doc 9.11)', () => {
+  it('an empty string is no line: it takes no space and describes nothing', () => {
+    expect(gdLine('')).toBeUndefined();
+    expect(gdLine(undefined)).toBeUndefined();
+    expect(gdLine('Enter all 6 digits')).toBe('Enter all 6 digits');
   });
 });

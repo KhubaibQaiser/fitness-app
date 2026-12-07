@@ -248,6 +248,7 @@ export {
   gdDigitDelays,
   gdErrorEdge,
   gdFieldA11y,
+  gdLine,
   gdRevealState,
   gdShakeFrames,
   GD_REVEAL_SHAPES,
