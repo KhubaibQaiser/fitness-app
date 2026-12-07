@@ -30,7 +30,7 @@ export const useAuthFit = ({
   /** The unfitted top padding: safe-top plus `atop`. */
   top: number;
   windowHeight: number;
-  /** The least top padding on the phone (the theme switch counted). */
+  /** The least top padding on the phone: the doc's 24 below the safe area. */
   floor: number;
   rideKey: string;
   ready: boolean;

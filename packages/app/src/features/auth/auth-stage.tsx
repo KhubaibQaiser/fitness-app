@@ -10,7 +10,7 @@ import { AuthHandoffCover } from './auth-handoff-cover';
 import { AuthLive } from './auth-live';
 import { AUTH_HEADING_ID } from './auth-sentence';
 import { AUTH } from './auth-spec';
-import { AuthThemeSwitch } from './auth-theme-switch';
+import { AuthThemeToggle } from './auth-theme-toggle';
 import { useAuthScreen } from './use-auth-screen';
 
 /** The layer scrolls inside itself and hands no scroll to the page (auth design.md 3). Web only. */
@@ -37,19 +37,8 @@ export const AuthStage = ({
   const d = breakpoint === 'compact' ? AUTH.compact : AUTH.desktop;
   return (
     <AuthFrame mode={mode} over={handoff.over}>
-      {/* First in the tab order, as it is first on screen (the phone's is in the brand, before the panel). */}
-      {phone ? null : (
-        <View
-          style={{
-            position: 'absolute',
-            top: AUTH.themeDesktop,
-            end: AUTH.themeDesktop,
-            zIndex: 1,
-          }}
-        >
-          <AuthThemeSwitch />
-        </View>
-      )}
+      {/* First in the tab order, as it is first on screen. */}
+      <AuthThemeToggle />
       <ScrollView
         ref={a.scroller}
         style={[StyleSheet.absoluteFill, CONTAIN]}

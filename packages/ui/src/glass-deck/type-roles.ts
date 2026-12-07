@@ -147,18 +147,6 @@ export const GD_TYPE_ROLES = {
     tracking: same(0),
     growth: 'control',
   },
-  /**
-   * Auth's light and dark switch (auth 5.6): the segmented control's label, 14 px at every width. The
-   * prototype's `.seg button` is 14 px everywhere; the 13 px of 1024 to 1279 is Today's chips' own rule.
-   */
-  switchLabel: {
-    face: 'ui',
-    weight: 500,
-    weightAlt: 650,
-    metric: { phone: m1(14), compact: m1(14), desktop: m1(14) },
-    tracking: same(0),
-    growth: 'control',
-  },
   /** The phone filter tabs, 650 when on. */
   filterTabLabel: {
     face: 'ui',

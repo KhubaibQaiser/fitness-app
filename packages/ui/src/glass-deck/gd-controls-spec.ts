@@ -6,7 +6,7 @@ import { GD_PRIMARY_SHADOW } from './shadows';
  * the components hold none of their own and `gd-controls-spec.test.ts` can compare each with the doc.
  */
 
-export type GdSegmentedVariant = 'full' | 'switch' | 'phoneQuiet' | 'dockPhone' | 'dockDesktop';
+export type GdSegmentedVariant = 'full' | 'phoneQuiet' | 'dockPhone' | 'dockDesktop';
 
 export type GdSegmentedSpec = {
   /** The container's padding, all sides. */
@@ -21,7 +21,7 @@ export type GdSegmentedSpec = {
   gap: number;
   direction: 'row' | 'column';
   /** The type role of the label (`gdTextStyle`). */
-  role: 'segmentedLabel' | 'switchLabel' | 'filterTabLabel' | 'dockLabel';
+  role: 'segmentedLabel' | 'filterTabLabel' | 'dockLabel';
   /** Extra touch height above and below a button (the quiet tabs keep 44 px through it). */
   hitSlopY: number;
   /** The container's glass: far, or the dock's mid glass wearing the `g1` tint (9.3). */
@@ -42,22 +42,6 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     gap: 6,
     direction: 'row',
     role: 'segmentedLabel',
-    hitSlopY: 0,
-    depth: 'far',
-    tint: undefined,
-    flat: false,
-  },
-  /** Auth's light and dark switch (auth 5.6): the full control with its own label role, 14 px at every width. */
-  switch: {
-    padding: 4,
-    trackRadius: GD_RADIUS.segmented.track,
-    thumbRadius: GD_RADIUS.segmented.thumb,
-    buttonMinHeight: 44,
-    buttonRadius: GD_RADIUS.segmented.thumb,
-    buttonPadX: 14,
-    gap: 6,
-    direction: 'row',
-    role: 'switchLabel',
     hitSlopY: 0,
     depth: 'far',
     tint: undefined,
@@ -162,3 +146,10 @@ export const GD_SKELETON = {
   /** A control that needs data sits at this opacity with no pointer events while loading. */
   loadingControlOpacity: 0.4,
 } as const;
+
+/**
+ * The round icon button (not in the doc as such; shared 9.21 is the header button with a 28 px seat). The touch
+ * target is never under 44; the glass disc inside it is `seat`, which a caller passes (44 for the auth theme
+ * toggle, 28 is 9.21's).
+ */
+export const GD_ICON_BUTTON = { target: 44 } as const;

@@ -1,10 +1,15 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { designDoc } from './doc-tables';
-import { GD_BUTTON, GD_DOCK, GD_EMPTY_NOTE, GD_SEGMENTED, GD_SKELETON } from './gd-controls-spec';
+import {
+  GD_BUTTON,
+  GD_DOCK,
+  GD_EMPTY_NOTE,
+  GD_ICON_BUTTON,
+  GD_SEGMENTED,
+  GD_SKELETON,
+} from './gd-controls-spec';
 import { GD_ICON_USES } from './gd-icon-strokes';
 import { activeKey, thumbPlace } from './gd-thumb-maths';
-import { GD_TYPE_ROLES } from './type-roles';
 
 const doc = designDoc();
 const has = (text: string) => expect(doc).toContain(text);
@@ -135,27 +140,15 @@ describe('segmented glass', () => {
     has('it is `g1` tint with mid glass');
     expect(Object.entries(GD_SEGMENTED).map(([k, v]) => [k, v.depth, v.tint, v.flat])).toEqual([
       ['full', 'far', undefined, false],
-      ['switch', 'far', undefined, false],
       ['phoneQuiet', 'far', undefined, true],
       ['dockPhone', 'mid', 'g1', false],
       ['dockDesktop', 'mid', 'g1', false],
     ]);
   });
+});
 
-  describe('the light and dark switch (auth 5.6, O201)', () => {
-    it('is the full control with a label of 14 px and line height 1 at every width, as the prototype\u2019s `.seg button`', () => {
-      const css = readFileSync(
-        new URL('../../../../docs/revamp/design/auth/prototype.html', import.meta.url),
-        'utf8',
-      );
-      const rule = /\.seg button\{[^}]*\}/.exec(css)?.[0] ?? '';
-      expect(rule).toContain('font-size:14px');
-      expect(rule).toContain('line-height:1;');
-      // Its only 13 px rule for a segmented button at 1024 to 1279 is Today's chips.
-      expect(css).toContain('.chips button{font-size:13px');
-      for (const bp of ['phone', 'compact', 'desktop'] as const)
-        expect(GD_TYPE_ROLES.switchLabel.metric[bp]).toEqual({ size: 14, line: 14 });
-      expect({ ...GD_SEGMENTED.switch, role: 'segmentedLabel' }).toEqual(GD_SEGMENTED.full);
-    });
+describe('the round icon button', () => {
+  it('has a touch target of 44, never smaller', () => {
+    expect(GD_ICON_BUTTON.target).toBe(44);
   });
 });

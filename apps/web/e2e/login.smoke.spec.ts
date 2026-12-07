@@ -18,17 +18,25 @@ test('submit is never disabled: an empty form says what is missing', async ({ pa
   await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
 });
 
-test('the theme switch changes the app theme and stays across the public routes', async ({
+test('the theme toggle changes the app theme and stays across the public routes', async ({
   page,
 }) => {
   await page.goto('/login');
-  const theme = page.getByRole('group', { name: 'Theme' });
-  await theme.getByRole('button', { name: 'Dark' }).click();
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(theme.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
+  // The name says what a press does now.
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Create coach account' }).click();
   await expect(page).toHaveURL(/\/signup$/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+  await page.goto('/forgot-password');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
 });
 
 test('the one panel stays mounted from sign in to create account and back', async ({ page }) => {

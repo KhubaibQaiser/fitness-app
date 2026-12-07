@@ -113,20 +113,20 @@ describe('panel resize (doc 9.10)', () => {
     expect(gdPanelResize({ ...base, h1: 200, t1: 99.5 })).not.toBeNull();
     expect(gdPanelResize({ ...base, h1: 200.5, t1: 100 })).not.toBeNull();
   });
-  it('an exchange carries only what the layout does not move by itself (fix round 3, R1)', () => {
+  it('carries only what the layout does not move by itself, for a change of content and inside one alike', () => {
     // Desktop: the grid centres the panel, so at the old height it already stands at the old top. No carry:
-    // the animated height alone moves both edges evenly from the middle, as the prototype does.
-    expect(gdPanelCarry({ exchange: true, t0: 342, t1: 248, topAtOldHeight: 342 })).toBe(0);
+    // the animated height alone moves both edges evenly from the middle (O253). 316 to 364 at 1440x1000.
+    expect(gdPanelCarry({ t0: 342, topAtOldHeight: 342 })).toBe(0);
+    expect(gdPanelCarry({ t0: 342, topAtOldHeight: 342 })).toBe(0);
     // Phone at 390x844: the top does not move at all.
-    expect(gdPanelCarry({ exchange: true, t0: 194.2, t1: 194.2, topAtOldHeight: 194.2 })).toBe(0);
+    expect(gdPanelCarry({ t0: 194.2, topAtOldHeight: 194.2 })).toBe(0);
     // Phone at 390x664, sign-up arriving and fitted (O200): the top is anchored, so the fit's 33 px is carried.
-    expect(gdPanelCarry({ exchange: true, t0: 169, t1: 136, topAtOldHeight: 136 })).toBe(33);
+    expect(gdPanelCarry({ t0: 169, topAtOldHeight: 136 })).toBe(33);
   });
-  it('a change inside one content carries the whole move of the top, as the prototype\u2019s reflow does', () => {
-    expect(gdPanelCarry({ exchange: false, t0: 342, t1: 318, topAtOldHeight: 342 })).toBe(24);
-    expect(
-      gdPanelResize({ ...base, h0: 316, h1: 364, t0: 342, t1: 342 - 24 })?.from.translateY,
-    ).toBe(24);
+  it('a centred panel growing from 316 to 364 moves both edges out together, from 342/658 to 318/682', () => {
+    const carry = gdPanelCarry({ t0: 342, topAtOldHeight: 342 });
+    const plan = gdPanelResize({ ...base, h0: 316, h1: 364, t0: 342, t1: 342 - carry });
+    expect(plan?.from).toEqual({ height: 316, translateY: 0 });
   });
   it('runs when only the top moved', () => {
     expect(gdPanelResize({ ...base, h1: 200 })).not.toBeNull();

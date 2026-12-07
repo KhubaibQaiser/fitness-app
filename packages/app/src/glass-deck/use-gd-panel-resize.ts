@@ -15,10 +15,10 @@ type Box = { h: number; t: number; c: number };
 
 /**
  * Web: the resize rule of 9.10. Any change to what the panel holds resizes it on the layout spring (492 ms):
- * from the old height, the top edge carried, to the new. How far it is carried is `gdPanelCarry`: the whole
- * move of the top for a change inside one content; for a change of content only what the layout does not move
- * by itself as the height animates (measured by giving the panel its old height for a moment), so a centred
- * panel grows evenly from its middle and no edge ever jumps. A `ResizeObserver` on the content tells
+ * from the old height, the top edge carried, to the new. How far it is carried is `gdPanelCarry`: only what
+ * the layout does not move by itself as the height animates (measured by giving the panel its old height for a
+ * moment), for a change of content and inside one alike, so a centred panel grows evenly from its middle and
+ * no edge ever jumps. A `ResizeObserver` on the content tells
  * when it changed; the box before the change is the one kept from the last settle, or the in-flight one if an
  * animation was running. No animation if neither changed, before the screen is ready, or under reduced motion.
  *
@@ -37,12 +37,7 @@ export const useGdPanelResize = (
   const last = useRef<Box | null>(null);
   const wasReady = useRef(false);
   const running = useRef<Animation | null>(null);
-  const lastKey = useRef(contentKey);
-  const exchanged = useRef(false);
   useLayoutEffect(() => {
-    // The next change the observer reports is the new content arriving.
-    if (lastKey.current !== contentKey) exchanged.current = true;
-    lastKey.current = contentKey;
     const el = panel.current as unknown;
     const inner = content.current as unknown;
     if (!(el instanceof HTMLElement) || !(inner instanceof HTMLElement)) return;
@@ -62,8 +57,6 @@ export const useGdPanelResize = (
       const next = rest();
       const from = wasRunning ? now : (last.current ?? next);
       last.current = next;
-      const exchange = exchanged.current;
-      exchanged.current = false;
       // Where the new layout puts the top at the old height: read with the height held for a moment.
       const held = el.style.height;
       el.style.height = `${from.h}px`;
@@ -74,7 +67,7 @@ export const useGdPanelResize = (
         t0: from.t,
         h1: next.h,
         // The resize animates from `t0 - t1`; the carry is that distance.
-        t1: from.t - gdPanelCarry({ exchange, t0: from.t, t1: next.t, topAtOldHeight }),
+        t1: from.t - gdPanelCarry({ t0: from.t, topAtOldHeight }),
         ready,
         reduced,
       });

@@ -34,6 +34,12 @@ export const GD_ICON_SHAPES = {
   leftArrow: '<path d="M19.500 12h-15M10.500 6l-6 6 6 6"/>',
   mail: '<path d="M4.500 6.500h15a1 1 0 011 1v9a1 1 0 01-1 1h-15a1 1 0 01-1-1v-9a1 1 0 011-1zM4 7.500l8 6 8-6"/>',
   lock: '<path d="M7 10.500h10a1.500 1.500 0 011.500 1.500v6a1.500 1.500 0 01-1.500 1.500H7A1.500 1.500 0 015.500 18v-6A1.500 1.500 0 017 10.500zM8.500 10.500V8a3.500 3.500 0 017 0v2.500"/>',
+  /**
+   * `sun` and `moon` are drawn for the theme toggle (PR A5): the design doc has no path data for them. Same
+   * 24-unit box, stroke and caps as the rest; the test checks their shape, not the doc.
+   */
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>',
+  moon: '<path d="M20.100 12.700A8.100 8.100 0 1 1 11.300 3.900 6.300 6.300 0 0 0 20.100 12.700z"/>',
 } as const;
 
 export type GdIconName = keyof typeof GD_ICON_SHAPES;

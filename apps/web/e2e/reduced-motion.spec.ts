@@ -30,6 +30,9 @@ const motionState = (page: Page) =>
           element.getAttribute('stroke-dashoffset') !== '0'
         )
           return false;
+        // An icon swap keeps its icons mounted and hides the ones not showing, on purpose (`GdIconSwap`). Only
+        // such an item is excused: an active icon at opacity 0 is a fault.
+        if (element.classList.contains('gd-icon-swap-hidden')) return false;
         const box = element.getBoundingClientRect();
         return box.width > 0 && box.height > 0 && Number(style.opacity) === 0;
       })

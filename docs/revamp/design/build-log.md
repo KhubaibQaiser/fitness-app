@@ -241,6 +241,20 @@ Not changed, with the measurement:
 8. **Today's line** ("Today. 8 clients need you.", with the real count) is spoken once by the auth screen's polite region when the move starts or as soon as the count is known; when the data comes after the landing, by Today's own region. The count is the queue's length.
 9. **The face in the panel is inert.**
 
+### 2026-12-07, PR A5 (theme toggle)
+
+1. **Auth 5.6, shared 9.1 and open point 17 still describe the segmented switch (O201).** The owner replaced it on 2026-12-07 with one round icon button at the window's top right (this replaces his earlier choice of a segmented switch, ruling O243). The docs are not edited here. The design lane should fold in: the control (round, 44, far glass, sun in light and moon in dark, name "Switch to dark theme" / "Switch to light theme"), its place (16 phone, 32 desktop from the window's top and right, safe areas added), that the phone fit floor is the doc's 24 again, and that open point 17 is closed by moving the control out of the brand.
+2. **Shared 9.21 (the round header button) has no code,** so there was nothing to reuse. First built as an auth part; in fix round 1 (below) it became the shared `GdIconButton`, a 44 by 44 touch target holding a far-glass disc of a `seat` the caller passes. The toggle passes 44, the disc the owner saw and accepted: one round control of 44, not 9.21's 28 px seat inside a 44 px button. 9.21's 28 px seat is the other value the prop takes. The focus ring is the default (2 px `focus`, offset -3 px, round), not 9.21's -6 px, which suits a 28 px seat.
+3. **The icon set has no sun and moon, and shared section 8 has no path data for them.** Drawn in the set's own style (24-unit box, `fill:none`, round caps and joins, drawn at 20 px with stroke 1.75): `sun` is a circle `cx 12 cy 12 r 4` and eight rays `M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4`; `moon` is one crescent path `M20.1 12.7A8.1 8.1 0 1 1 11.3 3.9 6.3 6.3 0 0 0 20.1 12.7z` (a 0.9 scaling of the familiar outline crescent so its caps stay inside the box). `gd-icon-paths.test.ts` compares every other icon with the doc; these two are listed as not in the doc and checked by shape (they parse, and every number fits the box).
+4. **The corner has no step between phone and desktop.** The task allowed 24 px "in between if the layout has that step"; auth has two layouts (3.1 phone, which covers 768 to 1023, and 3.3 and 3.4 desktop pairs with 32 px padding), so the insets are the layouts' own gutters: 16 on the phone layouts, 32 at 1024 and up (`authThemeInset`).
+5. **Safe areas on the web.** `useSafeAreaInsets` is zero on the web, as it is for the brand's and the column's own top, so the corner on the web has no `env(safe-area-inset-*)` added; where the hook has numbers (native) they are added to both the top and the right. Not run on a device.
+6. **The ride's easing clamp (`authRideEasing`) lost its reason.** It cut the layout spring's overshoot "so a ride up to the fit floor never takes the theme switch past its 16 px". The switch is no longer in the brand. The clamp is still live code with its tests and still keeps the brand from passing the floor, so it stays; whether to drop it for the prototype's plain spring is a separate decision.
+
+### 2026-12-07, PR A5 fix round 1 (shared icon parts, rulings O252 and O253)
+
+1. **Shared parts: `GdIconButton` and `GdIconSwap`** (owner's pick "Shared GdIconButton + GdIconSwap (Recommended)", O252). `GdIconButton` (`gd-icon-button.tsx`): round, 44 touch target (`GD_ICON_BUTTON.target`), far-glass disc of `seat` px, the Glass Deck press, focus ring, a required accessible `name`, `onPress`, children. `GdIconSwap` (`gd-icon-swap.tsx`, with `gd-icon-swap-item` web and native, `use-gd-icon-swap-item` web and native, and `gd-icon-swap-types.ts` holding the props and the one layout style both variants use): shows one of its named icons and crosses them with the turn, scale and fade; the poses, 240 ms and the `out` curve are `GD_ICON_SWAP_POSE` and `GD_ICON_SWAP` in `gd-icon-swap-spec.ts` (tested against the shared constants). Neither is in the design doc; the swap's turn and scale are the owner's request. The auth feature has one `AuthThemeToggle` and its hook, no platform file; the auth-only copies (`auth-theme-icon`, `use-auth-theme-icon`, `authThemeSwap`) are gone.
+2. **Native check of the shared parts:** typechecked only, as before.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -269,6 +283,15 @@ None found in this unit. The doc and the prototype agree on every number the tes
 
 1. **7.9 names the face's curve `OUT` `cubic-bezier(.22,1,.36,1)`; the shared `out` is `(.16,1,.3,1)`.** The face uses the script's (`GD_BEZIER.scriptOut`), as the file does; the veil uses the CSS `out`, as the file does.
 2. **14.1: the reset's hold is 700 ms by hand and 1400 ms in the file's "Reset done" preview.** Built 700 ms (`AUTH.leaveMs.reset`, unchanged from PR A2).
+
+### 2026-12-07, PR A5 (theme toggle)
+
+1. **Fit floor: 40 (PR A2 fix round 2, V3) back to the doc's 24.** The control left the brand's column, so `authFitFloor` and its 52 px switch height are gone. The floor is `insets.top + 24` (the doc's 24 below the safe area; the doc is silent on a safe area here, and the web's is zero). 390x664 sign-up with four errors is the doc's again: panel y 100, scroll 60 (before this PR: panel y 116, scroll 76).
+2. **The switch's 14 px label role (`switchLabel`) and the segmented `switch` variant are removed:** only the auth switch used them. The segmented control's `full`, `phoneQuiet` and dock variants are unchanged.
+
+### 2026-12-07, PR A5 fix round 1 (the card's growth, ruling O253)
+
+1. **A change inside one content grew the card twice: shared 9.10 and the approved prototype's frames.** `gdPanelCarry` carried the whole move of the top for a change inside one content, while on a centred layout the animated height already moves the top, so at 1440x1000 on sign in with empty fields the whole card snapped 24 px down (48 px on create account) and slid back. The owner ruled "Grow evenly from the middle (Recommended)": a change inside one content now carries only what the layout does not move by itself, the rule a change of content already used. This differs from the prototype's frames on purpose. Where the top is anchored (a phone) the carry is the fit's move, as before. Unit tests: `gd-form-logic.test.ts`, `use-gd-panel-resize.test.ts`.
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -380,6 +403,10 @@ Nothing was run on a device or in a browser (the brief forbids both). First valu
 ### 2026-12-07, PR A2 (auth screens, S01)
 
 Nothing was run on a device or the simulator. On this branch's base native still throws for weight 650 (item 3 of the foundation's gaps; O217): the wordmark, the primary's label, the strong link, the theme switch's active label and the code digits are all 650, so the screen cannot draw on an iPhone until the substitute cut, which is on the Today branch, has merged. The code is written for both platforms and typechecks. Not built on native, all cuts for now (`auth-motion.native.ts`): the entrance deal and brand rise, the skeleton's crossfade and the blocks' stagger, the sentence's exchange, the notice's rise, the brand's ride. Native differences by design of the platform: the top veil keeps the shared height (the phone's taller veil of 3.6 is a web style rule); the quiet link's underline is the system's (open point 12); no balanced wrapping (shared open point 21); the fit rule runs from `onLayout`, one frame after the change; the top edge is not carried (PR A1b, item 1).
+
+### 2026-12-07, PR A5 (theme toggle)
+
+Nothing was run on a device or the simulator. The native toggle (`gd-icon-swap-item.native.tsx`, `use-gd-icon-swap-item.native.ts`) is written on Reanimated and typechecked: per icon three shared values (opacity, rotate, scale) put at the arriving pose without animation and timed to the resting pose with `withTiming(240 ms, Easing.bezier(.16, 1, .3, 1))`; the leaving icon times to the leaving pose; under reduced motion only opacity moves, over 120 ms linear. Untested values: that `rotate` and `scale` in one `transform` array animate together on Fabric, and the press (`GdPressable`'s inner view) on the 44 px disc.
 
 ## 4. Evidence notes
 
@@ -593,3 +620,25 @@ Release build of `78014af7`, iPhone 17 simulator, Intel Mac under load, 151 clie
 1. **What Today's later commits changed for the hand-off.** The waiting deck is three cards on the phone (O235): the panel still wears the front card's bars only, and Today's own skeleton, with its two cards behind, fades in under the panel from 600 ms. No week ring while loading (O236) and the sky standing still (O237) needed no change. The count Today keeps in an effect is the waiting tokens' and is not the count Today's line speaks (the queue's length).
 2. **Today's top card still paints no drop shadow on the web** (`today-card.tsx` is unchanged), so the shadow the panel carries still goes at the landing: below the card 160.4 to 190.9 at 390x844 and 175.4 to 210.3 at 1440x1000, light.
 3. **Run again after the merge**, 390x844 and 1440x1000, light: the plain hand-off lands on (16, 248, 358, 442) and (560, 160, 440, 620); the skeleton landing, the cleared day and reduced motion (one frame after the cut) play as before.
+
+### 2026-12-07, PR A5 (theme toggle)
+
+Production build served with `next start` on port 3300, Playwright (Chromium), `/login`, `/signup` and `/forgot-password`, no API. The reset and the code step need the API and were not drawn; their sentences are the forgot and sign-up ones. Images: `revamp/s01-auth-theme-toggle/` on the `screenshots` branch.
+
+1. **The control, measured (border box, window coordinates).** 390x844 and 390x664: 44 by 44 at x 330, y 16 (16 from the top and from the right edge, 390 - 374). 1440x1000: 44 by 44 at x 1364, y 32 (32 and 32). Before: 128.72 by 52 at x 245.28, y 94.16 (390x844), over the sentence row's height, and at x 1279.28, y 32 (1440x1000).
+2. **No overlap in any form I could draw.** The wordmark's text is 84.9 wide (x 24 to 108.9) and the sentence lines end at x 303 (sign in), 276.1 (create account) and 187.5 (forgot), all left of the control's x 330. Checked at 390x844 and 390x664, sign in, sign up, sign up with four errors (the fitted state) and forgot, light and dark where listed.
+3. **Where the sentence can reach under the control (not moved).** A sentence is left-aligned and ends at a fixed x, the control starts at window width less 60. It reaches the control's column only when the width is under 363 (sign in, ends 303) or 337 (create account, ends 276.1), and then only vertically when the phone fit has brought the brand to its 24 px floor (sentence line y 57 to 78 against the control's y 16 to 60), so at most 3 px of the line box. Measured over 320x568, 340x640, 360x640, 375x667, 390x664 and 414x700, each form idle and with its errors: the one case is create account at 320x568 (fitted at the floor even without errors), sentence x 24 to 276.1, control x 260 to 304, so an overlap of 16.1 px across and 3 px down in the line box, where the text's own ascender space is. Sign in and forgot do not reach it at any of those sizes.
+4. **The fit, back to the prototype's.** 390x664 sign-up with four errors: panel y 100, form y 112, scroll height 724 in a 664 window (scroll 60), wordmark 24 from the top. Before: panel y 116, scroll height 740 (scroll 76). 390x844 is unchanged (nothing moves).
+5. **The icon change, held at fixed times with the animations paused** (every size, both directions; sheets at 0, 60, 120, 180 and 239 ms): the leaving icon runs from `rotate(0) scale(1)`, opacity 1, to `rotate(60deg) scale(.6)`, opacity 0; the arriving one from `rotate(-60deg) scale(.6)`, opacity 0, to rest; 240 ms, `cubic-bezier(.16, 1, .3, 1)`. At 60 ms the leaving icon is at opacity .17 and the arriving one at .83, so one icon reads as turning into the other. At the end the name is "Switch to light theme" (after dark) or "Switch to dark theme" (after light), the page background changes (`rgb(245, 248, 255)` and `rgb(11, 18, 32)`) and the stored preference cookie follows.
+6. **Reduced motion:** two opacity-only animations, 120 ms, `linear`, no transform. The press: `matrix(.96, 0, 0, .96, 0, 0)` after 250 ms down (opacity 1); under reduced motion no scale and opacity .8.
+7. **Keys:** Shift-Tab from the first field lands on the control at 390 and 1440; it is first in the DOM's tab order. Enter and Space toggle. The focus ring is round on the 44 px disc (`focus-ring.png`).
+
+### 2026-12-07, PR A5 fix round 1 (the card's growth)
+
+Per-frame record of the panel's top and bottom (a `requestAnimationFrame` loop on the production build, `next start`). The first sample after a press is read before the resize observer starts the animation, so it shows the committed end layout for one tick that is never painted; I dropped that sample. The owner's coordinator saw the 24 px snap before this change.
+
+1. **1440x1000, sign in, empty submit:** 342/658 to 318/682, every frame in between with both edges moving out together: 342/658, 339.4/660.6 (137 ms), 334.5/665.5, 329.6/670.4, 325.5/674.5, 322.5/677.5, 320.5/679.5, 319.3/680.7, 318.5/681.4, 318.2/681.8, 318/682 (437 ms), then a settle of 0.1 px past it. Never 366. Create account: 248/752 to 200/800 the same way (242.8/757.1 at 120 ms, 215/785 at 220 ms, 200/800 at 420 ms).
+2. **One error withdrawn by an edit:** 1440 sign in 318/682 to 330/670, create account 200/800 to 212/788; 1100x760 sign in 198/562 to 210/550, create account 80/680 to 92/668; all monotonic, none beyond its end points. 1100x760 errors arriving: sign in 222/538 to 198/562, create account 128/632 to 80/680, monotonic.
+3. **The phone (390x664):** nothing changed in kind. Sign in errors: top 169 stays, bottom 485 to 533 and 533 to 509 on withdrawal; create account errors: 136/640 to 100/700 (the fit's lift is carried, so it glides), withdrawal 100/700 to 100/676. All monotonic.
+4. **A change of form, each way, still glides** (unchanged rule): 1440 342/658 to 248/752 and back, 1100x760 222/538 to 128/632 and back, 390x664 169/485 to 136/640 and back. The spring settles up to 0.3 px past its end (the layout spring's 0.4% overshoot), the only non-monotonic frames.
+5. **Screenshots** of the 1440x1000 sign-in and create-account growth held at 0, 100, 200, 300 and 491 ms on the `screenshots` branch.

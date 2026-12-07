@@ -22,12 +22,8 @@ export const AUTH = {
     link: { width: 112, height: 12, margin: 12 },
     footer: { width: '56%', height: 12, top: 22, x: 16, bottom: 18 },
   },
-  /** The switch (5.6, O201): 32 from the desktop window's top and right. */
-  themeDesktop: 32,
-  /** The phone's switch keeps the screen's 16 px from the top, as it has from the side (fix round 2, V3). */
-  themePhoneTop: 16,
-  /** The switch's height: the segmented control's 44 px button and its 4 px padding each side (shared 9.1). */
-  themeSwitchHeight: 52,
+  /** The theme toggle (5.6, O252): one round button whose glass disc is 44 px, the touch target's least size. */
+  theme: { seat: 44 },
   /** Loading (7.1, O200): the skeleton shows only after 150 ms without the screen, then at least 400 ms. */
   load: { showAfterMs: 150, holdMs: 400, crossfadeMs: 240, staggerMs: 20 },
   /** After success the route changes (7.8): 400 ms, 700 after a reset so the sentence can be read. */
@@ -89,7 +85,7 @@ export const authFitTop = ({
   /** The column's full height at the unfitted padding. */
   column: number;
   window: number;
-  /** The least top padding: the doc's 24, or more where something stands above the brand. */
+  /** The least top padding: the doc's 24, below the safe area where there is one. */
   floor?: number;
 }): number => {
   const over = column - window;
@@ -97,12 +93,15 @@ export const authFitTop = ({
 };
 
 /**
- * The phone's fit floor with the theme switch counted (V3). The switch's foot is on the wordmark's foot and it
- * is taller than the wordmark's line, so it rises above the brand's top; the brand stops where the switch is
- * still 16 px from the top: 16 + 52 - 28 = 40.
+ * How far the theme toggle sits from the window's top and right edges, safe areas not counted: the layout's
+ * own gutter, 16 on the phone layouts and 32 on the desktop pair's (3.1, 3.3, 3.4).
  */
-export const authFitFloor = (switchHeight: number, wordmarkLine: number): number =>
-  Math.max(AUTH.fitFloor, AUTH.themePhoneTop + switchHeight - wordmarkLine);
+export const authThemeInset = (breakpoint: GdBreakpoint): number =>
+  breakpoint === 'phone'
+    ? AUTH.phone.gutter
+    : breakpoint === 'compact'
+      ? AUTH.compact.padding
+      : AUTH.desktop.padding;
 
 /**
  * What the panel holds while the screen loads (7.1, O200): `hold` keeps the skeleton's size without showing
@@ -125,7 +124,7 @@ export const authLoadPhase = ({
 
 /**
  * The easing of the brand's ride (open point 16): the layout spring's sampled curve with its small overshoot
- * cut off, so a ride up to the fit floor never takes the theme switch past its 16 px. A browser without
+ * cut off, so a ride up to the fit floor never takes the brand past it. A browser without
  * `linear()` gets the shared stand-in curve.
  */
 export const authRideEasing = (
