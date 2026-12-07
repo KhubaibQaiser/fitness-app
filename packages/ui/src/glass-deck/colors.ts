@@ -15,6 +15,8 @@ export type GlassDeckColors = {
   ink: string;
   /** Secondary text, inactive labels, captions. */
   ink2: string;
+  /** Field placeholder: ink-2 at 60%, fainter than the label (owner ruling). */
+  placeholder: string;
   /** Text set straight on the sky. */
   inkSky: string;
   /** Red flag text, icon, chart end marker. */
@@ -63,6 +65,7 @@ export const GLASS_DECK_COLORS: PerMode<GlassDeckColors> = {
     vig: 'rgba(228,236,235,.5)',
     ink: '#0c1f23',
     ink2: '#34494c',
+    placeholder: 'rgba(52,73,76,.6)',
     inkSky: '#0c1f23',
     flag: '#a12f18',
     over: '#774600',
@@ -89,6 +92,7 @@ export const GLASS_DECK_COLORS: PerMode<GlassDeckColors> = {
     vig: 'rgba(10,35,41,.62)',
     ink: '#f4f8f7',
     ink2: '#cad8d7',
+    placeholder: 'rgba(202,216,215,.6)',
     inkSky: '#ffffff',
     flag: '#ffc7ba',
     over: '#ffd99f',
