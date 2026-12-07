@@ -31,7 +31,7 @@ const nameAndCode = (error: unknown): { name: string; code?: string } =>
  */
 const logStoreFailure = (
   key: string,
-  operation: 'count' | 'attempt' | 'clear',
+  operation: 'count' | 'attempt' | 'wait' | 'clear',
   outcome: string,
   error: unknown,
 ): void => {
@@ -83,10 +83,15 @@ export const ACCOUNT_FAILURE_LIMIT = 5;
 /** A gap this long between failures starts a new streak. */
 const STREAK_MS = 15 * 60_000;
 /** Back-off after the limit: 1 minute, doubling with each further failure, at most 15 minutes. */
+/** The back-off's cap in seconds (the 15 minutes of BACKOFF). */
+const MAX_BACKOFF_SECONDS = 15 * 60;
 const BACKOFF = sql`least(interval '15 minutes', interval '1 minute' * power(2, r.count - ${ACCOUNT_FAILURE_LIMIT}))`;
 
-/** An attempt's answer: counted, or refused with the whole seconds (rounded up, at least 1) left in the back-off. */
-export type AccountAttempt = { ok: true } | { ok: false; retryAfterSeconds: number };
+/**
+ * An attempt's answer: counted, or refused. A refusal carries the whole seconds left in the back-off
+ * (rounded up, between 1 and the 15-minute cap) when they could be read, and none when they could not.
+ */
+export type AccountAttempt = { ok: true } | { ok: false; retryAfterSeconds?: number };
 
 export type AccountLimiter = {
   /** Counts this attempt as a failure up front; refused, with the wait left, while the account is backing off. */
@@ -122,20 +127,25 @@ export const createAccountLimiter = (db: Db): AccountLimiter => ({
         returning count
       `);
       if (rowsOf<{ count: number }>(result).length > 0) return { ok: true };
-      // Refused: the wait left is when the back-off ends (latest failure + back-off) less now. The row
-      // can't change in between except by a reset or the back-off ending; both read as 1 second left.
-      const left = await db.execute(sql`
-        select greatest(1, ceil(extract(epoch from (
-          r.window_start + ${BACKOFF} - ${nowIso}::timestamptz
-        ))))::int as seconds
-        from rate_limits r
-        where r.key = ${key}
-      `);
-      const seconds = rowsOf<{ seconds: number }>(left)[0]?.seconds ?? 1;
-      return { ok: false, retryAfterSeconds: seconds };
     } catch (error) {
       logStoreFailure(key, 'attempt', 'allowing request', error);
       return { ok: true };
+    }
+    // Refused, and that stays so whatever happens next: the wait left is when the back-off ends
+    // (latest failure + back-off) less now. A reset or the back-off ending in between reads as 1 second.
+    // Clamped to the cap so a clock behind this one's can't show more than the back-off allows.
+    try {
+      const left = await db.execute(sql`
+        select least(${MAX_BACKOFF_SECONDS}, greatest(1, ceil(extract(epoch from (
+          r.window_start + ${BACKOFF} - ${nowIso}::timestamptz
+        )))))::int as seconds
+        from rate_limits r
+        where r.key = ${key}
+      `);
+      return { ok: false, retryAfterSeconds: rowsOf<{ seconds: number }>(left)[0]?.seconds ?? 1 };
+    } catch (error) {
+      logStoreFailure(key, 'wait', 'refusing without a wait', error);
+      return { ok: false };
     }
   },
   reset: async (key) => {

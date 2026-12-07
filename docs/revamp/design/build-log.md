@@ -166,7 +166,8 @@ Not changed, with the measurement:
 3. **"reset your password" is plain text.** Section 6 and 10.4 give the notice as one sentence and say nothing of a link, and 5.4 draws the notice well as a sentence with an icon, so it is not one. A link would be a choice for the owner.
 4. **Sign in only.** Section 10.3 gives the other calls one 429 sentence, so `ACCOUNT_LOCKED` is mapped for sign in alone; another call that got it would show its own 429 notice.
 5. **Shared part changed: the `lock` icon** is added to the Glass Deck icon set from section 8 of the shared doc, character for character (`gd-icon-paths.test.ts`).
-6. **The doc's open words stay as ruled (O200).** 10.2 still says "RATE_LIMITED" for the lock-out in its table row; the code now answers `ACCOUNT_LOCKED`. The pairs for state 9 are added by the screens builder.
+6. **Fix round 1 (2026-12-07).** A lock-out stays a lock-out when the wait cannot be read: the answer is `ACCOUNT_LOCKED` with no wait, which the screen reads as "in a few minutes". The wait is clamped to the back-off's 15-minute cap.
+7. **The doc's open words stay as ruled (O200).** 10.2 still says "RATE_LIMITED" for the lock-out in its table row; the code now answers `ACCOUNT_LOCKED`. The pairs for state 9 are added by the screens builder.
 
 ## 2. Contradictions
 

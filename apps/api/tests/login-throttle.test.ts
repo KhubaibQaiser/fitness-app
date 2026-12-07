@@ -288,6 +288,50 @@ describe('login rate limiting', () => {
     }
   });
 
+  it('clamps the wait to the 15-minute cap, whatever the clock skew between instances', async () => {
+    const start = Date.parse('2026-11-26T09:00:00Z');
+    vi.setSystemTime(start);
+    for (let k = 0; k < 5; k += 1) await login(onVercel, COACH, 'nope-nope-1', ip(k));
+    // Climb to the cap: each further failure arrives as its back-off ends.
+    let at = start;
+    for (const minutes of [1, 2, 4, 8, 15]) {
+      at += minutes * 60_000;
+      vi.setSystemTime(at);
+      await login(onVercel, COACH, 'nope-nope-1', ip(9));
+    }
+    // An instance whose clock runs 2 minutes behind sees 17 minutes left; the answer says 15.
+    vi.setSystemTime(at - 120_000);
+    const res = await login(onVercel, COACH, PASSWORD, ip(9));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('900');
+    expect(((await res.json()) as { retryAfterSeconds: number }).retryAfterSeconds).toBe(900);
+  });
+
+  it('stays ACCOUNT_LOCKED, with no wait, when the wait cannot be read', async () => {
+    for (let k = 0; k < 5; k += 1) await login(onVercel, COACH, 'nope-nope-1', ip(k));
+    const realExecute = db.execute.bind(db);
+    const execute = vi.spyOn(db, 'execute').mockImplementation((async (query: SQL) => {
+      const { sql: text } = new PgDialect().sqlToQuery(query);
+      if (text.includes('select least')) throw new Error('connection lost');
+      return await realExecute(query);
+    }) as unknown as typeof db.execute);
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const res = await login(onVercel, COACH, PASSWORD, ip(9));
+      expect(res.status).toBe(429);
+      expect(res.headers.get('retry-after')).toBeNull();
+      const { requestId: _requestId, ...body } = (await res.json()) as Record<string, unknown>;
+      expect(body).toEqual(ACCOUNT_LOCKED);
+      expect(spy.mock.calls.map((args: unknown[]) => args[1])).toContainEqual(
+        expect.objectContaining({ limiter: 'login:account', operation: 'wait' }),
+      );
+      expect(inspect(spy.mock.calls, { depth: Infinity })).not.toContain(COACH);
+    } finally {
+      spy.mockRestore();
+      execute.mockRestore();
+    }
+  });
+
   it('answers a locked unknown email exactly as a locked known one, so the answer reveals nothing', async () => {
     const answers: unknown[] = [];
     for (const email of [COACH, 'nobody@example.com']) {
@@ -295,16 +339,19 @@ describe('login rate limiting', () => {
       vi.setSystemTime(Date.parse('2026-11-26T08:00:05Z') + 20_000);
       const res = await login(onVercel, email, PASSWORD, ip(9));
       const { requestId: _requestId, ...body } = (await res.json()) as Record<string, unknown>;
+      // Only these differ per request; every other header must match.
+      const perRequest = new Set(['x-request-id', 'date']);
       answers.push({
         status: res.status,
-        retryAfter: res.headers.get('retry-after'),
-        contentType: res.headers.get('content-type'),
+        headers: Object.fromEntries(
+          [...res.headers.entries()].filter(([name]) => !perRequest.has(name)).sort(),
+        ),
         body,
       });
       vi.setSystemTime(new Date('2026-11-26T08:00:05Z'));
     }
     expect(answers[1]).toEqual(answers[0]);
-    expect(answers[0]).toMatchObject({ status: 429, retryAfter: '40' });
+    expect(answers[0]).toMatchObject({ status: 429, headers: { 'retry-after': '40' } });
   });
 });
 
@@ -424,6 +471,28 @@ describe('password reset and the sign-in back-off', () => {
     expect(expired.status).toBe(401);
     expect(((await expired.json()) as { code: string }).code).toBe('OTP_EXPIRED');
     expect((await login(onVercel, COACH, PASSWORD, ip(9))).status).toBe(429);
+  });
+});
+
+describe('account limiter: a decided refusal stays a refusal', () => {
+  it('refuses with no wait when the lookup fails after the counting statement refused', async () => {
+    let calls = 0;
+    const store = {
+      execute: () => {
+        calls += 1;
+        return calls === 1 ? Promise.resolve([]) : Promise.reject(new Error('connection lost'));
+      },
+    } as unknown as Db;
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(
+        await createAccountLimiter(store).attempt('login:account:someone@example.com'),
+      ).toEqual({ ok: false });
+      expect(calls).toBe(2);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 
