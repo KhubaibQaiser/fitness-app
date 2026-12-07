@@ -80,6 +80,9 @@ export const GdCodeCells = (props: GdCodeCellsProps) => {
           // The panel's leaving copy empties every secret input (web: `data-gd-secret`).
           {...({ dataSet: { gdSecret: 'true' } } as object)}
           inputMode={cells.input.inputMode}
+          {...(props.onSubmitEditing === undefined
+            ? {}
+            : { onSubmitEditing: props.onSubmitEditing })}
           autoComplete={cells.input.autoComplete}
           style={
             {

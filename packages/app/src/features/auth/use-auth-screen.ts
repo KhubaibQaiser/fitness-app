@@ -233,7 +233,11 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
       },
     };
   };
-  const code = (): GdCodeCellsProps => ({ ...shared('code'), helper: state.codeHelper });
+  const code = (): GdCodeCellsProps => ({
+    ...shared('code'),
+    helper: state.codeHelper,
+    onSubmitEditing: () => void submit(),
+  });
 
   return {
     state,

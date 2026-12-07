@@ -76,6 +76,9 @@ export const GdCodeCells = (props: GdCodeCellsProps) => {
           textContentType="oneTimeCode"
           autoComplete="sms-otp"
           keyboardType="number-pad"
+          {...(props.onSubmitEditing === undefined
+            ? {}
+            : { onSubmitEditing: props.onSubmitEditing })}
           style={{
             position: 'absolute',
             start: 0,

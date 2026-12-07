@@ -15,20 +15,6 @@ import { AuthSkeleton } from './auth-skeleton';
 import { AUTH } from './auth-spec';
 import type { AuthController } from './use-auth-screen';
 
-/** Enter in the code input submits (8.2): the shared code cells take no submit handler, so the form listens. Web only. */
-const onEnterInCode = (submit: () => void) =>
-  ({
-    onKeyDown: (event: { key: string; target: unknown }) => {
-      const { target } = event;
-      if (
-        event.key === 'Enter' &&
-        target instanceof HTMLInputElement &&
-        target.inputMode === 'numeric'
-      )
-        submit();
-    },
-  }) as object;
-
 /**
  * What the panel holds (auth design.md 5, 6): the info line on a code step, the content's fields, "Forgot
  * password?" under sign in's password, the notice slot directly above the primary, the primary and the
@@ -42,7 +28,6 @@ export const AuthForm = ({ a }: { a: AuthController }) => {
       <RnView
         ref={a.fit.form}
         {...(a.fit.onFormLayout === undefined ? {} : { onLayout: a.fit.onFormLayout })}
-        {...onEnterInCode(a.submit)}
         style={{ gap: GD_FORM.panel.gap, minWidth: 0 }}
       >
         {!a.ready ? (

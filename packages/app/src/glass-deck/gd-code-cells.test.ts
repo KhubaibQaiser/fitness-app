@@ -67,4 +67,15 @@ describe('GdCodeCells (doc 9.13, 9.15)', () => {
     expect(findAll(shake, 'Cell')).toHaveLength(1);
     expect(findAll(shake, 'TextInput')).toHaveLength(0);
   });
+  it('Enter in the code input submits: the handler of the screen reaches the input (auth 8.2)', async () => {
+    const { GdCodeCells } = await import('./gd-code-cells');
+    const onSubmitEditing = vi.fn();
+    const tree = GdCodeCells({
+      id: 'c',
+      value: '',
+      onChangeText: () => undefined,
+      onSubmitEditing,
+    }) as unknown as El;
+    expect(findAll(tree, 'TextInput')[0]?.props.onSubmitEditing).toBe(onSubmitEditing);
+  });
 });

@@ -15,6 +15,8 @@ export type GdCodeCellsProps = {
   /** The row of cells shakes once each time this goes up (a wrong code, 9.15). */
   shakeTrigger?: number;
   inputRef?: Ref<GdInputInstance>;
+  /** Enter (web) or the keyboard's return key submits the form the code is in. */
+  onSubmitEditing?: () => void;
 };
 
 export type GdCodeCellProps = {
