@@ -1,0 +1,203 @@
+import type { GdGoPhase } from '@gymos/ui';
+import {
+  AUTH_BUTTON,
+  AUTH_FIELDS,
+  AUTH_NEW_CODE,
+  AUTH_SENTENCE,
+  AUTH_SUCCESS,
+  authDirection,
+  authProblems,
+  authValidate,
+  type AuthErrors,
+  type AuthField,
+  type AuthValues,
+  type AuthView,
+} from './auth-copy';
+import type { AuthNotice, AuthOutcome } from './auth-outcomes';
+
+/** Something said once, or a focus asked for once: `n` goes up so the same words or target fire again. */
+type Once<T> = { n: number } & T;
+
+export type AuthState = {
+  view: AuthView;
+  direction: 1 | -1;
+  values: AuthValues;
+  errors: AuthErrors;
+  notice: AuthNotice | null;
+  phase: GdGoPhase;
+  /** The primary reads "Try again" (after no answer, until an edit). */
+  retry: boolean;
+  /** The address that follows the coach between contents and fills the info line (7.6). */
+  email: string;
+  /** The sign-up details as sent, for "Edit details" and a duplicate found at confirm. */
+  details: AuthValues | null;
+  shake: Once<{ field: AuthField | null }>;
+  resending: boolean;
+  /** "A new code is on its way.", under the cells until an error replaces it or the form is left (5.7). */
+  codeHelper: string | undefined;
+  /** A reset has succeeded: the sentence on the sky says so (7.8). */
+  done: boolean;
+  focus: Once<{ target: AuthField | 'panel' | null }>;
+  live: Once<{ text: string }>;
+  alert: Once<{ text: string }>;
+};
+
+export type AuthAction =
+  | { type: 'edit'; field: AuthField; value: string }
+  | { type: 'submit' }
+  | { type: 'failed'; outcome: AuthOutcome }
+  /** The call succeeded and the next step follows: details to code, forgot to reset. */
+  | { type: 'next' }
+  | { type: 'succeeded' }
+  /** `fine`: a pointer device, where the first input takes focus; on touch the panel does. `keep`: "Edit details". */
+  | { type: 'go'; view: AuthView; fine: boolean; keep?: boolean }
+  | { type: 'resend' }
+  | { type: 'resent' };
+
+const EMPTY: AuthValues = { name: '', email: '', phone: '', password: '', joinCode: '', code: '' };
+
+export const initialAuthState = (view: AuthView): AuthState => ({
+  view,
+  direction: 1,
+  values: EMPTY,
+  errors: {},
+  notice: null,
+  phase: 'idle',
+  retry: false,
+  email: '',
+  details: null,
+  shake: { field: null, n: 0 },
+  resending: false,
+  codeHelper: undefined,
+  done: false,
+  focus: { target: null, n: 0 },
+  live: { text: '', n: 0 },
+  alert: { text: '', n: 0 },
+});
+
+const say = (s: AuthState, text: string) => ({ text, n: s.live.n + 1 });
+const shout = (s: AuthState, text: string) => ({ text, n: s.alert.n + 1 });
+const focus = (s: AuthState, target: AuthField | 'panel') => ({ target, n: s.focus.n + 1 });
+
+/** The arriving content starts fresh; the email follows the coach, except into sign-up (7.6). */
+const arrive = (
+  s: AuthState,
+  view: AuthView,
+  { fine, values, email = s.email }: { fine: boolean; values?: AuthValues; email?: string },
+): AuthState => {
+  const next = values ?? { ...EMPTY, email: view === 'signup' ? '' : email };
+  const first = AUTH_FIELDS[view].find((f) => next[f] === '') ?? AUTH_FIELDS[view][0] ?? 'panel';
+  return {
+    ...s,
+    view,
+    direction: authDirection(s.view, view),
+    values: next,
+    errors: {},
+    notice: null,
+    phase: 'idle',
+    retry: false,
+    email,
+    resending: false,
+    codeHelper: undefined,
+    focus: focus(s, fine ? first : 'panel'),
+    live: say(s, AUTH_SENTENCE[view]),
+  };
+};
+
+const NEXT: Partial<Record<AuthView, AuthView>> = { signup: 'code', forgot: 'reset' };
+
+const fail = (s: AuthState, outcome: AuthOutcome): AuthState => {
+  const idle = { ...s, phase: 'idle' as const, resending: false };
+  if (outcome.kind === 'notice')
+    return {
+      ...idle,
+      notice: outcome.notice,
+      retry: outcome.retry,
+      alert: shout(s, outcome.notice.text),
+    };
+  if (outcome.kind === 'details') {
+    if (s.details === null) throw new Error('auth: a details answer with no details kept');
+    const back = arrive(idle, 'signup', { fine: true, values: s.details });
+    return {
+      ...back,
+      errors: { [outcome.field]: outcome.message },
+      focus: focus(s, outcome.field),
+      alert: shout(s, outcome.message),
+    };
+  }
+  return {
+    ...idle,
+    errors: { [outcome.field]: outcome.message },
+    shake: outcome.shake ? { field: outcome.field, n: s.shake.n + 1 } : s.shake,
+    focus: focus(s, outcome.field),
+    alert: shout(s, outcome.message),
+  };
+};
+
+/** The auth screen's state (auth design.md 7.4 to 7.8, 10.4). */
+export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
+  switch (a.type) {
+    case 'edit': {
+      // After success the panel takes no input (7.8).
+      if (s.phase === 'success') return s;
+      // Withdraws this field's own error and nothing else: no focus move, no alert, no replay (7.7).
+      const { [a.field]: _own, ...errors } = s.errors;
+      return { ...s, values: { ...s.values, [a.field]: a.value }, errors, retry: false };
+    }
+    case 'submit': {
+      if (s.phase !== 'idle') return s;
+      const errors = authValidate(s.view, s.values);
+      const first = AUTH_FIELDS[s.view].find((f) => errors[f] !== undefined);
+      if (first !== undefined)
+        return {
+          ...s,
+          notice: null,
+          errors,
+          focus: focus(s, first),
+          alert: shout(s, authProblems(s.view, errors)),
+        };
+      return {
+        ...s,
+        notice: null,
+        errors: {},
+        retry: false,
+        phase: 'waiting',
+        live: say(s, AUTH_BUTTON[s.view].waiting),
+      };
+    }
+    case 'failed':
+      return fail(s, a.outcome);
+    case 'next': {
+      const view = NEXT[s.view];
+      if (view === undefined) throw new Error(`auth: ${s.view} has no next step`);
+      const next = arrive(s, view, { fine: true, email: s.values.email.trim() });
+      return s.view === 'signup' ? { ...next, details: s.values } : next;
+    }
+    case 'succeeded': {
+      const words = AUTH_SUCCESS[s.view];
+      if (words === undefined) throw new Error(`auth: ${s.view} does not sign in`);
+      return { ...s, phase: 'success', done: s.view === 'reset', live: say(s, words) };
+    }
+    case 'go': {
+      if (s.phase !== 'idle' || a.view === s.view) return s;
+      const typed = AUTH_FIELDS[s.view].includes('email') ? s.values.email.trim() : '';
+      return arrive(s, a.view, {
+        fine: a.fine,
+        email: typed === '' ? s.email : typed,
+        ...(a.keep === true && s.details !== null ? { values: { ...s.details, code: '' } } : {}),
+      });
+    }
+    case 'resend':
+      return s.phase !== 'idle' || s.resending ? s : { ...s, resending: true };
+    case 'resent':
+      return {
+        ...s,
+        resending: false,
+        errors: {},
+        values: { ...s.values, code: '' },
+        codeHelper: AUTH_NEW_CODE,
+        live: say(s, AUTH_NEW_CODE),
+        focus: focus(s, 'code'),
+      };
+  }
+};

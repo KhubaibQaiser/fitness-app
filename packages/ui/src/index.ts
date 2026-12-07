@@ -196,6 +196,7 @@ export { useGlassDeckMode } from './glass-deck/use-glass-deck-mode';
 export { GD_TYPE_ROLES, GD_TEXT_GROWTH, gdBreakpoint } from './glass-deck/type-roles';
 export type { GdBreakpoint, GdTypeRole } from './glass-deck/type-roles';
 export { gdTextStyle } from './glass-deck/text-style';
+export { gdFontFace } from './glass-deck/font-family';
 export { GD_SPACE, GD_PHONE_GUTTER, GD_CARD_PADDING, GD_TOUCH_TARGET } from './glass-deck/spacing';
 export { GD_RADIUS, GD_RADIUS_ROUND } from './glass-deck/radii';
 export { GlassDeckSky } from './glass-deck/sky';

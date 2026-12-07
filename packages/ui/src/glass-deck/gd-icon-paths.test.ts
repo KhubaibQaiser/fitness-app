@@ -4,17 +4,20 @@ import { parseGdShapes } from './gd-icon-shape-parts';
 import { GD_ICON_SHAPES, type GdIconName } from './gd-icon-shapes';
 import { GD_ICON_USES } from './gd-icon-strokes';
 
+/** The doc's `right` and `left`, renamed in code because the repo bans physical direction names as keys. */
+const DOC_NAME: Partial<Record<GdIconName, string>> = { rightArrow: 'right', leftArrow: 'left' };
+
 describe('Glass Deck icons', () => {
   const rows = docRows('## 8.', '## 9.');
   it.each(Object.keys(GD_ICON_SHAPES) as GdIconName[])(
     '%s is the doc string, character for character',
     (name) => {
-      expect(GD_ICON_SHAPES[name]).toBe(rows.get(name === 'rightArrow' ? 'right' : name)?.[1]);
+      expect(GD_ICON_SHAPES[name]).toBe(rows.get(DOC_NAME[name] ?? name)?.[1]);
     },
   );
-  it('has all nineteen icons Today uses', () => {
+  it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail'
         .split(' ')
         .sort(),
     );
