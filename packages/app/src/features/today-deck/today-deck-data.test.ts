@@ -87,6 +87,18 @@ describe('parseTodayDeck', () => {
     first.weights = [{ kg: -1, at: '2026-11-01' }];
     expect(parseTodayDeck(badWeight, NOW).ok).toBe(false);
   });
+
+  it('takes a name of digits ("007"), as the avatar does, but not one with no letter or digit', () => {
+    const named = (name: string) => {
+      const data = today();
+      const first = data.groups.redFlags[0];
+      if (first === undefined) throw new Error('fixture');
+      first.clientName = name;
+      return parseTodayDeck(data, NOW).ok;
+    };
+    expect(named('007')).toBe(true);
+    expect(named('- . -')).toBe(false);
+  });
 });
 
 describe('dates', () => {
