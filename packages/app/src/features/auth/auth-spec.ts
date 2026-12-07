@@ -26,6 +26,8 @@ export const AUTH = {
   themeDesktop: 32,
   /** The phone's switch keeps the screen's 16 px from the top, as it has from the side (fix round 2, V3). */
   themePhoneTop: 16,
+  /** The switch's height: the segmented control's 44 px button and its 4 px padding each side (shared 9.1). */
+  themeSwitchHeight: 52,
   /** Loading (7.1, O200): the skeleton shows only after 150 ms without the screen, then at least 400 ms. */
   load: { showAfterMs: 150, holdMs: 400, crossfadeMs: 240, staggerMs: 20 },
   /** After success the route changes (7.8): 400 ms, 700 after a reset so the sentence can be read. */
@@ -120,3 +122,15 @@ export const authLoadPhase = ({
     return ready ? 'form' : elapsedMs >= AUTH.load.showAfterMs ? 'skeleton' : 'hold';
   return ready && elapsedMs - shownAtMs >= AUTH.load.holdMs ? 'form' : 'skeleton';
 };
+
+/**
+ * The easing of the brand's ride (open point 16): the layout spring's sampled curve with its small overshoot
+ * cut off, so a ride up to the fit floor never takes the theme switch past its 16 px. A browser without
+ * `linear()` gets the shared stand-in curve.
+ */
+export const authRideEasing = (
+  points: readonly number[],
+  linearSupported: boolean,
+  fallback: string,
+): string =>
+  linearSupported ? `linear(${points.map((p) => Math.min(1, p)).join(',')})` : fallback;
