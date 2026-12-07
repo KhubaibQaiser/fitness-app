@@ -163,7 +163,8 @@ const many = (): Row[] =>
   });
 
 const LONG = 'Demo client with a family name long enough to need two lines';
-const DONE_AFTER_MS = 2500;
+// Long enough to dismiss Expo Go's status-bar red box (issue 332) before the client leaves on iOS.
+const DONE_AFTER_MS = 8000;
 
 const build = (name: TodayFixtureName, now: Date): TodayFixture => {
   const at0 = (rows: readonly Row[], week: { done: number; total: number } | null) => [
