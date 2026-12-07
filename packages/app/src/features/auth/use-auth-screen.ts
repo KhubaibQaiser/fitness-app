@@ -7,12 +7,14 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
   useTransition,
   type ComponentRef,
 } from 'react';
 import { AccessibilityInfo, type ScrollView, type View } from 'react-native';
 import { api, type AuthTokens } from '@gymos/contracts';
 import { useSafeAreaInsets } from '@gymos/platform';
+import { GD_MS } from '@gymos/ui';
 import { qk } from '../../api';
 import type { GdCodeCellsProps } from '../../glass-deck/gd-code-cells-types';
 import type { GdFieldProps, GdInputInstance } from '../../glass-deck/gd-field-types';
@@ -66,6 +68,10 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   const [, startTransition] = useTransition();
   const phone = look.breakpoint === 'phone';
   const ready = load.phase === 'form';
+  // The panel's own resize starts only when the deal has ended: until then its box is mid-flight, and a
+  // resize measured from it would start from the wrong place (7.1).
+  const [dealtIn, setDealtIn] = useState(false);
+  const settled = ready && dealtIn;
   const fit = useAuthFit({
     phone,
     top: phone
@@ -73,7 +79,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
       : insets.top + AUTH.desktop.padding,
     windowHeight: look.height,
     rideKey: state.view,
-    ready,
+    ready: settled,
   });
 
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -97,6 +103,12 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
 
   // The entrance (7.1): once, on the first client render that draws the screen.
   const mounted = load.phase !== null;
+  useEffect(() => {
+    if (!mounted) return;
+    const timer = setTimeout(() => setDealtIn(true), reduced ? 0 : GD_MS.card);
+    return () => clearTimeout(timer);
+    // The entrance plays once.
+  }, [mounted]);
   useLayoutEffect(() => {
     if (mounted) authDeal(fit.brand.current, dealt.current, reduced);
     // Only when the screen first draws: a later change of the motion setting must not replay it.
@@ -245,6 +257,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     insets,
     load,
     ready,
+    settled,
     fit,
     scroller,
     dealt,

@@ -74,7 +74,7 @@ export const AuthStage = ({
             contentKey={a.state.view}
             direction={a.state.direction}
             labelledBy={AUTH_HEADING_ID}
-            ready={a.ready}
+            ready={a.settled}
             panelRef={a.panel}
           >
             <AuthForm a={a} />
