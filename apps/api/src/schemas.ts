@@ -427,6 +427,10 @@ export const problem = z
     status: z.number().int(),
     code: z.string(),
     detail: z.string().optional(),
+    retryAfterSeconds: z.number().int().optional().openapi({
+      description:
+        'Whole seconds to wait before trying again; also sent as the Retry-After header.',
+    }),
     requestId: z.string().optional().openapi({
       description: 'Request reference the API logs under; also sent as the x-request-id header.',
     }),

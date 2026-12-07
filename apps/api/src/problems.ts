@@ -24,6 +24,8 @@ export const problemResponse = (
   code: string,
   title: string,
   detail?: string,
+  /** Whole seconds to wait: sent in the body and as the `Retry-After` header. */
+  retryAfterSeconds?: number,
 ): Response => {
   const requestId: unknown = c.get('requestId');
   const body = {
@@ -32,9 +34,13 @@ export const problemResponse = (
     status,
     code,
     ...(detail !== undefined ? { detail } : {}),
+    ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
     ...(typeof requestId === 'string' ? { requestId } : {}),
   };
-  return c.body(JSON.stringify(body), status, { 'content-type': 'application/problem+json' });
+  return c.body(JSON.stringify(body), status, {
+    'content-type': 'application/problem+json',
+    ...(retryAfterSeconds !== undefined ? { 'retry-after': String(retryAfterSeconds) } : {}),
+  });
 };
 
 /** A 422 for a request that failed validation; the detail lists each issue as `path: message`. */

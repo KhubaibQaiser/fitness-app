@@ -20,6 +20,8 @@ export class ApiError extends Error {
     readonly detail?: string,
     /** The server's reference for this request (problem body `requestId`), when it sent one. */
     readonly requestId?: string,
+    /** Whole seconds to wait before trying again, when the problem body carries one. */
+    readonly retryAfterSeconds?: number,
   ) {
     super(`${code}: ${title}`);
   }
@@ -80,6 +82,7 @@ const throwApiError = async (response: Response): Promise<never> => {
     problem?.title ?? response.statusText,
     problem?.detail,
     problem?.requestId,
+    problem?.retryAfterSeconds,
   );
 };
 

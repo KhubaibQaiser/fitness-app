@@ -4,8 +4,8 @@ import { authDocRow, authDocRows } from './auth-doc.test-util';
 import { describeAuthFailure, type AuthOp } from './auth-outcomes';
 
 vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-const api = (status: number, code: string, requestId?: string) =>
-  new ApiError(status, code, 'title', undefined, requestId);
+const api = (status: number, code: string, requestId?: string, retryAfterSeconds?: number) =>
+  new ApiError(status, code, 'title', undefined, requestId, retryAfterSeconds);
 const states = authDocRows('## 6. States', '**Not drawn by the prototype');
 const ruled = authDocRows('**Their words and places (ruled, O200)**', '### 10.4');
 const CODE_OPS: AuthOp[] = ['signupConfirm', 'reset'];
@@ -23,7 +23,7 @@ describe('sign in (doc 6 and 10.2)', () => {
       `"${out.kind === 'field' ? out.message : ''}"`,
     );
   });
-  it('429 is the rate-limit notice with the clock (a lock-out too, until the API tells them apart)', () => {
+  it('429 RATE_LIMITED is the rate-limit notice with the clock', () => {
     const out = describeAuthFailure('signin', api(429, 'RATE_LIMITED'));
     expect(out).toEqual({
       kind: 'notice',
@@ -33,6 +33,46 @@ describe('sign in (doc 6 and 10.2)', () => {
     expect(authDocRow(states, 'Rate-limited')[3]).toContain(
       '"Too many sign-in attempts. Try again in a few minutes."',
     );
+  });
+  describe('ACCOUNT_LOCKED is the locked-out notice with the lock (doc 6 state 9, 10.4)', () => {
+    const locked = (seconds?: number) =>
+      describeAuthFailure('signin', api(429, 'ACCOUNT_LOCKED', undefined, seconds));
+    const lockedText = (seconds?: number) => {
+      const out = locked(seconds);
+      if (out.kind !== 'notice') throw new Error('not a notice');
+      expect(out.notice.icon).toBe('lock');
+      expect(out.retry).toBe(false);
+      return out.notice.text;
+    };
+    it('reads the doc sentence at its own 15 minutes', () => {
+      const row = authDocRow(states, 'Locked out');
+      expect(row[3]).toContain(`"${lockedText(900)}"`);
+      expect(row[3]).toContain('`lock`');
+    });
+    it.each([
+      [900, '15 minutes'],
+      [120, '2 minutes'],
+      [61, '2 minutes'],
+      [60, '1 minute'],
+      [59, '1 minute'],
+      [1, '1 minute'],
+      [901, '16 minutes'],
+    ])('a wait of %i s says "in %s"', (seconds, words) => {
+      expect(lockedText(seconds)).toBe(
+        `Sign-in is paused for this account after too many attempts. Try again in ${words}, or reset your password.`,
+      );
+    });
+    it('says "in a few minutes" when the answer carries no usable wait', () => {
+      const text =
+        'Sign-in is paused for this account after too many attempts. Try again in a few minutes, or reset your password.';
+      expect(lockedText(undefined)).toBe(text);
+      expect(lockedText(0)).toBe(text);
+    });
+    it('only sign in maps it: another call keeps its own 429 notice', () => {
+      expect(describeAuthFailure('forgot', api(429, 'ACCOUNT_LOCKED', undefined, 60))).toEqual(
+        describeAuthFailure('forgot', api(429, 'RATE_LIMITED')),
+      );
+    });
   });
   it('5xx is the trouble notice with the request reference on its own line', () => {
     expect(describeAuthFailure('signin', api(503, 'UNAVAILABLE', ' req_1 '))).toEqual({
