@@ -24,6 +24,12 @@ vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   usePathname: () => '/',
 }));
+// Haptics are shared code (a no-op on the web): the deck's calls and their instants are tested here.
+const haptic = vi.hoisted(() => vi.fn());
+vi.mock('@gymos/platform', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  haptic,
+}));
 // Each card front draws one trend chart and nothing else does on the phone's front side, so a chart render
 // is a front render. Keyed by the client's first weight (80.4 + n for Demo client n).
 const chartRenders = vi.hoisted(() => [] as number[]);
@@ -295,6 +301,73 @@ describe('Glass Deck Today', () => {
     expect(rendersOf(14)).toBe(0);
     // Client 15 joins the stack: drawn once.
     expect(rendersOf(15)).toBe(1);
+  });
+
+  it('haptics (shared 10.7): "success" as the done stamp lands, one light tap as the ring settles in the hero', () => {
+    vi.useFakeTimers();
+    haptic.mockClear();
+    const three = [overdue(21, 9), overdue(22, 5), overdue(23, 2)];
+    api.today = query(today(three));
+    const host = mount();
+    tick(1000);
+    const stamped = () =>
+      host.querySelector('path[d="M5 12.500l4.500 4.500L19 7.500"][stroke-dashoffset="0"]') !==
+      null;
+
+    // Client 21 is done: the moment starts 200 ms after the answer (MOMENT.afterReturnMs).
+    api.today = query(today(three.slice(1), { done: 3, total: 8, endsOn: '2026-12-13' }));
+    rerender();
+    tick(199);
+    expect(haptic).not.toHaveBeenCalled();
+    expect(stamped()).toBe(false);
+    tick(1);
+    // The stamp's instant is 0 ms of the moment (doc gap: 5.7 gives the stamp no landing instant).
+    expect(haptic.mock.calls).toEqual([['success']]);
+    expect(stamped()).toBe(true);
+    tick(1000);
+    expect(haptic.mock.calls).toEqual([['success']]);
+
+    // The other two leave in one answer: the top one's done moment, then the ring flies into the hero.
+    api.today = query(today([], { done: 5, total: 8, endsOn: '2026-12-13' }));
+    rerender();
+    let clearAt = -1;
+    let dropAt = -1;
+    for (let ms = 0; ms <= 4000 && (clearAt < 0 || dropAt < 0); ms += 10) {
+      tick(10);
+      const drops = haptic.mock.calls.filter(([e]) => e === 'drop').length;
+      if (dropAt < 0 && drops > 0) dropAt = ms;
+      const live = host.querySelector('[aria-live="polite"]')?.textContent ?? '';
+      if (clearAt < 0 && live.includes('Today is clear.')) clearAt = ms;
+    }
+    // One light tap as the ring settles: it waits 460 ms after the day clears (MOMENT.heroWaitMs), then
+    // flies; jsdom ends the flight at once, so it lands 460 ms after the clear. None for the quiet done.
+    expect(clearAt).toBeGreaterThanOrEqual(0);
+    expect(dropAt - clearAt).toBe(460);
+    expect(haptic.mock.calls).toEqual([['success'], ['success'], ['drop']]);
+  });
+
+  it('no haptic for a skip, a turn or a filter change (shared 10.7)', () => {
+    vi.useFakeTimers();
+    haptic.mockClear();
+    api.today = query(today([31, 32, 33].map((n) => overdue(n, 40 - n))));
+    const host = mount();
+    tick(1000);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    });
+    tick(1000);
+    act(() =>
+      host
+        .querySelector<HTMLElement>('[aria-label^="Turn the card over"]:not([disabled])')
+        ?.click(),
+    );
+    tick(1000);
+    act(() => button(host, 'Drafts').click());
+    tick(1000);
+    expect(haptic).not.toHaveBeenCalled();
+    // The deck keeps its filter beyond this test; put it back for the tests after.
+    act(() => button(host, 'All').click());
+    tick(1000);
   });
 
   it('the hidden back does not take the shown front turn button presses', () => {
