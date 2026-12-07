@@ -27,4 +27,30 @@ describe('native ring flight', () => {
 
     expect(onLanded).toHaveBeenCalledTimes(1);
   });
+
+  // PR 8 pass 10 (O236): the header draws no ring while loading, so the ring first mounts with the deal.
+  it('a ring that mounts after loading lands the deal at once, then flies to the hero from the header', async () => {
+    const onLanded = jest.fn();
+    const { result, rerender } = await renderHook(
+      ({ ring }: { ring: RingAt }) => useRingFlight(ring, false, onLanded),
+      { initialProps: { ring: { at: 'header', fly: false, n: 0 } } },
+    );
+    onLanded.mockClear();
+    const header: Host = { measureInWindow: (cb) => cb(300, 60, 44, 44) };
+    const ref = result.current.ref as { current: unknown };
+
+    // The deal mounts the ring: nothing was laid out before it, so there is nowhere to fly from.
+    ref.current = header;
+    await rerender({ ring: { at: 'header', fly: true, n: 1 } });
+    expect(onLanded).toHaveBeenCalledTimes(1);
+    // Its first layout gives the header box.
+    await act(() => result.current.onLayout());
+
+    // The day clears: the hero's ring is measured and flown to from the header box.
+    const measure = jest.fn((cb: Parameters<Host['measureInWindow']>[0]) => cb(91, 300, 208, 208));
+    ref.current = { measureInWindow: measure };
+    await rerender({ ring: { at: 'hero', fly: true, n: 2 } });
+    expect(measure).toHaveBeenCalled();
+    expect(onLanded).toHaveBeenCalledTimes(2);
+  });
 });

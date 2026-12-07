@@ -6,6 +6,7 @@ import { TodayFilters } from './today-filters';
 import { TodayHeader } from './today-header';
 import { TodayStage } from './today-stage.native';
 import { TodayTokens } from './today-tokens.native';
+import { TodayWeekIn } from './today-week-in.native';
 import { TodayWeek } from './today-week.native';
 import type { TodayNativeModel } from './use-today-screen.native';
 
@@ -29,18 +30,21 @@ export const TodayPhone = ({ m }: { m: TodayNativeModel }) => {
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <TodayHeader bp="phone" c={c} offline={m.offline} date="" />
-        {(m.week === null && !m.loading) || m.ring.at === 'hero' || m.failed ? null : (
-          <TodayWeek
-            week={m.week}
-            done={m.shownDone}
-            bump={m.bump}
-            ready={m.counting}
-            tiny={layout.tiny}
-            narrow={layout.narrow}
-            look={m.look}
-            c={c}
-            flight={m.flight}
-          />
+        {/* No ring while loading (O236): the week fades in when the answer has one; the title keeps its 56. */}
+        {m.week === null || m.ring.at === 'hero' || m.failed ? null : (
+          <TodayWeekIn reduced={m.reduced}>
+            <TodayWeek
+              week={m.week}
+              done={m.shownDone}
+              bump={m.bump}
+              ready={m.counting}
+              tiny={layout.tiny}
+              narrow={layout.narrow}
+              look={m.look}
+              c={c}
+              flight={m.flight}
+            />
+          </TodayWeekIn>
         )}
       </View>
       {m.failed ? null : (
