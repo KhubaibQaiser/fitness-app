@@ -229,6 +229,18 @@ Not changed, with the measurement:
 3. **What was typed in secret.** The password, the code and the kept sign-up details leave the state and the inputs when the form has faded out of the panel (140 ms after the lift; at once under reduced motion) and on a call-off. The form is inert from success on.
 4. **Today under the auth layer** is inert and hidden from assistive technology while the hand-off is arriving or flying; the phase itself releases it. At the landing focus goes to Today's screen as a whole, so the next Tab enters at its first control: Today's doc sets no `tabindex` and names no first focus (a doc gap).
 
+### 2026-12-07, PR A4 fix round 2
+
+1. **One clock.** Every animation of the hand-off starts from one zero on the document's timeline, the time of the first frame drawn after the lift, with the doc's time as its delay; nothing subtracts wall-clock time. The dock's own entrance and the tokens are put on the same clock. The timers (the cards behind, the chart, the landing) read the same zero.
+2. **The panel's shadow is drawn in Today's slot,** under Today's buttons, as the Today prototype's card has it; the panel in the auth layer keeps only its edges. The buttons no longer change at the landing.
+3. **A fault in Today that the hand-off does not hide:** Today's real top card paints no drop shadow on the web (its face wrapper clips it), so the shadow the panel carried goes at the landing, in one frame.
+4. **The glass fades, not the panel's box** (a cleared day, the skeleton landing): opacity on the box made it the backdrop's root and the glass stopped blurring Today. On a cleared day the hero is held under the chrome's fade and the panel fades from 120 ms. Landing as the skeleton, Today's skeleton fades in under the panel's glass as it fades out.
+5. **Reduced motion:** Today draws during the hold, under the auth layer and inert, so the cut finds its entrance over.
+6. **The current client's ring** arrives with the first token (160 ms, the layout spring).
+7. **An entrance that starts under the panel does not replay the dock:** the dock's key skips entrances that start during a hand-off.
+8. **Today's line** ("Today. 8 clients need you.", with the real count) is spoken once by the auth screen's polite region when the move starts or as soon as the count is known; when the data comes after the landing, by Today's own region. The count is the queue's length.
+9. **The face in the panel is inert.**
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -524,3 +536,11 @@ Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10
 4. **Measured end boxes**, light and dark: (16, 248, 358, 442) at 390x844, (560, 160, 440, 620) at 1440x1000, (432, 220, 348, 436) at 1100x760, equal to the doc's; the panel's first box equals the file's at each size.
 5. **The resize sequence** shows the state before and after: the screencast gives no frames while the window changes size. The panel's last box was read 16 ms before the resize and the card's box after it.
 6. **Not captured:** the scenarios other than the plain hand-off at 1100x760 and in dark; Safari, Firefox, a phone, a screen reader.
+
+### 2026-12-07, PR A4 fix round 2
+
+1. **Start times** (the reviewer's script, each animation's start on the timeline plus its delay, against the move's): face 120, chrome 120, dock 120, tokens 160 then 28 ms apart, ring 160, the auth layer and the form 0, at full speed and at 4x CPU throttle, at 390x844 and 1440x1000. The prototype's are the same.
+2. **The swap at the landing**, luminance below the card in the last frame with the panel and the first without: 161.5 to 192.3 (390x844 light), 45.8 to 73.2 (390x844 dark), 171.9 to 206 (1440x1000 light), 40.2 to 64.7 (1440x1000 dark), 38.4 to 61.3 (1100x760 dark); the prototype's stays (161.5, 171.4). Before the landing the build's equals the prototype's. The change is the shadow Today's card does not paint (section 1, item 3). The buttons row: unchanged on the phone (45.4 light, 227.7 dark), 63.8 to 68.7 and 203.9 to 207.2 at 1440x1000.
+3. **The skeleton's hand-over at 600 ms:** the largest change in one frame is 6 of 255 at any pixel (it was 67), mean 1.4 to 1.9, falling.
+4. **In the painted frames the build reads one to two frames ahead of the prototype between 100 and 260 ms.** Measured in the page: the first frame after the lift is drawn 14 ms late against the wall clock, so the timeline runs that far ahead of it; the rest is the capture's own delay, which differs between the two pages. On the timeline both are exact (item 1).
+5. **Reduced motion:** one frame is painted after the cut, and it is the settled screen.
