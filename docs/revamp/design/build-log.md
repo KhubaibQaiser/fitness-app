@@ -176,3 +176,8 @@ Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: 
 
 1. **The shake plays only when its trigger rises** (9.15: "goes up"); a lower value resets what was seen. The haptic follows the same rule and still fires under reduced motion.
 2. **Tests.** `fake-react.ts` is a small React for hook tests (this package has no renderer): refs, state and memo slots by call order, effects that run when their deps changed, cleanups on re-run and unmount. `use-gd-shake.test.ts` (web and native), `use-gd-error-arrive.test.ts` and the forwarded-ref test run the real hooks through it. `gd-field.test.ts` and `gd-code-cells.test.ts` call the components and read the element tree they return (the well receives the shake trigger and wraps the input, the message line gets the normalised helper and error, the code label stays `ink-2`). The source-text assertions are gone.
+
+### 2026-12-07, PR A1a fix round 3
+
+1. **Test helper renamed** `fake-react.ts` to `fake-react-test-runtime.ts` (the repo's own test helper is `blur-test-mocks.ts`: a `-test-` word before the noun), and its header now lists every way it differs from React (cleanups and setups one effect at a time, `===` for deps, `useImperativeHandle` deps, `setState` that does not re-render, Strict Mode per effect, no providers).
+2. **The code cells' label colour is tested on native** as well as on the web (`gd-code-cells.test.ts` runs the same assertions on both files).

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gdShakeFrames } from '../../../ui/src/glass-deck/gd-form-logic';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
-import { commit, fakeReact, render, resetRuntime } from './fake-react';
+import { commit, fakeReact, render, resetRuntime } from './fake-react-test-runtime';
 
 const mocks = vi.hoisted(() => ({
   animate: vi.fn(),
@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   withSequence: vi.fn((...steps: unknown[]) => steps),
 }));
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('@gymos/platform', () => ({ haptic: mocks.haptic }));
 vi.mock('@gymos/ui', () => ({
   cssBezier: (p: number[]) => `bezier(${p.join(',')})`,

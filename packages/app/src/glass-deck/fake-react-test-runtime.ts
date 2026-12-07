@@ -1,7 +1,20 @@
 /**
- * Test support: a tiny React for hook tests (this package has no renderer). Refs, state and memo slots persist
- * across `render` calls by call order; `commit` runs the effects whose deps changed (layout effects first), and
- * `unmount` runs every cleanup. Not React: no scheduling, no batching, no Strict Mode unless `commit({ strict })`.
+ * Test support, not production code: a tiny React for hook and component tests (this package has no renderer).
+ * Refs, state and memo slots persist across `render` calls by call order; `commit` runs the effects whose deps
+ * changed (layout effects first); `unmount` runs every cleanup.
+ *
+ * Every way it differs from React:
+ * - Effects: on a re-run each effect does its own cleanup then its own setup, one effect at a time; React runs
+ *   every cleanup of the commit first, then every setup.
+ * - Deps are compared with `===`, React uses `Object.is` (so `NaN` and `-0` differ here).
+ * - `useImperativeHandle` takes its deps as the ref plus the given list, and runs as a layout effect; React
+ *   re-runs it when the list changes, and with no list on every commit.
+ * - `setState` only stores the value: nothing re-renders. A test calls `render` and `commit` again to see it.
+ *   An updater function is applied at once.
+ * - Strict Mode is `commit({ strict: true })`: a first effect runs setup, cleanup, setup. React does that for
+ *   every effect of the tree on mount in development, and not on later commits.
+ * - No scheduling or batching, no context providers (`createContext` and `useContext` give the default value),
+ *   no `key`, no refs attached by rendering: a test sets `ref.current` itself.
  */
 type Cleanup = (() => void) | undefined;
 type Pending = { layout: boolean; run: () => unknown; deps: readonly unknown[] | undefined };
