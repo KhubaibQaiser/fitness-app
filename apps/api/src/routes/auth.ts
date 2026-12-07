@@ -50,11 +50,19 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
       return problemResponse(c, 422, 'VALIDATION_FAILED', 'Provide { email, password }');
     }
     const accountKey = loginAccountKey(parsed.data.email);
-    if (
-      !(await withinIpLimit(c, 'login', loginLimiter)) ||
-      !(await loginAccountLimiter.attempt(accountKey))
-    ) {
+    if (!(await withinIpLimit(c, 'login', loginLimiter))) {
       return problemResponse(c, 429, 'RATE_LIMITED', 'Too many attempts. Wait a minute');
+    }
+    const attempt = await loginAccountLimiter.attempt(accountKey);
+    if (!attempt.ok) {
+      return problemResponse(
+        c,
+        429,
+        'ACCOUNT_LOCKED',
+        'Sign-in is paused for this account. Try again later',
+        undefined,
+        attempt.retryAfterSeconds,
+      );
     }
     const result = await loginWithPassword(db, parsed.data.email, parsed.data.password, {
       userAgent: c.req.header('user-agent'),

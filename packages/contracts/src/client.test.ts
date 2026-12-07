@@ -341,6 +341,20 @@ describe('contracts client — problem request reference', () => {
     });
   });
 
+  it('exposes the problem body retryAfterSeconds on ApiError', async () => {
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(
+        jsonResponse(problem({ status: 429, code: 'ACCOUNT_LOCKED', retryAfterSeconds: 90 }), 429),
+      ),
+    );
+
+    await expect(api.login('coach@pilot.local', 'any-password')).rejects.toMatchObject({
+      status: 429,
+      code: 'ACCOUNT_LOCKED',
+      retryAfterSeconds: 90,
+    });
+  });
+
   it('leaves requestId undefined when the body has none (e.g. a proxy error page)', async () => {
     globalThis.fetch = vi.fn(() =>
       Promise.resolve(new Response('Internal Server Error', { status: 500 })),

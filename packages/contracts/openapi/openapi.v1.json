@@ -186,6 +186,10 @@
           "detail": {
             "type": "string"
           },
+          "retryAfterSeconds": {
+            "type": "integer",
+            "description": "Whole seconds to wait before trying again; also sent as the Retry-After header."
+          },
           "requestId": {
             "type": "string",
             "description": "Request reference the API logs under; also sent as the x-request-id header."

@@ -5,7 +5,11 @@ export type AuthOp =
   'signin' | 'signupStart' | 'signupConfirm' | 'signupResend' | 'forgot' | 'reset' | 'resetResend';
 
 /** A failure that belongs to no field (auth design.md 5.4). */
-export type AuthNotice = { icon: 'off' | 'warn' | 'clock'; text: string; reference?: string };
+export type AuthNotice = {
+  icon: 'off' | 'warn' | 'clock' | 'lock';
+  text: string;
+  reference?: string;
+};
 
 export type AuthOutcome =
   | { kind: 'field'; field: AuthField; message: string; shake: boolean }
@@ -36,8 +40,8 @@ const TAKEN = {
 } as const;
 
 /**
- * Answers by problem code, per call (10.2, 10.3). A new code from the API (the lock-out's `ACCOUNT_LOCKED`,
- * 10.4) is one more line in the call's table.
+ * Answers by problem code, per call (10.2, 10.3). `ACCOUNT_LOCKED` (10.4) is not here: its sentence holds
+ * the wait the answer carries, so `lockedOut` builds it.
  */
 const BY_CODE: Record<AuthOp, Record<string, AuthOutcome>> = {
   signin: { INVALID_CREDENTIALS: WRONG_CREDENTIALS },
@@ -76,6 +80,23 @@ const BY_CODE: Record<AuthOp, Record<string, AuthOutcome>> = {
   resetResend: {},
 };
 
+/**
+ * The lock-out notice (doc 6 state 9, 10.4): the wait in whole minutes rounded up, "1 minute" for the last
+ * one, no countdown; "a few minutes" when the answer carries no wait.
+ */
+const lockedOut = (retryAfterSeconds: number | undefined): AuthOutcome => {
+  const minutes =
+    retryAfterSeconds !== undefined && retryAfterSeconds > 0
+      ? Math.ceil(retryAfterSeconds / 60)
+      : null;
+  const wait =
+    minutes === null ? 'a few minutes' : minutes === 1 ? '1 minute' : `${minutes} minutes`;
+  return notice(
+    'lock',
+    `Sign-in is paused for this account after too many attempts. Try again in ${wait}, or reset your password.`,
+  );
+};
+
 const RESENDS: readonly AuthOp[] = ['signupResend', 'resetResend'];
 
 /**
@@ -108,6 +129,7 @@ export const describeAuthFailure = (op: AuthOp, error: unknown): AuthOutcome => 
   });
   if (noAnswer(error))
     return notice('off', "Can't reach GymOS. Check your connection.", op === 'signin');
+  if (op === 'signin' && api?.code === 'ACCOUNT_LOCKED') return lockedOut(api.retryAfterSeconds);
   const known = api === null ? undefined : BY_CODE[op][api.code];
   if (known !== undefined) return known;
   if (api?.status === 401 && op === 'signin') return WRONG_CREDENTIALS;

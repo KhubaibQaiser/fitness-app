@@ -191,6 +191,16 @@ Not changed, with the measurement:
 5. **"Resend code" pressed twice in one frame sends one request.**
 6. **"No answer" also covers** React Native's "Network request timed out", Chromium's "network error" (the body's stream breaking), and older Safari's "The network connection was lost." and "The Internet connection appears to be offline.".
 
+### 2026-12-07, PR A3 (the lock-out's own problem code, state 9)
+
+1. **The wait is derived from the stored row, no schema change.** The back-off keeps `count` (failures in the streak) and `window_start` (the latest one) in `rate_limits`. A refused attempt reads the wait as `window_start + back-off - now`, using the limiter's own back-off expression, rounded up to a whole second and at least 1. It travels as `retryAfterSeconds` in the problem body and as a `Retry-After` header.
+2. **The client rounds minutes up from seconds.** 1 to 60 s read "in 1 minute", 61 s "in 2 minutes", 900 s "in 15 minutes"; no wait (or 0) reads "in a few minutes".
+3. **"reset your password" is plain text.** Section 6 and 10.4 give the notice as one sentence and say nothing of a link, and 5.4 draws the notice well as a sentence with an icon, so it is not one. A link would be a choice for the owner.
+4. **Sign in only.** Section 10.3 gives the other calls one 429 sentence, so `ACCOUNT_LOCKED` is mapped for sign in alone; another call that got it would show its own 429 notice.
+5. **Shared part changed: the `lock` icon** is added to the Glass Deck icon set from section 8 of the shared doc, character for character (`gd-icon-paths.test.ts`).
+6. **Fix round 1 (2026-12-07).** A lock-out stays a lock-out when the wait cannot be read: the answer is `ACCOUNT_LOCKED` with no wait, which the screen reads as "in a few minutes". The wait is clamped to the back-off's 15-minute cap.
+7. **The doc's open words stay as ruled (O200).** 10.2 still says "RATE_LIMITED" for the lock-out in its table row; the code now answers `ACCOUNT_LOCKED`. The pairs for state 9 are added by the screens builder.
+
 ### 2026-12-07, PR A2 fix round 3
 
 1. **Shared part: a change of content no longer counts the top's move twice** (`gdPanelCarry` in `gd-form-logic.ts`, used by `use-gd-panel-resize.ts`). The resize carried the top edge by `t0 - t1` on every change. Where the layout centres the panel (desktop), the animated height already moves the top, so on an exchange the top lurched: at 1440x1000, sign in to sign-up, 342/658 then 436/752 on the first moving frame. The rule now: a change inside one content carries the whole move of the top, as the prototype's reflow does; a change of content carries only what the layout does not move by itself, which is the old top less where the new layout puts the top at the old height (read by holding the old height for a moment). That is nothing where the panel is centred, and the fit's move where its top is anchored (a phone, O200). It is one rule, not a desktop case. This corrects the earlier entries that say the exchange carries the top on the web (PR A1b item 3, and the first PR A2 entry's item 9 where it speaks of a change of content).
