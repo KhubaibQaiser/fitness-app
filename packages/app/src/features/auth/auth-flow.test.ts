@@ -47,7 +47,11 @@ const screen = (start: AuthState) => {
       return Promise.resolve();
     },
     clearSession: () => log.push('clearSession'),
-    signedIn: () => log.push('signedIn'),
+    // The session replaces the auth screen: the route changes on the web, the root guard acts on native.
+    signedIn: () => {
+      log.push('signedIn');
+      world.on = false;
+    },
   };
   return { world, log, api, deps };
 };
@@ -78,7 +82,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     });
     await authSubmit(s.world.state, s.deps);
     expect(s.api.login).toHaveBeenCalledWith('coach@example.com', 'correct-horse');
-    expect(s.log).toEqual(['submit', 'tokens', 'succeeded', 'wait 400', 'signedIn']);
+    expect(s.log).toEqual(['submit', 'tokens', 'succeeded', 'wait 400', 'signedIn', 'wait 8000']);
   });
   it('a reset holds 700 ms so the sentence can be read', async () => {
     const reset = typed(
@@ -102,7 +106,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       '481516',
       'correct-horse',
     );
-    expect(s.log).toEqual(['submit', 'succeeded', 'wait 700', 'signedIn']);
+    expect(s.log).toEqual(['submit', 'succeeded', 'wait 700', 'signedIn', 'wait 8000']);
     // The reset goes through, the sign-in after it does not: on to sign in, and the reset form shows no failure.
     const t = screen(reset);
     t.api.login.mockRejectedValue(new ApiError(500, 'X', 't'));
@@ -167,14 +171,41 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     await authSubmit(during.world.state, during.deps);
     expect(during.log).toEqual(['submit', 'succeeded']);
   });
-  it('a fault after the answer (the cache, the route) is logged and shown as trouble, with the form back to idle (C3)', async () => {
+  it('a fault after the answer (the cache, the route) clears the hint, is logged, and opens sign in with the trouble notice (C3, R2)', async () => {
     const s = screen(signin);
     s.deps.signedIn = () => {
-      throw new TypeError('cache.set is not a function');
+      s.log.push('signedIn');
+      throw new TypeError('router.replace is not a function');
     };
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(authSubmit(s.world.state, s.deps)).resolves.toBeUndefined();
+    expect(s.log).toEqual([
+      'submit',
+      'succeeded',
+      'wait 400',
+      'signedIn',
+      'clearSession',
+      'faulted',
+    ]);
+    // The same when the route change fails where no catch can see it (inside the router, later): the screen
+    // is still there after the wait, which is the fault.
+    const stuck = screen(signin);
+    stuck.deps.signedIn = () => {
+      stuck.log.push('signedIn');
+    };
+    await authSubmit(stuck.world.state, stuck.deps);
+    expect(stuck.log).toEqual([
+      'submit',
+      'succeeded',
+      'wait 400',
+      'signedIn',
+      'wait 8000',
+      'clearSession',
+      'faulted',
+    ]);
+    expect(stuck.world.state).toMatchObject({ phase: 'idle', notice: { icon: 'warn' } });
     expect(s.world.state).toMatchObject({
+      view: 'signin',
       phase: 'idle',
       notice: { icon: 'warn', text: 'GymOS is having trouble. Try again in a minute.' },
     });

@@ -15,9 +15,16 @@ const { notice: spec } = AUTH;
  * and the request reference on a line of its own. It rises 8 px and fades in on the layout spring as the
  * panel grows. The screen's alert region speaks it.
  */
-export const AuthNotice = ({ notice }: { notice: Notice }) => {
+export const AuthNotice = ({
+  notice,
+  rise = true,
+}: {
+  notice: Notice;
+  /** False when it arrives with its content, which is already sliding in: it must not also rise. */
+  rise?: boolean;
+}) => {
   const { c, type } = useAuthLook();
-  const box = useAuthArrive(authRise);
+  const box = useAuthArrive(authRise, rise);
   return (
     <View ref={box}>
       <GlassDeckRecipe

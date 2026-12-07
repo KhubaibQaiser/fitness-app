@@ -83,6 +83,28 @@ export const gdPanelResize = ({
     ? null
     : { from: { height: h0, translateY: t0 - t1 }, to: { height: h1, translateY: 0 } };
 
+/**
+ * How far the panel's top edge is carried at the start of a resize (9.10), so that neither edge ever jumps.
+ * A change inside one content carries the whole move of the top (`t0 - t1`), as the prototype's reflow does.
+ * A change of content carries only what the layout does not move by itself as the height animates: the old
+ * top less where the new layout puts the top at the old height. Where the panel is centred (desktop) that is
+ * nothing, and the animated height moves both edges evenly; where its top is anchored and the fit moved it
+ * (a phone, auth 4, O200) it is the fit's move.
+ */
+export const gdPanelCarry = ({
+  exchange,
+  t0,
+  t1,
+  topAtOldHeight,
+}: {
+  /** The content itself changed (one form replacing another), not what one content shows. */
+  exchange: boolean;
+  t0: number;
+  t1: number;
+  /** Where the new layout puts the panel's top when the panel is given its old height. */
+  topAtOldHeight: number;
+}): number => (exchange ? t0 - topAtOldHeight : t0 - t1);
+
 /** The content exchange's travel (9.10): forward (+1) the old leaves to the left and the new comes from the right. */
 export const gdExchangeMoves = (direction: 1 | -1) => ({
   outTo: -GD_FORM.panel.exchange.slidePx * direction,

@@ -1,5 +1,5 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdAnimate, gdSpringCurve, gdSpringEasing } from '@gymos/ui';
-import { AUTH } from './auth-spec';
+import { AUTH, authRideEasing } from './auth-spec';
 
 /**
  * Web: auth's own motion (auth design.md 7.1, 5.1, 5.4, open point 16), on Web Animations through the shared
@@ -15,9 +15,6 @@ const rise = [
   { opacity: 0, transform: `translateY(${AUTH.entrance.rise}px)` },
   { opacity: 1, transform: 'none' },
 ];
-const RIDE = `linear(${gdSpringCurve('layout')
-  .points.map((p) => Math.min(1, p))
-  .join(',')})`;
 const fadeIn = [{ opacity: 0 }, { opacity: 1 }];
 const fadeOut = [{ opacity: 1 }, { opacity: 0 }];
 
@@ -96,11 +93,13 @@ export const authBrandRide = (brand: unknown, dy: number, reduced: boolean): voi
   void gdAnimate(
     b,
     [{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
-    // The spring's small overshoot is cut off: riding up to the fit floor, the switch must not pass its 16 px.
     {
       dur: gdSpringCurve('layout').durationMs,
-      // A browser without `linear()` gets the shared stand-in curve.
-      ease: CSS.supports('transition-timing-function', RIDE) ? RIDE : gdSpringEasing('layout'),
+      ease: authRideEasing(
+        gdSpringCurve('layout').points,
+        CSS.supports('transition-timing-function', 'linear(0,1)'),
+        gdSpringEasing('layout'),
+      ),
       fill: 'none',
     },
     { reduced },

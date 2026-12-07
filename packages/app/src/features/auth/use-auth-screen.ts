@@ -20,7 +20,6 @@ import type { GdCodeCellsProps } from '../../glass-deck/gd-code-cells-types';
 import type { GdFieldProps, GdInputInstance } from '../../glass-deck/gd-field-types';
 import { setSessionPresence } from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
-import { AUTH_SWITCH_HEIGHT } from './auth-brand';
 import {
   AUTH_BUTTON,
   AUTH_FIELDS,
@@ -36,7 +35,14 @@ import {
 import { authResend, authSubmit, type AuthFlowDeps } from './auth-flow';
 import { authDeal, authFormArrive } from './auth-motion';
 import { authPointerFine } from './auth-platform';
-import { authAnswerGuard, authBeginSession, authFollows, authRouteOf } from './auth-route';
+import {
+  authAnswerGuard,
+  authAsker,
+  authBeginSession,
+  authFollows,
+  authInTransition,
+  authRoutedDispatch,
+} from './auth-route';
 import { AUTH, authFitFloor, authTop } from './auth-spec';
 import { authReduce, initialAuthState } from './auth-state';
 import { useAuthFit } from './use-auth-fit';
@@ -72,7 +78,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
       ? insets.top + authTop(look.height - insets.top - insets.bottom)
       : insets.top + AUTH.desktop.padding,
     windowHeight: look.height,
-    floor: insets.top + authFitFloor(AUTH_SWITCH_HEIGHT, look.type.wordmark.lineHeight),
+    floor: insets.top + authFitFloor(AUTH.themeSwitchHeight, look.type.wordmark.lineHeight),
     rideKey: state.view,
     ready: settled,
   });
@@ -122,28 +128,23 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   guard.current ??= authAnswerGuard();
   const answers = guard.current;
   const view = useRef(state.view);
-  if (view.current !== state.view) {
-    view.current = state.view;
-    answers.moved();
-  }
+  view.current = state.view;
+  answers.showing(state.view);
   useEffect(() => {
     answers.mounted();
     return answers.unmounted;
   }, [answers]);
   // The browser's back and forward change the route under the screen: follow it (auth-route.ts).
-  const asked = useRef<AuthBase | null>(null);
-  if (asked.current === route) asked.current = null;
+  const asker = useRef<ReturnType<typeof authAsker> | null>(null);
+  asker.current ??= authAsker();
+  const routes = asker.current;
+  routes.seen(route);
   const idle = state.phase === 'idle';
   useEffect(() => {
-    if (authFollows({ idle, asked: asked.current, viewBase: authBase(view.current), route }))
+    if (authFollows({ idle, asked: routes.asked(), viewBase: authBase(view.current), route }))
       dispatch({ type: 'go', view: route, fine: authPointerFine() });
-  }, [route, idle]);
-  /** Asks for a route, and remembers it so the screen is not sent back before it arrives. */
-  const ask = (base: AuthBase) => {
-    if (base === route) return;
-    asked.current = base;
-    onRoute(base);
-  };
+  }, [route, idle, routes]);
+  const ask = (base: AuthBase) => routes.ask(base, route, onRoute);
 
   useEffect(() => {
     const { target } = state.focus;
@@ -166,12 +167,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   const resendBusy = useRef(false);
   const flow: AuthFlowDeps = {
     api,
-    // An answer that moves the screen to another route by itself moves the route with it.
-    dispatch: (action) => {
-      const to = authRouteOf(action);
-      if (to !== null) ask(to);
-      dispatch(action);
-    },
+    dispatch: authRoutedDispatch(dispatch, ask),
     busy,
     resendBusy,
     guard: answers.take,
@@ -182,10 +178,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
       authBeginSession(tokens, {
         setPresence: setSessionPresence,
         setMe: (me) => queryClient.setQueryData(qk.me, me),
-        go: () =>
-          startTransition(() => {
-            afterSessionChange('/');
-          }),
+        go: authInTransition(startTransition, () => afterSessionChange('/')),
       }),
   };
   const submit = () => authSubmit(state, flow);
