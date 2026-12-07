@@ -312,7 +312,7 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
       );
     }
   });
-  it('owning the viewport leaves the native tab bar to the task rule (the native Today is a later phase)', () => {
+  it('owning the viewport leaves the native tab bar to the task rule (the native Today keeps its tab bar)', () => {
     expect(getAppRouteChromePolicy('/').allowMobileTabBar).toBe(true);
   });
   it('a route that opts in owns it; one that does not, or an unknown path, does not', () => {
