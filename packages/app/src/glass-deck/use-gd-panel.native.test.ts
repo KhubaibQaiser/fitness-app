@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gdExchangeMoves } from '../../../ui/src/glass-deck/gd-form-logic';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
 import { GD_MS, GD_SPRINGS } from '../../../ui/src/glass-deck/gd-motion';
-import { commit, fakeReact, render, resetRuntime } from './fake-react';
+import { commit, fakeReact, render, resetRuntime } from './fake-react-test-runtime';
 import type { useGdPanel } from './use-gd-panel.native';
 
 const rt = vi.hoisted(() => ({ reduced: false }));
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('react-native-reanimated', () => ({
   Easing: { linear: 'linear' },
   FadeIn: { duration: (ms: number) => ({ easing: () => ({ fade: ms }) }) },

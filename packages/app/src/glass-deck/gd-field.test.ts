@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
-import { fakeReact, resetRuntime } from './fake-react';
+import { fakeReact, resetRuntime } from './fake-react-test-runtime';
 
 // The field is read as the element tree it returns; its parts and the ui package are stood in for.
 const colors = { ink: 'ink', ink2: 'ink2', flag: 'flag', well: 'well', focus: 'focus' };
@@ -21,7 +21,7 @@ const field = {
   text: { label: {}, value: {}, helper: {}, error: {} },
 };
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('react-native', () => ({ Text: 'Text', TextInput: 'TextInput', View: 'RnView' }));
 vi.mock('react-native-reanimated', () => ({ default: { View: 'AnimView', Text: 'AnimText' } }));
 vi.mock('tamagui', () => ({ View: 'TView' }));
@@ -93,5 +93,19 @@ describe.each([
     const message = findAll(tree, 'Message')[0];
     expect(message?.props.helper).toBe('normalised helper');
     expect(message?.props.error).toBeUndefined();
+  });
+});
+
+describe('GdField marks its secret input for the leaving copy of the panel (web, doc 9.10)', () => {
+  const input = async (extra?: Record<string, unknown>) => {
+    const { GdField } = await import('./gd-field');
+    fakeReact.useRef(null);
+    return findAll(GdField(props(extra)), 'TextInput')[0];
+  };
+  it('the password field carries dataSet gdSecret', async () => {
+    expect((await input({ password: true }))?.props.dataSet).toEqual({ gdSecret: 'true' });
+  });
+  it('another field does not', async () => {
+    expect((await input())?.props.dataSet).toBeUndefined();
   });
 });

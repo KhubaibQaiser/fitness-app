@@ -17,6 +17,8 @@ export const GdCodeDigit = ({
 }) => (
   <Text
     ref={useGdDigitArrive(arrive, delayMs)}
+    // The panel's leaving copy empties every secret text (web: `data-gd-secret`); a code is a secret.
+    {...({ dataSet: { gdSecret: 'true' } } as object)}
     style={[gdText('codeDigit', 'phone'), { color: useGdFormColors().c.ink }]}
   >
     {digit}

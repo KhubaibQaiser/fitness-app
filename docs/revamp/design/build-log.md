@@ -89,6 +89,23 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 5. **Native exchange:** the old content is a snapshot shown once more in an absolutely placed layer at the panel's 12 px padding, fading and sliding out over 100 ms `linear`, cleared by a timer of the same length (guarded by its key); it replaces `exiting`, so the new content never sits below it and `onLayout` measures only the incoming content. On native the old content is still a second live tree (there is no DOM to copy); it is `pointerEvents="none"` and hidden from accessibility.
 6. **The waiting primary's native motion depends on primitives** (`labelShift`, `label`, `arrow`, `check`, `band`), so a parent re-render no longer restarts the spring, the fades or the check.
 
+### 2026-12-07, PR A1b fix round 2
+
+1. **Leaving context (native).** The old content of an exchange is rendered under `GdLeavingContext` (true). The parts inside forward no refs (the screen's `inputRef` stays on the live field), do not shake or buzz, and the error line plays no arrival. Fix round 3 added the success haptic to that list. It shows the last committed values, static, for 100 ms. Not verifiable without a device.
+2. **Success haptic (10.7).** On native, as the check starts to draw (140 ms in; at once under reduced motion), once per success; not in the leaving copy.
+3. **Resize rework.** Height from `offsetHeight`; the box is re-read while the screen is not ready and as it turns ready; the observer is set up in a layout effect, so the "from" box is taken before the first paint of new content; a page scroll or resize refreshes only the top, passively, and not while the content's height differs from the last settle.
+4. **The copy is taken and stripped before the ready check.** It is stripped as it is taken (in `onLeave`), so a copy that is never shown holds no secret in a ref; the layer is cleared in a `finally`, and a failed fade is not swallowed.
+5. **Secret marking.** The password field's input and the code input carry `dataSet { gdSecret: 'true' }` (web `data-gd-secret`), and so does each digit drawn in the code cells. `gdStripCopy` empties every element matching `input[type="password"], [data-gd-secret]`: an input's attribute and property, any other element's text. A revealed password is `type=text` and is caught by the mark.
+6. **Reduced motion:** the primary's arrow fades over 120 ms (10.6), as the label and the check do. `GD_FORM.panel.reducedInMs` is removed (nothing read it).
+7. **Known limit, not fixed here:** a scroll during the 492 ms resize is ignored by the page-scroll refresh (it skips while an animation runs) and the top is not refreshed after the animation ends, so the next content change can carry a wrong offset by the scroll distance.
+
+### 2026-12-07, PR A1b fix round 3
+
+1. **The code cells' digits are secret too.** The six digits sit as text in the cells of the copy, so each digit is marked and the copy's stripper empties it; the cells show empty for the 100 ms.
+2. **The leaving copy's tests** run the real selector string (a small evaluator for `tag[attr="v"]` and `[attr]`), and the marking itself is asserted (`gd-field.test.ts`, `gd-code-cells.test.ts`, `gd-code-digit.test.ts`).
+3. **Tests that named more than they checked** are renamed or tightened (the exchange test for a copy taken before ready; the leaving timer asserts its `withTiming` target and 100 ms, linear). The resize test's observer now reports on `observe()`, and a change of key is driven end to end.
+4. **Tests of the leaving behaviour** on native: the shake, the success haptic, the message line's skipped entering, and the provider that says "leaving".
+
 ### 2026-12-07, PR A2 (auth screens, S01)
 
 The first time the form parts were drawn in a browser. Web only: see section 3 for native.
@@ -255,6 +272,11 @@ Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10
 
 1. **The shake plays only when its trigger rises** (9.15: "goes up"); a lower value resets what was seen. The haptic follows the same rule and still fires under reduced motion.
 2. **Tests.** `fake-react.ts` is a small React for hook tests (this package has no renderer): refs, state and memo slots by call order, effects that run when their deps changed, cleanups on re-run and unmount. `use-gd-shake.test.ts` (web and native), `use-gd-error-arrive.test.ts` and the forwarded-ref test run the real hooks through it. `gd-field.test.ts` and `gd-code-cells.test.ts` call the components and read the element tree they return (the well receives the shake trigger and wraps the input, the message line gets the normalised helper and error, the code label stays `ink-2`). The source-text assertions are gone.
+
+### 2026-12-07, PR A1a fix round 3
+
+1. **Test helper renamed** `fake-react.ts` to `fake-react-test-runtime.ts` (the repo's own test helper is `blur-test-mocks.ts`: a `-test-` word before the noun), and its header now lists every way it differs from React (cleanups and setups one effect at a time, `===` for deps, `useImperativeHandle` deps, `setState` that does not re-render, Strict Mode per effect, no providers).
+2. **The code cells' label colour is tested on native** as well as on the web (`gd-code-cells.test.ts` runs the same assertions on both files).
 
 ### 2026-12-07, PR A2 (auth screens, S01)
 

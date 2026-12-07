@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { commit, render, resetRuntime } from './fake-react';
+import { commit, render, resetRuntime } from './fake-react-test-runtime';
 
 const rt = vi.hoisted(() => ({ leaving: false }));
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('./gd-leaving-context', () => ({ useGdLeaving: () => rt.leaving }));
 
 beforeEach(() => {

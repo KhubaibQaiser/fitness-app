@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gdShakeFrames } from '../../../ui/src/glass-deck/gd-form-logic';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
-import { commit, fakeReact, render, resetRuntime } from './fake-react';
+import { commit, fakeReact, render, resetRuntime } from './fake-react-test-runtime';
 
 const mocks = vi.hoisted(() => ({
+  leaving: { value: false },
   animate: vi.fn(),
   haptic: vi.fn(),
   reduced: { value: false },
@@ -11,7 +12,8 @@ const mocks = vi.hoisted(() => ({
   withSequence: vi.fn((...steps: unknown[]) => steps),
 }));
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
+vi.mock('./gd-leaving-context', () => ({ useGdLeaving: () => mocks.leaving.value }));
 vi.mock('@gymos/platform', () => ({ haptic: mocks.haptic }));
 vi.mock('@gymos/ui', () => ({
   cssBezier: (p: number[]) => `bezier(${p.join(',')})`,
@@ -39,6 +41,7 @@ beforeEach(() => {
   mocks.withSequence.mockClear();
   mocks.withTiming.mockClear();
   mocks.reduced.value = false;
+  mocks.leaving.value = false;
 });
 
 describe('the web shake (doc 9.15)', () => {
@@ -139,5 +142,18 @@ describe('the native shake (doc 9.15, 10.8)', () => {
     frame(1);
     expect(mocks.withSequence).not.toHaveBeenCalled();
     expect(mocks.haptic).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the native shake inside the leaving copy of an exchange (doc 9.10)', () => {
+  it('a rise neither shakes nor buzzes there', async () => {
+    const { useGdShake } = await import('./use-gd-shake.native');
+    mocks.leaving.value = true;
+    render(() => useGdShake(0));
+    commit();
+    render(() => useGdShake(1));
+    commit();
+    expect(mocks.withSequence).not.toHaveBeenCalled();
+    expect(mocks.haptic).not.toHaveBeenCalled();
   });
 });

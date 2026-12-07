@@ -2,15 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gdGoState } from '../../../ui/src/glass-deck/gd-form-logic';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
 import { GD_MS, GD_SPRINGS } from '../../../ui/src/glass-deck/gd-motion';
-import { commit, fakeReact, render, resetRuntime } from './fake-react';
+import { commit, fakeReact, render, resetRuntime } from './fake-react-test-runtime';
 
 const mocks = vi.hoisted(() => ({
+  leaving: { value: false },
   haptic: vi.fn(),
   withSpring: vi.fn((to: number) => ({ spring: to })),
   withTiming: vi.fn((to: number) => ({ timing: to })),
 }));
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
+vi.mock('./gd-leaving-context', () => ({ useGdLeaving: () => mocks.leaving.value }));
 vi.mock('@gymos/platform', () => ({ haptic: mocks.haptic }));
 vi.mock('@gymos/ui', () => ({ GD_FORM, GD_MS, GD_SPRINGS }));
 vi.mock('react-native-reanimated', () => ({
@@ -29,6 +31,7 @@ beforeEach(() => {
   resetRuntime();
   vi.useFakeTimers();
   mocks.haptic.mockReset();
+  mocks.leaving.value = false;
   mocks.withSpring.mockClear();
   mocks.withTiming.mockClear();
 });
@@ -81,5 +84,13 @@ describe('the waiting primary on native (doc 9.14, 10.7)', () => {
     frame('waiting');
     expect(mocks.withSpring.mock.calls.length).toBe(springs);
     expect(mocks.withTiming.mock.calls.length).toBe(timings);
+  });
+  it('inside the leaving copy of an exchange it does not buzz', async () => {
+    const frame = await setup();
+    mocks.leaving.value = true;
+    frame('waiting');
+    frame('success');
+    vi.advanceTimersByTime(1000);
+    expect(mocks.haptic).not.toHaveBeenCalled();
   });
 });

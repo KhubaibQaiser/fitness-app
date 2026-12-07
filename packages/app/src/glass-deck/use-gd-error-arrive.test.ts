@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { commit, render, resetRuntime } from './fake-react';
+import { commit, render, resetRuntime } from './fake-react-test-runtime';
 
 const mocks = vi.hoisted(() => ({ animate: vi.fn() }));
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('@gymos/ui', () => ({
   cssBezier: () => 'bezier',
   GD_FORM: { field: { error: { arriveFromY: -4, arriveMs: 240, arriveBezier: [0, 0, 1, 1] } } },

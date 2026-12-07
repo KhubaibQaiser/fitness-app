@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gdExchangeMoves } from '../../../ui/src/glass-deck/gd-form-logic';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
-import { commit, render, resetRuntime } from './fake-react';
+import { commit, render, resetRuntime } from './fake-react-test-runtime';
 import type { useGdPanelExchange } from './use-gd-panel-exchange';
 
 const rt = vi.hoisted(() => ({ animate: vi.fn(), reduced: false }));
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('@gymos/ui', () => ({
   GD_FORM,
   gdAnimate: rt.animate,
@@ -151,7 +151,7 @@ describe('the content exchange (doc 9.10)', () => {
     expect(unhandled).toEqual([boom]);
   });
 
-  it('before the screen is ready nothing plays and the copy is not kept', async () => {
+  it('before the screen is ready nothing plays, and the copy taken then is not shown by a later change', async () => {
     ready = false;
     await frame('signin');
     hook.onLeave('signin', new FakeElement() as never);

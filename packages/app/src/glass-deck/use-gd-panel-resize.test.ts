@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gdPanelResize } from '../../../ui/src/glass-deck/gd-form-logic';
-import { commit, render, resetRuntime } from './fake-react';
+import { commit, render, resetRuntime } from './fake-react-test-runtime';
 
 const rt = vi.hoisted(() => ({ reduced: false }));
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('@gymos/ui', () => ({
   gdPanelResize,
   gdSpringCurve: () => ({ durationMs: 492 }),
@@ -56,7 +56,8 @@ class FakeObserver {
   constructor(readonly callback: () => void) {
     FakeObserver.current = this;
   }
-  observe = vi.fn();
+  /** As a real observer does: reports the element once it is observed. */
+  observe = vi.fn(() => this.callback());
   disconnect = vi.fn();
 }
 const listeners = new Map<string, { fn: () => void; options: unknown }>();
@@ -222,5 +223,20 @@ describe('the panel resize (doc 9.10)', () => {
     await frame('forgot', true);
     expect(observer?.disconnect).toHaveBeenCalled();
     expect(FakeObserver.current).not.toBe(observer);
+  });
+
+  it('across a change of key: the new content is observed, and it animates from the old box', async () => {
+    await frame('signin', true);
+    // The new content is taller and the panel moved up as it grew; the observer reports it as soon as it observes.
+    panel.offsetHeight = 180;
+    panel.top = 30;
+    inner = new FakeHTMLElement();
+    inner.offsetHeight = 160;
+    await frame('forgot', true);
+    expect(panel.animations).toHaveLength(1);
+    expect(panel.animations[0]?.keyframes).toEqual([
+      { height: '100px', transform: 'translateY(20px)' },
+      { height: '180px', transform: 'none' },
+    ]);
   });
 });

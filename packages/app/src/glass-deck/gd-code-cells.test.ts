@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
-import { fakeReact, resetRuntime } from './fake-react';
+import { fakeReact, resetRuntime } from './fake-react-test-runtime';
 
 const f = {
   focused: true,
@@ -25,13 +25,16 @@ const k = {
   onChangeText: () => undefined,
 };
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('react-native', () => ({ Text: 'Text', TextInput: 'TextInput', View: 'RnView' }));
 vi.mock('tamagui', () => ({ View: 'TView' }));
 vi.mock('@gymos/ui', () => ({ GD_FORM, GD_FORM_STYLE_HREF: 'gd-form', gdFormWebCss: () => '' }));
 vi.mock('./gd-code-cell', () => ({ GdCodeCell: 'Cell' }));
+vi.mock('./gd-code-cell.native', () => ({ GdCodeCell: 'Cell' }));
 vi.mock('./gd-field-message', () => ({ GdFieldMessage: 'Message' }));
+vi.mock('./gd-field-message.native', () => ({ GdFieldMessage: 'Message' }));
 vi.mock('./gd-shake', () => ({ GdShake: 'Shake' }));
+vi.mock('./gd-shake.native', () => ({ GdShake: 'Shake' }));
 vi.mock('./use-gd-code-cells', () => ({ useGdCodeCells: () => k }));
 vi.mock('./use-gd-forwarded-ref', () => ({ useGdForwardedRef: () => fakeReact.useRef(null) }));
 
@@ -51,9 +54,12 @@ const flat = (style: unknown): Record<string, unknown> => {
 
 beforeEach(() => resetRuntime());
 
-describe('GdCodeCells (doc 9.13, 9.15)', () => {
+describe.each([
+  ['web', () => import('./gd-code-cells')],
+  ['native', () => import('./gd-code-cells.native')],
+])('GdCodeCells on %s (doc 9.13, 9.15)', (_name, load) => {
   it('the label stays ink-2 while the input has focus, and the shake wraps the cells only', async () => {
-    const { GdCodeCells } = await import('./gd-code-cells');
+    const { GdCodeCells } = await load();
     const tree = GdCodeCells({
       id: 'c',
       value: '',
@@ -77,5 +83,17 @@ describe('GdCodeCells (doc 9.13, 9.15)', () => {
       onSubmitEditing,
     }) as unknown as El;
     expect(findAll(tree, 'TextInput')[0]?.props.onSubmitEditing).toBe(onSubmitEditing);
+  });
+});
+
+describe('GdCodeCells marks its input for the leaving copy of the panel (web, doc 9.10)', () => {
+  it('the code input carries dataSet gdSecret', async () => {
+    const { GdCodeCells } = await import('./gd-code-cells');
+    const tree = GdCodeCells({
+      id: 'c',
+      value: '',
+      onChangeText: () => undefined,
+    }) as unknown as El;
+    expect(findAll(tree, 'TextInput')[0]?.props.dataSet).toEqual({ gdSecret: 'true' });
   });
 });

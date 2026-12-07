@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
 
-vi.mock('react', async () => (await import('./fake-react')).fakeReact);
+vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('react-native', () => ({ View: 'View' }));
 vi.mock('@gymos/platform', () => ({ GlassDeckSurface: 'Surface' }));
 vi.mock('@gymos/ui', () => ({ GD_FORM }));
