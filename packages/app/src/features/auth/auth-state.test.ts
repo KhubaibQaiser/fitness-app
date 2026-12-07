@@ -11,6 +11,12 @@ const typed = (
   value,
 });
 const start = initialAuthState('signin');
+/** The call succeeded: what was sent goes with the action. */
+const next = (email = 'coach@example.com', fine = true): AuthAction => ({
+  type: 'next',
+  email,
+  fine,
+});
 
 describe('submit (doc 7.4, 10.4)', () => {
   it('with problems shows each sentence, focuses the first failing field and announces them; no call is made', () => {
@@ -88,7 +94,7 @@ describe('an answer (doc 7.5)', () => {
       initialAuthState('forgot'),
       typed('email', 'coach@example.com'),
       { type: 'submit' },
-      { type: 'next' },
+      next(),
       typed('code', '481516'),
       typed('password', 'correct-horse'),
       { type: 'submit' },
@@ -124,7 +130,7 @@ describe('between the contents (doc 7.6)', () => {
       values: { email: 'coach@example.com', password: '' },
     });
     expect(forgot.focus.target).toBe('email');
-    const reset = run(forgot, { type: 'submit' }, { type: 'next' });
+    const reset = run(forgot, { type: 'submit' }, next());
     expect(reset).toMatchObject({
       view: 'reset',
       direction: 1,
@@ -154,7 +160,19 @@ describe('between the contents (doc 7.6)', () => {
     typed('phone', '+923000000000'),
     typed('password', 'correct-horse'),
     { type: 'submit' },
-    { type: 'next' },
+    {
+      type: 'next',
+      email: 'coach@example.com',
+      fine: true,
+      details: {
+        name: 'Sample Coach',
+        email: 'coach@example.com',
+        phone: '+923000000000',
+        password: 'correct-horse',
+        joinCode: '',
+        code: '',
+      },
+    },
   );
   it('"Edit details" returns to the details with every value still filled in (5.6, O200)', () => {
     expect(details).toMatchObject({ view: 'code', email: 'coach@example.com' });
@@ -195,12 +213,53 @@ describe('between the contents (doc 7.6)', () => {
   });
 });
 
+describe('the next step uses what was sent, not what is in the field now (fix round 1, B1 and U2)', () => {
+  const sent = {
+    name: 'Sample Coach',
+    email: 'coach@example.com',
+    phone: '+923000000000',
+    password: 'correct-horse',
+    joinCode: '',
+    code: '',
+  };
+  const waiting = run(
+    initialAuthState('signup'),
+    typed('name', sent.name),
+    typed('email', sent.email),
+    typed('phone', sent.phone),
+    typed('password', sent.password),
+    { type: 'submit' },
+  );
+  it('an email edited while the request waits does not become the address the code went to', () => {
+    const s = run(waiting, typed('email', 'other@example.com'), {
+      type: 'next',
+      email: sent.email,
+      fine: true,
+      details: sent,
+    });
+    expect(s).toMatchObject({ view: 'code', email: 'coach@example.com' });
+    expect(s.details).toEqual(sent);
+    const forgot = run(
+      initialAuthState('forgot'),
+      typed('email', sent.email),
+      { type: 'submit' },
+      typed('email', 'x@example.com'),
+      next(sent.email),
+    );
+    expect(forgot).toMatchObject({ view: 'reset', email: 'coach@example.com' });
+  });
+  it('on touch the code step focuses the panel, so the keyboard waits for a tap (7.6)', () => {
+    expect(run(waiting, next(sent.email, false)).focus.target).toBe('panel');
+    expect(run(waiting, next(sent.email, true)).focus.target).toBe('code');
+  });
+});
+
 describe('resend (doc 5.7)', () => {
   const code = run(
     initialAuthState('forgot'),
     typed('email', 'coach@example.com'),
     { type: 'submit' },
-    { type: 'next' },
+    next(),
   );
   const expired = run(
     code,

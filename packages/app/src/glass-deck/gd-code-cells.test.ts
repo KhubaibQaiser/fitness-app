@@ -96,4 +96,16 @@ describe('GdCodeCells marks its input for the leaving copy of the panel (web, do
     }) as unknown as El;
     expect(findAll(tree, 'TextInput')[0]?.props.dataSet).toEqual({ gdSecret: 'true' });
   });
+  it('the hidden input spans the cells: full width, the cells\u2019 height (9.13)', async () => {
+    const { GdCodeCells } = await import('./gd-code-cells');
+    const tree = GdCodeCells({
+      id: 'c',
+      value: '',
+      onChangeText: () => undefined,
+    }) as unknown as El;
+    expect(flat(findAll(tree, 'TextInput')[0]?.props.style)).toMatchObject({
+      width: '100%',
+      height: GD_FORM.cells.height,
+    });
+  });
 });

@@ -46,8 +46,12 @@ export type AuthAction =
   | { type: 'edit'; field: AuthField; value: string }
   | { type: 'submit' }
   | { type: 'failed'; outcome: AuthOutcome }
-  /** The call succeeded and the next step follows: details to code, forgot to reset. */
-  | { type: 'next' }
+  /**
+   * The call succeeded and the next step follows: details to code, forgot to reset. It carries what was
+   * sent (the address, and the sign-up details), not what the fields hold now: a coach may have edited
+   * them while the request waited, and the code went to the address that was sent.
+   */
+  | { type: 'next'; email: string; fine: boolean; details?: AuthValues }
   | { type: 'succeeded' }
   /** `fine`: a pointer device, where the first input takes focus; on touch the panel does. `keep`: "Edit details". */
   | { type: 'go'; view: AuthView; fine: boolean; keep?: boolean }
@@ -170,8 +174,8 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
     case 'next': {
       const view = NEXT[s.view];
       if (view === undefined) throw new Error(`auth: ${s.view} has no next step`);
-      const next = arrive(s, view, { fine: true, email: s.values.email.trim() });
-      return s.view === 'signup' ? { ...next, details: s.values } : next;
+      const next = arrive(s, view, { fine: a.fine, email: a.email });
+      return a.details === undefined ? next : { ...next, details: a.details };
     }
     case 'succeeded': {
       const words = AUTH_SUCCESS[s.view];

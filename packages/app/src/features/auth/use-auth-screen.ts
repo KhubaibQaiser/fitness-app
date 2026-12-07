@@ -175,12 +175,12 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
           password: values.password,
           ...(joinCode.length > 0 ? { joinCode } : {}),
         });
-        dispatch({ type: 'next' });
+        dispatch({ type: 'next', email, fine: authPointerFine(), details: values });
       } else if (from === 'code')
         await enter(await api.signupCoachConfirm(state.email, values.code), from);
       else if (from === 'forgot') {
         await api.forgotPassword(email);
-        dispatch({ type: 'next' });
+        dispatch({ type: 'next', email, fine: authPointerFine() });
       } else {
         await api.resetPassword(state.email, values.code, values.password);
         await enter(await api.login(state.email, values.password), from);

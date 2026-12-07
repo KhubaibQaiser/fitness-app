@@ -90,6 +90,7 @@ export const GdCodeCells = (props: GdCodeCellsProps) => {
               start: 0,
               end: 0,
               bottom: 0,
+              width: '100%',
               height: cells.height,
               opacity: 0,
               fontSize: k.inputFontSize,

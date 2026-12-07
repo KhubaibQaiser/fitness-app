@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Text, type TextStyle } from 'react-native';
+import { View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import { AUTH } from './auth-spec';
@@ -36,7 +37,13 @@ export const AuthLink = ({
   const { c, type, reduced } = useAuthLook();
   const [hover, setHover] = useState(false);
   const color = strong || hover ? c.ink : c.ink2;
-  const glyph = icon === undefined ? null : <GdIcon name={icon} use="kind" color={color} />;
+  // The icon is the words' colour and fades with them: the class carries the same 140 ms `linear` on its stroke.
+  const glyph =
+    icon === undefined ? null : (
+      <View className="gd-auth-ico">
+        <GdIcon name={icon} use="kind" color={color} />
+      </View>
+    );
   return (
     <GdPressable
       role="button"

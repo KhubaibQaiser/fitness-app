@@ -125,7 +125,7 @@ The first time the form parts were drawn in a browser. Web only: see section 3 f
 13. **A reset that succeeds and a sign-in that then fails.** Not in the doc. The reset form shows the trouble notice.
 14. **Icons of the notices 10.3 leaves without one** (a failed resend, a 422): `warn`.
 15. **Success and the session.** The session flag is set after the 400 ms (700 ms after a reset) of 7.8, not before, so the native root guard does not replace the screen while the check draws.
-16. **A link's icon cuts to `ink` on hover;** its words fade over 140 ms. The icon is an SVG stroke attribute, which the transition does not reach.
+16. **A link's icon fades with its words** over 140 ms `linear` (corrected in fix round 1: it first cut to `ink`, which the prototype's `currentColor` icon does not). The icon's colour is a stroke attribute; a style rule on the link's icon gives the stroke the same transition, and the two colours were sampled equal through a hover.
 17. **The alert region keeps its last sentence across a change of content,** as the prototype does.
 18. **The app's global focus ring** (`*:focus-visible`, offset 2 px, the Floodlight colour) is replaced inside the auth screen by the doc's ring: 2 px `focus` at -3 px, `on-lens` at -4 px on the primary.
 19. **`AuthHero` (the F8 illustration) has no user now.** It is a kit part with its own tests, so it is left for the removal at the end (O210).

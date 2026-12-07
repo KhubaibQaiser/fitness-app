@@ -108,4 +108,8 @@ describe('GdField marks its secret input for the leaving copy of the panel (web,
   it('another field does not', async () => {
     expect((await input())?.props.dataSet).toBeUndefined();
   });
+  it('fills the whole well: full width and height, so the value sits on the doc line (9.11; 1 px high without)', async () => {
+    const style = (await input())?.props.style as Record<string, unknown>;
+    expect(style).toMatchObject({ position: 'absolute', width: '100%', height: '100%' });
+  });
 });
