@@ -7,6 +7,7 @@ import { GD_FORM, GD_FORM_STYLE_HREF, GD_MS, gdFormWebCss, gdWellShadowCss } fro
 import { GdFieldMessage } from './gd-field-message';
 import type { GdFieldProps } from './gd-field-types';
 import { GdPasswordReveal } from './gd-password-reveal';
+import { GdShake } from './gd-shake';
 import { useGdField } from './use-gd-field';
 import { useGdForwardedRef } from './use-gd-forwarded-ref';
 
@@ -37,6 +38,7 @@ export const GdField = ({
   helper,
   error,
   password = false,
+  shakeTrigger = 0,
   inputRef,
   input,
 }: GdFieldProps) => {
@@ -68,64 +70,66 @@ export const GdField = ({
       <style href={GD_FORM_STYLE_HREF} precedence="default">
         {gdFormWebCss()}
       </style>
-      <View
-        className={`gd-field-ease${f.reduced ? ' gd-rm' : ''}`}
-        style={{
-          position: 'relative',
-          height: field.height,
-          borderRadius: field.radius,
-          backgroundColor: f.focused ? f.fieldFill : f.c.well,
-          boxShadow: gdWellShadowCss(f.mode, f.edge),
-          ...(f.focused ? ringStyle(f.c.focus) : null),
-        }}
-      >
-        <Text
-          style={[
-            f.text.label,
-            {
-              position: 'absolute',
-              start: field.labelStart,
-              top: field.labelTop,
-              zIndex: 1,
-              color: f.focused ? f.c.ink : f.c.ink2,
-              pointerEvents: 'none',
-              transition: `color ${f.reduced ? GD_MS.reduced : field.labelMs}ms linear`,
-            } as unknown as TextStyle,
-          ]}
+      <GdShake trigger={shakeTrigger}>
+        <View
+          className={`gd-field-ease${f.reduced ? ' gd-rm' : ''}`}
+          style={{
+            position: 'relative',
+            height: field.height,
+            borderRadius: field.radius,
+            backgroundColor: f.focused ? f.fieldFill : f.c.well,
+            boxShadow: gdWellShadowCss(f.mode, f.edge),
+            ...(f.focused ? ringStyle(f.c.focus) : null),
+          }}
         >
-          {label}
-          {required ? (
-            <Text
-              aria-hidden
-              style={{
-                color: f.c.flag,
-                fontWeight: String(field.asterisk.weight) as TextStyle['fontWeight'],
-                fontStyle: 'normal',
-                marginStart: field.asterisk.gap,
-              }}
-            >
-              {field.asterisk.char}
-            </Text>
-          ) : null}
-        </Text>
-        <TextInput
-          ref={inner}
-          id={id}
-          aria-label={label}
-          {...f.a11y}
-          value={value}
-          onChangeText={onChangeText}
-          onFocus={f.onFocus}
-          onBlur={f.onBlur}
-          placeholder={placeholder}
-          placeholderTextColor={f.c.ink2}
-          secureTextEntry={password && !shown}
-          style={inputStyle}
-          {...input}
-        />
-        {password ? <GdPasswordReveal shown={shown} onToggle={reveal} /> : null}
-      </View>
-      <GdFieldMessage id={f.messageId} helper={helper} error={error} />
+          <Text
+            style={[
+              f.text.label,
+              {
+                position: 'absolute',
+                start: field.labelStart,
+                top: field.labelTop,
+                zIndex: 1,
+                color: f.focused ? f.c.ink : f.c.ink2,
+                pointerEvents: 'none',
+                transition: `color ${f.reduced ? GD_MS.reduced : field.labelMs}ms linear`,
+              } as unknown as TextStyle,
+            ]}
+          >
+            {label}
+            {required ? (
+              <Text
+                aria-hidden
+                style={{
+                  color: f.c.flag,
+                  fontWeight: String(field.asterisk.weight) as TextStyle['fontWeight'],
+                  fontStyle: 'normal',
+                  marginStart: field.asterisk.gap,
+                }}
+              >
+                {field.asterisk.char}
+              </Text>
+            ) : null}
+          </Text>
+          <TextInput
+            ref={inner}
+            id={id}
+            aria-label={label}
+            {...f.a11y}
+            value={value}
+            onChangeText={onChangeText}
+            onFocus={f.onFocus}
+            onBlur={f.onBlur}
+            placeholder={placeholder}
+            placeholderTextColor={f.c.ink2}
+            secureTextEntry={password && !shown}
+            style={inputStyle}
+            {...input}
+          />
+          {password ? <GdPasswordReveal shown={shown} onToggle={reveal} /> : null}
+        </View>
+      </GdShake>
+      <GdFieldMessage id={f.messageId} helper={f.helper} error={f.error} />
     </RnView>
   );
 };

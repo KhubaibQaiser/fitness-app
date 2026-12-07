@@ -252,6 +252,7 @@ export {
   gdFieldA11y,
   gdGoState,
   gdPanelResize,
+  gdLine,
   gdRevealState,
   gdShakeFrames,
   GD_CHECK_D,

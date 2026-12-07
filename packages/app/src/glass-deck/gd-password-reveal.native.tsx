@@ -16,9 +16,9 @@ export const GdPasswordReveal = ({ shown, onToggle }: GdPasswordRevealProps) => 
   const { size, stroke } = GD_ICON_USES.default;
   return (
     <GdPressable
-      role="button"
+      accessibilityRole="togglebutton"
       aria-label={state.label}
-      accessibilityState={{ selected: state.pressed }}
+      accessibilityState={{ checked: state.pressed }}
       onPress={onToggle}
       style={{
         position: 'absolute',

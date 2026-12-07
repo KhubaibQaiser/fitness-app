@@ -74,6 +74,12 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 9. **The `ls` and `ls0` tokens are in `gd-form-tokens.ts`,** not in `GLASS_DECK_COLORS`: `tokens.test.ts` compares every colour with the tables of sections 2 to 4, and these two are in 9.14.
 10. **Words rolling back ("Try again", then the button's own).** The button takes `label` and `form.waitingLabel`; the screen passes "Try again" as `label` after no answer and the roll does the rest. Success keeps the waiting words while the label fades.
 
+### 2026-12-07, PR A1a fix round 1
+
+1. **The native reveal's pressed state.** React Native 0.88 has no `aria-pressed`. It has `accessibilityRole="togglebutton"` and `accessibilityState.checked`; the reveal uses those (it exposed `selected` before). A screen reader says "on" or "off" where the web says "pressed". Closest supported; owner to confirm on a device.
+2. **The code cells' label stays `ink-2` on focus** (9.13 and the prototype's `.otp .lb`); 9.11's label-to-`ink` rule is for the field well only. Fixed.
+3. **An empty string is no line.** A helper or error of `""` takes no space and sets no `aria-describedby` (9.11); one function, `gdLine`, decides.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -187,3 +193,8 @@ Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: 
 ### 2026-12-07, PR A1b (form parts)
 
 Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10 panel numbers, 9.14 numbers and the `ls` and `ls0` table), `gd-form-logic.test.ts` (the resize decision, the exchange travel, the primary's state per phase and under reduced motion, the check path), typecheck, lint and format check. Not rendered or run. `GdButton`'s new `form` prop is the only change to an existing part: it adds a prop and changes nothing for a button without it.
+
+### 2026-12-07, PR A1a fix round 1
+
+1. **Decided (owner, 2026-12-07, "Keep the haptic"):** the shake's "error" haptic also fires under reduced motion; the motion is off, the haptic follows the phone's own setting.
+2. **Tests added.** `use-gd-error-arrive.test.ts` reads the hook as the effect it registers (React and the ui package stood in for): the arrival is keyed on an error being present and plays the 240 ms fade and 4 px drop, and does not re-key for an unchanged line; the forwarded ref is re-attached when it changes. `gd-field-wiring.test.ts` reads the field and code-cell files for the wiring a renderer would see (the well gets `shakeTrigger`; the code label stays `ink-2`), because the package has no renderer. `gdLine` is tested in `gd-form-logic.test.ts`.

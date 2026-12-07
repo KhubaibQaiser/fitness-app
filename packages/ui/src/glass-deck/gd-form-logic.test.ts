@@ -9,6 +9,7 @@ import {
   gdExchangeMoves,
   gdFieldA11y,
   gdGoState,
+  gdLine,
   gdPanelResize,
   gdRevealState,
   gdShakeFrames,
@@ -179,5 +180,13 @@ describe('reveal shapes', () => {
 describe('the success check', () => {
   it('is the doc check path', () => {
     expect(GD_CHECK_D).toBe('M5 12.500l4.500 4.500L19 7.500');
+  });
+});
+
+describe('message lines (doc 9.11)', () => {
+  it('an empty string is no line: it takes no space and describes nothing', () => {
+    expect(gdLine('')).toBeUndefined();
+    expect(gdLine(undefined)).toBeUndefined();
+    expect(gdLine('Enter all 6 digits')).toBe('Enter all 6 digits');
   });
 });
