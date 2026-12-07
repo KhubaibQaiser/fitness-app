@@ -107,6 +107,11 @@ describe('panel resize (doc 9.10)', () => {
       to: { height: 260, translateY: 0 },
     });
   });
+  it('does not run for a change under half a pixel: text would sit under a fractional transform for nothing', () => {
+    expect(gdPanelResize({ ...base, h1: 200.3, t1: 100.018 })).toBeNull();
+    expect(gdPanelResize({ ...base, h1: 200, t1: 99.5 })).not.toBeNull();
+    expect(gdPanelResize({ ...base, h1: 200.5, t1: 100 })).not.toBeNull();
+  });
   it('runs when only the top moved', () => {
     expect(gdPanelResize({ ...base, h1: 200 })).not.toBeNull();
   });

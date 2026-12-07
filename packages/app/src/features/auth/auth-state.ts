@@ -45,18 +45,21 @@ export type AuthState = {
 export type AuthAction =
   | { type: 'edit'; field: AuthField; value: string }
   | { type: 'submit' }
-  | { type: 'failed'; outcome: AuthOutcome }
+  /** `from` on an answer is the content the request was made from: an answer for another content is dropped. */
+  | { type: 'failed'; outcome: AuthOutcome; from: AuthView }
+  /** The reset went through but the sign-in after it did not: on to sign in, with the email and a notice. */
+  | { type: 'resetSignedOut'; fine: boolean; from: AuthView }
   /**
    * The call succeeded and the next step follows: details to code, forgot to reset. It carries what was
    * sent (the address, and the sign-up details), not what the fields hold now: a coach may have edited
    * them while the request waited, and the code went to the address that was sent.
    */
-  | { type: 'next'; email: string; fine: boolean; details?: AuthValues }
-  | { type: 'succeeded' }
+  | { type: 'next'; email: string; fine: boolean; details?: AuthValues; from: AuthView }
+  | { type: 'succeeded'; from: AuthView }
   /** `fine`: a pointer device, where the first input takes focus; on touch the panel does. `keep`: "Edit details". */
   | { type: 'go'; view: AuthView; fine: boolean; keep?: boolean }
   | { type: 'resend' }
-  | { type: 'resent' };
+  | { type: 'resent'; from: AuthView };
 
 const EMPTY: AuthValues = { name: '', email: '', phone: '', password: '', joinCode: '', code: '' };
 
@@ -101,6 +104,8 @@ const arrive = (
     phase: 'idle',
     retry: false,
     email,
+    // The details hold a password: they are kept only while the coach is on sign-up or its code step.
+    details: view === 'signup' || view === 'code' ? s.details : null,
     resending: false,
     codeHelper: undefined,
     focus: focus(s, fine ? first : 'panel'),
@@ -139,7 +144,11 @@ const fail = (s: AuthState, outcome: AuthOutcome): AuthState => {
 };
 
 /** The auth screen's state (auth design.md 7.4 to 7.8, 10.4). */
+export const AUTH_RESET_SIGN_IN = 'Your password is updated. Sign in with your new password.';
+
 export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
+  // A late answer for a content the coach has left changes nothing.
+  if ('from' in a && a.from !== s.view) return s;
   switch (a.type) {
     case 'edit': {
       // After success the panel takes no input (7.8).
@@ -180,7 +189,13 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
     case 'succeeded': {
       const words = AUTH_SUCCESS[s.view];
       if (words === undefined) throw new Error(`auth: ${s.view} does not sign in`);
-      return { ...s, phase: 'success', done: s.view === 'reset', live: say(s, words) };
+      return {
+        ...s,
+        phase: 'success',
+        details: null,
+        done: s.view === 'reset',
+        live: say(s, words),
+      };
     }
     case 'go': {
       if (s.phase !== 'idle' || a.view === s.view) return s;
@@ -191,13 +206,23 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
         ...(a.keep === true && s.details !== null ? { values: { ...s.details, code: '' } } : {}),
       });
     }
+    case 'resetSignedOut': {
+      const next = arrive(s, 'signin', { fine: a.fine });
+      return {
+        ...next,
+        notice: { icon: 'warn', text: AUTH_RESET_SIGN_IN },
+        alert: shout(s, AUTH_RESET_SIGN_IN),
+      };
+    }
     case 'resend':
       return s.phase !== 'idle' || s.resending ? s : { ...s, resending: true };
     case 'resent':
       return {
         ...s,
         resending: false,
+        // Every error in the form is withdrawn, a notice included (5.7).
         errors: {},
+        notice: null,
         values: { ...s.values, code: '' },
         codeHelper: AUTH_NEW_CODE,
         live: say(s, AUTH_NEW_CODE),

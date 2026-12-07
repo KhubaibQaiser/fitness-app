@@ -31,10 +31,13 @@ const SWITCH_HEIGHT = GD_SEGMENTED.full.buttonMinHeight + 2 * GD_SEGMENTED.full.
  */
 export const AuthBrand = ({
   sentence,
+  top,
   brandRef,
   onLayout,
 }: {
   sentence: string;
+  /** Where the brand starts, below the safe area: the phone's switch never rises nearer the top than 4 px. */
+  top: number;
   brandRef: RefObject<ComponentRef<typeof View> | null>;
   onLayout: ((event: LayoutChangeEvent) => void) | undefined;
 }) => {
@@ -59,7 +62,7 @@ export const AuthBrand = ({
           style={{
             position: 'absolute',
             end: 0,
-            top: type.wordmark.lineHeight - SWITCH_HEIGHT,
+            top: Math.max(type.wordmark.lineHeight - SWITCH_HEIGHT, AUTH.themePhoneMinTop - top),
           }}
         >
           <AuthThemeSwitch />

@@ -24,6 +24,11 @@ export const AUTH = {
   },
   /** The switch (5.6, O201): 32 from the desktop window's top and right. */
   themeDesktop: 32,
+  /**
+   * At the fit floor the phone's switch would end flush with the top; it keeps 4 px, which is what fits
+   * between the top and the sentence row it must not cover (52 tall, the sentence starts at 56).
+   */
+  themePhoneMinTop: 4,
   /** Loading (7.1, O200): the skeleton shows only after 150 ms without the screen, then at least 400 ms. */
   load: { showAfterMs: 150, holdMs: 400, crossfadeMs: 240, staggerMs: 20 },
   /** After success the route changes (7.8): 400 ms, 700 after a reset so the sentence can be read. */

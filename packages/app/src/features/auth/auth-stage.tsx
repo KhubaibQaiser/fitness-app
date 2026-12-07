@@ -35,6 +35,19 @@ export const AuthStage = ({
   const d = breakpoint === 'compact' ? AUTH.compact : AUTH.desktop;
   return (
     <AuthFrame mode={mode}>
+      {/* First in the tab order, as it is first on screen (the phone's is in the brand, before the panel). */}
+      {phone ? null : (
+        <View
+          style={{
+            position: 'absolute',
+            top: AUTH.themeDesktop,
+            end: AUTH.themeDesktop,
+            zIndex: 1,
+          }}
+        >
+          <AuthThemeSwitch />
+        </View>
+      )}
       <ScrollView
         ref={a.scroller}
         style={[StyleSheet.absoluteFill, CONTAIN]}
@@ -61,7 +74,12 @@ export const AuthStage = ({
               }
         }
       >
-        <AuthBrand sentence={a.sentence} brandRef={a.fit.brand} onLayout={a.fit.onBrandLayout} />
+        <AuthBrand
+          sentence={a.sentence}
+          top={a.fit.top - a.insets.top}
+          brandRef={a.fit.brand}
+          onLayout={a.fit.onBrandLayout}
+        />
         <View
           ref={a.dealt}
           style={
@@ -81,11 +99,6 @@ export const AuthStage = ({
           </GdFormPanel>
         </View>
       </ScrollView>
-      {phone ? null : (
-        <View style={{ position: 'absolute', top: AUTH.themeDesktop, end: AUTH.themeDesktop }}>
-          <AuthThemeSwitch />
-        </View>
-      )}
       <AuthLive live={a.state.live} alert={a.state.alert} />
     </AuthFrame>
   );

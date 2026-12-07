@@ -59,7 +59,7 @@ describe('sign in (doc 6 and 10.2)', () => {
     },
   );
   it('no answer on another form shows the same notice without the retry words (5.7)', () => {
-    expect(describeAuthFailure('forgot', new TypeError('x'))).toMatchObject({
+    expect(describeAuthFailure('forgot', new TypeError('Network request failed'))).toMatchObject({
       kind: 'notice',
       retry: false,
     });
@@ -168,7 +168,7 @@ describe('the outcomes the prototype does not draw (doc 10.3, O200)', () => {
       expect(describeAuthFailure(op, api(500, 'X', 'r'))).toMatchObject({
         notice: { text: words('A failed resend') },
       });
-      expect(describeAuthFailure(op, new TypeError('x'))).toMatchObject({
+      expect(describeAuthFailure(op, new TypeError('Load failed'))).toMatchObject({
         notice: { icon: 'off' },
       });
     },
@@ -185,6 +185,22 @@ describe('the outcomes the prototype does not draw (doc 10.3, O200)', () => {
     });
     expect(describeAuthFailure('reset', new Error('boom'))).toMatchObject({
       notice: { icon: 'warn' },
+    });
+  });
+  it('only a failed fetch is "no answer": a fault of the app is the trouble notice, never "Can\u2019t reach GymOS" (item 7)', () => {
+    for (const message of [
+      'Failed to fetch',
+      'Load failed',
+      'NetworkError when attempting to fetch resource.',
+      'Network request failed',
+    ])
+      expect(describeAuthFailure('signin', new TypeError(message))).toMatchObject({
+        notice: { icon: 'off' },
+      });
+    expect(describeAuthFailure('signin', new TypeError('result.me is undefined'))).toEqual({
+      kind: 'notice',
+      notice: { icon: 'warn', text: 'GymOS is having trouble. Try again in a minute.' },
+      retry: false,
     });
   });
   it('logs the operation, status and code, never what was typed', () => {

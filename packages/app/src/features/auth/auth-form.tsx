@@ -2,7 +2,7 @@
 
 import { View as RnView } from 'react-native';
 import { View } from 'tamagui';
-import { GD_FORM } from '@gymos/ui';
+import { GD_FORM, gdButtonLook } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
 import { GdCodeCells } from '../../glass-deck/gd-code-cells';
 import { GdField } from '../../glass-deck/gd-field';
@@ -14,6 +14,9 @@ import { AuthNotice } from './auth-notice';
 import { AuthSkeleton } from './auth-skeleton';
 import { AUTH } from './auth-spec';
 import type { AuthController } from './use-auth-screen';
+
+/** The primary's own height (shared 9.2), from its spec. */
+const PRIMARY_HEIGHT = gdButtonLook('primary', false).height;
 
 /**
  * What the panel holds (auth design.md 5, 6): the info line on a code step, the content's fields, "Forgot
@@ -58,12 +61,10 @@ export const AuthForm = ({ a }: { a: AuthController }) => {
             {state.notice === null ? null : (
               <AuthNotice key={state.alert.n} notice={state.notice} />
             )}
-            {/* The class is for the primary's focus ring. The height is the button's 56 plus its 4 above: the shared
-                button's row is `flex: 1`, which in a column of unset height collapses it to its label (build log). */}
-            <View
-              className="gd-auth-go"
-              style={{ height: GD_FORM.go.extraTop + GD_FORM.field.height }}
-            >
+            {/* The class is for the primary's focus ring. The height works around a fault of the shared button:
+                its row is `flex: 1`, merged on the web onto the pressable that has the height, so in a column of
+                unset height it collapses to its label. Delete the height when `gd-button.tsx` is fixed. */}
+            <View className="gd-auth-go" style={{ height: GD_FORM.go.extraTop + PRIMARY_HEIGHT }}>
               <GdButton
                 kind="primary"
                 label={a.buttonLabel}

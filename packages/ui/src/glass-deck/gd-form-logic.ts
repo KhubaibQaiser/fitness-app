@@ -78,7 +78,8 @@ export const gdPanelResize = ({
   ready: boolean;
   reduced: boolean;
 }): { from: GdBox; to: GdBox } | null =>
-  !ready || reduced || (h0 === h1 && t0 === t1)
+  // Under half a pixel nothing is seen to move, and an animation would only blur the text for its length.
+  !ready || reduced || (Math.abs(h0 - h1) < 0.5 && Math.abs(t0 - t1) < 0.5)
     ? null
     : { from: { height: h0, translateY: t0 - t1 }, to: { height: h1, translateY: 0 } };
 

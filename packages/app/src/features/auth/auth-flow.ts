@@ -1,0 +1,120 @@
+import type { AuthTokens, SignupCoachStartInput } from '@gymos/contracts';
+import { authValidate, type AuthView } from './auth-copy';
+import { describeAuthFailure, type AuthOp } from './auth-outcomes';
+import { AUTH } from './auth-spec';
+import type { AuthAction, AuthState } from './auth-state';
+
+/** The calls the screen makes (auth design.md 10.1), as the API client gives them. */
+export type AuthApi = {
+  login: (email: string, password: string) => Promise<AuthTokens>;
+  signupCoachStart: (input: SignupCoachStartInput) => Promise<unknown>;
+  signupCoachConfirm: (email: string, code: string) => Promise<AuthTokens>;
+  signupCoachResend: (email: string) => Promise<unknown>;
+  forgotPassword: (email: string) => Promise<unknown>;
+  resetPassword: (email: string, code: string, newPassword: string) => Promise<unknown>;
+};
+
+export type AuthFlowDeps = {
+  api: AuthApi;
+  dispatch: (action: AuthAction) => void;
+  /** One request at a time: a second Enter in the same frame finds this set. */
+  busy: { current: boolean };
+  /**
+   * Taken when a request starts; the function it returns says whether its answer may still be used: the
+   * screen is mounted and still on the content the request was made from.
+   */
+  guard: () => () => boolean;
+  pointerFine: () => boolean;
+  wait: (ms: number) => Promise<void>;
+  /** Clears the stored "signed in" hint. Called only where a session could have been set. */
+  clearSession: () => void;
+  /** The session begins: the hint, the cache and the route change. */
+  signedIn: (tokens: AuthTokens) => void;
+};
+
+const OP: Record<AuthView, AuthOp> = {
+  signin: 'signin',
+  signup: 'signupStart',
+  code: 'signupConfirm',
+  forgot: 'forgot',
+  reset: 'reset',
+};
+/** The calls that answer with a session, so a failure may have left a stale hint behind. */
+const SIGNS_IN: readonly AuthView[] = ['signin', 'code'];
+
+/**
+ * Submit (auth design.md 7.4, 7.5, 7.8). Every field is checked first and no call is made with problems. The
+ * address used after the call is the one that was sent. Success: the check draws, then after 400 ms (700 ms
+ * after a reset) the session begins. A reset that goes through and then cannot sign in moves on to sign in.
+ */
+export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<void> => {
+  if (d.busy.current || state.phase !== 'idle') return;
+  d.dispatch({ type: 'submit' });
+  const { view: from, values } = state;
+  if (Object.keys(authValidate(from, values)).length > 0) return;
+  d.busy.current = true;
+  const still = d.guard();
+  const email = values.email.trim();
+  let tokens: AuthTokens | null = null;
+  try {
+    if (from === 'signin') tokens = await d.api.login(email, values.password);
+    else if (from === 'signup') {
+      const joinCode = values.joinCode.trim();
+      await d.api.signupCoachStart({
+        name: values.name.trim(),
+        email,
+        phone: values.phone.trim(),
+        password: values.password,
+        ...(joinCode.length > 0 ? { joinCode } : {}),
+      });
+      if (still())
+        d.dispatch({ type: 'next', email, fine: d.pointerFine(), details: values, from });
+    } else if (from === 'code') tokens = await d.api.signupCoachConfirm(state.email, values.code);
+    else if (from === 'forgot') {
+      await d.api.forgotPassword(email);
+      if (still()) d.dispatch({ type: 'next', email, fine: d.pointerFine(), from });
+    } else {
+      await d.api.resetPassword(state.email, values.code, values.password);
+      try {
+        tokens = await d.api.login(state.email, values.password);
+      } catch (error) {
+        // The password is changed and the code is spent: the reset form can do nothing more. Logged as a sign-in failure.
+        describeAuthFailure('signin', error);
+        d.clearSession();
+        if (still()) d.dispatch({ type: 'resetSignedOut', fine: d.pointerFine(), from });
+        return;
+      }
+    }
+  } catch (error) {
+    if (SIGNS_IN.includes(from)) d.clearSession();
+    const outcome = describeAuthFailure(OP[from], error);
+    if (still()) d.dispatch({ type: 'failed', outcome, from });
+    return;
+  } finally {
+    d.busy.current = false;
+  }
+  // Outside the `try`: a fault from here on is a fault of the app, not an answer of the API.
+  if (tokens === null || !still()) return;
+  d.dispatch({ type: 'succeeded', from });
+  await d.wait(from === 'reset' ? AUTH.leaveMs.reset : AUTH.leaveMs.default);
+  if (still()) d.signedIn(tokens);
+};
+
+/** "Resend code" (5.7): the sign-up resend on the code step, the forgot request again on the reset step. */
+export const authResend = async (state: AuthState, d: AuthFlowDeps): Promise<void> => {
+  if (state.phase !== 'idle' || state.resending) return;
+  const from = state.view;
+  if (from !== 'code' && from !== 'reset') throw new Error(`auth: ${from} has no code to resend`);
+  d.dispatch({ type: 'resend' });
+  const still = d.guard();
+  try {
+    await (from === 'code'
+      ? d.api.signupCoachResend(state.email)
+      : d.api.forgotPassword(state.email));
+  } catch (error) {
+    const outcome = describeAuthFailure(from === 'code' ? 'signupResend' : 'resetResend', error);
+    if (still()) d.dispatch({ type: 'failed', outcome, from });
+    return;
+  }
+  if (still()) d.dispatch({ type: 'resent', from });
+};

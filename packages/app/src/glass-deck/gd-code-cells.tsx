@@ -8,6 +8,7 @@ import type { GdCodeCellsProps } from './gd-code-cells-types';
 import { GdFieldMessage } from './gd-field-message';
 import { GdShake } from './gd-shake';
 import { useGdCodeCells } from './use-gd-code-cells';
+import { useGdCodePattern } from './use-gd-code-pattern';
 import { useGdForwardedRef } from './use-gd-forwarded-ref';
 
 const { cells, field } = GD_FORM;
@@ -22,6 +23,7 @@ export const GdCodeCells = (props: GdCodeCellsProps) => {
   const { id, label = 'Verification code', value, shakeTrigger = 0, inputRef } = props;
   const k = useGdCodeCells(props);
   const inner = useGdForwardedRef(inputRef, `GdCodeCells ${id}`);
+  useGdCodePattern(inner);
   return (
     <RnView style={{ minWidth: 0 }}>
       <style href={GD_FORM_STYLE_HREF} precedence="default">

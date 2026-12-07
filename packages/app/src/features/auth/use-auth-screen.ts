@@ -28,14 +28,12 @@ import {
   AUTH_SENTENCE,
   authBase,
   authFieldSpec,
-  authValidate,
   type AuthBase,
   type AuthField,
   type AuthFooterLink,
-  type AuthView,
 } from './auth-copy';
+import { authResend, authSubmit, type AuthFlowDeps } from './auth-flow';
 import { authDeal, authFormArrive } from './auth-motion';
-import { describeAuthFailure, type AuthOp } from './auth-outcomes';
 import { authPointerFine } from './auth-platform';
 import { AUTH, authTop } from './auth-spec';
 import { authReduce, initialAuthState } from './auth-state';
@@ -43,13 +41,6 @@ import { useAuthFit } from './use-auth-fit';
 import { useAuthLoad } from './use-auth-load';
 import { useAuthLook } from './use-auth-look';
 
-const OP: Record<AuthView, AuthOp> = {
-  signin: 'signin',
-  signup: 'signupStart',
-  code: 'signupConfirm',
-  forgot: 'forgot',
-  reset: 'reset',
-};
 const ALL_FIELDS: readonly AuthField[] = ['name', 'email', 'phone', 'password', 'joinCode', 'code'];
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -116,17 +107,34 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   useLayoutEffect(() => {
     if (!ready) return;
     authFormArrive(fit.form.current, reduced);
-    if (authPointerFine() && state.view === 'signin') inputs.current.email?.focus();
+    const first = AUTH_FIELDS[state.view][0];
+    if (authPointerFine() && first !== undefined) inputs.current[first]?.focus();
     // Only when the form first arrives.
   }, [ready]);
 
-  // The browser's back and forward change the route under the screen: follow it.
+  // An answer may be used only while the screen is mounted and still on the content its request came from.
+  const alive = useRef(true);
+  const gen = useRef(0);
   const view = useRef(state.view);
-  view.current = state.view;
+  if (view.current !== state.view) {
+    view.current = state.view;
+    gen.current += 1;
+  }
   useEffect(() => {
-    if (authBase(view.current) !== route)
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  // The browser's back and forward change the route under the screen: follow it, once no request waits
+  // (a link is ignored while one does), and not while a route this screen asked for is still on its way.
+  const asked = useRef<AuthBase | null>(null);
+  if (asked.current === route) asked.current = null;
+  const idle = state.phase === 'idle';
+  useEffect(() => {
+    if (idle && asked.current === null && authBase(view.current) !== route)
       dispatch({ type: 'go', view: route, fine: authPointerFine() });
-  }, [route]);
+  }, [route, idle]);
 
   useEffect(() => {
     const { target } = state.focus;
@@ -146,75 +154,37 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     // On a change of content only (7.6).
   }, [state.view]);
 
-  /** Success (7.8): the check draws, then the app's own route change; a reset waits so the sentence can be read. */
-  const enter = async (tokens: AuthTokens, from: AuthView) => {
-    dispatch({ type: 'succeeded' });
-    await wait(from === 'reset' ? AUTH.leaveMs.reset : AUTH.leaveMs.default);
-    setSessionPresence(true);
-    queryClient.setQueryData(qk.me, tokens.me);
-    startTransition(() => {
-      afterSessionChange('/');
-    });
-  };
-
-  const submit = async () => {
-    if (busy.current || state.phase !== 'idle') return;
-    dispatch({ type: 'submit' });
-    const { view: from, values } = state;
-    if (Object.keys(authValidate(from, values)).length > 0) return;
-    busy.current = true;
-    const email = values.email.trim();
-    try {
-      if (from === 'signin') await enter(await api.login(email, values.password), from);
-      else if (from === 'signup') {
-        const joinCode = values.joinCode.trim();
-        await api.signupCoachStart({
-          name: values.name.trim(),
-          email,
-          phone: values.phone.trim(),
-          password: values.password,
-          ...(joinCode.length > 0 ? { joinCode } : {}),
-        });
-        dispatch({ type: 'next', email, fine: authPointerFine(), details: values });
-      } else if (from === 'code')
-        await enter(await api.signupCoachConfirm(state.email, values.code), from);
-      else if (from === 'forgot') {
-        await api.forgotPassword(email);
-        dispatch({ type: 'next', email, fine: authPointerFine() });
-      } else {
-        await api.resetPassword(state.email, values.code, values.password);
-        await enter(await api.login(state.email, values.password), from);
-      }
-    } catch (error) {
-      setSessionPresence(false);
-      dispatch({ type: 'failed', outcome: describeAuthFailure(OP[from], error) });
-    } finally {
-      busy.current = false;
-    }
-  };
-
-  const resend = async () => {
-    if (state.phase !== 'idle' || state.resending) return;
-    dispatch({ type: 'resend' });
-    const signup = state.view === 'code';
-    try {
-      await (signup ? api.signupCoachResend(state.email) : api.forgotPassword(state.email));
-      dispatch({ type: 'resent' });
-    } catch (error) {
-      dispatch({
-        type: 'failed',
-        outcome: describeAuthFailure(signup ? 'signupResend' : 'resetResend', error),
+  const flow: AuthFlowDeps = {
+    api,
+    dispatch,
+    busy,
+    guard: () => {
+      const mine = gen.current;
+      return () => alive.current && gen.current === mine;
+    },
+    pointerFine: authPointerFine,
+    wait,
+    clearSession: () => setSessionPresence(false),
+    signedIn: (tokens: AuthTokens) => {
+      setSessionPresence(true);
+      queryClient.setQueryData(qk.me, tokens.me);
+      startTransition(() => {
+        afterSessionChange('/');
       });
-    }
+    },
   };
+  const submit = () => authSubmit(state, flow);
 
   /** A link in the panel. While a submit waits, every link does nothing (8.1). */
   const go = (to: AuthFooterLink['to']) => {
     if (state.phase !== 'idle') return;
-    if (to === 'resend') return void resend();
+    if (to === 'resend') return void authResend(state, flow);
     const next = to === 'details' ? 'signup' : to;
     dispatch({ type: 'go', view: next, fine: authPointerFine(), keep: to === 'details' });
-    if (authBase(next) !== route) onRoute(authBase(next));
+    if (authBase(next) !== route) {
+      asked.current = authBase(next);
+      onRoute(authBase(next));
+    }
   };
 
   const shared = (field: AuthField) => ({

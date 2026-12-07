@@ -1,18 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { authReduce, initialAuthState, type AuthAction, type AuthState } from './auth-state';
+import type { AuthView } from './auth-copy';
+import {
+  AUTH_RESET_SIGN_IN,
+  authReduce,
+  initialAuthState,
+  type AuthAction,
+  type AuthState,
+} from './auth-state';
 
-const run = (state: AuthState, ...actions: AuthAction[]) => actions.reduce(authReduce, state);
+/** An answer in these tests comes from the content showing, unless the test says otherwise. */
+type Loose = AuthAction extends infer A
+  ? A extends { from: unknown }
+    ? Omit<A, 'from'> & { from?: AuthView }
+    : A
+  : never;
+const ANSWERS = ['failed', 'next', 'succeeded', 'resent', 'resetSignedOut'];
+const run = (state: AuthState, ...actions: Loose[]) =>
+  actions.reduce(
+    (s, a) => authReduce(s, (ANSWERS.includes(a.type) ? { from: s.view, ...a } : a) as AuthAction),
+    state,
+  );
 const typed = (
   field: 'email' | 'password' | 'name' | 'phone' | 'code' | 'joinCode',
   value: string,
-): AuthAction => ({
+): Loose => ({
   type: 'edit',
   field,
   value,
 });
 const start = initialAuthState('signin');
 /** The call succeeded: what was sent goes with the action. */
-const next = (email = 'coach@example.com', fine = true): AuthAction => ({
+const next = (email = 'coach@example.com', fine = true): Loose => ({
   type: 'next',
   email,
   fine,
@@ -311,5 +329,89 @@ describe('resend (doc 5.7)', () => {
       resending: false,
       notice: { text: "We couldn't send a new code. Try again." },
     });
+  });
+});
+
+describe('late answers, leftovers and the reset that cannot sign in (fix round 1)', () => {
+  const code = run(
+    initialAuthState('forgot'),
+    typed('email', 'coach@example.com'),
+    { type: 'submit' },
+    next(),
+  );
+  it('an answer for a content the coach has left is dropped: a resend that returns after "Back to sign in"', () => {
+    const left = run(code, { type: 'resend' }, { type: 'go', view: 'signin', fine: true });
+    expect(left).toMatchObject({ view: 'signin', resending: false });
+    expect(run(left, { type: 'resent', from: 'reset' })).toBe(left);
+    const failed: Loose = {
+      type: 'failed',
+      from: 'reset',
+      outcome: { kind: 'notice', notice: { icon: 'warn', text: 'late' }, retry: false },
+    };
+    expect(run(left, failed)).toBe(left);
+  });
+  it('a successful resend withdraws a notice too (5.7)', () => {
+    const noticed = run(
+      code,
+      { type: 'resend' },
+      {
+        type: 'failed',
+        outcome: { kind: 'notice', notice: { icon: 'warn', text: 'n' }, retry: false },
+      },
+    );
+    expect(run(noticed, { type: 'resend' }, { type: 'resent' }).notice).toBeNull();
+  });
+  it('a reset that went through but could not sign in goes on to sign in, email carried, and says so', () => {
+    const s = run(
+      code,
+      typed('code', '481516'),
+      typed('password', 'correct-horse'),
+      { type: 'submit' },
+      {
+        type: 'resetSignedOut',
+        fine: true,
+      },
+    );
+    expect(s).toMatchObject({ view: 'signin', phase: 'idle', direction: -1 });
+    expect(s.values).toMatchObject({ email: 'coach@example.com', password: '', code: '' });
+    expect(s.notice).toEqual({ icon: 'warn', text: AUTH_RESET_SIGN_IN });
+    expect(s.alert.text).toBe('Your password is updated. Sign in with your new password.');
+    expect(s.focus.target).toBe('password');
+  });
+  const sent = {
+    name: 'Sample Coach',
+    email: 'coach@example.com',
+    phone: '+923000000000',
+    password: 'correct-horse',
+    joinCode: '',
+    code: '',
+  };
+  const onCode = run(initialAuthState('signup'), {
+    type: 'next',
+    email: sent.email,
+    fine: true,
+    details: sent,
+  });
+  it('the kept details (they hold a password) go when the coach leaves sign-up, and on success', () => {
+    expect(onCode.details).toEqual(sent);
+    expect(run(onCode, { type: 'go', view: 'signup', fine: true, keep: true }).details).toEqual(
+      sent,
+    );
+    expect(run(onCode, { type: 'go', view: 'signin', fine: true }).details).toBeNull();
+    expect(
+      run(onCode, typed('code', '123456'), { type: 'submit' }, { type: 'succeeded' }).details,
+    ).toBeNull();
+  });
+  it('a route change while a request waits is not followed until it settles (item 10)', () => {
+    const waiting = run(start, typed('email', 'abc'), typed('password', '12345678'), {
+      type: 'submit',
+    });
+    const held = run(waiting, { type: 'go', view: 'signup', fine: true });
+    expect(held).toBe(waiting);
+    const settled = run(held, {
+      type: 'failed',
+      outcome: { kind: 'notice', notice: { icon: 'off', text: 'n' }, retry: true },
+    });
+    expect(run(settled, { type: 'go', view: 'signup', fine: true }).view).toBe('signup');
   });
 });

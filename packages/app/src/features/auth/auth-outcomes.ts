@@ -76,12 +76,18 @@ const BY_CODE: Record<AuthOp, Record<string, AuthOutcome>> = {
 const RESENDS: readonly AuthOp[] = ['signupResend', 'resetResend'];
 
 /**
- * No response arrived (offline, refused, DNS, timeout). Browsers and React Native's fetch reject with a
- * TypeError; Expo's native fetch rejects with FetchError, "fetch failed: …" (expo/src/winter/fetch/FetchErrors.ts).
+ * No response arrived (offline, refused, DNS, timeout). A failed fetch rejects with a TypeError whose words
+ * are the engine's: "Failed to fetch" (Chromium), "Load failed" (Safari), "NetworkError when attempting to
+ * fetch resource." (Firefox), "Network request failed" (React Native); Expo's native fetch rejects with
+ * FetchError, "fetch failed: …" (expo/src/winter/fetch/FetchErrors.ts). Any other TypeError is a fault of
+ * the app and must not read as a lost connection.
  */
+const FETCH_FAILED =
+  /^(Failed to fetch|Load failed|NetworkError when attempting to fetch|Network request failed)/;
 const noAnswer = (error: unknown): boolean =>
-  error instanceof TypeError ||
-  (error instanceof Error && error.message.startsWith('fetch failed: '));
+  error instanceof Error &&
+  (error.message.startsWith('fetch failed: ') ||
+    (error instanceof TypeError && FETCH_FAILED.test(error.message)));
 
 /**
  * What the coach reads after a failed auth call (auth design.md 6, 10.2, 10.3), and a log line with the
