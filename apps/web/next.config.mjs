@@ -25,6 +25,11 @@ const nextConfig = {
     '@gymos/contracts',
     'solito',
   ],
+  // React Native libraries (Gesture Handler) read Metro's `__DEV__` global at module load; without it
+  // every page under the shell's Gesture Handler root throws a ReferenceError during server render.
+  compiler: {
+    define: { __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production') },
+  },
   turbopack: {
     // React Native libraries (Gesture Handler) ship their browser code as `.web.js`
     // beside native-only files; without this Turbopack parses the native ones and fails.

@@ -34,6 +34,7 @@ export const GdWeekRing = ({
   viewportHeight = 0,
   bump = 0,
   ready = true,
+  empty = false,
   look,
 }: GdWeekRingProps) => {
   const mode = useGlassDeckMode();
@@ -82,6 +83,7 @@ export const GdWeekRing = ({
             r={GD_RING_RADIUS}
             fill="none"
             stroke={c.lens}
+            opacity={empty ? 0 : 1}
             strokeLinecap="round"
             strokeDasharray={`${arc.dash}`}
             transform={`rotate(-90 ${GD_RING_BOX / 2} ${GD_RING_BOX / 2})`}
@@ -98,6 +100,7 @@ export const GdWeekRing = ({
             height: d,
             alignItems: 'center',
             justifyContent: 'center',
+            opacity: empty ? 0 : 1,
             transform: hero ? [{ translateY: -d * GD_HERO_FIGURE_RAISE }] : undefined,
           }}
         >

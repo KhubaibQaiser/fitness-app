@@ -1,6 +1,6 @@
 import { getRedirectUrl, unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { config, proxy } from '../proxy';
 
 /**
@@ -61,5 +61,29 @@ describe('the sign-in proxy with a dead session cookie', () => {
 
   it('still keeps a signed-in visitor off /login', () => {
     expect(getRedirectUrl(proxy(request('/login')))).toBe('http://localhost/');
+  });
+});
+
+describe("the sign-in proxy and Today's dev fixture page", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+  const signedOut = (path: string) =>
+    getRedirectUrl(proxy(new NextRequest(`http://localhost${path}`)));
+
+  it('lets a signed-out visitor open /dev/today in development', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(signedOut('/dev/today?fixture=populated')).toBeNull();
+  });
+
+  it.each(['production', 'test'])('keeps /dev/today behind sign-in in %s', (env) => {
+    vi.stubEnv('NODE_ENV', env);
+    expect(signedOut('/dev/today')).toBe('http://localhost/login');
+  });
+
+  it('opens no other /dev path', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(signedOut('/dev/today/x')).toBe('http://localhost/login');
+    expect(signedOut('/dev')).toBe('http://localhost/login');
   });
 });

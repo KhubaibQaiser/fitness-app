@@ -66,7 +66,11 @@ describe('MobileProviders font gate (N8)', () => {
       'archivo-wdth125-700',
       'Onest_400Regular',
       'Onest_500Medium',
+      'Onest_600SemiBold',
+      'Onest_700Bold',
       'SchibstedGrotesk_500Medium',
+      'SchibstedGrotesk_600SemiBold',
+      'SchibstedGrotesk_700Bold',
     ]);
   });
 

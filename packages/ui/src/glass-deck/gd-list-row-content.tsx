@@ -23,6 +23,7 @@ export const GdListRowContent = ({
   selected = false,
   onLens,
   done = false,
+  quiet = false,
   look,
   hovered,
 }: Omit<GdListRowProps, 'accessibilityLabel' | 'onPress' | 'arrive'> & { hovered: boolean }) => {
@@ -43,7 +44,13 @@ export const GdListRowContent = ({
         backgroundColor: hovered ? c.hover : 'transparent',
       }}
     >
-      <GdAvatarToken name={name} size="row" state={done ? 'done' : 'todo'} look={look} />
+      <GdAvatarToken
+        name={name}
+        size="row"
+        state={done ? 'done' : 'todo'}
+        quiet={quiet}
+        look={look}
+      />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           numberOfLines={1}

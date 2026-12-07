@@ -24,7 +24,8 @@ export const GdRoll = ({
   const { oldStyle, newStyle } = useGdRollMotion(count, previous !== null, dir, lineHeight);
   const text = [style, { lineHeight }];
   return (
-    <View style={{ overflow: 'hidden', alignSelf: 'flex-start' }}>
+    // No `alignSelf` of its own: the parent places the box (the ring centres its figure).
+    <View style={{ overflow: 'hidden' }}>
       <Animated.Text style={[text, newStyle]}>{value}</Animated.Text>
       {previous === null ? null : (
         <Animated.Text
