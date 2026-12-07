@@ -200,6 +200,7 @@ export { gdFontFace } from './glass-deck/font-family';
 export { GD_SPACE, GD_PHONE_GUTTER, GD_CARD_PADDING, GD_TOUCH_TARGET } from './glass-deck/spacing';
 export { GD_RADIUS, GD_RADIUS_ROUND } from './glass-deck/radii';
 export { GlassDeckSky } from './glass-deck/sky';
+export { refreshSkyHour } from './glass-deck/sky-hour-store';
 export { glassDeckLook, glassDeckSpec } from './glass-deck/glass-spec';
 export type { GlassDepth, GlassSpec } from './glass-deck/glass-spec';
 export { GlassSurfaceBase } from './glass-deck/glass-surface-base';

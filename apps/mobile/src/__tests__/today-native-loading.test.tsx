@@ -16,6 +16,10 @@ import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual<object>('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+// TodayNativeScreen listens for focus to re-place the sky (O237); this test has no navigator.
+jest.mock('solito/build/router/use-navigation', () => ({
+  useNavigation: () => ({ addListener: () => () => undefined }),
+}));
 jest.mock('solito/navigation', () => ({
   ...jest.requireActual<object>('solito/navigation'),
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),

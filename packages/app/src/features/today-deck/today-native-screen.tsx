@@ -4,6 +4,7 @@ import { GlassDeckSky } from '@gymos/ui';
 import { GdDock } from '../../glass-deck/gd-dock';
 import { GestureRoot } from '../shell/gesture-root.native';
 import { TodayPhone } from './today-phone.native';
+import { useSkyFocus } from './use-sky-focus.native';
 import { useTodayScreen } from './use-today-screen.native';
 
 /**
@@ -14,6 +15,7 @@ import { useTodayScreen } from './use-today-screen.native';
  */
 export const TodayNativeScreen = () => {
   const m = useTodayScreen();
+  useSkyFocus();
   return (
     <GestureRoot>
       <GlassProvider>

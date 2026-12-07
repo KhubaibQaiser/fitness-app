@@ -1,21 +1,24 @@
 import { useSyncExternalStore } from 'react';
-import { clampHour, hourOfDay } from './sky-maths';
+import { getSkyHour, refreshSkyHour, subscribeSkyHour } from './sky-hour-store';
 
 /** Server render and first paint: midday, so markup is the same on server and client. */
 const SERVER_HOUR = 13;
 
-let hourAtLoad: number | undefined;
-
-const noSubscribe = () => () => undefined;
+const subscribe = (onChange: () => void) => {
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') refreshSkyHour();
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  const unsubscribe = subscribeSkyHour(onChange);
+  return () => {
+    document.removeEventListener('visibilitychange', onVisible);
+    unsubscribe();
+  };
+};
 
 /**
- * The hour the sky stands at. Read once from the device clock when first needed and held, as the
- * prototype does ("reads the clock once at load"); when a native app re-places the light while it stays
- * open is shared design.md open point 22 and not decided, so it does not move.
+ * Web: the hour the sky stands at. Read from the clock on load and again when the tab becomes visible
+ * (ruling O237); between those it holds. Native: `use-sky-hour.native.ts`.
  */
 export const useSkyHour = (): number =>
-  useSyncExternalStore(
-    noSubscribe,
-    () => (hourAtLoad ??= clampHour(hourOfDay(new Date()))),
-    () => SERVER_HOUR,
-  );
+  useSyncExternalStore(subscribe, getSkyHour, () => SERVER_HOUR);
