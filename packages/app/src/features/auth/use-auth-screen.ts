@@ -35,6 +35,7 @@ import {
 import { authResend, authSubmit, type AuthFlowDeps } from './auth-flow';
 import { authDeal, authFormArrive } from './auth-motion';
 import { authPointerFine } from './auth-platform';
+import { authAnswerGuard, authBeginSession, authFollows, authRouteOf } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
 import { authReduce, initialAuthState } from './auth-state';
 import { useAuthFit } from './use-auth-fit';
@@ -114,29 +115,33 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     // Only when the form first arrives.
   }, [ready]);
 
-  // An answer may be used only while the screen is mounted and still on the content its request came from.
-  const alive = useRef(true);
-  const gen = useRef(0);
+  // An answer may be used only while the screen is mounted and has not changed content since its request.
+  const guard = useRef<ReturnType<typeof authAnswerGuard> | null>(null);
+  guard.current ??= authAnswerGuard();
+  const answers = guard.current;
   const view = useRef(state.view);
   if (view.current !== state.view) {
     view.current = state.view;
-    gen.current += 1;
+    answers.moved();
   }
   useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  // The browser's back and forward change the route under the screen: follow it, once no request waits
-  // (a link is ignored while one does), and not while a route this screen asked for is still on its way.
+    answers.mounted();
+    return answers.unmounted;
+  }, [answers]);
+  // The browser's back and forward change the route under the screen: follow it (auth-route.ts).
   const asked = useRef<AuthBase | null>(null);
   if (asked.current === route) asked.current = null;
   const idle = state.phase === 'idle';
   useEffect(() => {
-    if (idle && asked.current === null && authBase(view.current) !== route)
+    if (authFollows({ idle, asked: asked.current, viewBase: authBase(view.current), route }))
       dispatch({ type: 'go', view: route, fine: authPointerFine() });
   }, [route, idle]);
+  /** Asks for a route, and remembers it so the screen is not sent back before it arrives. */
+  const ask = (base: AuthBase) => {
+    if (base === route) return;
+    asked.current = base;
+    onRoute(base);
+  };
 
   useEffect(() => {
     const { target } = state.focus;
@@ -156,24 +161,30 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     // On a change of content only (7.6).
   }, [state.view]);
 
+  const resendBusy = useRef(false);
   const flow: AuthFlowDeps = {
     api,
-    dispatch,
-    busy,
-    guard: () => {
-      const mine = gen.current;
-      return () => alive.current && gen.current === mine;
+    // An answer that moves the screen to another route by itself moves the route with it.
+    dispatch: (action) => {
+      const to = authRouteOf(action);
+      if (to !== null) ask(to);
+      dispatch(action);
     },
+    busy,
+    resendBusy,
+    guard: answers.take,
     pointerFine: authPointerFine,
     wait,
     clearSession: () => setSessionPresence(false),
-    signedIn: (tokens: AuthTokens) => {
-      setSessionPresence(true);
-      queryClient.setQueryData(qk.me, tokens.me);
-      startTransition(() => {
-        afterSessionChange('/');
-      });
-    },
+    signedIn: (tokens: AuthTokens) =>
+      authBeginSession(tokens, {
+        setPresence: setSessionPresence,
+        setMe: (me) => queryClient.setQueryData(qk.me, me),
+        go: () =>
+          startTransition(() => {
+            afterSessionChange('/');
+          }),
+      }),
   };
   const submit = () => authSubmit(state, flow);
 
@@ -183,10 +194,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     if (to === 'resend') return void authResend(state, flow);
     const next = to === 'details' ? 'signup' : to;
     dispatch({ type: 'go', view: next, fine: authPointerFine(), keep: to === 'details' });
-    if (authBase(next) !== route) {
-      asked.current = authBase(next);
-      onRoute(authBase(next));
-    }
+    ask(authBase(next));
   };
 
   const shared = (field: AuthField) => ({

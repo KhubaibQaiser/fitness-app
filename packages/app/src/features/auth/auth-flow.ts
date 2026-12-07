@@ -19,6 +19,8 @@ export type AuthFlowDeps = {
   dispatch: (action: AuthAction) => void;
   /** One request at a time: a second Enter in the same frame finds this set. */
   busy: { current: boolean };
+  /** The same for "Resend code": two presses in one frame send one request. */
+  resendBusy: { current: boolean };
   /**
    * Taken when a request starts; the function it returns says whether its answer may still be used: the
    * screen is mounted and still on the content the request was made from.
@@ -95,16 +97,27 @@ export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<voi
   }
   // Outside the `try`: a fault from here on is a fault of the app, not an answer of the API.
   if (tokens === null || !still()) return;
-  d.dispatch({ type: 'succeeded', from });
-  await d.wait(from === 'reset' ? AUTH.leaveMs.reset : AUTH.leaveMs.default);
-  if (still()) d.signedIn(tokens);
+  try {
+    d.dispatch({ type: 'succeeded', from });
+    await d.wait(from === 'reset' ? AUTH.leaveMs.reset : AUTH.leaveMs.default);
+    if (still()) d.signedIn(tokens);
+  } catch (cause) {
+    // The answer was good and the app then failed (the cache, the route change). It gets only the fault, so
+    // nothing that was typed can reach the log; the form opens again so the coach can retry.
+    console.error(`[auth.${OP[from]}] failed after its answer`, {
+      operation: `auth.${OP[from]}`,
+      cause,
+    });
+    d.dispatch({ type: 'faulted' });
+  }
 };
 
 /** "Resend code" (5.7): the sign-up resend on the code step, the forgot request again on the reset step. */
 export const authResend = async (state: AuthState, d: AuthFlowDeps): Promise<void> => {
-  if (state.phase !== 'idle' || state.resending) return;
+  if (d.resendBusy.current || state.phase !== 'idle' || state.resending) return;
   const from = state.view;
   if (from !== 'code' && from !== 'reset') throw new Error(`auth: ${from} has no code to resend`);
+  d.resendBusy.current = true;
   d.dispatch({ type: 'resend' });
   const still = d.guard();
   try {
@@ -115,6 +128,8 @@ export const authResend = async (state: AuthState, d: AuthFlowDeps): Promise<voi
     const outcome = describeAuthFailure(from === 'code' ? 'signupResend' : 'resetResend', error);
     if (still()) d.dispatch({ type: 'failed', outcome, from });
     return;
+  } finally {
+    d.resendBusy.current = false;
   }
   if (still()) d.dispatch({ type: 'resent', from });
 };
