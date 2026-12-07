@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHandoffStore } from './handoff-store';
 
-const TODAY = { slot: {}, state: 'card', face: null } as const;
+const TODAY = { slot: {}, stage: {}, state: 'card', face: null } as const;
 
 const make = () => {
   let t = 1000;

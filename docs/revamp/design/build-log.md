@@ -201,6 +201,18 @@ Not changed, with the measurement:
 6. **Fix round 1 (2026-12-07).** A lock-out stays a lock-out when the wait cannot be read: the answer is `ACCOUNT_LOCKED` with no wait, which the screen reads as "in a few minutes". The wait is clamped to the back-off's 15-minute cap.
 7. **The doc's open words stay as ruled (O200).** 10.2 still says "RATE_LIMITED" for the lock-out in its table row; the code now answers `ACCOUNT_LOCKED`. The pairs for state 9 are added by the screens builder.
 
+### 2026-12-07, PR A4 (the hand-off into Today, auth 7.9, web)
+
+1. **The panel is not moved in the page; the auth screen outlives the route change.** The file lifts the panel into `body`. In the app the three public routes and Today are different routes, so the auth screen is now drawn above the routes (the web root layout) and stays mounted until the landing; the panel is set `position: fixed` where it is and its box animated, as the file does. Everything else of the auth layer fades under it.
+2. **Today's route loads from the answer, not from the hand-off's start (O200).** The session and the route change begin when the answer comes, so Today's route and data load while the check draws. Today draws nothing until the hold is over (a gate around its route), so its entrance starts with the hand-off.
+3. **0 ms is the frame Today first draws in.** The slot can only be measured once Today has drawn, which is one frame after the hold ends. Every time in 7.9 counts from that frame. If Today's route has not mounted when the hold ends (a slow route change), the hand-off starts when it has: it waits for the route, never for the data. After 10 s without the route it is called off and logged.
+4. **When "the data is there" is decided (the doc gives no time).** Built: the deck must be dealt by 600 ms, which leaves the face its 260 ms before the landing at 880 ms with 20 ms for the frame that deals it. Data that arrives later is held until the skeleton has landed and had its 400 ms (Today 4.1), then Today deals as on any load.
+5. **Landing as the skeleton: the glass differs.** The panel is mid glass and Today's skeleton is far glass (build log, PR 8 pass 2), so "the same box" would still show a change of glass at the landing. Built: the panel shows the skeleton's bars from 120 ms; if the data is still not there at 600 ms, Today's own skeleton is drawn in the slot under the panel and the panel fades over it (260 ms), so nothing changes at 880 ms. If the data comes before 600 ms the face fades in over the bars.
+6. **A cleared day, a failed load, an empty saved filter: no slot.** The panel fades where it is over 240 ms (`ease`) from the frame Today says it has no card, and Today's own entrance (the hero ring) runs. O200 gives the cleared day only; the other two were built the same.
+7. **Today's chrome has no single element.** The file fades each `.t`; the build fades every element beside the path from Today's content root down to its stage, plus the stage's light. The dock, the tokens and the cards keep their own entrances; the tokens start at 160 ms.
+8. **Today's own entrance still runs under the panel** (7.9's React Native note says so; the file's Today is a still): the counts roll, the week ring's arc draws, and on the phone the card's turn nudge plays 1 s after the deal, which is 120 ms after the landing.
+9. **Native is not built.** `authHandsOff()` is false on native: the session begins after the hold and the root stack's guard changes the screen, as before this pull request.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -224,6 +236,11 @@ None found in this unit. The doc and the prototype agree on every number the tes
 ### 2026-12-07, PR A2 fix round 1 and 2
 
 1. **The switch's label size at 1024 to 1279.** Shared section 5's row "Segmented control label" gives 13 px there; auth 5.6 and shared 9.1 give the segmented control 14 px. The approved prototype decides: its `.seg button` is 14 px with line height 1 at every width, and its only 13 px rule in that range is `.chips button`, Today's filter chips, which is where section 5's 13 comes from. Built (round 2): the switch is 14 px at every width through its own role; the shared control's other uses keep the table's sizes. For the design lane: section 5's row should say the 13 is the chips'.
+
+### 2026-12-07, PR A4 (the hand-off into Today)
+
+1. **7.9 names the face's curve `OUT` `cubic-bezier(.22,1,.36,1)`; the shared `out` is `(.16,1,.3,1)`.** The face uses the script's (`GD_BEZIER.scriptOut`), as the file does; the veil uses the CSS `out`, as the file does.
+2. **14.1: the reset's hold is 700 ms by hand and 1400 ms in the file's "Reset done" preview.** Built 700 ms (`AUTH.leaveMs.reset`, unchanged from PR A2).
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -482,3 +499,12 @@ Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10
 3. **Three holds used only for the pictures:** the loading state holds the fonts' load open so the skeleton stays; the two success states hold the 400 ms and 700 ms timers (in both files) so the drawn check can be pictured before the route changes; the Next.js development badge is hidden.
 4. **Measured, prototype and build, panel height and top and the wordmark's top, for every pair:** equal in every state at the three sizes and both themes, except state 11 at 390x664 (section 2, item 1). Sign in, idle, also matches every row of the tables in auth 3.1 and 3.3 to the tenth of a pixel (wordmark, sentence, wells, reveal, "Forgot password?" at x 222.1 and 1002.1, the primary, the footer link at x 172.7 and 952.7, the top veil 396 and 320).
 5. **Frame sequences** (0, 25, 50, 75 and 100% of the clip, prototype above build): every Web Animation is paused as it is made and its time set by hand. CSS transitions (the well's fill, the primary's label) run free, so they are not stepped.
+
+### 2026-12-07, PR A4 (the hand-off into Today, web)
+
+1. **How the frames were made.** Headless Chromium (Playwright), the prototype file and the local production build, real time, every composited frame taken by the DevTools screencast with its timestamp; 0 ms is the first frame in which the panel is `position: fixed`, in both. Each column is the last frame painted at or before its time (within 4 ms). On the phone the picked frames are within 5 ms of their time; at 1440x1000 and 1100x760 up to 20 ms, because frames are dropped there.
+2. **At the desktop sizes the build's first frames trail the clock in this renderer.** The panel's box, read every frame from the page, is the same as the file's to the pixel at 100, 200 and 300 ms; the painted frames of the first 100 ms or so show an earlier state, while Today's glass is painted for the first time in software. Not measured on a real GPU or a device.
+3. **The API in the frames is a stand-in:** Playwright's request routing in the browser, and a local stand-in on port 8080 for the Next server's own prefetches (the coach layout's prefetch throws when nothing listens there). Synthetic data only (Today's dev fixtures); no API, database or sign-in was run.
+4. **Measured end boxes**, light and dark: (16, 248, 358, 442) at 390x844, (560, 160, 440, 620) at 1440x1000, (432, 220, 348, 436) at 1100x760, equal to the doc's; the panel's first box equals the file's at each size.
+5. **The resize sequence** shows the state before and after: the screencast gives no frames while the window changes size. The panel's last box was read 16 ms before the resize and the card's box after it.
+6. **Not captured:** the scenarios other than the plain hand-off at 1100x760 and in dark; Safari, Firefox, a phone, a screen reader.

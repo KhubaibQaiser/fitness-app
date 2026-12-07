@@ -7,7 +7,7 @@ import { useAuthHandoffCover } from './use-auth-handoff-cover';
 
 const FILL = { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } as const;
 const LEAVE = {
-  transition: `opacity ${HANDOFF.face.ms}ms ${cssBezier(GD_BEZIER.out)}`,
+  transition: `opacity ${HANDOFF.face.ms}ms ${cssBezier(GD_BEZIER.scriptOut)}`,
 } as unknown as ViewStyle;
 
 /**

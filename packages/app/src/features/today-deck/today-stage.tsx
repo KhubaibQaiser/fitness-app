@@ -45,7 +45,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
     reduced,
   });
   return (
-    <View style={{ flex: 1, position: 'relative', minHeight: 0 }}>
+    <View ref={handoff.stage} style={{ flex: 1, position: 'relative', minHeight: 0 }}>
       <TodayStageLight
         ref={m.refs.light}
         kind={lightKind}
@@ -91,7 +91,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
         />
       ) : (
         <View ref={handoff.slot} style={deckBox as never}>
-          {m.skeleton && !handoff.flying ? (
+          {m.skeleton && !handoff.hidesSlot ? (
             <TodayCardSkeleton pad={layout.cardPad} fading={m.skeletonFading} reduced={reduced} />
           ) : null}
           {m.deck === null ? null : (

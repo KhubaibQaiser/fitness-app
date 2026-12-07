@@ -7,6 +7,7 @@ import {
   handoffLift,
   handoffMove,
   handoffTodayArrive,
+  handoffToSkeleton,
   handoffVeilHeight,
 } from '../handoff/handoff-motion';
 import { HANDOFF, handoffLanding, handoffWait } from '../handoff/handoff-spec';
@@ -65,10 +66,18 @@ export const useAuthHandoff = (
     const lift = handoffLift({ panel, seat: parts.seat.current, form: parts.form.current, layer });
     runs.current.push(...lift.runs);
     if (today !== null && today.slot !== null)
-      runs.current.push(
-        handoffMove(panel, lift.from, today.slot),
-        ...handoffTodayArrive(today.slot, veil, handoffStore.elapsed()),
-      );
+      runs.current.push(handoffMove(panel, lift.from, today.slot));
+    if (today !== null && today.stage !== null)
+      runs.current.push(...handoffTodayArrive(today.stage, veil, handoffStore.elapsed()));
+    // Still no data when it is too late to become the card: the panel gives way to Today's skeleton.
+    const decide = setTimeout(
+      () => {
+        const state = handoffStore.get().today?.state;
+        if (state !== undefined && handoffLanding(state) === 'skeleton')
+          runs.current.push(handoffToSkeleton(panel));
+      },
+      handoffWait(HANDOFF.dataBy, handoffStore.elapsed()),
+    );
     const land = setTimeout(handoffStore.land, handoffWait(HANDOFF.landAt, handoffStore.elapsed()));
     // A resize lands it at once: every part jumps to its end, the real card has the box.
     const onResize = () => {
@@ -77,6 +86,7 @@ export const useAuthHandoff = (
     };
     window.addEventListener('resize', onResize);
     return () => {
+      clearTimeout(decide);
       clearTimeout(land);
       window.removeEventListener('resize', onResize);
     };

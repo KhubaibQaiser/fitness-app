@@ -7,6 +7,8 @@ import { HANDOFF, handoffWait } from './handoff-spec';
  * Native: `handoff-motion.native.ts`.
  */
 const OUT = cssBezier(GD_BEZIER.out);
+/** The script's default curve, which the face arrives on (7.9). */
+const SCRIPT_OUT = cssBezier(GD_BEZIER.scriptOut);
 /** The shared sky's class and its veil's (`sky-web-css.ts`). */
 const GD_SKY_CLASS = 'gd-sky';
 /** A box on the screen as a fixed element's style; the inline offset is from the side the page starts on. */
@@ -23,11 +25,11 @@ const el = (node: unknown, what: string): HTMLElement => {
 const fadeOut = (node: HTMLElement, ms: number, easing: string) =>
   node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing, fill: 'both' });
 
-/** Today's content root: the ancestor of the slot that sits beside Today's sky. */
-const todayContent = (slot: HTMLElement): HTMLElement => {
-  for (let node = slot; node.parentElement !== null; node = node.parentElement)
+/** Today's content root: the ancestor of the stage that sits beside Today's sky. */
+const todayContent = (stage: HTMLElement): HTMLElement => {
+  for (let node = stage; node.parentElement !== null; node = node.parentElement)
     if (node.parentElement.querySelector(`:scope > .${GD_SKY_CLASS}`) !== null) return node;
-  throw new Error('hand-off: the card slot is not inside Today');
+  throw new Error("hand-off: Today's stage is not beside its sky");
 };
 
 export type HandoffAuthParts = {
@@ -97,23 +99,29 @@ export const handoffFade = (panel: unknown): Animation =>
   fadeOut(el(panel, 'the panel'), HANDOFF.fadeMs, 'ease');
 
 /**
- * Today's side, under the panel: everything but the card slot fades in from 120 ms (240 ms `ease`), the
+ * Landing as the skeleton: Today's own skeleton is on far glass and the panel on mid, so from `dataBy` the
+ * panel fades over Today's skeleton, drawn under it in the same box, and nothing changes at the landing.
+ */
+export const handoffToSkeleton = (panel: unknown): Animation =>
+  fadeOut(el(panel, 'the panel'), HANDOFF.face.ms, 'ease');
+
+/**
+ * Today's side, under the panel: everything around the stage, and the stage's light, fades in from 120 ms (240 ms `ease`), the
  * stage light comes up over 500 ms `linear`, and the phone's top veil returns from auth's height over 390 ms.
  * The dock, the tokens and the cards behind have their own entrances.
  */
 export const handoffTodayArrive = (
-  slotNode: unknown,
+  stageNode: unknown,
   authVeilHeight: number,
   elapsedMs: number,
 ): Animation[] => {
-  const slot = el(slotNode, 'the card slot');
-  const content = todayContent(slot);
+  const stage = el(stageNode, "Today's stage");
+  const content = todayContent(stage);
   const runs: Animation[] = [];
+  // To whatever opacity the part has at each moment: Today changes it while this runs (a button stops waiting).
   const fadeIn = (node: Element, ms: number, easing: string, at: number) => {
-    const to = getComputedStyle(node).opacity;
-    if (to === '0') return;
     runs.push(
-      node.animate([{ opacity: 0 }, { opacity: to }], {
+      node.animate([{ opacity: 0, offset: 0 }], {
         duration: ms,
         easing,
         delay: handoffWait(at, elapsedMs),
@@ -121,13 +129,15 @@ export const handoffTodayArrive = (
       }),
     );
   };
-  for (let node: HTMLElement = slot; node !== content; node = el(node.parentElement, 'Today'))
+  for (let node: HTMLElement = stage; node !== content; node = el(node.parentElement, 'Today'))
     for (const beside of Array.from(el(node.parentElement, 'Today').children))
       if (beside !== node) fadeIn(beside, HANDOFF.chrome.ms, 'ease', HANDOFF.chrome.at);
-  // The light is the slot's first sibling in the stage; each kind's pool comes up from nothing.
-  const light = slot.parentElement?.firstElementChild;
-  if (light !== undefined && light !== null && light !== slot)
+  // The light is the stage's first child; each kind's pool comes up from nothing, under the same fade.
+  const light = stage.firstElementChild;
+  if (light !== null && light.getAttribute('aria-hidden') === 'true') {
+    fadeIn(light, HANDOFF.chrome.ms, 'ease', HANDOFF.chrome.at);
     for (const pool of Array.from(light.children)) fadeIn(pool, HANDOFF.lightMs, 'linear', 0);
+  }
   const veil = content.parentElement?.querySelector(`:scope > .${GD_SKY_CLASS} > .gd-vig`);
   if (veil instanceof HTMLElement && Math.abs(veil.offsetHeight - authVeilHeight) > 0.5)
     runs.push(
@@ -151,7 +161,7 @@ export const handoffVeilHeight = (layer: unknown): number => {
 export const handoffFaceIn = (node: unknown, elapsedMs: number): void => {
   el(node, 'the face').animate([{ opacity: 0 }, { opacity: 1 }], {
     duration: HANDOFF.face.ms,
-    easing: OUT,
+    easing: SCRIPT_OUT,
     delay: handoffWait(HANDOFF.face.at, elapsedMs),
     fill: 'backwards',
   });

@@ -10,8 +10,10 @@ import type { HandoffTodayState } from './handoff-spec';
 export type HandoffPhase = 'idle' | 'pending' | 'arriving' | 'flying';
 
 export type HandoffToday = {
-  /** The top card's slot, measured when the move starts. */
+  /** The top card's slot, measured when the move starts; null with no card to become. */
   slot: object | null;
+  /** Today's stage: everything of Today around it arrives under the panel. */
+  stage: object | null;
   state: HandoffTodayState;
   /** What the panel shows for that state: the card's face, or Today's skeleton. */
   face: ReactNode;
