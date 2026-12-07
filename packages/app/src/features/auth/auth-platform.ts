@@ -2,6 +2,11 @@
 export const authPointerFine = (): boolean =>
   window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-/** Web: resolves when the page's fonts have loaded, or null when they already have (the screen is ready). */
+/** The two faces the screen draws first: the sentence's and the wordmark's (auth design.md 5.1). */
+const FACES = ['400 16px "Onest"', '650 24px "Schibsted Grotesk"'];
+
+/** Web: resolves when the screen's fonts have loaded, or null when they already have (the screen is ready). */
 export const authFontsReady = (): Promise<unknown> | null =>
-  document.fonts.status === 'loaded' ? null : document.fonts.ready;
+  FACES.every((face) => document.fonts.check(face))
+    ? null
+    : Promise.all(FACES.map((face) => document.fonts.load(face)));

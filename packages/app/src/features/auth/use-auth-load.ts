@@ -40,11 +40,17 @@ export const useAuthLoad = () => {
     const fonts = authFontsReady();
     let live = true;
     if (fonts === null) ready = true;
-    else
-      void fonts.then(() => {
+    else {
+      const done = () => {
         ready = true;
         if (live) tick();
+      };
+      // A font that cannot load is replaced by the stack's next face: the screen still arrives.
+      void fonts.then(done, (cause: unknown) => {
+        console.warn('[auth] a font did not load; the fallback face is drawn', { cause });
+        done();
       });
+    }
     tick();
     return () => {
       live = false;
