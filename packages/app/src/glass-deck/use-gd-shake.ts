@@ -6,7 +6,7 @@ import { haptic } from '@gymos/platform';
 import { cssBezier, GD_FORM, gdAnimate, gdShakeFrames, useReducedMotion } from '@gymos/ui';
 
 /**
- * Web: one shake each time `trigger` goes up (9.15): `translateX` 0, -6, 5, -3, 2, 0 px over 360 ms, the curve on
+ * Web: one shake each time `trigger` rises (9.15): `translateX` 0, -6, 5, -3, 2, 0 px over 360 ms, the curve on
  * each step. Never under reduced motion. The system "error" haptic goes with it (a no-op on the web).
  */
 export const useGdShake = (trigger: number) => {
@@ -14,8 +14,10 @@ export const useGdShake = (trigger: number) => {
   const reduced = useReducedMotion();
   const seen = useRef(trigger);
   useEffect(() => {
-    if (seen.current === trigger) return;
+    // A rise shakes; a fall (the screen resetting the count) only resets what was seen.
+    const rose = trigger > seen.current;
     seen.current = trigger;
+    if (!rose) return;
     haptic('error');
     const frames = gdShakeFrames(reduced);
     const el = ref.current as unknown;
