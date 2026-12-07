@@ -251,3 +251,16 @@ Written by the coordinator from the builder's report; the device findings are th
 5. **The skip fix, seen once on the release app:** after four skips by the button and two short drags (which snapped back) with 151 clients, the top card was upright with no stamp.
 6. **Not measured:** frame rate during drag, throw and turn. Simulator frame rates do not stand for a phone.
 7. **Build traps on this Mac.** `pod install` needs a UTF-8 locale (`LANG=en_US.UTF-8`); without it CocoaPods crashes while printing its own error. A checkout under `Documents` fails code signing of `ExpoModulesJSI.framework` ("resource fork, Finder information, or similar detritus not allowed"): the folder's file sync adds `com.apple.FinderInfo` and `com.apple.fileprovider` attributes, and clearing them does not hold. The build passed from a worktree outside `Documents`.
+
+### 2026-12-07, PR 8 iOS profile on the simulator (coordinator)
+
+Release build of `78014af7`, iPhone 17 simulator, Intel Mac under load, 151 clients. Frame counts come from `simctl io recordVideo`, which writes a frame only when the screen changes; CPU from `sample` and `top`; memory from `footprint`. A simulator on this Mac does not stand for a phone.
+
+1. **Today never reaches 60 fps: it redraws at about 41 to 44 fps for as long as it is on screen, idle or not.** The cause is the sky drift (`use-pool-drift.native.ts`, a repeat without end) under the live `BlurView` of every mid and near glass surface: each surface blurs again on every frame. With only the drift switched off in a test build, the idle screen drew 0 frames, a turn ran at 52 to 64 fps, and `backboardd` (48%), `SimMetalHost` (39%) and the app (20%) left the top of the CPU list. This is the cause of issue 342. Skips and turns with the drift on ran at the same 40 to 44 fps.
+2. **Each sky pool is a CPU-drawn bitmap about 3,146 px square** (`120vmax` is 1,049 pt on this phone, at 3x), about 40 MB each. The main thread spent about 0.75 s in CoreGraphics gradient fills during launch, and CoreAnimation holds 221 MB of the app's 478 MB at rest. Ruling O234: draw the pools small and scale them up.
+3. **Launch:** the JavaScript thread was running in 98% of its samples during the first 8 s, most of it in one microtask checkpoint, so the 3 s between the skeleton and the deck is client work, not the API (`GET /v1/today` answers in 0.30 to 0.35 s; its 107 KB body is not compressed). Function names are not visible in a release build.
+4. **The deal is the roughest stretch:** 30 to 60 fps with gaps of 148, 45, 42 and 33 ms on a cold launch.
+5. **A skip starts with a gap of 72 to 112 ms** (drift off). After five quick skips the front card was blank for over a second before the deck caught up (seen once).
+6. **Memory:** 478 MB at rest, then 546, 557, 619 and 625 MB across 45 skips; the JavaScript heap went from 142 to 244 MB and did not shrink while idle. The last 15 skips added 8 MB. Neither a leak nor its absence is shown.
+7. **Sign in to Today** (drift off): first Today frame about 1 s after the tap, settled deck about 6 s after it; the deal ran at 30 to 56 fps with gaps of 55 and 82 ms.
+8. **Not measured:** anything on a phone, drag frame rate (synthetic drags did not move the card), JavaScript hot spots by function, a long memory soak. Each figure is from one to three runs.
