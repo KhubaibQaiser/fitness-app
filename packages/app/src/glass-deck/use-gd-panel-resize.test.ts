@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { gdPanelResize } from '../../../ui/src/glass-deck/gd-form-logic';
+import { gdPanelCarry, gdPanelResize } from '../../../ui/src/glass-deck/gd-form-logic';
 import { commit, render, resetRuntime } from './fake-react-test-runtime';
 
 const rt = vi.hoisted(() => ({ reduced: false }));
 
 vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('@gymos/ui', () => ({
+  gdPanelCarry,
   gdPanelResize,
   gdSpringCurve: () => ({ durationMs: 492 }),
   gdSpringEasing: () => 'spring',
@@ -24,6 +25,10 @@ class FakeHTMLElement {
     this.natural = value;
   }
   top = 50;
+  /** The inline height the hook holds for a moment to ask the layout where the top would be. */
+  style = { height: '' };
+  /** Where a centring layout puts the top while a height is held; null where the top is anchored. */
+  topWhileHeld: number | null = null;
   animations: {
     keyframes: unknown;
     options: unknown;
@@ -32,7 +37,9 @@ class FakeHTMLElement {
     fail: (e: unknown) => void;
   }[] = [];
   getBoundingClientRect() {
-    return { top: this.top };
+    return {
+      top: this.style.height !== '' && this.topWhileHeld !== null ? this.topWhileHeld : this.top,
+    };
   }
   animate(keyframes: unknown, options: unknown) {
     let settle: () => void = () => undefined;
@@ -116,6 +123,53 @@ describe('the panel resize (doc 9.10)', () => {
       { height: '160px', transform: 'none' },
     ]);
     expect(panel.animations[0]?.options).toEqual({ duration: 492, easing: 'spring' });
+  });
+
+  it('a change of content where the layout centres the panel carries nothing: both edges move evenly (R1)', async () => {
+    await frame('signin', true);
+    // Desktop: 316 tall at 342, then sign-up, 504 tall, which the grid centres at 248.
+    panel.offsetHeight = 316;
+    panel.top = 342;
+    await frame('signin', true);
+    observe();
+    panel.animations.length = 0;
+    panel.offsetHeight = 504;
+    panel.top = 248;
+    panel.topWhileHeld = 342;
+    inner.offsetHeight = 480;
+    await frame('signup', true);
+    observe();
+    expect(panel.animations[0]?.keyframes).toEqual([
+      { height: '316px', transform: 'translateY(0px)' },
+      { height: '504px', transform: 'none' },
+    ]);
+    expect(panel.style.height).toBe('');
+  });
+  it('a change of content where the top is anchored carries the fit\u2019s move; a change inside it the whole move', async () => {
+    panel.offsetHeight = 316;
+    panel.top = 169;
+    await frame('signin', true);
+    panel.offsetHeight = 504;
+    panel.top = 136;
+    inner.offsetHeight = 480;
+    await frame('signup', true);
+    observe();
+    expect(panel.animations[0]?.keyframes).toEqual([
+      { height: '316px', transform: 'translateY(33px)' },
+      { height: '504px', transform: 'none' },
+    ]);
+    // Then an error arrives on the centred desktop: the prototype's reflow carries `t0 - t1`.
+    panel.animations[0]?.settle();
+    await Promise.resolve();
+    panel.offsetHeight = 528;
+    panel.top = 124;
+    panel.topWhileHeld = 136;
+    inner.offsetHeight = 504;
+    observe();
+    expect(panel.animations[1]?.keyframes).toEqual([
+      { height: '504px', transform: 'translateY(12px)' },
+      { height: '528px', transform: 'none' },
+    ]);
   });
 
   it('does not animate when nothing changed, or under reduced motion', async () => {

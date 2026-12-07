@@ -256,6 +256,7 @@ export {
   gdGoCanPress,
   gdGoState,
   gdGoWords,
+  gdPanelCarry,
   gdPanelResize,
   gdLine,
   gdRevealState,

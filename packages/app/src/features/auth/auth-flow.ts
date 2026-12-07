@@ -100,7 +100,10 @@ export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<voi
   try {
     d.dispatch({ type: 'succeeded', from });
     await d.wait(from === 'reset' ? AUTH.leaveMs.reset : AUTH.leaveMs.default);
-    if (still()) d.signedIn(tokens);
+    if (!still()) return;
+    d.signedIn(tokens);
+    await d.wait(AUTH.leaveGiveUpMs);
+    if (still()) throw new Error('auth: the screen is still showing after the session began');
   } catch (cause) {
     // The answer was good and the app then failed (the cache, the route change). It gets only the fault, so
     // nothing that was typed can reach the log; the form opens again so the coach can retry.
@@ -108,7 +111,9 @@ export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<voi
       operation: `auth.${OP[from]}`,
       cause,
     });
-    d.dispatch({ type: 'faulted' });
+    // The session did not begin: the hint that says it did must not stay.
+    d.clearSession();
+    d.dispatch({ type: 'faulted', fine: d.pointerFine(), from });
   }
 };
 

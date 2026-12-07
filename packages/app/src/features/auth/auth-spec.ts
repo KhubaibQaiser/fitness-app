@@ -30,6 +30,12 @@ export const AUTH = {
   load: { showAfterMs: 150, holdMs: 400, crossfadeMs: 240, staggerMs: 20 },
   /** After success the route changes (7.8): 400 ms, 700 after a reset so the sentence can be read. */
   leaveMs: { default: 400, reset: 700 },
+  /**
+   * How long the screen may still be there after the session began. The session replaces the auth screen; if
+   * it has not by then, the route change failed somewhere no catch can see (inside the router), and the form
+   * opens again.
+   */
+  leaveGiveUpMs: 8000,
   entrance: { rise: 8, dealY: '46%', dealScale: 0.94 },
   sentence: { outMs: 100, rise: 8 },
 } as const;

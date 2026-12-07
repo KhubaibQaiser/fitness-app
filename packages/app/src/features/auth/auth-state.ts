@@ -57,7 +57,7 @@ export type AuthAction =
   | { type: 'next'; email: string; fine: boolean; details?: AuthValues; from: AuthView }
   | { type: 'succeeded'; from: AuthView }
   /** The app itself failed after a successful answer: the form opens again with the trouble notice. */
-  | { type: 'faulted' }
+  | { type: 'faulted'; fine: boolean; from: AuthView }
   /** `fine`: a pointer device, where the first input takes focus; on touch the panel does. `keep`: "Edit details". */
   | { type: 'go'; view: AuthView; fine: boolean; keep?: boolean }
   | { type: 'resend' }
@@ -208,15 +208,20 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
         ...(a.keep === true && s.details !== null ? { values: { ...s.details, code: '' } } : {}),
       });
     }
-    case 'faulted':
+    case 'faulted': {
+      // On a code step the one-time code is already spent, so the form cannot be sent again: on to sign in,
+      // the email carried, as after a reset that cannot sign in. On sign in the form opens again as it is.
+      const next = s.view === 'signin' ? s : arrive(s, 'signin', { fine: a.fine });
       return {
-        ...s,
+        ...next,
         phase: 'idle',
         resending: false,
         retry: false,
+        done: false,
         notice: { icon: 'warn', text: AUTH_TROUBLE },
         alert: shout(s, AUTH_TROUBLE),
       };
+    }
     case 'resetSignedOut': {
       const next = arrive(s, 'signin', { fine: a.fine });
       return {
