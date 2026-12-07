@@ -3,8 +3,10 @@ import { authDocRows } from '../auth/auth-doc.test-util';
 import {
   HANDOFF,
   handoffBackAt,
+  handoffCalledOff,
   handoffDataLate,
   handoffLanding,
+  handoffTodayInert,
   handoffWait,
 } from './handoff-spec';
 
@@ -74,5 +76,29 @@ describe('the landing rule (O200)', () => {
     expect(handoffWait(120, 0)).toBe(120);
     expect(handoffWait(120, 50)).toBe(70);
     expect(handoffWait(120, 300)).toBe(0);
+  });
+});
+
+describe('a hand-off that is called off or interrupted (fix round 1, item 1)', () => {
+  it('the route change hung or failed: the hint is cleared, so the form opens again on sign in', () => {
+    expect(handoffCalledOff({ session: false, onPublic: true })).toBe('reopen');
+  });
+  it('a 401 sent the coach to sign in mid-move: the same, whichever route shows at that moment', () => {
+    expect(handoffCalledOff({ session: false, onPublic: false })).toBe('reopen');
+  });
+  it('Back to an auth route during the move, the session on: on to Today', () => {
+    expect(handoffCalledOff({ session: true, onPublic: true })).toBe('home');
+  });
+  it('on Today’s route with the session on there is nothing to do', () => {
+    expect(handoffCalledOff({ session: true, onPublic: false })).toBe('none');
+  });
+});
+
+describe('Today under the auth layer (fix round 1, item 3)', () => {
+  it('is inert while arriving and flying, and at no other time', () => {
+    expect(handoffTodayInert('arriving')).toBe(true);
+    expect(handoffTodayInert('flying')).toBe(true);
+    expect(handoffTodayInert('pending')).toBe(false);
+    expect(handoffTodayInert('idle')).toBe(false);
   });
 });

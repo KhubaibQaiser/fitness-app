@@ -14,7 +14,7 @@ type Loose = AuthAction extends infer A
     ? Omit<A, 'from'> & { from?: AuthView }
     : A
   : never;
-const ANSWERS = ['failed', 'next', 'succeeded', 'resent', 'resetSignedOut'];
+const ANSWERS = ['failed', 'next', 'succeeded', 'resent', 'resetSignedOut', 'faulted'];
 const run = (state: AuthState, ...actions: Loose[]) =>
   actions.reduce(
     (s, a) => authReduce(s, (ANSWERS.includes(a.type) ? { from: s.view, ...a } : a) as AuthAction),
@@ -413,5 +413,61 @@ describe('late answers, leftovers and the reset that cannot sign in (fix round 1
       outcome: { kind: 'notice', notice: { icon: 'off', text: 'n' }, retry: true },
     });
     expect(run(settled, { type: 'go', view: 'signup', fine: true }).view).toBe('signup');
+  });
+});
+
+describe('a fault of the app after a good answer (fix round 3, R3 and R4)', () => {
+  const reset = run(
+    initialAuthState('forgot'),
+    typed('email', 'coach@example.com'),
+    { type: 'submit' },
+    next(),
+    typed('code', '481516'),
+    typed('password', 'correct-horse'),
+    { type: 'submit' },
+    { type: 'succeeded' },
+  );
+  it('on the reset step: the code is spent, so on to sign in, email carried, the sentence no longer says done', () => {
+    expect(reset).toMatchObject({ view: 'reset', phase: 'success', done: true });
+    const s = run(reset, { type: 'faulted', fine: true });
+    expect(s).toMatchObject({ view: 'signin', phase: 'idle', done: false, direction: -1 });
+    expect(s.values).toMatchObject({ email: 'coach@example.com', password: '', code: '' });
+    expect(s.notice).toEqual({
+      icon: 'warn',
+      text: 'GymOS is having trouble. Try again in a minute.',
+    });
+    expect(s.alert.text).toBe('GymOS is having trouble. Try again in a minute.');
+  });
+  it('on sign in: the form opens again where it is, values kept', () => {
+    const ok = run(
+      start,
+      typed('email', 'coach@example.com'),
+      typed('password', 'correct-horse'),
+      { type: 'submit' },
+      { type: 'succeeded' },
+    );
+    const s = run(ok, { type: 'faulted', fine: true });
+    expect(s).toMatchObject({ view: 'signin', phase: 'idle', notice: { icon: 'warn' } });
+    expect(s.values.password).toBe('correct-horse');
+  });
+  it('a late fault for a content the coach has left changes nothing', () => {
+    expect(run(start, { type: 'faulted', fine: true, from: 'reset' })).toBe(start);
+  });
+});
+
+describe('what was typed in secret is dropped at the hand-off (PR A4 fix round 1, item 2)', () => {
+  it('clears the password, the code and the kept details, and nothing else', () => {
+    const start: AuthState = initialAuthState('signin');
+    const typed = (['email', 'password', 'code'] as const).reduce(
+      (s, field) => authReduce(s, { type: 'edit', field, value: `${field}-typed` }),
+      start,
+    );
+    const after = authReduce(
+      { ...typed, phase: 'success', details: { ...typed.values, name: 'S' } },
+      { type: 'forget' },
+    );
+    expect(after.values).toMatchObject({ email: 'email-typed', password: '', code: '' });
+    expect(after.details).toBeNull();
+    expect(after.phase).toBe('success');
   });
 });

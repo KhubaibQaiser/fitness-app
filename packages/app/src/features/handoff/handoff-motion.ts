@@ -4,7 +4,7 @@ import { HANDOFF, handoffWait } from './handoff-spec';
 /**
  * Web: the hand-off's own motion (auth design.md 7.9), on Web Animations as the approved script runs it.
  * Every delay is what is left of the part's time, so a part that starts late still ends on the clock.
- * Native: `handoff-motion.native.ts`.
+ * Web only: native does not hand off (`authHandsOff`).
  */
 const OUT = cssBezier(GD_BEZIER.out);
 /** The script's default curve, which the face arrives on (7.9). */
@@ -170,4 +170,57 @@ export const handoffFaceIn = (node: unknown, elapsedMs: number): void => {
 /** A resize lands the hand-off at once: every part jumps to its end. */
 export const handoffFinish = (runs: readonly Animation[]): void => {
   for (const run of runs) if (run.playState !== 'finished') run.finish();
+};
+
+/**
+ * A hand-off called off after the lift: every animation is cancelled and the panel, its place and the layer's
+ * sky go back to what the layout gives them, so the form is where it was.
+ */
+export const handoffRevert = (parts: HandoffAuthParts, runs: readonly Animation[]): void => {
+  for (const run of runs) run.cancel();
+  const panel = el(parts.panel, 'the panel');
+  for (const key of [
+    'position',
+    'zIndex',
+    'margin',
+    'insetInlineStart',
+    'top',
+    'width',
+    'height',
+  ] as const)
+    panel.style[key] = '';
+  const seat = el(parts.seat, "the panel's place");
+  for (const key of ['width', 'height', 'flex'] as const) seat.style[key] = '';
+  const sky = el(parts.layer, 'the auth layer').querySelector(`:scope > .${GD_SKY_CLASS}`);
+  if (sky instanceof HTMLElement) sky.style.visibility = '';
+};
+
+/** Today under the auth layer: out of the tab and reading order while `held`, and back in when not. */
+export const handoffTodayHold = (wrap: unknown, held: boolean): void => {
+  const node = el(wrap, "Today's route");
+  node.inert = held;
+  if (held) node.setAttribute('aria-hidden', 'true');
+  else node.removeAttribute('aria-hidden');
+};
+
+/**
+ * The landing: the auth screen is gone and focus with it. It goes to Today's screen as a whole (Today's doc
+ * sets no `tabindex` and names no first focus), so the next Tab enters Today at its first control. Not when
+ * something already has focus.
+ */
+export const handoffFocusToday = (wrap: unknown): void => {
+  if (document.activeElement !== null && document.activeElement !== document.body) return;
+  const screen = el(wrap, "Today's route").querySelector(`.${GD_SKY_CLASS}`)?.parentElement;
+  if (!(screen instanceof HTMLElement)) return;
+  screen.tabIndex = -1;
+  screen.style.outline = 'none';
+  screen.addEventListener(
+    'blur',
+    () => {
+      screen.removeAttribute('tabindex');
+      screen.style.outline = '';
+    },
+    { once: true },
+  );
+  screen.focus({ preventScroll: true });
 };

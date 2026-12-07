@@ -1,9 +1,11 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { AUTH_PATH, authBaseOfPath, type AuthBase } from '@gymos/app/features/auth/auth-copy';
+import { handoffCalledOff } from '@gymos/app/features/handoff/handoff-spec';
 import { useHandoff } from '@gymos/app/features/handoff/use-handoff';
+import { getSessionPresence } from '@gymos/app/features/shell/session-presence';
 
 const PUBLIC: readonly string[] = Object.values(AUTH_PATH);
 
@@ -16,6 +18,15 @@ export const useAuthLayer = () => {
   // During the hand-off the route is already Today's: the screen keeps the content it succeeded on.
   const last = useRef<AuthBase>('signin');
   if (onPublic) last.current = authBaseOfPath(pathname);
+  // Back to an auth route while the panel is on its way, the session on: Today is where the coach is going.
+  const left = useRef(false);
+  if (!handingOff) left.current = false;
+  else if (!onPublic) left.current = true;
+  const back = handingOff && onPublic && left.current;
+  useEffect(() => {
+    if (back && handoffCalledOff({ session: getSessionPresence(), onPublic: true }) === 'home')
+      router.replace('/');
+  }, [back, router]);
   return {
     route: onPublic || handingOff ? last.current : null,
     onRoute: (base: AuthBase) => router.push(AUTH_PATH[base]),

@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
+import { GD_SEGMENTED } from '../../../../ui/src/glass-deck/gd-controls-spec';
 import { authDocRow, authDocRows } from './auth-doc.test-util';
-import { AUTH, authFitFloor, authFitTop, authLoadPhase, authTop, authType } from './auth-spec';
+import {
+  AUTH,
+  authFitFloor,
+  authFitTop,
+  authLoadPhase,
+  authRideEasing,
+  authTop,
+  authType,
+} from './auth-spec';
 
 // The ui package's entry loads React Native, which this node test setup cannot parse; the face is the web one's shape.
 vi.mock('@gymos/ui', () => ({
@@ -76,5 +85,23 @@ describe('type and numbers (doc 3.1, 3.3, 3.4, 5.1)', () => {
   it('keeps the pair of 3.3 (868 wide) and 3.4 (760 wide)', () => {
     expect(AUTH.desktop.brand + AUTH.desktop.gap + AUTH.desktop.panel).toBe(868);
     expect(AUTH.compact.brand + AUTH.compact.gap + AUTH.compact.panel).toBe(760);
+  });
+});
+
+describe('the theme switch\u2019s height and the brand\u2019s ride (fix round 3, R7 and R8)', () => {
+  it('the switch is the segmented control\u2019s height: a 44 px button and 4 px of padding each side', () => {
+    const { buttonMinHeight, padding } = GD_SEGMENTED.switch;
+    expect(AUTH.themeSwitchHeight).toBe(buttonMinHeight + 2 * padding);
+    expect(authFitFloor(AUTH.themeSwitchHeight, 28)).toBe(40);
+  });
+  it('the ride never passes its end: the spring\u2019s overshoot is cut off', () => {
+    expect(authRideEasing([0, 0.5, 0.98, 1.004, 1.001, 1], true, 'fallback')).toBe(
+      'linear(0,0.5,0.98,1,1,1)',
+    );
+  });
+  it('where linear() is not supported the shared stand-in curve is used', () => {
+    expect(authRideEasing([0, 1.004, 1], false, 'cubic-bezier(.3,1.3,.55,1)')).toBe(
+      'cubic-bezier(.3,1.3,.55,1)',
+    );
   });
 });

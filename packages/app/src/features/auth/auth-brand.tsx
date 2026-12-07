@@ -2,7 +2,6 @@
 
 import type { ComponentRef, RefObject } from 'react';
 import { Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
-import { GD_SEGMENTED } from '@gymos/ui';
 import { AuthSentence } from './auth-sentence';
 import { AUTH } from './auth-spec';
 import { AuthThemeSwitch } from './auth-theme-switch';
@@ -21,9 +20,6 @@ const veil = (vig: string) =>
     backgroundImage: `radial-gradient(closest-side, ${vig} 30%, transparent)`,
     pointerEvents: 'none',
   }) as unknown as ViewStyle;
-
-export const AUTH_SWITCH_HEIGHT =
-  GD_SEGMENTED.switch.buttonMinHeight + 2 * GD_SEGMENTED.switch.padding;
 
 /**
  * The brand on the sky (auth design.md 5.1): the wordmark, a paragraph, and the sentence. On the phone it
@@ -60,7 +56,7 @@ export const AuthBrand = ({
           style={{
             position: 'absolute',
             end: 0,
-            top: type.wordmark.lineHeight - AUTH_SWITCH_HEIGHT,
+            top: type.wordmark.lineHeight - AUTH.themeSwitchHeight,
           }}
         >
           <AuthThemeSwitch />

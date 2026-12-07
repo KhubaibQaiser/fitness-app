@@ -23,7 +23,55 @@ export const authFollows = ({
 
 /** The route an action moves the screen to by itself, when it is not a link: the reset that cannot sign in. */
 export const authRouteOf = (action: AuthAction): AuthBase | null =>
-  action.type === 'resetSignedOut' ? 'signin' : null;
+  action.type === 'resetSignedOut' || action.type === 'faulted' ? 'signin' : null;
+
+/**
+ * The screen's dispatch: an answer that moves the screen to another route by itself asks for that route first,
+ * so the follow rule does not send the screen back when the request settles.
+ */
+export const authRoutedDispatch =
+  (dispatch: (action: AuthAction) => void, ask: (base: AuthBase) => void) =>
+  (action: AuthAction): void => {
+    const to = authRouteOf(action);
+    if (to !== null) ask(to);
+    dispatch(action);
+  };
+
+/** Asks for routes and remembers the one that has not arrived yet. */
+export const authAsker = () => {
+  let asked: AuthBase | null = null;
+  return {
+    asked: () => asked,
+    /** The route now showing: what was asked for has arrived when it is this one. */
+    seen: (route: AuthBase) => {
+      if (asked === route) asked = null;
+    },
+    ask: (base: AuthBase, route: AuthBase, onRoute: (base: AuthBase) => void) => {
+      if (base === route) return;
+      asked = base;
+      onRoute(base);
+    },
+  };
+};
+
+/**
+ * A route change inside a React transition whose fault still reaches the caller. React runs the transition's
+ * callback at once and reports a throw from it itself, without rethrowing: the fault is kept and thrown after.
+ */
+export const authInTransition =
+  (startTransition: (run: () => void) => void, change: () => void) => (): void => {
+    let fault: { cause: unknown } | null = null;
+    startTransition(() => {
+      try {
+        change();
+      } catch (cause) {
+        // Handed on below: the transition would otherwise keep it from the caller.
+        fault = { cause };
+      }
+    });
+    const kept = fault as { cause: unknown } | null;
+    if (kept !== null) throw kept.cause;
+  };
 
 /**
  * Says whether an answer may still be used: the screen is mounted and has not changed content since the
@@ -33,7 +81,13 @@ export const authRouteOf = (action: AuthAction): AuthBase | null =>
 export const authAnswerGuard = () => {
   let alive = true;
   let moves = 0;
+  let view: string | null = null;
   return {
+    /** Told the content showing on every render: a different one is a move. */
+    showing: (now: string) => {
+      if (view !== null && view !== now) moves += 1;
+      view = now;
+    },
     mounted: () => {
       alive = true;
     },

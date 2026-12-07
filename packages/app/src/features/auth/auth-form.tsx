@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { View as RnView } from 'react-native';
 import { View } from 'tamagui';
 import { GD_FORM, gdButtonLook } from '@gymos/ui';
@@ -26,6 +27,8 @@ const PRIMARY_HEIGHT = gdButtonLook('primary', false).height;
  */
 export const AuthForm = ({ a }: { a: AuthController }) => {
   const { state } = a;
+  // The notice this content arrived with, if any: the form is mounted anew with each content.
+  const [arrivedWith] = useState(state.notice);
   const { view } = state;
   return (
     <>
@@ -60,7 +63,11 @@ export const AuthForm = ({ a }: { a: AuthController }) => {
               </RnView>
             ) : null}
             {state.notice === null ? null : (
-              <AuthNotice key={state.alert.n} notice={state.notice} />
+              <AuthNotice
+                key={state.alert.n}
+                notice={state.notice}
+                rise={state.notice !== arrivedWith}
+              />
             )}
             {/* The class is for the primary's focus ring. The height works around a fault of the shared button:
                 its row is `flex: 1`, merged on the web onto the pressable that has the height, so in a column of

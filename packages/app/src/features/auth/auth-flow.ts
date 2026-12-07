@@ -28,8 +28,10 @@ export type AuthFlowDeps = {
   guard: () => () => boolean;
   pointerFine: () => boolean;
   wait: (ms: number) => Promise<void>;
-  /** The app failed after a good answer: a hand-off that had begun is called off. */
-  failed: () => void;
+  /** The app failed after a good answer: a hand-off that had begun is called off, its panel put back. */
+  callOff: () => void;
+  /** The screen is on its way out by itself (the hand-off's move), so its still showing is no fault. */
+  leaving: () => boolean;
   /** Clears the stored "signed in" hint. Called only where a session could have been set. */
   clearSession: () => void;
   /** The answer was good, before the check draws: where Today's route can load under the screen, it starts now (O200). */
@@ -105,7 +107,12 @@ export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<voi
     d.dispatch({ type: 'succeeded', from });
     d.begin(tokens);
     await d.wait(from === 'reset' ? AUTH.leaveMs.reset : AUTH.leaveMs.default);
-    if (still()) d.signedIn(tokens);
+    if (!still()) return;
+    d.signedIn(tokens);
+    await d.wait(AUTH.leaveGiveUpMs);
+    // Still showing and not on its way out (the hand-off's move ends by itself): the route change failed.
+    if (still() && !d.leaving())
+      throw new Error('auth: the screen is still showing after the session began');
   } catch (cause) {
     // The answer was good and the app then failed (the cache, the route change). It gets only the fault, so
     // nothing that was typed can reach the log; the form opens again so the coach can retry.
@@ -113,8 +120,10 @@ export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<voi
       operation: `auth.${OP[from]}`,
       cause,
     });
-    d.failed();
-    d.dispatch({ type: 'faulted' });
+    // A hand-off that had begun is called off, and the session it began must not stay.
+    d.callOff();
+    d.clearSession();
+    d.dispatch({ type: 'faulted', fine: d.pointerFine(), from });
   }
 };
 

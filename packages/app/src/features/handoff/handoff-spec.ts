@@ -50,3 +50,18 @@ export const handoffWait = (at: number, elapsedMs: number): number => Math.max(0
 /** When the card at `depth` rises from under the top card, or null for a card that does not (the top, the hidden fourth). */
 export const handoffBackAt = (depth: number): number | null =>
   depth === 1 || depth === 2 ? HANDOFF.backAt[depth] : null;
+
+/**
+ * What follows a hand-off that is called off or interrupted. The session is gone (a 401 sent the coach to sign
+ * in, or the route change failed and the hint was cleared): the form opens again on sign in with the trouble
+ * notice. The session is on and the route is a public one again (Back during the move): on to Today. The
+ * session is on and the route is Today's: nothing, the route shows itself.
+ */
+export const handoffCalledOff = (now: {
+  session: boolean;
+  onPublic: boolean;
+}): 'reopen' | 'home' | 'none' => (!now.session ? 'reopen' : now.onPublic ? 'home' : 'none');
+
+/** Today under the auth layer takes no input and is hidden from assistive technology: while arriving or flying only. */
+export const handoffTodayInert = (phase: 'idle' | 'pending' | 'arriving' | 'flying'): boolean =>
+  phase === 'arriving' || phase === 'flying';

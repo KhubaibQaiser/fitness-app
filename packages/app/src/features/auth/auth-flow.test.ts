@@ -48,8 +48,13 @@ const screen = (start: AuthState) => {
     },
     clearSession: () => log.push('clearSession'),
     begin: () => log.push('begin'),
-    signedIn: () => log.push('signedIn'),
-    failed: () => log.push('failed'),
+    // The session replaces the auth screen: the route changes on the web, the root guard acts on native.
+    signedIn: () => {
+      log.push('signedIn');
+      world.on = false;
+    },
+    leaving: () => false,
+    callOff: () => log.push('calledOff'),
   };
   return { world, log, api, deps };
 };
@@ -80,7 +85,15 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     });
     await authSubmit(s.world.state, s.deps);
     expect(s.api.login).toHaveBeenCalledWith('coach@example.com', 'correct-horse');
-    expect(s.log).toEqual(['submit', 'tokens', 'succeeded', 'begin', 'wait 400', 'signedIn']);
+    expect(s.log).toEqual([
+      'submit',
+      'tokens',
+      'succeeded',
+      'begin',
+      'wait 400',
+      'signedIn',
+      'wait 8000',
+    ]);
   });
   it('a reset holds 700 ms so the sentence can be read', async () => {
     const reset = typed(
@@ -104,7 +117,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       '481516',
       'correct-horse',
     );
-    expect(s.log).toEqual(['submit', 'succeeded', 'begin', 'wait 700', 'signedIn']);
+    expect(s.log).toEqual(['submit', 'succeeded', 'begin', 'wait 700', 'signedIn', 'wait 8000']);
     // The reset goes through, the sign-in after it does not: on to sign in, and the reset form shows no failure.
     const t = screen(reset);
     t.api.login.mockRejectedValue(new ApiError(500, 'X', 't'));
@@ -169,19 +182,57 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     await authSubmit(during.world.state, during.deps);
     expect(during.log).toEqual(['submit', 'succeeded', 'begin']);
   });
-  it('a fault after the answer (the cache, the route) is logged and shown as trouble, with the form back to idle (C3)', async () => {
+  it('a fault after the answer (the cache, the route) clears the hint, is logged, and opens sign in with the trouble notice (C3, R2)', async () => {
     const s = screen(signin);
     s.deps.signedIn = () => {
-      throw new TypeError('cache.set is not a function');
+      s.log.push('signedIn');
+      throw new TypeError('router.replace is not a function');
     };
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(authSubmit(s.world.state, s.deps)).resolves.toBeUndefined();
+    expect(s.log).toEqual([
+      'submit',
+      'succeeded',
+      'begin',
+      'wait 400',
+      'signedIn',
+      'calledOff',
+      'clearSession',
+      'faulted',
+    ]);
+    // The same when the route change fails where no catch can see it (inside the router, later): the screen
+    // is still there after the wait, which is the fault.
+    const stuck = screen(signin);
+    stuck.deps.signedIn = () => {
+      stuck.log.push('signedIn');
+    };
+    await authSubmit(stuck.world.state, stuck.deps);
+    expect(stuck.log).toEqual([
+      'submit',
+      'succeeded',
+      'begin',
+      'wait 400',
+      'signedIn',
+      'wait 8000',
+      'calledOff',
+      'clearSession',
+      'faulted',
+    ]);
+    // One clock for the route change and the hand-off: a screen still showing after 8 s is not a fault while
+    // its panel is on the way to Today, which ends by itself.
+    const flying = screen(signin);
+    flying.deps.signedIn = () => {
+      flying.log.push('signedIn');
+    };
+    flying.deps.leaving = () => true;
+    await authSubmit(flying.world.state, flying.deps);
+    expect(flying.log.slice(-2)).toEqual(['signedIn', 'wait 8000']);
+    expect(stuck.world.state).toMatchObject({ phase: 'idle', notice: { icon: 'warn' } });
     expect(s.world.state).toMatchObject({
+      view: 'signin',
       phase: 'idle',
       notice: { icon: 'warn', text: 'GymOS is having trouble. Try again in a minute.' },
     });
-    // A hand-off that had begun is called off, so Today is not left waiting under the screen.
-    expect(s.log).toContain('failed');
     expect(console.error).toHaveBeenCalledWith(
       '[auth.signin] failed after its answer',
       expect.objectContaining({ operation: 'auth.signin' }),

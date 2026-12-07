@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { handoffTodayInert } from './handoff-spec';
 import { createHandoffStore } from './handoff-store';
 
 const TODAY = { slot: {}, stage: {}, state: 'card', face: null } as const;
@@ -90,5 +91,30 @@ describe('the hand-off store', () => {
     expect(store.get().phase).toBe('pending');
     store.cancel();
     expect(store.get()).toMatchObject({ phase: 'idle', today: null, landedAt: null });
+  });
+  it('Today is always released: every way out of arriving or flying ends idle (fix round 1, item 3)', () => {
+    const start = (flying: boolean) => {
+      const m = make();
+      m.store.setRoute(true);
+      m.store.begin();
+      m.store.release();
+      if (flying) m.store.setToday(TODAY);
+      expect(handoffTodayInert(m.store.get().phase)).toBe(true);
+      return m.store;
+    };
+    const landed = start(true);
+    landed.land();
+    expect(handoffTodayInert(landed.get().phase)).toBe(false);
+    // Called off: a fault, the flow's time-out, the session lost, the auth screen unmounting.
+    for (const flying of [true, false]) {
+      const off = start(flying);
+      off.cancel();
+      expect(handoffTodayInert(off.get().phase)).toBe(false);
+    }
+    // Today's route going away (Back) does not leave a later Today inert: it is the phase that holds it.
+    const back = start(true);
+    back.setRoute(false);
+    back.land();
+    expect(handoffTodayInert(back.get().phase)).toBe(false);
   });
 });
