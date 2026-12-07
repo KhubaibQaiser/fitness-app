@@ -147,6 +147,18 @@ export const GD_TYPE_ROLES = {
     tracking: same(0),
     growth: 'control',
   },
+  /**
+   * Auth's light and dark switch (auth 5.6): the segmented control's label, 14 px at every width. The
+   * prototype's `.seg button` is 14 px everywhere; the 13 px of 1024 to 1279 is Today's chips' own rule.
+   */
+  switchLabel: {
+    face: 'ui',
+    weight: 500,
+    weightAlt: 650,
+    metric: { phone: m1(14), compact: m1(14), desktop: m1(14) },
+    tracking: same(0),
+    growth: 'control',
+  },
   /** The phone filter tabs, 650 when on. */
   filterTabLabel: {
     face: 'ui',
@@ -287,6 +299,44 @@ export const GD_TYPE_ROLES = {
     metric: same(m(13, 20)),
     tracking: same(0),
     growth: 'reading',
+  },
+  /** The label inside a field well, 12/16 500 (9.11). */
+  fieldLabel: {
+    face: 'ui',
+    weight: 500,
+    metric: same(m(12, 16)),
+    tracking: same(0),
+    growth: 'reading',
+  },
+  /** The field's value and placeholder, 16/24 400 (9.11). */
+  fieldValue: {
+    face: 'ui',
+    weight: 400,
+    metric: same(m(16, 24)),
+    tracking: same(0),
+    growth: 'reading',
+  },
+  fieldHelper: {
+    face: 'ui',
+    weight: 400,
+    metric: same(m(12, 16)),
+    tracking: same(0),
+    growth: 'reading',
+  },
+  fieldError: {
+    face: 'ui',
+    weight: 500,
+    metric: same(m(14, 20)),
+    tracking: same(0),
+    growth: 'reading',
+  },
+  /** A digit in a code cell, 24/28 display 650 (9.13). The cell is fixed height, so it grows like a control. */
+  codeDigit: {
+    face: 'display',
+    weight: 650,
+    metric: same(m(24, 28)),
+    tracking: same(0),
+    growth: 'control',
   },
 } as const satisfies Record<string, GdRoleSpec>;
 

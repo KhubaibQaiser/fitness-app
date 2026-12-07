@@ -1,0 +1,251 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@gymos/contracts';
+import { authResend, authSubmit, type AuthFlowDeps } from './auth-flow';
+import { authReduce, initialAuthState, type AuthAction, type AuthState } from './auth-state';
+
+vi.mock('@gymos/ui', () => ({}));
+vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+const tokens = { accessToken: 't', expiresIn: 1, me: { id: 'u' } } as never;
+const later = <T>() => {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((ok, no) => {
+    resolve = ok;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+};
+
+/** The screen as the flow sees it: a state the dispatches reduce, and what happened, in order. */
+const screen = (start: AuthState) => {
+  const log: string[] = [];
+  const world = { state: start, on: true };
+  const api = {
+    login: vi.fn(() => Promise.resolve(tokens)),
+    signupCoachStart: vi.fn(() => Promise.resolve({ ok: true })),
+    signupCoachConfirm: vi.fn(() => Promise.resolve(tokens)),
+    signupCoachResend: vi.fn(() => Promise.resolve({ ok: true })),
+    forgotPassword: vi.fn(() => Promise.resolve({ ok: true })),
+    resetPassword: vi.fn(() => Promise.resolve({ ok: true })),
+  };
+  const deps: AuthFlowDeps = {
+    api,
+    dispatch: (action: AuthAction) => {
+      log.push(action.type);
+      world.state = authReduce(world.state, action);
+    },
+    busy: { current: false },
+    resendBusy: { current: false },
+    guard: () => {
+      const view = world.state.view;
+      return () => world.on && world.state.view === view;
+    },
+    pointerFine: () => true,
+    wait: (ms) => {
+      log.push(`wait ${ms}`);
+      return Promise.resolve();
+    },
+    clearSession: () => log.push('clearSession'),
+    signedIn: () => log.push('signedIn'),
+  };
+  return { world, log, api, deps };
+};
+const typed = (state: AuthState, values: Record<string, string>) =>
+  Object.entries(values).reduce(
+    (s, [field, value]) => authReduce(s, { type: 'edit', field: field as 'email', value }),
+    state,
+  );
+const signin = typed(initialAuthState('signin'), {
+  email: ' coach@example.com ',
+  password: 'correct-horse',
+});
+
+beforeEach(() => vi.mocked(console.warn).mockClear());
+
+describe('submit (auth 7.4, 7.5, 7.8)', () => {
+  it('with problems makes no call', async () => {
+    const s = screen(initialAuthState('signin'));
+    await authSubmit(s.world.state, s.deps);
+    expect(s.api.login).not.toHaveBeenCalled();
+    expect(s.world.state.errors.email).toBe('Enter your email address.');
+  });
+  it('success: the call answers, the check draws, the hold passes, then the session begins', async () => {
+    const s = screen(signin);
+    s.api.login.mockImplementation(() => {
+      s.log.push('tokens');
+      return Promise.resolve(tokens);
+    });
+    await authSubmit(s.world.state, s.deps);
+    expect(s.api.login).toHaveBeenCalledWith('coach@example.com', 'correct-horse');
+    expect(s.log).toEqual(['submit', 'tokens', 'succeeded', 'wait 400', 'signedIn']);
+  });
+  it('a reset holds 700 ms so the sentence can be read', async () => {
+    const reset = typed(
+      authReduce(
+        authReduce(typed(initialAuthState('forgot'), { email: 'coach@example.com' }), {
+          type: 'submit',
+        }),
+        {
+          type: 'next',
+          email: 'coach@example.com',
+          fine: true,
+          from: 'forgot',
+        },
+      ),
+      { code: '481516', password: 'correct-horse' },
+    );
+    const s = screen(reset);
+    await authSubmit(s.world.state, s.deps);
+    expect(s.api.resetPassword).toHaveBeenCalledWith(
+      'coach@example.com',
+      '481516',
+      'correct-horse',
+    );
+    expect(s.log).toEqual(['submit', 'succeeded', 'wait 700', 'signedIn']);
+    // The reset goes through, the sign-in after it does not: on to sign in, and the reset form shows no failure.
+    const t = screen(reset);
+    t.api.login.mockRejectedValue(new ApiError(500, 'X', 't'));
+    await authSubmit(t.world.state, t.deps);
+    expect(t.log).toEqual(['submit', 'clearSession', 'resetSignedOut']);
+    expect(t.world.state).toMatchObject({ view: 'signin', values: { email: 'coach@example.com' } });
+    expect(t.world.state.notice?.text).toBe(
+      'Your password is updated. Sign in with your new password.',
+    );
+  });
+  it('a second submit while the first waits does nothing (two Enters in one frame)', async () => {
+    const s = screen(signin);
+    const pending = later<typeof tokens>();
+    s.api.login.mockReturnValue(pending.promise);
+    const first = authSubmit(signin, s.deps);
+    await authSubmit(signin, s.deps);
+    expect(s.api.login).toHaveBeenCalledTimes(1);
+    pending.resolve(tokens);
+    await first;
+  });
+  it('B1: an email edited while sign-up start waits is not the address the code step uses', async () => {
+    const details = typed(initialAuthState('signup'), {
+      name: 'Sample Coach',
+      email: 'coach@example.com',
+      phone: '+923000000000',
+      password: 'correct-horse',
+    });
+    const s = screen(details);
+    const pending = later<unknown>();
+    s.api.signupCoachStart.mockReturnValue(pending.promise as never);
+    const run = authSubmit(s.world.state, s.deps);
+    s.deps.dispatch({ type: 'edit', field: 'email', value: 'other@example.com' });
+    pending.resolve({ ok: true });
+    await run;
+    expect(s.world.state).toMatchObject({ view: 'code', email: 'coach@example.com' });
+    expect(s.world.state.details?.email).toBe('coach@example.com');
+  });
+  it('the session hint is cleared only where a session could have been set', async () => {
+    const s = screen(signin);
+    s.api.login.mockRejectedValue(new ApiError(401, 'INVALID_CREDENTIALS', 't'));
+    await authSubmit(s.world.state, s.deps);
+    expect(s.log).toEqual(['submit', 'clearSession', 'failed']);
+    const f = screen(typed(initialAuthState('forgot'), { email: 'coach@example.com' }));
+    f.api.forgotPassword.mockRejectedValue(new ApiError(429, 'RATE_LIMITED', 't'));
+    await authSubmit(f.world.state, f.deps);
+    expect(f.log).toEqual(['submit', 'failed']);
+  });
+  it('an unmount while the request waits: nothing is set afterwards', async () => {
+    const s = screen(signin);
+    const pending = later<typeof tokens>();
+    s.api.login.mockReturnValue(pending.promise);
+    const run = authSubmit(s.world.state, s.deps);
+    s.world.on = false;
+    pending.resolve(tokens);
+    await run;
+    expect(s.log).toEqual(['submit']);
+    const during = screen(signin);
+    during.deps.wait = () => {
+      during.world.on = false;
+      return Promise.resolve();
+    };
+    await authSubmit(during.world.state, during.deps);
+    expect(during.log).toEqual(['submit', 'succeeded']);
+  });
+  it('a fault after the answer (the cache, the route) is logged and shown as trouble, with the form back to idle (C3)', async () => {
+    const s = screen(signin);
+    s.deps.signedIn = () => {
+      throw new TypeError('cache.set is not a function');
+    };
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await expect(authSubmit(s.world.state, s.deps)).resolves.toBeUndefined();
+    expect(s.world.state).toMatchObject({
+      phase: 'idle',
+      notice: { icon: 'warn', text: 'GymOS is having trouble. Try again in a minute.' },
+    });
+    expect(console.error).toHaveBeenCalledWith(
+      '[auth.signin] failed after its answer',
+      expect.objectContaining({ operation: 'auth.signin' }),
+    );
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('correct-horse');
+  });
+  it('a failed confirm clears the session hint; a failed sign-up start does not (C5)', async () => {
+    const onCode = typed(
+      authReduce(initialAuthState('signup'), {
+        type: 'next',
+        email: 'coach@example.com',
+        fine: true,
+        from: 'signup',
+      }),
+      { code: '123456' },
+    );
+    const c = screen(onCode);
+    c.api.signupCoachConfirm.mockRejectedValue(new ApiError(401, 'OTP_INVALID', 't'));
+    await authSubmit(c.world.state, c.deps);
+    expect(c.log).toEqual(['submit', 'clearSession', 'failed']);
+    const d = screen(
+      typed(initialAuthState('signup'), {
+        name: 'S',
+        email: 'coach@example.com',
+        phone: '+923000000000',
+        password: 'correct-horse',
+      }),
+    );
+    d.api.signupCoachStart.mockRejectedValue(new ApiError(409, 'EMAIL_TAKEN', 't'));
+    await authSubmit(d.world.state, d.deps);
+    expect(d.log).toEqual(['submit', 'failed']);
+  });
+});
+
+describe('resend (auth 5.7)', () => {
+  const code = authReduce(typed(initialAuthState('forgot'), { email: 'coach@example.com' }), {
+    type: 'next',
+    email: 'coach@example.com',
+    fine: true,
+    from: 'forgot',
+  });
+  it('on the reset step asks for the forgot request again, then says a new code is on its way', async () => {
+    const s = screen(code);
+    await authResend(s.world.state, s.deps);
+    expect(s.api.forgotPassword).toHaveBeenCalledWith('coach@example.com');
+    expect(s.log).toEqual(['resend', 'resent']);
+  });
+  it('two presses in one frame send one request (C4)', async () => {
+    const s = screen(code);
+    const pending = later<unknown>();
+    s.api.forgotPassword.mockReturnValue(pending.promise as never);
+    const first = authResend(code, s.deps);
+    await authResend(code, s.deps);
+    expect(s.api.forgotPassword).toHaveBeenCalledTimes(1);
+    pending.resolve({ ok: true });
+    await first;
+    expect(s.deps.resendBusy.current).toBe(false);
+  });
+  it('an answer that arrives after the coach went back to sign in changes nothing', async () => {
+    const s = screen(code);
+    const pending = later<unknown>();
+    s.api.forgotPassword.mockReturnValue(pending.promise as never);
+    const run = authResend(s.world.state, s.deps);
+    s.deps.dispatch({ type: 'go', view: 'signin', fine: true });
+    const left = s.world.state;
+    pending.reject(new ApiError(500, 'X', 't'));
+    await run;
+    expect(s.world.state).toBe(left);
+    expect(s.log).toEqual(['resend', 'go']);
+  });
+});

@@ -1,5 +1,5 @@
-import { SignupScreen } from '@gymos/app/features/signup';
+import { AuthStandalone } from '@gymos/app/features/auth/auth-standalone';
 
 export default function SignupRoute() {
-  return <SignupScreen />;
+  return <AuthStandalone initial="signup" />;
 }

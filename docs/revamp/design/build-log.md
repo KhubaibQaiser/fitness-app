@@ -69,6 +69,138 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 13. **Pass 2, glass depth of the waiting card and the detail pane.** The prototype draws both on far glass (`.card.wait`, `.detail`); pass 1 built them mid. Built far.
 14. **Pass 2, a bug in the deck: several clients leaving in one answer.** Each was marked done from the same stale deck, so only the last stuck. Fixed; a jsdom test covers it.
 
+### 2026-12-07, PR A1a (form parts: field well, reveal, code cells, shake)
+
+1. **`pattern="[0-9]*"` (9.13) has no React Native prop.** `TextInput` takes no `pattern`. The numeric keyboard comes from `inputMode="numeric"` on the web and `keyboardType="number-pad"` on native; the digits-only rule is the input filter, which does not need the attribute. `GD_FORM.cells.input` keeps only `inputMode` and `autoComplete`.
+2. **The doc's `<label for>` has no React Native element.** The input carries `aria-label` (the label text without the asterisk), and the label `Text` is drawn over the well. The asterisk is `aria-hidden` on the web and hidden from accessibility on native.
+3. **Native has no `aria-describedby`.** The web input points at its message line; on native the input's `accessibilityHint` carries the error (or helper) sentence, and the error line is a polite live region. `aria-required` and `aria-invalid` are passed on both.
+4. **The asterisk's weight 600 (9.11) has no native cut.** `font-family.native.ts` maps only Onest 400 and 500. The asterisk is a nested `Text` with `fontWeight: '600'` over the label's face: true 600 on the web (variable font), the label's 500 on a device. Part of the owner's weight call (O217).
+5. **The code digit is display 650, so it throws on native** (O217, unchanged): `GdCodeDigit` cannot draw on iPhone or Android until the owner picks the stand-in. The new `codeDigit` role follows `type-doc.test.ts` like the others.
+6. **Autofill hold-off (9.11) not built.** The doc marks it untested; it needs a pseudo-class rule on the input, and React Native Web's `TextInput` takes no class. A web-only input would be needed. Left out.
+7. **Digit arrival delay is the cell's own index times 28 ms** (the prototype's `i*28`), so a paste that fills cells 3 to 5 starts 84 ms in. The doc says "28 ms apart, left to right", which fits both; the prototype wins.
+8. **The "caret kept at the end on focus, click and key up" is a controlled `selection`** (`start` and `end` at the value's length on every render), not three event handlers. Same result for the user; not run in a browser or on a device.
+9. **The shake's "error" haptic also fires under reduced motion.** The doc says the shake never plays under reduced motion and says nothing of the haptic, which follows the phone's own setting (10.7). Built so: motion off, haptic on. Confirm.
+10. **The reveal puts focus back with `focus()`**, which React Native Web gives no `preventScroll`. The prototype passes it; a page that scrolls on focus would need the screen to hold its scroll.
+11. **"Changing to another form resets every reveal to hidden" (9.12)** is by remount: the reveal's state lives in the field, so a screen that keys each form (the panel's `contentKey`, A1b) resets it. A field that stays mounted across forms would keep its state.
+12. **The slash is an SVG presentation attribute moved by a CSS transition** (`.gd-reveal-slash`), as the ring's arc is. It relies on the browser transitioning `stroke-dashoffset` set through the attribute; not run in a browser.
+
+### 2026-12-07, PR A1b (form parts: panel, resize, exchange, waiting and success)
+
+1. **The top edge is not carried on native (9.10, 10.8).** The doc asks for `translateY` as well as height. A native panel's top edge moves only when the screen's layout moves it, and reading that needs the panel's window position, which depends on the screen's scroll and fit rules (auth 4). Built: height only on native; the web carries both. For the screen's pull request.
+2. **The web resize is triggered by the content's size.** A `ResizeObserver` on the content tells that something changed; a page that moves the panel with no change to its content (a scroll) is not a change, so the resting box is refreshed on scroll and resize instead. The doc's "neither the height nor the top changed" test is `gdPanelResize`; not run in a browser.
+3. **The exchange animates the top edge too when it moves.** The doc says the exchange runs on the height only (the top is not carried, auth's file notes); one resize hook serves both, so a content change that also moves the panel carries the top. To split if auth's desktop notes show it matters.
+4. **The leaving content (web) is a static copy, not a live tree** (fix round 1; see there).
+5. **The panel's other buttons and links doing nothing while the primary waits (9.14) is the screen's rule.** `GdButton` ignores a press while its `form.phase` is not `idle` and says `aria-busy`; it cannot reach the links beside it.
+6. **`expo-linear-gradient` is not installed (build log, PR 1, item 1),** so the band is a View with the `backgroundImage` linear-gradient style (React Native 0.88 and React Native Web), translated and clipped by the button. Not run on a device.
+7. **The native label slide (14 px) uses the control spring,** not the sampled curve over 390 ms (open point 31, unchanged).
+8. **`GdRoll` is typed as its web file for native callers** (`@gymos/ui` exports one name; the bundler picks `gd-roll.native.tsx`). Fix round 1: `GdRollNative` in `gd-roll-native.ts` holds the one cast; removing it needs both roll files to share a props type, and the Today branch changes both, so it is left for after it merges.
+9. **The `ls` and `ls0` tokens are in `gd-form-tokens.ts`,** not in `GLASS_DECK_COLORS`: `tokens.test.ts` compares every colour with the tables of sections 2 to 4, and these two are in 9.14.
+10. **Words rolling back ("Try again", then the button's own).** The button takes `label` and `form.waitingLabel`; the screen passes "Try again" as `label` after no answer and the roll does the rest. Success keeps the waiting words while the label fades.
+
+### 2026-12-07, PR A1a fix round 1
+
+1. **The native reveal's pressed state.** React Native 0.88 has no `aria-pressed`. It has `accessibilityRole="togglebutton"` and `accessibilityState.checked`; the reveal uses those (it exposed `selected` before). A screen reader says "on" or "off" where the web says "pressed". Closest supported; owner to confirm on a device.
+2. **The code cells' label stays `ink-2` on focus** (9.13 and the prototype's `.otp .lb`); 9.11's label-to-`ink` rule is for the field well only. Fixed.
+3. **An empty string is no line.** A helper or error of `""` takes no space and sets no `aria-describedby` (9.11); one function, `gdLine`, decides.
+
+### 2026-12-07, PR A1b fix round 1
+
+1. **The leaving content on the web** (was a second live React tree: forwarded refs overwritten then nulled, ids twice, mount effects replayed). Now a static copy of the old content's DOM: as the old content unmounts, a layout effect's cleanup (which React runs before it removes the node) takes `cloneNode(true)` of it; the exchange puts the copy in an absolutely placed layer at the panel's 12 px padding, strips `id`, `name`, `for` and the `aria-*` references from every element of the copy, makes the layer `inert` and `aria-hidden`, and removes it when its 100 ms fade ends. A copy keeps no input state beyond the value attribute React writes and no event handlers, which is right for 100 ms. A newer change cancels the running fade and the older fade's end clears nothing (a token).
+2. **Strict Mode:** the exchange compares the key with a previous-key ref instead of flipping a first-run flag, so a double-run effect on mount does not play it.
+3. **Accessible name:** while the primary waits or after it succeeds it is named by the words on show (`gdGoWords`); `aria-busy` stays.
+4. **Addition to 9.10:** the web panel has `role="group"` so its `aria-labelledby` is honoured (a `div` with no role is not named by it). Native has `aria-labelledby` as before.
+5. **Native exchange:** the old content is a snapshot shown once more in an absolutely placed layer at the panel's 12 px padding, fading and sliding out over 100 ms `linear`, cleared by a timer of the same length (guarded by its key); it replaces `exiting`, so the new content never sits below it and `onLayout` measures only the incoming content. On native the old content is still a second live tree (there is no DOM to copy); it is `pointerEvents="none"` and hidden from accessibility.
+6. **The waiting primary's native motion depends on primitives** (`labelShift`, `label`, `arrow`, `check`, `band`), so a parent re-render no longer restarts the spring, the fades or the check.
+
+### 2026-12-07, PR A1b fix round 2
+
+1. **Leaving context (native).** The old content of an exchange is rendered under `GdLeavingContext` (true). The parts inside forward no refs (the screen's `inputRef` stays on the live field), do not shake or buzz, and the error line plays no arrival. Fix round 3 added the success haptic to that list. It shows the last committed values, static, for 100 ms. Not verifiable without a device.
+2. **Success haptic (10.7).** On native, as the check starts to draw (140 ms in; at once under reduced motion), once per success; not in the leaving copy.
+3. **Resize rework.** Height from `offsetHeight`; the box is re-read while the screen is not ready and as it turns ready; the observer is set up in a layout effect, so the "from" box is taken before the first paint of new content; a page scroll or resize refreshes only the top, passively, and not while the content's height differs from the last settle.
+4. **The copy is taken and stripped before the ready check.** It is stripped as it is taken (in `onLeave`), so a copy that is never shown holds no secret in a ref; the layer is cleared in a `finally`, and a failed fade is not swallowed.
+5. **Secret marking.** The password field's input and the code input carry `dataSet { gdSecret: 'true' }` (web `data-gd-secret`), and so does each digit drawn in the code cells. `gdStripCopy` empties every element matching `input[type="password"], [data-gd-secret]`: an input's attribute and property, any other element's text. A revealed password is `type=text` and is caught by the mark.
+6. **Reduced motion:** the primary's arrow fades over 120 ms (10.6), as the label and the check do. `GD_FORM.panel.reducedInMs` is removed (nothing read it).
+7. **Known limit, not fixed here:** a scroll during the 492 ms resize is ignored by the page-scroll refresh (it skips while an animation runs) and the top is not refreshed after the animation ends, so the next content change can carry a wrong offset by the scroll distance.
+
+### 2026-12-07, PR A1b fix round 3
+
+1. **The code cells' digits are secret too.** The six digits sit as text in the cells of the copy, so each digit is marked and the copy's stripper empties it; the cells show empty for the 100 ms.
+2. **The leaving copy's tests** run the real selector string (a small evaluator for `tag[attr="v"]` and `[attr]`), and the marking itself is asserted (`gd-field.test.ts`, `gd-code-cells.test.ts`, `gd-code-digit.test.ts`).
+3. **Tests that named more than they checked** are renamed or tightened (the exchange test for a copy taken before ready; the leaving timer asserts its `withTiming` target and 100 ms, linear). The resize test's observer now reports on `observe()`, and a change of key is driven end to end.
+4. **Tests of the leaving behaviour** on native: the shake, the success haptic, the message line's skipped entering, and the provider that says "leaving".
+
+### 2026-12-07, PR A2 (auth screens, S01)
+
+The first time the form parts were drawn in a browser. Web only: see section 3 for native.
+
+1. **One panel, three routes.** The doc draws five contents of one panel (auth 1, 7.6) and keeps the three routes (auth 2). On the web the screen is drawn by the public layout, which stays mounted across `/login`, `/signup` and `/forgot-password`; each page draws nothing; a link changes the content and pushes the route, and the browser's back and forward are followed. On native a route change in the stack replaces the whole screen, so each route starts the screen at its content and the screen then moves between contents by itself, with no route change.
+2. **What "ready" means for auth (7.1).** Auth loads no data. Built: the screen is ready when its two first faces (Onest 400, Schibsted Grotesk 650) have loaded; a face that fails to load is logged and the stack's next face is drawn. The server render draws only the sky, because the layout depends on the window's width.
+3. **Before the skeleton's 150 ms (7.1).** The doc says when the skeleton shows, not what the panel holds before. Built: the skeleton's blocks at opacity 0, so the dealt panel has its final size.
+4. **The theme switch on a 390 px phone (open point 17), measured.** The control is 128.7 by 52. Centred on the wordmark's line it would span y 106.2 to 158.2 and x 245.3 to 374, over the sentence row (which starts at y 150.2 and runs to x 314 for sign in): 8 px of overlap. Built: its foot on the wordmark's foot (y 94.2 to 146.2), 4 px clear of the sentence, 16 from the right edge. Desktop: 32 from the top and the right, as the doc says. A choice for the owner.
+5. **The brand during a panel resize (open point 16).** Built: when a change inside one content moves the brand (the phone fit, or a desktop pair taller than the window), the brand rides the same layout spring as the panel's top edge, at every width. When the content itself changes the brand re-centres at once, as 5.1 describes. On the phone the prototype's brand jumps while the panel's top is carried; the build rides. A choice for the owner.
+6. **"A real form with a submit button" (8.2, 9) is not met to the letter.** The shared primary is a pressable with `role="button"`, not a submit button, and `packages/app` may not write raw elements. Enter submits from every input through the input's own submit handler; there is no `form` element.
+7. **Shared part changed: `GdCodeCells` takes `onSubmitEditing`.** React Native Web's `TextInput` stops key events from reaching a parent, so the screen could not hear Enter in the code input. Test: `gd-code-cells.test.ts`.
+8. **Shared part fault, worked around, not fixed: the form primary collapses to its label's height on the web.** `GdButton`'s row is `flex: 1`, and on the web the row's style is merged onto the pressable that also carries `height: 56`; in a column of unset height the flex basis wins and the button measured 24 px tall. The auth form gives the button's wrapper its height (56 plus the 4 above). The fix belongs in `gd-button.tsx`, which the Today branch also changes, so it is left for after that merges.
+9. **The entrance and the panel's resize.** The deal's transform is on a wrapper around the panel. The panel's resize was "ready" while the deal was still in flight, so its last box was seeded mid-flight and the first change afterwards (an error, a change of content) started about 150 px too low. Seen in the first frame sequence of 7.6. Built: the panel's `ready` turns true 440 ms after the screen first draws (at once under reduced motion).
+10. **Locked out (state 9) cannot be reached** until the API answers `ACCOUNT_LOCKED` (10.4, the next pull request). A lock-out shows the rate-limit notice. The answers are a table by problem code per call (`auth-outcomes.ts`), so the lock-out is one more line; the `lock` icon is not added until then.
+11. **`INVALID_JOIN_CODE` at confirm.** 10.3 puts it "under Gym join code", which the code step does not have. Built as the duplicates at confirm: back to the details, under the join code.
+12. **No answer on forms other than sign in.** 5.7 gives "Try again" to sign in only. The other forms show the same `off` notice and keep their own words.
+13. **A reset that succeeds and a sign-in that then fails.** Not in the doc. The reset form shows the trouble notice.
+14. **Icons of the notices 10.3 leaves without one** (a failed resend, a 422): `warn`.
+15. **Success and the session.** The session flag is set after the 400 ms (700 ms after a reset) of 7.8, not before, so the native root guard does not replace the screen while the check draws.
+16. **A link's icon fades with its words** over 140 ms `linear` (corrected in fix round 1: it first cut to `ink`, which the prototype's `currentColor` icon does not). The icon's colour is a stroke attribute; a style rule on the link's icon gives the stroke the same transition, and the two colours were sampled equal through a hover.
+17. **The alert region keeps its last sentence across a change of content,** as the prototype does.
+18. **The app's global focus ring** (`*:focus-visible`, offset 2 px, the Floodlight colour) is replaced inside the auth screen by the doc's ring: 2 px `focus` at -3 px, `on-lens` at -4 px on the primary.
+19. **`AuthHero` (the F8 illustration) has no user now.** It is a kit part with its own tests, so it is left for the removal at the end (O210).
+20. **Shared part fixed: the web sky kept drifting under reduced motion.** The rule that stops the drift (`.gd-pool`) was less specific than the one that starts it (`.gd-pool[data-pool="sun"]`), so it lost. Now `.gd-pool[data-pool]`. Found by the reduced-motion browser test, which sees the sky for the first time on `/login`. Test: `sky-web-css.test.ts`.
+21. **Shared parts, types only: the mobile typecheck now reaches the web files of the form parts** (the mobile routes import the auth screen), and its Tamagui style type rejects their styles. Casts added in `gd-field.tsx`, `gd-code-cell.tsx`, `gd-go-body.tsx`; `gd-panel-copy.ts` iterates through `Array.from`. `glass-deck-recipe.tsx` and `glass-surface-base.tsx` are the Today branch's own two fixes, taken as they are so the two branches merge without a conflict.
+22. **The reduced-motion browser test excuses the primary's check** (`.gd-check`): it sits at opacity 0 until the form succeeds, which is an outcome, not an animation that never ran.
+
+### 2026-12-07, PR A2 fix round 1
+
+Shared parts changed, each with a test:
+
+1. **The field's input fills its well** (`gd-field.tsx`: `width` and `height` 100%, as 9.11 says). Without them the value and the password dots sat 1 px high at every width. Measured after, ink rows of the value: equal to the prototype at 390x844, 390x664, 800x1000, 1100x760 and 1440x1000, light and dark. The code cells' hidden input gets `width: 100%` too.
+2. **The code input carries `pattern="[0-9]*"` on the web** (9.13), set on the element by `use-gd-code-pattern.ts`, since React Native Web's `TextInput` has no such prop. This replaces item 1 of PR A1a for the web.
+3. **The panel's resize does not run for a change under half a pixel** (`gdPanelResize`). It ran for 316 to 316 with a top change of 0.018 px, which put the text under a fractional transform for 492 ms.
+4. **Under reduced motion the focus ring cuts in.** The app's reduced-motion rule lets every outline colour fade, and the ring's resting colour is black, so it faded in from black. The well's reduced-motion rule now limits its own transition to fill and shadow.
+5. **One style helper, `gdWebStyle`, for the web parts that the mobile typecheck also reads** (`gd-field.tsx`, `gd-code-cell.tsx`, `gd-go-body.tsx`): it takes the style as a plain object, so there is no cast and no lint directive. `glass-deck-recipe.tsx` and `glass-surface-base.tsx` keep the Today branch's own lines, directives included, so the two branches merge without a conflict.
+
+The screen:
+
+6. **A real `form` element.** React Native Web renders a view with `role="form"` as a `form` and a pressable with `role="button"` as a `button`, but passes on neither a submit handler nor the button's type. Both are set on the elements (`use-auth-form-element.ts`): validation off, the primary is `type="submit"`, the submit event's default is prevented. Measured in the browser: the fields are inside the `form`; `autocomplete` is `username`, `current-password` and so on as 5.3 says. React Native Web also stops Enter's default in a text input, so Enter never reaches the browser's own implicit submission (0 clicks, 0 submit events counted); Enter submits through each input's submit handler and a press through the button, and both call the one submit function. This replaces item 6 of the first entry.
+7. **The calls moved out of the hook into `auth-flow.ts`,** plain functions with their dependencies passed in, so the orchestration is tested without a renderer (`auth-flow.test.ts`): what was sent is what the next step uses; success order; the double-submit guard; an unmount; a late answer.
+8. **A reset that goes through and a sign-in that then fails** moves on to sign in, the email carried, with the notice "Your password is updated. Sign in with your new password." (`warn` icon). The words are the coordinator's default: a choice for the owner. This replaces item 13 of the first entry.
+9. **"No answer" is a failed fetch only,** told by the engines' own words ("Failed to fetch", "Load failed", "NetworkError when attempting to fetch", "Network request failed", Expo's "fetch failed: "). Any other error after a call is the trouble notice, and a fault after a successful answer is thrown, not shown as an answer.
+10. **The phone's switch at the fit floor** keeps 4 px from the top (it ended at y 0). 4 px is what fits: the switch is 52 tall and the sentence row it must not cover starts at 56. Measured at 390x664, sign-up with four errors: switch y 4 to 56, panel y 100 as before.
+11. **The switch is first in the tab order** on desktop (it is drawn before the scrolling layer and sits above it); on the phone it was already before the panel. The entrance still puts focus in the first input of the content showing, whichever route was loaded.
+12. **The skeleton that fades out is the one that was showing,** not a new copy, so its breath does not restart.
+
+Not changed, with the measurement:
+
+13. **The footer row's text sits on an exact half pixel in the approved design** (20 px text centred in a 47 px row), and Chrome breaks that tie differently per layer chain. At 390x664 sign in the build draws it 1 px lower than the prototype (ink 444 to 457 against 444 to 456); the geometry is equal to 1/64 px. The prototype itself rounds both ways: down at 390x664 sign in and at 1440 sign-in errors, up at 1440 sign-up errors (the UI re-review's measurement), so no fix matches it in every state. Left as it is, and listed for the owner (round 2): leave it, or snap the footer text to a whole pixel and accept 1 px against the file where the file rounds the other way.
+14. **The switch's labels at 1024 to 1279 were 13 px;** fixed in round 2 (below).
+15. **One answer's parts start one frame apart in the animation records** (the label, then the roll, error line, shake and resize). The painted frames match the prototype at normal speed and at a 4x slow-down (the UI re-review's measurement), so it is left as it is.
+
+### 2026-12-07, PR A2 fix round 2
+
+1. **A reset that goes through and cannot sign in moves the route too.** Round 1 moved the content to sign in but left the route on forgot, so the route-follow rule sent the screen back to forgot and the notice was lost. Now the answer asks for the sign-in route as it is dispatched. The follow rule, the answer guard (a count, so A to B to A still drops an old answer) and the order in which a session begins are pure functions in `auth-route.ts`, tested. Checked in the browser with the reset's sign-in answering 401 and 500, at 390x844 and 1440x1000, light and dark: the route is sign in, the email is carried, the password is empty, the notice is in the slot above the primary with its icon, 64 tall (two lines, as the other two-line notices), the panel 388.
+2. **Shared part: the theme switch has its own label role, 14 px with line height 1 at every width** (`switchLabel`, variant `switch` of the segmented control). The filter tabs' and Today's chips' 13 px are unchanged. Measured at 1100x760: 14px/14px.
+3. **The phone fit counts the switch.** Its foot stays on the wordmark's foot at every height, and the brand's top floor on the phone is 40 instead of the doc's 24 (16 + 52 - 28), so the switch keeps 16 px from the top. Measured at 390x664, sign-up with four errors: switch y 16 to 68 and never above 16 during the move (the brand's ride no longer overshoots its end), wordmark y 40, sentence y 72, panel y 116. This state scrolls 16 px more than the prototype (76 against 60), and sign-up's duplicate states at 390x664 sit 4 px lower than the prototype (floor 40 against a fitted 35.96). Round 1's 4 px clamp is gone.
+4. **A fault of the app after a good answer** (the cache write, the route change) is logged with its operation and shown as the trouble notice with the form open again; it was an unhandled rejection with the panel left shut.
+5. **"Resend code" pressed twice in one frame sends one request.**
+6. **"No answer" also covers** React Native's "Network request timed out", Chromium's "network error" (the body's stream breaking), and older Safari's "The network connection was lost." and "The Internet connection appears to be offline.".
+
+### 2026-12-07, PR A3 (the lock-out's own problem code, state 9)
+
+1. **The wait is derived from the stored row, no schema change.** The back-off keeps `count` (failures in the streak) and `window_start` (the latest one) in `rate_limits`. A refused attempt reads the wait as `window_start + back-off - now`, using the limiter's own back-off expression, rounded up to a whole second and at least 1. It travels as `retryAfterSeconds` in the problem body and as a `Retry-After` header.
+2. **The client rounds minutes up from seconds.** 1 to 60 s read "in 1 minute", 61 s "in 2 minutes", 900 s "in 15 minutes"; no wait (or 0) reads "in a few minutes".
+3. **"reset your password" is plain text.** Section 6 and 10.4 give the notice as one sentence and say nothing of a link, and 5.4 draws the notice well as a sentence with an icon, so it is not one. A link would be a choice for the owner.
+4. **Sign in only.** Section 10.3 gives the other calls one 429 sentence, so `ACCOUNT_LOCKED` is mapped for sign in alone; another call that got it would show its own 429 notice.
+5. **Shared part changed: the `lock` icon** is added to the Glass Deck icon set from section 8 of the shared doc, character for character (`gd-icon-paths.test.ts`).
+6. **Fix round 1 (2026-12-07).** A lock-out stays a lock-out when the wait cannot be read: the answer is `ACCOUNT_LOCKED` with no wait, which the screen reads as "in a few minutes". The wait is clamped to the back-off's 15-minute cap.
+7. **The doc's open words stay as ruled (O200).** 10.2 still says "RATE_LIMITED" for the lock-out in its table row; the code now answers `ACCOUNT_LOCKED`. The pairs for state 9 are added by the screens builder.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -79,6 +211,19 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 ### 2026-12-06, PR 8 (Today, web)
 
 1. **O222 and the brief.** Where the ruling's wording and the PR 8 brief's order of work differ on what the web build covers first, the brief's web-first scope was built; native is a later phase (section 3 below).
+
+### 2026-12-07, PR A1a (form parts)
+
+None found in this unit. The doc and the prototype agree on every number the tests compare (`gd-form-spec.test.ts`, section 9.11 to 9.13 and 9.15).
+
+### 2026-12-07, PR A2 (auth screens, S01)
+
+1. **Sign-up arriving at 390x664.** The prototype leaves the panel at y 169 and the page scrolls (its fit does not run on a change of content, auth 14.2); the build fits it (O200, section 4): top padding 60, panel y 136, the column exactly 664. The pair for state 11 at 390x664 shows this difference, and it is the ruled one.
+2. **3.2's "the page scrolls by 33 px"** describes the file; with O200 the built page does not scroll there.
+
+### 2026-12-07, PR A2 fix round 1 and 2
+
+1. **The switch's label size at 1024 to 1279.** Shared section 5's row "Segmented control label" gives 13 px there; auth 5.6 and shared 9.1 give the segmented control 14 px. The approved prototype decides: its `.seg button` is 14 px with line height 1 at every width, and its only 13 px rule in that range is `.chips button`, Today's filter chips, which is where section 5's 13 comes from. Built (round 2): the switch is 14 px at every width through its own role; the shared control's other uses keep the table's sizes. For the design lane: section 5's row should say the 13 is the chips'.
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -137,6 +282,43 @@ Seen on the iPhone 17 simulator (iOS 26.5, Expo Go, Metro in watch mode) by eye,
 | Gesture velocity (throw)                 | as `today-drag` thresholds                             | as built; velocity read from the pan's `onDeactivate` (Gesture Handler 3 hook API)                 | iPhone 17 sim: a fast upward fling skips; a slow short drag snaps back                                        |
 | Weight 650, native                       | O217: one substitute, 600 or 700                       | 600 is the value left in the branch; 700 was shown for comparison and reverted                     | iPhone 17 sim: `native/ios-650-as-600-light.png` and `native/ios-650-as-700-light.png` for the owner's choice |
 | Grain                                    | a tiled texture                                        | a grid of 160 px tiles (`grainTilesPerSide`), since iOS Fabric does not tile `resizeMode="repeat"` | iPhone 17 sim: no lighter 160 px patch any more                                                               |
+
+### 2026-12-07, PR A1a (form parts)
+
+Nothing was run on a device or in a browser (the brief forbids both). First values to test, all "not run":
+
+| Value                       | Doc says                                          | Value built                                                                         | Device  |
+| --------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- | ------- |
+| Focus fill and label colour | `interpolateColor` on a shared value              | `withTiming` 0 to 1: fill 240 ms `ease`, label 140 ms `linear`                      | not run |
+| Focus ring                  | "a 2 px `focus` ring cuts in, drawn inside at -2" | an inset `boxShadow` layer of 2 px (no outline in React Native), on top of the edge | not run |
+| Error edge                  | `inset 0 0 0 1px` of `flag` 62%                   | an inset 1 px layer in `flag` at .62 alpha (`hexWithAlpha`)                         | not run |
+| Error line arrives          | `entering` fade plus a 4 px drop                  | custom entering worklet, 240 ms `OUT`; reduced motion: `FadeIn` 120 ms              | not run |
+| Reveal slash                | `useAnimatedProps` on the path                    | `strokeDashoffset` `withTiming` 240 ms `out`, dash array 22                         | not run |
+| Code digit arrival          | `withSpring(control)` per cell, `withDelay`       | `withDelay(i * 28, withSpring(1, control))` on scale and opacity                    | not run |
+| Caret blink                 | `withRepeat` of an opacity step                   | `withRepeat(withSequence(withDelay(550, 0), withDelay(550, 1)), -1)`                | not run |
+| Shake                       | `withSequence` of `withTiming` steps              | five `withTiming` steps of 72 ms, the doc's bezier on each; "error" haptic          | not run |
+| Code input                  | hidden `TextInput`, `oneTimeCode`, `sms-otp`      | as written, plus `keyboardType="number-pad"`; opacity 0, 16 px text                 | not run |
+
+### 2026-12-07, PR A1b (form parts)
+
+| Value               | Doc says                                          | Value built                                                                             | Device  |
+| ------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------- | ------- |
+| Panel height        | `withSpring(layout)` on height and `translateY`   | height only, from the content's `onLayout`; first layout and reduced motion set at once | not run |
+| Content exchange    | keyed children with `exiting` and `entering`      | custom `entering` (16 px, 100 ms in, layout spring) and `exiting` (100 ms `linear`)     | not run |
+| Band of light       | `withRepeat(withTiming)` on a translated gradient | `translateX` -110% to 290%, 1100 ms, `bezier(.4,0,.2,1)`, `backgroundImage` gradient    | not run |
+| Label to the middle | 14 px over 390 ms on the control spring curve     | `withSpring(control)` on `translateX`                                                   | not run |
+| Success check       | `withDelay(140, withTiming(0, {duration: 240}))`  | the same plus the doc's `out` bezier, on `strokeDashoffset` 30 to 0                     | not run |
+
+### 2026-12-07, PR A1b fix round 1
+
+| Value                          | Doc says                                         | Value built                                                                  | Device  |
+| ------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------- | ------- |
+| Native exit of the old content | `exiting`, out of the flow at the padding (9.10) | an absolute layer, `withTiming` 100 ms `linear`, timer clear; not run        | not run |
+| Native entering                | `entering` from 16 px, 100 ms in                 | only on the commit that follows a change of key, not on first mount; not run | not run |
+
+### 2026-12-07, PR A2 (auth screens, S01)
+
+Nothing was run on a device or the simulator. On this branch's base native still throws for weight 650 (item 3 of the foundation's gaps; O217): the wordmark, the primary's label, the strong link, the theme switch's active label and the code digits are all 650, so the screen cannot draw on an iPhone until the substitute cut, which is on the Today branch, has merged. The code is written for both platforms and typechecks. Not built on native, all cuts for now (`auth-motion.native.ts`): the entrance deal and brand rise, the skeleton's crossfade and the blocks' stagger, the sentence's exchange, the notice's rise, the brand's ride. Native differences by design of the platform: the top veil keeps the shared height (the phone's taller veil of 3.6 is a web style rule); the quiet link's underline is the system's (open point 12); no balanced wrapping (shared open point 21); the fit rule runs from `onLayout`, one frame after the change; the top edge is not carried (PR A1b, item 1).
 
 ## 4. Evidence notes
 
@@ -265,3 +447,38 @@ Release build of `78014af7`, iPhone 17 simulator, Intel Mac under load, 151 clie
 7. **Sign in to Today** (drift off): first Today frame about 1 s after the tap, settled deck about 6 s after it; the deal ran at 30 to 56 fps with gaps of 55 and 82 ms.
 8. **Pass 9, small pools (`622a6fa4`, O234), checked on the release app:** each pool is drawn 128 pt square and scaled up by the drift transform. Memory at rest fell from 474 MB to 397 MB (CoreAnimation 220 MB to 146 MB), both read with Reduce Motion on, 14 s after launch. A still screenshot before and after differs only in the status-bar clock (377 of 3,162,132 px, at a threshold of 6 summed over the colour channels), so no banding or shift shows at that threshold. Frame rate and launch time were not re-measured after the change, and the pools were not compared while drifting.
 9. **Not measured:** anything on a phone, drag frame rate (synthetic drags did not move the card), JavaScript hot spots by function, a long memory soak. Each figure is from one to three runs.
+
+### 2026-12-07, PR A1a (form parts)
+
+Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: numbers and timings of 9.11 to 9.13 and 9.15; `gd-form-logic.test.ts`: the code input rule, the active cell and caret, the arrival delays, the accessibility attribute set, the error edge colour, the reveal state, the shake steps; `gd-form-look.test.ts`: the well shadow string against 9.11 and the stylesheet's timings; `type-doc.test.ts`: five new type roles; `gd-icon-paths.test.ts`: `warn`), by typecheck, lint and format check. Nothing was rendered: every web CSS or Web Animations path and every native Reanimated path is **not run**.
+
+1. **This pull request is the first half of S01.** The whole unit (these parts plus the panel, its resize rule and content exchange, and the waiting and success primary) came to about 2,450 changed lines without tests, past the brief's 1,200. It is cut as the brief proposes: A1a (field well, reveal, code cells, shake, the `warn` icon, five type roles) here; A1b (panel, resize, exchange, the primary's waiting and success, `ls` and `ls0`) on its own branch cut from this one.
+2. **Accessibility attributes are tested through `gdFieldA11y`** (`aria-required` only when required, `aria-invalid` always, `aria-describedby` when there is a message line), which both field files and the code cells spread onto the input. The hidden asterisk and cells are `aria-hidden` (web) and hidden from accessibility (native) in the component files; there is no renderer in the unit-test setup (`.test.ts` only, node), so the components themselves are checked by typecheck and lint, not rendered.
+3. **Parts and numbers.** The numbers live in `packages/ui/src/glass-deck/gd-form-spec.ts`, the maths in `gd-form-logic.ts`, the well shadow in `gd-form-look.ts`, the web motion in `gd-form-web-css.ts`; the components are in `packages/app/src/glass-deck/` (`gd-field`, `gd-password-reveal`, `gd-code-cells`, `gd-shake`, each with a `.native.tsx`).
+
+### 2026-12-07, PR A1b (form parts)
+
+Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10 panel numbers, 9.14 numbers and the `ls` and `ls0` table), `gd-form-logic.test.ts` (the resize decision, the exchange travel, the primary's state per phase and under reduced motion, the check path), typecheck, lint and format check. Not rendered or run. `GdButton`'s new `form` prop is the only change to an existing part: it adds a prop and changes nothing for a button without it.
+
+### 2026-12-07, PR A1a fix round 1
+
+1. **Decided (owner, 2026-12-07, "Keep the haptic"):** the shake's "error" haptic also fires under reduced motion; the motion is off, the haptic follows the phone's own setting.
+2. **Tests added.** `use-gd-error-arrive.test.ts` reads the hook as the effect it registers (React and the ui package stood in for): the arrival is keyed on an error being present and plays the 240 ms fade and 4 px drop, and does not re-key for an unchanged line; the forwarded ref is re-attached when it changes. `gd-field-wiring.test.ts` reads the field and code-cell files for the wiring a renderer would see (the well gets `shakeTrigger`; the code label stays `ink-2`), because the package has no renderer. `gdLine` is tested in `gd-form-logic.test.ts`.
+
+### 2026-12-07, PR A1a fix round 2
+
+1. **The shake plays only when its trigger rises** (9.15: "goes up"); a lower value resets what was seen. The haptic follows the same rule and still fires under reduced motion.
+2. **Tests.** `fake-react.ts` is a small React for hook tests (this package has no renderer): refs, state and memo slots by call order, effects that run when their deps changed, cleanups on re-run and unmount. `use-gd-shake.test.ts` (web and native), `use-gd-error-arrive.test.ts` and the forwarded-ref test run the real hooks through it. `gd-field.test.ts` and `gd-code-cells.test.ts` call the components and read the element tree they return (the well receives the shake trigger and wraps the input, the message line gets the normalised helper and error, the code label stays `ink-2`). The source-text assertions are gone.
+
+### 2026-12-07, PR A1a fix round 3
+
+1. **Test helper renamed** `fake-react.ts` to `fake-react-test-runtime.ts` (the repo's own test helper is `blur-test-mocks.ts`: a `-test-` word before the noun), and its header now lists every way it differs from React (cleanups and setups one effect at a time, `===` for deps, `useImperativeHandle` deps, `setState` that does not re-render, Strict Mode per effect, no providers).
+2. **The code cells' label colour is tested on native** as well as on the web (`gd-code-cells.test.ts` runs the same assertions on both files).
+
+### 2026-12-07, PR A2 (auth screens, S01)
+
+1. **How the pairs were made.** Headless Chromium (Playwright) at 390x844, 390x664 and 1440x1000, light and dark, the prototype file on the left and the local web build on the right, each at true size. The prototype's states come from its own state list. The build is driven as a coach would (typing, pressing), with the prototype's own values.
+2. **The API's answers in the pairs are stand-ins at the network layer** (Playwright's request routing): no local API or database was run for this pull request. Each stand-in is the status and problem code the route file gives for that outcome (auth 10.2). The call-to-outcome mapping is covered by `auth-outcomes.test.ts`; a signed-in run against the local API is still owed.
+3. **Three holds used only for the pictures:** the loading state holds the fonts' load open so the skeleton stays; the two success states hold the 400 ms and 700 ms timers (in both files) so the drawn check can be pictured before the route changes; the Next.js development badge is hidden.
+4. **Measured, prototype and build, panel height and top and the wordmark's top, for every pair:** equal in every state at the three sizes and both themes, except state 11 at 390x664 (section 2, item 1). Sign in, idle, also matches every row of the tables in auth 3.1 and 3.3 to the tenth of a pixel (wordmark, sentence, wells, reveal, "Forgot password?" at x 222.1 and 1002.1, the primary, the footer link at x 172.7 and 952.7, the top veil 396 and 320).
+5. **Frame sequences** (0, 25, 50, 75 and 100% of the clip, prototype above build): every Web Animation is paused as it is made and its time set by hand. CSS transitions (the well's fill, the primary's label) run free, so they are not stepped.

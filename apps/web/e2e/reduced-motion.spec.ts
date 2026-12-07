@@ -22,6 +22,14 @@ const motionState = (page: Page) =>
         const style = getComputedStyle(element);
         if (style.display === 'none' || style.visibility === 'hidden') return false;
         if (isRnwImageShadow(element)) return false;
+        // The form primary's check is hidden until the form succeeds, then fades in (shared design.md 9.14):
+        // it waits for an outcome, not for an animation. After success it is drawn (dash offset 0) and
+        // must be seen, so only a check that is not drawn is excused.
+        if (
+          element.classList.contains('gd-check') &&
+          element.getAttribute('stroke-dashoffset') !== '0'
+        )
+          return false;
         const box = element.getBoundingClientRect();
         return box.width > 0 && box.height > 0 && Number(style.opacity) === 0;
       })

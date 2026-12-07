@@ -34,6 +34,12 @@ const ROWS: Record<GdTypeRole, Check> = {
   cardBackName: { row: 'Name on the card back' },
   smallLabel: { row: 'Small label' },
   segmentedLabel: { row: 'Segmented control label' },
+  // The switch is named by the auth doc (5.6), not this table, whose 13 at 1024 to 1279 is the chips'. Checked
+  // where the two agree; its 14 at every width is held to the prototype in `gd-controls-spec.test.ts`.
+  switchLabel: {
+    row: 'Segmented control label',
+    says: { phone: (m) => new RegExp(`^${m.size} \\(`), desktop: (m) => new RegExp(`^${m.size}$`) },
+  },
   filterTabLabel: {
     row: 'Segmented control label',
     says: { phone: (m) => new RegExp(`\\(${m.size} on phone filter tabs\\)`) },
@@ -79,6 +85,11 @@ const ROWS: Record<GdTypeRole, Check> = {
   listRowStatus: { row: 'List row status line' },
   listRowFigure: { row: 'List row figure' },
   chartNotePill: { row: 'Weigh-in chart note pill' },
+  fieldLabel: { row: 'Field label' },
+  fieldValue: { row: 'Field value' },
+  fieldHelper: { row: 'Field helper line' },
+  fieldError: { row: 'Field error line' },
+  codeDigit: { row: 'Code cell digit' },
 };
 
 const table = docTypeRows();

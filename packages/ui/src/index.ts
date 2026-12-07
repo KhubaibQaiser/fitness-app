@@ -213,6 +213,8 @@ export { gdSpringCurve, gdSpringEasing, sampleSpring } from './glass-deck/gd-spr
 export { gdAnimate, resolveAnim } from './glass-deck/gd-anim';
 export { useGdPress } from './glass-deck/use-gd-press';
 export { GdRoll } from './glass-deck/gd-roll';
+export { GdRollNative } from './glass-deck/gd-roll-native';
+export type { GdRollNativeProps } from './glass-deck/gd-roll-native';
 export { interpolateStops, segmentDurations } from './glass-deck/gd-keyframes';
 export { GdFarPlate } from './glass-deck/gd-far-plate';
 export { GdAvatarToken } from './glass-deck/gd-avatar-token';
@@ -252,6 +254,28 @@ export {
 export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
 export { activeKey, thumbPlace } from './glass-deck/gd-thumb-maths';
 export type { ThumbBox, ThumbPlace } from './glass-deck/gd-thumb-maths';
+export { GD_FORM, GD_REVEAL_EYE } from './glass-deck/gd-form-spec';
+export { GD_LIGHT_SWEEP } from './glass-deck/gd-form-tokens';
+export {
+  gdCodeCells,
+  gdCodeDigits,
+  gdDigitDelays,
+  gdErrorEdge,
+  gdExchangeMoves,
+  gdFieldA11y,
+  gdGoCanPress,
+  gdGoState,
+  gdGoWords,
+  gdPanelResize,
+  gdLine,
+  gdRevealState,
+  gdShakeFrames,
+  GD_CHECK_D,
+  GD_REVEAL_SHAPES,
+} from './glass-deck/gd-form-logic';
+export { gdWellShadowCss, gdWellShadowNative } from './glass-deck/gd-form-look';
+export { GD_FORM_STYLE_HREF, gdFormWebCss } from './glass-deck/gd-form-web-css';
+export type { GdBox, GdCodeCell, GdGoPhase } from './glass-deck/gd-form-logic';
 export { gdButtonLook } from './glass-deck/gd-button-look';
 export type { GdButtonKind, GdButtonLook } from './glass-deck/gd-button-look';
 export { gdDockEntranceFrom, gdDockPlace } from './glass-deck/gd-dock-place';

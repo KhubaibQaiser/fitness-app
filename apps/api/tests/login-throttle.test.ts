@@ -29,6 +29,12 @@ const RATE_LIMITED = {
   status: 429,
   code: 'RATE_LIMITED',
 };
+const ACCOUNT_LOCKED = {
+  type: 'https://gymos.app/problems/account-locked',
+  title: 'Sign-in is paused for this account. Try again later',
+  status: 429,
+  code: 'ACCOUNT_LOCKED',
+};
 
 const manifest = tenantManifestSchema.parse(
   JSON.parse(
@@ -204,14 +210,148 @@ describe('login rate limiting', () => {
     expect((await login(onVercel, COACH, PASSWORD, ip(9))).status).toBe(200);
   });
 
-  it('keeps the 429 body the login screen maps', async () => {
+  it('answers the per-IP limit with RATE_LIMITED, and no wait', async () => {
+    const statuses = await manyCallers(onVercel, 10, () => ip(7));
+    expect(statuses).toEqual(all401(10));
+    const res = await login(onVercel, 'caller-x@example.com', 'wrong-password-1', ip(7));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('content-type')).toBe('application/problem+json');
+    expect(res.headers.get('retry-after')).toBeNull();
+    const { requestId, ...body } = (await res.json()) as Record<string, unknown>;
+    expect(typeof requestId).toBe('string');
+    expect(body).toEqual(RATE_LIMITED);
+  });
+
+  it('answers the account back-off with ACCOUNT_LOCKED and the remaining wait', async () => {
     for (let k = 0; k < 5; k += 1) await login(onVercel, COACH, 'nope-nope-1', ip(k));
     const res = await login(onVercel, COACH, 'nope-nope-1', ip(9));
     expect(res.status).toBe(429);
     expect(res.headers.get('content-type')).toBe('application/problem+json');
+    expect(res.headers.get('retry-after')).toBe('60');
     const { requestId, ...body } = (await res.json()) as Record<string, unknown>;
     expect(typeof requestId).toBe('string');
-    expect(body).toEqual(RATE_LIMITED);
+    expect(body).toEqual({ ...ACCOUNT_LOCKED, retryAfterSeconds: 60 });
+  });
+
+  it('checks the IP limit first: an IP over its limit gets RATE_LIMITED for a locked account', async () => {
+    for (let k = 0; k < 5; k += 1) await login(onVercel, COACH, 'nope-nope-1', ip(k));
+    await manyCallers(onVercel, 10, () => ip(40));
+    const res = await login(onVercel, COACH, PASSWORD, ip(40));
+    expect(res.status).toBe(429);
+    expect(((await res.json()) as { code: string }).code).toBe('RATE_LIMITED');
+  });
+
+  it('rounds the remaining wait up to a whole second, at the edges of the back-off', async () => {
+    const start = Date.parse('2026-11-26T09:00:00Z');
+    vi.setSystemTime(start);
+    for (let k = 0; k < 5; k += 1) await login(onVercel, COACH, 'nope-nope-1', ip(k));
+    const waitAt = async (offsetMs: number) => {
+      vi.setSystemTime(start + offsetMs);
+      const res = await login(onVercel, COACH, PASSWORD, ip(9));
+      return {
+        status: res.status,
+        retryAfter: res.headers.get('retry-after'),
+        body: (await res.json()) as { retryAfterSeconds?: number },
+      };
+    };
+    for (const [offsetMs, seconds] of [
+      [0, 60],
+      [1, 60],
+      [999, 60],
+      [1_000, 59],
+      [30_000, 30],
+      [58_999, 2],
+      [59_000, 1],
+      [59_999, 1],
+    ] as const) {
+      const out = await waitAt(offsetMs);
+      expect(out.status, `${offsetMs} ms`).toBe(429);
+      expect(out.body.retryAfterSeconds, `${offsetMs} ms`).toBe(seconds);
+      expect(out.retryAfter, `${offsetMs} ms`).toBe(String(seconds));
+    }
+    // Refused attempts are not counted, so the wait ends exactly at the minute.
+    expect((await waitAt(60_000)).status).toBe(200);
+  });
+
+  it('carries the doubled wait of each further failure, up to 15 minutes', async () => {
+    let at = Date.parse('2026-11-26T09:00:00Z');
+    vi.setSystemTime(at);
+    for (let k = 0; k < 5; k += 1) await login(onVercel, COACH, 'nope-nope-1', ip(k));
+    for (const minutes of [1, 2, 4, 8, 15, 15]) {
+      const res = await login(onVercel, COACH, PASSWORD, ip(9));
+      expect(((await res.json()) as { retryAfterSeconds: number }).retryAfterSeconds).toBe(
+        minutes * 60,
+      );
+      at += minutes * 60_000;
+      vi.setSystemTime(at);
+      expect((await login(onVercel, COACH, 'nope-nope-1', ip(9))).status).toBe(401);
+    }
+  });
+
+  it('clamps the wait to the 15-minute cap, whatever the clock skew between instances', async () => {
+    const start = Date.parse('2026-11-26T09:00:00Z');
+    vi.setSystemTime(start);
+    for (let k = 0; k < 5; k += 1) await login(onVercel, COACH, 'nope-nope-1', ip(k));
+    // Climb to the cap: each further failure arrives as its back-off ends.
+    let at = start;
+    for (const minutes of [1, 2, 4, 8, 15]) {
+      at += minutes * 60_000;
+      vi.setSystemTime(at);
+      await login(onVercel, COACH, 'nope-nope-1', ip(9));
+    }
+    // An instance whose clock runs 2 minutes behind sees 17 minutes left; the answer says 15.
+    vi.setSystemTime(at - 120_000);
+    const res = await login(onVercel, COACH, PASSWORD, ip(9));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('900');
+    expect(((await res.json()) as { retryAfterSeconds: number }).retryAfterSeconds).toBe(900);
+  });
+
+  it('stays ACCOUNT_LOCKED, with no wait, when the wait cannot be read', async () => {
+    for (let k = 0; k < 5; k += 1) await login(onVercel, COACH, 'nope-nope-1', ip(k));
+    const realExecute = db.execute.bind(db);
+    const execute = vi.spyOn(db, 'execute').mockImplementation((async (query: SQL) => {
+      const { sql: text } = new PgDialect().sqlToQuery(query);
+      if (text.includes('select least')) throw new Error('connection lost');
+      return await realExecute(query);
+    }) as unknown as typeof db.execute);
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const res = await login(onVercel, COACH, PASSWORD, ip(9));
+      expect(res.status).toBe(429);
+      expect(res.headers.get('retry-after')).toBeNull();
+      const { requestId: _requestId, ...body } = (await res.json()) as Record<string, unknown>;
+      expect(body).toEqual(ACCOUNT_LOCKED);
+      expect(spy.mock.calls.map((args: unknown[]) => args[1])).toContainEqual(
+        expect.objectContaining({ limiter: 'login:account', operation: 'wait' }),
+      );
+      expect(inspect(spy.mock.calls, { depth: Infinity })).not.toContain(COACH);
+    } finally {
+      spy.mockRestore();
+      execute.mockRestore();
+    }
+  });
+
+  it('answers a locked unknown email exactly as a locked known one, so the answer reveals nothing', async () => {
+    const answers: unknown[] = [];
+    for (const email of [COACH, 'nobody@example.com']) {
+      for (let k = 0; k < 5; k += 1) await login(onVercel, email, 'nope-nope-1', ip(k));
+      vi.setSystemTime(Date.parse('2026-11-26T08:00:05Z') + 20_000);
+      const res = await login(onVercel, email, PASSWORD, ip(9));
+      const { requestId: _requestId, ...body } = (await res.json()) as Record<string, unknown>;
+      // Only these differ per request; every other header must match.
+      const perRequest = new Set(['x-request-id', 'date']);
+      answers.push({
+        status: res.status,
+        headers: Object.fromEntries(
+          [...res.headers.entries()].filter(([name]) => !perRequest.has(name)).sort(),
+        ),
+        body,
+      });
+      vi.setSystemTime(new Date('2026-11-26T08:00:05Z'));
+    }
+    expect(answers[1]).toEqual(answers[0]);
+    expect(answers[0]).toMatchObject({ status: 429, headers: { 'retry-after': '40' } });
   });
 });
 
@@ -334,6 +474,28 @@ describe('password reset and the sign-in back-off', () => {
   });
 });
 
+describe('account limiter: a decided refusal stays a refusal', () => {
+  it('refuses with no wait when the lookup fails after the counting statement refused', async () => {
+    let calls = 0;
+    const store = {
+      execute: () => {
+        calls += 1;
+        return calls === 1 ? Promise.resolve([]) : Promise.reject(new Error('connection lost'));
+      },
+    } as unknown as Db;
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(
+        await createAccountLimiter(store).attempt('login:account:someone@example.com'),
+      ).toEqual({ ok: false });
+      expect(calls).toBe(2);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
 describe('limiter log lines', () => {
   const EMAIL = 'someone@example.com';
   /** A store whose every query fails the way drizzle reports it: message and params hold the key. */
@@ -363,7 +525,7 @@ describe('limiter log lines', () => {
       'the account attempt',
       `login:account:${EMAIL}`,
       () => createAccountLimiter(failingStore).attempt(`login:account:${EMAIL}`),
-      true,
+      { ok: true },
       { limiter: 'login:account', operation: 'attempt' },
     ],
     [
@@ -378,7 +540,7 @@ describe('limiter log lines', () => {
     async (_label, key, run, result, fields) => {
       const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       try {
-        expect(await run()).toBe(result);
+        expect(await run()).toEqual(result);
         expect(spy).toHaveBeenCalledTimes(1);
         expect(spy.mock.calls[0]?.[1]).toEqual({
           ...fields,

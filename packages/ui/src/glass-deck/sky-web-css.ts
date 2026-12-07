@@ -29,4 +29,4 @@ export const skyWebCss = (): string =>
   `.gd-vig{position:absolute;inset:0 0 auto;height:260px;background:linear-gradient(var(--gd-vig) 46%,transparent);}` +
   `@media (min-width:1024px){.gd-vig{height:320px;}}` +
   `.gd-grain{position:absolute;inset:0;opacity:var(--gd-grain-a);background:${GRAIN_DATA_URI};}` +
-  `@media (prefers-reduced-motion:reduce){.gd-pool{animation:none;}}`;
+  `@media (prefers-reduced-motion:reduce){.gd-pool[data-pool]{animation:none;}}`;
