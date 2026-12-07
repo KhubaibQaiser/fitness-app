@@ -47,7 +47,9 @@ const screen = (start: AuthState) => {
       return Promise.resolve();
     },
     clearSession: () => log.push('clearSession'),
+    begin: () => log.push('begin'),
     signedIn: () => log.push('signedIn'),
+    failed: () => log.push('failed'),
   };
   return { world, log, api, deps };
 };
@@ -78,7 +80,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     });
     await authSubmit(s.world.state, s.deps);
     expect(s.api.login).toHaveBeenCalledWith('coach@example.com', 'correct-horse');
-    expect(s.log).toEqual(['submit', 'tokens', 'succeeded', 'wait 400', 'signedIn']);
+    expect(s.log).toEqual(['submit', 'tokens', 'succeeded', 'begin', 'wait 400', 'signedIn']);
   });
   it('a reset holds 700 ms so the sentence can be read', async () => {
     const reset = typed(
@@ -102,7 +104,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       '481516',
       'correct-horse',
     );
-    expect(s.log).toEqual(['submit', 'succeeded', 'wait 700', 'signedIn']);
+    expect(s.log).toEqual(['submit', 'succeeded', 'begin', 'wait 700', 'signedIn']);
     // The reset goes through, the sign-in after it does not: on to sign in, and the reset form shows no failure.
     const t = screen(reset);
     t.api.login.mockRejectedValue(new ApiError(500, 'X', 't'));
@@ -165,7 +167,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       return Promise.resolve();
     };
     await authSubmit(during.world.state, during.deps);
-    expect(during.log).toEqual(['submit', 'succeeded']);
+    expect(during.log).toEqual(['submit', 'succeeded', 'begin']);
   });
   it('a fault after the answer (the cache, the route) is logged and shown as trouble, with the form back to idle (C3)', async () => {
     const s = screen(signin);
@@ -178,6 +180,8 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       phase: 'idle',
       notice: { icon: 'warn', text: 'GymOS is having trouble. Try again in a minute.' },
     });
+    // A hand-off that had begun is called off, so Today is not left waiting under the screen.
+    expect(s.log).toContain('failed');
     expect(console.error).toHaveBeenCalledWith(
       '[auth.signin] failed after its answer',
       expect.objectContaining({ operation: 'auth.signin' }),

@@ -6,6 +6,7 @@ import { AuthBrand } from './auth-brand';
 import type { AuthBase } from './auth-copy';
 import { AuthForm } from './auth-form';
 import { AuthFrame } from './auth-frame';
+import { AuthHandoffCover } from './auth-handoff-cover';
 import { AuthLive } from './auth-live';
 import { AUTH_HEADING_ID } from './auth-sentence';
 import { AUTH } from './auth-spec';
@@ -31,10 +32,11 @@ export const AuthStage = ({
   const { breakpoint, mode } = a.look;
   // The server and the first client render draw only the sky: the layout depends on the window's width.
   if (a.load.phase === null) return <AuthFrame mode={mode}>{null}</AuthFrame>;
+  const { handoff } = a;
   const phone = breakpoint === 'phone';
   const d = breakpoint === 'compact' ? AUTH.compact : AUTH.desktop;
   return (
-    <AuthFrame mode={mode}>
+    <AuthFrame mode={mode} over={handoff.over}>
       {/* First in the tab order, as it is first on screen (the phone's is in the brand, before the panel). */}
       {phone ? null : (
         <View
@@ -87,8 +89,9 @@ export const AuthStage = ({
             contentKey={a.state.view}
             direction={a.state.direction}
             labelledBy={AUTH_HEADING_ID}
-            ready={a.settled}
+            ready={a.settled && !handoff.flying}
             panelRef={a.panel}
+            {...(handoff.flying ? { cover: <AuthHandoffCover /> } : {})}
           >
             <AuthForm a={a} />
           </GdFormPanel>

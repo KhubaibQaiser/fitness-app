@@ -28,9 +28,13 @@ export type AuthFlowDeps = {
   guard: () => () => boolean;
   pointerFine: () => boolean;
   wait: (ms: number) => Promise<void>;
+  /** The app failed after a good answer: a hand-off that had begun is called off. */
+  failed: () => void;
   /** Clears the stored "signed in" hint. Called only where a session could have been set. */
   clearSession: () => void;
-  /** The session begins: the hint, the cache and the route change. */
+  /** The answer was good, before the check draws: where Today's route can load under the screen, it starts now (O200). */
+  begin: (tokens: AuthTokens) => void;
+  /** After the hold: the session begins, or, where it began with `begin`, the hand-off into Today starts (7.9). */
   signedIn: (tokens: AuthTokens) => void;
 };
 
@@ -99,6 +103,7 @@ export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<voi
   if (tokens === null || !still()) return;
   try {
     d.dispatch({ type: 'succeeded', from });
+    d.begin(tokens);
     await d.wait(from === 'reset' ? AUTH.leaveMs.reset : AUTH.leaveMs.default);
     if (still()) d.signedIn(tokens);
   } catch (cause) {
@@ -108,6 +113,7 @@ export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<voi
       operation: `auth.${OP[from]}`,
       cause,
     });
+    d.failed();
     d.dispatch({ type: 'faulted' });
   }
 };

@@ -2,6 +2,8 @@
 
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { cssBezier, GD_BEZIER, gdSpringCurve, gdSpringEasing } from '@gymos/ui';
+import { HANDOFF, handoffWait } from '../handoff/handoff-spec';
+import { handoffStore } from '../handoff/handoff-store';
 import {
   riseDelay,
   TOKEN_APPEAR,
@@ -42,8 +44,14 @@ export const useTokenMotion = (
       easing: gdSpringEasing('layout'),
     };
     if (entrance !== prev.entrance && entrance > 0) {
+      // Under the panel arriving from sign-in the tokens start 160 ms into the hand-off (auth design.md 7.9).
+      const base = handoffStore.under() ? handoffWait(HANDOFF.tokensAt, handoffStore.elapsed()) : 0;
       for (const [id, el] of els.current)
-        el.animate(TOKEN_RISE, { ...layout, delay: riseDelay(order, id), fill: 'backwards' });
+        el.animate(TOKEN_RISE, {
+          ...layout,
+          delay: base + riseDelay(order, id),
+          fill: 'backwards',
+        });
       return;
     }
     if (filter === prev.filter) return;

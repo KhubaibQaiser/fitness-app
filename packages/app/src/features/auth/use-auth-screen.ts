@@ -18,6 +18,7 @@ import { GD_MS } from '@gymos/ui';
 import { qk } from '../../api';
 import type { GdCodeCellsProps } from '../../glass-deck/gd-code-cells-types';
 import type { GdFieldProps, GdInputInstance } from '../../glass-deck/gd-field-types';
+import { handoffStore } from '../handoff/handoff-store';
 import { setSessionPresence } from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
 import { AUTH_SWITCH_HEIGHT } from './auth-brand';
@@ -35,12 +36,13 @@ import {
 } from './auth-copy';
 import { authResend, authSubmit, type AuthFlowDeps } from './auth-flow';
 import { authDeal, authFormArrive } from './auth-motion';
-import { authPointerFine } from './auth-platform';
+import { authHandsOff, authPointerFine } from './auth-platform';
 import { authAnswerGuard, authBeginSession, authFollows, authRouteOf } from './auth-route';
 import { AUTH, authFitFloor, authTop } from './auth-spec';
 import { authReduce, initialAuthState } from './auth-state';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
+import { useAuthHandoff } from './use-auth-handoff';
 import { useAuthLoad } from './use-auth-load';
 import { useAuthLook } from './use-auth-look';
 
@@ -164,6 +166,16 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   }, [state.view]);
 
   const resendBusy = useRef(false);
+  const beginSession = (tokens: AuthTokens) =>
+    authBeginSession(tokens, {
+      setPresence: setSessionPresence,
+      setMe: (me) => queryClient.setQueryData(qk.me, me),
+      go: () =>
+        startTransition(() => {
+          afterSessionChange('/');
+        }),
+    });
+  const handoff = useAuthHandoff({ panel, seat: dealt, form: fit.form }, reduced);
   const flow: AuthFlowDeps = {
     api,
     // An answer that moves the screen to another route by itself moves the route with it.
@@ -178,15 +190,16 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     pointerFine: authPointerFine,
     wait,
     clearSession: () => setSessionPresence(false),
-    signedIn: (tokens: AuthTokens) =>
-      authBeginSession(tokens, {
-        setPresence: setSessionPresence,
-        setMe: (me) => queryClient.setQueryData(qk.me, me),
-        go: () =>
-          startTransition(() => {
-            afterSessionChange('/');
-          }),
-      }),
+    // Web: the session and Today's route begin with the answer, so Today loads while the check draws
+    // (O200), and after the hold the panel is handed to it (7.9). Native: the session begins after the hold.
+    begin: (tokens: AuthTokens) => {
+      if (authHandsOff() && handoffStore.begin()) beginSession(tokens);
+    },
+    signedIn: (tokens: AuthTokens) => {
+      if (authHandsOff()) handoffStore.release();
+      else beginSession(tokens);
+    },
+    failed: handoffStore.cancel,
   };
   const submit = () => authSubmit(state, flow);
 
@@ -244,6 +257,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     scroller,
     dealt,
     panel,
+    handoff,
     sentence: state.done ? AUTH_RESET_DONE : AUTH_SENTENCE[state.view],
     buttonLabel: state.retry ? AUTH_RETRY : AUTH_BUTTON[state.view].idle,
     waitingLabel: AUTH_BUTTON[state.view].waiting,

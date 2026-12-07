@@ -15,5 +15,7 @@ export type GdFormPanelProps = {
   ready?: boolean;
   /** For the screen to focus the panel by script (`tabindex="-1"`); on touch it takes focus so the keyboard waits. */
   panelRef?: Ref<ComponentRef<typeof View>>;
+  /** Web: drawn over the panel's whole box, above its content (the card's face in auth's hand-off, auth design.md 7.9). */
+  cover?: ReactNode;
   children: ReactNode;
 };

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility } from '@gymos/platform';
 import { glassDeckLook, useGlassDeckMode } from '@gymos/ui';
+import { useHandoff } from '../handoff/use-handoff';
 import { MORE_KEY } from './today-token-moves';
 import type { ViewHandle } from './today-view-handle';
 import { useHeroVeil } from './use-hero-veil';
@@ -23,6 +24,7 @@ const asDom = (r: RefObject<ViewHandle | null>) => r as unknown as RefObject<HTM
 export const useTodayScreen = () => {
   const m = useTodayDeck();
   const router = useRouter();
+  const flying = useHandoff().phase !== 'idle';
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const theme = useGlassDeckMode();
   // The server does not know the window: the screen draws after the first client frame.
@@ -35,7 +37,8 @@ export const useTodayScreen = () => {
   const { el: ringEl, text: ringText } = useRingFlight(m.ring, m.reduced, m.onRingLanded);
 
   useTodayKeys({
-    enabled: m.mode === 'deck' && !m.busy,
+    // Not while the panel from sign-in is still becoming the top card (auth design.md 7.9).
+    enabled: m.mode === 'deck' && !m.busy && !flying,
     act: m.act,
     skip: () => m.skip(),
     back: m.back,

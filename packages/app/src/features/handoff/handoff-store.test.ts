@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { createHandoffStore } from './handoff-store';
+
+const TODAY = { slot: {}, state: 'card', face: null } as const;
+
+const make = () => {
+  let t = 1000;
+  const store = createHandoffStore(() => t);
+  const seen: string[] = [];
+  store.subscribe(() => seen.push(store.get().phase));
+  return { store, seen, tick: (ms: number) => (t += ms) };
+};
+
+describe('the hand-off store', () => {
+  it('lets Today draw when the hold is over and its route is mounted, whichever is last; Today’s first word starts the clock', () => {
+    const a = make();
+    a.store.begin();
+    a.store.setRoute(true);
+    expect(a.store.get().phase).toBe('pending');
+    a.tick(400);
+    a.store.release();
+    expect(a.store.get().phase).toBe('arriving');
+    expect(a.store.under()).toBe(true);
+    expect(a.store.elapsed()).toBe(0);
+    a.tick(20);
+    a.store.setToday(TODAY);
+    expect(a.store.get()).toMatchObject({ phase: 'flying', startedAt: 1420 });
+
+    const b = make();
+    b.store.begin();
+    b.store.release();
+    expect(b.store.get().phase).toBe('pending');
+    b.store.setRoute(true);
+    expect(b.store.get().phase).toBe('arriving');
+  });
+  it('never plays twice: a second success, release or route does not restart it', () => {
+    const { store, seen, tick } = make();
+    store.setRoute(true);
+    expect(store.begin()).toBe(true);
+    store.release();
+    store.setToday(TODAY);
+    tick(100);
+    expect(store.begin()).toBe(false);
+    store.release();
+    store.setRoute(true);
+    store.setToday({ ...TODAY, state: 'waiting' });
+    expect(store.get().startedAt).toBe(1000);
+    // It entered `flying` once; Today's later words do not start it again.
+    expect(seen.filter((p, i) => p === 'flying' && seen[i - 1] !== 'flying')).toHaveLength(1);
+    tick(780);
+    store.land();
+    expect(store.get()).toMatchObject({ phase: 'idle', landedAt: 1880 });
+    // Landed is over: nothing restarts it without a new success.
+    store.release();
+    store.setRoute(true);
+    expect(store.get().phase).toBe('idle');
+  });
+  it('a hold from an earlier sign-in does not start the next one early', () => {
+    const { store } = make();
+    store.setRoute(true);
+    store.begin();
+    store.release();
+    store.setToday(TODAY);
+    store.land();
+    store.begin();
+    expect(store.get().phase).toBe('pending');
+  });
+  it('a resize or reduced motion lands it at once, from any time in the move', () => {
+    const { store, tick } = make();
+    store.setRoute(true);
+    store.begin();
+    store.release();
+    store.setToday(TODAY);
+    tick(37);
+    expect(store.elapsed()).toBe(37);
+    store.land();
+    expect(store.get().phase).toBe('idle');
+    expect(store.elapsed()).toBe(0);
+  });
+  it('landing does nothing unless flying, and Today’s report is dropped outside a hand-off', () => {
+    const { store, seen } = make();
+    store.land();
+    store.setToday(TODAY);
+    expect(seen).toEqual([]);
+    store.begin();
+    // Not while the check still draws: Today is not drawn then.
+    store.setToday(TODAY);
+    expect(store.get()).toMatchObject({ phase: 'pending', today: null });
+    store.land();
+    expect(store.get().phase).toBe('pending');
+    store.cancel();
+    expect(store.get()).toMatchObject({ phase: 'idle', today: null, landedAt: null });
+  });
+});
