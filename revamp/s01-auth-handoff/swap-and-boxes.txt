@@ -1,0 +1,26 @@
+build card 390x844 light frames 235 t0 true end box [16,248,358,442] panel last [867,16,248,358,442] panel first [0,16,194.15625,358,316] 
+proto card 390x844 light frames 227 t0 true end box [16,248,358,442] panel last [847,16,248,358,442] panel first [0,16,194.15625,358,316] 
+build card 390x844 light luminance below the card: 161.5 161.5 161.5 192.3 | left of the card: 180.8 180.8 180.8 194.9 | the buttons row under the card: 45.4 45.4 45.4 45.4 | change frame to frame (mean, max): 0.113/56 0.064/42 1.349/115
+build card 390x844 dark frames 233 t0 true end box [16,248,358,442] panel last [869,16,248,358,442] panel first [0,16,194.15625,358,316] 
+proto card 390x844 dark frames 228 t0 true end box [16,248,358,442] panel last [864,16,248,358,442] panel first [0,16,194.15625,358,316] 
+build card 390x844 dark luminance below the card: 45.8 45.8 45.8 73.2 | left of the card: 60.1 60.1 60.1 72.2 | the buttons row under the card: 227.7 227.7 227.7 227.7 | change frame to frame (mean, max): 0.109/52 0.063/39 1.163/105
+build card 1440x1000 light frames 201 t0 true end box [560,160,440,620] panel last [860,560,160,440,620] panel first [0,714,342,440,316] 
+proto card 1440x1000 light frames 214 t0 true end box [560,160,440,620] panel last [858,560,160,440,620] panel first [0,714,342,440,316] 
+build card 1440x1000 light luminance below the card: 171.9 171.9 171.9 206 | left of the card: 187.6 187.6 187.6 202.3 | the buttons row under the card: 63.8 63.8 63.8 68.7 | change frame to frame (mean, max): 0.046/105 0.042/113 0.585/47
+build card 1440x1000 dark frames 208 t0 true end box [560,160,440,620] panel last [873,560,160,440,620] panel first [0,714,342,440,316] 
+proto card 1440x1000 dark frames 218 t0 true end box [560,160,440,620] panel last [852,560,160,440,620] panel first [0,714,342,440,316] 
+build card 1440x1000 dark luminance below the card: 40.2 40.2 40.2 64.7 | left of the card: 52.7 52.7 52.7 63.3 | the buttons row under the card: 203.9 203.9 203.9 207.2 | change frame to frame (mean, max): 0.026/49 0.024/52 0.453/108
+build card 1100x760 light frames 233 t0 true end box [432,220,348,436] panel last [873,432,220,348,436] panel first [0,530,222,400,316] 
+proto card 1100x760 light frames 227 t0 true end box [432,220,348,436] panel last [865,432,220,348,436] panel first [0,530,222,400,316] 
+build card 1100x760 light luminance below the card: 173.6 173.6 173.6 173.6 | left of the card: 185.8 185.8 185.8 185.8 | the buttons row under the card: 64.5 64.5 64.5 64.5 | change frame to frame (mean, max): 0.042/56 0.025/42 0.064/126
+build card 1100x760 dark frames 233 t0 true end box [432,220,348,436] panel last [875,432,220,348,436] panel first [0,530,222,400,316] 
+proto card 1100x760 dark frames 227 t0 true end box [432,220,348,436] panel last [866,432,220,348,436] panel first [0,530,222,400,316] 
+build card 1100x760 dark luminance below the card: 38.4 38.4 38.4 61.3 | left of the card: 52.6 52.6 52.6 63.1 | the buttons row under the card: 203 203 203 206.1 | change frame to frame (mean, max): 0.031/52 0.066/119 0.481/40
+build skeleton 390x844 light frames 233 t0 true end box [15.998703002929688,247.9751739501953,358.0025634765625,442.00323486328125] panel last [867,16,248,358,442] panel first [0,16,194.15625,358,316] 
+build cleared 390x844 light frames 233 t0 true end box null panel last [336,16,194.15625,358,316] panel first [0,16,194.15625,358,316] 
+build late 390x844 light frames 233 t0 true end box [16,248,358,442] panel last [868,16,248,358,442] panel first [0,16,194.15625,358,316] 
+frames after the cut: 1 at ms after the cut: 17
+build skeleton 1440x1000 light frames 218 t0 true end box [559.9444580078125,158.79937744140625,440.111083984375,620.1566162109375] panel last [869,560,160,440,620] panel first [0,714,342,440,316] 
+build cleared 1440x1000 light frames 229 t0 true end box null panel last [357,714,342,440,316] panel first [0,714,342,440,316] 
+build late 1440x1000 light frames 204 t0 true end box [560,160,440,620] panel last [866,560,160,440,620] panel first [0,714,342,440,316] 
+frames after the cut: 1 at ms after the cut: 6

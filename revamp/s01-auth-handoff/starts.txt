@@ -1,0 +1,153 @@
+build 390x844 cpu 1 | label | props | made (ms after the move was made) | start on timeline (ms after the move started) | delay | effective start | duration
+Sign in | transform+opacity | -470 | -467 | 0 | -467 | 200
+Signing in… | transform+opacity | -470 | -467 | 0 | -467 | 260
+ | clipPath | -13 | 17 | 120 | 137 | 520
+D1 | opacity+transform | -12 | 0 | 160 | 160 | 492
+D4 | opacity+transform | -12 | 0 | 188 | 188 | 492
+D5 | opacity+transform | -12 | 0 | 216 | 216 | 492
+D6 | opacity+transform | -12 | 0 | 244 | 244 | 492
+D8 | opacity+transform | -12 | 0 | 272 | 272 | 492
+D1 | opacity+transform | -12 | 0 | 300 | 300 | 492
++2 | opacity+transform | -12 | 0 | 384 | 384 | 492
+ | opacity | -12 | 0 | 160 | 160 | 492
+TodayClientsToolsA | opacity+transform | -12 | 0 | 120 | 120 | 492
+Red flagDemo clien | opacity | -1 | 0 | 120 | 120 | 260
+GymOSSign in to yo | opacity | 0 | 0 | 0 | 0 | 140
+Signed in. | opacity | 0 | 0 | 0 | 0 | 140
+[alert] | opacity | 0 | 0 | 0 | 0 | 140
+[form]Email*Password*For | opacity | 0 | 0 | 0 | 0 | 140
+[group]Email*Password*For | insetInlineStart+top+w | 0 | 0 | 0 | 0 | 492
+ | insetInlineStart+top+w | 0 | 0 | 0 | 0 | 492
+Today0of 9 this we | opacity | 0 | 0 | 120 | 120 | 240
+All0Overdue0Drafts | opacity | 0 | 0 | 120 | 120 | 240
+D1D4D5D6D8D1+2 | opacity | 0 | 0 | 120 | 120 | 240
+SkipReview check-i | opacity | 0 | 0 | 120 | 120 | 240
+ | opacity | 0 | 0 | 120 | 120 | 240
+ | opacity | 0 | 0 | 0 | 0 | 500
+ | opacity | 0 | 0 | 0 | 0 | 500
+ | opacity | 0 | 0 | 0 | 0 | 500
+ | opacity | 0 | 0 | 0 | 0 | 500
+ | height | 1 | 0 | 0 | 0 | 390
+0 | transform+opacity | 23 | 33 | 0 | 33 | 200
+3 | transform+opacity | 23 | 33 | 0 | 33 | 260
+ | clipPath | 203 | 233 | 120 | 353 | 520
+Red flagDemo clien | transform | 990 | 1000 | 0 | 1000 | 600
+build 390x844 cpu 4 | label | props | made (ms after the move was made) | start on timeline (ms after the move started) | delay | effective start | duration
+Sign in | transform+opacity | -604 | -600 | 0 | -600 | 200
+Signing in… | transform+opacity | -604 | -600 | 0 | -600 | 260
+ | clipPath | -44 | 50 | 120 | 170 | 520
+D1 | opacity+transform | -42 | 0 | 160 | 160 | 492
+D4 | opacity+transform | -42 | 0 | 188 | 188 | 492
+D5 | opacity+transform | -42 | 0 | 216 | 216 | 492
+D6 | opacity+transform | -42 | 0 | 244 | 244 | 492
+D8 | opacity+transform | -42 | 0 | 272 | 272 | 492
+D1 | opacity+transform | -42 | 0 | 300 | 300 | 492
++2 | opacity+transform | -41 | 0 | 384 | 384 | 492
+ | opacity | -41 | 0 | 160 | 160 | 492
+TodayClientsToolsA | opacity+transform | -40 | 0 | 120 | 120 | 492
+Red flagDemo clien | opacity | -3 | 0 | 120 | 120 | 260
+GymOSSign in to yo | opacity | -1 | 0 | 0 | 0 | 140
+Signed in. | opacity | -1 | 0 | 0 | 0 | 140
+[alert] | opacity | -1 | 0 | 0 | 0 | 140
+[form]Email*Password*For | opacity | -1 | 0 | 0 | 0 | 140
+[group]Email*Password*For | insetInlineStart+top+w | 0 | 0 | 0 | 0 | 492
+ | insetInlineStart+top+w | 1 | 0 | 0 | 0 | 492
+Today0of 9 this we | opacity | 2 | 0 | 120 | 120 | 240
+All0Overdue0Drafts | opacity | 2 | 0 | 120 | 120 | 240
+D1D4D5D6D8D1+2 | opacity | 2 | 0 | 120 | 120 | 240
+SkipReview check-i | opacity | 2 | 0 | 120 | 120 | 240
+ | opacity | 2 | 0 | 120 | 120 | 240
+ | opacity | 2 | 0 | 0 | 0 | 500
+ | opacity | 2 | 0 | 0 | 0 | 500
+ | opacity | 2 | 0 | 0 | 0 | 500
+ | opacity | 2 | 0 | 0 | 0 | 500
+ | height | 3 | 0 | 0 | 0 | 390
+0 | transform+opacity | 76 | 83 | 0 | 83 | 200
+3 | transform+opacity | 76 | 83 | 0 | 83 | 260
+ | clipPath | 207 | 233 | 120 | 353 | 520
+Red flagDemo clien | transform | 960 | 967 | 0 | 967 | 600
+build 1440x1000 cpu 1 | label | props | made (ms after the move was made) | start on timeline (ms after the move started) | delay | effective start | duration
+Sign in | transform+opacity | -470 | -433 | 0 | -433 | 200
+Signing in… | transform+opacity | -470 | -433 | 0 | -433 | 260
+ | clipPath | -10 | 17 | 120 | 137 | 520
+[listitem]D1Demo client 1R | opacity+transform | -10 | 0 | 160 | 160 | 492
+[listitem]D4Demo client 4C | opacity+transform | -10 | 0 | 188 | 188 | 492
+[listitem]D5Demo client 5C | opacity+transform | -10 | 0 | 216 | 216 | 492
+[listitem]D6Demo client 6C | opacity+transform | -10 | 0 | 244 | 244 | 492
+[listitem]D8Demo client 8C | opacity+transform | -10 | 0 | 272 | 272 | 492
+[listitem]D1Demo client 10 | opacity+transform | -10 | 0 | 300 | 300 | 492
+[listitem]D1Demo client 12 | opacity+transform | -10 | 0 | 328 | 328 | 492
+[listitem]D2Demo client 2D | opacity+transform | -10 | 0 | 356 | 356 | 492
+TodayClientsToolsA | opacity+transform | -9 | 0 | 120 | 120 | 492
+Red flagDemo clien | opacity | -1 | 0 | 120 | 120 | 260
+GymOSSign in to yo | opacity | 0 | 0 | 0 | 0 | 140
+LightDark | opacity | 0 | 0 | 0 | 0 | 140
+Signed in. | opacity | 0 | 0 | 0 | 0 | 140
+[alert] | opacity | 0 | 0 | 0 | 0 | 140
+[form]Email*Password*For | opacity | 0 | 0 | 0 | 0 | 140
+[group]Email*Password*For | insetInlineStart+top+w | 0 | 0 | 0 | 0 | 492
+ | insetInlineStart+top+w | 0 | 0 | 0 | 0 | 492
+SkipReview check-i | opacity | 0 | 0 | 120 | 120 | 240
+TodayMonday 7 Dece | opacity | 0 | 0 | 120 | 120 | 240
+0of 9 check-ins do | opacity | 0 | 0 | 120 | 120 | 240
+ | opacity | 0 | 0 | 120 | 120 | 240
+ | opacity | 0 | 0 | 0 | 0 | 500
+ | opacity | 0 | 0 | 0 | 0 | 500
+ | opacity | 0 | 0 | 0 | 0 | 500
+ | opacity | 0 | 0 | 0 | 0 | 500
+0 | transform+opacity | 16 | 33 | 0 | 33 | 200
+3 | transform+opacity | 16 | 33 | 0 | 33 | 260
+ | clipPath | 202 | 233 | 120 | 353 | 520
+build 1440x1000 cpu 4 | label | props | made (ms after the move was made) | start on timeline (ms after the move started) | delay | effective start | duration
+Sign in | transform+opacity | -620 | -600 | 0 | -600 | 200
+Signing in… | transform+opacity | -620 | -600 | 0 | -600 | 260
+ | clipPath | -42 | 50 | 120 | 170 | 520
+[listitem]D1Demo client 1R | opacity+transform | -40 | 0 | 160 | 160 | 492
+[listitem]D4Demo client 4C | opacity+transform | -40 | 0 | 188 | 188 | 492
+[listitem]D5Demo client 5C | opacity+transform | -40 | 0 | 216 | 216 | 492
+[listitem]D6Demo client 6C | opacity+transform | -40 | 0 | 244 | 244 | 492
+[listitem]D8Demo client 8C | opacity+transform | -40 | 0 | 272 | 272 | 492
+[listitem]D1Demo client 10 | opacity+transform | -40 | 0 | 300 | 300 | 492
+[listitem]D1Demo client 12 | opacity+transform | -40 | 0 | 328 | 328 | 492
+[listitem]D2Demo client 2D | opacity+transform | -40 | 0 | 356 | 356 | 492
+TodayClientsToolsA | opacity+transform | -37 | 0 | 120 | 120 | 492
+Red flagDemo clien | opacity | -4 | 0 | 120 | 120 | 260
+GymOSSign in to yo | opacity | -2 | 0 | 0 | 0 | 140
+LightDark | opacity | -1 | 0 | 0 | 0 | 140
+Signed in. | opacity | -1 | 0 | 0 | 0 | 140
+[alert] | opacity | -1 | 0 | 0 | 0 | 140
+[form]Email*Password*For | opacity | -1 | 0 | 0 | 0 | 140
+[group]Email*Password*For | insetInlineStart+top+w | 0 | 0 | 0 | 0 | 492
+ | insetInlineStart+top+w | 1 | 0 | 0 | 0 | 492
+SkipReview check-i | opacity | 1 | 0 | 120 | 120 | 240
+TodayMonday 7 Dece | opacity | 2 | 0 | 120 | 120 | 240
+0of 9 check-ins do | opacity | 2 | 0 | 120 | 120 | 240
+ | opacity | 2 | 0 | 120 | 120 | 240
+ | opacity | 2 | 0 | 0 | 0 | 500
+ | opacity | 2 | 0 | 0 | 0 | 500
+ | opacity | 2 | 0 | 0 | 0 | 500
+ | opacity | 2 | 0 | 0 | 0 | 500
+0 | transform+opacity | 70 | 83 | 0 | 83 | 200
+3 | transform+opacity | 70 | 83 | 0 | 83 | 260
+ | clipPath | 207 | 233 | 120 | 353 | 520
+proto 390x844 cpu 1 | label | props | made (ms after the move was made) | start on timeline (ms after the move started) | delay | effective start | duration
+ | opacity | -666 | null | 0 | null | 240
+Email* | opacity | -665 | -650 | 0 | -650 | 240
+Password* | opacity | -665 | -650 | 20 | -630 | 240
+Forgot password? | opacity | -665 | -650 | 40 | -610 | 240
+Sign in | opacity | -665 | -650 | 60 | -590 | 240
+New to GymOS?Creat | opacity | -665 | -650 | 80 | -570 | 240
+#v-signinEmail*Password*Fo | opacity | 0 | 0 | 0 | 0 | 140
+Red flagDemo clien | opacity | 0 | 0 | 120 | 120 | 260
+#panelEmail*Password*For | left+top+width+height | 0 | 0 | 0 | 0 | 492
+#cursor | opacity | 0 | 0 | 160 | 160 | 492
+D1Demo client 1Red | opacity+transform | 0 | 0 | 160 | 160 | 492
+D4Demo client 4Che | opacity+transform | 0 | 0 | 188 | 188 | 492
+D5Demo client 5Che | opacity+transform | 0 | 0 | 216 | 216 | 492
+D2Demo client 2Dra | opacity+transform | 0 | 0 | 244 | 244 | 492
+D6Demo client 6Che | opacity+transform | 0 | 0 | 272 | 272 | 492
+D8Demo client 8Che | opacity+transform | 0 | 0 | 300 | 300 | 492
+D10Demo client 10C | opacity+transform | 0 | 0 | 328 | 328 | 492
+D12Demo client 12C | opacity+transform | 0 | 0 | 356 | 356 | 492
++2 | opacity+transform | 0 | 0 | 384 | 384 | 492
+#dockToday Clients  | transform+opacity | 0 | 0 | 120 | 120 | 492
