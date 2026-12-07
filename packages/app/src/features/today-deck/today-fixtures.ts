@@ -36,11 +36,13 @@ export const TODAY_FIXTURE_NAMES = [
   'clearing',
   'long-names',
   'many',
+  'sparse',
 ] as const;
 export type TodayFixtureName = (typeof TODAY_FIXTURE_NAMES)[number];
 
 type Kind = 'flag' | 'overdue' | 'draft';
-type Row = { n: number; kind: Kind; days: number; name?: string };
+/** `sparse`: one weigh-in, no notes and no live plan (a new client). */
+type Row = { n: number; kind: Kind; days: number; name?: string; sparse?: boolean };
 
 // today.html NOTES, RAW (the "mine" rows, in its order) and WEEK.mine.
 const NOTES = [
@@ -75,15 +77,16 @@ const weights = (n: number, kind: Kind): number[] =>
           +(62 + n * 2.3 + Math.sin(n * 1.7 + i * 0.9) * 0.6 - i * 0.12 * ((n % 3) - 1)).toFixed(1),
       );
 
-const item = (now: Date, { n, kind, days, name }: Row) => {
+const item = (now: Date, { n, kind, days, name, sparse }: Row) => {
   const ago = (d: number) => {
     const at = new Date(now);
     at.setDate(at.getDate() - d);
     return localDay(at);
   };
   const ver = n === 2 ? 2 : 1;
-  const livePlan =
-    kind === 'draft'
+  const livePlan = sparse
+    ? null
+    : kind === 'draft'
       ? ver > 1
         ? { version: ver - 1, publishedAt: ago(days + 42) }
         : null
@@ -107,12 +110,16 @@ const item = (now: Date, { n, kind, days, name }: Row) => {
   return {
     clientId: `demo-${n}`,
     clientName: name ?? `Demo client ${n}`,
-    weights: weights(n, kind).map((kg, i) => ({ kg, at: ago(days + (7 - i) * 7) })),
-    notes: [
-      { id: `note-${n}-1`, body: note(n), createdAt: ago(days + (kind === 'draft' ? 4 : 7)) },
-      { id: `note-${n}-2`, body: note(n + 2), createdAt: ago(days + 14) },
-      { id: `note-${n}-3`, body: note(n + 4), createdAt: ago(days + 21) },
-    ],
+    weights: weights(n, kind)
+      .map((kg, i) => ({ kg, at: ago(days + (7 - i) * 7) }))
+      .slice(sparse ? -1 : 0),
+    notes: sparse
+      ? []
+      : [
+          { id: `note-${n}-1`, body: note(n), createdAt: ago(days + (kind === 'draft' ? 4 : 7)) },
+          { id: `note-${n}-2`, body: note(n + 2), createdAt: ago(days + 14) },
+          { id: `note-${n}-3`, body: note(n + 4), createdAt: ago(days + 21) },
+        ],
     livePlan,
     reason,
     detail:
@@ -214,6 +221,8 @@ const build = (name: TodayFixtureName, now: Date): TodayFixture => {
       );
     case 'many':
       return data(at0(many(), { done: 128, total: 245 }));
+    case 'sparse':
+      return data(at0([{ n: 3, kind: 'overdue', days: 120, sparse: true }, ...rest], WEEK));
     default: {
       const never: never = name;
       throw new Error(`Today fixture: unhandled name ${String(never)}`);
