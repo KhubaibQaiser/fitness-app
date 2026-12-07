@@ -66,11 +66,11 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 1. **The top edge is not carried on native (9.10, 10.8).** The doc asks for `translateY` as well as height. A native panel's top edge moves only when the screen's layout moves it, and reading that needs the panel's window position, which depends on the screen's scroll and fit rules (auth 4). Built: height only on native; the web carries both. For the screen's pull request.
 2. **The web resize is triggered by the content's size.** A `ResizeObserver` on the content tells that something changed; a page that moves the panel with no change to its content (a scroll) is not a change, so the resting box is refreshed on scroll and resize instead. The doc's "neither the height nor the top changed" test is `gdPanelResize`; not run in a browser.
 3. **The exchange animates the top edge too when it moves.** The doc says the exchange runs on the height only (the top is not carried, auth's file notes); one resize hook serves both, so a content change that also moves the panel carries the top. To split if auth's desktop notes show it matters.
-4. **The leaving content is `aria-hidden` for its 100 ms.** It can hold focus (the field the person typed in); a hidden subtree with focus is an accessibility warning for that moment. `inert` is not available through React Native's types. The screen moves focus on the exchange (auth 7.6), which ends it.
+4. **The leaving content (web) is a static copy, not a live tree** (fix round 1; see there).
 5. **The panel's other buttons and links doing nothing while the primary waits (9.14) is the screen's rule.** `GdButton` ignores a press while its `form.phase` is not `idle` and says `aria-busy`; it cannot reach the links beside it.
 6. **`expo-linear-gradient` is not installed (build log, PR 1, item 1),** so the band is a View with the `backgroundImage` linear-gradient style (React Native 0.88 and React Native Web), translated and clipped by the button. Not run on a device.
 7. **The native label slide (14 px) uses the control spring,** not the sampled curve over 390 ms (open point 31, unchanged).
-8. **`GdRoll` is typed as its web file for native callers** (`@gymos/ui` exports one name; the bundler picks `gd-roll.native.tsx`), whose props differ (a style and a line height). The native `GdGoBody` casts it once. A native-typed export would remove the cast.
+8. **`GdRoll` is typed as its web file for native callers** (`@gymos/ui` exports one name; the bundler picks `gd-roll.native.tsx`). Fix round 1: `GdRollNative` in `gd-roll-native.ts` holds the one cast; removing it needs both roll files to share a props type, and the Today branch changes both, so it is left for after it merges.
 9. **The `ls` and `ls0` tokens are in `gd-form-tokens.ts`,** not in `GLASS_DECK_COLORS`: `tokens.test.ts` compares every colour with the tables of sections 2 to 4, and these two are in 9.14.
 10. **Words rolling back ("Try again", then the button's own).** The button takes `label` and `form.waitingLabel`; the screen passes "Try again" as `label` after no answer and the roll does the rest. Success keeps the waiting words while the label fades.
 
@@ -79,6 +79,15 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 1. **The native reveal's pressed state.** React Native 0.88 has no `aria-pressed`. It has `accessibilityRole="togglebutton"` and `accessibilityState.checked`; the reveal uses those (it exposed `selected` before). A screen reader says "on" or "off" where the web says "pressed". Closest supported; owner to confirm on a device.
 2. **The code cells' label stays `ink-2` on focus** (9.13 and the prototype's `.otp .lb`); 9.11's label-to-`ink` rule is for the field well only. Fixed.
 3. **An empty string is no line.** A helper or error of `""` takes no space and sets no `aria-describedby` (9.11); one function, `gdLine`, decides.
+
+### 2026-12-07, PR A1b fix round 1
+
+1. **The leaving content on the web** (was a second live React tree: forwarded refs overwritten then nulled, ids twice, mount effects replayed). Now a static copy of the old content's DOM: as the old content unmounts, a layout effect's cleanup (which React runs before it removes the node) takes `cloneNode(true)` of it; the exchange puts the copy in an absolutely placed layer at the panel's 12 px padding, strips `id`, `name`, `for` and the `aria-*` references from every element of the copy, makes the layer `inert` and `aria-hidden`, and removes it when its 100 ms fade ends. A copy keeps no input state beyond the value attribute React writes and no event handlers, which is right for 100 ms. A newer change cancels the running fade and the older fade's end clears nothing (a token).
+2. **Strict Mode:** the exchange compares the key with a previous-key ref instead of flipping a first-run flag, so a double-run effect on mount does not play it.
+3. **Accessible name:** while the primary waits or after it succeeds it is named by the words on show (`gdGoWords`); `aria-busy` stays.
+4. **Addition to 9.10:** the web panel has `role="group"` so its `aria-labelledby` is honoured (a `div` with no role is not named by it). Native has `aria-labelledby` as before.
+5. **Native exchange:** the old content is a snapshot shown once more in an absolutely placed layer at the panel's 12 px padding, fading and sliding out over 100 ms `linear`, cleared by a timer of the same length (guarded by its key); it replaces `exiting`, so the new content never sits below it and `onLayout` measures only the incoming content. On native the old content is still a second live tree (there is no DOM to copy); it is `pointerEvents="none"` and hidden from accessibility.
+6. **The waiting primary's native motion depends on primitives** (`labelShift`, `label`, `arrow`, `check`, `band`), so a parent re-render no longer restarts the spring, the fades or the check.
 
 ## 2. Contradictions
 
@@ -148,6 +157,13 @@ Nothing was run on a device or in a browser (the brief forbids both). First valu
 | Band of light       | `withRepeat(withTiming)` on a translated gradient | `translateX` -110% to 290%, 1100 ms, `bezier(.4,0,.2,1)`, `backgroundImage` gradient    | not run |
 | Label to the middle | 14 px over 390 ms on the control spring curve     | `withSpring(control)` on `translateX`                                                   | not run |
 | Success check       | `withDelay(140, withTiming(0, {duration: 240}))`  | the same plus the doc's `out` bezier, on `strokeDashoffset` 30 to 0                     | not run |
+
+### 2026-12-07, PR A1b fix round 1
+
+| Value                          | Doc says                                         | Value built                                                                  | Device  |
+| ------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------- | ------- |
+| Native exit of the old content | `exiting`, out of the flow at the padding (9.10) | an absolute layer, `withTiming` 100 ms `linear`, timer clear; not run        | not run |
+| Native entering                | `entering` from 16 px, 100 ms in                 | only on the commit that follows a change of key, not on first mount; not run | not run |
 
 ## 4. Evidence notes
 

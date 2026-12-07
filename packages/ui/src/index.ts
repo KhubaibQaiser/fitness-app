@@ -212,6 +212,8 @@ export { gdSpringCurve, gdSpringEasing, sampleSpring } from './glass-deck/gd-spr
 export { gdAnimate, resolveAnim } from './glass-deck/gd-anim';
 export { useGdPress } from './glass-deck/use-gd-press';
 export { GdRoll } from './glass-deck/gd-roll';
+export { GdRollNative } from './glass-deck/gd-roll-native';
+export type { GdRollNativeProps } from './glass-deck/gd-roll-native';
 export { interpolateStops, segmentDurations } from './glass-deck/gd-keyframes';
 export { GdFarPlate } from './glass-deck/gd-far-plate';
 export { GdAvatarToken } from './glass-deck/gd-avatar-token';
@@ -250,7 +252,9 @@ export {
   gdErrorEdge,
   gdExchangeMoves,
   gdFieldA11y,
+  gdGoCanPress,
   gdGoState,
+  gdGoWords,
   gdPanelResize,
   gdLine,
   gdRevealState,

@@ -104,6 +104,15 @@ export const gdGoState = (phase: GdGoPhase, reduced: boolean) => {
   };
 };
 
+/** The words the primary shows (and is named by): its own while idle, the waiting words after a submit and through success (9.14). */
+export const gdGoWords = (
+  label: string,
+  form: { phase: GdGoPhase; waitingLabel: string },
+): string => (form.phase === 'idle' ? label : form.waitingLabel);
+
+/** A press does something only while the primary is idle: not while it waits, not once it has succeeded (9.14). */
+export const gdGoCanPress = (phase: GdGoPhase): boolean => phase === 'idle';
+
 /** The shake's steps (9.15); none under reduced motion: the edge and the sentence carry the meaning. */
 export const gdShakeFrames = (reduced: boolean): { translateX: number }[] | null =>
   reduced ? null : GD_FORM.shake.steps.map((translateX) => ({ translateX }));

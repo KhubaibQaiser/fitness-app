@@ -8,7 +8,9 @@ import {
   gdErrorEdge,
   gdExchangeMoves,
   gdFieldA11y,
+  gdGoCanPress,
   gdGoState,
+  gdGoWords,
   gdLine,
   gdPanelResize,
   gdRevealState,
@@ -188,5 +190,19 @@ describe('message lines (doc 9.11)', () => {
     expect(gdLine('')).toBeUndefined();
     expect(gdLine(undefined)).toBeUndefined();
     expect(gdLine('Enter all 6 digits')).toBe('Enter all 6 digits');
+  });
+});
+
+describe('the primary words and presses (doc 9.14)', () => {
+  const form = (phase: 'idle' | 'waiting' | 'success') => ({ phase, waitingLabel: 'Signing in…' });
+  it('is named by the words on show: its own while idle, the waiting words after', () => {
+    expect(gdGoWords('Sign in', form('idle'))).toBe('Sign in');
+    expect(gdGoWords('Sign in', form('waiting'))).toBe('Signing in…');
+    expect(gdGoWords('Sign in', form('success'))).toBe('Signing in…');
+  });
+  it('a press does something only while idle', () => {
+    expect(gdGoCanPress('idle')).toBe(true);
+    expect(gdGoCanPress('waiting')).toBe(false);
+    expect(gdGoCanPress('success')).toBe(false);
   });
 });

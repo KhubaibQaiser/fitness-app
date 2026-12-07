@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-} from 'react';
+import { useCallback, useLayoutEffect, useRef, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 import {
   GD_FORM,
@@ -18,68 +11,75 @@ import {
   useReducedMotion,
 } from '@gymos/ui';
 
+/** The copy keeps no identity: a live tree would double ids and replay effects, so these are stripped. */
+const IDENTITY = ['id', 'name', 'for', 'aria-labelledby', 'aria-describedby', 'aria-controls'];
+
 /**
- * Web: changing what the panel holds (9.10). On a new `contentKey` the old content stays one more moment,
- * out of the flow, fading out over 100 ms `linear` while it slides 16 px away; the new content arrives from
- * 16 px on the other side, on the layout spring, from 100 ms in. Under reduced motion it is a cut and the
- * new content fades in over 120 ms. Nothing animates before the screen is ready or on the first content.
+ * Web: changing what the panel holds (9.10). On a new `contentKey` the old content stays one more moment, out of
+ * the flow, fading out over 100 ms `linear` while it slides 16 px away; the new content arrives from 16 px on the
+ * other side, on the layout spring, from 100 ms in. Under reduced motion it is a cut and the new content fades in
+ * over 120 ms. Nothing animates on the first content or before the screen is ready.
+ *
+ * The leaving content is a static copy of the old content's DOM, taken as that content unmounts (`onLeave`), with
+ * its ids and names stripped and the layer `inert` and `aria-hidden`: not a second live React tree, which would
+ * overwrite forwarded refs, double ids and replay mount effects. It is removed when its fade ends, unless a newer
+ * change has replaced it (the token).
  */
-export const useGdPanelExchange = (
-  contentKey: string,
-  direction: 1 | -1,
-  ready: boolean,
-  children: ReactNode,
-) => {
+export const useGdPanelExchange = (contentKey: string, direction: 1 | -1, ready: boolean) => {
   const reduced = useReducedMotion();
-  const [leaving, setLeaving] = useState<{ key: string; node: ReactNode } | null>(null);
-  const last = useRef({ key: contentKey, node: children });
   const arrive = useRef<ComponentRef<typeof View>>(null);
-  const out = useRef<ComponentRef<typeof View>>(null);
-  const first = useRef(true);
-  // After each commit, remember what was drawn: the next change of key shows it once more, leaving.
-  useEffect(() => {
-    last.current = { key: contentKey, node: children };
-  });
-  // Before paint, so the old content is never missing for a frame.
+  const leave = useRef<ComponentRef<typeof View>>(null);
+  // Compared, not flipped: React Strict Mode runs an effect twice on mount, and a flag would play the exchange then.
+  const previous = useRef(contentKey);
+  const copy = useRef<{ key: string; node: Node } | null>(null);
+  const token = useRef(0);
+  const onLeave = useCallback((key: string, node: Node) => {
+    copy.current = { key, node };
+  }, []);
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (previous.current === contentKey) return;
+    const from = previous.current;
+    previous.current = contentKey;
     if (!ready) return;
-    if (!reduced) setLeaving(last.current);
-    const el = arrive.current as unknown;
-    if (!(el instanceof Element)) return;
-    const { inFrom } = gdExchangeMoves(direction);
+    const { outTo, inFrom } = gdExchangeMoves(direction);
+    const incoming = arrive.current as unknown;
+    if (incoming instanceof Element)
+      void gdAnimate(
+        incoming,
+        [
+          { opacity: 0, transform: `translateX(${inFrom}px)` },
+          { opacity: 1, transform: 'none' },
+        ],
+        {
+          dur: gdSpringCurve('layout').durationMs,
+          ease: gdSpringEasing('layout'),
+          delay: GD_FORM.panel.exchange.inDelayMs,
+        },
+        { reduced },
+      );
+    const layer = leave.current as unknown;
+    const old = copy.current;
+    copy.current = null;
+    if (reduced || old?.key !== from || !(layer instanceof HTMLElement)) return;
+    if (old.node instanceof Element)
+      for (const el of [old.node, ...old.node.querySelectorAll('*')])
+        for (const name of IDENTITY) el.removeAttribute(name);
+    for (const running of layer.getAnimations()) running.cancel();
+    layer.inert = true;
+    layer.replaceChildren(old.node);
+    const mine = ++token.current;
     void gdAnimate(
-      el,
-      [
-        { opacity: 0, transform: `translateX(${inFrom}px)` },
-        { opacity: 1, transform: 'none' },
-      ],
-      {
-        dur: gdSpringCurve('layout').durationMs,
-        ease: gdSpringEasing('layout'),
-        delay: GD_FORM.panel.exchange.inDelayMs,
-      },
-      { reduced },
-    );
-    // Runs on a change of key only; direction, readiness and motion setting are read as they are then.
-  }, [contentKey]);
-  useEffect(() => {
-    const el = out.current as unknown;
-    if (leaving === null || !(el instanceof Element)) return;
-    const { outTo } = gdExchangeMoves(direction);
-    void gdAnimate(
-      el,
+      layer,
       [
         { opacity: 1, transform: 'none' },
         { opacity: 0, transform: `translateX(${outTo}px)` },
       ],
       { dur: GD_FORM.panel.exchange.outMs, ease: 'linear', fill: 'both' },
       { reduced: false },
-    ).then(() => setLeaving(null));
-    // One leave per change of key.
-  }, [leaving?.key]);
-  return { leaving, arrive, out };
+    ).then(() => {
+      if (token.current === mine) layer.replaceChildren();
+    });
+    // Runs on a change of key only; direction, readiness and motion setting are read as they are then.
+  }, [contentKey]);
+  return { arrive, leave, onLeave };
 };

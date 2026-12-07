@@ -9,7 +9,9 @@ import {
   GD_BUTTON,
   GD_FORM,
   GD_MS,
+  gdGoCanPress,
   gdGoState,
+  gdGoWords,
   GdIcon,
   GlassDeckRecipe,
   type GdButtonKind,
@@ -93,9 +95,9 @@ export const GdButton = ({
   return (
     <GdPressable
       role="button"
-      aria-label={label}
+      aria-label={form === undefined ? label : gdGoWords(label, form)}
       disabled={disabled}
-      onPress={go === undefined || form?.phase === 'idle' ? onPress : ignorePress}
+      onPress={form === undefined || gdGoCanPress(form.phase) ? onPress : ignorePress}
       {...(go?.busy === true ? { 'aria-busy': true } : {})}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}

@@ -10,7 +10,7 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { GD_FORM, GD_MS, GD_SPRINGS, type GdGoPhase } from '@gymos/ui';
+import { GD_FORM, GD_MS, GD_SPRINGS } from '@gymos/ui';
 import type { gdGoState } from '@gymos/ui';
 
 type State = ReturnType<typeof gdGoState>;
@@ -21,7 +21,7 @@ type State = ReturnType<typeof gdGoState>;
  * every 1100 ms, and the check's `strokeDashoffset` goes 30 to 0 over 240 ms after 140 ms. Reduced motion: the
  * label takes the middle at once, no band, the check fades in over 120 ms.
  */
-export const useGdGoMotion = (phase: GdGoPhase, state: State, reduced: boolean) => {
+export const useGdGoMotion = (state: State, reduced: boolean) => {
   const shift = useSharedValue(state.labelShift);
   const label = useSharedValue(state.label ? 1 : 0);
   const arrow = useSharedValue(state.arrow ? 1 : 0);
@@ -52,7 +52,18 @@ export const useGdGoMotion = (phase: GdGoPhase, state: State, reduced: boolean) 
           )
         : c.dash;
     }
-  }, [phase, state, reduced, shift, label, arrow, check, checkOpacity]);
+  }, [
+    state.labelShift,
+    state.label,
+    state.arrow,
+    state.check,
+    reduced,
+    shift,
+    label,
+    arrow,
+    check,
+    checkOpacity,
+  ]);
   useEffect(() => {
     cancelAnimation(band);
     band.value = 0;

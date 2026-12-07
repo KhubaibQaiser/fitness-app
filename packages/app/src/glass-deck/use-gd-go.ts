@@ -1,6 +1,12 @@
 'use client';
 
-import { GD_LIGHT_SWEEP, gdGoState, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import {
+  GD_LIGHT_SWEEP,
+  gdGoState,
+  gdGoWords,
+  useGlassDeckMode,
+  useReducedMotion,
+} from '@gymos/ui';
 import type { GdButtonForm } from './gd-go-types';
 
 /** What the waiting primary draws (9.14): its phase's state, the words on show, the band's two colours and the motion setting. */
@@ -11,7 +17,7 @@ export const useGdGo = (label: string, form: GdButtonForm) => {
     state,
     reduced,
     // The words stay the waiting ones while the label fades out on success.
-    words: form.phase === 'idle' ? label : form.waitingLabel,
+    words: gdGoWords(label, form),
     sweep: GD_LIGHT_SWEEP[useGlassDeckMode()],
   };
 };

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import {
   Easing,
@@ -7,19 +7,24 @@ import {
   useSharedValue,
   withDelay,
   withSpring,
-  withTiming,
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
 import { GD_FORM, GD_MS, GD_SPRINGS, gdExchangeMoves, useReducedMotion } from '@gymos/ui';
 
 /**
- * Native panel (9.10, 10.8): the height is a shared value set from `onLayout` of the content and moved with
- * `withSpring(layout)`; the first layout, a layout before the screen is ready and every layout under reduced
- * motion set it at once. The content exchange is two keyed children with `entering` (from 16 px, 100 ms in, on
- * the layout spring) and `exiting` (100 ms `linear`, sliding 16 px away). Reduced motion: no exit, a 120 ms fade in.
- * The top edge is not carried (see the build log).
+ * Native panel (9.10, 10.8): the height is a shared value set from `onLayout` of the incoming content and
+ * moved with `withSpring(layout)`; the first layout, a layout before the screen is ready and every layout under
+ * reduced motion set it at once. A change of `contentKey` mounts the new content with `entering` (from 16 px,
+ * 100 ms in, on the layout spring) and shows the old one once more in an absolutely placed layer at the panel's
+ * 12 px padding (`leaving`), so the new content never sits below it and `onLayout` measures only the incoming
+ * content. Reduced motion: no leaving layer, a 120 ms fade in. The top edge is not carried (see the build log).
  */
-export const useGdPanel = (direction: 1 | -1, ready: boolean) => {
+export const useGdPanel = (
+  contentKey: string,
+  direction: 1 | -1,
+  ready: boolean,
+  children: ReactNode,
+) => {
   const reduced = useReducedMotion();
   const height = useSharedValue<number | null>(null);
   const onContentLayout = (e: LayoutChangeEvent) => {
@@ -30,9 +35,22 @@ export const useGdPanel = (direction: 1 | -1, ready: boolean) => {
   const heightStyle = useAnimatedStyle(() =>
     height.value === null ? {} : { height: height.value },
   );
-  const { entering, exiting } = useMemo(() => {
-    const { outTo, inFrom } = gdExchangeMoves(direction);
-    const { inDelayMs, outMs } = GD_FORM.panel.exchange;
+  // `shown` trails the key by one commit, so the commit that mounts the new content knows it is an exchange.
+  const [shown, setShown] = useState(contentKey);
+  const [leaving, setLeaving] = useState<{ key: string; node: ReactNode } | null>(null);
+  const last = useRef({ key: contentKey, node: children });
+  useEffect(() => {
+    last.current = { key: contentKey, node: children };
+  });
+  useLayoutEffect(() => {
+    if (shown === contentKey) return;
+    if (ready && !reduced) setLeaving(last.current);
+    setShown(contentKey);
+    // Runs on a change of key only.
+  }, [contentKey]);
+  const entering = useMemo(() => {
+    const { inFrom } = gdExchangeMoves(direction);
+    const { inDelayMs } = GD_FORM.panel.exchange;
     const enter: EntryExitAnimationFunction = () => {
       'worklet';
       return {
@@ -43,21 +61,15 @@ export const useGdPanel = (direction: 1 | -1, ready: boolean) => {
         },
       };
     };
-    const exit: EntryExitAnimationFunction = () => {
-      'worklet';
-      return {
-        initialValues: { opacity: 1, transform: [{ translateX: 0 }] },
-        animations: {
-          opacity: withTiming(0, { duration: outMs, easing: Easing.linear }),
-          transform: [
-            { translateX: withTiming(outTo, { duration: outMs, easing: Easing.linear }) },
-          ],
-        },
-      };
-    };
-    return reduced
-      ? { entering: FadeIn.duration(GD_MS.reduced).easing(Easing.linear), exiting: undefined }
-      : { entering: enter, exiting: exit };
+    return reduced ? FadeIn.duration(GD_MS.reduced).easing(Easing.linear) : enter;
   }, [direction, reduced]);
-  return { heightStyle, onContentLayout, entering, exiting };
+  const exchanging = ready && shown !== contentKey;
+  return {
+    heightStyle,
+    onContentLayout,
+    entering: exchanging ? entering : undefined,
+    leaving,
+    outTo: gdExchangeMoves(direction).outTo,
+    onLeft: (key: string) => setLeaving((now) => (now?.key === key ? null : now)),
+  };
 };

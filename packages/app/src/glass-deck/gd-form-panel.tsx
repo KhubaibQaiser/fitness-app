@@ -5,6 +5,7 @@ import { View, type ViewStyle } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_FORM } from '@gymos/ui';
 import type { GdFormPanelProps } from './gd-form-panel-types';
+import { GdPanelContent } from './gd-panel-content';
 import { useGdForwardedRef } from './use-gd-forwarded-ref';
 import { useGdPanelExchange } from './use-gd-panel-exchange';
 import { useGdPanelResize } from './use-gd-panel-resize';
@@ -31,11 +32,12 @@ export const GdFormPanel = ({
 }: GdFormPanelProps) => {
   const panel = useGdForwardedRef(panelRef, 'GdFormPanel');
   const content = useRef<ComponentRef<typeof View>>(null);
-  const exchange = useGdPanelExchange(contentKey, direction, ready, children);
+  const exchange = useGdPanelExchange(contentKey, direction, ready);
   useGdPanelResize(panel, content, contentKey, ready);
   return (
     <View
       ref={panel}
+      role="group"
       aria-labelledby={labelledBy}
       {...SCRIPT_FOCUS}
       style={{ borderRadius: spec.radius }}
@@ -45,28 +47,26 @@ export const GdFormPanel = ({
         radius={spec.radius}
         style={{ height: '100%', padding: spec.padding, ...CLIP }}
       >
-        <View key={contentKey} ref={exchange.arrive}>
-          <View ref={content} style={{ gap: spec.gap, minWidth: 0 }}>
-            {children}
-          </View>
-        </View>
-        {exchange.leaving === null ? null : (
-          <View
-            key={exchange.leaving.key}
-            ref={exchange.out}
-            pointerEvents="none"
-            aria-hidden
-            style={{
-              position: 'absolute',
-              start: spec.padding,
-              end: spec.padding,
-              top: spec.padding,
-              gap: spec.gap,
-            }}
-          >
-            {exchange.leaving.node}
-          </View>
-        )}
+        <GdPanelContent
+          key={contentKey}
+          contentKey={contentKey}
+          arrive={exchange.arrive}
+          content={content}
+          onLeave={exchange.onLeave}
+        >
+          {children}
+        </GdPanelContent>
+        <View
+          ref={exchange.leave}
+          pointerEvents="none"
+          aria-hidden
+          style={{
+            position: 'absolute',
+            start: spec.padding,
+            end: spec.padding,
+            top: spec.padding,
+          }}
+        />
       </GlassDeckSurface>
     </View>
   );
