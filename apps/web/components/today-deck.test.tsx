@@ -24,6 +24,22 @@ vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   usePathname: () => '/',
 }));
+// Each card front draws one trend chart and nothing else does on the phone's front side, so a chart render
+// is a front render. Keyed by the client's first weight (80.4 + n for Demo client n).
+const chartRenders = vi.hoisted(() => [] as number[]);
+vi.mock('@gymos/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof UiKit>();
+  const { createElement } = await import('react');
+  const Chart = actual.GdWeighInChart;
+  return {
+    ...actual,
+    GdWeighInChart: (props: Parameters<typeof Chart>[0]) => {
+      const [first] = props.weights;
+      if (first !== undefined) chartRenders.push(first);
+      return createElement(Chart, props);
+    },
+  };
+});
 
 type Query = {
   data: Today | undefined;
@@ -257,6 +273,28 @@ describe('Glass Deck Today', () => {
       '[aria-label="Skip: send this client to the back of the queue"]',
     );
     expect(skip?.getAttribute('aria-keyshortcuts')).toBe('ArrowUp');
+  });
+
+  it('a skip redraws only the card fronts that change: none behind, each changed one once', () => {
+    vi.useFakeTimers();
+    // Ids of their own: the deck remembers a skip by client id beyond this test.
+    api.today = query(today([11, 12, 13, 14, 15, 16].map((n) => overdue(n, 20 - n))));
+    mount();
+    tick(1000);
+    chartRenders.length = 0;
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    });
+    tick(1500);
+    const rendersOf = (n: number) => chartRenders.filter((kg) => kg === 80.4 + n).length;
+    // Client 11 leaves the top and client 12 comes up: each front redraws once for its new state.
+    expect(rendersOf(11)).toBeLessThanOrEqual(1);
+    expect(rendersOf(12)).toBe(1);
+    // Clients 13 and 14 only move one place up the stack: their fronts must not redraw.
+    expect(rendersOf(13)).toBe(0);
+    expect(rendersOf(14)).toBe(0);
+    // Client 15 joins the stack: drawn once.
+    expect(rendersOf(15)).toBe(1);
   });
 
   it('desktop: the detail pane fades out, then shows the next client (5.4, 120 ms out and in)', () => {

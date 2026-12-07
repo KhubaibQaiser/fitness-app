@@ -1,6 +1,6 @@
 'use client';
 
-import { createRef, useLayoutEffect, useState, type RefObject } from 'react';
+import { createRef, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { GLASS_DECK_COLORS, GLASS_DECK_SHADOWS, shadowsCss, useGlassDeckMode } from '@gymos/ui';
 import type { CardParts, CardRegistry } from './today-card-registry';
@@ -32,6 +32,11 @@ export const useTodayCard = (id: string, registry: CardRegistry, motion: CardMot
     () => Object.fromEntries(PART_NAMES.map((n) => [n, createRef<HTMLElement>()])) as PartRefs,
   );
   const [height, setHeight] = useState(0);
+  // One object per height, so the memoised front and back see the same props on a skip.
+  const short = useMemo(
+    () => shortCard(height === 0 ? Number.POSITIVE_INFINITY : height),
+    [height],
+  );
 
   useLayoutEffect(() => {
     const parts = Object.fromEntries(PART_NAMES.map((n) => [n, refs[n].current]));
@@ -51,7 +56,7 @@ export const useTodayCard = (id: string, registry: CardRegistry, motion: CardMot
     mode,
     shadowNear: shadowsCss(GLASS_DECK_SHADOWS[mode].shadowNear),
     shadow: shadowsCss(GLASS_DECK_SHADOWS[mode].shadow),
-    short: shortCard(height === 0 ? Number.POSITIVE_INFINITY : height),
+    short,
     onLayout: (e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height),
   };
 };

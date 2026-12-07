@@ -6,6 +6,7 @@ import { TodayCardFront } from './today-card-front';
 import type { DeckClient } from './today-deck-data';
 import type { DeckLayout } from './today-deck-layout';
 import { TodayTurnButton } from './today-turn-button';
+import { TodayTurnSeat } from './today-turn-seat';
 import type { TodayCardEnv, TodayCardModel } from './use-today-card.native';
 
 const FILL = {
@@ -43,16 +44,18 @@ export const TodayCardSides = ({
   const front = env.top && !env.gone;
   const { c, mode, turning, flipped } = card;
   const turn = (back: boolean) => (
-    <TodayTurnButton
-      ref={front ? (back ? env.turn.refs.b : env.turn.refs.a) : undefined}
-      name={client.name}
-      back={back}
-      c={c}
-      mode={mode}
-      disabled={!front}
-      reduced={env.reduced}
-      onPress={env.onTurn}
-    />
+    <TodayTurnSeat inset={back ? 12 : 0}>
+      <TodayTurnButton
+        ref={front ? (back ? env.turn.refs.b : env.turn.refs.a) : undefined}
+        name={client.name}
+        back={back}
+        c={c}
+        mode={mode}
+        disabled={!front}
+        reduced={env.reduced}
+        onPress={env.onTurn}
+      />
+    </TodayTurnSeat>
   );
   const showBack = flipped || turning || (front && env.turn.fading);
   return (
@@ -76,8 +79,8 @@ export const TodayCardSides = ({
             short={card.short}
             drawn={front}
             reduced={env.reduced}
-            turn={turn(false)}
           />
+          {turn(false)}
         </Animated.View>
         <Animated.View pointerEvents="none" style={[GLINT, card.glintA]}>
           <TodayBand id={`gd-glint-a-${client.id}`} color={c.edgeHi} mid={0.5} />
@@ -91,7 +94,8 @@ export const TodayCardSides = ({
         {turning ? <GlassDeckSurface depth="mid" tint="g2f" radius={28} style={FILL} /> : null}
         {showBack ? (
           <Animated.View style={[{ flex: 1, minHeight: 0 }, card.dim]}>
-            <TodayCardBack client={client} c={c} short={card.short} turn={turn(true)} />
+            <TodayCardBack client={client} c={c} short={card.short} />
+            {turn(true)}
           </Animated.View>
         ) : null}
         <Animated.View pointerEvents="none" style={[GLINT, card.glintB]}>

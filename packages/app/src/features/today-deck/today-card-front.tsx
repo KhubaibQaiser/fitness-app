@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { memo } from 'react';
 import { Text, View } from 'react-native';
 import { GdIcon, GdWeighInChart, type GdBreakpoint, type GlassDeckColors } from '@gymos/ui';
 import { gdText } from '../../glass-deck/gd-text';
@@ -19,17 +19,17 @@ export type TodayCardFrontProps = {
   /** The chart draws in when the card becomes the top card (5.4). */
   drawn: boolean;
   reduced: boolean;
-  /** The turn button (phone), placed in the strip. */
-  turn: ReactNode;
 };
 
 const ONE_LINE = webStyle({ whiteSpace: 'nowrap' });
 
 /**
  * The card's front (design.md 3.6): the strip says the kind, the figure how much, the caption since when,
- * the sentence what is missing. Each fact once.
+ * the sentence what is missing. Each fact once. Memoised: a skip, drag or turn re-renders a front only when
+ * its own props change (it becomes or stops being the top card). The card draws the turn button over the
+ * strip (`TodayTurnSeat`), so no new element is passed in on every render.
  */
-export const TodayCardFront = ({
+export const TodayCardFront = memo(function TodayCardFront({
   client,
   bp,
   c,
@@ -37,8 +37,7 @@ export const TodayCardFront = ({
   short,
   drawn,
   reduced,
-  turn,
-}: TodayCardFrontProps) => {
+}: TodayCardFrontProps) {
   const k = KIND_COPY[client.kind];
   const kindColor = c[k.color];
   // The short-card roles exist at the phone width only; a short desktop card takes them as they are.
@@ -94,7 +93,6 @@ export const TodayCardFront = ({
             {client.peek}
           </Text>
         </View>
-        {turn}
       </View>
       <View style={[{ flex: 1, minHeight: 0, opacity: front ? 1 : 0 }, fade]}>
         <Text numberOfLines={2} style={[nameRole, { color: c.ink, marginTop: 8 }]}>
@@ -141,4 +139,4 @@ export const TodayCardFront = ({
       </View>
     </>
   );
-};
+});

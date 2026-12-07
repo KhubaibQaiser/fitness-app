@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { useTapGesture } from 'react-native-gesture-handler';
 import { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
@@ -49,6 +49,11 @@ const CLAMP = Extrapolation.CLAMP;
 export const useTodayCard = (env: TodayCardEnv) => {
   const mode = useGlassDeckMode();
   const [size, setSize] = useState({ w: 0, h: 0 });
+  // One object per height, so the memoised front and back see the same props on a skip.
+  const short = useMemo(
+    () => shortCard(size.h === 0 ? Number.POSITIVE_INFINITY : size.h),
+    [size.h],
+  );
   const { turn, reduced } = env;
   const mine = env.top && turn.id === env.id;
   const turning = mine && turn.turning;
@@ -130,7 +135,7 @@ export const useTodayCard = (env: TodayCardEnv) => {
     mode,
     shadowNear: shadowsCss(GLASS_DECK_SHADOWS[mode].shadowNear),
     shadow: shadowsCss(GLASS_DECK_SHADOWS[mode].shadow),
-    short: shortCard(size.h === 0 ? Number.POSITIVE_INFINITY : size.h),
+    short,
     onLayout: (e: LayoutChangeEvent) =>
       setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }),
     size,
