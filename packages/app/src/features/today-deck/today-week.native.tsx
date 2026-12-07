@@ -7,8 +7,8 @@ import type { DeckWeek } from './today-deck-data';
 import type { useRingFlight } from './use-ring-flight.native';
 
 export type TodayWeekProps = {
-  /** Null while loading: the ring's disc only; the arc, figure and text keep their place, hidden (4.1). */
-  week: DeckWeek | null;
+  /** The phone draws no week while loading (O236). */
+  week: DeckWeek;
   done: number;
   bump: number;
   ready: boolean;
@@ -42,7 +42,7 @@ export const TodayWeek = ({
   c,
   flight,
 }: TodayWeekProps) => {
-  const total = week?.total ?? 0;
+  const { total } = week;
   const lineHeight = LINE.lineHeight ?? 16;
   return (
     <View
@@ -58,22 +58,16 @@ export const TodayWeek = ({
       <Animated.View style={flight.ringStyle}>
         <View ref={flight.ref} onLayout={flight.onLayout}>
           <GdWeekRing
-            done={week === null ? 0 : done}
-            // A placeholder total while loading: the arc is not drawn (`empty`).
-            total={week === null ? 1 : total}
+            done={done}
+            total={total}
             size="small"
             bump={bump}
             ready={ready}
-            empty={week === null}
             look={look}
           />
         </View>
       </Animated.View>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{ opacity: week === null ? 0 : 1 }}
-      >
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Animated.View style={flight.textStyle}>
           <View style={{ flexDirection: 'row' }}>
             <Text style={[LINE, { color: c.inkSky }]}>{'of '}</Text>

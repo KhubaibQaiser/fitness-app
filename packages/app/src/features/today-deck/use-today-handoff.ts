@@ -64,7 +64,13 @@ export const useTodayHandoff = (now: {
               height: node?.getBoundingClientRect().height ?? 0,
             })
           : state === 'waiting'
-            ? createElement(TodayCardSkeleton, { pad: layout.cardPad, fading: false, reduced })
+            ? createElement(TodayCardSkeleton, {
+                pad: layout.cardPad,
+                fading: false,
+                reduced,
+                // The panel is the front card; the cards behind it are Today's own, in the slot (O235).
+                backs: false,
+              })
             : null,
     });
     // The layout is worked out again each render; its numbers follow the window's size.

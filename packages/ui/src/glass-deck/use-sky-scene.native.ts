@@ -18,6 +18,5 @@ export const useSkyScene = () => {
     places: poolPlaces(hour, width, height),
     pools: poolColors(hour, mode),
     radius: poolRadiusPx(width, height),
-    vmax: Math.max(width, height) / 100,
   };
 };

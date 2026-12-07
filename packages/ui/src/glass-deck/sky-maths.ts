@@ -78,12 +78,6 @@ export const poolColors = (hour: number, mode: GlassDeckMode): { sun: string; co
   return { sun: rgbString(mixWithWhite(sun, lm)), cool: rgbString(mixWithWhite(cool, lm)) };
 };
 
-/** The pools' drift (section 3, "How it moves"): transform only, forever, alternating. */
-export const SKY_DRIFT = {
-  sun: { seconds: 46, toX: 5, toY: 3, scale: 1.06 },
-  cool: { seconds: 58, toX: -6, toY: -4, scale: 0.95 },
-} as const;
-
 /** A pool is a circle `120vmax` across, so its radius is `60vmax`. */
 export const poolRadiusPx = (w: number, h: number): number => 0.6 * Math.max(w, h);
 
@@ -95,23 +89,14 @@ export const POOL_DRAW_PX = 128;
 
 /**
  * Native: the transform that puts a pool drawn `POOL_DRAW_PX` square, laid out at the screen origin and
- * scaled about its own centre, where the full-size pool stood: centre at `(x, y)` plus the drift at
- * `progress`, `radius * 2` across times the drift scale.
+ * scaled about its own centre, where the full-size pool stands: centre at `(x, y)`, `radius * 2` across.
  */
-export const poolTransform = (
-  progress: number,
-  drift: { toX: number; toY: number; scale: number },
-  x: number,
-  y: number,
-  radius: number,
-  vmax: number,
-) => {
-  'worklet';
+export const poolTransform = (x: number, y: number, radius: number) => {
   const half = POOL_DRAW_PX / 2;
   return {
-    translateX: x - half + progress * drift.toX * vmax,
-    translateY: y - half + progress * drift.toY * vmax,
-    scale: ((radius * 2) / POOL_DRAW_PX) * (1 + progress * (drift.scale - 1)),
+    translateX: x - half,
+    translateY: y - half,
+    scale: (radius * 2) / POOL_DRAW_PX,
   };
 };
 

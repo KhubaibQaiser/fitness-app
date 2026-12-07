@@ -10,7 +10,6 @@ import {
   poolRadiusPx,
   poolRgb,
   poolTransform,
-  SKY_DRIFT,
   vignetteHeightPx,
 } from './sky-maths';
 
@@ -82,32 +81,18 @@ describe('grainTilesPerSide', () => {
 });
 
 describe('poolTransform', () => {
-  // The old pool: a view 2r square at the origin, translated by (x - r + drift), scaled by s about its centre.
-  const oldCentre = (t: { translateX: number; translateY: number }, r: number) => ({
-    x: t.translateX + r,
-    y: t.translateY + r,
-  });
+  // Where a pool stood at drift progress 0 (and under reduced motion) before O237: a 2r square view at the
+  // origin translated by (x - r, y - r); drawn small, its centre must be the same point and its width 2r.
   it.each([
     [390, 844],
     [1440, 1000],
-  ])('keeps centre, diameter and drift of the full-size pool at %i x %i', (w, h) => {
+  ])('puts the small pool where the full-size pool stood at %i x %i', (w, h) => {
     const radius = poolRadiusPx(w, h);
-    const vmax = Math.max(w, h) / 100;
-    const { sun } = poolPlaces(9, w, h);
-    for (const pool of ['sun', 'cool'] as const) {
-      const d = SKY_DRIFT[pool];
-      for (const p of [0, 0.5, 1]) {
-        const t = poolTransform(p, d, sun.x, sun.y, radius, vmax);
-        const oldT = {
-          translateX: sun.x - radius + p * d.toX * vmax,
-          translateY: sun.y - radius + p * d.toY * vmax,
-        };
-        const centre = { x: t.translateX + POOL_DRAW_PX / 2, y: t.translateY + POOL_DRAW_PX / 2 };
-        expect(centre.x).toBeCloseTo(oldCentre(oldT, radius).x);
-        expect(centre.y).toBeCloseTo(oldCentre(oldT, radius).y);
-        expect(centre.x).toBeCloseTo(sun.x + p * d.toX * vmax);
-        expect(POOL_DRAW_PX * t.scale).toBeCloseTo(radius * 2 * (1 + p * (d.scale - 1)));
-      }
+    for (const place of [poolPlaces(9, w, h).sun, poolPlaces(9, w, h).cool]) {
+      const t = poolTransform(place.x, place.y, radius);
+      expect(t.translateX + POOL_DRAW_PX / 2).toBeCloseTo(place.x - radius + radius);
+      expect(t.translateY + POOL_DRAW_PX / 2).toBeCloseTo(place.y - radius + radius);
+      expect(POOL_DRAW_PX * t.scale).toBeCloseTo(radius * 2);
     }
   });
 });

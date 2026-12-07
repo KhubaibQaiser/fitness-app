@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Today, TodayItem } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
+import type * as LayoutModule from '../../../packages/app/src/features/today-deck/today-deck-layout';
 import type * as ScreenModule from '../../../packages/app/src/features/today-deck/today-deck-screen';
 
 /**
@@ -114,6 +115,7 @@ const THREE = today([overdue(1, 9), overdue(2, 5), overdue(3, 2)]);
 
 let ui: typeof UiKit;
 let screen: typeof ScreenModule;
+let deckLayout: typeof LayoutModule;
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // jsdom has no media queries; React Native Web still listens with the old addListener.
@@ -137,6 +139,7 @@ beforeAll(async () => {
   };
   ui = await import('@gymos/ui');
   screen = await import('../../../packages/app/src/features/today-deck/today-deck-screen');
+  deckLayout = await import('../../../packages/app/src/features/today-deck/today-deck-layout');
 }, 60_000);
 
 let unmount: () => void = () => undefined;
@@ -523,5 +526,99 @@ describe('Glass Deck Today', () => {
       dims.width = 390;
       dims.height = 844;
     }
+  });
+
+  // PR 8 pass 10. O235: the waiting deck is three cards, placed as the loaded ones. O236: no week ring while
+  // loading. jsdom lays nothing out, so places are the styles the loaded stack is given, not measured boxes.
+  describe('while loading (PR 8 pass 10)', () => {
+    const loading = () => query(undefined, { fetchStatus: 'fetching' });
+    const card = (host: HTMLElement, d: number) => {
+      const el = host.querySelector<HTMLElement>(`[data-testid="today-skeleton-card-${d}"]`);
+      if (el === null) throw new Error(`no skeleton card ${d}`);
+      return getComputedStyle(el);
+    };
+    const titleRow = (host: HTMLElement) => {
+      const row = host.querySelector('[role="heading"]')?.parentElement?.parentElement;
+      if (!row) throw new Error('no header row');
+      return row;
+    };
+    const ringIn = (el: Element) =>
+      el.querySelector('[role="img"][aria-label$="check-ins done this week"]');
+
+    it('O235 is the phone layout only: the desktop waiting deck stays one card', () => {
+      vi.useFakeTimers();
+      dims.width = 1440;
+      dims.height = 900;
+      try {
+        api.today = loading();
+        const host = mount();
+        tick(200);
+        expect(host.querySelector('[data-testid="today-skeleton-card-0"]')).not.toBeNull();
+        expect(host.querySelector('[data-testid="today-skeleton-card-1"]')).toBeNull();
+        expect(host.querySelector('[data-testid="today-skeleton-card-2"]')).toBeNull();
+      } finally {
+        dims.width = 390;
+        dims.height = 844;
+      }
+    });
+
+    it('O235: three skeleton cards, the two behind placed as the loaded cards at depth 1 and 2', () => {
+      vi.useFakeTimers();
+      api.today = loading();
+      const host = mount();
+      tick(200);
+      const front = card(host, 0);
+      expect([front.position, front.top, front.bottom, front.left, front.right]).toEqual([
+        'absolute',
+        '0px',
+        '0px',
+        '0px',
+        '0px',
+      ]);
+      expect(front.transform).toBe('');
+      for (const d of [1, 2]) {
+        const back = card(host, d);
+        expect([back.position, back.top, back.bottom, back.left, back.right]).toEqual([
+          'absolute',
+          '0px',
+          '0px',
+          '0px',
+          '0px',
+        ]);
+        expect(back.transform).toBe(deckLayout.depthTransform(d));
+        expect(back.transformOrigin).toBe('50% 0%');
+      }
+    });
+
+    it('O236: no ring and no week text while loading; both after an answer with a week', () => {
+      vi.useFakeTimers();
+      api.today = loading();
+      const host = mount();
+      tick(200);
+      expect(ringIn(titleRow(host))).toBeNull();
+      expect(titleRow(host).textContent).not.toContain('this week');
+      const title = host.querySelector('[role="heading"]')?.parentElement;
+      if (!title) throw new Error('no title block');
+      expect(getComputedStyle(title).minHeight).toBe('56px');
+      api.today = query(THREE);
+      rerender();
+      tick(1000);
+      expect(ringIn(titleRow(host))).not.toBeNull();
+      expect(titleRow(host).textContent).toContain('this week');
+      // The row keeps the title's 56 in both states (the week group is 56 too).
+      expect(getComputedStyle(title).minHeight).toBe('56px');
+    });
+
+    it('O236: an answer with no week never shows the ring', () => {
+      vi.useFakeTimers();
+      api.today = loading();
+      const host = mount();
+      tick(200);
+      api.today = query(today([overdue(1, 9)], null));
+      rerender();
+      tick(1000);
+      expect(ringIn(titleRow(host))).toBeNull();
+      expect(titleRow(host).textContent).not.toContain('this week');
+    });
   });
 });

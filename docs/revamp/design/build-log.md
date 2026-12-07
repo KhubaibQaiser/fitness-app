@@ -284,7 +284,7 @@ No native value was run on a device in this pull request: the unit's brief limit
 | Weight 650 on native                                  | not specified (open point 20)          | none, throws (item 3 of section 1)                        | not run |
 | Shadows, inset edges and wells                        | not specified (open point 23)          | `boxShadow` layers                                        | not run |
 | Light edge ring                                       | not specified (open point 23)          | SVG gradient stroke, 1 px, inset 0.5                      | not run |
-| Sky pools                                             | "a Skia canvas, or two gradient views" | SVG radial gradient, Reanimated drift 46 s and 58 s       | not run |
+| Sky pools                                             | "a Skia canvas, or two gradient views" | SVG radial gradient, no drift (O237)                      | not run |
 | Icon path strings with `.500.500` and `01-` arc flags | exact strings of section 8             | kept character for character, drawn by `react-native-svg` | not run |
 
 ### 2026-12-06, PR A (Motion helpers)
@@ -309,6 +309,22 @@ No native screen is built in this pull request: the native app keeps the old Tod
 | Value              | Doc says                         | Value built                                                                                                                       | Device  |
 | ------------------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | Weight 650, native | O217: one substitute, 600 or 700 | 600 (`GD_NATIVE_650_SUBSTITUTE` in `packages/ui/src/glass-deck/font-family.native.ts`); the font gate loads both 600 and 700 cuts | not run |
+
+### 2026-12-07, PR A1a (form parts)
+
+Nothing was run on a device or in a browser (the brief forbids both). First values to test, all "not run":
+
+| Value                       | Doc says                                          | Value built                                                                         | Device  |
+| --------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- | ------- |
+| Focus fill and label colour | `interpolateColor` on a shared value              | `withTiming` 0 to 1: fill 240 ms `ease`, label 140 ms `linear`                      | not run |
+| Focus ring                  | "a 2 px `focus` ring cuts in, drawn inside at -2" | an inset `boxShadow` layer of 2 px (no outline in React Native), on top of the edge | not run |
+| Error edge                  | `inset 0 0 0 1px` of `flag` 62%                   | an inset 1 px layer in `flag` at .62 alpha (`hexWithAlpha`)                         | not run |
+| Error line arrives          | `entering` fade plus a 4 px drop                  | custom entering worklet, 240 ms `OUT`; reduced motion: `FadeIn` 120 ms              | not run |
+| Reveal slash                | `useAnimatedProps` on the path                    | `strokeDashoffset` `withTiming` 240 ms `out`, dash array 22                         | not run |
+| Code digit arrival          | `withSpring(control)` per cell, `withDelay`       | `withDelay(i * 28, withSpring(1, control))` on scale and opacity                    | not run |
+| Caret blink                 | `withRepeat` of an opacity step                   | `withRepeat(withSequence(withDelay(550, 0), withDelay(550, 1)), -1)`                | not run |
+| Shake                       | `withSequence` of `withTiming` steps              | five `withTiming` steps of 72 ms, the doc's bezier on each; "error" haptic          | not run |
+| Code input                  | hidden `TextInput`, `oneTimeCode`, `sms-otp`      | as written, plus `keyboardType="number-pad"`; opacity 0, 16 px text                 | not run |
 
 ### 2026-12-07, PR 8 pass 4 (Today, native, device run)
 
@@ -404,6 +420,33 @@ Checked by unit tests (data, queue, drag, layout, keys), a jsdom render of the s
 
 Pass 2 (browser, Playwright Chromium on a temporary harness route with fixture answers, the prototype's clock and data): each state in 4.x beside the prototype at 390 by 844 and 1440 by 1000, light and dark, as prototype, build and difference, in `docs/pr/feat-gd-08-today/states/`. Skip, back, filter change, turn and deal were paused at their start, middle and end beside the prototype, light only, in `docs/pr/feat-gd-08-today/motion/`. Not frame-compared: drag and throw, the done moment and the ring flight (checked by the end state and a jsdom test only), the count roll, the nudge. The deal's middle frame is not in step: the build's deal starts on the data answer and the capture paused it late.
 
+### 2026-12-07, PR A1a (form parts)
+
+Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: numbers and timings of 9.11 to 9.13 and 9.15; `gd-form-logic.test.ts`: the code input rule, the active cell and caret, the arrival delays, the accessibility attribute set, the error edge colour, the reveal state, the shake steps; `gd-form-look.test.ts`: the well shadow string against 9.11 and the stylesheet's timings; `type-doc.test.ts`: five new type roles; `gd-icon-paths.test.ts`: `warn`), by typecheck, lint and format check. Nothing was rendered: every web CSS or Web Animations path and every native Reanimated path is **not run**.
+
+1. **This pull request is the first half of S01.** The whole unit (these parts plus the panel, its resize rule and content exchange, and the waiting and success primary) came to about 2,450 changed lines without tests, past the brief's 1,200. It is cut as the brief proposes: A1a (field well, reveal, code cells, shake, the `warn` icon, five type roles) here; A1b (panel, resize, exchange, the primary's waiting and success, `ls` and `ls0`) on its own branch cut from this one.
+2. **Accessibility attributes are tested through `gdFieldA11y`** (`aria-required` only when required, `aria-invalid` always, `aria-describedby` when there is a message line), which both field files and the code cells spread onto the input. The hidden asterisk and cells are `aria-hidden` (web) and hidden from accessibility (native) in the component files; there is no renderer in the unit-test setup (`.test.ts` only, node), so the components themselves are checked by typecheck and lint, not rendered.
+3. **Parts and numbers.** The numbers live in `packages/ui/src/glass-deck/gd-form-spec.ts`, the maths in `gd-form-logic.ts`, the well shadow in `gd-form-look.ts`, the web motion in `gd-form-web-css.ts`; the components are in `packages/app/src/glass-deck/` (`gd-field`, `gd-password-reveal`, `gd-code-cells`, `gd-shake`, each with a `.native.tsx`).
+
+### 2026-12-07, PR A1b (form parts)
+
+Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10 panel numbers, 9.14 numbers and the `ls` and `ls0` table), `gd-form-logic.test.ts` (the resize decision, the exchange travel, the primary's state per phase and under reduced motion, the check path), typecheck, lint and format check. Not rendered or run. `GdButton`'s new `form` prop is the only change to an existing part: it adds a prop and changes nothing for a button without it.
+
+### 2026-12-07, PR A1a fix round 1
+
+1. **Decided (owner, 2026-12-07, "Keep the haptic"):** the shake's "error" haptic also fires under reduced motion; the motion is off, the haptic follows the phone's own setting.
+2. **Tests added.** `use-gd-error-arrive.test.ts` reads the hook as the effect it registers (React and the ui package stood in for): the arrival is keyed on an error being present and plays the 240 ms fade and 4 px drop, and does not re-key for an unchanged line; the forwarded ref is re-attached when it changes. `gd-field-wiring.test.ts` reads the field and code-cell files for the wiring a renderer would see (the well gets `shakeTrigger`; the code label stays `ink-2`), because the package has no renderer. `gdLine` is tested in `gd-form-logic.test.ts`.
+
+### 2026-12-07, PR A1a fix round 2
+
+1. **The shake plays only when its trigger rises** (9.15: "goes up"); a lower value resets what was seen. The haptic follows the same rule and still fires under reduced motion.
+2. **Tests.** `fake-react.ts` is a small React for hook tests (this package has no renderer): refs, state and memo slots by call order, effects that run when their deps changed, cleanups on re-run and unmount. `use-gd-shake.test.ts` (web and native), `use-gd-error-arrive.test.ts` and the forwarded-ref test run the real hooks through it. `gd-field.test.ts` and `gd-code-cells.test.ts` call the components and read the element tree they return (the well receives the shake trigger and wraps the input, the message line gets the normalised helper and error, the code label stays `ink-2`). The source-text assertions are gone.
+
+### 2026-12-07, PR A1a fix round 3
+
+1. **Test helper renamed** `fake-react.ts` to `fake-react-test-runtime.ts` (the repo's own test helper is `blur-test-mocks.ts`: a `-test-` word before the noun), and its header now lists every way it differs from React (cleanups and setups one effect at a time, `===` for deps, `useImperativeHandle` deps, `setState` that does not re-render, Strict Mode per effect, no providers).
+2. **The code cells' label colour is tested on native** as well as on the web (`gd-code-cells.test.ts` runs the same assertions on both files).
+
 ### 2026-12-07, PR 8 pass 4 (Today, native, device run)
 
 1. **The crash (SIGABRT a few seconds after the deck mounts).** Cause: the card's shadow style worklet called `shadowShift`, a plain function, on the UI thread. Reanimated throws there, and inside the frame callback the error is uncaught, so the app aborts. Fixed by working the value out before the worklet (`use-today-card.native.ts`). Before: 3 of 3 runs crashed. After: no crash in more than 2 minutes with the deck mounted, nor through the rest of the run. Jest has no worklets runtime, so no unit test covers it.
@@ -495,30 +538,30 @@ Release build of `78014af7`, iPhone 17 simulator, Intel Mac under load, 151 clie
 
 ### 2026-12-07, PR A1a (form parts)
 
-Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: numbers and timings of 9.11 to 9.13 and 9.15; `gd-form-logic.test.ts`: the code input rule, the active cell and caret, the arrival delays, the accessibility attribute set, the error edge colour, the reveal state, the shake steps; `gd-form-look.test.ts`: the well shadow string against 9.11 and the stylesheet's timings; `type-doc.test.ts`: five new type roles; `gd-icon-paths.test.ts`: `warn`), by typecheck, lint and format check. Nothing was rendered: every web CSS or Web Animations path and every native Reanimated path is **not run**.
+### 2026-12-07, PR 8 pass 10 (three-card skeleton, no week ring while loading; rulings O235, O236)
 
-1. **This pull request is the first half of S01.** The whole unit (these parts plus the panel, its resize rule and content exchange, and the waiting and success primary) came to about 2,450 changed lines without tests, past the brief's 1,200. It is cut as the brief proposes: A1a (field well, reveal, code cells, shake, the `warn` icon, five type roles) here; A1b (panel, resize, exchange, the primary's waiting and success, `ls` and `ls0`) on its own branch cut from this one.
-2. **Accessibility attributes are tested through `gdFieldA11y`** (`aria-required` only when required, `aria-invalid` always, `aria-describedby` when there is a message line), which both field files and the code cells spread onto the input. The hidden asterisk and cells are `aria-hidden` (web) and hidden from accessibility (native) in the component files; there is no renderer in the unit-test setup (`.test.ts` only, node), so the components themselves are checked by typecheck and lint, not rendered.
-3. **Parts and numbers.** The numbers live in `packages/ui/src/glass-deck/gd-form-spec.ts`, the maths in `gd-form-logic.ts`, the well shadow in `gd-form-look.ts`, the web motion in `gd-form-web-css.ts`; the components are in `packages/app/src/glass-deck/` (`gd-field`, `gd-password-reveal`, `gd-code-cells`, `gd-shake`, each with a `.native.tsx`).
+1. **The waiting deck is three cards (O235).** Before, the deck's place showed one skeleton card and the loaded deck added two strips above it, so the top of the deck jumped. Now the skeleton draws the two cards behind as the loaded stack does (`today-skeleton-back.tsx`, shared by web and native): the same box as the front, scaled from the top centre by `depthPlace(d)` (`today-native-frames.ts`, the numbers of `depthTransform` in `today-deck-layout.ts`), on the same glass per depth (far, then far `gd2`). Each strip holds a name bar on the left and a status bar on the right in its 36 px row, inset by the card's padding as the loaded strip is. Bar sizes: 20 px high, the line box of the strip's `kindLabel` name and `caption` status on the phone; widths 40% and 24% of the strip, chosen (the doc gives none). The front skeleton card already filled the deck box exactly as the loaded front card does, so its place and its bars are unchanged. The strips sit inside the skeleton's faded view, so they breathe and fade with it (240 ms, reduced motion as before). The desktop deck is unchanged.
+2. **No week ring while loading (O236), phone header, web and native.** The header drew the ring's waiting disc while loading, and a local account whose answer has no week then lost it. Now the week is drawn only once the answer has one, and fades in over 240 ms on `ease` (`GD_MS.move`, the `fade` timing; `use-fade-in.ts` and `.native.ts`, wrapper `today-week-in.tsx`); under reduced motion it shows at once. The title block keeps its 56 px minimum, the week group's height, so the header row and the filters below it do not move. The native `TodayWeek` lost its loading placeholder (the empty disc and hidden text), which only the phone used; the web `TodayWeek` keeps it for the desktop rail, which is unchanged. The ring flight still works when the ring first mounts with the deal: there is no earlier box, so the deal lands at once, and the later flight to the hero starts from the header box measured on the ring's first layout.
+3. **Differs from design 4.1:** 4.1 shows the ring's disc while loading; O236 replaces that with no ring. 4.1's single waiting card becomes three cards by O235.
+4. **Tests:** `apps/mobile/src/__tests__/today-native-loading.test.tsx` (new: three skeleton cards placed by `depthPlace`; no ring or week text while loading, both after an answer with a week, none with no week; the title's 56 in each state), a second case in `today-ring-flight.test.tsx` (ring mounted after loading, then flown to the hero), and a "while loading" block in `apps/web/components/today-deck.test.tsx` (the same on the web, the back cards' transforms against `depthTransform`). No old test asserted the waiting disc, so none changed.
+5. **Not verified:** jsdom and Jest lay nothing out, so places are checked as the styles the loaded stack is given, and the header's height as the title block's 56 px minimum, not as measured boxes. Not run on a simulator or device and no screenshots (O233): the coordinator checks the release app.
 
-### 2026-12-07, PR A1b (form parts)
+### 2026-12-07, PR 8 pass 11 (the sky stands still; ruling O237)
 
-Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10 panel numbers, 9.14 numbers and the `ls` and `ls0` table), `gd-form-logic.test.ts` (the resize decision, the exchange travel, the primary's state per phase and under reduced motion, the check path), typecheck, lint and format check. Not rendered or run. `GdButton`'s new `form` prop is the only change to an existing part: it adds a prop and changes nothing for a button without it.
+1. **No drift, iOS and web.** The endless pool drift is removed: native pools carry a plain style (`poolTransform(x, y, radius)`, the place the old transform gave at progress 0 and under reduced motion), no shared value, no repeat; `use-pool-drift.native.ts`, `SKY_DRIFT` and the `progress` and `drift` arguments are deleted. Web: the two drift animations, their keyframes and the reduced-motion rule that only switched them off are gone from `sky-web-css.ts`. The still picture is unchanged.
+2. **Re-placed on focus (settles open point 22).** `sky-hour-store.ts` holds the hour and re-reads the clock on `refreshSkyHour()`; listeners are told only if the value changed. Web: `useSkyHour` calls it when the tab becomes visible. Native: `useSkyHour.native` calls it when the app becomes active, and `useSkyFocus` (packages/app, Today screen) calls it on the navigator's `focus` event through Solito's navigation hook, so `packages/ui` imports no router. The hour is computed as before; the server render stays at hour 13. The move is a plain re-render, no animation.
+3. **Differs from shared design section 3** ("How it moves": drift forever) by ruling O237. Section 1 item 12 (hour held, open point 22) is now answered: load and focus.
+4. **Native values table:** the sky pools row no longer names a 46 s and 58 s drift.
+5. **Tests:** `sky-maths.test.ts` (the place equals the old progress-0 place), `sky-web-css.test.ts` (no `animation`, no `@keyframes`), `sky-hour-store.test.ts`, `gd-sky-still.test.tsx` (mobile: plain numeric transform styles, no `withRepeat`; the hour holds and moves on foreground), `gd-sky-hour.test.tsx` (web: holds, moves on `visibilitychange` to visible). `today-native-loading.test.tsx` gained a mock of Solito's navigation hook because `TodayNativeScreen` now listens for focus; the old drift test cases in `sky-maths.test.ts` were replaced.
+6. **Not verified:** no simulator, device or screenshots (O233); the focus event on a real navigator (tests mock it); frame rate with the drift off was measured by the coordinator in the pass 8 profile, not re-measured here; web frame rate not measured.
 
-### 2026-12-07, PR A1a fix round 1
+### 2026-12-07, passes 10 and 11: review and release-app check (coordinator)
 
-1. **Decided (owner, 2026-12-07, "Keep the haptic"):** the shake's "error" haptic also fires under reduced motion; the motion is off, the haptic follows the phone's own setting.
-2. **Tests added.** `use-gd-error-arrive.test.ts` reads the hook as the effect it registers (React and the ui package stood in for): the arrival is keyed on an error being present and plays the 240 ms fade and 4 px drop, and does not re-key for an unchanged line; the forwarded ref is re-attached when it changes. `gd-field-wiring.test.ts` reads the field and code-cell files for the wiring a renderer would see (the well gets `shakeTrigger`; the code label stays `ink-2`), because the package has no renderer. `gdLine` is tested in `gd-form-logic.test.ts`.
-
-### 2026-12-07, PR A1a fix round 2
-
-1. **The shake plays only when its trigger rises** (9.15: "goes up"); a lower value resets what was seen. The haptic follows the same rule and still fires under reduced motion.
-2. **Tests.** `fake-react.ts` is a small React for hook tests (this package has no renderer): refs, state and memo slots by call order, effects that run when their deps changed, cleanups on re-run and unmount. `use-gd-shake.test.ts` (web and native), `use-gd-error-arrive.test.ts` and the forwarded-ref test run the real hooks through it. `gd-field.test.ts` and `gd-code-cells.test.ts` call the components and read the element tree they return (the well receives the shake trigger and wraps the input, the message line gets the normalised helper and error, the code label stays `ink-2`). The source-text assertions are gone.
-
-### 2026-12-07, PR A1a fix round 3
-
-1. **Test helper renamed** `fake-react.ts` to `fake-react-test-runtime.ts` (the repo's own test helper is `blur-test-mocks.ts`: a `-test-` word before the noun), and its header now lists every way it differs from React (cleanups and setups one effect at a time, `===` for deps, `useImperativeHandle` deps, `setState` that does not re-render, Strict Mode per effect, no providers).
-2. **The code cells' label colour is tested on native** as well as on the web (`gd-code-cells.test.ts` runs the same assertions on both files).
+1. **One review round** (fresh reviewer, diff `36517485..04bb51a7`): 1 blocker, 2 non-blocking. Blocker fixed in `c5d47141`: the back skeleton cards also showed on the desktop layout, outside O235; `TodayCardSkeleton` takes `backs`, true on the phone layout only, with a desktop test. Non-blocking, filed and not fixed: issue 348 (the week fade replays when the ring flies back to the header) and issue 349 (no test shows the web ring flight when the ring mounts after loading).
+2. **CI typecheck** failed on the branch (`NODE_ENV` not on `ProcessEnv` in `apps/mobile`). Cause: Expo's types come from `expo-env.d.ts`, which is not tracked, so CI does not have it. Reproduced by leaving that file out; fixed in `a2c7cddf` by typing `NODE_ENV` in `apps/mobile/src/env.d.ts`.
+3. **Release app on the iPhone 17 simulator, built from `04bb51a7`** (so without `c5d47141`, which does not change the phone layout): while Today loads the deck shows three cards, the two strips and the front card at the places the loaded cards take, and the header shows no ring. Once the deck had settled, 21 screenshots over about 10 s were byte-identical, so the sky stands still and nothing redraws.
+4. **Seen, not fixed:** the bodies of the two back skeleton cards show through the front skeleton card, which is far glass; the loaded front card hides them. The waiting token row shows six discs where the loaded row shows seven (six clients and the "+145" count).
+5. **Not verified:** frame rate and launch time on this build; the hour changing on focus on a real navigator; anything on a phone; web frame rate.
 
 ### 2026-12-07, PR A2 (auth screens, S01)
 
@@ -544,3 +587,9 @@ Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10
 3. **The skeleton's hand-over at 600 ms:** the largest change in one frame is 6 of 255 at any pixel (it was 67), mean 1.4 to 1.9, falling.
 4. **In the painted frames the build reads one to two frames ahead of the prototype between 100 and 260 ms.** Measured in the page: the first frame after the lift is drawn 14 ms late against the wall clock, so the timeline runs that far ahead of it; the rest is the capture's own delay, which differs between the two pages. On the timeline both are exact (item 1).
 5. **Reduced motion:** one frame is painted after the cut, and it is the settled screen.
+
+### 2026-12-07, PR A4 on main (Today merged, pull request 341)
+
+1. **What Today's later commits changed for the hand-off.** The waiting deck is three cards on the phone (O235): the panel still wears the front card's bars only, and Today's own skeleton, with its two cards behind, fades in under the panel from 600 ms. No week ring while loading (O236) and the sky standing still (O237) needed no change. The count Today keeps in an effect is the waiting tokens' and is not the count Today's line speaks (the queue's length).
+2. **Today's top card still paints no drop shadow on the web** (`today-card.tsx` is unchanged), so the shadow the panel carries still goes at the landing: below the card 160.4 to 190.9 at 390x844 and 175.4 to 210.3 at 1440x1000, light.
+3. **Run again after the merge**, 390x844 and 1440x1000, light: the plain hand-off lands on (16, 248, 358, 442) and (560, 160, 440, 620); the skeleton landing, the cleared day and reduced motion (one frame after the cut) play as before.
