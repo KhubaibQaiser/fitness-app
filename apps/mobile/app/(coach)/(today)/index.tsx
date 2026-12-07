@@ -1,15 +1,12 @@
 import { Stack } from 'expo-router';
-import { HomeScreen } from '@gymos/app/features/home';
+import { TodayNativeScreen } from '@gymos/app/features/today-deck/today-native-screen';
 
-export default function HomePage() {
+/** Today is the Glass Deck screen (PR 8): it draws its own header and dock, so the stack shows no bar. */
+export default function TodayPage() {
   return (
     <>
-      {/* The mock has no line between the title bar and the pinned chip strip: one glass surface (O158). */}
-      {/* The large-title twin covers the bar while the title is expanded or collapsing; unverified on a device. */}
-      <Stack.Screen
-        options={{ headerShadowVisible: false, headerLargeTitleShadowVisible: false }}
-      />
-      <HomeScreen />
+      <Stack.Screen options={{ headerShown: false }} />
+      <TodayNativeScreen />
     </>
   );
 }

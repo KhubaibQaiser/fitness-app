@@ -3,6 +3,8 @@ module.exports = {
   preset: 'jest-expo',
   testMatch: ['**/__tests__/**/*.(test|spec).(ts|tsx)'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
+  // Gesture Handler's own mock of its native module, for tests that render a gesture detector.
+  setupFiles: ['react-native-gesture-handler/jestSetup'],
   // Tamagui 3 ships some ESM as .mjs (e.g. @tamagui/style-grammar), which jest-expo's transform skips.
   transform: { '^.+\\.mjs$': 'babel-jest' },
   // @gymos/ui imports Reanimated and jest has no worklets runtime; its iOS initializer needs one, the web one doesn't.

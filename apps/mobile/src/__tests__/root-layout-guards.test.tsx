@@ -55,6 +55,10 @@ jest.mock('../configure-mobile-api', () => ({
   configureMobileApiClient: () => undefined,
   hasStoredMobileSession: () => Promise.resolve(mockStoredSession),
 }));
+let mockLaunchPath: string | null = null;
+jest.mock('../expo-go-launch-path', () => ({
+  expoGoLaunchPath: () => Promise.resolve(mockLaunchPath),
+}));
 jest.mock('../mobile-providers', () => ({
   MobileProviders: ({ children }: { children: ReactNode }) => children,
 }));
@@ -68,6 +72,8 @@ const routes = {
   _layout: RootLayout,
   '(coach)/_layout': () => <Slot />,
   '(coach)/index': () => <Text>Home</Text>,
+  '(coach)/clients': () => <Text>Clients</Text>,
+  'dev/today': () => <Text>Fixture</Text>,
   '(auth)/_layout': () => <Slot />,
   '(auth)/login': () => <Text>Sign in</Text>,
   '+not-found': () => <Text>Not found</Text>,
@@ -77,6 +83,7 @@ describe('root layout session guards', () => {
   // beforeEach, not afterEach: the previous tree is unmounted by then, so no update lands outside act.
   beforeEach(() => {
     mockStoredSession = false;
+    mockLaunchPath = null;
     setSessionPresence(false);
     mockHideAsync.mockClear();
     mockGates.fonts.awaited = false;
@@ -119,6 +126,42 @@ describe('root layout session guards', () => {
     await renderRouter(routes, { initialUrl: '/' });
 
     expect(await screen.findByText('Home')).toBeTruthy();
+  });
+
+  // Expo Go gives Expo Router no launch URL on iOS, so the layout opens the link once the guard has settled.
+  const settleSplash = () =>
+    act(() => {
+      mockGates.fonts.settle(true);
+      mockGates.brand.settle(true);
+    });
+
+  it('opens an Expo Go launch link once the session hydrates, past the signed-out first frame', async () => {
+    mockStoredSession = true;
+    mockLaunchPath = '/clients';
+    await renderRouter(routes, { initialUrl: '/' });
+    await waitFor(() => expect(mockGates.brand.awaited).toBe(true));
+    await settleSplash();
+
+    expect(await screen.findByText('Clients')).toBeTruthy();
+  });
+
+  it('opens the dev fixture route from an Expo Go launch link without a session', async () => {
+    mockLaunchPath = '/dev/today?fixture=populated';
+    await renderRouter(routes, { initialUrl: '/' });
+    await waitFor(() => expect(mockGates.brand.awaited).toBe(true));
+    await settleSplash();
+
+    expect(await screen.findByText('Fixture')).toBeTruthy();
+  });
+
+  it('keeps a signed-out Expo Go launch link to a coach screen on Sign in', async () => {
+    mockLaunchPath = '/clients';
+    await renderRouter(routes, { initialUrl: '/' });
+    await waitFor(() => expect(mockGates.brand.awaited).toBe(true));
+    await settleSplash();
+
+    expect(await screen.findByText('Sign in')).toBeTruthy();
+    expect(screen.queryByText('Clients')).toBeNull();
   });
 
   it('returns to Sign in when the session ends on a coach screen', async () => {

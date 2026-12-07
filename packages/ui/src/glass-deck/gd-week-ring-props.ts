@@ -11,6 +11,8 @@ export type GdWeekRingProps = {
   bump?: number;
   /** False shows the figure with no roll (the screen is not ready). */
   ready?: boolean;
+  /** Loading: only the disc and its track; the arc and the figure are hidden (Today 4.1). */
+  empty?: boolean;
   look: GlassLook;
 };
 

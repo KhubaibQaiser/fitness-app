@@ -24,6 +24,10 @@
     "./features/auth/auth-split-layout": "./src/features/auth/auth-split-layout.tsx",
     "./features/login": "./src/features/login/index.tsx",
     "./features/not-found": "./src/features/not-found/index.tsx",
+    "./features/today-deck/today-deck-screen": "./src/features/today-deck/today-deck-screen.tsx",
+    "./features/today-deck/today-native-screen": "./src/features/today-deck/today-native-screen.tsx",
+    "./features/today-deck/today-fixture-frame": "./src/features/today-deck/today-fixture-frame.tsx",
+    "./features/shell/full-viewport-frame": "./src/features/shell/full-viewport-frame.tsx",
     "./features/signup": "./src/features/signup/index.tsx",
     "./features/forgot-password": "./src/features/forgot-password/index.tsx",
     "./features/home": "./src/features/home/index.tsx",
@@ -63,6 +67,7 @@
     "react-native-svg": "15.16.0",
     "react-native-web": "^0.21.4",
     "react-native-webview": "^14.0.1",
+    "react-native-worklets": "0.13.0",
     "solito": "^5.0.0",
     "tamagui": "^3.3.3",
     "zod": "^4.6.7"

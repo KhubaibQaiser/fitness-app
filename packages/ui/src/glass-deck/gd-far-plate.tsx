@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { GlassLook } from '../glass/rules';
+import { colorAndOpacity } from './color-mix';
 import { glassDeckSpec } from './glass-spec';
 import { useGlassDeckMode } from './use-glass-deck-mode';
 
@@ -23,6 +24,7 @@ export const GdFarPlate = ({
 }) => {
   const spec = glassDeckSpec('far', useGlassDeckMode(), look, 'g1');
   const id = useId();
+  const sheen = colorAndOpacity(spec.sheen);
   return (
     <View style={[{ backgroundColor: spec.fill, borderRadius: radius, overflow: 'hidden' }, style]}>
       <Svg
@@ -33,8 +35,9 @@ export const GdFarPlate = ({
       >
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset={0} stopColor={spec.sheen} />
-            <Stop offset={spec.sheenStop} stopColor={spec.sheen} stopOpacity={0} />
+            {/* iOS drops the alpha of an rgba() stop colour, so the sheen's alpha goes in stopOpacity. */}
+            <Stop offset={0} stopColor={sheen.color} stopOpacity={sheen.opacity} />
+            <Stop offset={spec.sheenStop} stopColor={sheen.color} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
