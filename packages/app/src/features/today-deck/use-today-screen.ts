@@ -49,7 +49,11 @@ export const useTodayScreen = () => {
   );
   // One motion for whichever row is drawn: the phone tokens ("+N" last) or the desktop list rows.
   const registerToken = useTokenMotion(m.entrance, m.deck?.filter ?? 'all', order, m.reduced);
-  if (visible !== null) knownCount = visible.length;
+  // Written in an effect, never during render: render also runs on the server, where this module is shared
+  // by every request.
+  useEffect(() => {
+    if (visible !== null) knownCount = visible.length;
+  }, [visible]);
   const waiting = knownCount ?? (m.layout.phone ? WAITING.phone : WAITING.desktop);
 
   return {
