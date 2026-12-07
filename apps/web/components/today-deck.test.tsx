@@ -545,6 +545,23 @@ describe('Glass Deck Today', () => {
     const ringIn = (el: Element) =>
       el.querySelector('[role="img"][aria-label$="check-ins done this week"]');
 
+    it('O235 is the phone layout only: the desktop waiting deck stays one card', () => {
+      vi.useFakeTimers();
+      dims.width = 1440;
+      dims.height = 900;
+      try {
+        api.today = loading();
+        const host = mount();
+        tick(200);
+        expect(host.querySelector('[data-testid="today-skeleton-card-0"]')).not.toBeNull();
+        expect(host.querySelector('[data-testid="today-skeleton-card-1"]')).toBeNull();
+        expect(host.querySelector('[data-testid="today-skeleton-card-2"]')).toBeNull();
+      } finally {
+        dims.width = 390;
+        dims.height = 844;
+      }
+    });
+
     it('O235: three skeleton cards, the two behind placed as the loaded cards at depth 1 and 2', () => {
       vi.useFakeTimers();
       api.today = loading();

@@ -13,14 +13,14 @@ const FILL = { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } as co
  * cards behind it placed as the loaded deck's, their strips showing (O235); faded out over 240 ms as the deck
  * deals. Web: `today-card-skeleton.tsx`.
  */
-export const TodayCardSkeleton = ({ pad, fading, reduced }: TodayCardSkeletonProps) => (
+export const TodayCardSkeleton = ({ pad, fading, reduced, backs }: TodayCardSkeletonProps) => (
   <Animated.View
     accessibilityElementsHidden
     importantForAccessibility="no-hide-descendants"
     style={[FILL, useTodayFade(fading ? 0 : 1, reduced)]}
   >
-    <TodaySkeletonBack depth={2} pad={pad} />
-    <TodaySkeletonBack depth={1} pad={pad} />
+    {backs ? <TodaySkeletonBack depth={2} pad={pad} /> : null}
+    {backs ? <TodaySkeletonBack depth={1} pad={pad} /> : null}
     <View testID="today-skeleton-card-0" style={FILL}>
       <GlassDeckSurface
         depth="far"

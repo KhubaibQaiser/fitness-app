@@ -6,7 +6,13 @@ import { GdSkeletonBlock } from '../../glass-deck/gd-skeleton-block';
 import { tr } from './today-motion-style';
 import { TodaySkeletonBack } from './today-skeleton-back';
 
-export type TodayCardSkeletonProps = { pad: number; fading: boolean; reduced: boolean };
+/** `backs`: draw the two cards behind the front (phone layout only, O235); the desktop keeps one card. */
+export type TodayCardSkeletonProps = {
+  pad: number;
+  fading: boolean;
+  reduced: boolean;
+  backs: boolean;
+};
 
 const FILL = { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } as const;
 
@@ -15,10 +21,10 @@ const FILL = { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } as co
  * two cards behind it placed as the loaded deck's, their strips showing (O235). Shown after 150 ms, kept at
  * least 400 ms, faded out over 240 ms as the deck deals.
  */
-export const TodayCardSkeleton = ({ pad, fading, reduced }: TodayCardSkeletonProps) => (
+export const TodayCardSkeleton = ({ pad, fading, reduced, backs }: TodayCardSkeletonProps) => (
   <View aria-hidden style={[{ ...FILL, opacity: fading ? 0 : 1 }, tr('fade', reduced)]}>
-    <TodaySkeletonBack depth={2} pad={pad} />
-    <TodaySkeletonBack depth={1} pad={pad} />
+    {backs ? <TodaySkeletonBack depth={2} pad={pad} /> : null}
+    {backs ? <TodaySkeletonBack depth={1} pad={pad} /> : null}
     <View testID="today-skeleton-card-0" style={FILL}>
       <GlassDeckSurface
         depth="far"
