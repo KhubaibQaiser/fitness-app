@@ -145,7 +145,25 @@ describe('the panel resize (doc 9.10)', () => {
     ]);
     expect(panel.style.height).toBe('');
   });
-  it('a change of content where the top is anchored carries the fit\u2019s move; a change inside it the whole move', async () => {
+  it('a change inside one content where the layout centres the panel carries nothing: both edges move out together (O253)', async () => {
+    await frame('signin', true);
+    // 1440x1000 sign in: 316 tall at 342, an error arrives, 364 tall, which the grid centres at 318.
+    panel.offsetHeight = 316;
+    panel.top = 342;
+    await frame('signin', true);
+    observe();
+    panel.animations.length = 0;
+    panel.offsetHeight = 364;
+    panel.top = 318;
+    panel.topWhileHeld = 342;
+    inner.offsetHeight = 340;
+    observe();
+    expect(panel.animations[0]?.keyframes).toEqual([
+      { height: '316px', transform: 'translateY(0px)' },
+      { height: '364px', transform: 'none' },
+    ]);
+  });
+  it('a change of content where the top is anchored carries the fit\u2019s move, and so does a change inside it', async () => {
     panel.offsetHeight = 316;
     panel.top = 169;
     await frame('signin', true);
@@ -158,12 +176,11 @@ describe('the panel resize (doc 9.10)', () => {
       { height: '316px', transform: 'translateY(33px)' },
       { height: '504px', transform: 'none' },
     ]);
-    // Then an error arrives on the centred desktop: the prototype's reflow carries `t0 - t1`.
+    // Then errors arrive and the fit lifts the anchored top by another 12 px: carried, so it glides.
     panel.animations[0]?.settle();
     await Promise.resolve();
     panel.offsetHeight = 528;
     panel.top = 124;
-    panel.topWhileHeld = 136;
     inner.offsetHeight = 504;
     observe();
     expect(panel.animations[1]?.keyframes).toEqual([

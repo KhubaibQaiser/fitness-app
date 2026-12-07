@@ -86,9 +86,9 @@ describe('type and numbers (doc 3.1, 3.3, 3.4, 5.1)', () => {
   });
 });
 
-describe('the theme toggle (O243 replaces O201\u2019s segmented switch, at the owner\u2019s request of 2026-12-07)', () => {
+describe('the theme toggle (O252 replaces O243 and O201\u2019s segmented switch, at the owner\u2019s request of 2026-12-07)', () => {
   it('is a round 44 px button, never a smaller touch target', () => {
-    expect(AUTH.theme.size).toBe(44);
+    expect(AUTH.theme.seat).toBe(44);
   });
   it('is out of the brand: the switch’s fixed places, its height and the fit floor’s share of it are gone', () => {
     for (const key of ['themeDesktop', 'themePhoneTop', 'themeSwitchHeight'])

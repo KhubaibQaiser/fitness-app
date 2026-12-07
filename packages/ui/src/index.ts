@@ -212,6 +212,8 @@ export type { GdIconName } from './glass-deck/gd-icon-shapes';
 export { GD_BEZIER, GD_MS, GD_SPRINGS, cssBezier, scaleMs } from './glass-deck/gd-motion';
 export { gdSpringCurve, gdSpringEasing, sampleSpring } from './glass-deck/gd-spring-curve';
 export { gdAnimate, resolveAnim } from './glass-deck/gd-anim';
+export { GD_ICON_SWAP, GD_ICON_SWAP_POSE, gdIconSwapFrames } from './glass-deck/gd-icon-swap-spec';
+export type { GdIconSwapRole } from './glass-deck/gd-icon-swap-spec';
 export { useGdPress } from './glass-deck/use-gd-press';
 export { GdRoll } from './glass-deck/gd-roll';
 export { GdRollNative } from './glass-deck/gd-roll-native';
@@ -249,6 +251,7 @@ export {
   GD_BUTTON,
   GD_DOCK,
   GD_EMPTY_NOTE,
+  GD_ICON_BUTTON,
   GD_SEGMENTED,
   GD_SKELETON,
 } from './glass-deck/gd-controls-spec';

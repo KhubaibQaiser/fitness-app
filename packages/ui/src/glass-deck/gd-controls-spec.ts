@@ -146,3 +146,10 @@ export const GD_SKELETON = {
   /** A control that needs data sits at this opacity with no pointer events while loading. */
   loadingControlOpacity: 0.4,
 } as const;
+
+/**
+ * The round icon button (not in the doc as such; shared 9.21 is the header button with a 28 px seat). The touch
+ * target is never under 44; the glass disc inside it is `seat`, which a caller passes (44 for the auth theme
+ * toggle, 28 is 9.21's).
+ */
+export const GD_ICON_BUTTON = { target: 44 } as const;

@@ -19,7 +19,7 @@ export const useAuthThemeToggle = () => {
   return {
     ...state,
     color: c.ink,
-    size: AUTH.theme.size,
+    seat: AUTH.theme.seat,
     place: { top: insets.top + inset, end: insets.right + inset },
     press: () => setMode(state.next),
   };

@@ -22,8 +22,8 @@ export const AUTH = {
     link: { width: 112, height: 12, margin: 12 },
     footer: { width: '56%', height: 12, top: 22, x: 16, bottom: 18 },
   },
-  /** The theme toggle (5.6, O243): one round button, 44 px, the touch target's least size. */
-  theme: { size: 44 },
+  /** The theme toggle (5.6, O252): one round button whose glass disc is 44 px, the touch target's least size. */
+  theme: { seat: 44 },
   /** Loading (7.1, O200): the skeleton shows only after 150 ms without the screen, then at least 400 ms. */
   load: { showAfterMs: 150, holdMs: 400, crossfadeMs: 240, staggerMs: 20 },
   /** After success the route changes (7.8): 400 ms, 700 after a reset so the sentence can be read. */

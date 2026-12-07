@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { designDoc } from './doc-tables';
-import { GD_BUTTON, GD_DOCK, GD_EMPTY_NOTE, GD_SEGMENTED, GD_SKELETON } from './gd-controls-spec';
+import {
+  GD_BUTTON,
+  GD_DOCK,
+  GD_EMPTY_NOTE,
+  GD_ICON_BUTTON,
+  GD_SEGMENTED,
+  GD_SKELETON,
+} from './gd-controls-spec';
 import { GD_ICON_USES } from './gd-icon-strokes';
 import { activeKey, thumbPlace } from './gd-thumb-maths';
 
@@ -137,5 +144,11 @@ describe('segmented glass', () => {
       ['dockPhone', 'mid', 'g1', false],
       ['dockDesktop', 'mid', 'g1', false],
     ]);
+  });
+});
+
+describe('the round icon button', () => {
+  it('has a touch target of 44, never smaller', () => {
+    expect(GD_ICON_BUTTON.target).toBe(44);
   });
 });
