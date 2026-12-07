@@ -7,7 +7,7 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 import { useReducedMotion } from '../motion/use-reduced-motion';
-import { SKY_DRIFT } from './sky-maths';
+import { poolTransform, SKY_DRIFT } from './sky-maths';
 
 /**
  * A pool's place and its slow drift (shared design.md section 3): translate and scale only, forever,
@@ -35,11 +35,10 @@ export const usePoolDrift = (
       true,
     );
   }, [reduced, drift.seconds, progress]);
-  return useAnimatedStyle(() => ({
-    transform: [
-      { translateX: x - radius + progress.value * drift.toX * vmax },
-      { translateY: y - radius + progress.value * drift.toY * vmax },
-      { scale: 1 + progress.value * (drift.scale - 1) },
-    ],
-  }));
+  return useAnimatedStyle(() => {
+    const t = poolTransform(progress.value, drift, x, y, radius, vmax);
+    return {
+      transform: [{ translateX: t.translateX }, { translateY: t.translateY }, { scale: t.scale }],
+    };
+  });
 };

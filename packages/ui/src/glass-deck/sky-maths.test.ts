@@ -4,9 +4,13 @@ import {
   GRAIN_TILE_PX,
   grainTilesPerSide,
   hourOfDay,
+  POOL_DRAW_PX,
   poolColors,
   poolPlaces,
+  poolRadiusPx,
   poolRgb,
+  poolTransform,
+  SKY_DRIFT,
   vignetteHeightPx,
 } from './sky-maths';
 
@@ -74,5 +78,36 @@ describe('grainTilesPerSide', () => {
     expect(grainTilesPerSide(844, 390)).toBe(6);
     expect(grainTilesPerSide(GRAIN_TILE_PX, GRAIN_TILE_PX)).toBe(1);
     expect(grainTilesPerSide(GRAIN_TILE_PX + 1, 1)).toBe(2);
+  });
+});
+
+describe('poolTransform', () => {
+  // The old pool: a view 2r square at the origin, translated by (x - r + drift), scaled by s about its centre.
+  const oldCentre = (t: { translateX: number; translateY: number }, r: number) => ({
+    x: t.translateX + r,
+    y: t.translateY + r,
+  });
+  it.each([
+    [390, 844],
+    [1440, 1000],
+  ])('keeps centre, diameter and drift of the full-size pool at %i x %i', (w, h) => {
+    const radius = poolRadiusPx(w, h);
+    const vmax = Math.max(w, h) / 100;
+    const { sun } = poolPlaces(9, w, h);
+    for (const pool of ['sun', 'cool'] as const) {
+      const d = SKY_DRIFT[pool];
+      for (const p of [0, 0.5, 1]) {
+        const t = poolTransform(p, d, sun.x, sun.y, radius, vmax);
+        const oldT = {
+          translateX: sun.x - radius + p * d.toX * vmax,
+          translateY: sun.y - radius + p * d.toY * vmax,
+        };
+        const centre = { x: t.translateX + POOL_DRAW_PX / 2, y: t.translateY + POOL_DRAW_PX / 2 };
+        expect(centre.x).toBeCloseTo(oldCentre(oldT, radius).x);
+        expect(centre.y).toBeCloseTo(oldCentre(oldT, radius).y);
+        expect(centre.x).toBeCloseTo(sun.x + p * d.toX * vmax);
+        expect(POOL_DRAW_PX * t.scale).toBeCloseTo(radius * 2 * (1 + p * (d.scale - 1)));
+      }
+    }
   });
 });

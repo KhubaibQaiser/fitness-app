@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import Animated from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import type { SKY_DRIFT } from './sky-maths';
+import { POOL_DRAW_PX, type SKY_DRIFT } from './sky-maths';
 import { usePoolDrift } from './use-pool-drift.native';
 
 type Props = {
@@ -18,11 +18,14 @@ type Props = {
   opacity: number;
 };
 
-/** One pool of light: `radial-gradient(closest-side, colour, transparent)` in a circle `120vmax` across. */
+/**
+ * One pool of light: `radial-gradient(closest-side, colour, transparent)` in a circle `120vmax` across. Drawn
+ * `POOL_DRAW_PX` square and scaled up by the drift transform, so the bitmap stays small.
+ */
 export const SkyPool = ({ pool, x, y, radius, vmax, color, opacity }: Props) => {
   const id = useId();
   const style = usePoolDrift(pool, x, y, radius, vmax);
-  const size = radius * 2;
+  const size = POOL_DRAW_PX;
   return (
     <Animated.View
       pointerEvents="none"

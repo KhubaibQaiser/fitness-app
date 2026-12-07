@@ -87,6 +87,34 @@ export const SKY_DRIFT = {
 /** A pool is a circle `120vmax` across, so its radius is `60vmax`. */
 export const poolRadiusPx = (w: number, h: number): number => 0.6 * Math.max(w, h);
 
+/**
+ * Native: a pool's gradient is drawn this many points a side and scaled up to `radius * 2` by a transform,
+ * so iOS fills a small bitmap, not one 3,000 px square (ruling O234).
+ */
+export const POOL_DRAW_PX = 128;
+
+/**
+ * Native: the transform that puts a pool drawn `POOL_DRAW_PX` square, laid out at the screen origin and
+ * scaled about its own centre, where the full-size pool stood: centre at `(x, y)` plus the drift at
+ * `progress`, `radius * 2` across times the drift scale.
+ */
+export const poolTransform = (
+  progress: number,
+  drift: { toX: number; toY: number; scale: number },
+  x: number,
+  y: number,
+  radius: number,
+  vmax: number,
+) => {
+  'worklet';
+  const half = POOL_DRAW_PX / 2;
+  return {
+    translateX: x - half + progress * drift.toX * vmax,
+    translateY: y - half + progress * drift.toY * vmax,
+    scale: ((radius * 2) / POOL_DRAW_PX) * (1 + progress * (drift.scale - 1)),
+  };
+};
+
 /** The vignette band across the top is 260 px tall, 320 px from 1024 px wide. */
 export const vignetteHeightPx = (w: number): number => (w >= 1024 ? 320 : 260);
 
