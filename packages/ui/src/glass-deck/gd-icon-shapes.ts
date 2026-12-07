@@ -30,6 +30,9 @@ export const GD_ICON_SHAPES = {
   /** Auth's `warn`: `alert` with the dot starting at 16.2 (the field error icon, 9.11). */
   warn: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.200v.100"/>',
   off: '<path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/>',
+  /** The doc's `left`, renamed as `rightArrow` is. */
+  leftArrow: '<path d="M19.500 12h-15M10.500 6l-6 6 6 6"/>',
+  mail: '<path d="M4.500 6.500h15a1 1 0 011 1v9a1 1 0 01-1 1h-15a1 1 0 01-1-1v-9a1 1 0 011-1zM4 7.500l8 6 8-6"/>',
 } as const;
 
 export type GdIconName = keyof typeof GD_ICON_SHAPES;

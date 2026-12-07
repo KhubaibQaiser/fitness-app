@@ -95,4 +95,8 @@ describe('a copy of old panel content (doc 9.10)', () => {
       gdStripCopy({} as never);
     }).not.toThrow();
   });
+  it('names what counts as a secret: a password input, and anything that carries the mark', async () => {
+    const { GD_SECRET_SELECTOR } = await import('./gd-panel-copy');
+    expect(GD_SECRET_SELECTOR).toBe('input[type="password"], [data-gd-secret]');
+  });
 });

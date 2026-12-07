@@ -13,6 +13,7 @@ import {
   gdSpringEasing,
 } from '@gymos/ui';
 import type { GdGoBodyProps } from './gd-go-types';
+import { gdWebStyle } from './gd-web-style';
 import { useGdGo } from './use-gd-go';
 
 const { go } = GD_FORM;
@@ -89,7 +90,7 @@ export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps
           pointerEvents="none"
           // The band's loop is CSS: the stylesheet's `gd-sweep`, from -110% to 290%.
           className="gd-sweep"
-          style={css({
+          style={gdWebStyle({
             position: 'absolute',
             top: 0,
             bottom: 0,

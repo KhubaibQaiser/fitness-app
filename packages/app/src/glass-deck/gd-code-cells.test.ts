@@ -73,6 +73,17 @@ describe.each([
     expect(findAll(shake, 'Cell')).toHaveLength(1);
     expect(findAll(shake, 'TextInput')).toHaveLength(0);
   });
+  it('Enter in the code input submits: the handler of the screen reaches the input (auth 8.2)', async () => {
+    const { GdCodeCells } = await import('./gd-code-cells');
+    const onSubmitEditing = vi.fn();
+    const tree = GdCodeCells({
+      id: 'c',
+      value: '',
+      onChangeText: () => undefined,
+      onSubmitEditing,
+    }) as unknown as El;
+    expect(findAll(tree, 'TextInput')[0]?.props.onSubmitEditing).toBe(onSubmitEditing);
+  });
 });
 
 describe('GdCodeCells marks its input for the leaving copy of the panel (web, doc 9.10)', () => {
@@ -84,5 +95,17 @@ describe('GdCodeCells marks its input for the leaving copy of the panel (web, do
       onChangeText: () => undefined,
     }) as unknown as El;
     expect(findAll(tree, 'TextInput')[0]?.props.dataSet).toEqual({ gdSecret: 'true' });
+  });
+  it('the hidden input spans the cells: full width, the cells\u2019 height (9.13)', async () => {
+    const { GdCodeCells } = await import('./gd-code-cells');
+    const tree = GdCodeCells({
+      id: 'c',
+      value: '',
+      onChangeText: () => undefined,
+    }) as unknown as El;
+    expect(flat(findAll(tree, 'TextInput')[0]?.props.style)).toMatchObject({
+      width: '100%',
+      height: GD_FORM.cells.height,
+    });
   });
 });

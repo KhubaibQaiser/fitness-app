@@ -8,6 +8,7 @@ import { GdFieldMessage } from './gd-field-message';
 import type { GdFieldProps } from './gd-field-types';
 import { GdPasswordReveal } from './gd-password-reveal';
 import { GdShake } from './gd-shake';
+import { gdWebStyle } from './gd-web-style';
 import { useGdField } from './use-gd-field';
 import { useGdForwardedRef } from './use-gd-forwarded-ref';
 
@@ -55,6 +56,9 @@ export const GdField = ({
     bottom: 0,
     start: 0,
     end: 0,
+    // The doc's "full width and height": without them the browser sizes the input by its own rules and the value sits 1 px high.
+    width: '100%',
+    height: '100%',
     paddingTop: field.inputPadding.top,
     paddingBottom: field.inputPadding.bottom,
     paddingStart: field.inputPadding.horizontal,
@@ -73,14 +77,14 @@ export const GdField = ({
       <GdShake trigger={shakeTrigger}>
         <View
           className={`gd-field-ease${f.reduced ? ' gd-rm' : ''}`}
-          style={{
+          style={gdWebStyle({
             position: 'relative',
             height: field.height,
             borderRadius: field.radius,
             backgroundColor: f.focused ? f.fieldFill : f.c.well,
             boxShadow: gdWellShadowCss(f.mode, f.edge),
             ...(f.focused ? ringStyle(f.c.focus) : null),
-          }}
+          })}
         >
           <Text
             style={[

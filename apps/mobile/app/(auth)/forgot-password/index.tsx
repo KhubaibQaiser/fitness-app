@@ -1,5 +1,5 @@
-import { ForgotPasswordScreen } from '@gymos/app/features/forgot-password';
+import { AuthStandalone } from '@gymos/app/features/auth/auth-standalone';
 
 export default function ForgotPasswordRoute() {
-  return <ForgotPasswordScreen />;
+  return <AuthStandalone initial="forgot" />;
 }

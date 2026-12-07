@@ -1,48 +1,61 @@
 import { expect, test } from '@playwright/test';
 
-const HERO_NAME = 'Illustrated mat, dumbbells, bottle, and progress phone';
-
 test('login screen renders without an API', async ({ page }) => {
   await page.goto('/login');
-  await expect(page.getByText('Sign in to your coaching workstation')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Sign in to your coaching workstation.' }),
+  ).toBeVisible();
   await expect(page.getByLabel('Email')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
-test('hero is visible on a wide viewport and hidden on a narrow one', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test('submit is never disabled: an empty form says what is missing', async ({ page }) => {
   await page.goto('/login');
-  await expect(page.getByRole('img', { name: HERO_NAME })).toBeVisible();
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole('img', { name: HERO_NAME })).toBeHidden();
-  await expect(page.getByText('Sign in to your coaching workstation')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByText('Enter your email address.').first()).toBeVisible();
+  await expect(page.getByText('Enter your password.').first()).toBeVisible();
+  await expect(page.getByLabel('Email')).toBeFocused();
+  await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
 });
 
-test('theme toggle stays with the public layout', async ({ page }) => {
+test('the theme switch changes the app theme and stays across the public routes', async ({
+  page,
+}) => {
   await page.goto('/login');
-  const toDark = page.getByRole('button', { name: 'Switch to dark mode' });
-  const toLight = page.getByRole('button', { name: 'Switch to light mode' });
-  const toggle = (await toDark.isVisible()) ? toDark : toLight;
-  const next = (await toDark.isVisible()) ? 'dark' : 'light';
-  await toggle.click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', next);
-  await page.getByRole('link', { name: 'Create coach account' }).click();
-  await expect(page.getByText('Create your coaching workspace')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', next);
+  const theme = page.getByRole('group', { name: 'Theme' });
+  await theme.getByRole('button', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(theme.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Create coach account' }).click();
+  await expect(page).toHaveURL(/\/signup$/);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('hero stays mounted when moving from login to signup', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test('the one panel stays mounted from sign in to create account and back', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/login');
-  const hero = page.getByRole('img', { name: HERO_NAME });
-  await expect(hero).toBeVisible();
-  const heroEl = await hero.elementHandle();
+  await page.getByLabel('Email').fill('coach@example.com');
+  const panel = await page
+    .getByRole('group', { name: 'Sign in to your coaching workstation.' })
+    .elementHandle();
+  await page.getByRole('button', { name: 'Create coach account' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Create your coaching workspace.' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/signup$/);
+  expect(await panel?.evaluate((node) => node.isConnected)).toBe(true);
+  // The email follows the coach between sign in and reset, never into sign-up.
+  await expect(page.locator('#signup-email')).toHaveValue('');
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  expect(await panel?.evaluate((node) => node.isConnected)).toBe(true);
+});
 
-  await page.getByRole('link', { name: 'Create coach account' }).click();
-  await expect(page.locator('.gymos-auth-exit-forward')).toBeVisible();
-  await expect(page.locator('.gymos-auth-enter-forward')).toBeVisible();
-  await expect(page.getByText('Create your coaching workspace')).toBeVisible();
-  expect(await heroEl?.evaluate((node) => node.isConnected)).toBe(true);
-  await expect(hero).toBeVisible();
+test('the email typed at sign in follows the coach to forgot password', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('coach@example.com');
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  // By id: for 100 ms the leaving content's copy still holds the old Email input.
+  await expect(page.locator('#forgot-email')).toHaveValue('coach@example.com');
 });

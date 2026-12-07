@@ -41,4 +41,8 @@ describe('the form stylesheet (web motion)', () => {
     expect(css).toContain('.gd-rm.gd-caret{animation:none}');
     expect(css).toContain('.gd-rm.gd-reveal-slash{transition:none}');
   });
+  it('under reduced motion the well eases its fill and shadow only: the focus ring cuts in (9.11, 10.6)', () => {
+    // The app's reduced-motion rule lets every outline colour fade; the ring's resting colour is black, so it would fade in from black.
+    expect(gdFormWebCss()).toContain('transition-property:background-color,box-shadow!important');
+  });
 });

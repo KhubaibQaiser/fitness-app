@@ -1,6 +1,3 @@
-'use client';
-
-import { ForgotPasswordScreen } from '@gymos/app/features/forgot-password';
-
-const Page = () => <ForgotPasswordScreen />;
+// The auth screen is drawn by the layout, which stays mounted across the three public routes.
+const Page = () => null;
 export default Page;
