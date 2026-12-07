@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GD_CHECK_D,
   GD_REVEAL_SHAPES,
   gdCodeCells,
   gdCodeDigits,
   gdDigitDelays,
   gdErrorEdge,
+  gdExchangeMoves,
   gdFieldA11y,
+  gdGoState,
+  gdPanelResize,
   gdRevealState,
   gdShakeFrames,
 } from './gd-form-logic';
@@ -92,6 +96,70 @@ describe('password reveal (doc 9.12)', () => {
   });
 });
 
+describe('panel resize (doc 9.10)', () => {
+  const base = { h0: 200, t0: 100, h1: 260, t1: 70, ready: true, reduced: false };
+  it('animates from the old box to the new one, the top edge travelling with it', () => {
+    expect(gdPanelResize(base)).toEqual({
+      from: { height: 200, translateY: 30 },
+      to: { height: 260, translateY: 0 },
+    });
+  });
+  it('runs when only the top moved', () => {
+    expect(gdPanelResize({ ...base, h1: 200 })).not.toBeNull();
+  });
+  it('does not run if neither height nor top changed, before ready, or under reduced motion', () => {
+    expect(gdPanelResize({ ...base, h1: 200, t1: 100 })).toBeNull();
+    expect(gdPanelResize({ ...base, ready: false })).toBeNull();
+    expect(gdPanelResize({ ...base, reduced: true })).toBeNull();
+  });
+});
+
+describe('content exchange (doc 9.10)', () => {
+  it('going forward the old slides left and the new comes from the right', () => {
+    expect(gdExchangeMoves(1)).toEqual({ outTo: -16, inFrom: 16 });
+  });
+  it('going back is the reverse', () => {
+    expect(gdExchangeMoves(-1)).toEqual({ outTo: 16, inFrom: -16 });
+  });
+});
+
+describe('the primary while it waits and on success (doc 9.14)', () => {
+  it('idle: arrow shown, label unshifted, no band, not busy', () => {
+    expect(gdGoState('idle', false)).toEqual({
+      busy: false,
+      band: false,
+      arrow: true,
+      labelShift: 0,
+      label: true,
+      check: false,
+      opacity: 1,
+    });
+  });
+  it('waiting: aria-busy, band, no arrow, label 14 px to the middle, look not dimmed', () => {
+    expect(gdGoState('waiting', false)).toEqual({
+      busy: true,
+      band: true,
+      arrow: false,
+      labelShift: 14,
+      label: true,
+      check: false,
+      opacity: 1,
+    });
+  });
+  it('success: band stopped, label gone, check drawn; not busy', () => {
+    expect(gdGoState('success', false)).toMatchObject({
+      busy: false,
+      band: false,
+      label: false,
+      check: true,
+    });
+  });
+  it('reduced motion: no band, the label at the middle at once, waiting at opacity .8', () => {
+    expect(gdGoState('waiting', true)).toMatchObject({ band: false, labelShift: 14, opacity: 0.8 });
+    expect(gdGoState('idle', true).opacity).toBe(1);
+  });
+});
+
 describe('shake (doc 9.15)', () => {
   it('is six translateX steps; none under reduced motion', () => {
     expect(gdShakeFrames(false)).toEqual([0, -6, 5, -3, 2, 0].map((x) => ({ translateX: x })));
@@ -105,5 +173,11 @@ describe('reveal shapes', () => {
     expect(eye?.kind === 'path' && eye.d.startsWith('M2.500 12c2.200-4.200')).toBe(true);
     expect(pupil).toEqual({ kind: 'circle', cx: 12, cy: 12, r: 3 });
     expect(GD_REVEAL_SHAPES.slash).toBe('M4.500 4.500l15 15');
+  });
+});
+
+describe('the success check', () => {
+  it('is the doc check path', () => {
+    expect(GD_CHECK_D).toBe('M5 12.500l4.500 4.500L19 7.500');
   });
 });

@@ -61,6 +61,19 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 11. **"Changing to another form resets every reveal to hidden" (9.12)** is by remount: the reveal's state lives in the field, so a screen that keys each form (the panel's `contentKey`, A1b) resets it. A field that stays mounted across forms would keep its state.
 12. **The slash is an SVG presentation attribute moved by a CSS transition** (`.gd-reveal-slash`), as the ring's arc is. It relies on the browser transitioning `stroke-dashoffset` set through the attribute; not run in a browser.
 
+### 2026-12-07, PR A1b (form parts: panel, resize, exchange, waiting and success)
+
+1. **The top edge is not carried on native (9.10, 10.8).** The doc asks for `translateY` as well as height. A native panel's top edge moves only when the screen's layout moves it, and reading that needs the panel's window position, which depends on the screen's scroll and fit rules (auth 4). Built: height only on native; the web carries both. For the screen's pull request.
+2. **The web resize is triggered by the content's size.** A `ResizeObserver` on the content tells that something changed; a page that moves the panel with no change to its content (a scroll) is not a change, so the resting box is refreshed on scroll and resize instead. The doc's "neither the height nor the top changed" test is `gdPanelResize`; not run in a browser.
+3. **The exchange animates the top edge too when it moves.** The doc says the exchange runs on the height only (the top is not carried, auth's file notes); one resize hook serves both, so a content change that also moves the panel carries the top. To split if auth's desktop notes show it matters.
+4. **The leaving content is `aria-hidden` for its 100 ms.** It can hold focus (the field the person typed in); a hidden subtree with focus is an accessibility warning for that moment. `inert` is not available through React Native's types. The screen moves focus on the exchange (auth 7.6), which ends it.
+5. **The panel's other buttons and links doing nothing while the primary waits (9.14) is the screen's rule.** `GdButton` ignores a press while its `form.phase` is not `idle` and says `aria-busy`; it cannot reach the links beside it.
+6. **`expo-linear-gradient` is not installed (build log, PR 1, item 1),** so the band is a View with the `backgroundImage` linear-gradient style (React Native 0.88 and React Native Web), translated and clipped by the button. Not run on a device.
+7. **The native label slide (14 px) uses the control spring,** not the sampled curve over 390 ms (open point 31, unchanged).
+8. **`GdRoll` is typed as its web file for native callers** (`@gymos/ui` exports one name; the bundler picks `gd-roll.native.tsx`), whose props differ (a style and a line height). The native `GdGoBody` casts it once. A native-typed export would remove the cast.
+9. **The `ls` and `ls0` tokens are in `gd-form-tokens.ts`,** not in `GLASS_DECK_COLORS`: `tokens.test.ts` compares every colour with the tables of sections 2 to 4, and these two are in 9.14.
+10. **Words rolling back ("Try again", then the button's own).** The button takes `label` and `form.waitingLabel`; the screen passes "Try again" as `label` after no answer and the roll does the rest. Success keeps the waiting words while the label fades.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -120,6 +133,16 @@ Nothing was run on a device or in a browser (the brief forbids both). First valu
 | Shake                       | `withSequence` of `withTiming` steps              | five `withTiming` steps of 72 ms, the doc's bezier on each; "error" haptic          | not run |
 | Code input                  | hidden `TextInput`, `oneTimeCode`, `sms-otp`      | as written, plus `keyboardType="number-pad"`; opacity 0, 16 px text                 | not run |
 
+### 2026-12-07, PR A1b (form parts)
+
+| Value               | Doc says                                          | Value built                                                                             | Device  |
+| ------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------- | ------- |
+| Panel height        | `withSpring(layout)` on height and `translateY`   | height only, from the content's `onLayout`; first layout and reduced motion set at once | not run |
+| Content exchange    | keyed children with `exiting` and `entering`      | custom `entering` (16 px, 100 ms in, layout spring) and `exiting` (100 ms `linear`)     | not run |
+| Band of light       | `withRepeat(withTiming)` on a translated gradient | `translateX` -110% to 290%, 1100 ms, `bezier(.4,0,.2,1)`, `backgroundImage` gradient    | not run |
+| Label to the middle | 14 px over 390 ms on the control spring curve     | `withSpring(control)` on `translateX`                                                   | not run |
+| Success check       | `withDelay(140, withTiming(0, {duration: 240}))`  | the same plus the doc's `out` bezier, on `strokeDashoffset` 30 to 0                     | not run |
+
 ## 4. Evidence notes
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -160,3 +183,7 @@ Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: 
 1. **This pull request is the first half of S01.** The whole unit (these parts plus the panel, its resize rule and content exchange, and the waiting and success primary) came to about 2,450 changed lines without tests, past the brief's 1,200. It is cut as the brief proposes: A1a (field well, reveal, code cells, shake, the `warn` icon, five type roles) here; A1b (panel, resize, exchange, the primary's waiting and success, `ls` and `ls0`) on its own branch cut from this one.
 2. **Accessibility attributes are tested through `gdFieldA11y`** (`aria-required` only when required, `aria-invalid` always, `aria-describedby` when there is a message line), which both field files and the code cells spread onto the input. The hidden asterisk and cells are `aria-hidden` (web) and hidden from accessibility (native) in the component files; there is no renderer in the unit-test setup (`.test.ts` only, node), so the components themselves are checked by typecheck and lint, not rendered.
 3. **Parts and numbers.** The numbers live in `packages/ui/src/glass-deck/gd-form-spec.ts`, the maths in `gd-form-logic.ts`, the well shadow in `gd-form-look.ts`, the web motion in `gd-form-web-css.ts`; the components are in `packages/app/src/glass-deck/` (`gd-field`, `gd-password-reveal`, `gd-code-cells`, `gd-shake`, each with a `.native.tsx`).
+
+### 2026-12-07, PR A1b (form parts)
+
+Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10 panel numbers, 9.14 numbers and the `ls` and `ls0` table), `gd-form-logic.test.ts` (the resize decision, the exchange travel, the primary's state per phase and under reduced motion, the check path), typecheck, lint and format check. Not rendered or run. `GdButton`'s new `form` prop is the only change to an existing part: it adds a prop and changes nothing for a button without it.

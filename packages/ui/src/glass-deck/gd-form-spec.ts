@@ -6,6 +6,16 @@ import { GD_RADIUS } from './radii';
  * components hold none of their own and `gd-form-spec.test.ts` can compare each with the doc.
  */
 export const GD_FORM = {
+  /** 9.10: one sheet of mid glass that holds a form. */
+  panel: {
+    radius: 28,
+    padding: 12,
+    gap: 8,
+    /** Changing what the panel holds: the old content out, the new in from the other side. */
+    exchange: { outMs: 100, slidePx: 16, inDelayMs: 100 },
+    /** Under reduced motion the exchange is a cut and the new content fades in. */
+    reducedInMs: GD_MS.reduced,
+  },
   /** 9.11: the field well with its label inside. */
   field: {
     height: 56,
@@ -59,6 +69,33 @@ export const GD_FORM = {
     digitFromScale: 0.5,
     /** Digits that land together arrive this far apart, left to right. */
     staggerMs: 28,
+  },
+  /** 9.14: the primary while it waits and on success. */
+  go: {
+    /** On top of the panel's gap. */
+    extraTop: 4,
+    band: {
+      widthPercent: 55,
+      angle: 100,
+      midStopPercent: 48,
+      fromPercent: -110,
+      toPercent: 290,
+      ms: 1100,
+      bezier: [0.4, 0, 0.2, 1],
+    },
+    labelShiftPx: 14,
+    labelMs: GD_MS.ui,
+    arrowFadeMs: GD_MS.fade,
+    labelOutMs: GD_MS.fade,
+    reducedOpacity: 0.8,
+    check: {
+      size: 24,
+      stroke: 2.4,
+      dash: 30,
+      ms: GD_MS.move,
+      delayMs: GD_MS.fade,
+      bezier: GD_BEZIER.out,
+    },
   },
   /** 9.15: one shake on a wrong answer. */
   shake: { steps: [0, -6, 5, -3, 2, 0], ms: 360, bezier: [0.3, 0.7, 0.4, 1] },

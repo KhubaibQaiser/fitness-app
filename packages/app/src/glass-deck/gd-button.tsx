@@ -7,11 +7,15 @@ import {
   cssBezier,
   GD_BEZIER,
   GD_BUTTON,
+  GD_FORM,
   GD_MS,
+  gdGoState,
   GdIcon,
   GlassDeckRecipe,
   type GdButtonKind,
 } from '@gymos/ui';
+import { GdGoBody } from './gd-go-body';
+import type { GdButtonForm } from './gd-go-types';
 import { GdPressable } from './gd-pressable';
 import { useGdButton } from './use-gd-button';
 
@@ -23,7 +27,17 @@ export type GdButtonProps = {
   disabled?: boolean;
   /** The phone Today row's smaller buttons (46 high, 15 px). */
   todayRow?: boolean;
+  /**
+   * The primary of a form (9.14): full width, 4 px more above it than the panel's gap, clipping. While
+   * `phase` is `waiting` the label rolls to `waitingLabel`, a band of light crosses and the button says
+   * `aria-busy`; on `success` the check draws. It is never disabled or dimmed; a press does nothing until
+   * it is idle again. Primary only.
+   */
+  form?: GdButtonForm;
 };
+
+/** A press while the form's button waits or has succeeded does nothing (9.14). */
+const ignorePress = () => undefined;
 
 /** The primary's arrow moves 3 px on hover over 240 ms `out`; the transition is web only. */
 const arrowStyle = (hover: boolean, reduced: boolean) =>
@@ -42,20 +56,28 @@ export const GdButton = ({
   onPress,
   disabled = false,
   todayRow = false,
+  form,
 }: GdButtonProps) => {
+  if (form !== undefined && kind !== 'primary')
+    throw new Error(`GdButton: form is for the primary, not ${kind}`);
   const { look, lens, color, text, reduced } = useGdButton(kind, todayRow);
   const [hover, setHover] = useState(false);
   const onLens = look.ground === 'lens';
-  const body = (
-    <>
-      <Text style={[text, { color }]}>{label}</Text>
-      {look.arrow ? (
-        <View style={arrowStyle(hover, reduced)}>
-          <GdIcon name="rightArrow" color={color} />
-        </View>
-      ) : null}
-    </>
+  const arrow = (
+    <View style={arrowStyle(hover, reduced)}>
+      <GdIcon name="rightArrow" color={color} />
+    </View>
   );
+  const go = form === undefined ? undefined : gdGoState(form.phase, reduced);
+  const body =
+    form === undefined ? (
+      <>
+        <Text style={[text, { color }]}>{label}</Text>
+        {look.arrow ? arrow : null}
+      </>
+    ) : (
+      <GdGoBody label={label} form={form} textStyle={text} color={color} arrow={arrow} />
+    );
   const row: ViewStyle = {
     flex: 1,
     flexDirection: 'row',
@@ -65,6 +87,7 @@ export const GdButton = ({
     paddingHorizontal: look.padX,
     borderRadius: look.radius,
     ...(onLens ? { backgroundColor: lens } : {}),
+    ...(form === undefined ? {} : { overflow: 'hidden' as const }),
     ...(look.shadow === undefined ? {} : { boxShadow: look.shadow }),
   };
   return (
@@ -72,13 +95,16 @@ export const GdButton = ({
       role="button"
       aria-label={label}
       disabled={disabled}
-      onPress={onPress}
+      onPress={go === undefined || form?.phase === 'idle' ? onPress : ignorePress}
+      {...(go?.busy === true ? { 'aria-busy': true } : {})}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
       style={{
         ...(look.heightIsMin ? { minHeight: look.height } : { height: look.height }),
         borderRadius: look.radius,
         ...(disabled ? { opacity: GD_BUTTON.disabledOpacity } : {}),
+        ...(form === undefined ? {} : { width: '100%', marginTop: GD_FORM.go.extraTop }),
+        ...(go === undefined || go.opacity === 1 ? {} : { opacity: go.opacity }),
       }}
       contentStyle={look.ground === 'far' || look.ground === 'field' ? undefined : row}
     >
