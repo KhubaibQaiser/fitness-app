@@ -46,12 +46,31 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 11. **The Gesture Handler root on web (build.md).** `GestureHandlerRootView` now wraps the web shell; `react-native-gesture-handler` is added to `transpilePackages` in `apps/web/next.config.mjs`. Not run in a browser or built locally (the build is CI's gate); the jsdom shell test mocks it, as jsdom has no native module. The doc has no gesture notes beyond the scrubber's `Pan` (10.9), so the Today card's drag set-up is for its screen pull request. Native has no root either (apps/mobile has none today): not added, since no native screen uses a gesture yet.
 12. **The shell opt-in is web only.** `RouteEntry.fullViewport` makes the web shell draw no top bar, sidebar or tab bar; no route sets it. Native draws its own tabs in `apps/mobile/app/(coach)/_layout.tsx`: hiding them for a Glass Deck screen is for the Today screen pull request.
 
+### 2026-12-07, PR A1a (form parts: field well, reveal, code cells, shake)
+
+1. **`pattern="[0-9]*"` (9.13) has no React Native prop.** `TextInput` takes no `pattern`. The numeric keyboard comes from `inputMode="numeric"` on the web and `keyboardType="number-pad"` on native; the digits-only rule is the input filter, which does not need the attribute. `GD_FORM.cells.input` keeps only `inputMode` and `autoComplete`.
+2. **The doc's `<label for>` has no React Native element.** The input carries `aria-label` (the label text without the asterisk), and the label `Text` is drawn over the well. The asterisk is `aria-hidden` on the web and hidden from accessibility on native.
+3. **Native has no `aria-describedby`.** The web input points at its message line; on native the input's `accessibilityHint` carries the error (or helper) sentence, and the error line is a polite live region. `aria-required` and `aria-invalid` are passed on both.
+4. **The asterisk's weight 600 (9.11) has no native cut.** `font-family.native.ts` maps only Onest 400 and 500. The asterisk is a nested `Text` with `fontWeight: '600'` over the label's face: true 600 on the web (variable font), the label's 500 on a device. Part of the owner's weight call (O217).
+5. **The code digit is display 650, so it throws on native** (O217, unchanged): `GdCodeDigit` cannot draw on iPhone or Android until the owner picks the stand-in. The new `codeDigit` role follows `type-doc.test.ts` like the others.
+6. **Autofill hold-off (9.11) not built.** The doc marks it untested; it needs a pseudo-class rule on the input, and React Native Web's `TextInput` takes no class. A web-only input would be needed. Left out.
+7. **Digit arrival delay is the cell's own index times 28 ms** (the prototype's `i*28`), so a paste that fills cells 3 to 5 starts 84 ms in. The doc says "28 ms apart, left to right", which fits both; the prototype wins.
+8. **The "caret kept at the end on focus, click and key up" is a controlled `selection`** (`start` and `end` at the value's length on every render), not three event handlers. Same result for the user; not run in a browser or on a device.
+9. **The shake's "error" haptic also fires under reduced motion.** The doc says the shake never plays under reduced motion and says nothing of the haptic, which follows the phone's own setting (10.7). Built so: motion off, haptic on. Confirm.
+10. **The reveal puts focus back with `focus()`**, which React Native Web gives no `preventScroll`. The prototype passes it; a page that scrolls on focus would need the screen to hold its scroll.
+11. **"Changing to another form resets every reveal to hidden" (9.12)** is by remount: the reveal's state lives in the field, so a screen that keys each form (the panel's `contentKey`, A1b) resets it. A field that stays mounted across forms would keep its state.
+12. **The slash is an SVG presentation attribute moved by a CSS transition** (`.gd-reveal-slash`), as the ring's arc is. It relies on the browser transitioning `stroke-dashoffset` set through the attribute; not run in a browser.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
 
 1. **No-blur fallback.** Section 4 first says that with no `backdrop-filter` mid and near glass "take the near tint `g3` (solid, no blur)", then, in the same paragraph, rules (O200) an opaque fill (`#f9fbfb` / `#061c21`; far `#f4f7f7` / `#061b20`). Built the ruling; the `g3` sentence is stale.
 2. **The glass tint tokens appear twice** (sections 2.2 and 4.1) with equal values. `tokens.test.ts` checks every code tint against each table that lists it, compares the two doc tables with each other, and fails when a token the doc names in 2.1, 2.2 or 4.1 is missing from code, so changing one table without the other fails a test.
+
+### 2026-12-07, PR A1a (form parts)
+
+None found in this unit. The doc and the prototype agree on every number the tests compare (`gd-form-spec.test.ts`, section 9.11 to 9.13 and 9.15).
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -85,6 +104,22 @@ No native value was run on a device (the brief forbids the simulator and emulato
 | Arrival                                          | fade and scale in from .5 over 300 ms `OUT`            | `withTiming` on opacity and scale                                    | not run |
 | `withSpring` rest thresholds (`energyThreshold`) | not specified                                          | Reanimated defaults                                                  | not run |
 
+### 2026-12-07, PR A1a (form parts)
+
+Nothing was run on a device or in a browser (the brief forbids both). First values to test, all "not run":
+
+| Value                       | Doc says                                          | Value built                                                                         | Device  |
+| --------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- | ------- |
+| Focus fill and label colour | `interpolateColor` on a shared value              | `withTiming` 0 to 1: fill 240 ms `ease`, label 140 ms `linear`                      | not run |
+| Focus ring                  | "a 2 px `focus` ring cuts in, drawn inside at -2" | an inset `boxShadow` layer of 2 px (no outline in React Native), on top of the edge | not run |
+| Error edge                  | `inset 0 0 0 1px` of `flag` 62%                   | an inset 1 px layer in `flag` at .62 alpha (`hexWithAlpha`)                         | not run |
+| Error line arrives          | `entering` fade plus a 4 px drop                  | custom entering worklet, 240 ms `OUT`; reduced motion: `FadeIn` 120 ms              | not run |
+| Reveal slash                | `useAnimatedProps` on the path                    | `strokeDashoffset` `withTiming` 240 ms `out`, dash array 22                         | not run |
+| Code digit arrival          | `withSpring(control)` per cell, `withDelay`       | `withDelay(i * 28, withSpring(1, control))` on scale and opacity                    | not run |
+| Caret blink                 | `withRepeat` of an opacity step                   | `withRepeat(withSequence(withDelay(550, 0), withDelay(550, 1)), -1)`                | not run |
+| Shake                       | `withSequence` of `withTiming` steps              | five `withTiming` steps of 72 ms, the doc's bezier on each; "error" haptic          | not run |
+| Code input                  | hidden `TextInput`, `oneTimeCode`, `sms-otp`      | as written, plus `keyboardType="number-pad"`; opacity 0, 16 px text                 | not run |
+
 ## 4. Evidence notes
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -117,3 +152,11 @@ Checked by tests against the doc's own text and tables (`gd-avatar-logic`, `gd-r
 11. **react-native-svg has no `pathLength`**, so the arc is drawn in the circle's own units (circumference 119.38); the doc's 100-unit formula is tested and scaled.
 12. **The motion helper `withGdSegments` is native-only** (`gd-sequence.native.ts`); the web parts use Web Animations with the curve per keyframe segment through `gdAnimate`.
     Shared-parts pull requests carry no screenshots or frame sequences (new ruling, 2026-12-06). The motion helpers are proved by tests against the doc's values. In a throwaway browser run (not kept) the three springs' `linear()` strings and settle times matched the prototype's `SP.ui`, `SP.layout` and `SP.flip` exactly, and the press, roll and thumb frames matched by eye. No prototype counterpart: the turn spring and the card curve `sp-card` (later pull requests). Native was not run; the native press hook is checked by a Reanimated-mocked test.
+
+### 2026-12-07, PR A1a (form parts)
+
+Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: numbers and timings of 9.11 to 9.13 and 9.15; `gd-form-logic.test.ts`: the code input rule, the active cell and caret, the arrival delays, the accessibility attribute set, the error edge colour, the reveal state, the shake steps; `gd-form-look.test.ts`: the well shadow string against 9.11 and the stylesheet's timings; `type-doc.test.ts`: five new type roles; `gd-icon-paths.test.ts`: `warn`), by typecheck, lint and format check. Nothing was rendered: every web CSS or Web Animations path and every native Reanimated path is **not run**.
+
+1. **This pull request is the first half of S01.** The whole unit (these parts plus the panel, its resize rule and content exchange, and the waiting and success primary) came to about 2,450 changed lines without tests, past the brief's 1,200. It is cut as the brief proposes: A1a (field well, reveal, code cells, shake, the `warn` icon, five type roles) here; A1b (panel, resize, exchange, the primary's waiting and success, `ls` and `ls0`) on its own branch cut from this one.
+2. **Accessibility attributes are tested through `gdFieldA11y`** (`aria-required` only when required, `aria-invalid` always, `aria-describedby` when there is a message line), which both field files and the code cells spread onto the input. The hidden asterisk and cells are `aria-hidden` (web) and hidden from accessibility (native) in the component files; there is no renderer in the unit-test setup (`.test.ts` only, node), so the components themselves are checked by typecheck and lint, not rendered.
+3. **Parts and numbers.** The numbers live in `packages/ui/src/glass-deck/gd-form-spec.ts`, the maths in `gd-form-logic.ts`, the well shadow in `gd-form-look.ts`, the web motion in `gd-form-web-css.ts`; the components are in `packages/app/src/glass-deck/` (`gd-field`, `gd-password-reveal`, `gd-code-cells`, `gd-shake`, each with a `.native.tsx`).

@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import {
+  GD_REVEAL_SHAPES,
+  gdCodeCells,
+  gdCodeDigits,
+  gdDigitDelays,
+  gdErrorEdge,
+  gdFieldA11y,
+  gdRevealState,
+  gdShakeFrames,
+} from './gd-form-logic';
+
+describe('the code input rule (doc 9.13)', () => {
+  it('keeps digits only and the first six: a pasted "12 34x56789" gives 123456', () => {
+    expect(gdCodeDigits('12 34x56789')).toBe('123456');
+  });
+  it('a pasted "123 456" is not cut before the filter runs (no maxLength)', () => {
+    expect(gdCodeDigits('123 456')).toBe('123456');
+  });
+  it('short and empty input pass through', () => {
+    expect(gdCodeDigits('')).toBe('');
+    expect(gdCodeDigits('a1b2')).toBe('12');
+  });
+});
+
+describe('code cells', () => {
+  it('draw one digit per cell; the active cell is the one after the last digit', () => {
+    const cells = gdCodeCells('123');
+    expect(cells.map((c) => c.digit)).toEqual(['1', '2', '3', '', '', '']);
+    expect(cells.map((c) => c.active)).toEqual([false, false, false, true, false, false]);
+  });
+  it('the sixth is active once all are filled, and the first when empty', () => {
+    expect(gdCodeCells('123456').findIndex((c) => c.active)).toBe(5);
+    expect(gdCodeCells('').findIndex((c) => c.active)).toBe(0);
+  });
+  it('only an empty active cell shows the caret', () => {
+    expect(gdCodeCells('12').filter((c) => c.caret).length).toBe(1);
+    expect(gdCodeCells('123456').some((c) => c.caret)).toBe(false);
+  });
+  it('digits that land together arrive 28 ms apart, left to right; one digit has no delay', () => {
+    expect(gdDigitDelays(0, 6)).toEqual([0, 28, 56, 84, 112, 140]);
+    expect(gdDigitDelays(2, 3)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(gdDigitDelays(1, 4).slice(1, 4)).toEqual([28, 56, 84]);
+  });
+  it('clearing empties every cell and stamps no arrival', () => {
+    expect(gdDigitDelays(4, 0)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe('field accessibility (doc 9.11)', () => {
+  it('a required field is aria-required, an optional one carries nothing', () => {
+    expect(gdFieldA11y({ required: true, invalid: false, describedBy: 'm' })).toEqual({
+      'aria-required': true,
+      'aria-invalid': false,
+      'aria-describedby': 'm',
+    });
+    expect(gdFieldA11y({ required: false, invalid: false, describedBy: undefined })).toEqual({
+      'aria-invalid': false,
+    });
+  });
+  it('an error sets aria-invalid and keeps aria-describedby', () => {
+    expect(gdFieldA11y({ required: true, invalid: true, describedBy: 'm' })).toMatchObject({
+      'aria-invalid': true,
+      'aria-describedby': 'm',
+    });
+  });
+});
+
+describe('error edge', () => {
+  it('is flag at 62% of its alpha', () => {
+    expect(gdErrorEdge('#a12f18')).toBe('rgba(161,47,24,0.62)');
+    expect(gdErrorEdge('#ffc7ba')).toBe('rgba(255,199,186,0.62)');
+  });
+});
+
+describe('password reveal (doc 9.12)', () => {
+  it('hidden: slash drawn (offset 0), button not pressed, label "Show password"', () => {
+    expect(gdRevealState(false)).toEqual({
+      slashOffset: 0,
+      pressed: false,
+      label: 'Show password',
+      secure: true,
+    });
+  });
+  it('shown: slash drawn away (offset 22), pressed, label "Hide password"', () => {
+    expect(gdRevealState(true)).toEqual({
+      slashOffset: 22,
+      pressed: true,
+      label: 'Hide password',
+      secure: false,
+    });
+  });
+});
+
+describe('shake (doc 9.15)', () => {
+  it('is six translateX steps; none under reduced motion', () => {
+    expect(gdShakeFrames(false)).toEqual([0, -6, 5, -3, 2, 0].map((x) => ({ translateX: x })));
+    expect(gdShakeFrames(true)).toBeNull();
+  });
+});
+
+describe('reveal shapes', () => {
+  it('are the eye, the pupil and the slash of doc 9.12', () => {
+    const [eye, pupil] = GD_REVEAL_SHAPES.outline;
+    expect(eye?.kind === 'path' && eye.d.startsWith('M2.500 12c2.200-4.200')).toBe(true);
+    expect(pupil).toEqual({ kind: 'circle', cx: 12, cy: 12, r: 3 });
+    expect(GD_REVEAL_SHAPES.slash).toBe('M4.500 4.500l15 15');
+  });
+});

@@ -79,6 +79,11 @@ const ROWS: Record<GdTypeRole, Check> = {
   listRowStatus: { row: 'List row status line' },
   listRowFigure: { row: 'List row figure' },
   chartNotePill: { row: 'Weigh-in chart note pill' },
+  fieldLabel: { row: 'Field label' },
+  fieldValue: { row: 'Field value' },
+  fieldHelper: { row: 'Field helper line' },
+  fieldError: { row: 'Field error line' },
+  codeDigit: { row: 'Code cell digit' },
 };
 
 const table = docTypeRows();

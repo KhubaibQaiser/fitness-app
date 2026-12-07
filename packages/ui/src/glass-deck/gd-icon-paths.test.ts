@@ -12,9 +12,9 @@ describe('Glass Deck icons', () => {
       expect(GD_ICON_SHAPES[name]).toBe(rows.get(name === 'rightArrow' ? 'right' : name)?.[1]);
     },
   );
-  it('has all eighteen icons Today uses', () => {
+  it('has all nineteen icons Today uses', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert off'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off'
         .split(' ')
         .sort(),
     );
