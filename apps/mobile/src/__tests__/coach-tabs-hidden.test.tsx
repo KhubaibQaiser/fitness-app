@@ -12,11 +12,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual<object>('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-const mockTabs = jest.fn((_props: { hidden?: boolean }) => null);
+type TabsProps = { hidden?: boolean; disableHiddenAnimation?: boolean };
+const mockTabs = jest.fn((_props: TabsProps) => null);
 jest.mock('expo-router/native-tabs', () => {
   const Part = () => null;
   const Trigger = Object.assign(() => null, { Icon: Part, Label: Part, VectorIcon: Part });
-  const NativeTabs = Object.assign((props: { hidden?: boolean }) => mockTabs(props), { Trigger });
+  const NativeTabs = Object.assign((props: TabsProps) => mockTabs(props), { Trigger });
   return { NativeTabs };
 });
 let mockPath = '/';
@@ -44,5 +45,10 @@ describe('the coach tab bar', () => {
 
   it.each(['/clients', '/notifications', '/settings'])('shows on %s', async (path) => {
     expect(await hiddenOn(path)).toBe(false);
+  });
+
+  it('hides and shows without the slide, so it never stands beside the dock (pass 7, iPhone 17 sim)', async () => {
+    await hiddenOn('/');
+    expect(mockTabs.mock.lastCall?.[0].disableHiddenAnimation).toBe(true);
   });
 });

@@ -46,6 +46,9 @@ export default function CoachLayout() {
         <NativeTabs
           // A Glass Deck screen (Today) owns the viewport and draws its own dock (O210).
           hidden={!policy.allowMobileTabBar || policy.fullViewport}
+          // The bar hides only once the path has changed; animated, it stood beside Today's dock for the
+          // length of the slide and Today was laid out above it, then jumped.
+          disableHiddenAnimation
           minimizeBehavior="never"
           disableTransparentOnScrollEdge
           sidebarAdaptable
