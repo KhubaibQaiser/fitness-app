@@ -60,7 +60,7 @@ export const GD_TYPE_ROLES = {
   date: {
     face: 'ui',
     weight: 400,
-    metric: { phone: null, compact: m(14, 20), desktop: m(14, 20) },
+    metric: { phone: m(12, 16), compact: m(14, 20), desktop: m(14, 20) },
     tracking: same(0),
     growth: 'reading',
   },

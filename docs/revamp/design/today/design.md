@@ -33,23 +33,23 @@ padding: safe-top 0 (safe-bottom + 84px)
 
 Measured at 390x844 (no safe areas in the browser):
 
-| Part                | x     | y   | Width | Height | Notes                                                                        |
-| ------------------- | ----- | --- | ----- | ------ | ---------------------------------------------------------------------------- |
-| Header (title)      | 0     | 0   | 266.7 | 56     | `min-height:56px`, left padding 16, gap 12; title box at x 16, y 14, 28 tall |
-| Week group          | 266.7 | 0   | 123.3 | 56     | Ring first, text after (`row-reverse`), gap 8, padding `0 16px 0 8px`        |
-| Week ring           | 270.7 | 6   | 44    | 44     |                                                                              |
-| Week text           | 320.7 | 12  | 53.3  | 32     | "of 9" / "this week", two lines of 12/16                                     |
-| Filter tabs         | 16    | 60  | 358   | 40     | Margin 4 above, 16 each side; padding 3; buttons 34 tall (first: 88 wide)    |
-| Token row           | 0     | 100 | 390   | 68     | Padding 12 16, gap 12; tokens 44; scrolls sideways with no scroll bar        |
-| Current-client ring | 10    | 106 | 56    | 56     | 6 px outside the current token                                               |
-| Stage               | 0     | 168 | 390   | 530    | Takes the rest of the height                                                 |
-| Top card            | 16    | 248 | 358   | 442    | Deck inset `peek×2 + 8` (80) above, 16 each side, 8 below                    |
-| Card one back       | 25.8  | 212 | 338.3 | 417.7  | 36 up, 94.5%                                                                 |
-| Card two back       | 35.7  | 176 | 318.6 | 393.4  | 72 up, 89%                                                                   |
-| Actions row         | 0     | 698 | 390   | 62     | Padding 8 16, gap 8                                                          |
-| Skip                | 16    | 706 | 84    | 46     | `flex: 0 0 84px`                                                             |
-| Primary             | 108   | 706 | 266   | 46     | Takes the rest                                                               |
-| Dock                | 16    | 768 | 358   | 64     | 12 above the bottom safe area                                                |
+| Part                | x     | y   | Width | Height | Notes                                                                                                                                                |
+| ------------------- | ----- | --- | ----- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header (title)      | 0     | 0   | 266.7 | 56     | `min-height:56px`, left padding 16, gap 12; title box at x 16, y 14, 28 tall; date line (12/16) directly under the title, 28 + 16 = 44 inside the 56 |
+| Week group          | 266.7 | 0   | 123.3 | 56     | Ring first, text after (`row-reverse`), gap 8, padding `0 16px 0 8px`                                                                                |
+| Week ring           | 270.7 | 6   | 44    | 44     |                                                                                                                                                      |
+| Week text           | 320.7 | 12  | 53.3  | 32     | "of 9" / "this week", two lines of 12/16                                                                                                             |
+| Filter tabs         | 16    | 60  | 358   | 40     | Margin 4 above, 16 each side; padding 3; buttons 34 tall (first: 88 wide)                                                                            |
+| Token row           | 0     | 100 | 390   | 68     | Padding 12 16, gap 12; tokens 44; scrolls sideways with no scroll bar                                                                                |
+| Current-client ring | 10    | 106 | 56    | 56     | 6 px outside the current token                                                                                                                       |
+| Stage               | 0     | 168 | 390   | 530    | Takes the rest of the height                                                                                                                         |
+| Top card            | 16    | 248 | 358   | 442    | Deck inset `peek×2 + 8` (80) above, 16 each side, 8 below                                                                                            |
+| Card one back       | 25.8  | 212 | 338.3 | 417.7  | 36 up, 94.5%                                                                                                                                         |
+| Card two back       | 35.7  | 176 | 318.6 | 393.4  | 72 up, 89%                                                                                                                                           |
+| Actions row         | 0     | 698 | 390   | 62     | Padding 8 16, gap 8                                                                                                                                  |
+| Skip                | 16    | 706 | 84    | 46     | `flex: 0 0 84px`                                                                                                                                     |
+| Primary             | 108   | 706 | 266   | 46     | Takes the rest                                                                                                                                       |
+| Dock                | 16    | 768 | 358   | 64     | 12 above the bottom safe area                                                                                                                        |
 
 On the top card's front at this size (measured): strip y 248, 36 tall; name y 292 (8 below the strip), 36 tall; reason y 336, two lines, 48 tall; figure row y 400 (16 below), 48 tall; trend y 464 (16 below), 150 tall (it takes the free height); last note y 626 (12 below), two lines, 40 tall; 24 padding at the bottom. Content is 310 wide (24 padding each side). The turn button sits at x 318, y 248, 44 by 44.
 
@@ -122,7 +122,7 @@ The phone layout, centred at 520 wide. Not designed separately.
 ### 3.1 Header
 
 - Title "Today" (shared type table: screen title). On the sky, `ink-sky`.
-- Date (desktop only), 14/20 `ink-sky`, no wrap, under the title: weekday, day, month in full ("Saturday 5 December").
+- Date (both layouts, O254): 14/20 `ink-sky` on desktop, 12/16 on the phone (owner's pick "12/16, smaller"), no wrap, under the title: weekday, day, month in full ("Saturday 5 December").
 - Phone: the week ring sits in the header row's right cell (3.2).
 - Under 400 px the header gap is 8.
 
