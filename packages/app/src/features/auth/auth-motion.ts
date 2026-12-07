@@ -48,7 +48,9 @@ export const authDeal = (brand: unknown, panel: unknown, reduced: boolean): void
 export const authFormArrive = (form: unknown, reduced: boolean): void => {
   const f = el(form);
   if (f === null) return;
-  Array.from(f.children).forEach((block, i) => {
+  // The skeleton (hidden from assistive technology) is not a block of the form: it has its own fade.
+  const blocks = Array.from(f.children).filter((el) => el.getAttribute('aria-hidden') !== 'true');
+  blocks.forEach((block, i) => {
     void gdAnimate(
       block,
       fadeIn,

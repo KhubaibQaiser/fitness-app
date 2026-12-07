@@ -1,10 +1,10 @@
 'use client';
 
-import { type ViewStyle } from 'react-native';
-import { View, type ViewProps } from 'tamagui';
+import { View } from 'tamagui';
 import { GD_FORM, gdWellShadowCss } from '@gymos/ui';
 import type { GdCodeCellProps } from './gd-code-cells-types';
 import { GdCodeDigit } from './gd-code-digit';
+import { gdWebStyle } from './gd-web-style';
 import { useGdFormColors } from './use-gd-form-colors';
 
 const { cells } = GD_FORM;
@@ -21,29 +21,24 @@ export const GdCodeCell = ({ cell, focused, edge, arrive, delayMs }: GdCodeCellP
     <View
       aria-hidden
       className={`gd-field-ease${f.reduced ? ' gd-rm' : ''}`}
-      style={
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-        {
-          flex: 1,
-          flexBasis: 0,
-          height: cells.height,
-          borderRadius: cells.radius,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: lit ? f.fieldFill : f.c.well,
-          boxShadow: gdWellShadowCss(f.mode, edge),
-          ...(lit
-            ? {
-                outlineStyle: 'solid',
-                outlineWidth: GD_FORM.field.focusRing,
-                outlineOffset: GD_FORM.field.focusRingOffset,
-                outlineColor: f.c.focus,
-              }
-            : null),
-          // Through `ViewStyle` for this package's check; the mobile typecheck reads this web file too and its
-          // Tamagui style type rejects `ViewStyle`.
-        } as unknown as ViewStyle as ViewProps['style']
-      }
+      style={gdWebStyle({
+        flex: 1,
+        flexBasis: 0,
+        height: cells.height,
+        borderRadius: cells.radius,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: lit ? f.fieldFill : f.c.well,
+        boxShadow: gdWellShadowCss(f.mode, edge),
+        ...(lit
+          ? {
+              outlineStyle: 'solid',
+              outlineWidth: GD_FORM.field.focusRing,
+              outlineOffset: GD_FORM.field.focusRingOffset,
+              outlineColor: f.c.focus,
+            }
+          : null),
+      })}
     >
       {cell.digit === '' ? null : (
         <GdCodeDigit key={cell.digit} digit={cell.digit} arrive={arrive} delayMs={delayMs} />

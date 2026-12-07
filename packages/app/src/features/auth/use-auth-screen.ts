@@ -38,6 +38,7 @@ import { authPointerFine } from './auth-platform';
 import { AUTH, authTop } from './auth-spec';
 import { authReduce, initialAuthState } from './auth-state';
 import { useAuthFit } from './use-auth-fit';
+import { useAuthFormElement } from './use-auth-form-element';
 import { useAuthLoad } from './use-auth-load';
 import { useAuthLook } from './use-auth-look';
 
@@ -73,6 +74,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     ready: settled,
   });
 
+  useAuthFormElement(fit.form);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const dealt = useRef<ComponentRef<typeof View>>(null);
   const panel = useRef<ComponentRef<typeof View>>(null);

@@ -2,7 +2,7 @@
 
 import { View as RnView, Text, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { View, type ViewProps } from 'tamagui';
+import { View } from 'tamagui';
 import {
   GD_CHECK_D,
   GD_FORM,
@@ -13,6 +13,7 @@ import {
   gdSpringEasing,
 } from '@gymos/ui';
 import type { GdGoBodyProps } from './gd-go-types';
+import { gdWebStyle } from './gd-web-style';
 import { useGdGo } from './use-gd-go';
 
 const { go } = GD_FORM;
@@ -89,19 +90,15 @@ export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps
           pointerEvents="none"
           // The band's loop is CSS: the stylesheet's `gd-sweep`, from -110% to 290%.
           className="gd-sweep"
-          // The mobile typecheck reads this web file too and its Tamagui style type rejects React Native's `ViewStyle`.
-          style={
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-            css({
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              start: 0,
-              width: `${go.band.widthPercent}%`,
-              transform: [{ translateX: `${go.band.fromPercent}%` }],
-              backgroundImage: `linear-gradient(${go.band.angle}deg, ${g.sweep.ls0}, ${g.sweep.ls} ${go.band.midStopPercent}%, ${g.sweep.ls0})`,
-            }) as ViewProps['style']
-          }
+          style={gdWebStyle({
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            start: 0,
+            width: `${go.band.widthPercent}%`,
+            transform: [{ translateX: `${go.band.fromPercent}%` }],
+            backgroundImage: `linear-gradient(${go.band.angle}deg, ${g.sweep.ls0}, ${g.sweep.ls} ${go.band.midStopPercent}%, ${g.sweep.ls0})`,
+          })}
         />
       ) : null}
     </>

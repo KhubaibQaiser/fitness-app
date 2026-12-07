@@ -11,6 +11,7 @@ import { AuthFooter } from './auth-footer';
 import { AuthInfoLine } from './auth-info-line';
 import { AuthLink } from './auth-link';
 import { AuthNotice } from './auth-notice';
+import { AUTH_HEADING_ID } from './auth-sentence';
 import { AuthSkeleton } from './auth-skeleton';
 import { AUTH } from './auth-spec';
 import type { AuthController } from './use-auth-screen';
@@ -21,7 +22,7 @@ const PRIMARY_HEIGHT = gdButtonLook('primary', false).height;
 /**
  * What the panel holds (auth design.md 5, 6): the info line on a code step, the content's fields, "Forgot
  * password?" under sign in's password, the notice slot directly above the primary, the primary and the
- * footer row. Before the screen is ready it is the skeleton, which then fades out over the arriving form.
+ * footer row. Before the screen is ready it is the skeleton, which then fades out, in place, over the arriving form.
  */
 export const AuthForm = ({ a }: { a: AuthController }) => {
   const { state } = a;
@@ -30,12 +31,12 @@ export const AuthForm = ({ a }: { a: AuthController }) => {
     <>
       <RnView
         ref={a.fit.form}
+        role="form"
+        aria-labelledby={AUTH_HEADING_ID}
         {...(a.fit.onFormLayout === undefined ? {} : { onLayout: a.fit.onFormLayout })}
         style={{ gap: GD_FORM.panel.gap, minWidth: 0 }}
       >
-        {!a.ready ? (
-          <AuthSkeleton shown={a.load.phase === 'skeleton'} />
-        ) : (
+        {!a.ready ? null : (
           <>
             {view === 'code' || view === 'reset' ? (
               <AuthInfoLine reset={view === 'reset'} email={state.email} />
@@ -75,8 +76,11 @@ export const AuthForm = ({ a }: { a: AuthController }) => {
             <AuthFooter view={view} resending={state.resending} onGo={a.go} />
           </>
         )}
+        {/* One skeleton, in the same place before and during the hand-over, so its breath goes on as it fades. */}
+        {!a.ready || a.load.leaving ? (
+          <AuthSkeleton shown={a.load.phase !== 'hold'} leaving={a.load.leaving} />
+        ) : null}
       </RnView>
-      {a.load.leaving ? <AuthSkeleton shown leaving /> : null}
     </>
   );
 };
