@@ -45,7 +45,7 @@ test('the one panel stays mounted from sign in to create account and back', asyn
   await expect(page).toHaveURL(/\/signup$/);
   expect(await panel?.evaluate((node) => node.isConnected)).toBe(true);
   // The email follows the coach between sign in and reset, never into sign-up.
-  await expect(page.getByLabel('Email')).toHaveValue('');
+  await expect(page.locator('#signup-email')).toHaveValue('');
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   expect(await panel?.evaluate((node) => node.isConnected)).toBe(true);
@@ -56,5 +56,6 @@ test('the email typed at sign in follows the coach to forgot password', async ({
   await page.getByLabel('Email').fill('coach@example.com');
   await page.getByRole('button', { name: 'Forgot password?' }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
-  await expect(page.getByLabel('Email')).toHaveValue('coach@example.com');
+  // By id: for 100 ms the leaving content's copy still holds the old Email input.
+  await expect(page.locator('#forgot-email')).toHaveValue('coach@example.com');
 });

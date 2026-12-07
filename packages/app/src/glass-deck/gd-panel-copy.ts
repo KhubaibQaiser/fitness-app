@@ -11,7 +11,8 @@ const SECRET = 'input[type="password"], [data-gd-secret]';
  */
 export const gdStripCopy = (root: Node): void => {
   if (!(root instanceof Element)) return;
-  for (const el of [root, ...root.querySelectorAll('*')]) {
+  // `Array.from`: the mobile typecheck reads this file without the DOM's iterable types.
+  for (const el of [root, ...Array.from(root.querySelectorAll('*'))]) {
     for (const name of IDENTITY) el.removeAttribute(name);
     if (el.matches(SECRET)) {
       el.removeAttribute('value');

@@ -22,6 +22,9 @@ const motionState = (page: Page) =>
         const style = getComputedStyle(element);
         if (style.display === 'none' || style.visibility === 'hidden') return false;
         if (isRnwImageShadow(element)) return false;
+        // The form primary's check is hidden until the form succeeds, then fades in (shared design.md 9.14):
+        // it waits for an outcome, not for an animation.
+        if (element.classList.contains('gd-check')) return false;
         const box = element.getBoundingClientRect();
         return box.width > 0 && box.height > 0 && Number(style.opacity) === 0;
       })

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { View as RnView, Text, TextInput, type TextStyle, type ViewStyle } from 'react-native';
-import { View } from 'tamagui';
+import { View, type ViewProps } from 'tamagui';
 import { GD_FORM, GD_FORM_STYLE_HREF, GD_MS, gdFormWebCss, gdWellShadowCss } from '@gymos/ui';
 import { GdFieldMessage } from './gd-field-message';
 import type { GdFieldProps } from './gd-field-types';
@@ -73,14 +73,18 @@ export const GdField = ({
       <GdShake trigger={shakeTrigger}>
         <View
           className={`gd-field-ease${f.reduced ? ' gd-rm' : ''}`}
-          style={{
-            position: 'relative',
-            height: field.height,
-            borderRadius: field.radius,
-            backgroundColor: f.focused ? f.fieldFill : f.c.well,
-            boxShadow: gdWellShadowCss(f.mode, f.edge),
-            ...(f.focused ? ringStyle(f.c.focus) : null),
-          }}
+          // The mobile typecheck reads this web file too and its Tamagui style type rejects the web style.
+          style={
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+            {
+              position: 'relative',
+              height: field.height,
+              borderRadius: field.radius,
+              backgroundColor: f.focused ? f.fieldFill : f.c.well,
+              boxShadow: gdWellShadowCss(f.mode, f.edge),
+              ...(f.focused ? ringStyle(f.c.focus) : null),
+            } as ViewProps['style']
+          }
         >
           <Text
             style={[

@@ -89,6 +89,33 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 5. **Native exchange:** the old content is a snapshot shown once more in an absolutely placed layer at the panel's 12 px padding, fading and sliding out over 100 ms `linear`, cleared by a timer of the same length (guarded by its key); it replaces `exiting`, so the new content never sits below it and `onLayout` measures only the incoming content. On native the old content is still a second live tree (there is no DOM to copy); it is `pointerEvents="none"` and hidden from accessibility.
 6. **The waiting primary's native motion depends on primitives** (`labelShift`, `label`, `arrow`, `check`, `band`), so a parent re-render no longer restarts the spring, the fades or the check.
 
+### 2026-12-07, PR A2 (auth screens, S01)
+
+The first time the form parts were drawn in a browser. Web only: see section 3 for native.
+
+1. **One panel, three routes.** The doc draws five contents of one panel (auth 1, 7.6) and keeps the three routes (auth 2). On the web the screen is drawn by the public layout, which stays mounted across `/login`, `/signup` and `/forgot-password`; each page draws nothing; a link changes the content and pushes the route, and the browser's back and forward are followed. On native a route change in the stack replaces the whole screen, so each route starts the screen at its content and the screen then moves between contents by itself, with no route change.
+2. **What "ready" means for auth (7.1).** Auth loads no data. Built: the screen is ready when its two first faces (Onest 400, Schibsted Grotesk 650) have loaded; a face that fails to load is logged and the stack's next face is drawn. The server render draws only the sky, because the layout depends on the window's width.
+3. **Before the skeleton's 150 ms (7.1).** The doc says when the skeleton shows, not what the panel holds before. Built: the skeleton's blocks at opacity 0, so the dealt panel has its final size.
+4. **The theme switch on a 390 px phone (open point 17), measured.** The control is 128.7 by 52. Centred on the wordmark's line it would span y 106.2 to 158.2 and x 245.3 to 374, over the sentence row (which starts at y 150.2 and runs to x 314 for sign in): 8 px of overlap. Built: its foot on the wordmark's foot (y 94.2 to 146.2), 4 px clear of the sentence, 16 from the right edge. Desktop: 32 from the top and the right, as the doc says. A choice for the owner.
+5. **The brand during a panel resize (open point 16).** Built: when a change inside one content moves the brand (the phone fit, or a desktop pair taller than the window), the brand rides the same layout spring as the panel's top edge, at every width. When the content itself changes the brand re-centres at once, as 5.1 describes. On the phone the prototype's brand jumps while the panel's top is carried; the build rides. A choice for the owner.
+6. **"A real form with a submit button" (8.2, 9) is not met to the letter.** The shared primary is a pressable with `role="button"`, not a submit button, and `packages/app` may not write raw elements. Enter submits from every input through the input's own submit handler; there is no `form` element.
+7. **Shared part changed: `GdCodeCells` takes `onSubmitEditing`.** React Native Web's `TextInput` stops key events from reaching a parent, so the screen could not hear Enter in the code input. Test: `gd-code-cells.test.ts`.
+8. **Shared part fault, worked around, not fixed: the form primary collapses to its label's height on the web.** `GdButton`'s row is `flex: 1`, and on the web the row's style is merged onto the pressable that also carries `height: 56`; in a column of unset height the flex basis wins and the button measured 24 px tall. The auth form gives the button's wrapper its height (56 plus the 4 above). The fix belongs in `gd-button.tsx`, which the Today branch also changes, so it is left for after that merges.
+9. **The entrance and the panel's resize.** The deal's transform is on a wrapper around the panel. The panel's resize was "ready" while the deal was still in flight, so its last box was seeded mid-flight and the first change afterwards (an error, a change of content) started about 150 px too low. Seen in the first frame sequence of 7.6. Built: the panel's `ready` turns true 440 ms after the screen first draws (at once under reduced motion).
+10. **Locked out (state 9) cannot be reached** until the API answers `ACCOUNT_LOCKED` (10.4, the next pull request). A lock-out shows the rate-limit notice. The answers are a table by problem code per call (`auth-outcomes.ts`), so the lock-out is one more line; the `lock` icon is not added until then.
+11. **`INVALID_JOIN_CODE` at confirm.** 10.3 puts it "under Gym join code", which the code step does not have. Built as the duplicates at confirm: back to the details, under the join code.
+12. **No answer on forms other than sign in.** 5.7 gives "Try again" to sign in only. The other forms show the same `off` notice and keep their own words.
+13. **A reset that succeeds and a sign-in that then fails.** Not in the doc. The reset form shows the trouble notice.
+14. **Icons of the notices 10.3 leaves without one** (a failed resend, a 422): `warn`.
+15. **Success and the session.** The session flag is set after the 400 ms (700 ms after a reset) of 7.8, not before, so the native root guard does not replace the screen while the check draws.
+16. **A link's icon cuts to `ink` on hover;** its words fade over 140 ms. The icon is an SVG stroke attribute, which the transition does not reach.
+17. **The alert region keeps its last sentence across a change of content,** as the prototype does.
+18. **The app's global focus ring** (`*:focus-visible`, offset 2 px, the Floodlight colour) is replaced inside the auth screen by the doc's ring: 2 px `focus` at -3 px, `on-lens` at -4 px on the primary.
+19. **`AuthHero` (the F8 illustration) has no user now.** It is a kit part with its own tests, so it is left for the removal at the end (O210).
+20. **Shared part fixed: the web sky kept drifting under reduced motion.** The rule that stops the drift (`.gd-pool`) was less specific than the one that starts it (`.gd-pool[data-pool="sun"]`), so it lost. Now `.gd-pool[data-pool]`. Found by the reduced-motion browser test, which sees the sky for the first time on `/login`. Test: `sky-web-css.test.ts`.
+21. **Shared parts, types only: the mobile typecheck now reaches the web files of the form parts** (the mobile routes import the auth screen), and its Tamagui style type rejects their styles. Casts added in `gd-field.tsx`, `gd-code-cell.tsx`, `gd-go-body.tsx`; `gd-panel-copy.ts` iterates through `Array.from`. `glass-deck-recipe.tsx` and `glass-surface-base.tsx` are the Today branch's own two fixes, taken as they are so the two branches merge without a conflict.
+22. **The reduced-motion browser test excuses the primary's check** (`.gd-check`): it sits at opacity 0 until the form succeeds, which is an outcome, not an animation that never ran.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -99,6 +126,11 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 ### 2026-12-07, PR A1a (form parts)
 
 None found in this unit. The doc and the prototype agree on every number the tests compare (`gd-form-spec.test.ts`, section 9.11 to 9.13 and 9.15).
+
+### 2026-12-07, PR A2 (auth screens, S01)
+
+1. **Sign-up arriving at 390x664.** The prototype leaves the panel at y 169 and the page scrolls (its fit does not run on a change of content, auth 14.2); the build fits it (O200, section 4): top padding 60, panel y 136, the column exactly 664. The pair for state 11 at 390x664 shows this difference, and it is the ruled one.
+2. **3.2's "the page scrolls by 33 px"** describes the file; with O200 the built page does not scroll there.
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -165,6 +197,10 @@ Nothing was run on a device or in a browser (the brief forbids both). First valu
 | Native exit of the old content | `exiting`, out of the flow at the padding (9.10) | an absolute layer, `withTiming` 100 ms `linear`, timer clear; not run        | not run |
 | Native entering                | `entering` from 16 px, 100 ms in                 | only on the commit that follows a change of key, not on first mount; not run | not run |
 
+### 2026-12-07, PR A2 (auth screens, S01)
+
+Nothing was run on a device or the simulator. On this branch's base native still throws for weight 650 (item 3 of the foundation's gaps; O217): the wordmark, the primary's label, the strong link, the theme switch's active label and the code digits are all 650, so the screen cannot draw on an iPhone until the substitute cut, which is on the Today branch, has merged. The code is written for both platforms and typechecks. Not built on native, all cuts for now (`auth-motion.native.ts`): the entrance deal and brand rise, the skeleton's crossfade and the blocks' stagger, the sentence's exchange, the notice's rise, the brand's ride. Native differences by design of the platform: the top veil keeps the shared height (the phone's taller veil of 3.6 is a web style rule); the quiet link's underline is the system's (open point 12); no balanced wrapping (shared open point 21); the fit rule runs from `onLayout`, one frame after the change; the top edge is not carried (PR A1b, item 1).
+
 ## 4. Evidence notes
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -219,3 +255,11 @@ Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10
 
 1. **The shake plays only when its trigger rises** (9.15: "goes up"); a lower value resets what was seen. The haptic follows the same rule and still fires under reduced motion.
 2. **Tests.** `fake-react.ts` is a small React for hook tests (this package has no renderer): refs, state and memo slots by call order, effects that run when their deps changed, cleanups on re-run and unmount. `use-gd-shake.test.ts` (web and native), `use-gd-error-arrive.test.ts` and the forwarded-ref test run the real hooks through it. `gd-field.test.ts` and `gd-code-cells.test.ts` call the components and read the element tree they return (the well receives the shake trigger and wraps the input, the message line gets the normalised helper and error, the code label stays `ink-2`). The source-text assertions are gone.
+
+### 2026-12-07, PR A2 (auth screens, S01)
+
+1. **How the pairs were made.** Headless Chromium (Playwright) at 390x844, 390x664 and 1440x1000, light and dark, the prototype file on the left and the local web build on the right, each at true size. The prototype's states come from its own state list. The build is driven as a coach would (typing, pressing), with the prototype's own values.
+2. **The API's answers in the pairs are stand-ins at the network layer** (Playwright's request routing): no local API or database was run for this pull request. Each stand-in is the status and problem code the route file gives for that outcome (auth 10.2). The call-to-outcome mapping is covered by `auth-outcomes.test.ts`; a signed-in run against the local API is still owed.
+3. **Three holds used only for the pictures:** the loading state holds the fonts' load open so the skeleton stays; the two success states hold the 400 ms and 700 ms timers (in both files) so the drawn check can be pictured before the route changes; the Next.js development badge is hidden.
+4. **Measured, prototype and build, panel height and top and the wordmark's top, for every pair:** equal in every state at the three sizes and both themes, except state 11 at 390x664 (section 2, item 1). Sign in, idle, also matches every row of the tables in auth 3.1 and 3.3 to the tenth of a pixel (wordmark, sentence, wells, reveal, "Forgot password?" at x 222.1 and 1002.1, the primary, the footer link at x 172.7 and 952.7, the top veil 396 and 320).
+5. **Frame sequences** (0, 25, 50, 75 and 100% of the clip, prototype above build): every Web Animation is paused as it is made and its time set by hand. CSS transitions (the well's fill, the primary's label) run free, so they are not stepped.

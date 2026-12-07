@@ -1,7 +1,7 @@
 'use client';
 
 import { type ViewStyle } from 'react-native';
-import { View } from 'tamagui';
+import { View, type ViewProps } from 'tamagui';
 import { GD_FORM, gdWellShadowCss } from '@gymos/ui';
 import type { GdCodeCellProps } from './gd-code-cells-types';
 import { GdCodeDigit } from './gd-code-digit';
@@ -22,6 +22,7 @@ export const GdCodeCell = ({ cell, focused, edge, arrive, delayMs }: GdCodeCellP
       aria-hidden
       className={`gd-field-ease${f.reduced ? ' gd-rm' : ''}`}
       style={
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         {
           flex: 1,
           flexBasis: 0,
@@ -39,7 +40,9 @@ export const GdCodeCell = ({ cell, focused, edge, arrive, delayMs }: GdCodeCellP
                 outlineColor: f.c.focus,
               }
             : null),
-        } as unknown as ViewStyle
+          // Through `ViewStyle` for this package's check; the mobile typecheck reads this web file too and its
+          // Tamagui style type rejects `ViewStyle`.
+        } as unknown as ViewStyle as ViewProps['style']
       }
     >
       {cell.digit === '' ? null : (
