@@ -52,15 +52,13 @@ export const GdAvatarToken = ({
           m.field,
         ]}
       />
-      <Animated.View
-        style={[
-          fill,
-          { borderRadius: GD_RADIUS_ROUND, backgroundColor: c.lens },
-          m.lens,
-          // The quiet done token keeps the glass plate only (no transition: native Today is not built yet).
-          quiet ? { opacity: 0 } : null,
-        ]}
-      />
+      {/* The quiet done token keeps the glass plate only. On its own view: an animated style's opacity
+          overrides a static one on the same view, so the lens stayed solid on the cleared day. */}
+      <Animated.View style={[fill, quiet ? { opacity: 0 } : null]}>
+        <Animated.View
+          style={[fill, { borderRadius: GD_RADIUS_ROUND, backgroundColor: c.lens }, m.lens]}
+        />
+      </Animated.View>
       <Animated.View style={[fill, { alignItems: 'center', justifyContent: 'center' }, m.initials]}>
         <Text {...gdTextProps(gdTextStyle('tokenInitials', 'phone'), c.ink)}>
           {gdInitials(name)}
