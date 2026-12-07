@@ -20,4 +20,9 @@ export type GdSegmentedProps = {
   equal?: boolean;
   /** Names the group for assistive technology. */
   label: string;
+  /** A screen's own button side padding and inner gap (Today's tabs share the width: `0 6px`, 2.3 `0 2px`). */
+  buttonPadX?: number;
+  gap?: number;
+  /** The counts keep their space but are not shown (a screen still loading, Today 4.1). */
+  countsHidden?: boolean;
 };

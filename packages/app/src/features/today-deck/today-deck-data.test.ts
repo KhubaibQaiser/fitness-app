@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import { daysBetween, parseTodayDeck, shortDate } from './today-deck-data';
+
+const NOW = new Date(2026, 11, 6, 9, 0);
+
+const base = (id: string, name: string, reason: Record<string, unknown>) => ({
+  clientId: id,
+  clientName: name,
+  weights: [
+    { kg: 82.4, at: '2026-11-08' },
+    { kg: 81.9, at: '2026-11-15' },
+    { kg: 81.2, at: '2026-11-22' },
+  ],
+  notes: [{ id: 'n1', body: 'Sleep is better.', createdAt: '2026-11-22' }],
+  livePlan: { version: 3, publishedAt: '2026-10-01' },
+  reason,
+});
+
+const today = (over: Partial<Record<string, unknown>> = {}) => ({
+  groups: {
+    redFlags: [base('a', 'Ayesha Khan', { kind: 'RED_FLAG', since: '2026-12-04' })],
+    plansBlocked: [],
+    overdue: [
+      base('b', 'Bilal Ahmed', {
+        kind: 'CHECKIN_OVERDUE',
+        checkInId: 'c1',
+        scheduledFor: '2026-11-29',
+        daysOverdue: 7,
+      }),
+      // The same client in two groups shows once, in the more urgent place.
+      base('a', 'Ayesha Khan', {
+        kind: 'CHECKIN_OVERDUE',
+        checkInId: 'c2',
+        scheduledFor: '2026-12-01',
+        daysOverdue: 5,
+      }),
+    ],
+    dueToday: [],
+    drafts: [
+      base('d', 'Dania Raza', {
+        kind: 'DRAFT_AWAITING_PUBLISH',
+        planId: 'p1',
+        planVersion: 2,
+        madeAt: '2026-12-03',
+      }),
+    ],
+  },
+  nextDueOn: '2026-12-09',
+  week: { done: 3, total: 8 },
+  ...over,
+});
+
+describe('parseTodayDeck', () => {
+  it('orders red flags, overdue, drafts and shows each client once', () => {
+    const r = parseTodayDeck(today(), NOW);
+    if (!r.ok) throw r.error;
+    expect(r.data.clients.map((c) => [c.id, c.kind])).toEqual([
+      ['a', 'flag'],
+      ['b', 'overdue'],
+      ['d', 'draft'],
+    ]);
+    expect(r.data.week).toEqual({ done: 3, total: 8 });
+  });
+
+  it('sends a check-in to the check-in screen and a draft to the plan', () => {
+    const r = parseTodayDeck(today(), NOW);
+    if (!r.ok) throw r.error;
+    const [, overdue, draft] = r.data.clients;
+    expect(overdue?.href).toBe('/clients/b/check-in');
+    expect(overdue?.startsCheckIn).toBe(true);
+    expect(draft?.href).toBe('/clients/d/plan');
+    expect(draft?.days).toBe(3);
+  });
+
+  it('hides the week when nothing is owed (never "0 of 0", O200)', () => {
+    const r = parseTodayDeck(today({ week: { done: 0, total: 0 } }), NOW);
+    if (!r.ok) throw r.error;
+    expect(r.data.week).toBeNull();
+  });
+
+  it('refuses bad data at the boundary instead of crashing a part (issue 328)', () => {
+    expect(parseTodayDeck(today({ week: { done: 9, total: 8 } }), NOW).ok).toBe(false);
+    expect(parseTodayDeck({ groups: null }, NOW).ok).toBe(false);
+    const badWeight = today();
+    const first = badWeight.groups.redFlags[0];
+    if (first === undefined) throw new Error('fixture');
+    first.weights = [{ kg: -1, at: '2026-11-01' }];
+    expect(parseTodayDeck(badWeight, NOW).ok).toBe(false);
+  });
+
+  it('takes a name of digits ("007"), as the avatar does, but not one with no letter or digit', () => {
+    const named = (name: string) => {
+      const data = today();
+      const first = data.groups.redFlags[0];
+      if (first === undefined) throw new Error('fixture');
+      first.clientName = name;
+      return parseTodayDeck(data, NOW).ok;
+    };
+    expect(named('007')).toBe(true);
+    expect(named('- . -')).toBe(false);
+  });
+});
+
+describe('dates', () => {
+  it('writes "18 Aug" and counts whole days, never below zero', () => {
+    expect(shortDate('2026-08-18')).toBe('18 Aug');
+    expect(shortDate('2026-08-18T23:30:00Z')).toBe('18 Aug');
+    expect(() => shortDate('soon')).toThrow();
+    expect(daysBetween('2026-12-01', '2026-12-06')).toBe(5);
+    expect(daysBetween('2026-12-07', '2026-12-06')).toBe(0);
+  });
+});

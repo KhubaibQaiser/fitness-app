@@ -36,6 +36,9 @@ describe('initials', () => {
     ['Cher', 'CH'],
     ['x', 'X'],
     ['élodie dupont', 'ÉD'],
+    ['Adnan (Demo)', 'AD'],
+    ['Demo client 12', 'D1'],
+    ['Sara —', 'SA'],
   ])('%s gives %s', (name, expected) => expect(gdInitials(name)).toBe(expected));
   it('throws on a name with no letters', () => expect(() => gdInitials('   ')).toThrow());
 });
@@ -71,6 +74,10 @@ describe('state looks', () => {
       showInitials: false,
       showBadge: false,
     });
+  });
+  it('a quiet done token (the cleared day) is g1 with an ink-2 check', () => {
+    expect(gdTokenLook('done', true)).toMatchObject({ fill: 'g1', text: 'ink2', showCheck: true });
+    expect(gdTokenLook('todo', true)).toMatchObject({ fill: 'g1', text: 'ink' });
   });
   it('loading is field with an edge ring and nothing drawn', () => {
     expect(gdTokenLook('loading')).toMatchObject({

@@ -21,6 +21,10 @@ export type GdSegmentProps = {
   semantics: 'pressed' | 'current';
   /** Equal widths (`flex: 1 1 0`): the tabs and the phone dock. */
   equal: boolean;
+  /** Side padding and inner gap: the variant's, or the screen's override. */
+  padX: number;
+  gap: number;
+  countHidden: boolean;
   onPress: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
 };
@@ -34,6 +38,9 @@ export const GdSegment = ({
   active,
   semantics,
   equal,
+  padX,
+  gap,
+  countHidden,
   onPress,
   onLayout,
 }: GdSegmentProps) => {
@@ -60,12 +67,14 @@ export const GdSegment = ({
       onLayout={onLayout}
       style={equal ? { flex: 1 } : {}}
       contentStyle={{
-        flexDirection: spec.direction === 'row' ? 'row' : 'column',
+        // A dock button stacks its icon over its label at every width (today.html `.dock button`); a tab
+        // puts its count after its label. The track's own direction does not decide it.
+        flexDirection: icon === undefined ? 'row' : 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: spec.gap,
+        gap,
         minHeight: spec.buttonMinHeight,
-        paddingHorizontal: spec.buttonPadX,
+        paddingHorizontal: padX,
         borderRadius: spec.buttonRadius,
       }}
     >
@@ -74,7 +83,9 @@ export const GdSegment = ({
         {label}
       </Text>
       {count === undefined ? null : (
-        <Text style={[countStyle, { color: countColor }]}>{count}</Text>
+        <Text style={[countStyle, { color: countColor, opacity: countHidden ? 0 : 1 }]}>
+          {count}
+        </Text>
       )}
     </GdPressable>
   );

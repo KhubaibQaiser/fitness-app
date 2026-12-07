@@ -21,6 +21,9 @@ export const GdSegmented = ({
   semantics = 'pressed',
   equal = false,
   label,
+  buttonPadX,
+  gap,
+  countsHidden = false,
 }: GdSegmentedProps) => {
   const spec = GD_SEGMENTED[variant];
   const { place, jump, onTrackLayout, onItemLayout } = useGdSegmented(
@@ -32,7 +35,9 @@ export const GdSegmented = ({
       depth={spec.depth}
       tint={spec.tint}
       radius={spec.trackRadius}
-      style={{ flexDirection: spec.direction, padding: spec.padding, flex: 1 }}
+      // `flexGrow`, not `flex: 1`: on native `flex: 1` sets a zero basis, and in a parent with no set height
+      // the track collapses to its padding while the buttons spill out of it.
+      style={{ flexDirection: spec.direction, padding: spec.padding, flexGrow: 1 }}
     >
       <GdThumb place={place} radius={spec.thumbRadius} jump={jump} />
       {items.map((item) => (
@@ -45,6 +50,9 @@ export const GdSegmented = ({
           active={item.id === value}
           semantics={semantics}
           equal={equal}
+          padX={buttonPadX ?? spec.buttonPadX}
+          gap={gap ?? spec.gap}
+          countHidden={countsHidden}
           onPress={() => onChange(item.id)}
           onLayout={onItemLayout(item.id)}
         />

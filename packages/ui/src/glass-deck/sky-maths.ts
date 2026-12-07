@@ -78,17 +78,37 @@ export const poolColors = (hour: number, mode: GlassDeckMode): { sun: string; co
   return { sun: rgbString(mixWithWhite(sun, lm)), cool: rgbString(mixWithWhite(cool, lm)) };
 };
 
-/** The pools' drift (section 3, "How it moves"): transform only, forever, alternating. */
-export const SKY_DRIFT = {
-  sun: { seconds: 46, toX: 5, toY: 3, scale: 1.06 },
-  cool: { seconds: 58, toX: -6, toY: -4, scale: 0.95 },
-} as const;
-
 /** A pool is a circle `120vmax` across, so its radius is `60vmax`. */
 export const poolRadiusPx = (w: number, h: number): number => 0.6 * Math.max(w, h);
+
+/**
+ * Native: a pool's gradient is drawn this many points a side and scaled up to `radius * 2` by a transform,
+ * so iOS fills a small bitmap, not one 3,000 px square (ruling O234).
+ */
+export const POOL_DRAW_PX = 128;
+
+/**
+ * Native: the transform that puts a pool drawn `POOL_DRAW_PX` square, laid out at the screen origin and
+ * scaled about its own centre, where the full-size pool stands: centre at `(x, y)`, `radius * 2` across.
+ */
+export const poolTransform = (x: number, y: number, radius: number) => {
+  const half = POOL_DRAW_PX / 2;
+  return {
+    translateX: x - half,
+    translateY: y - half,
+    scale: (radius * 2) / POOL_DRAW_PX,
+  };
+};
 
 /** The vignette band across the top is 260 px tall, 320 px from 1024 px wide. */
 export const vignetteHeightPx = (w: number): number => (w >= 1024 ? 320 : 260);
 
 /** The grain tile edge in px. */
 export const GRAIN_TILE_PX = 160;
+
+/**
+ * Native: how many grain tiles a side needs to cover a `w` × `h` window in either orientation. iOS draws an
+ * `Image` with `resizeMode="repeat"` once, not tiled, so the native sky lays the tiles out itself.
+ */
+export const grainTilesPerSide = (w: number, h: number): number =>
+  Math.ceil(Math.max(w, h) / GRAIN_TILE_PX);

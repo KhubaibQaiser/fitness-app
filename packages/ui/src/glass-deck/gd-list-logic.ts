@@ -48,6 +48,48 @@ export const gdRowOffset = (index: number, layout: GdListLayout): number => {
   return index * gdRowHeight(layout);
 };
 
+/** Rows drawn beyond each edge of the view, so a fast scroll or a Tab to the next row finds it drawn. */
+export const GD_LIST_OVERSCAN = 6;
+
+/**
+ * The rows a scrolled tray draws (O227): those in view plus `overscan` beyond each edge, `start` inclusive and
+ * `end` exclusive. `trayScroll` is how far the tray's top has scrolled above the view; the rows begin under its
+ * top padding. Fixed row heights make this pure arithmetic, the same on web and native.
+ */
+export const gdListWindow = (
+  count: number,
+  layout: GdListLayout,
+  trayScroll: number,
+  viewportHeight: number,
+  overscan: number = GD_LIST_OVERSCAN,
+): { start: number; end: number } => {
+  if (!Number.isInteger(count) || count < 0) throw new Error(`gdListWindow: bad count ${count}`);
+  if (!(viewportHeight >= 0)) throw new Error(`gdListWindow: bad viewport ${viewportHeight}`);
+  const h = gdRowHeight(layout);
+  const top = Math.max(0, trayScroll - GD_LIST.tray.padY);
+  const first = Math.floor(top / h);
+  const last = Math.ceil((top + viewportHeight) / h);
+  return {
+    start: Math.min(count, Math.max(0, first - overscan)),
+    end: Math.min(count, last + overscan),
+  };
+};
+
+/**
+ * The row indexes to draw, in order: the window, plus rows pinned outside it (the selected row, the focused
+ * row's neighbours). Pins that are null or past either end are dropped.
+ */
+export const gdDrawnRows = (
+  win: { start: number; end: number },
+  count: number,
+  pinned: readonly (number | null)[],
+): number[] => {
+  const rows = new Set<number>();
+  for (let i = win.start; i < win.end; i += 1) rows.add(i);
+  for (const p of pinned) if (p !== null && Number.isInteger(p) && p >= 0 && p < count) rows.add(p);
+  return [...rows].sort((a, b) => a - b);
+};
+
 /**
  * How the lens gets to its next row: it springs, unless it was off or the row is more than one viewport away,
  * when it cuts (only its opacity changes) so it never crosses a thousand rows on a spring.

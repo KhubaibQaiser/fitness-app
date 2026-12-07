@@ -116,6 +116,8 @@ export const GD_BUTTON = {
   todayRowRadius: GD_RADIUS.phoneAction,
   disabledOpacity: 0.4,
   btn2: { minHeight: 48, padX: 24, radius: GD_RADIUS.well },
+  /** Today's cleared-day "Open Clients": 48 tall, `0 20px` (today.html `.hero-go`). */
+  hero: { height: 48, padX: 20 },
   /** The primary's two shadow layers (`shadows.ts`: literal colours live in the token files). */
   primaryShadow: GD_PRIMARY_SHADOW,
   /** The primary's arrow moves this far on hover (pointer devices), over 240 ms on `out`. */

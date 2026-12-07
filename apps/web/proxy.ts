@@ -18,6 +18,10 @@ const PUBLIC_PATHS = ['/login', '/signup', '/forgot-password', '/enter'] as cons
 const isPublicPath = (pathname: string): boolean =>
   PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
+/** Today's fixture page (`app/dev/today`) needs no session in development; in production it stays gated. */
+const isDevFixturePath = (pathname: string): boolean =>
+  process.env.NODE_ENV === 'development' && pathname === '/dev/today';
+
 /**
  * Optimistic route gate — not authorization. Access JWT verification stays on `/v1/*`.
  * Do not check `gymos_access` expiry here (15m TTL would false-logout a valid refresh).
@@ -35,6 +39,8 @@ export function proxy(request: NextRequest) {
     response.cookies.delete(ACCESS_COOKIE);
     return response;
   }
+
+  if (isDevFixturePath(pathname)) return NextResponse.next();
 
   if (isPublicPath(pathname)) {
     if (hasSession) {

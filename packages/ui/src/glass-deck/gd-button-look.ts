@@ -1,7 +1,7 @@
 import { GD_BUTTON } from './gd-controls-spec';
 import type { GdTypeRole } from './type-roles';
 
-export type GdButtonKind = 'action' | 'primary' | 'quiet' | 'btn2' | 'cancel';
+export type GdButtonKind = 'action' | 'primary' | 'quiet' | 'btn2' | 'cancel' | 'hero';
 
 export type GdButtonLook = {
   /** Fixed height (`act`) or minimum height (`btn2`). */
@@ -46,6 +46,16 @@ export const gdButtonLook = (kind: GdButtonKind, todayRow = false): GdButtonLook
       return { ...act, ground: 'field' };
     case 'primary':
       return { ...act, ground: 'lens', heavy: true, arrow: true, shadow: GD_BUTTON.primaryShadow };
+    case 'hero':
+      // Today's "Open Clients" under the cleared ring (today.html `.act.hero-go.glass.g1`, 4.3).
+      return {
+        ...act,
+        height: GD_BUTTON.hero.height,
+        padX: GD_BUTTON.hero.padX,
+        role: 'button',
+        ground: 'far',
+        arrow: true,
+      };
     case 'btn2':
       return {
         ...act,
