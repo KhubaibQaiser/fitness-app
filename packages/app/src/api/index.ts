@@ -166,9 +166,12 @@ export const useUnreadCount = () =>
     refetchInterval: 30_000,
   });
 
-/** The coach's Today queue. It doesn't poll: `usePulse` invalidates it when something changes. */
-export const useToday = (scope?: ClientScope) =>
-  useQuery({ queryKey: qk.today(scope), queryFn: () => api.today(scope) });
+/**
+ * The coach's Today queue. It doesn't poll: `usePulse` invalidates it when something changes. `enabled: false`
+ * never fetches (Today's dev fixtures stand in for it).
+ */
+export const useToday = (scope?: ClientScope, enabled = true) =>
+  useQuery({ queryKey: qk.today(scope), queryFn: () => api.today(scope), enabled });
 
 const invalidateClient = (queryClient: ReturnType<typeof useQueryClient>, clientId: string) => {
   void queryClient.invalidateQueries({ queryKey: qk.clientDetail(clientId) });

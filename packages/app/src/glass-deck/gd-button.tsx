@@ -15,6 +15,7 @@ import {
   GdIcon,
   GlassDeckRecipe,
   type GdButtonKind,
+  type GdIconName,
 } from '@gymos/ui';
 import { GdGoBody } from './gd-go-body';
 import type { GdButtonForm } from './gd-go-types';
@@ -29,6 +30,14 @@ export type GdButtonProps = {
   disabled?: boolean;
   /** The phone Today row's smaller buttons (46 high, 15 px). */
   todayRow?: boolean;
+  /** A leading icon (Today's Skip: `up`), 20 px like every button icon. */
+  icon?: GdIconName;
+  /** The accessible name when it says more than the label (Today's Skip, 3.10). */
+  name?: string;
+  /** Icon only: the label is not drawn (Today's compact Skip, 2.3); `name` or the label still names it. */
+  iconOnly?: boolean;
+  /** `aria-keyshortcuts` on the web. */
+  shortcuts?: string;
   /**
    * The primary of a form (9.14): full width, 4 px more above it than the panel's gap, clipping. While
    * `phase` is `waiting` the label rolls to `waitingLabel`, a band of light crosses and the button says
@@ -58,6 +67,10 @@ export const GdButton = ({
   onPress,
   disabled = false,
   todayRow = false,
+  icon,
+  name,
+  iconOnly = false,
+  shortcuts,
   form,
 }: GdButtonProps) => {
   if (form !== undefined && kind !== 'primary')
@@ -66,7 +79,8 @@ export const GdButton = ({
   const [hover, setHover] = useState(false);
   const onLens = look.ground === 'lens';
   const arrow = (
-    <View style={arrowStyle(hover, reduced)}>
+    // Only the primary's arrow moves on hover (today.html `.a-go:hover .i`).
+    <View style={arrowStyle(hover && onLens, reduced)}>
       <GdIcon name="rightArrow" color={color} />
     </View>
   );
@@ -74,7 +88,8 @@ export const GdButton = ({
   const body =
     form === undefined ? (
       <>
-        <Text style={[text, { color }]}>{label}</Text>
+        {icon === undefined ? null : <GdIcon name={icon} color={color} />}
+        {iconOnly ? null : <Text style={[text, { color }]}>{label}</Text>}
         {look.arrow ? arrow : null}
       </>
     ) : (
@@ -95,7 +110,8 @@ export const GdButton = ({
   return (
     <GdPressable
       role="button"
-      aria-label={form === undefined ? label : gdGoWords(label, form)}
+      aria-label={form === undefined ? (name ?? label) : gdGoWords(label, form)}
+      {...(shortcuts === undefined ? {} : { 'aria-keyshortcuts': shortcuts })}
       disabled={disabled}
       onPress={form === undefined || gdGoCanPress(form.phase) ? onPress : ignorePress}
       {...(go?.busy === true ? { 'aria-busy': true } : {})}

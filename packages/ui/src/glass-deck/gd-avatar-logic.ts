@@ -26,10 +26,15 @@ export const gdPopSegments = (): number[] => segmentDurations(GD_TOKEN.popMs, GD
 
 /**
  * Two letters, upper case: the first letter of the first word and of the last word; a one-word name
- * gives its first two letters. A name with no letters is a caller's bug, so it throws.
+ * gives its first two letters. Punctuation is not a letter: "Adnan (Demo)" gives "AD", not "A(". Digits
+ * count, as in the prototype ("Demo client 12" gives "D1"). A name with no letters is a caller's bug, so it throws.
  */
 export const gdInitials = (name: string): string => {
-  const words = name.trim().split(/\s+/).filter(Boolean);
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.replace(/^[^\p{L}\p{N}]+/u, ''))
+    .filter(Boolean);
   const first = words[0];
   const last = words[words.length - 1];
   if (first === undefined || last === undefined) throw new Error('gdInitials: empty name');
@@ -63,11 +68,15 @@ export const gdVisibleTokens = (
 
 export type GdTokenState = 'todo' | 'done' | 'loading';
 
-/** What the disc, its text and its parts wear in a state (9.4). `onLens`: the done fill. */
-export const gdTokenLook = (state: GdTokenState) =>
+/**
+ * What the disc, its text and its parts wear in a state (9.4). `onLens`: the done fill. `quiet`: on Today's
+ * cleared day a done token goes quiet, `g1` with an `ink-2` check, so the ring is the one loud thing
+ * (today.html `.cleared .tok.done .disc`).
+ */
+export const gdTokenLook = (state: GdTokenState, quiet = false) =>
   ({
-    fill: state === 'done' ? 'lens' : state === 'loading' ? 'field' : 'g1',
-    text: state === 'done' ? 'onLens' : 'ink',
+    fill: state === 'done' ? (quiet ? 'g1' : 'lens') : state === 'loading' ? 'field' : 'g1',
+    text: state === 'done' ? (quiet ? 'ink2' : 'onLens') : 'ink',
     ring: state === 'loading' ? 'edge' : null,
     showInitials: state === 'todo',
     showCheck: state === 'done',

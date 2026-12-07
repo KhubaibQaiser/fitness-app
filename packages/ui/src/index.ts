@@ -196,9 +196,11 @@ export { useGlassDeckMode } from './glass-deck/use-glass-deck-mode';
 export { GD_TYPE_ROLES, GD_TEXT_GROWTH, gdBreakpoint } from './glass-deck/type-roles';
 export type { GdBreakpoint, GdTypeRole } from './glass-deck/type-roles';
 export { gdTextStyle } from './glass-deck/text-style';
+export { gdFontFace } from './glass-deck/font-family';
 export { GD_SPACE, GD_PHONE_GUTTER, GD_CARD_PADDING, GD_TOUCH_TARGET } from './glass-deck/spacing';
 export { GD_RADIUS, GD_RADIUS_ROUND } from './glass-deck/radii';
 export { GlassDeckSky } from './glass-deck/sky';
+export { refreshSkyHour } from './glass-deck/sky-hour-store';
 export { glassDeckLook, glassDeckSpec } from './glass-deck/glass-spec';
 export type { GlassDepth, GlassSpec } from './glass-deck/glass-spec';
 export { GlassSurfaceBase } from './glass-deck/glass-surface-base';
@@ -224,6 +226,7 @@ export type { GdTokenClient, GdTokenState } from './glass-deck/gd-avatar-logic';
 export { GdWeekRing } from './glass-deck/gd-week-ring';
 export type { GdWeekRingProps } from './glass-deck/gd-week-ring-props';
 export type { GdRingSize } from './glass-deck/gd-ring-maths';
+export { gdRingDiameter } from './glass-deck/gd-ring-maths';
 export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export { GdListTray } from './glass-deck/gd-list-tray';
@@ -231,7 +234,16 @@ export { GdListRow } from './glass-deck/gd-list-row';
 export type { GdListRowProps } from './glass-deck/gd-list-row-props';
 export { GdFocusLens } from './glass-deck/gd-focus-lens';
 export { GdWaitingRow } from './glass-deck/gd-waiting-row';
-export { GD_LENS_OFF, gdLensOn, gdLensReduce } from './glass-deck/gd-list-logic';
+export {
+  GD_LENS_OFF,
+  GD_LIST,
+  gdDrawnRows,
+  gdLensOn,
+  gdLensReduce,
+  gdListWindow,
+  gdRowHeight,
+  gdRowOffset,
+} from './glass-deck/gd-list-logic';
 export type { GdListLayout, GdRowKind } from './glass-deck/gd-list-logic';
 export {
   GD_BUTTON,

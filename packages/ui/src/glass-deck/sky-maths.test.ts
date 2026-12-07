@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampHour,
+  GRAIN_TILE_PX,
+  grainTilesPerSide,
   hourOfDay,
+  POOL_DRAW_PX,
   poolColors,
   poolPlaces,
+  poolRadiusPx,
   poolRgb,
+  poolTransform,
   vignetteHeightPx,
 } from './sky-maths';
 
@@ -63,5 +68,31 @@ describe('small rules', () => {
   it('makes the vignette 320 px from 1024 px wide', () => {
     expect(vignetteHeightPx(1023)).toBe(260);
     expect(vignetteHeightPx(1024)).toBe(320);
+  });
+});
+
+describe('grainTilesPerSide', () => {
+  it('covers the long side in whole tiles, whichever way the phone is held', () => {
+    expect(grainTilesPerSide(390, 844)).toBe(6);
+    expect(grainTilesPerSide(844, 390)).toBe(6);
+    expect(grainTilesPerSide(GRAIN_TILE_PX, GRAIN_TILE_PX)).toBe(1);
+    expect(grainTilesPerSide(GRAIN_TILE_PX + 1, 1)).toBe(2);
+  });
+});
+
+describe('poolTransform', () => {
+  // Where a pool stood at drift progress 0 (and under reduced motion) before O237: a 2r square view at the
+  // origin translated by (x - r, y - r); drawn small, its centre must be the same point and its width 2r.
+  it.each([
+    [390, 844],
+    [1440, 1000],
+  ])('puts the small pool where the full-size pool stood at %i x %i', (w, h) => {
+    const radius = poolRadiusPx(w, h);
+    for (const place of [poolPlaces(9, w, h).sun, poolPlaces(9, w, h).cool]) {
+      const t = poolTransform(place.x, place.y, radius);
+      expect(t.translateX + POOL_DRAW_PX / 2).toBeCloseTo(place.x - radius + radius);
+      expect(t.translateY + POOL_DRAW_PX / 2).toBeCloseTo(place.y - radius + radius);
+      expect(POOL_DRAW_PX * t.scale).toBeCloseTo(radius * 2);
+    }
   });
 });

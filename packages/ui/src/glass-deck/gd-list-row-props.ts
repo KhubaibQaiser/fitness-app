@@ -14,6 +14,8 @@ export type GdListRowProps = {
   /** The focus lens is under this row: the status line and figure turn to `ink`. */
   onLens: boolean;
   done?: boolean;
+  /** A done row's disc goes quiet (Today's cleared day, `gdTokenLook`). */
+  quiet?: boolean;
   look: GlassLook;
   /** Play the 240 ms fade from .3 when the row mounts (its page just landed over a waiting row). */
   arrive?: boolean;

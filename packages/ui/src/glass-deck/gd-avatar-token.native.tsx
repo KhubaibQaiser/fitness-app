@@ -15,13 +15,21 @@ import { useGlassDeckMode } from './use-glass-deck-mode';
 const fill = { position: 'absolute', inset: 0 } as const;
 
 /** Native avatar token (shared design.md 9.4); the web file is `gd-avatar-token.tsx`. Hidden from assistive technology like it. */
-export const GdAvatarToken = ({ name, size, state, badge, pop = 0, look }: GdAvatarTokenProps) => {
+export const GdAvatarToken = ({
+  name,
+  size,
+  state,
+  badge,
+  pop = 0,
+  quiet = false,
+  look,
+}: GdAvatarTokenProps) => {
   if (badge !== undefined && size !== 'phone')
     throw new Error('GdAvatarToken: only the phone token has a badge');
   const mode = useGlassDeckMode();
   const c = GLASS_DECK_COLORS[mode];
   const d = GD_TOKEN[size];
-  const l = gdTokenLook(state);
+  const l = gdTokenLook(state, quiet);
   const m = useGdTokenMotion(state, badge !== undefined, pop);
   return (
     <Animated.View
@@ -44,16 +52,22 @@ export const GdAvatarToken = ({ name, size, state, badge, pop = 0, look }: GdAva
           m.field,
         ]}
       />
-      <Animated.View
-        style={[fill, { borderRadius: GD_RADIUS_ROUND, backgroundColor: c.lens }, m.lens]}
-      />
+      {/* The quiet done token keeps the glass plate only. On its own view: an animated style's opacity
+          overrides a static one on the same view, so the lens stayed solid on the cleared day. */}
+      <Animated.View style={[fill, quiet ? { opacity: 0 } : null]}>
+        <Animated.View
+          style={[fill, { borderRadius: GD_RADIUS_ROUND, backgroundColor: c.lens }, m.lens]}
+        />
+      </Animated.View>
       <Animated.View style={[fill, { alignItems: 'center', justifyContent: 'center' }, m.initials]}>
         <Text {...gdTextProps(gdTextStyle('tokenInitials', 'phone'), c.ink)}>
           {gdInitials(name)}
         </Text>
       </Animated.View>
       <Animated.View style={[fill, { alignItems: 'center', justifyContent: 'center' }, m.check]}>
-        {l.showCheck ? <GdIcon name="check" use="default" color={c.onLens} /> : null}
+        {l.showCheck ? (
+          <GdIcon name="check" use="default" color={quiet ? c.ink2 : c.onLens} />
+        ) : null}
       </Animated.View>
       {badge === undefined ? null : (
         <Animated.View
