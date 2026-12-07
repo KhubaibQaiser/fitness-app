@@ -14,10 +14,8 @@ import { TodayStage } from './today-stage';
 import { TodayWeek } from './today-week';
 import type { TodayScreenModel } from './use-today-screen';
 
-// The pane holds only what the front does not say; with none of it the pane is not drawn (prototype `.detail:empty`).
-const hasDetail = (c: DeckClient | null, loading: boolean) =>
-  loading ||
-  (c !== null && (c.weighIns.length > 0 || c.earlierNotes.length > 0 || c.plan !== null));
+// The pane shows for the top client even with no earlier weigh-ins, notes or plan: its three wells stay and each says so in one line (design ruling: empty wells say so in one line) instead of the pane hiding.
+const hasDetail = (c: DeckClient | null, loading: boolean) => loading || c !== null;
 
 /**
  * Desktop (design.md 2.3, 2.4): the header, filters and list on the left; the stack and its buttons in the
