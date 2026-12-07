@@ -297,6 +297,23 @@ describe('Glass Deck Today', () => {
     expect(rendersOf(15)).toBe(1);
   });
 
+  it('the hidden back does not take the shown front turn button presses', () => {
+    vi.useFakeTimers();
+    api.today = query(THREE);
+    const host = mount();
+    tick(1000);
+    const turn = host.querySelector<HTMLElement>(
+      '[aria-label^="Turn the card over"]:not([disabled])',
+    );
+    // The front side holding the button, then the back laid over it as its next sibling.
+    const front = turn?.parentElement?.parentElement?.parentElement;
+    const back = front?.nextElementSibling;
+    if (!front || !(back instanceof HTMLElement)) throw new Error('no card sides');
+    expect(back.getAttribute('aria-hidden')).toBe('true');
+    expect(getComputedStyle(back).pointerEvents).toBe('none');
+    expect(getComputedStyle(front).pointerEvents).not.toBe('none');
+  });
+
   it('desktop: the detail pane fades out, then shows the next client (5.4, 120 ms out and in)', () => {
     vi.useFakeTimers();
     dims.width = 1440;

@@ -129,6 +129,8 @@ export const TodayCard = (p: TodayCardProps) => {
         <View
           ref={card.refs.sideA}
           aria-hidden={p.flipped}
+          // The hidden side stays laid over the shown one; it must not take the shown side's presses.
+          pointerEvents={p.flipped ? 'none' : 'auto'}
           style={[
             side,
             {
@@ -168,6 +170,7 @@ export const TodayCard = (p: TodayCardProps) => {
         <View
           ref={card.refs.sideB}
           aria-hidden={!p.flipped}
+          pointerEvents={p.flipped ? 'auto' : 'none'}
           style={[
             side,
             {

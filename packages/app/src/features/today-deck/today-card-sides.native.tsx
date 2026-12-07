@@ -63,6 +63,8 @@ export const TodayCardSides = ({
       <Animated.View
         accessibilityElementsHidden={flipped}
         importantForAccessibility={flipped ? 'no-hide-descendants' : 'auto'}
+        // The hidden side stays laid over the shown one; it must not take the shown side's presses.
+        pointerEvents={flipped ? 'none' : 'auto'}
         style={[
           SIDE,
           { paddingHorizontal: layout.cardPad, paddingBottom: layout.cardPad },
@@ -89,6 +91,7 @@ export const TodayCardSides = ({
       <Animated.View
         accessibilityElementsHidden={!flipped}
         importantForAccessibility={flipped ? 'auto' : 'no-hide-descendants'}
+        pointerEvents={flipped ? 'auto' : 'none'}
         style={[SIDE, { paddingHorizontal: 12, paddingBottom: 12 }, card.sideB]}
       >
         {turning ? <GlassDeckSurface depth="mid" tint="g2f" radius={28} style={FILL} /> : null}
