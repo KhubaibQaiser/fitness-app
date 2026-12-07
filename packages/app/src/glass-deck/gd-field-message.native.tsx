@@ -21,7 +21,7 @@ export const GdFieldMessage = ({
 }: GdFieldMessageProps) => {
   const helper = gdLine(helperProp);
   const error = gdLine(errorProp);
-  const { c, reduced } = useGdFormColors();
+  const { c, reduced, leaving } = useGdFormColors();
   const pad = {
     paddingTop: GD_FORM.field.helperPadding.top,
     paddingHorizontal: GD_FORM.field.helperPadding.horizontal,
@@ -43,7 +43,7 @@ export const GdFieldMessage = ({
     return (
       <Animated.View
         nativeID={id}
-        entering={entering}
+        {...(leaving ? {} : { entering })}
         accessibilityLiveRegion="polite"
         style={[
           { flexDirection: 'row', alignItems: 'flex-start', gap: GD_FORM.field.error.gap },

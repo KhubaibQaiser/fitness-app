@@ -32,6 +32,10 @@ describe('the form stylesheet (web motion)', () => {
   it('carries the doc timings', () => {
     expect(css).toContain('stroke-dashoffset 240ms cubic-bezier(0.16,1,0.3,1)}');
     expect(css).toContain('gd-blink 1100ms steps(1) infinite');
+    expect(css).toContain('gd-sweep 1100ms cubic-bezier(0.4,0,0.2,1) infinite');
+    expect(css).toContain('translateX(-110%)');
+    expect(css).toContain('translateX(290%)');
+    expect(css).toContain('stroke-dashoffset 240ms cubic-bezier(0.16,1,0.3,1) 140ms');
   });
   it('turns every animation off under reduced motion', () => {
     expect(css).toContain('.gd-rm.gd-caret{animation:none}');

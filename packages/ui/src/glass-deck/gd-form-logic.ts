@@ -1,6 +1,7 @@
 import { hexWithAlpha } from './color-mix';
 import { GD_FORM, GD_REVEAL_EYE } from './gd-form-spec';
 import { parseGdShapes } from './gd-icon-shape-parts';
+import { GD_ICON_SHAPES } from './gd-icon-shapes';
 
 /** Section 9.13 input rule: every change keeps digits only and the first six. No `maxLength`: it would cut "123 456" before this ran. */
 export const gdCodeDigits = (raw: string): string =>
@@ -56,6 +57,62 @@ export const gdRevealState = (shown: boolean) => ({
   secure: !shown,
 });
 
+export type GdBox = { height: number; translateY: number };
+
+/**
+ * The panel's resize (9.10): from the old height with the top edge carried (`t0 - t1`) to the new height.
+ * Null when neither height nor top changed, before the screen is ready, or under reduced motion.
+ */
+export const gdPanelResize = ({
+  h0,
+  t0,
+  h1,
+  t1,
+  ready,
+  reduced,
+}: {
+  h0: number;
+  t0: number;
+  h1: number;
+  t1: number;
+  ready: boolean;
+  reduced: boolean;
+}): { from: GdBox; to: GdBox } | null =>
+  !ready || reduced || (h0 === h1 && t0 === t1)
+    ? null
+    : { from: { height: h0, translateY: t0 - t1 }, to: { height: h1, translateY: 0 } };
+
+/** The content exchange's travel (9.10): forward (+1) the old leaves to the left and the new comes from the right. */
+export const gdExchangeMoves = (direction: 1 | -1) => ({
+  outTo: -GD_FORM.panel.exchange.slidePx * direction,
+  inFrom: GD_FORM.panel.exchange.slidePx * direction,
+});
+
+export type GdGoPhase = 'idle' | 'waiting' | 'success';
+
+/** What the primary draws in each phase (9.14); reduced motion drops the band and dims the waiting button to .8. */
+export const gdGoState = (phase: GdGoPhase, reduced: boolean) => {
+  const waiting = phase === 'waiting';
+  return {
+    busy: waiting,
+    band: waiting && !reduced,
+    arrow: phase === 'idle',
+    labelShift: phase === 'idle' ? 0 : GD_FORM.go.labelShiftPx,
+    label: phase !== 'success',
+    check: phase === 'success',
+    opacity: waiting && reduced ? GD_FORM.go.reducedOpacity : 1,
+  };
+};
+
+/** The words the primary shows (and is named by): its own while idle, the waiting words after a submit and through success (9.14). */
+export const gdGoWords = (
+  label: string,
+  form: { phase: GdGoPhase; waitingLabel: string },
+): string => (form.phase === 'idle' ? label : form.waitingLabel);
+
+/** A press does something only while the primary is idle: not while it waits, not once it has succeeded (9.14). */
+export const gdGoCanPress = (phase: GdGoPhase): boolean => phase === 'idle';
+
 /** The shake's steps (9.15); none under reduced motion: the edge and the sentence carry the meaning. */
 export const gdShakeFrames = (reduced: boolean): { translateX: number }[] | null =>
   reduced ? null : GD_FORM.shake.steps.map((translateX) => ({ translateX }));
@@ -68,3 +125,9 @@ export const GD_REVEAL_SHAPES = {
   outline: parseGdShapes(GD_REVEAL_EYE.eye + GD_REVEAL_EYE.pupil),
   slash: slashShape.d,
 } as const;
+
+const checkShape = parseGdShapes(GD_ICON_SHAPES.check)[0];
+if (checkShape?.kind !== 'path') throw new Error('GD_ICON_SHAPES.check must be one path');
+
+/** The check drawn in the primary on success (9.14): the doc's `check` path. */
+export const GD_CHECK_D = checkShape.d;

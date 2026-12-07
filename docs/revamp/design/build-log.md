@@ -84,11 +84,50 @@ The build's own file (design/build.md, "Reporting doc gaps and tested values"). 
 11. **"Changing to another form resets every reveal to hidden" (9.12)** is by remount: the reveal's state lives in the field, so a screen that keys each form (the panel's `contentKey`, A1b) resets it. A field that stays mounted across forms would keep its state.
 12. **The slash is an SVG presentation attribute moved by a CSS transition** (`.gd-reveal-slash`), as the ring's arc is. It relies on the browser transitioning `stroke-dashoffset` set through the attribute; not run in a browser.
 
+### 2026-12-07, PR A1b (form parts: panel, resize, exchange, waiting and success)
+
+1. **The top edge is not carried on native (9.10, 10.8).** The doc asks for `translateY` as well as height. A native panel's top edge moves only when the screen's layout moves it, and reading that needs the panel's window position, which depends on the screen's scroll and fit rules (auth 4). Built: height only on native; the web carries both. For the screen's pull request.
+2. **The web resize is triggered by the content's size.** A `ResizeObserver` on the content tells that something changed; a page that moves the panel with no change to its content (a scroll) is not a change, so the resting box is refreshed on scroll and resize instead. The doc's "neither the height nor the top changed" test is `gdPanelResize`; not run in a browser.
+3. **The exchange animates the top edge too when it moves.** The doc says the exchange runs on the height only (the top is not carried, auth's file notes); one resize hook serves both, so a content change that also moves the panel carries the top. To split if auth's desktop notes show it matters.
+4. **The leaving content (web) is a static copy, not a live tree** (fix round 1; see there).
+5. **The panel's other buttons and links doing nothing while the primary waits (9.14) is the screen's rule.** `GdButton` ignores a press while its `form.phase` is not `idle` and says `aria-busy`; it cannot reach the links beside it.
+6. **`expo-linear-gradient` is not installed (build log, PR 1, item 1),** so the band is a View with the `backgroundImage` linear-gradient style (React Native 0.88 and React Native Web), translated and clipped by the button. Not run on a device.
+7. **The native label slide (14 px) uses the control spring,** not the sampled curve over 390 ms (open point 31, unchanged).
+8. **`GdRoll` is typed as its web file for native callers** (`@gymos/ui` exports one name; the bundler picks `gd-roll.native.tsx`). Fix round 1: `GdRollNative` in `gd-roll-native.ts` holds the one cast; removing it needs both roll files to share a props type, and the Today branch changes both, so it is left for after it merges.
+9. **The `ls` and `ls0` tokens are in `gd-form-tokens.ts`,** not in `GLASS_DECK_COLORS`: `tokens.test.ts` compares every colour with the tables of sections 2 to 4, and these two are in 9.14.
+10. **Words rolling back ("Try again", then the button's own).** The button takes `label` and `form.waitingLabel`; the screen passes "Try again" as `label` after no answer and the roll does the rest. Success keeps the waiting words while the label fades.
+
 ### 2026-12-07, PR A1a fix round 1
 
 1. **The native reveal's pressed state.** React Native 0.88 has no `aria-pressed`. It has `accessibilityRole="togglebutton"` and `accessibilityState.checked`; the reveal uses those (it exposed `selected` before). A screen reader says "on" or "off" where the web says "pressed". Closest supported; owner to confirm on a device.
 2. **The code cells' label stays `ink-2` on focus** (9.13 and the prototype's `.otp .lb`); 9.11's label-to-`ink` rule is for the field well only. Fixed.
 3. **An empty string is no line.** A helper or error of `""` takes no space and sets no `aria-describedby` (9.11); one function, `gdLine`, decides.
+
+### 2026-12-07, PR A1b fix round 1
+
+1. **The leaving content on the web** (was a second live React tree: forwarded refs overwritten then nulled, ids twice, mount effects replayed). Now a static copy of the old content's DOM: as the old content unmounts, a layout effect's cleanup (which React runs before it removes the node) takes `cloneNode(true)` of it; the exchange puts the copy in an absolutely placed layer at the panel's 12 px padding, strips `id`, `name`, `for` and the `aria-*` references from every element of the copy, makes the layer `inert` and `aria-hidden`, and removes it when its 100 ms fade ends. A copy keeps no input state beyond the value attribute React writes and no event handlers, which is right for 100 ms. A newer change cancels the running fade and the older fade's end clears nothing (a token).
+2. **Strict Mode:** the exchange compares the key with a previous-key ref instead of flipping a first-run flag, so a double-run effect on mount does not play it.
+3. **Accessible name:** while the primary waits or after it succeeds it is named by the words on show (`gdGoWords`); `aria-busy` stays.
+4. **Addition to 9.10:** the web panel has `role="group"` so its `aria-labelledby` is honoured (a `div` with no role is not named by it). Native has `aria-labelledby` as before.
+5. **Native exchange:** the old content is a snapshot shown once more in an absolutely placed layer at the panel's 12 px padding, fading and sliding out over 100 ms `linear`, cleared by a timer of the same length (guarded by its key); it replaces `exiting`, so the new content never sits below it and `onLayout` measures only the incoming content. On native the old content is still a second live tree (there is no DOM to copy); it is `pointerEvents="none"` and hidden from accessibility.
+6. **The waiting primary's native motion depends on primitives** (`labelShift`, `label`, `arrow`, `check`, `band`), so a parent re-render no longer restarts the spring, the fades or the check.
+
+### 2026-12-07, PR A1b fix round 2
+
+1. **Leaving context (native).** The old content of an exchange is rendered under `GdLeavingContext` (true). The parts inside forward no refs (the screen's `inputRef` stays on the live field), do not shake or buzz, and the error line plays no arrival. Fix round 3 added the success haptic to that list. It shows the last committed values, static, for 100 ms. Not verifiable without a device.
+2. **Success haptic (10.7).** On native, as the check starts to draw (140 ms in; at once under reduced motion), once per success; not in the leaving copy.
+3. **Resize rework.** Height from `offsetHeight`; the box is re-read while the screen is not ready and as it turns ready; the observer is set up in a layout effect, so the "from" box is taken before the first paint of new content; a page scroll or resize refreshes only the top, passively, and not while the content's height differs from the last settle.
+4. **The copy is taken and stripped before the ready check.** It is stripped as it is taken (in `onLeave`), so a copy that is never shown holds no secret in a ref; the layer is cleared in a `finally`, and a failed fade is not swallowed.
+5. **Secret marking.** The password field's input and the code input carry `dataSet { gdSecret: 'true' }` (web `data-gd-secret`), and so does each digit drawn in the code cells. `gdStripCopy` empties every element matching `input[type="password"], [data-gd-secret]`: an input's attribute and property, any other element's text. A revealed password is `type=text` and is caught by the mark.
+6. **Reduced motion:** the primary's arrow fades over 120 ms (10.6), as the label and the check do. `GD_FORM.panel.reducedInMs` is removed (nothing read it).
+7. **Known limit, not fixed here:** a scroll during the 492 ms resize is ignored by the page-scroll refresh (it skips while an animation runs) and the top is not refreshed after the animation ends, so the next content change can carry a wrong offset by the scroll distance.
+
+### 2026-12-07, PR A1b fix round 3
+
+1. **The code cells' digits are secret too.** The six digits sit as text in the cells of the copy, so each digit is marked and the copy's stripper empties it; the cells show empty for the 100 ms.
+2. **The leaving copy's tests** run the real selector string (a small evaluator for `tag[attr="v"]` and `[attr]`), and the marking itself is asserted (`gd-field.test.ts`, `gd-code-cells.test.ts`, `gd-code-digit.test.ts`).
+3. **Tests that named more than they checked** are renamed or tightened (the exchange test for a copy taken before ready; the leaving timer asserts its `withTiming` target and 100 ms, linear). The resize test's observer now reports on `observe()`, and a change of key is driven end to end.
+4. **Tests of the leaving behaviour** on native: the shake, the success haptic, the message line's skipped entering, and the provider that says "leaving".
 
 ## 2. Contradictions
 
@@ -179,6 +218,23 @@ Seen on the iPhone 17 simulator (iOS 26.5, Expo Go, Metro in watch mode) by eye,
 | Weight 650, native                       | O217: one substitute, 600 or 700                       | 600 is the value left in the branch; 700 was shown for comparison and reverted                     | iPhone 17 sim: `native/ios-650-as-600-light.png` and `native/ios-650-as-700-light.png` for the owner's choice |
 | Grain                                    | a tiled texture                                        | a grid of 160 px tiles (`grainTilesPerSide`), since iOS Fabric does not tile `resizeMode="repeat"` | iPhone 17 sim: no lighter 160 px patch any more                                                               |
 
+### 2026-12-07, PR A1b (form parts)
+
+| Value               | Doc says                                          | Value built                                                                             | Device  |
+| ------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------- | ------- |
+| Panel height        | `withSpring(layout)` on height and `translateY`   | height only, from the content's `onLayout`; first layout and reduced motion set at once | not run |
+| Content exchange    | keyed children with `exiting` and `entering`      | custom `entering` (16 px, 100 ms in, layout spring) and `exiting` (100 ms `linear`)     | not run |
+| Band of light       | `withRepeat(withTiming)` on a translated gradient | `translateX` -110% to 290%, 1100 ms, `bezier(.4,0,.2,1)`, `backgroundImage` gradient    | not run |
+| Label to the middle | 14 px over 390 ms on the control spring curve     | `withSpring(control)` on `translateX`                                                   | not run |
+| Success check       | `withDelay(140, withTiming(0, {duration: 240}))`  | the same plus the doc's `out` bezier, on `strokeDashoffset` 30 to 0                     | not run |
+
+### 2026-12-07, PR A1b fix round 1
+
+| Value                          | Doc says                                         | Value built                                                                  | Device  |
+| ------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------- | ------- |
+| Native exit of the old content | `exiting`, out of the flow at the padding (9.10) | an absolute layer, `withTiming` 100 ms `linear`, timer clear; not run        | not run |
+| Native entering                | `entering` from 16 px, 100 ms in                 | only on the commit that follows a change of key, not on first mount; not run | not run |
+
 ## 4. Evidence notes
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -225,6 +281,10 @@ Checked by tests against the doc's own text and tables (`gd-form-spec.test.ts`: 
 1. **This pull request is the first half of S01.** The whole unit (these parts plus the panel, its resize rule and content exchange, and the waiting and success primary) came to about 2,450 changed lines without tests, past the brief's 1,200. It is cut as the brief proposes: A1a (field well, reveal, code cells, shake, the `warn` icon, five type roles) here; A1b (panel, resize, exchange, the primary's waiting and success, `ls` and `ls0`) on its own branch cut from this one.
 2. **Accessibility attributes are tested through `gdFieldA11y`** (`aria-required` only when required, `aria-invalid` always, `aria-describedby` when there is a message line), which both field files and the code cells spread onto the input. The hidden asterisk and cells are `aria-hidden` (web) and hidden from accessibility (native) in the component files; there is no renderer in the unit-test setup (`.test.ts` only, node), so the components themselves are checked by typecheck and lint, not rendered.
 3. **Parts and numbers.** The numbers live in `packages/ui/src/glass-deck/gd-form-spec.ts`, the maths in `gd-form-logic.ts`, the well shadow in `gd-form-look.ts`, the web motion in `gd-form-web-css.ts`; the components are in `packages/app/src/glass-deck/` (`gd-field`, `gd-password-reveal`, `gd-code-cells`, `gd-shake`, each with a `.native.tsx`).
+
+### 2026-12-07, PR A1b (form parts)
+
+Second half of S01 (see PR A1a, item 1). Checked by `gd-form-spec.test.ts` (9.10 panel numbers, 9.14 numbers and the `ls` and `ls0` table), `gd-form-logic.test.ts` (the resize decision, the exchange travel, the primary's state per phase and under reduced motion, the check path), typecheck, lint and format check. Not rendered or run. `GdButton`'s new `form` prop is the only change to an existing part: it adds a prop and changes nothing for a button without it.
 
 ### 2026-12-07, PR A1a fix round 1
 

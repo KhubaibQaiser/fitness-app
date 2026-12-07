@@ -1,15 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { docSection } from './doc-section';
+import { docSection, docTableRows } from './doc-section';
 import { designDoc, docRows } from './doc-tables';
 import { GD_FORM, GD_REVEAL_EYE } from './gd-form-spec';
+import { GD_LIGHT_SWEEP } from './gd-form-tokens';
 import { GD_ICON_SHAPES } from './gd-icon-shapes';
 import { GD_BEZIER, GD_MS } from './gd-motion';
 
+const panel = docSection('### 9.10');
 const field = docSection('### 9.11');
 const reveal = docSection('### 9.12');
 const cells = docSection('### 9.13');
+const wait = docSection('### 9.14');
 const shake = docSection('### 9.15');
 const has = (section: string, text: string) => expect(section).toContain(text);
+
+describe('form panel against doc 9.10', () => {
+  it('mid glass, radius 28, padding 12, gap 8', () => {
+    has(panel, 'radius 28, padding 12');
+    has(panel, 'a grid with an 8 px gap');
+    expect(GD_FORM.panel).toMatchObject({ radius: 28, padding: 12, gap: 8 });
+  });
+  it('the content exchange: 100 ms out, 16 px slide, in from 100 ms', () => {
+    has(panel, 'fades out over 100 ms `linear` while sliding 16 px away');
+    has(panel, 'starting 100 ms in');
+    expect(GD_FORM.panel.exchange).toEqual({ outMs: 100, slidePx: 16, inDelayMs: 100 });
+    has(panel, 'the new content fades in over 120 ms');
+  });
+});
 
 describe('field well against doc 9.11', () => {
   it('the well, label, input and helper numbers', () => {
@@ -116,6 +133,71 @@ describe('code cells against doc 9.13', () => {
     has(cells, '`inputmode="numeric"`, `pattern="[0-9]*"`, `autocomplete="one-time-code"`');
     // React Native's TextInput has no `pattern` (build log); `inputMode` carries the numeric keyboard.
     expect(GD_FORM.cells.input).toEqual({ inputMode: 'numeric', autoComplete: 'one-time-code' });
+  });
+});
+
+describe('primary while it waits, against doc 9.14', () => {
+  it('4 px more above the button than the panel gap', () => {
+    has(wait, "4 px more space above it than the panel's gap (so 12 from the block before)");
+    expect(GD_FORM.go.extraTop + GD_FORM.panel.gap).toBe(12);
+  });
+  it('the band: 55% wide, 100deg, -110% to 290%, every 1100 ms on its bezier', () => {
+    has(wait, '55% of the button wide');
+    has(wait, 'linear-gradient(100deg, ls0, ls 48%, ls0)');
+    has(
+      wait,
+      'from `translateX(-110%)` to `translateX(290%)`, every 1100 ms on `cubic-bezier(.4,0,.2,1)`',
+    );
+    expect(GD_FORM.go.band).toEqual({
+      widthPercent: 55,
+      angle: 100,
+      midStopPercent: 48,
+      fromPercent: -110,
+      toPercent: 290,
+      ms: 1100,
+      bezier: [0.4, 0, 0.2, 1],
+    });
+  });
+  it('the label slides 14 px over 390 ms; the arrow fades over 140 ms', () => {
+    has(wait, 'the arrow fades out over 140 ms `linear`');
+    has(wait, 'slides 14 px right, to the middle, over 390 ms');
+    expect(GD_FORM.go).toMatchObject({
+      labelShiftPx: 14,
+      labelMs: GD_MS.ui,
+      arrowFadeMs: GD_MS.fade,
+    });
+  });
+  it('success: 24 px check, stroke 2.4, dash 30, 240 ms after 140 ms', () => {
+    has(wait, 'a 24 px check (stroke 2.4, `on-lens`)');
+    has(
+      wait,
+      '`stroke-dashoffset` 30 → 0 over 240 ms `cubic-bezier(.16,1,.3,1)`, starting 140 ms in',
+    );
+    expect(GD_FORM.go.check).toEqual({
+      size: 24,
+      stroke: 2.4,
+      dash: 30,
+      ms: GD_MS.move,
+      delayMs: GD_MS.fade,
+      bezier: GD_BEZIER.out,
+    });
+    expect(GD_FORM.go.labelOutMs).toBe(GD_MS.fade);
+  });
+  it('reduced motion: waiting button at .8, crossfade 120 ms', () => {
+    has(wait, 'the waiting button sits at opacity .8');
+    has(wait, 'crossfade over 120 ms');
+    expect(GD_FORM.go.reducedOpacity).toBe(0.8);
+  });
+  it('the ls and ls0 tokens equal the doc table', () => {
+    const rows = docTableRows(wait, '`ls');
+    expect(rows.length).toBe(2);
+    const cell = (name: string, i: number) =>
+      rows.find((r) => r[0] === `\`${name}\``)?.[i]?.replace(/`/g, '');
+    for (const mode of ['light', 'dark'] as const) {
+      const i = mode === 'light' ? 1 : 2;
+      expect(GD_LIGHT_SWEEP[mode].ls).toBe(cell('ls', i));
+      expect(GD_LIGHT_SWEEP[mode].ls0).toBe(cell('ls0', i));
+    }
   });
 });
 

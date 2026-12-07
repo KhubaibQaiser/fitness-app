@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GD_CHECK_D,
   GD_REVEAL_SHAPES,
   gdCodeCells,
   gdCodeDigits,
   gdDigitDelays,
   gdErrorEdge,
+  gdExchangeMoves,
   gdFieldA11y,
+  gdGoCanPress,
+  gdGoState,
+  gdGoWords,
   gdLine,
+  gdPanelResize,
   gdRevealState,
   gdShakeFrames,
 } from './gd-form-logic';
@@ -93,6 +99,70 @@ describe('password reveal (doc 9.12)', () => {
   });
 });
 
+describe('panel resize (doc 9.10)', () => {
+  const base = { h0: 200, t0: 100, h1: 260, t1: 70, ready: true, reduced: false };
+  it('animates from the old box to the new one, the top edge travelling with it', () => {
+    expect(gdPanelResize(base)).toEqual({
+      from: { height: 200, translateY: 30 },
+      to: { height: 260, translateY: 0 },
+    });
+  });
+  it('runs when only the top moved', () => {
+    expect(gdPanelResize({ ...base, h1: 200 })).not.toBeNull();
+  });
+  it('does not run if neither height nor top changed, before ready, or under reduced motion', () => {
+    expect(gdPanelResize({ ...base, h1: 200, t1: 100 })).toBeNull();
+    expect(gdPanelResize({ ...base, ready: false })).toBeNull();
+    expect(gdPanelResize({ ...base, reduced: true })).toBeNull();
+  });
+});
+
+describe('content exchange (doc 9.10)', () => {
+  it('going forward the old slides left and the new comes from the right', () => {
+    expect(gdExchangeMoves(1)).toEqual({ outTo: -16, inFrom: 16 });
+  });
+  it('going back is the reverse', () => {
+    expect(gdExchangeMoves(-1)).toEqual({ outTo: 16, inFrom: -16 });
+  });
+});
+
+describe('the primary while it waits and on success (doc 9.14)', () => {
+  it('idle: arrow shown, label unshifted, no band, not busy', () => {
+    expect(gdGoState('idle', false)).toEqual({
+      busy: false,
+      band: false,
+      arrow: true,
+      labelShift: 0,
+      label: true,
+      check: false,
+      opacity: 1,
+    });
+  });
+  it('waiting: aria-busy, band, no arrow, label 14 px to the middle, look not dimmed', () => {
+    expect(gdGoState('waiting', false)).toEqual({
+      busy: true,
+      band: true,
+      arrow: false,
+      labelShift: 14,
+      label: true,
+      check: false,
+      opacity: 1,
+    });
+  });
+  it('success: band stopped, label gone, check drawn; not busy', () => {
+    expect(gdGoState('success', false)).toMatchObject({
+      busy: false,
+      band: false,
+      label: false,
+      check: true,
+    });
+  });
+  it('reduced motion: no band, the label at the middle at once, waiting at opacity .8', () => {
+    expect(gdGoState('waiting', true)).toMatchObject({ band: false, labelShift: 14, opacity: 0.8 });
+    expect(gdGoState('idle', true).opacity).toBe(1);
+  });
+});
+
 describe('shake (doc 9.15)', () => {
   it('is six translateX steps; none under reduced motion', () => {
     expect(gdShakeFrames(false)).toEqual([0, -6, 5, -3, 2, 0].map((x) => ({ translateX: x })));
@@ -109,10 +179,30 @@ describe('reveal shapes', () => {
   });
 });
 
+describe('the success check', () => {
+  it('is the doc check path', () => {
+    expect(GD_CHECK_D).toBe('M5 12.500l4.500 4.500L19 7.500');
+  });
+});
+
 describe('message lines (doc 9.11)', () => {
   it('an empty string is no line: it takes no space and describes nothing', () => {
     expect(gdLine('')).toBeUndefined();
     expect(gdLine(undefined)).toBeUndefined();
     expect(gdLine('Enter all 6 digits')).toBe('Enter all 6 digits');
+  });
+});
+
+describe('the primary words and presses (doc 9.14)', () => {
+  const form = (phase: 'idle' | 'waiting' | 'success') => ({ phase, waitingLabel: 'Signing in…' });
+  it('is named by the words on show: its own while idle, the waiting words after', () => {
+    expect(gdGoWords('Sign in', form('idle'))).toBe('Sign in');
+    expect(gdGoWords('Sign in', form('waiting'))).toBe('Signing in…');
+    expect(gdGoWords('Sign in', form('success'))).toBe('Signing in…');
+  });
+  it('a press does something only while idle', () => {
+    expect(gdGoCanPress('idle')).toBe(true);
+    expect(gdGoCanPress('waiting')).toBe(false);
+    expect(gdGoCanPress('success')).toBe(false);
   });
 });
