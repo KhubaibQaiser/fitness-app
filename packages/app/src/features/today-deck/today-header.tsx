@@ -37,7 +37,12 @@ export const TodayHeader = ({ bp, c, offline, date }: TodayHeaderProps) => {
       </Text>
       {phone ? null : <Text style={[gdText('date', bp), { color: c.inkSky }]}>{date}</Text>}
       {offline ? (
-        <Text role="status" style={[gdText('caption', bp), { color: c.inkSky }]} numberOfLines={1}>
+        // flexShrink: in a native row text overflows its box unless it may shrink, and the ellipsis never shows.
+        <Text
+          role="status"
+          style={[gdText('caption', bp), { color: c.inkSky, flexShrink: 1 }]}
+          numberOfLines={1}
+        >
           {ERROR_COPY.offline}
         </Text>
       ) : null}
