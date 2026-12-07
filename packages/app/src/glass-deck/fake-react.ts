@@ -38,6 +38,8 @@ const memo = <T>(make: () => T, deps: readonly unknown[]): T => {
 };
 
 export const fakeReact = {
+  createContext: <T>(value: T) => ({ value }),
+  useContext: <T>(context: { value: T }) => context.value,
   useRef: <T>(initial: T) => slot(() => ({ current: initial })),
   useState: <T>(initial: T | (() => T)) => {
     const held = slot(() => ({

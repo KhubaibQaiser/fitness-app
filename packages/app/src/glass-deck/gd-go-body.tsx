@@ -49,7 +49,7 @@ export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps
       <RnView
         style={css({
           opacity: g.state.arrow ? 1 : 0,
-          transition: `opacity ${go.arrowFadeMs}ms linear`,
+          transition: `opacity ${g.reduced ? GD_MS.reduced : go.arrowFadeMs}ms linear`,
         })}
       >
         {arrow}

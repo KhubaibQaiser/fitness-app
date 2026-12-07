@@ -8,6 +8,7 @@ import {
 } from 'react-native-reanimated';
 import { haptic } from '@gymos/platform';
 import { GD_FORM, gdShakeFrames, useReducedMotion } from '@gymos/ui';
+import { useGdLeaving } from './gd-leaving-context';
 
 /**
  * Native: one shake each time `trigger` rises (9.15, 10.8): `withSequence` of `withTiming` steps on `translateX`,
@@ -16,12 +17,14 @@ import { GD_FORM, gdShakeFrames, useReducedMotion } from '@gymos/ui';
 export const useGdShake = (trigger: number) => {
   const reduced = useReducedMotion();
   const x = useSharedValue(0);
+  const leaving = useGdLeaving();
   const seen = useRef(trigger);
   useEffect(() => {
     // A rise shakes; a fall (the screen resetting the count) only resets what was seen.
     const rose = trigger > seen.current;
     seen.current = trigger;
-    if (!rose) return;
+    // The old content of an exchange is not the one that answered: it neither shakes nor buzzes.
+    if (!rose || leaving) return;
     haptic('error');
     const frames = gdShakeFrames(reduced);
     if (frames === null) return;
@@ -34,6 +37,6 @@ export const useGdShake = (trigger: number) => {
         }),
       ),
     );
-  }, [trigger, reduced, x]);
+  }, [trigger, reduced, leaving, x]);
   return useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 };

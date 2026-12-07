@@ -10,6 +10,7 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { haptic } from '@gymos/platform';
 import { GD_FORM, GD_MS, GD_SPRINGS } from '@gymos/ui';
 import type { gdGoState } from '@gymos/ui';
 
@@ -28,6 +29,13 @@ export const useGdGoMotion = (state: State, reduced: boolean) => {
   const band = useSharedValue(0);
   const check = useSharedValue(state.check ? 0 : GD_FORM.go.check.dash);
   const checkOpacity = useSharedValue(state.check ? 1 : 0);
+  // The "success" haptic (10.7) as the check starts to draw, once per success (the effect runs when `check` turns true).
+  useEffect(() => {
+    if (!state.check) return;
+    const timer = setTimeout(() => haptic('success'), reduced ? 0 : GD_FORM.go.check.delayMs);
+    return () => clearTimeout(timer);
+    // Read as it is when `check` turns true; a later Reduce Motion change must not buzz again.
+  }, [state.check]);
   useEffect(() => {
     const fade = {
       duration: reduced ? GD_MS.reduced : GD_FORM.go.labelOutMs,

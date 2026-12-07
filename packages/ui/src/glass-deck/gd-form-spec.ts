@@ -13,8 +13,6 @@ export const GD_FORM = {
     gap: 8,
     /** Changing what the panel holds: the old content out, the new in from the other side. */
     exchange: { outMs: 100, slidePx: 16, inDelayMs: 100 },
-    /** Under reduced motion the exchange is a cut and the new content fades in. */
-    reducedInMs: GD_MS.reduced,
   },
   /** 9.11: the field well with its label inside. */
   field: {

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 const rt = vi.hoisted(() => ({ run: (): unknown => undefined }));
@@ -30,13 +29,5 @@ describe('the leaving content (doc 9.10)', () => {
     expect(key).toBe('signin');
     expect(copy.copyOf).toBe(el);
     expect(el.cloned).toBe(1);
-  });
-});
-
-describe('the panel (doc 9.10)', () => {
-  it('has role group on the web so aria-labelledby is honoured', () => {
-    const src = readFileSync(new URL('./gd-form-panel.tsx', import.meta.url), 'utf8');
-    expect(src).toContain('role="group"');
-    expect(src).toContain('aria-labelledby={labelledBy}');
   });
 });

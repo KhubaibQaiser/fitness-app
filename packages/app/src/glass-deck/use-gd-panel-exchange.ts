@@ -10,9 +10,7 @@ import {
   gdSpringEasing,
   useReducedMotion,
 } from '@gymos/ui';
-
-/** The copy keeps no identity: a live tree would double ids and replay effects, so these are stripped. */
-const IDENTITY = ['id', 'name', 'for', 'aria-labelledby', 'aria-describedby', 'aria-controls'];
+import { gdStripCopy } from './gd-panel-copy';
 
 /**
  * Web: changing what the panel holds (9.10). On a new `contentKey` the old content stays one more moment, out of
@@ -34,12 +32,17 @@ export const useGdPanelExchange = (contentKey: string, direction: 1 | -1, ready:
   const copy = useRef<{ key: string; node: Node } | null>(null);
   const token = useRef(0);
   const onLeave = useCallback((key: string, node: Node) => {
+    // Stripped as it is taken: it never sits anywhere holding a secret, shown or not.
+    gdStripCopy(node);
     copy.current = { key, node };
   }, []);
   useLayoutEffect(() => {
     if (previous.current === contentKey) return;
     const from = previous.current;
     previous.current = contentKey;
+    // Taken now, whatever follows: a copy that is not shown must not stay in memory (it can hold a typed password).
+    const old = copy.current;
+    copy.current = null;
     if (!ready) return;
     const { outTo, inFrom } = gdExchangeMoves(direction);
     const incoming = arrive.current as unknown;
@@ -58,27 +61,28 @@ export const useGdPanelExchange = (contentKey: string, direction: 1 | -1, ready:
         { reduced },
       );
     const layer = leave.current as unknown;
-    const old = copy.current;
-    copy.current = null;
     if (reduced || old?.key !== from || !(layer instanceof HTMLElement)) return;
-    if (old.node instanceof Element)
-      for (const el of [old.node, ...old.node.querySelectorAll('*')])
-        for (const name of IDENTITY) el.removeAttribute(name);
     for (const running of layer.getAnimations()) running.cancel();
     layer.inert = true;
     layer.replaceChildren(old.node);
     const mine = ++token.current;
-    void gdAnimate(
-      layer,
-      [
-        { opacity: 1, transform: 'none' },
-        { opacity: 0, transform: `translateX(${outTo}px)` },
-      ],
-      { dur: GD_FORM.panel.exchange.outMs, ease: 'linear', fill: 'both' },
-      { reduced: false },
-    ).then(() => {
-      if (token.current === mine) layer.replaceChildren();
-    });
+    const fade = async () => {
+      try {
+        await gdAnimate(
+          layer,
+          [
+            { opacity: 1, transform: 'none' },
+            { opacity: 0, transform: `translateX(${outTo}px)` },
+          ],
+          { dur: GD_FORM.panel.exchange.outMs, ease: 'linear', fill: 'both' },
+          { reduced: false },
+        );
+      } finally {
+        // Also when the animation fails: the copy never stays. The failure is not swallowed: it surfaces as an unhandled rejection.
+        if (token.current === mine) layer.replaceChildren();
+      }
+    };
+    void fade();
     // Runs on a change of key only; direction, readiness and motion setting are read as they are then.
   }, [contentKey]);
   return { arrive, leave, onLeave };
