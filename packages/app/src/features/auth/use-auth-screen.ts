@@ -44,7 +44,7 @@ import {
   authInTransition,
   authRoutedDispatch,
 } from './auth-route';
-import { AUTH, authFitFloor, authTop } from './auth-spec';
+import { AUTH, authTop } from './auth-spec';
 import { authReduce, initialAuthState } from './auth-state';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
@@ -80,7 +80,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
       ? insets.top + authTop(look.height - insets.top - insets.bottom)
       : insets.top + AUTH.desktop.padding,
     windowHeight: look.height,
-    floor: insets.top + authFitFloor(AUTH.themeSwitchHeight, look.type.wordmark.lineHeight),
+    floor: insets.top + AUTH.fitFloor,
     rideKey: state.view,
     ready: settled,
   });

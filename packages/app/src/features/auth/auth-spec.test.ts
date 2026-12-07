@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GD_SEGMENTED } from '../../../../ui/src/glass-deck/gd-controls-spec';
 import { authDocRow, authDocRows } from './auth-doc.test-util';
 import {
   AUTH,
-  authFitFloor,
   authFitTop,
   authLoadPhase,
   authRideEasing,
+  authThemeInset,
   authTop,
   authType,
 } from './auth-spec';
@@ -35,14 +34,13 @@ describe('the phone fit rule (doc section 4)', () => {
     const fitted = authFitTop({ top, column: column(top, panel), window: height });
     expect(fitted).toBeCloseTo(Number(authDocRow(rows, size, state)[2]), 1);
   });
-  it('with the theme switch counted the floor is 40, so the switch keeps 16 px from the top (V3)', () => {
-    expect(authFitFloor(52, 28)).toBe(40);
-    expect(authFitFloor(20, 28)).toBe(AUTH.fitFloor);
+  it('the floor is the doc’s 24 again, with nothing above the brand: 390x664 sign-up with four errors', () => {
     const top = authTop(664);
-    // Sign-up with four errors at 390x664: the doc's rule stops at 24, the build at 40 (16 px more to scroll).
-    expect(authFitTop({ top, column: column(top, 600), window: 664, floor: 40 })).toBe(40);
-    // A top padding already under the floor is not pushed down by it.
-    expect(authFitTop({ top: 30, column: 2000, window: 664, floor: 40 })).toBe(30);
+    const fitted = authFitTop({ top, column: column(top, 600), window: 664 });
+    expect(fitted).toBe(24);
+    // Panel y = 24 + wordmark 28 + 4 + sentence 24 + 20; the column then runs 60 px past the window.
+    expect(fitted + 56 + AUTH.phone.panelTop).toBe(100);
+    expect(column(fitted, 600) - 664).toBe(60);
   });
   it('never goes under 24 px', () => {
     expect(authFitTop({ top: 93, column: 2000, window: 664 })).toBe(AUTH.fitFloor);
@@ -88,12 +86,30 @@ describe('type and numbers (doc 3.1, 3.3, 3.4, 5.1)', () => {
   });
 });
 
-describe('the theme switch\u2019s height and the brand\u2019s ride (fix round 3, R7 and R8)', () => {
-  it('the switch is the segmented control\u2019s height: a 44 px button and 4 px of padding each side', () => {
-    const { buttonMinHeight, padding } = GD_SEGMENTED.switch;
-    expect(AUTH.themeSwitchHeight).toBe(buttonMinHeight + 2 * padding);
-    expect(authFitFloor(AUTH.themeSwitchHeight, 28)).toBe(40);
+describe('the theme toggle (O243 replaces O201\u2019s segmented switch, at the owner\u2019s request of 2026-12-07)', () => {
+  it('is a round 44 px button, never a smaller touch target', () => {
+    expect(AUTH.theme.size).toBe(44);
   });
+  it('is out of the brand: the switch’s fixed places, its height and the fit floor’s share of it are gone', () => {
+    for (const key of ['themeDesktop', 'themePhoneTop', 'themeSwitchHeight'])
+      expect(Object.keys(AUTH)).not.toContain(key);
+    expect(AUTH.fitFloor).toBe(24);
+  });
+  it.each([
+    ['phone', 16],
+    ['compact', 32],
+    ['desktop', 32],
+  ] as const)('%s: %s px from the window\u2019s top and right edges', (breakpoint, inset) => {
+    expect(authThemeInset(breakpoint)).toBe(inset);
+  });
+  it('takes the layout\u2019s own gutters: the phone\u2019s 16, the desktop pair\u2019s 32', () => {
+    expect(authThemeInset('phone')).toBe(AUTH.phone.gutter);
+    expect(authThemeInset('compact')).toBe(AUTH.compact.padding);
+    expect(authThemeInset('desktop')).toBe(AUTH.desktop.padding);
+  });
+});
+
+describe('the brand\u2019s ride', () => {
   it('the ride never passes its end: the spring\u2019s overshoot is cut off', () => {
     expect(authRideEasing([0, 0.5, 0.98, 1.004, 1.001, 1], true, 'fallback')).toBe(
       'linear(0,0.5,0.98,1,1,1)',

@@ -7,20 +7,40 @@ import { GD_ICON_USES } from './gd-icon-strokes';
 /** The doc's `right` and `left`, renamed in code because the repo bans physical direction names as keys. */
 const DOC_NAME: Partial<Record<GdIconName, string>> = { rightArrow: 'right', leftArrow: 'left' };
 
+/** Drawn for the theme toggle (PR A5): the design doc has no path data for them, so they are checked by shape, not against it. */
+const NOT_IN_DOC = ['sun', 'moon'] as const;
+
 describe('Glass Deck icons', () => {
   const rows = docRows('## 8.', '## 9.');
-  it.each(Object.keys(GD_ICON_SHAPES) as GdIconName[])(
-    '%s is the doc string, character for character',
-    (name) => {
-      expect(GD_ICON_SHAPES[name]).toBe(rows.get(DOC_NAME[name] ?? name)?.[1]);
-    },
-  );
+  it.each(
+    (Object.keys(GD_ICON_SHAPES) as GdIconName[]).filter((n) => !NOT_IN_DOC.some((x) => x === n)),
+  )('%s is the doc string, character for character', (name) => {
+    expect(GD_ICON_SHAPES[name]).toBe(rows.get(DOC_NAME[name] ?? name)?.[1]);
+  });
   it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon'
         .split(' ')
         .sort(),
     );
+  });
+  it('has a sun and a moon the doc does not draw: 24-unit box, shapes only, kept off the edge for the round caps', () => {
+    for (const name of NOT_IN_DOC) {
+      expect(rows.has(name)).toBe(false);
+      const shapes = parseGdShapes(GD_ICON_SHAPES[name]);
+      expect(shapes.length).toBeGreaterThan(0);
+      for (const s of shapes) {
+        if (s.kind === 'circle') {
+          expect(s.cx - s.r).toBeGreaterThanOrEqual(1);
+          expect(s.cx + s.r).toBeLessThanOrEqual(23);
+        } else {
+          // Every number in the path (a coordinate, a step or a radius) fits the box; the arc flags are 0 or 1.
+          const numbers = s.d.match(/\d*\.?\d+/g)?.map(Number) ?? [];
+          expect(Math.max(...numbers)).toBeLessThanOrEqual(24);
+        }
+      }
+    }
+    expect(parseGdShapes(GD_ICON_SHAPES.sun)[0]).toEqual({ kind: 'circle', cx: 12, cy: 12, r: 4 });
   });
   it('reads circles and paths, and refuses other markup', () => {
     expect(parseGdShapes(GD_ICON_SHAPES.clock)).toEqual([

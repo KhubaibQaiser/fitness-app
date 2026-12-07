@@ -4,7 +4,6 @@ import type { ComponentRef, RefObject } from 'react';
 import { Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { AuthSentence } from './auth-sentence';
 import { AUTH } from './auth-spec';
-import { AuthThemeSwitch } from './auth-theme-switch';
 import { useAuthLook } from './use-auth-look';
 
 /** The round veil behind the desktop brand (3.3): `inset: -110% -90%`, `vig` to 30% then clear. Web only. */
@@ -22,9 +21,8 @@ const veil = (vig: string) =>
   }) as unknown as ViewStyle;
 
 /**
- * The brand on the sky (auth design.md 5.1): the wordmark, a paragraph, and the sentence. On the phone it
- * also carries the theme switch at the column's end, its foot on the wordmark's foot so it clears the
- * sentence row (5.6, open point 17); the phone fit counts its rise, so it keeps 16 px from the top.
+ * The brand on the sky (auth design.md 5.1): the wordmark, a paragraph, and the sentence, left-aligned. The
+ * theme toggle is not in it (5.6): it stands at the window's corner.
  */
 export const AuthBrand = ({
   sentence,
@@ -51,17 +49,6 @@ export const AuthBrand = ({
       {phone ? null : <View aria-hidden style={veil(c.vig)} />}
       <Text style={[type.wordmark, { color: c.inkSky }]}>GymOS</Text>
       <AuthSentence text={sentence} />
-      {phone ? (
-        <View
-          style={{
-            position: 'absolute',
-            end: 0,
-            top: type.wordmark.lineHeight - AUTH.themeSwitchHeight,
-          }}
-        >
-          <AuthThemeSwitch />
-        </View>
-      ) : null}
     </View>
   );
 };

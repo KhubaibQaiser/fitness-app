@@ -1,5 +1,6 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdAnimate, gdSpringCurve, gdSpringEasing } from '@gymos/ui';
 import { AUTH, authRideEasing } from './auth-spec';
+import { AUTH_THEME_SWAP, authThemeSwapFrames, type AuthThemeRole } from './auth-theme-spec';
 
 /**
  * Web: auth's own motion (auth design.md 7.1, 5.1, 5.4, open point 16), on Web Animations through the shared
@@ -104,4 +105,16 @@ export const authBrandRide = (brand: unknown, dy: number, reduced: boolean): voi
     },
     { reduced },
   );
+};
+
+/** The theme toggle's icon leaves or arrives (PR A5): a small turn and scale on `t-move` and `out`; reduced motion crossfades. */
+export const authThemeSwap = (icon: unknown, role: AuthThemeRole, reduced: boolean): void => {
+  const e = el(icon);
+  if (e !== null)
+    void gdAnimate(
+      e,
+      authThemeSwapFrames(role),
+      { dur: AUTH_THEME_SWAP.ms, ease: AUTH_THEME_SWAP.ease },
+      { reduced },
+    );
 };
