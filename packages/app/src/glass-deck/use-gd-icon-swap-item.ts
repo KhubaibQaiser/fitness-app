@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, type ComponentRef } from 'react';
-import type { View } from 'react-native';
+import type { View } from 'tamagui';
 import { GD_ICON_SWAP, gdAnimate, gdIconSwapFrames, useReducedMotion } from '@gymos/ui';
 
 /**
