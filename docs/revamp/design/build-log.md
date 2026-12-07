@@ -133,6 +133,32 @@ The first time the form parts were drawn in a browser. Web only: see section 3 f
 21. **Shared parts, types only: the mobile typecheck now reaches the web files of the form parts** (the mobile routes import the auth screen), and its Tamagui style type rejects their styles. Casts added in `gd-field.tsx`, `gd-code-cell.tsx`, `gd-go-body.tsx`; `gd-panel-copy.ts` iterates through `Array.from`. `glass-deck-recipe.tsx` and `glass-surface-base.tsx` are the Today branch's own two fixes, taken as they are so the two branches merge without a conflict.
 22. **The reduced-motion browser test excuses the primary's check** (`.gd-check`): it sits at opacity 0 until the form succeeds, which is an outcome, not an animation that never ran.
 
+### 2026-12-07, PR A2 fix round 1
+
+Shared parts changed, each with a test:
+
+1. **The field's input fills its well** (`gd-field.tsx`: `width` and `height` 100%, as 9.11 says). Without them the value and the password dots sat 1 px high at every width. Measured after, ink rows of the value: equal to the prototype at 390x844, 390x664, 800x1000, 1100x760 and 1440x1000, light and dark. The code cells' hidden input gets `width: 100%` too.
+2. **The code input carries `pattern="[0-9]*"` on the web** (9.13), set on the element by `use-gd-code-pattern.ts`, since React Native Web's `TextInput` has no such prop. This replaces item 1 of PR A1a for the web.
+3. **The panel's resize does not run for a change under half a pixel** (`gdPanelResize`). It ran for 316 to 316 with a top change of 0.018 px, which put the text under a fractional transform for 492 ms.
+4. **Under reduced motion the focus ring cuts in.** The app's reduced-motion rule lets every outline colour fade, and the ring's resting colour is black, so it faded in from black. The well's reduced-motion rule now limits its own transition to fill and shadow.
+5. **One style helper, `gdWebStyle`, for the web parts that the mobile typecheck also reads** (`gd-field.tsx`, `gd-code-cell.tsx`, `gd-go-body.tsx`): it takes the style as a plain object, so there is no cast and no lint directive. `glass-deck-recipe.tsx` and `glass-surface-base.tsx` keep the Today branch's own lines, directives included, so the two branches merge without a conflict.
+
+The screen:
+
+6. **A real `form` element.** React Native Web renders a view with `role="form"` as a `form` and a pressable with `role="button"` as a `button`, but passes on neither a submit handler nor the button's type. Both are set on the elements (`use-auth-form-element.ts`): validation off, the primary is `type="submit"`, the submit event's default is prevented. Measured in the browser: the fields are inside the `form`; `autocomplete` is `username`, `current-password` and so on as 5.3 says. React Native Web also stops Enter's default in a text input, so Enter never reaches the browser's own implicit submission (0 clicks, 0 submit events counted); Enter submits through each input's submit handler and a press through the button, and both call the one submit function. This replaces item 6 of the first entry.
+7. **The calls moved out of the hook into `auth-flow.ts`,** plain functions with their dependencies passed in, so the orchestration is tested without a renderer (`auth-flow.test.ts`): what was sent is what the next step uses; success order; the double-submit guard; an unmount; a late answer.
+8. **A reset that goes through and a sign-in that then fails** moves on to sign in, the email carried, with the notice "Your password is updated. Sign in with your new password." (`warn` icon). The words are the coordinator's default: a choice for the owner. This replaces item 13 of the first entry.
+9. **"No answer" is a failed fetch only,** told by the engines' own words ("Failed to fetch", "Load failed", "NetworkError when attempting to fetch", "Network request failed", Expo's "fetch failed: "). Any other error after a call is the trouble notice, and a fault after a successful answer is thrown, not shown as an answer.
+10. **The phone's switch at the fit floor** keeps 4 px from the top (it ended at y 0). 4 px is what fits: the switch is 52 tall and the sentence row it must not cover starts at 56. Measured at 390x664, sign-up with four errors: switch y 4 to 56, panel y 100 as before.
+11. **The switch is first in the tab order** on desktop (it is drawn before the scrolling layer and sits above it); on the phone it was already before the panel. The entrance still puts focus in the first input of the content showing, whichever route was loaded.
+12. **The skeleton that fades out is the one that was showing,** not a new copy, so its breath does not restart.
+
+Not changed, with the measurement:
+
+13. **The footer row's text at 390x664 is still 1 px low** (ink 444 to 457 against 444 to 456). `position: static` on the footer's texts, and then on every element in the panel, did not change it at this commit. The two files place the text at the same y to 1/64 px (440.453125). Removing the panel's backdrop filter in the build makes it match; removing it in the prototype changes nothing there. The text sits exactly 271.5 px into the glass layer (440.453 less 168.953), so the two files break the same tie differently; why the build's layer rounds up was not found. Every other text role measured equal at the five sizes in both themes.
+14. **The switch's labels at 1024 to 1279 are still 13 px.** Shared section 5's row "Segmented control label" gives 13 at that width and `type-doc.test.ts` holds the shared control to it; auth 5.6 says 14/20 with no width. The two docs disagree: section 2.
+15. **One answer's parts still start on two frames** (the label, then the roll, error line, shake and resize). Not attempted in this round.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -148,6 +174,10 @@ None found in this unit. The doc and the prototype agree on every number the tes
 
 1. **Sign-up arriving at 390x664.** The prototype leaves the panel at y 169 and the page scrolls (its fit does not run on a change of content, auth 14.2); the build fits it (O200, section 4): top padding 60, panel y 136, the column exactly 664. The pair for state 11 at 390x664 shows this difference, and it is the ruled one.
 2. **3.2's "the page scrolls by 33 px"** describes the file; with O200 the built page does not scroll there.
+
+### 2026-12-07, PR A2 fix round 1
+
+1. **The switch's label size at 1024 to 1279.** Shared section 5 gives the segmented control label 13 px there (it is Today's chips' size, from `.chips button` in the Today file); auth 5.6 gives the switch, "the segmented control of shared 9.1", 14/20 at every width. Built: the shared control as it is (13). A ruling, or a row for the switch in section 5, is needed before the build can differ.
 
 ## 3. Tested native values (doc says / tested value / device)
 
