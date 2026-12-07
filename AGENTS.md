@@ -1,6 +1,6 @@
 # AGENTS.md — GymOS agent contract
 
-Read this before any edit. It is the single set of rules for every coding agent in this repo. Claude Code is the primary agent and Cursor is kept as a backup ([ADR-0017](docs/adr/0017-claude-code-primary-and-agent-guardrails.md)). `CLAUDE.md` only imports this file, so both tools get the same rules.
+Read this before any edit. It is the single set of rules for every coding agent in this repo. When you start on a machine you have not checked in this session, or take over a task, wave or phase, follow [`docs/agent-handover.md`](docs/agent-handover.md) first: check the machine, report it, and build only when it passes. Claude Code is the primary agent and Cursor is kept as a backup ([ADR-0017](docs/adr/0017-claude-code-primary-and-agent-guardrails.md)). `CLAUDE.md` only imports this file, so both tools get the same rules.
 
 Phase sequencing: [`docs/alignment-initiative.md`](docs/alignment-initiative.md). UI revamp track (tasks, gates, file ownership): [`docs/revamp/`](docs/revamp/README.md), per ADR-0018. Design tokens and component inventory (read before UI work): [`docs/design-system-reference.md`](docs/design-system-reference.md). Architecture scorecard: [`docs/adr/0007-alignment-audit.md`](docs/adr/0007-alignment-audit.md). Nutrition safety: [`docs/adr/0001-hybrid-ai-nutrition.md`](docs/adr/0001-hybrid-ai-nutrition.md). Feature specs: [`docs/specs/`](docs/specs/).
 
