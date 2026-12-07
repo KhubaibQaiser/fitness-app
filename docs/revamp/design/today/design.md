@@ -232,6 +232,8 @@ One design, two places: the back of the card on a phone, the right pane on deskt
 
 Well headings: 12/16 500 `ink-2`, the icon 14 px stroke 2.2, gap 6, 4 above the content.
 
+**An empty well (ruled, O255):** all three wells always show; a well with nothing in it keeps its heading and says so in one line, 14/20 `ink-2`, padding `6px 0` (the shared empty well, shared 4): "No earlier weigh-ins yet." (fewer than three weigh-ins), "No earlier notes yet.", "No plan yet." (no live plan). A well the card's height drops (table below) stays hidden. The desktop pane shows for every top client, with the same empty wells.
+
 **Desktop pane:** far glass, radius 28, padding 12 (so the wells' 16 radius is concentric), wells padded 16. It holds four weigh-ins, two notes and the plan. When the client changes, its content fades toward 0 (opacity, 240 ms, default `ease`); 120 ms in, when it has reached about .2 (computed), it is replaced, and the new content shows at once at full opacity: it is inserted new, and a new element does not transition, so there is no fade in. With nobody up it is not shown.
 
 **Card back:** padding `0 12px 12px`; its strip (margin `0 12px`) carries the client's name (display 650 16/20, `−.01em`) and the turn button. The notes well takes the free height. A note has no line clamp: the well keeps its content's height (it never shrinks below it), so a long note pushes the plan well down and the card's edge clips both (`overflow: hidden`), with no fade. Only the card's height drops parts (table below). The desktop pane scrolls instead (`overflow: auto`); the front's last note is clamped to two lines. At 390x844 (card 442 tall) it holds four weigh-ins, one note and the plan. A shorter card drops parts:
