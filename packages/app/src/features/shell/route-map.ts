@@ -14,14 +14,14 @@ export type RouteEntry = {
   webOnly?: true;
   /**
    * A Glass Deck screen owns the whole viewport: no top bar, sidebar or tab bar from the old shell, and it
-   * draws its own dock (ruling O210). A screen opts in here; no route does yet.
+   * draws its own dock (ruling O210). A screen opts in here: Today (Glass Deck PR 8).
    */
   fullViewport?: true;
 };
 
 /** The mock's section 7 table (O71): every pre-revamp URL inside the coach shell, and its tab. */
 export const ROUTE_MAP: readonly RouteEntry[] = [
-  { pattern: '/', label: 'Today', tab: '/', task: false },
+  { pattern: '/', label: 'Today', tab: '/', task: false, fullViewport: true },
   // O72: the bell's screen is called Inbox everywhere; the URL stays.
   { pattern: '/notifications', label: 'Inbox', tab: '/', task: false },
   { pattern: '/clients', label: 'Clients', tab: '/clients', task: false },

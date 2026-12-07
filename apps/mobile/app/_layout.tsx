@@ -12,6 +12,7 @@ import { useSessionPresence } from '@gymos/app/features/shell/use-session-presen
 import { brandSettled } from '@gymos/app/provider/use-tenant-brand';
 import { hydrateStorage } from '@gymos/platform';
 import { configureMobileApiClient, hasStoredMobileSession } from '../src/configure-mobile-api';
+import { expoGoLaunchPath } from '../src/expo-go-launch-path';
 import { MobileProviders } from '../src/mobile-providers';
 import { NavigationTheme } from '../src/navigation-theme';
 import { fontsSettled } from '../src/use-font-gate';
@@ -58,6 +59,9 @@ export default function RootLayout() {
       if (!cancelled && (await Promise.all([fontsSettled(), brandSettled()])).every(Boolean)) {
         await SplashScreen.hideAsync();
       }
+      // After the session guard has settled, so it cannot redirect the link away (Expo Go only; null elsewhere).
+      const launchPath = await expoGoLaunchPath();
+      if (!cancelled && launchPath !== null) router.replace(appPath(launchPath));
     };
     void boot();
     return () => {
