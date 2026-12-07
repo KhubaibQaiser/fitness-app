@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { docRows } from './doc-tables';
 import { GD_FONT_STACK, gdFontFace as webFace } from './font-family';
-import { gdFontFace as nativeFace } from './font-family.native';
+import { GD_NATIVE_650_SUBSTITUTE, gdFontFace as nativeFace } from './font-family.native';
 import { gdTextStyle } from './text-style';
 import { GD_TEXT_GROWTH, GD_TYPE_ROLES, gdBreakpoint } from './type-roles';
 
@@ -25,14 +25,16 @@ describe('weights', () => {
   it('web takes 650 as a point on the variable axis', () => {
     expect(webFace('display', 650).fontWeight).toBe('650');
   });
-  it('native has static cuts at 400 and 500 only and refuses 650 rather than pick a substitute', () => {
+  it('native names its static cuts and draws 650 at the O217 substitute, 600 by default', () => {
     expect(nativeFace('ui', 400)).toEqual({
       fontFamily: 'Onest_400Regular',
       fontWeight: undefined,
     });
     expect(nativeFace('ui', 500).fontFamily).toBe('Onest_500Medium');
-    expect(() => nativeFace('ui', 650)).toThrow(/open point 20/);
-    expect(() => nativeFace('display', 650)).toThrow(/open point 20/);
+    expect(GD_NATIVE_650_SUBSTITUTE).toBe(600);
+    expect(nativeFace('ui', 650).fontFamily).toBe('Onest_600SemiBold');
+    expect(nativeFace('display', 650).fontFamily).toBe('SchibstedGrotesk_600SemiBold');
+    expect(() => nativeFace('display', 400)).toThrow(/open point 20/);
   });
 });
 

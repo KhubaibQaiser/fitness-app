@@ -1,32 +1,38 @@
 import { useId } from 'react';
-import Animated from 'react-native-reanimated';
+import { View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import type { SKY_DRIFT } from './sky-maths';
-import { usePoolDrift } from './use-pool-drift.native';
+import { POOL_DRAW_PX, poolTransform } from './sky-maths';
 
 type Props = {
-  pool: keyof typeof SKY_DRIFT;
   /** Centre, in px of the screen. */
   x: number;
   y: number;
   /** Half the `120vmax` across. */
   radius: number;
-  vmax: number;
   /** The pool colour, already mixed with white. */
   color: string;
   /** `pool-a`. */
   opacity: number;
 };
 
-/** One pool of light: `radial-gradient(closest-side, colour, transparent)` in a circle `120vmax` across. */
-export const SkyPool = ({ pool, x, y, radius, vmax, color, opacity }: Props) => {
+/**
+ * One pool of light: `radial-gradient(closest-side, colour, transparent)` in a circle `120vmax` across. Drawn
+ * `POOL_DRAW_PX` square and scaled up by a fixed transform; it does not move (ruling O237), so the bitmap stays small.
+ */
+export const SkyPool = ({ x, y, radius, color, opacity }: Props) => {
   const id = useId();
-  const style = usePoolDrift(pool, x, y, radius, vmax);
-  const size = radius * 2;
+  const t = poolTransform(x, y, radius);
+  const size = POOL_DRAW_PX;
   return (
-    <Animated.View
+    <View
       pointerEvents="none"
-      style={[{ position: 'absolute', width: size, height: size, opacity }, style]}
+      style={{
+        position: 'absolute',
+        width: size,
+        height: size,
+        opacity,
+        transform: [{ translateX: t.translateX }, { translateY: t.translateY }, { scale: t.scale }],
+      }}
     >
       <Svg width={size} height={size}>
         <Defs>
@@ -37,6 +43,6 @@ export const SkyPool = ({ pool, x, y, radius, vmax, color, opacity }: Props) => 
         </Defs>
         <Rect width={size} height={size} fill={`url(#${id})`} />
       </Svg>
-    </Animated.View>
+    </View>
   );
 };
