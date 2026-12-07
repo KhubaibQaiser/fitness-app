@@ -24,11 +24,8 @@ export const AUTH = {
   },
   /** The switch (5.6, O201): 32 from the desktop window's top and right. */
   themeDesktop: 32,
-  /**
-   * At the fit floor the phone's switch would end flush with the top; it keeps 4 px, which is what fits
-   * between the top and the sentence row it must not cover (52 tall, the sentence starts at 56).
-   */
-  themePhoneMinTop: 4,
+  /** The phone's switch keeps the screen's 16 px from the top, as it has from the side (fix round 2, V3). */
+  themePhoneTop: 16,
   /** Loading (7.1, O200): the skeleton shows only after 150 ms without the screen, then at least 400 ms. */
   load: { showAfterMs: 150, holdMs: 400, crossfadeMs: 240, staggerMs: 20 },
   /** After success the route changes (7.8): 400 ms, 700 after a reset so the sentence can be read. */
@@ -78,15 +75,26 @@ export const authFitTop = ({
   top,
   column,
   window,
+  floor = AUTH.fitFloor,
 }: {
   top: number;
   /** The column's full height at the unfitted padding. */
   column: number;
   window: number;
+  /** The least top padding: the doc's 24, or more where something stands above the brand. */
+  floor?: number;
 }): number => {
   const over = column - window;
-  return over > 0 ? Math.max(AUTH.fitFloor, top - over) : top;
+  return over > 0 ? Math.max(Math.min(floor, top), top - over) : top;
 };
+
+/**
+ * The phone's fit floor with the theme switch counted (V3). The switch's foot is on the wordmark's foot and it
+ * is taller than the wordmark's line, so it rises above the brand's top; the brand stops where the switch is
+ * still 16 px from the top: 16 + 52 - 28 = 40.
+ */
+export const authFitFloor = (switchHeight: number, wordmarkLine: number): number =>
+  Math.max(AUTH.fitFloor, AUTH.themePhoneTop + switchHeight - wordmarkLine);
 
 /**
  * What the panel holds while the screen loads (7.1, O200): `hold` keeps the skeleton's size without showing

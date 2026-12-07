@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { authDocRow, authDocRows } from './auth-doc.test-util';
-import { AUTH, authFitTop, authLoadPhase, authTop, authType } from './auth-spec';
+import { AUTH, authFitFloor, authFitTop, authLoadPhase, authTop, authType } from './auth-spec';
 
 // The ui package's entry loads React Native, which this node test setup cannot parse; the face is the web one's shape.
 vi.mock('@gymos/ui', () => ({
@@ -25,6 +25,15 @@ describe('the phone fit rule (doc section 4)', () => {
     const top = authTop(height);
     const fitted = authFitTop({ top, column: column(top, panel), window: height });
     expect(fitted).toBeCloseTo(Number(authDocRow(rows, size, state)[2]), 1);
+  });
+  it('with the theme switch counted the floor is 40, so the switch keeps 16 px from the top (V3)', () => {
+    expect(authFitFloor(52, 28)).toBe(40);
+    expect(authFitFloor(20, 28)).toBe(AUTH.fitFloor);
+    const top = authTop(664);
+    // Sign-up with four errors at 390x664: the doc's rule stops at 24, the build at 40 (16 px more to scroll).
+    expect(authFitTop({ top, column: column(top, 600), window: 664, floor: 40 })).toBe(40);
+    // A top padding already under the floor is not pushed down by it.
+    expect(authFitTop({ top: 30, column: 2000, window: 664, floor: 40 })).toBe(30);
   });
   it('never goes under 24 px', () => {
     expect(authFitTop({ top: 93, column: 2000, window: 664 })).toBe(AUTH.fitFloor);

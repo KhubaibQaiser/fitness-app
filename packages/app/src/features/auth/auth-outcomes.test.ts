@@ -233,6 +233,10 @@ describe('the outcomes the prototype does not draw (doc 10.3, O200)', () => {
       'Load failed',
       'NetworkError when attempting to fetch resource.',
       'Network request failed',
+      'Network request timed out',
+      'network error',
+      'The network connection was lost.',
+      'The Internet connection appears to be offline.',
     ])
       expect(describeAuthFailure('signin', new TypeError(message))).toMatchObject({
         notice: { icon: 'off' },

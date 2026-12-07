@@ -74,12 +74,7 @@ export const AuthStage = ({
               }
         }
       >
-        <AuthBrand
-          sentence={a.sentence}
-          top={a.fit.top - a.insets.top}
-          brandRef={a.fit.brand}
-          onLayout={a.fit.onBrandLayout}
-        />
+        <AuthBrand sentence={a.sentence} brandRef={a.fit.brand} onLayout={a.fit.onBrandLayout} />
         <View
           ref={a.dealt}
           style={

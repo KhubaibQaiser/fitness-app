@@ -455,7 +455,7 @@ export const todayView = (q: {
 
 /**
  * No response arrived. Browsers and React Native reject with a TypeError, Expo's native fetch with
- * "fetch failed: …" (the same rule as features/auth/auth-outcomes.ts).
+ * "fetch failed: …" (auth's rule in features/auth/auth-outcomes.ts is narrower: there only a failed fetch's own words count).
  */
 export const isNetworkFailure = (error: unknown): boolean =>
   error instanceof TypeError ||

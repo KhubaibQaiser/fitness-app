@@ -15,6 +15,9 @@ const rise = [
   { opacity: 0, transform: `translateY(${AUTH.entrance.rise}px)` },
   { opacity: 1, transform: 'none' },
 ];
+const RIDE = `linear(${gdSpringCurve('layout')
+  .points.map((p) => Math.min(1, p))
+  .join(',')})`;
 const fadeIn = [{ opacity: 0 }, { opacity: 1 }];
 const fadeOut = [{ opacity: 1 }, { opacity: 0 }];
 
@@ -93,7 +96,13 @@ export const authBrandRide = (brand: unknown, dy: number, reduced: boolean): voi
   void gdAnimate(
     b,
     [{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
-    { ...spring('layout'), fill: 'none' },
+    // The spring's small overshoot is cut off: riding up to the fit floor, the switch must not pass its 16 px.
+    {
+      dur: gdSpringCurve('layout').durationMs,
+      // A browser without `linear()` gets the shared stand-in curve.
+      ease: CSS.supports('transition-timing-function', RIDE) ? RIDE : gdSpringEasing('layout'),
+      fill: 'none',
+    },
     { reduced },
   );
 };

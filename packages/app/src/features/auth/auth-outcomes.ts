@@ -29,6 +29,9 @@ const notice = (icon: AuthNotice['icon'], text: string, retry = false): AuthOutc
   retry,
 });
 
+/** The notice for anything that is not a known answer (10.3). */
+export const AUTH_TROUBLE = 'GymOS is having trouble. Try again in a minute.';
+
 const WRONG_CREDENTIALS = field('password', 'Email or password is incorrect.', true);
 const WRONG_CODE = "That code doesn't match. Check it and try again.";
 const TAKEN = {
@@ -100,11 +103,13 @@ const RESENDS: readonly AuthOp[] = ['signupResend', 'resetResend'];
  * No response arrived (offline, refused, DNS, timeout). A failed fetch rejects with a TypeError whose words
  * are the engine's: "Failed to fetch" (Chromium), "Load failed" (Safari), "NetworkError when attempting to
  * fetch resource." (Firefox), "Network request failed" (React Native); Expo's native fetch rejects with
- * FetchError, "fetch failed: …" (expo/src/winter/fetch/FetchErrors.ts). Any other TypeError is a fault of
+ * FetchError, "fetch failed: …" (expo/src/winter/fetch/FetchErrors.ts). Also React Native's "Network request timed out",
+ * Chromium's "network error" when the body's stream breaks, and older Safari's "The network connection was
+ * lost." and "The Internet connection appears to be offline.". Any other TypeError is a fault of
  * the app and must not read as a lost connection.
  */
 const FETCH_FAILED =
-  /^(Failed to fetch|Load failed|NetworkError when attempting to fetch|Network request failed)/;
+  /^(Failed to fetch|Load failed|NetworkError when attempting to fetch|Network request failed|Network request timed out|network error$|The network connection was lost|The Internet connection appears to be offline)/;
 const noAnswer = (error: unknown): boolean =>
   error instanceof Error &&
   (error.message.startsWith('fetch failed: ') ||
@@ -143,7 +148,7 @@ export const describeAuthFailure = (op: AuthOp, error: unknown): AuthOutcome => 
     kind: 'notice',
     notice: {
       icon: 'warn',
-      text: 'GymOS is having trouble. Try again in a minute.',
+      text: AUTH_TROUBLE,
       ...(requestId ? { reference: `Reference: ${requestId}` } : {}),
     },
     retry: false,

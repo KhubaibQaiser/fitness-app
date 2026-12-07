@@ -155,9 +155,18 @@ The screen:
 
 Not changed, with the measurement:
 
-13. **The footer row's text at 390x664 is still 1 px low** (ink 444 to 457 against 444 to 456). `position: static` on the footer's texts, and then on every element in the panel, did not change it at this commit. The two files place the text at the same y to 1/64 px (440.453125). Removing the panel's backdrop filter in the build makes it match; removing it in the prototype changes nothing there. The text sits exactly 271.5 px into the glass layer (440.453 less 168.953), so the two files break the same tie differently; why the build's layer rounds up was not found. Every other text role measured equal at the five sizes in both themes.
-14. **The switch's labels at 1024 to 1279 are still 13 px.** Shared section 5's row "Segmented control label" gives 13 at that width and `type-doc.test.ts` holds the shared control to it; auth 5.6 says 14/20 with no width. The two docs disagree: section 2.
-15. **One answer's parts still start on two frames** (the label, then the roll, error line, shake and resize). Not attempted in this round.
+13. **The footer row's text sits on an exact half pixel in the approved design** (20 px text centred in a 47 px row), and Chrome breaks that tie differently per layer chain. At 390x664 sign in the build draws it 1 px lower than the prototype (ink 444 to 457 against 444 to 456); the geometry is equal to 1/64 px. The prototype itself rounds both ways: down at 390x664 sign in and at 1440 sign-in errors, up at 1440 sign-up errors (the UI re-review's measurement), so no fix matches it in every state. Left as it is, and listed for the owner (round 2): leave it, or snap the footer text to a whole pixel and accept 1 px against the file where the file rounds the other way.
+14. **The switch's labels at 1024 to 1279 were 13 px;** fixed in round 2 (below).
+15. **One answer's parts start one frame apart in the animation records** (the label, then the roll, error line, shake and resize). The painted frames match the prototype at normal speed and at a 4x slow-down (the UI re-review's measurement), so it is left as it is.
+
+### 2026-12-07, PR A2 fix round 2
+
+1. **A reset that goes through and cannot sign in moves the route too.** Round 1 moved the content to sign in but left the route on forgot, so the route-follow rule sent the screen back to forgot and the notice was lost. Now the answer asks for the sign-in route as it is dispatched. The follow rule, the answer guard (a count, so A to B to A still drops an old answer) and the order in which a session begins are pure functions in `auth-route.ts`, tested. Checked in the browser with the reset's sign-in answering 401 and 500, at 390x844 and 1440x1000, light and dark: the route is sign in, the email is carried, the password is empty, the notice is in the slot above the primary with its icon, 64 tall (two lines, as the other two-line notices), the panel 388.
+2. **Shared part: the theme switch has its own label role, 14 px with line height 1 at every width** (`switchLabel`, variant `switch` of the segmented control). The filter tabs' and Today's chips' 13 px are unchanged. Measured at 1100x760: 14px/14px.
+3. **The phone fit counts the switch.** Its foot stays on the wordmark's foot at every height, and the brand's top floor on the phone is 40 instead of the doc's 24 (16 + 52 - 28), so the switch keeps 16 px from the top. Measured at 390x664, sign-up with four errors: switch y 16 to 68 and never above 16 during the move (the brand's ride no longer overshoots its end), wordmark y 40, sentence y 72, panel y 116. This state scrolls 16 px more than the prototype (76 against 60), and sign-up's duplicate states at 390x664 sit 4 px lower than the prototype (floor 40 against a fitted 35.96). Round 1's 4 px clamp is gone.
+4. **A fault of the app after a good answer** (the cache write, the route change) is logged with its operation and shown as the trouble notice with the form open again; it was an unhandled rejection with the panel left shut.
+5. **"Resend code" pressed twice in one frame sends one request.**
+6. **"No answer" also covers** React Native's "Network request timed out", Chromium's "network error" (the body's stream breaking), and older Safari's "The network connection was lost." and "The Internet connection appears to be offline.".
 
 ### 2026-12-07, PR A3 (the lock-out's own problem code, state 9)
 
@@ -185,9 +194,9 @@ None found in this unit. The doc and the prototype agree on every number the tes
 1. **Sign-up arriving at 390x664.** The prototype leaves the panel at y 169 and the page scrolls (its fit does not run on a change of content, auth 14.2); the build fits it (O200, section 4): top padding 60, panel y 136, the column exactly 664. The pair for state 11 at 390x664 shows this difference, and it is the ruled one.
 2. **3.2's "the page scrolls by 33 px"** describes the file; with O200 the built page does not scroll there.
 
-### 2026-12-07, PR A2 fix round 1
+### 2026-12-07, PR A2 fix round 1 and 2
 
-1. **The switch's label size at 1024 to 1279.** Shared section 5 gives the segmented control label 13 px there (it is Today's chips' size, from `.chips button` in the Today file); auth 5.6 gives the switch, "the segmented control of shared 9.1", 14/20 at every width. Built: the shared control as it is (13). A ruling, or a row for the switch in section 5, is needed before the build can differ.
+1. **The switch's label size at 1024 to 1279.** Shared section 5's row "Segmented control label" gives 13 px there; auth 5.6 and shared 9.1 give the segmented control 14 px. The approved prototype decides: its `.seg button` is 14 px with line height 1 at every width, and its only 13 px rule in that range is `.chips button`, Today's filter chips, which is where section 5's 13 comes from. Built (round 2): the switch is 14 px at every width through its own role; the shared control's other uses keep the table's sizes. For the design lane: section 5's row should say the 13 is the chips'.
 
 ## 3. Tested native values (doc says / tested value / device)
 

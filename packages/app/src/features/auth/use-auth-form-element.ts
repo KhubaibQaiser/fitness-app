@@ -9,8 +9,10 @@ const prevent = (event: Event) => event.preventDefault();
  * Web: makes the panel's content a working form (auth design.md 8.2, 9). React Native Web renders a view with
  * `role="form"` as a `form` element and the primary as a `button`, but passes on neither a submit handler nor
  * the button's type, so both are set on the elements: the browser's own validation is off, the primary is the
- * form's submit button, and the submit event's default (a page load) is prevented. Enter in a field and a
- * press both reach the screen as a click on that button, which is the one submit path.
+ * form's submit button, and the submit event's default (a page load) is prevented. A press reaches the
+ * screen as that button's press. Enter does not go through the form: React Native Web's `TextInput` prevents
+ * Enter's default when it has a submit handler, so Enter reaches the screen through the input's own handler.
+ * Both call the one submit function.
  * Native: `.native.ts`.
  */
 export const useAuthFormElement = (form: RefObject<ComponentRef<typeof View> | null>) => {

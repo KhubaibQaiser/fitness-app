@@ -13,10 +13,13 @@ export const useAuthFit = ({
   phone,
   top,
   windowHeight,
+  floor,
 }: {
   phone: boolean;
   top: number;
   windowHeight: number;
+  /** The least top padding on the phone (the theme switch counted). */
+  floor: number;
   rideKey: string;
   ready: boolean;
 }) => {
@@ -35,7 +38,7 @@ export const useAuthFit = ({
     2 * GD_FORM.panel.padding +
     AUTH.phone.bottom;
   return {
-    top: phone ? authFitTop({ top, column, window: windowHeight }) : top,
+    top: phone ? authFitTop({ top, column, window: windowHeight, floor }) : top,
     brand,
     form,
     onBrandLayout: measure('brand'),

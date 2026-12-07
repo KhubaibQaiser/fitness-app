@@ -13,7 +13,7 @@ import {
   type AuthValues,
   type AuthView,
 } from './auth-copy';
-import type { AuthNotice, AuthOutcome } from './auth-outcomes';
+import { AUTH_TROUBLE, type AuthNotice, type AuthOutcome } from './auth-outcomes';
 
 /** Something said once, or a focus asked for once: `n` goes up so the same words or target fire again. */
 type Once<T> = { n: number } & T;
@@ -56,6 +56,8 @@ export type AuthAction =
    */
   | { type: 'next'; email: string; fine: boolean; details?: AuthValues; from: AuthView }
   | { type: 'succeeded'; from: AuthView }
+  /** The app itself failed after a successful answer: the form opens again with the trouble notice. */
+  | { type: 'faulted' }
   /** `fine`: a pointer device, where the first input takes focus; on touch the panel does. `keep`: "Edit details". */
   | { type: 'go'; view: AuthView; fine: boolean; keep?: boolean }
   | { type: 'resend' }
@@ -206,6 +208,15 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
         ...(a.keep === true && s.details !== null ? { values: { ...s.details, code: '' } } : {}),
       });
     }
+    case 'faulted':
+      return {
+        ...s,
+        phase: 'idle',
+        resending: false,
+        retry: false,
+        notice: { icon: 'warn', text: AUTH_TROUBLE },
+        alert: shout(s, AUTH_TROUBLE),
+      };
     case 'resetSignedOut': {
       const next = arrive(s, 'signin', { fine: a.fine });
       return {
