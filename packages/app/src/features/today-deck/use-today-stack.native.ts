@@ -12,6 +12,7 @@ import type { Release } from './today-deck-drag';
 import { STACK } from './today-deck-layout';
 import type { Leave } from './use-card-face.native';
 import type { DragShared } from './use-card-gesture.native';
+import { useCardKeys } from './use-card-keys';
 import { useCardTurn } from './use-card-turn.native';
 import type { DeckMove, Moment } from './use-deck-state';
 
@@ -31,7 +32,9 @@ export type StackEnv = {
   say: (text: string) => void;
 };
 
+/** `key`: the card's identity (`use-card-keys.ts`) and its React key. */
 export type StackCard = {
+  key: string;
   client: DeckClient;
   depth: number;
   gone: boolean;
@@ -51,16 +54,42 @@ const FLY_REMOVE_MS = 220;
  */
 export const useTodayStack = (env: StackEnv) => {
   const { height: windowHeight } = useWindowDimensions();
+  const keyOf = useCardKeys(env.move);
   const kept = env.queue.slice(0, STACK.kept);
-  const keptKey = kept.map((c) => c.id).join(',');
+  const keys = kept.map((c) => keyOf(c.id));
+  const keptKey = keys.join(',');
   const [exits, setExits] = useState<Map<string, Exit>>(() => new Map());
   const [dealt, setDealt] = useState<{ n: number; ids: Set<string> }>({ n: -1, ids: new Set() });
-  if (dealt.n !== env.entrance) setDealt({ n: env.entrance, ids: new Set(kept.map((c) => c.id)) });
-  const prev = useRef<{
-    ids: string[];
-    depth: Map<string, number>;
-    clients: Map<string, DeckClient>;
-  }>({ ids: [], depth: new Map(), clients: new Map() });
+  if (dealt.n !== env.entrance) setDealt({ n: env.entrance, ids: new Set(keys) });
+
+  // Cards that left the top four keep drawing while they leave. Worked out in the render that drops them,
+  // so a leaving card is never unmounted and remounted: the throw starts from where the finger left it.
+  const [shown, setShown] = useState<{
+    key: string;
+    cards: Pick<StackCard, 'key' | 'client' | 'depth'>[];
+    leaving: { key: string; kind: Leave['kind'] }[];
+  }>({ key: '', cards: [], leaving: [] });
+  if (shown.key !== keptKey) {
+    const leaveOf = (id: string): Leave =>
+      env.move.kind === 'skip' && env.move.id === id
+        ? { kind: 'fling', speed: env.move.speed, slope: env.move.slope }
+        : env.moment?.id === id
+          ? { kind: 'fly' }
+          : { kind: 'gone' };
+    const left = shown.cards
+      .filter((s) => !keys.includes(s.key))
+      .map((s) => ({ ...s, leave: leaveOf(s.client.id) }));
+    setShown({
+      key: keptKey,
+      cards: kept.map((client, depth) => ({ key: keyOf(client.id), client, depth })),
+      leaving: left.map((s) => ({ key: s.key, kind: s.leave.kind })),
+    });
+    setExits((old) => {
+      const next = new Map([...old].filter(([k]) => !keys.includes(k)));
+      for (const s of left) next.set(s.key, { client: s.client, depth: s.depth, leave: s.leave });
+      return next;
+    });
+  }
   const turn = useCardTurn(env.queue[0] ?? null, env.reduced, env.busy, env.say, env.entrance);
 
   const drop = (id: string) =>
@@ -74,51 +103,27 @@ export const useTodayStack = (env: StackEnv) => {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  // Cards that left the top four keep drawing while they leave. The throw removes its card when it lands.
+  // A fade or a flight is dropped on a timer; the throw drops its own card when it lands.
   useLayoutEffect(() => {
-    const ids = kept.map((c) => c.id);
-    const left = prev.current.ids.filter((id) => !ids.includes(id));
-    const leaveOf = (id: string): Leave =>
-      env.move.kind === 'skip' && env.move.id === id
-        ? { kind: 'fling', speed: env.move.speed, slope: env.move.slope }
-        : env.moment?.id === id
-          ? { kind: 'fly' }
-          : { kind: 'gone' };
-    if (left.length > 0 || ids.some((id) => exits.has(id))) {
-      setExits((old) => {
-        const next = new Map([...old].filter(([id]) => !ids.includes(id)));
-        for (const id of left) {
-          const client = prev.current.clients.get(id);
-          if (client === undefined) continue;
-          next.set(id, { client, depth: prev.current.depth.get(id) ?? 0, leave: leaveOf(id) });
-        }
-        return next;
-      });
-    }
-    for (const id of left) {
-      const kind = leaveOf(id).kind;
+    for (const { key, kind } of shown.leaving)
       if (kind !== 'fling')
-        timers.current.push(setTimeout(() => drop(id), kind === 'fly' ? FLY_REMOVE_MS : GONE_MS));
-    }
-    prev.current = {
-      ids,
-      depth: new Map(kept.map((c, d) => [c.id, d])),
-      clients: new Map(kept.map((c) => [c.id, c])),
-    };
-    // Runs when the top four change; the move and moment at that time say how a card left.
+        timers.current.push(setTimeout(() => drop(key), kind === 'fly' ? FLY_REMOVE_MS : GONE_MS));
+    // Runs when the top four change; `shown.leaving` was worked out in that render.
   }, [keptKey]);
 
   const cards: StackCard[] = [
     ...kept.map((client, depth) => ({
+      key: keyOf(client.id),
       client,
       depth,
       gone: false,
-      deal: dealt.ids.has(client.id) && dealt.n === env.entrance,
+      deal: dealt.ids.has(keyOf(client.id)) && dealt.n === env.entrance,
       leave: null,
     })),
-    ...[...exits.values()]
-      .filter((e) => !kept.some((k) => k.id === e.client.id))
-      .map((e) => ({
+    ...[...exits]
+      .filter(([key]) => !keys.includes(key))
+      .map(([key, e]) => ({
+        key,
         client: e.client,
         depth: e.depth,
         gone: e.leave.kind === 'gone',

@@ -21,7 +21,8 @@ export const TodayStack = ({ env, layout }: TodayStackProps) => {
         .reverse()
         .map((s) => (
           <TodayCard
-            key={s.client.id}
+            key={s.key}
+            cardKey={s.key}
             client={s.client}
             depth={s.depth}
             gone={s.gone}

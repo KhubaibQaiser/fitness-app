@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { DeckClient } from '@gymos/app/features/today-deck/today-deck-data';
 import { deckLayout } from '@gymos/app/features/today-deck/today-deck-layout';
 import { TodayStack } from '@gymos/app/features/today-deck/today-stack.native';
+import type { DeckMove } from '@gymos/app/features/today-deck/use-deck-state';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 
 /**
@@ -65,6 +66,65 @@ describe('the native Today stack', () => {
     for (const name of ['Ana Ruiz', 'Ben Cole', 'Cy Park']) {
       expect(screen.getAllByText(name, { includeHiddenElements: true }).length).toBeGreaterThan(0);
     }
+  });
+
+  // PR 8 pass 8: a skip throws the card and deals a fresh one, as the prototype's `fling()` and `renderStack`.
+  // Jest's Reanimated mock keeps no shared value between renders and lands every timing at once, and the
+  // drag cannot be driven here, so these check identity: the thrown card is never the one that comes back.
+  describe('a skip gives the card a new identity', () => {
+    const NAMES: Record<string, string> = {
+      a: 'Ana Ruiz',
+      b: 'Ben Cole',
+      c: 'Cy Park',
+      d: 'Di Moss',
+      e: 'Ed Lane',
+    };
+    const env = (ids: string, move: DeckMove) => ({
+      queue: ids.split(',').map((id) => client(id, NAMES[id] ?? id)),
+      move,
+      moment: null,
+      entrance: 1,
+      reduced: false,
+      busy: false,
+      ring: { current: null },
+      drag: { lightX: { value: 0 }, lightY: { value: 0 }, act: { value: 0 }, skip: { value: 0 } },
+      act: jest.fn(),
+      skip: jest.fn(),
+      jump: jest.fn(),
+      say: jest.fn(),
+    });
+    const tree = (e: ReturnType<typeof env>) => (
+      <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
+        <GestureHandlerRootView>
+          <TodayStack layout={deckLayout(390, 844, 34)} env={e as never} />
+        </GestureHandlerRootView>
+      </TamaguiProvider>
+    );
+    const anaCards = () =>
+      screen.queryAllByLabelText(/for Ana Ruiz$/, { includeHiddenElements: true }).length;
+    const skipA = { kind: 'skip', id: 'a', speed: 0, slope: 0, n: 1 } as const;
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('three clients: the skipped card is thrown while a fresh one waits at the back', async () => {
+      const view = await render(tree(env('a,b,c', { kind: 'other', n: 0 })));
+      const one = anaCards();
+      await view.rerender(tree(env('b,c,a', skipA)));
+      expect(anaCards()).toBe(one * 2);
+      await act(() => jest.advanceTimersByTime(1000));
+      expect(anaCards()).toBe(one);
+    });
+
+    it('five clients: a step back within the throw brings up a fresh card, not the thrown one', async () => {
+      const view = await render(tree(env('a,b,c,d,e', { kind: 'other', n: 0 })));
+      const one = anaCards();
+      await view.rerender(tree(env('b,c,d,e,a', skipA)));
+      await view.rerender(tree(env('a,b,c,d,e', { kind: 'other', n: 2 })));
+      expect(anaCards()).toBe(one * 2);
+      await act(() => jest.advanceTimersByTime(1000));
+      expect(anaCards()).toBe(one);
+    });
   });
 
   it("turns the top card from its turn button and says the back's words", async () => {

@@ -19,7 +19,7 @@ export const TodayStack = ({ env, layout }: TodayStackProps) => {
         .reverse()
         .map((s) => (
           <TodayCard
-            key={s.client.id}
+            key={s.key}
             client={s.client}
             layout={layout}
             env={{
@@ -37,7 +37,7 @@ export const TodayStack = ({ env, layout }: TodayStackProps) => {
               drag: env.drag,
               turn: turn.card,
               canSkip: env.queue.length > 1,
-              onLeft: stack.drop,
+              onLeft: () => stack.drop(s.key),
               onStart: turn.land,
               onRelease: stack.onRelease,
               onPeek: env.jump,

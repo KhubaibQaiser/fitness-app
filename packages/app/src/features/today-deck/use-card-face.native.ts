@@ -18,7 +18,6 @@ export type Leave =
   { kind: 'gone' } | { kind: 'fling'; speed: number; slope: number } | { kind: 'fly' };
 
 export type CardFaceEnv = {
-  id: string;
   leave: Leave | null;
   /** The done moment's flight into the week ring is on (5.7, from 260 ms). */
   flying: boolean;
@@ -27,7 +26,7 @@ export type CardFaceEnv = {
   reduced: boolean;
   drag: DragShared;
   /** The throw has finished: the stack drops the card. */
-  onLeft: (id: string) => void;
+  onLeft: () => void;
 };
 
 const CARD = { duration: GD_MS.card, easing: Easing.bezier(...GD_BEZIER.card) };
@@ -64,7 +63,7 @@ export const useCardFace = (env: CardFaceEnv) => {
     drag.skip.value = 0;
   };
 
-  const left = () => env.onLeft(env.id);
+  const left = () => env.onLeft();
   const leaveKind = env.leave?.kind ?? null;
   useEffect(() => {
     const leave = env.leave;

@@ -303,6 +303,87 @@ describe('Glass Deck Today', () => {
     expect(rendersOf(15)).toBe(1);
   });
 
+  // A skip throws the card and deals a clean one at the back, as the prototype's `fling()` and `renderStack`.
+  const cardsOf = (host: HTMLElement, n: number) =>
+    host.querySelectorAll(`[aria-label$="for Demo client ${n}"]`).length;
+  // A face the throw has started: placed by `placeFace` and fading to 0.
+  const thrown = (host: HTMLElement) =>
+    [...host.querySelectorAll<HTMLElement>('[data-x]')].filter((f) => f.style.opacity === '0')
+      .length;
+  const leftovers = (host: HTMLElement) => ({
+    moved: [...host.querySelectorAll<HTMLElement>('[data-x]')].filter(
+      (f) => f.style.transform !== '' || f.style.willChange !== '' || f.style.opacity === '0',
+    ).length,
+    stamps: [...host.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].filter(
+      (s) => s.textContent === 'Skip' && s.style.opacity !== '' && s.style.opacity !== '0',
+    ).length,
+  });
+
+  it('a skip by key throws the card even when it stays in the top four, and leaves nothing behind', () => {
+    vi.useFakeTimers();
+    api.today = query(today([41, 42, 43].map((n) => overdue(n, 50 - n))));
+    const host = mount();
+    tick(1000);
+    expect(cardsOf(host, 41)).toBe(1);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    });
+    // The thrown card is still leaving while a fresh one waits at the back.
+    expect(cardsOf(host, 41)).toBe(2);
+    expect(thrown(host)).toBe(1);
+    tick(1500);
+    expect(cardsOf(host, 41)).toBe(1);
+    expect(leftovers(host)).toEqual({ moved: 0, stamps: 0 });
+  });
+
+  it('a skip by drag leaves no transform or Skip stamp on the card that goes to the back', () => {
+    vi.useFakeTimers();
+    api.today = query(today([44, 45, 46].map((n) => overdue(n, 50 - n))));
+    const host = mount();
+    tick(1000);
+    const turnButton = host.querySelector<HTMLElement>(
+      '[aria-label$="for Demo client 44"]:not([disabled])',
+    );
+    // The front side's words, inside the top card and outside any button.
+    const grip = turnButton?.parentElement?.parentElement;
+    if (!grip) throw new Error('no top card to drag');
+    const fire = (type: string, y: number) =>
+      act(() => {
+        grip.dispatchEvent(
+          new MouseEvent(type, { bubbles: true, button: 0, clientX: 200, clientY: y }),
+        );
+      });
+    fire('pointerdown', 400);
+    for (const y of [380, 330, 280, 230, 180]) fire('pointermove', y);
+    fire('pointerup', 180);
+    expect(cardsOf(host, 44)).toBe(2);
+    expect(thrown(host)).toBe(1);
+    tick(1500);
+    expect(cardsOf(host, 44)).toBe(1);
+    expect(leftovers(host)).toEqual({ moved: 0, stamps: 0 });
+  });
+
+  it('a card thrown out of the top four is thrown, and a step back within the throw brings it back visible', () => {
+    vi.useFakeTimers();
+    api.today = query(today([51, 52, 53, 54, 55].map((n) => overdue(n, 60 - n))));
+    const host = mount();
+    tick(1000);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    });
+    expect(thrown(host)).toBe(1);
+    tick(100);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    });
+    // Mid-throw: the thrown card still leaving, a fresh one on top.
+    expect(cardsOf(host, 51)).toBe(2);
+    tick(1500);
+    expect(cardsOf(host, 51)).toBe(1);
+    expect(host.querySelector('[aria-label$="for Demo client 51"]:not([disabled])')).not.toBeNull();
+    expect(leftovers(host)).toEqual({ moved: 0, stamps: 0 });
+  });
+
   it('haptics (shared 10.7): "success" as the done stamp lands, one light tap as the ring settles in the hero', () => {
     vi.useFakeTimers();
     haptic.mockClear();

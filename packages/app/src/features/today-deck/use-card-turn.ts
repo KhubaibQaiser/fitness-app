@@ -22,6 +22,8 @@ const focus = (ref: { current: ViewHandle | null }) =>
  */
 export const useCardTurn = (
   registry: CardRegistry,
+  /** A client's card key in the registry (`use-card-keys.ts`). */
+  keyOf: (id: string) => string,
   front: DeckClient | null,
   phone: boolean,
   reduced: boolean,
@@ -49,7 +51,7 @@ export const useCardTurn = (
 
   useLayoutEffect(() => {
     if (turning === null) return;
-    const parts = registry.get(turning.id);
+    const parts = registry.get(keyOf(turning.id));
     if (parts === undefined) {
       finish(turning);
       return;
@@ -91,7 +93,7 @@ export const useCardTurn = (
     if (!phone || reduced || entrance === 0 || frontId === null) return undefined;
     const t = setTimeout(() => {
       registry
-        .get(frontId)
+        .get(keyOf(frontId))
         ?.face.animate(
           [
             { transform: 'rotateY(0deg)' },

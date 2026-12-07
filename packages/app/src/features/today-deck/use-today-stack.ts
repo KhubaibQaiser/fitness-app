@@ -9,10 +9,18 @@ import { STACK } from './today-deck-layout';
 import { transitionCss } from './today-motion-style';
 import type { ViewHandle } from './today-view-handle';
 import { useCardDrag } from './use-card-drag';
+import { useCardKeys } from './use-card-keys';
 import { useCardTurn } from './use-card-turn';
 import type { DeckMove, Moment } from './use-deck-state';
 
-export type StackCard = { client: DeckClient; depth: number; gone: boolean; deal: boolean };
+/** `key`: the card's identity (`use-card-keys.ts`), its React key and its registry entry. */
+export type StackCard = {
+  key: string;
+  client: DeckClient;
+  depth: number;
+  gone: boolean;
+  deal: boolean;
+};
 
 export type StackEnv = {
   queue: readonly DeckClient[];
@@ -45,23 +53,45 @@ const FLY_REMOVE_MS = 220;
 export const useTodayStack = (env: StackEnv) => {
   const [registry] = useState<CardRegistry>(() => new Map());
   const deck = useRef<ViewHandle>(null);
+  const keyOf = useCardKeys(env.move);
   const kept = env.queue.slice(0, STACK.kept);
-  const keptKey = kept.map((c) => c.id).join(',');
+  const keys = kept.map((c) => keyOf(c.id));
+  const keptKey = keys.join(',');
   const [exits, setExits] = useState<Map<string, Exit>>(() => new Map());
   const [dealt, setDealt] = useState<{ n: number; ids: Set<string> }>({ n: -1, ids: new Set() });
-  if (dealt.n !== env.entrance) setDealt({ n: env.entrance, ids: new Set(kept.map((c) => c.id)) });
+  if (dealt.n !== env.entrance) setDealt({ n: env.entrance, ids: new Set(keys) });
 
-  const prev = useRef<{
-    ids: string[];
-    depth: Map<string, number>;
-    clients: Map<string, DeckClient>;
-  }>({
-    ids: [],
-    depth: new Map(),
-    clients: new Map(),
-  });
+  // Cards that left the top four keep drawing while they leave. Worked out in the render that drops them,
+  // so a leaving card is never unmounted and remounted: the throw starts from where the finger left it.
+  const [shown, setShown] = useState<{
+    key: string;
+    cards: Pick<StackCard, 'key' | 'client' | 'depth'>[];
+    leaving: string[];
+  }>({ key: '', cards: [], leaving: [] });
+  if (shown.key !== keptKey) {
+    const left = shown.cards.filter((s) => !keys.includes(s.key));
+    setShown({
+      key: keptKey,
+      cards: kept.map((client, depth) => ({ key: keyOf(client.id), client, depth })),
+      leaving: left.map((s) => s.key),
+    });
+    setExits((old) => {
+      const next = new Map([...old].filter(([k]) => !keys.includes(k)));
+      for (const s of left) {
+        const kind =
+          env.move.kind === 'skip' && env.move.id === s.client.id
+            ? 'fling'
+            : env.moment?.id === s.client.id
+              ? 'fly'
+              : 'gone';
+        next.set(s.key, { client: s.client, depth: s.depth, kind });
+      }
+      return next;
+    });
+  }
   const turn = useCardTurn(
     registry,
+    keyOf,
     env.queue[0] ?? null,
     env.phone,
     env.reduced,
@@ -73,31 +103,14 @@ export const useTodayStack = (env: StackEnv) => {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  // Cards that left the top four keep drawing while they leave.
+  // How each card that just left goes: the throw is written to its face, then it is dropped.
   useLayoutEffect(() => {
-    const ids = kept.map((c) => c.id);
-    const left = prev.current.ids.filter((id) => !ids.includes(id));
-    if (left.length > 0 || ids.some((id) => exits.has(id))) {
-      setExits((old) => {
-        const next = new Map([...old].filter(([id]) => !ids.includes(id)));
-        for (const id of left) {
-          const client = prev.current.clients.get(id);
-          if (client === undefined) continue;
-          const kind =
-            env.move.kind === 'skip' && env.move.id === id
-              ? 'fling'
-              : env.moment?.id === id
-                ? 'fly'
-                : 'gone';
-          next.set(id, { client, depth: prev.current.depth.get(id) ?? 0, kind });
-        }
-        return next;
-      });
-    }
-    for (const id of left) {
-      const parts = registry.get(id);
+    for (const key of shown.leaving) {
+      const exit = exits.get(key);
+      if (exit === undefined) throw new Error(`[today] the leaving card ${key} is not drawn`);
+      const parts = registry.get(key);
       let ms = GONE_MS;
-      if (env.move.kind === 'skip' && env.move.id === id && parts !== undefined) {
+      if (exit.kind === 'fling' && env.move.kind === 'skip' && parts !== undefined) {
         // The throw (5.5): flung to 60% of the window above, the next card up in the same frame.
         const from = faceOffset(parts.face);
         const to = flingTarget(from, window.innerHeight, env.move.speed, env.move.slope);
@@ -111,31 +124,26 @@ export const useTodayStack = (env: StackEnv) => {
         parts.act.style.opacity = '0';
         parts.skip.style.opacity = '0';
         ms = timing.ms + DRAG.removeAfterMs;
-      } else if (env.moment?.id === id) ms = FLY_REMOVE_MS;
+      } else if (exit.kind === 'fly') ms = FLY_REMOVE_MS;
       timers.current.push(
         setTimeout(
           () =>
             setExits((old) => {
               const next = new Map(old);
-              next.delete(id);
+              next.delete(key);
               return next;
             }),
           ms,
         ),
       );
     }
-    prev.current = {
-      ids,
-      depth: new Map(kept.map((c, d) => [c.id, d])),
-      clients: new Map(kept.map((c) => [c.id, c])),
-    };
-    // Runs when the top four change; the move and moment at that time say how a card left.
+    // Runs when the top four change; `shown.leaving` and the exits were worked out in that render.
   }, [keptKey]);
 
   // The done moment's flight (5.7, 260 ms): the card's point at 50% across and 80% down lands on the ring.
   useLayoutEffect(() => {
     if (env.moment?.phase !== 'fly') return;
-    const parts = registry.get(env.moment.id);
+    const parts = registry.get(keyOf(env.moment.id));
     const ring = env.ring.current;
     if (parts === undefined || ring === null) return;
     const a = parts.card.getBoundingClientRect();
@@ -150,11 +158,31 @@ export const useTodayStack = (env: StackEnv) => {
       0.1,
     );
     parts.face.style.opacity = '0';
-  }, [env.moment, registry, env.ring, env.reduced]);
+  }, [env.moment, registry, keyOf, env.ring, env.reduced]);
+
+  const cards: StackCard[] = [
+    ...kept.map((client, depth) => ({
+      key: keyOf(client.id),
+      client,
+      depth,
+      gone: false,
+      deal: dealt.ids.has(keyOf(client.id)) && dealt.n === env.entrance,
+    })),
+    ...[...exits]
+      .filter(([key]) => !keys.includes(key))
+      .map(([key, e]) => ({
+        key,
+        client: e.client,
+        depth: e.depth,
+        gone: e.kind === 'gone',
+        deal: false,
+      })),
+  ];
+  const top = env.queue[0];
 
   useCardDrag(deck as unknown as RefObject<HTMLElement | null>, {
     registry,
-    front: env.queue[0]?.id ?? null,
+    front: top === undefined ? null : keyOf(top.id),
     blocked: env.busy,
     reduced: env.reduced,
     canTurn: env.phone,
@@ -163,30 +191,17 @@ export const useTodayStack = (env: StackEnv) => {
     skipButton: env.skipButton.current,
     goButton: env.goButton.current,
     onStart: turn.land,
-    onPeekTap: env.jump,
+    onPeekTap: (key: string) => {
+      const tapped = cards.find((s) => s.key === key);
+      // A card unmounting in this same frame has no client to bring up.
+      if (tapped !== undefined) env.jump(tapped.client.id);
+    },
     onRelease: (r: Release, dir: 1 | -1) => {
       if (r.kind === 'turn') turn.turn(dir);
       else if (r.kind === 'act') env.act();
       else if (r.kind === 'skip') env.skip(r.speed, r.slope);
     },
   });
-
-  const cards: StackCard[] = [
-    ...kept.map((client, depth) => ({
-      client,
-      depth,
-      gone: false,
-      deal: dealt.ids.has(client.id) && dealt.n === env.entrance,
-    })),
-    ...[...exits.values()]
-      .filter((e) => !kept.some((k) => k.id === e.client.id))
-      .map((e) => ({
-        client: e.client,
-        depth: e.depth,
-        gone: e.kind === 'gone',
-        deal: false,
-      })),
-  ];
 
   return { deck, registry, cards, turn, say: SAY };
 };

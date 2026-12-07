@@ -13,7 +13,7 @@ import { useCardPlace } from './use-card-place.native';
 import type { CardTurn } from './use-card-turn.native';
 import { useTodayFade } from './use-today-fade.native';
 
-export type TodayCardEnv = Omit<CardFaceEnv, 'id'> & {
+export type TodayCardEnv = CardFaceEnv & {
   id: string;
   depth: number;
   gone: boolean;

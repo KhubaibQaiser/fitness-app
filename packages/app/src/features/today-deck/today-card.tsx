@@ -19,6 +19,8 @@ import type { ViewHandle } from './today-view-handle';
 import { useTodayCard } from './use-today-card';
 
 export type TodayCardProps = {
+  /** The card's entry in the registry: its client id and skip count (`use-card-keys.ts`). */
+  cardKey: string;
   client: DeckClient;
   depth: number;
   /** Leaving the stack by a fade (filter, back step). */
@@ -53,7 +55,7 @@ const FILL = {
 export const TodayCard = (p: TodayCardProps) => {
   const { client, depth, layout, reduced } = p;
   const front = depth === 0 && !p.gone;
-  const card = useTodayCard(client.id, p.registry, { depth, gone: p.gone, deal: p.deal, reduced });
+  const card = useTodayCard(p.cardKey, p.registry, { depth, gone: p.gone, deal: p.deal, reduced });
   const { c, mode } = card;
   const fade = tr('fade', reduced);
   const dim = { opacity: p.stamped ? 0.25 : 1 };
