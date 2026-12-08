@@ -20,7 +20,7 @@ export type DbOptions = {
   /**
    * Set `false` behind a transaction-mode pooler (Neon's pgbouncer endpoint on
    * serverless hosts). Left unset, postgres.js keeps its default (prepared
-   * statements on), which is what the long-lived Render/VM API uses.
+   * statements on), which is what the long-lived VM API uses.
    */
   prepare?: boolean;
 };

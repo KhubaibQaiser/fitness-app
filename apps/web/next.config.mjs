@@ -50,7 +50,7 @@ const nextConfig = {
       'react-native-svg': '@tamagui/react-native-svg',
     },
   },
-  // Same-origin API proxy: local/dev → localhost; PaaS → API_ORIGIN (Render);
+  // Same-origin API proxy: local/dev → localhost; PaaS → API_ORIGIN (the Vercel API);
   // VM prod still uses Caddy for the public hostname.
   async redirects() {
     return [{ source: '/enter', destination: '/login', permanent: true }];

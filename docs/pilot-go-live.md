@@ -6,7 +6,7 @@ the VM is disposable.
 > **No Oracle VM?** Use the stripped free PaaS path instead:
 > [`pilot-go-live-paas.md`](./pilot-go-live-paas.md) + IaC in [`infra/paas/`](../infra/paas/).
 > That path disables the worker (nightly jobs) and local LLM so web+API can run
-> on Vercel + Render free tiers.
+> on Vercel free tiers.
 
 ## 1. Accounts (all free)
 

@@ -18,21 +18,15 @@ const socketAddress = (c: AppContext): string | null => {
  * - Vercel (`VERCEL=1`): `x-real-ip`, the visitor's public IP
  *   (https://vercel.com/docs/headers/request-headers#x-real-ip), also on rewrites from the web app
  *   (https://vercel.com/docs/rewrites#identifying-the-visitor-at-your-origin).
- * - Render (`RENDER=true`): null. Render's docs don't name a client-IP header, and the socket
- *   address there is Render's proxy.
  * - Anywhere else: the Node server's socket address.
  */
-export const createClientIpResolver = (host: {
-  VERCEL?: string | undefined;
-  RENDER?: string | undefined;
-}): ClientIp => {
+export const createClientIpResolver = (host: { VERCEL?: string | undefined }): ClientIp => {
   if (host.VERCEL === '1') {
     return (c) => {
       const value = c.req.header('x-real-ip')?.trim();
       return value !== undefined && isIP(value) !== 0 ? value : null;
     };
   }
-  if (host.RENDER === 'true') return () => null;
   // ponytail: behind a reverse proxy this is the proxy's address, so callers share one per-IP key;
   // fine for a Node server facing callers directly, needs a trusted-proxy setting behind a proxy.
   return (c) => {

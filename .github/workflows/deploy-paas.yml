@@ -1,29 +1,25 @@
 name: Deploy PaaS
 
-# Migrations for the free PaaS pilot (Vercel web + Render API + Neon).
-# App deploys are Git-driven (Vercel / Render autoDeploy). Keep the VM Deploy
-# workflow gated off (PILOT_DEPLOY_ENABLED=false) while this path is active.
+# Migrations for the free PaaS pilot (Vercel web + Vercel API + Neon).
+# CI calls this on main after its `CI OK` job passes, so only a verified commit migrates
+# (ADR-0023); workflow_dispatch runs it by hand. App deploys are Git-driven by Vercel
+# outside this repo: Vercel's Deployment Checks make them wait for these checks.
+# Keep the VM Deploy workflow gated off (PILOT_DEPLOY_ENABLED=false) while this path is active.
 
 on:
-  push:
-    branches: [main]
-    # Skip Neon migrate when the commit is docs / PR-template only.
-    # Does not stop Vercel/Render autoDeploy — those are Git-driven outside this workflow.
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-paas
-  cancel-in-progress: false
-
 jobs:
   migrate:
     name: Migrate Neon (PaaS pilot)
+    # Job-level so it holds when called from CI too; never cancel a migration mid-run.
+    concurrency:
+      group: deploy-paas
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production

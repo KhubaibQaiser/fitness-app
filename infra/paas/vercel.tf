@@ -1,10 +1,5 @@
 # Next.js web on Vercel free. Browser stays same-origin; /v1,/gate,/health
-# are rewritten to Render via API_ORIGIN (see apps/web/next.config.mjs).
-
-locals {
-  # Defaults to Render so production is unchanged until api_origin is set (ADR-0016 cutover).
-  api_origin = var.api_origin != "" ? var.api_origin : var.render_api_url
-}
+# are rewritten to the API via API_ORIGIN (see apps/web/next.config.mjs).
 
 resource "vercel_project" "web" {
   team_id         = var.vercel_team_id != "" ? var.vercel_team_id : null
@@ -29,12 +24,12 @@ resource "vercel_project" "web" {
 }
 
 # API_ORIGIN is its own resource (adopted by the import block below) because the project's inline
-# `environment` cannot adopt a variable that already exists. This is the cutover switch (api_origin).
+# `environment` cannot adopt a variable that already exists.
 resource "vercel_project_environment_variable" "web_api_origin" {
   project_id = vercel_project.web.id
   team_id    = var.vercel_team_id != "" ? var.vercel_team_id : null
   key        = "API_ORIGIN"
-  value      = local.api_origin
+  value      = var.api_origin
   target     = ["production", "preview"]
   sensitive  = false
 }

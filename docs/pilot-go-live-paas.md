@@ -3,8 +3,8 @@
 Use this when you cannot get an Oracle VM and want **$0** hosting for a short
 pilot. Full VM checklist remains in [`pilot-go-live.md`](./pilot-go-live.md).
 
-Infrastructure is code under [`infra/paas/`](../infra/paas/) (OpenTofu + Render
-Blueprint). Read that README for apply details.
+Infrastructure is code under [`infra/paas/`](../infra/paas/) (OpenTofu: Neon,
+Vercel web and Vercel API). Read that README for apply details.
 
 ## Tradeoffs (accepted)
 
@@ -12,11 +12,10 @@ Blueprint). Read that README for apply details.
   refresh, ranking refresh, or cleanup.
 - Completing a check-in still schedules the next DUE row (request-path).
 - `AI_MODE=fallback` only (template meal names).
-- Render free cold starts after idle.
 
 ## 1. Accounts
 
-- [ ] Neon, Vercel (GitHub app), Render (GitHub connected)
+- [ ] Neon, Vercel (GitHub app)
 - [ ] OpenTofu ≥ 1.6; `NEON_API_KEY` + `VERCEL_API_TOKEN` in the shell
 
 ## 2. Apply IaC
@@ -30,9 +29,8 @@ tofu init && tofu apply
 Find `neon_org_id` in Neon Console → your org → **Settings** → **General**
 (Organization ID looks like `org-…`). Neon requires this for API project creation.
 
-- [ ] Render Blueprint from `infra/paas/render.yaml` (or root symlink)
-- [ ] Render secrets: `DATABASE_URL` (pooled), `JWT_ACCESS_SECRET` (`openssl rand -hex 32`), `OTP_PEPPER` (`openssl rand -hex 32`), `RESEND_API_KEY`, `EMAIL_FROM` (`GymOS <onboarding@khubaibqaiesr.com>` — verified domain, never `resend.dev`)
-- [ ] Confirm `API_ORIGIN` on Vercel matches the Render URL
+- [ ] API secrets as GitHub secrets, applied by `.github/workflows/infra-paas.yml` (see the `infra/paas` README): `API_JWT_ACCESS_SECRET`, `API_OTP_PEPPER`, `RESEND_API_KEY`; `EMAIL_FROM` as a variable (`GymOS <onboarding@khubaibqaiesr.com>`, a verified domain, never `resend.dev`)
+- [ ] Set the `PAAS_API_ORIGIN` variable to the Vercel API origin; `API_ORIGIN` on the web project follows it
 
 ## 3. GitHub
 
@@ -53,10 +51,9 @@ DATABASE_URL=<direct> PILOT_COACH_PASSWORD=<your own, 12+ characters> pnpm db:se
 
 - [ ] Open the Vercel URL → sign in as `coach@pilot.local` (seed password)
 - [ ] Create client → generate draft plan → publish → complete a check-in
-- [ ] First API call after idle may take 30–60s (Render spin-up)
 
 ## 5. Leaving this path
 
 When you get a VM (Oracle / Hetzner): follow [`pilot-go-live.md`](./pilot-go-live.md),
 set `PILOT_DEPLOY_ENABLED=true`, turn `PILOT_PAAS_DEPLOY_ENABLED` off, and tear
-down or idle the Render/Vercel free services.
+down or idle the Vercel free services.
