@@ -22,12 +22,12 @@
     "@gymos/core": "workspace:^",
     "@gymos/db": "workspace:^",
     "drizzle-orm": "^0.45.4",
-    "jose": "^6.2.18",
+    "jose": "^6.3.0",
     "luxon": "^3.7.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.17",
+    "@electric-sql/pglite": "^0.6.1",
     "@types/luxon": "^3.7.6"
   }
 }
