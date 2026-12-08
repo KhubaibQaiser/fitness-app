@@ -5,6 +5,7 @@ import {
   authFitTop,
   authLoadPhase,
   authRideEasing,
+  authSkeletonFades,
   authThemeInset,
   authTop,
   authType,
@@ -57,6 +58,13 @@ describe('loading (doc 7.1, O200)', () => {
     expect(authLoadPhase({ ready: true, elapsedMs: 549, shownAtMs: 150 })).toBe('skeleton');
     expect(authLoadPhase({ ready: true, elapsedMs: 550, shownAtMs: 150 })).toBe('form');
     expect(authLoadPhase({ ready: false, elapsedMs: 5000, shownAtMs: 150 })).toBe('skeleton');
+  });
+  it('fades a shown skeleton out over the form, but under reduced motion the form simply replaces it (7.10)', () => {
+    expect(authSkeletonFades(true, false)).toBe(true);
+    // Before, a reduced-motion skeleton still faded out and stayed mounted 240 ms, at opacity 0 over the form.
+    expect(authSkeletonFades(true, true)).toBe(false);
+    expect(authSkeletonFades(false, false)).toBe(false);
+    expect(authSkeletonFades(false, true)).toBe(false);
   });
 });
 

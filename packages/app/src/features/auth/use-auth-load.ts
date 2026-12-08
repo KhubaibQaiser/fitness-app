@@ -1,17 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { authFontsReady } from './auth-platform';
-import { AUTH, authLoadPhase } from './auth-spec';
+import { AUTH, authLoadPhase, authSkeletonFades } from './auth-spec';
 
 /**
  * What the panel holds while the screen loads (7.1, O200): null before the first client render (the server
  * draws only the sky, so no layout is shown at the wrong width), then `hold`, `skeleton` or `form`; `leaving`
- * is true for the 240 ms the skeleton fades out over the arriving form. The screen is ready when its fonts are.
+ * is true for the 240 ms the skeleton fades out over the arriving form, never under reduced motion, where the
+ * form simply replaces it (7.10). The screen is ready when its fonts are.
  */
-export const useAuthLoad = () => {
+export const useAuthLoad = (reduced: boolean) => {
   const [phase, setPhase] = useState<'hold' | 'skeleton' | 'form' | null>(null);
   const [leaving, setLeaving] = useState(false);
+  // Read when the form arrives, not when loading starts: the setting may change in between.
+  const reducedNow = useRef(reduced);
+  reducedNow.current = reduced;
   useEffect(() => {
     const t0 = Date.now();
     let ready = false;
@@ -24,7 +28,7 @@ export const useAuthLoad = () => {
       if (next === 'skeleton') shownAt ??= elapsedMs;
       setPhase(next);
       if (next === 'form') {
-        if (shownAt === null) return;
+        if (!authSkeletonFades(shownAt !== null, reducedNow.current)) return;
         setLeaving(true);
         timer = setTimeout(() => setLeaving(false), AUTH.load.crossfadeMs);
         return;

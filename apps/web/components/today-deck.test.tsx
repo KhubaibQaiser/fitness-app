@@ -538,7 +538,9 @@ describe('Glass Deck Today', () => {
       return getComputedStyle(el);
     };
     const titleRow = (host: HTMLElement) => {
-      const row = host.querySelector('[role="heading"]')?.parentElement?.parentElement;
+      // The heading sits in the title-and-date block (O254), inside the title cell, inside the header row.
+      const row =
+        host.querySelector('[role="heading"]')?.parentElement?.parentElement?.parentElement;
       if (!row) throw new Error('no header row');
       return row;
     };
@@ -597,8 +599,8 @@ describe('Glass Deck Today', () => {
       tick(200);
       expect(ringIn(titleRow(host))).toBeNull();
       expect(titleRow(host).textContent).not.toContain('this week');
-      const title = host.querySelector('[role="heading"]')?.parentElement;
-      if (!title) throw new Error('no title block');
+      const title = host.querySelector('[role="heading"]')?.parentElement?.parentElement;
+      if (!title) throw new Error('no title cell');
       expect(getComputedStyle(title).minHeight).toBe('56px');
       api.today = query(THREE);
       rerender();
