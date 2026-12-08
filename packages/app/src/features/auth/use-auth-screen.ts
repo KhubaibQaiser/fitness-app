@@ -64,7 +64,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   const [state, dispatch] = useReducer(authReduce, route, initialAuthState);
   const look = useAuthLook();
   const insets = useSafeAreaInsets();
-  const load = useAuthLoad();
+  const load = useAuthLoad(look.reduced);
   const queryClient = useQueryClient();
   const afterSessionChange = useAfterSessionChange();
   const [, startTransition] = useTransition();
