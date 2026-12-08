@@ -115,12 +115,65 @@ const ms = (value: string) => (value.endsWith('ms') ? parseFloat(value) : parseF
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  for (const path of PAGES) {
-    test(`${path}: nothing at opacity 0 200 ms after load, and no slide keyframes`, async ({
+  // The screen arrives after hydration, not at a time after `load`: /login waits for its fonts (an invisible
+  // 150 ms hold, then a skeleton for at least 400 ms; auth design.md 7.1), then fades its blocks in from 0.
+  // A fixed "200 ms after load" lands in that arrival on a machine of the wrong speed (it failed in CI at
+  // 7e15bdae and fails on 414d45cf too under 3x CPU throttling), so the check waits for the screen itself.
+  const ARRIVED = {
+    '/login': (page: Page) => page.getByLabel('Email'),
+    '/login/missing': (page: Page) => page.getByText("This screen isn't on the roster"),
+  } as const;
+
+  // Fonts held back 700 ms make /login take its skeleton path: the form must simply replace the skeleton
+  // (auth 7.10), not leave it fading over the form and then at opacity 0 until a timer drops it.
+  const CASES = [
+    ...PAGES.map((path) => ({ path, slowFonts: false })),
+    { path: '/login' as const, slowFonts: true },
+  ];
+
+  for (const { path, slowFonts } of CASES) {
+    test(`${path}${slowFonts ? ' with slow fonts' : ''}: once the screen arrives every fade ends within 120 ms and leaves nothing at opacity 0, and no slide keyframes`, async ({
       page,
     }) => {
+      if (slowFonts)
+        await page.route(/\.woff2$/, async (route) => {
+          await new Promise((done) => setTimeout(done, 700));
+          await route.continue();
+        });
       await page.goto(path, { waitUntil: 'load' });
-      await page.waitForTimeout(200);
+      // Attached and laid out; Playwright's visibility ignores opacity, so its fade may not have begun.
+      await expect(ARRIVED[path](page)).toBeVisible();
+      // Under reduced motion a fade is 120 ms with no delay (shared design.md 10.6): nothing may wait longer.
+      const fades = await page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter(
+            (animation) =>
+              animation.effect instanceof KeyframeEffect &&
+              animation.effect.getKeyframes().some((frame) => frame.opacity !== undefined),
+          )
+          .map((animation) => Number(animation.effect?.getComputedTiming().endTime)),
+      );
+      expect(fades.filter((endTime) => !(endTime <= 120))).toEqual([]);
+      // Let them end; anything still at opacity 0 after that is stuck hidden.
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((animation) =>
+              Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
+            )
+            .map((animation) =>
+              animation.finished.then(
+                () => undefined,
+                (error: unknown) => {
+                  // A cancelled animation (replaced by another) rejects with AbortError and has ended.
+                  if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+                },
+              ),
+            ),
+        ),
+      );
       const state = await motionState(page);
       expect(state.atZero).toEqual([]);
       expect(state.slides).toEqual([]);
