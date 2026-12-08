@@ -27,6 +27,16 @@ describe("Today's dev fixtures", () => {
     },
   );
 
+  it('sparse puts a new client on top: one weigh-in, no earlier notes, no plan', () => {
+    const r = parsed(dev('sparse'));
+    if (!r.ok) throw r.error;
+    const top = r.data.clients[0];
+    expect(top?.name).toBe('Demo client 3');
+    expect(top?.weighIns).toEqual([]);
+    expect(top?.earlierNotes).toEqual([]);
+    expect(top?.plan).toBeNull();
+  });
+
   it("populated is the prototype's eight clients in the ruled order, with its numbers", () => {
     const r = parsed(dev('populated'));
     if (!r.ok) throw r.error;
