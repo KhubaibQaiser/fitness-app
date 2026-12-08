@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # A newer push replaces a PR run; runs on main queue instead, so a migration that started is never cut off.
+  # A newer push replaces a PR run. On main a running run is never cancelled, so a started migration finishes;
+  # GitHub keeps one pending run per group, so a waiting main run can still be replaced by a newer push.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

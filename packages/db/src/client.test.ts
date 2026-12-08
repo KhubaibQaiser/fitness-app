@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { runtimeOptions } from './client';
 
 describe('runtimeOptions', () => {
-  it('leaves prepared statements at the driver default when unset (Render/VM path)', () => {
+  it('leaves prepared statements at the driver default when unset (VM path)', () => {
     expect(runtimeOptions(4)).not.toHaveProperty('prepare');
     expect(runtimeOptions(4).max).toBe(4);
   });

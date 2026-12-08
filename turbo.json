@@ -10,7 +10,13 @@
       "cache": false,
       "persistent": true
     },
-    "typecheck": {},
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "typecheck": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json", "$TURBO_ROOT$/tsconfig.json"]
+    },
     "lint": {
       "dependsOn": ["^lint"],
       "inputs": [
@@ -21,6 +27,12 @@
       ]
     },
     "test": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.json"
+      ],
       "outputs": ["coverage/**"]
     },
     "@gymos/ui#test": {
@@ -31,11 +43,13 @@
         "$TURBO_ROOT$/docs/adr/0019-floodlight-tokens-and-glass.md",
         "$TURBO_ROOT$/infra/tenants/pilot.json",
         "$TURBO_ROOT$/packages/app/src/**"
-      ]
+      ],
+      "dependsOn": ["transit"]
     },
     "@gymos/api#test": {
       "outputs": ["coverage/**"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/infra/tenants/pilot.json"]
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/infra/tenants/pilot.json"],
+      "dependsOn": ["transit"]
     }
   }
 }

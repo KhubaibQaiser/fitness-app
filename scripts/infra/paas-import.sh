@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Idempotent one-time adoption of the resources first created from a laptop (local state) into the R2 state.
-# Skips anything already in state. Needs: NEON_API_KEY, VERCEL_API_TOKEN, optional VERCEL_TEAM_ID, NEON_PROJECT_ID, TF_VAR_neon_org_id.
+# Skips anything already in state. Needs: NEON_API_KEY, VERCEL_API_TOKEN, optional VERCEL_TEAM_ID, NEON_PROJECT_ID, TF_VAR_neon_org_id,
+# TF_VAR_api_origin (no default since ADR-0023).
 set -euo pipefail
 cd "$(dirname "$0")/../../infra/paas"
 name="${TF_VAR_project_name:-gymos-pilot}"

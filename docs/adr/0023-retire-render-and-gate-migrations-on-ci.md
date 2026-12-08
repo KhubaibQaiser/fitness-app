@@ -21,12 +21,16 @@ could still migrate the production database. Vercel deploys from git outside thi
 2. Terraform: drop `render_api_url`; `api_origin` has no default and must be an `https://` origin, so a plan without
    `PAAS_API_ORIGIN` fails instead of pointing the web app at nothing. Edited only; nothing was planned or applied.
 3. Migrations: `ci.yml` calls `deploy-paas.yml` (now `workflow_call` plus `workflow_dispatch`) on `main` after the
-   aggregate `CI OK` job passes. CI runs on `main` queue instead of cancelling each other, so a started migration is
-   never cut off.
+   aggregate `CI OK` job passes. A running CI run on `main` is never cancelled, so a started migration finishes;
+   GitHub keeps one pending run per concurrency group, so a waiting `main` run can be replaced by a newer push,
+   whose migration then covers both commits.
 4. CI: the single serial `quality` job is split into parallel jobs (format, lint, typecheck, test, OpenAPI drift, repo
    scripts, web build and Playwright smoke, audit) that share one setup action with the pnpm store cache. Every gate is
    kept. `CI OK` needs all jobs and is the check to require. Lint, typecheck and test restore the Turbo cache with
-   `actions/cache`; on `main` `TURBO_FORCE=true` re-runs everything, so `main` never trusts a cached result.
+   `actions/cache`; on `main` `TURBO_FORCE=true` re-runs everything, so `main` never trusts a cached result. For a
+   cache hit to be safe, each cached task's hash must cover its dependencies: `lint` depends on `^lint`, and
+   `typecheck` and `test` on a `transit` task (`dependsOn: ["^transit"]`), so a change in `packages/core` re-runs
+   the typecheck and tests of every package that depends on it.
 5. Not adopted: `turbo --affected` and strict env mode. `--affected` picks packages from the git diff, not from task
    inputs, so it would skip `@gymos/ui#test` when only its declared inputs outside the package change (tokens JSON, ADR-0019,
    `infra/tenants/pilot.json`, `packages/app/src`) and would miss root config changes; the Turbo cache already skips
@@ -45,4 +49,9 @@ could still migrate the production database. Vercel deploys from git outside thi
 - Docs-only commits now run the migration job too (it was skipped by `paths-ignore`); with no new migration it is a
   no-op.
 - Each job installs on its own; the pnpm store cache keeps that to the link step.
+- The Turbo cache only grows: each run restores the previous `.turbo/cache`, adds to it and saves a new entry.
+  GitHub evicts the oldest caches past the repository's 10 GB limit, which can push out the pnpm, Next and Playwright
+  caches; revisit with a pruning step or a size cap if that shows up.
+- `migrate` passes secrets with `secrets: inherit` so `DATABASE_URL` reaches the called workflow whether it is a
+  repository or a `production` environment secret; narrow it once that is known.
 - Revisit `--affected` if the Turbo cache stops paying off, and strict env mode once task env vars are audited.

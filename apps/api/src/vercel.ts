@@ -5,7 +5,7 @@ import { loadEnv } from './env';
 import { memoizeAsync } from './lazy-app';
 
 /**
- * Vercel entry (ADR-0016). Render/VM keep using `src/index.ts`. The app is
+ * Vercel entry (ADR-0016). The VM path keeps using `src/index.ts`. The app is
  * built lazily, once per instance. Use Neon's pooled URL; prepared
  * statements are off because the pooler runs in transaction mode.
  */
