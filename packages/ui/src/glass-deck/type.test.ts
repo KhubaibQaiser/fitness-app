@@ -51,7 +51,8 @@ describe('text styles', () => {
     expect(() => gdTextStyle('body', 'phone', true)).toThrow();
   });
   it('refuses a role at a width where the doc hides it', () => {
-    expect(() => gdTextStyle('date', 'phone')).toThrow(/not drawn/);
+    expect(() => gdTextStyle('weekTotal', 'phone')).toThrow(/not drawn/);
+    expect(gdTextStyle('date', 'phone').fontSize).toBe(12);
     expect(gdTextStyle('date', 'desktop').fontSize).toBe(14);
   });
   it('caps system text growth: reading 1.3, controls 1.15, big figures none', () => {
