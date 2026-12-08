@@ -20,7 +20,7 @@
     "@gymos/core": "workspace:^",
     "drizzle-orm": "^0.45.4",
     "luxon": "^3.7.2",
-    "postgres": "^3.4.9",
+    "postgres": "^4.2.0",
     "uuidv7": "^1.2.1"
   },
   "devDependencies": {
