@@ -42,13 +42,20 @@
         "$TURBO_ROOT$/docs/revamp/reference/tokens.floodlight.json",
         "$TURBO_ROOT$/docs/adr/0019-floodlight-tokens-and-glass.md",
         "$TURBO_ROOT$/infra/tenants/pilot.json",
-        "$TURBO_ROOT$/packages/app/src/**"
+        "$TURBO_ROOT$/packages/app/src/**",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.json"
       ],
       "dependsOn": ["transit"]
     },
     "@gymos/api#test": {
       "outputs": ["coverage/**"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/infra/tenants/pilot.json"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/infra/tenants/pilot.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.json"
+      ],
       "dependsOn": ["transit"]
     }
   }
