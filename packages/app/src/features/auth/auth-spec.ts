@@ -123,6 +123,12 @@ export const authLoadPhase = ({
 };
 
 /**
+ * Whether a shown skeleton fades out over the arriving form (7.1) or is simply replaced by it, as under
+ * reduced motion (7.10). A skeleton never shown has nothing to fade.
+ */
+export const authSkeletonFades = (shown: boolean, reduced: boolean): boolean => shown && !reduced;
+
+/**
  * The easing of the brand's ride (open point 16): the layout spring's sampled curve with its small overshoot
  * cut off, so a ride up to the fit floor never takes the brand past it. A browser without
  * `linear()` gets the shared stand-in curve.
