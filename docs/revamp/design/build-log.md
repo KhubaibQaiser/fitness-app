@@ -255,6 +255,10 @@ Not changed, with the measurement:
 1. **Shared parts: `GdIconButton` and `GdIconSwap`** (owner's pick "Shared GdIconButton + GdIconSwap (Recommended)", O252). `GdIconButton` (`gd-icon-button.tsx`): round, 44 touch target (`GD_ICON_BUTTON.target`), far-glass disc of `seat` px, the Glass Deck press, focus ring, a required accessible `name`, `onPress`, children. `GdIconSwap` (`gd-icon-swap.tsx`, with `gd-icon-swap-item` web and native, `use-gd-icon-swap-item` web and native, and `gd-icon-swap-types.ts` holding the props and the one layout style both variants use): shows one of its named icons and crosses them with the turn, scale and fade; the poses, 240 ms and the `out` curve are `GD_ICON_SWAP_POSE` and `GD_ICON_SWAP` in `gd-icon-swap-spec.ts` (tested against the shared constants). Neither is in the design doc; the swap's turn and scale are the owner's request. The auth feature has one `AuthThemeToggle` and its hook, no platform file; the auth-only copies (`auth-theme-icon`, `use-auth-theme-icon`, `authThemeSwap`) are gone.
 2. **Native check of the shared parts:** typechecked only, as before.
 
+### 2026-12-07, Today: date on the phone (O254)
+
+1. **The date shows under the title on the phone too.** `TodayHeader` now puts "Today" and the date in one column block on both layouts, and the `date` role has a phone size of 12/16 (the owner's pick "12/16, smaller", O254); desktop stays 14/20. Today design 3.1 and its phone table (2.1) still say "desktop only" and need the design lane's update.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
