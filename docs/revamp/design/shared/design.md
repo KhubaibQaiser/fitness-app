@@ -25,27 +25,28 @@ Light is the default, on `:root`. Dark is under `[data-theme=dark]`. The app fol
 
 ### 2.1 Ink, status and surfaces
 
-| Token     | Role                                                                       | Light                   | Dark                    |
-| --------- | -------------------------------------------------------------------------- | ----------------------- | ----------------------- |
-| `base`    | Sky floor, page background                                                 | `#e4eceb`               | `#0a2329`               |
-| `vig`     | Vignette at the top of the sky, the hero's veil                            | `rgba(228,236,235,.5)`  | `rgba(10,35,41,.62)`    |
-| `ink`     | Primary text and lines                                                     | `#0c1f23`               | `#f4f8f7`               |
-| `ink-2`   | Secondary text, inactive labels, captions                                  | `#34494c`               | `#cad8d7`               |
-| `ink-sky` | Text set straight on the sky (title, date, week text)                      | `#0c1f23`               | `#ffffff`               |
-| `flag`    | Red flag text, icon, chart end marker                                      | `#a12f18`               | `#ffc7ba`               |
-| `over`    | Overdue text, icon, chart end marker                                       | `#774600`               | `#ffd99f`               |
-| `draft`   | Draft text, icon, chart end marker                                         | `#0a5c55`               | `#a3ecdf`               |
-| `lens`    | Primary button, done token, badge, done stamp, ring arc, phone cursor      | `#0c1f23`               | `#f4f8f7`               |
-| `on-lens` | Text and icons on the lens                                                 | `#f2f7f6`               | `#061417`               |
-| `focus`   | Focus ring                                                                 | `#0c1f23`               | `#f4f8f7`               |
-| `rule`    | 1 px rules, field edges, chart baseline                                    | `rgba(12,31,35,.13)`    | `rgba(255,255,255,.16)` |
-| `arc`     | Week ring track                                                            | `rgba(12,31,35,.18)`    | `rgba(255,255,255,.14)` |
-| `thumb`   | Sliding thumb, plan chip                                                   | `rgba(255,255,255,.75)` | `rgba(255,255,255,.13)` |
-| `field`   | Inset fields, token disc (desktop), skeleton bars, Cancel, the turn seat   | `rgba(255,255,255,.55)` | `rgba(255,255,255,.07)` |
-| `hover`   | Hover fill of a desktop list row (Clients 9.16; Today declares it, unused) | `rgba(255,255,255,.3)`  | `rgba(255,255,255,.05)` |
-| `scrim`   | Behind the sheet                                                           | `rgba(20,44,50,.28)`    | `rgba(2,10,12,.5)`      |
-| `veil`    | The base colour laid over the sky behind a full-height list (Clients)      | `rgba(228,236,235,.62)` | `rgba(10,35,41,.62)`    |
-| `bar`     | The pinned bar's frozen glass once content passes beneath it (9.22)        | `rgba(243,247,246,.86)` | `rgba(8,32,38,.88)`     |
+| Token         | Role                                                                       | Light                   | Dark                    |
+| ------------- | -------------------------------------------------------------------------- | ----------------------- | ----------------------- |
+| `base`        | Sky floor, page background                                                 | `#e4eceb`               | `#0a2329`               |
+| `vig`         | Vignette at the top of the sky, the hero's veil                            | `rgba(228,236,235,.5)`  | `rgba(10,35,41,.62)`    |
+| `ink`         | Primary text and lines                                                     | `#0c1f23`               | `#f4f8f7`               |
+| `ink-2`       | Secondary text, inactive labels, captions                                  | `#34494c`               | `#cad8d7`               |
+| `placeholder` | Field placeholder: `ink-2` at 60%, fainter than the label (ruled, O256)    | `rgba(52,73,76,.6)`     | `rgba(202,216,215,.6)`  |
+| `ink-sky`     | Text set straight on the sky (title, date, week text)                      | `#0c1f23`               | `#ffffff`               |
+| `flag`        | Red flag text, icon, chart end marker                                      | `#a12f18`               | `#ffc7ba`               |
+| `over`        | Overdue text, icon, chart end marker                                       | `#774600`               | `#ffd99f`               |
+| `draft`       | Draft text, icon, chart end marker                                         | `#0a5c55`               | `#a3ecdf`               |
+| `lens`        | Primary button, done token, badge, done stamp, ring arc, phone cursor      | `#0c1f23`               | `#f4f8f7`               |
+| `on-lens`     | Text and icons on the lens                                                 | `#f2f7f6`               | `#061417`               |
+| `focus`       | Focus ring                                                                 | `#0c1f23`               | `#f4f8f7`               |
+| `rule`        | 1 px rules, field edges, chart baseline                                    | `rgba(12,31,35,.13)`    | `rgba(255,255,255,.16)` |
+| `arc`         | Week ring track                                                            | `rgba(12,31,35,.18)`    | `rgba(255,255,255,.14)` |
+| `thumb`       | Sliding thumb, plan chip                                                   | `rgba(255,255,255,.75)` | `rgba(255,255,255,.13)` |
+| `field`       | Inset fields, token disc (desktop), skeleton bars, Cancel, the turn seat   | `rgba(255,255,255,.55)` | `rgba(255,255,255,.07)` |
+| `hover`       | Hover fill of a desktop list row (Clients 9.16; Today declares it, unused) | `rgba(255,255,255,.3)`  | `rgba(255,255,255,.05)` |
+| `scrim`       | Behind the sheet                                                           | `rgba(20,44,50,.28)`    | `rgba(2,10,12,.5)`      |
+| `veil`        | The base colour laid over the sky behind a full-height list (Clients)      | `rgba(228,236,235,.62)` | `rgba(10,35,41,.62)`    |
+| `bar`         | The pinned bar's frozen glass once content passes beneath it (9.22)        | `rgba(243,247,246,.86)` | `rgba(8,32,38,.88)`     |
 
 ### 2.2 Glass and edges
 
@@ -476,7 +477,7 @@ Near glass, floating, a modal dialog (`aria-modal`, labelled by its title, descr
 
 Scrim: `scrim` colour, z-index 50 (sheet 51), opacity over 240 ms. The page never scrolls sideways (the root clips), because the desktop sheet waits off the right edge.
 
-Inside: title (24/28 display 650), a hint line (14/20 `ink-2`, its bold part `ink` 500), fields 16 apart. A field label is 14/20 500 `ink-2`, 8 above its input. Inputs and text areas: `min-height:48px`, padding `12px 16px`, radius 16, `field` fill, `inset 0 0 0 1px rule`, caret `ink`, placeholder `ink-2`, focus ring offset 1 px. A text area (`rows="3"`) is three lines tall (computed 96: 3 × 24 + 24 padding, so its 48 minimum does not bind), has no resize handle (`resize: none`) and does not grow; a longer note scrolls inside it. **One field look (ruled, O200):** later forms, the New client sheet included, use the field well of 9.11; this bordered input is retired, kept only in Today's stand-in sheet, which is not built. A multi-line field is the same well: label 8 from the top, at least 104 tall, growing with the text to 200, then scrolling inside (proposed default, O200; no approved file draws it). A choice is a segmented control on `field` with a `rule` edge, radius 18, thumb radius 14, options sharing the width. Two buttons, 8 apart, 24 below the last field: Cancel and the primary, each sharing the width. React Native (designers' notes): Reanimated on a `BlurView`, or a native sheet. A native sheet would not match this look; keeping or dropping that option is open point 27.
+Inside: title (24/28 display 650), a hint line (14/20 `ink-2`, its bold part `ink` 500), fields 16 apart. A field label is 14/20 500 `ink-2`, 8 above its input. Inputs and text areas: `min-height:48px`, padding `12px 16px`, radius 16, `field` fill, `inset 0 0 0 1px rule`, caret `ink`, placeholder `placeholder` (`ink-2` at 60%, O256), focus ring offset 1 px. A text area (`rows="3"`) is three lines tall (computed 96: 3 × 24 + 24 padding, so its 48 minimum does not bind), has no resize handle (`resize: none`) and does not grow; a longer note scrolls inside it. **One field look (ruled, O200):** later forms, the New client sheet included, use the field well of 9.11; this bordered input is retired, kept only in Today's stand-in sheet, which is not built. A multi-line field is the same well: label 8 from the top, at least 104 tall, growing with the text to 200, then scrolling inside (proposed default, O200; no approved file draws it). A choice is a segmented control on `field` with a `rule` edge, radius 18, thumb radius 14, options sharing the width. Two buttons, 8 apart, 24 below the last field: Cancel and the primary, each sharing the width. React Native (designers' notes): Reanimated on a `BlurView`, or a native sheet. A native sheet would not match this look; keeping or dropping that option is open point 27.
 
 The fields of the check-in form itself belong to the check-in screen (S07), which is not designed yet.
 
@@ -541,7 +542,7 @@ Introduced by auth. A text field is one of the recessed wells (section 4) with i
 | Well        | `display: block`, height 56, radius 16, `background: well`, the well shadow (`inset 0 2px 4px -1px well-sh, inset 0 -1px 0 well-lo, 0 1px 0 well-lip`). Background and shadow transition over 240 ms                                                                                           |
 | Label       | Absolutely placed 16 from the left, 8 from the top, above the input; 12/16 weight 500 in `ink-2`; takes no pointer events. Colour transitions over 140 ms `linear`. Measured box: 16 tall at the well's y + 8                                                                                  |
 | Input       | Covers the whole well (`inset: 0`, full width and height), so a tap anywhere in the well focuses it. Padding `26px 16px 6px`; no border, no background, no outline of its own; caret `ink`; 16/24 weight 400; long values end in an ellipsis. Measured: the value line sits at y + 26, 24 tall |
-| Placeholder | `ink-2` at full opacity                                                                                                                                                                                                                                                                        |
+| Placeholder | `placeholder` (`ink-2` at 60%, O256)                                                                                                                                                                                                                                                           |
 | Autofill    | The browser's autofill fill is held off (text fill `ink`, background colour transition 99999 s), so an autofilled field keeps the well's look. Untested (auth open points)                                                                                                                     |
 
 **Focus** (on `:focus`, so a tap shows it too, not only the keyboard): the well's fill changes from `well` to `field` over 240 ms; a 2 px `focus` ring cuts in, drawn inside at −2 px; the label turns to `ink` over 140 ms.
@@ -689,7 +690,7 @@ It is pinned when the scroller's `scrollTop` is greater than the title row's hei
 
 - Height 44, radius 20, `background: well`, the well shadow; background transitions over 240 ms.
 - Search icon (`search`, 20 px, stroke 1.75) absolutely placed 14 from the left, centred, `ink-2`, no pointer events.
-- Input: fills the well; padding `0 46px 0 44px`; no border, background or outline of its own; 16/24 weight 400 `f-ui` (16 px so iOS does not zoom); caret `ink`; a long value ends in an ellipsis. Placeholder "Search by name", `ink-2` at full opacity.
+- Input: fills the well; padding `0 46px 0 44px`; no border, background or outline of its own; 16/24 weight 400 `f-ui` (16 px so iOS does not zoom); caret `ink`; a long value ends in an ellipsis. Placeholder "Search by name", `placeholder` (`ink-2` at 60%, O256).
 - Attributes: `type="text"`, `role="searchbox"`, `inputmode="search"`, `enterkeyhint="search"`, `autocomplete`, `autocapitalize`, `autocorrect` off, `spellcheck="false"`, `aria-keyshortcuts="/"`, `aria-controls` the list. Its label, "Search clients by name", is visually hidden and read out.
 - Focus (any focus, `:has(input:focus)`): fill `well` → `field`; a 2 px `focus` ring inside at −2 px.
 - Clear button: absolutely placed at the right, 44 × 44, round, `ink-2`, holding a 24 px round disc (`field`, `inset 0 0 0 1px edge`) with an `x` icon of 14 px, stroke 2.4. Hidden while the field is empty: opacity 0, `scale: .6`, no pointer events, `tabindex="-1"`. With a value: opacity 1, scale 1, `tabindex="0"`. Opacity over 240 ms; scale over 390 ms on the control spring curve; it presses like any control. Named "Clear search". Focus ring offset −8 px. A press empties the field, keeps focus in it and announces the count.
@@ -1134,7 +1135,7 @@ Nothing scrolls sideways: the root clips overflow. Overscroll is off on the body
 | Ink on the sheet                                               | 14.38   | 9.78    | 4.5   |
 | Secondary ink on the sheet                                     | 8.07    | 7.13    | 4.5   |
 | Ink in a field, on Cancel                                      | 15.78   | 7.93    | 4.5   |
-| Placeholder, unselected choice                                 | 8.85    | 5.78    | 4.5   |
+| Unselected choice (placeholder: O256)                          | 8.85    | 5.78    | 4.5   |
 | Ink on the choice thumb                                        | 16.68   | 5.54    | 4.5   |
 | Ink in a well, desktop pane (estimated)                        | 11.2    | 11.3    | 4.5   |
 | Secondary ink in a well, desktop pane (estimated)              | 6.3     | 8.2     | 4.5   |
@@ -1153,9 +1154,9 @@ The form parts (9.10 to 9.14), from the auth designer's computed figures (round 
 | Secondary ink on the form panel                                      | 6.87                       | 5.66                      | 4.5                                                              |
 | Error sentence and icon on the form panel                            | 5.15                       | 5.59                      | 4.5                                                              |
 | Ink in a well (typed value, code digits)                             | 11.15                      | 10.66                     | 4.5                                                              |
-| Secondary ink in a well (label, placeholder, reveal icon)            | 6.25                       | 7.78                      | 4.5                                                              |
+| Secondary ink in a well (label, reveal icon; placeholder: O256)      | 6.25                       | 7.78                      | 4.5                                                              |
 | Ink in a focused field (value, label, caret)                         | 14.73                      | 6.40                      | 4.5                                                              |
-| Secondary ink in a focused field (placeholder; the lowest text pair) | 8.26                       | 4.67                      | 4.5                                                              |
+| Secondary ink in a focused field (placeholder before O256)           | 8.26                       | 4.67                      | 4.5                                                              |
 | Focus ring against the form panel                                    | 12.24                      | 7.76                      | 3                                                                |
 | Label on the primary, also under the waiting band                    | 6.50                       | 11.34                     | 4.5                                                              |
 | Error edge against its well (not relied on: the sentence carries it) | 2.64                       | 3.99                      | none                                                             |

@@ -477,9 +477,9 @@ The designer computed every pair against its worst backdrop (method in shared 12
 | Initials, "New client" on far glass                                             | 14.36               | 11.96               | 4.5     |
 | Chip label, unselected, plate at rest                                           | 8.05                | 8.73                | 4.5     |
 | Chip label, selected, on the thumb                                              | 16.31               | 7.96                | 4.5     |
-| Search text / placeholder in the well, plate at rest                            | 13.04 / 7.31        | 14.31 / 10.45       | 4.5     |
+| Search text / placeholder (before O256), plate at rest                          | 13.04 / 7.31        | 14.31 / 10.45       | 4.5     |
 | Chip label, unselected, plate pinned (worst case)                               | 5.99                | 5.49                | 4.5     |
-| Search placeholder, plate pinned                                                | 5.47                | 7.61                | 4.5     |
+| Search placeholder (before O256), pinned                                        | 5.47                | 7.61                | 4.5     |
 | Card name, figure / sentence, caption                                           | 12.65 / 7.10        | 7.36 / 5.37         | 4.5     |
 | Card strip: red flag / overdue, off track / due, new                            | 5.33 / 5.88 / 5.85  | 5.30 / 5.89 / 5.86  | 4.5     |
 | Well label / value                                                              | 6.46 / 11.52        | 7.50 / 10.27        | 4.5     |

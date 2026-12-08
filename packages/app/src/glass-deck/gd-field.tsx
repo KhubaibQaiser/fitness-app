@@ -125,7 +125,7 @@ export const GdField = ({
             onFocus={f.onFocus}
             onBlur={f.onBlur}
             placeholder={placeholder}
-            placeholderTextColor={f.c.ink2}
+            placeholderTextColor={f.c.placeholder}
             secureTextEntry={password && !shown}
             // The panel's leaving copy empties every secret input (web: `data-gd-secret`).
             {...(password ? ({ dataSet: { gdSecret: 'true' } } as object) : null)}
