@@ -96,6 +96,9 @@ export default tseslint.config(
     files: ['apps/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],
     plugins: { boundaries },
     settings: {
+      // Match element patterns against repo-relative paths even when ESLint runs from a package folder
+      // (per-package `lint` through turbo); without it every file falls outside the elements.
+      'boundaries/root-path': import.meta.dirname,
       'boundaries/include': ['apps/**/*', 'packages/**/*'],
       // Pre-declared for alignment phases P2–P4 (docs/alignment-initiative.md; packages/charts, i18n,
       // app-client, app-admin, and client/admin app shells do not exist yet).

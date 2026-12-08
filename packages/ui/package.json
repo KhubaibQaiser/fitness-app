@@ -14,7 +14,8 @@
   "scripts": {
     "test": "vitest run",
     "tokens:generate": "node scripts/generate-tokens.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",

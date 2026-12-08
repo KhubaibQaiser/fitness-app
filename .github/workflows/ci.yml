@@ -53,9 +53,6 @@ jobs:
         run: pnpm format:check
       - name: Lint (incl. module boundaries)
         run: pnpm lint
-        # One ESLint process holds every package's type graph; the default ~4.1 GB heap left ~150 MB (#262).
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
       - name: Typecheck
         run: pnpm typecheck
       - name: OpenAPI drift check
@@ -69,6 +66,8 @@ jobs:
         run: pnpm test:agent-hooks
       - name: PR contract tests
         run: pnpm test:pr-contract
+      - name: ESLint config tests (boundaries from a package folder)
+        run: pnpm test:lint-config
       - name: Agent diff scorer (bans and app.ts budget)
         # The scorer's lint, typecheck and test steps already ran above.
         run: ./scripts/eval-agent-diff.sh
