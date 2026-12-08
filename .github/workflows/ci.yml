@@ -10,10 +10,13 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push replaces a PR run; runs on main queue instead, so a migration that started is never cut off.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GITLEAKS_VERSION: 8.30.1
+  # main re-runs every turbo task in full; PRs replay cached results whose inputs did not change (ADR-0023).
+  TURBO_FORCE: ${{ github.event_name == 'push' }}
 
 jobs:
   secrets:
@@ -35,33 +38,77 @@ jobs:
       - name: Scan full git history
         run: /tmp/gitleaks git --redact --exit-code 1
 
-  quality:
-    name: Format · lint · typecheck · test
+  format:
+    name: Format check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm format:check
+
+  lint:
+    name: Lint (incl. module boundaries)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      # The workflow file is in the key so a change to this file's env starts a fresh cache.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-lint-${{ hashFiles('.github/workflows/ci.yml') }}-${{ github.sha }}
+          restore-keys: turbo-lint-${{ hashFiles('.github/workflows/ci.yml') }}-
+      - run: pnpm lint
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-typecheck-${{ hashFiles('.github/workflows/ci.yml') }}-${{ github.sha }}
+          restore-keys: turbo-typecheck-${{ hashFiles('.github/workflows/ci.yml') }}-
+      - run: pnpm typecheck
+
+  test:
+    name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Node-24 action runtime (v4 still targets deprecated Node 20).
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - name: Install (frozen lockfile)
-        run: pnpm install --frozen-lockfile
-      - name: Format check
-        run: pnpm format:check
-      - name: Lint (incl. module boundaries)
-        run: pnpm lint
-      - name: Typecheck
-        run: pnpm typecheck
-      - name: OpenAPI drift check
-        run: |
+          path: .turbo/cache
+          key: turbo-test-${{ hashFiles('.github/workflows/ci.yml') }}-${{ github.sha }}
+          restore-keys: turbo-test-${{ hashFiles('.github/workflows/ci.yml') }}-
+      - run: pnpm test
+
+  openapi:
+    name: OpenAPI drift check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: |
           pnpm --filter @gymos/api openapi:generate
           pnpm exec prettier --write packages/contracts/openapi/openapi.v1.json
           git diff --exit-code packages/contracts/openapi/openapi.v1.json
-      - name: Test
-        run: pnpm test
+
+  repo-scripts:
+    name: Agent hooks · PR contract · lint config · diff scorer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
       - name: Agent hook tests
         run: pnpm test:agent-hooks
       - name: PR contract tests
@@ -69,18 +116,48 @@ jobs:
       - name: ESLint config tests (boundaries from a package folder)
         run: pnpm test:lint-config
       - name: Agent diff scorer (bans and app.ts budget)
-        # The scorer's lint, typecheck and test steps already ran above.
+        # Lint, typecheck and test run in their own jobs.
         run: ./scripts/eval-agent-diff.sh
         env:
           EVAL_SKIP_TURBO: '1'
+
+  web:
+    name: Web build · Playwright smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache
+          key: next-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Build (web)
         run: pnpm --filter @gymos/web build
+      - name: Playwright browser cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      # Still runs on a cache hit: --with-deps installs the OS packages, and the download is skipped.
       - name: Install Playwright Chromium
         run: pnpm --filter @gymos/web exec playwright install --with-deps chromium
       - name: Playwright smoke (login screen)
         run: pnpm --filter @gymos/web e2e
-      - name: Audit production dependencies
-        run: pnpm audit --prod --audit-level high
+
+  audit:
+    name: Audit production dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # pnpm audit reads the lockfile; no install needed.
+      - uses: ./.github/actions/setup
+        with:
+          install: 'false'
+      - run: pnpm audit --prod --audit-level high
 
   mobile-bundle:
     name: Mobile Metro bundle check
@@ -88,15 +165,32 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - name: Install (frozen lockfile)
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - name: Expo export (iOS) — fail if Metro cannot bundle
         working-directory: apps/mobile
         env:
           EXPO_PUBLIC_API_URL: http://localhost:8787
         run: pnpm exec expo export --platform ios --output-dir /tmp/gymos-mobile-export
+
+  # The one check branch protection and Vercel's Deployment Checks need to require.
+  ci-ok:
+    name: CI OK
+    if: ${{ always() }}
+    needs:
+      [secrets, format, lint, typecheck, test, openapi, repo-scripts, web, audit, mobile-bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail unless every CI job passed
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: |
+          echo "A CI job failed, was cancelled or was skipped: ${{ toJSON(needs.*.result) }}" >&2
+          exit 1
+
+  # Migrations run only for a commit that passed every check (ADR-0023).
+  migrate:
+    name: Migrate
+    needs: ci-ok
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/deploy-paas.yml
+    secrets: inherit

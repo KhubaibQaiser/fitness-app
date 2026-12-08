@@ -28,7 +28,7 @@ A coach can:
 6. Explicitly publish after review (`reviewed: true`). Nothing auto-publishes.
 7. Run weekly check-ins; a worker rolls attention, rankings, and cleanup overnight.
 
-Pilot economics stay near $0/month (Neon Postgres, optional Oracle/Caddy or Vercel + Render). See [`docs/pilot-go-live.md`](docs/pilot-go-live.md) and [`docs/pilot-go-live-paas.md`](docs/pilot-go-live-paas.md).
+Pilot economics stay near $0/month (Neon Postgres, optional Oracle/Caddy or Vercel). See [`docs/pilot-go-live.md`](docs/pilot-go-live.md) and [`docs/pilot-go-live-paas.md`](docs/pilot-go-live-paas.md).
 
 ---
 

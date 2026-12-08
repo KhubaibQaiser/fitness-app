@@ -138,6 +138,9 @@ Acceptance:
 - Given a stable period and no traffic to Render, When retired, Then `apps/worker`, pg-boss, `queue-db` and the
   Render Blueprint are removed in separate PRs, and `pilot-go-live-paas.md` is updated. The Dockerfile and VM
   path stay for the Oracle/Hetzner option.
+- Status: the Render Blueprint, the `RENDER` branch and `render_api_url` are removed per
+  [ADR-0023](../adr/0023-retire-render-and-gate-migrations-on-ci.md); `apps/worker`, pg-boss and `queue-db` are
+  not yet.
 
 ## Tests (to be written; each must fail before its change)
 

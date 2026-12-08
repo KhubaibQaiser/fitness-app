@@ -25,7 +25,6 @@ export type AppDeps = {
         | 'CRON_SECRET'
         | 'TENANT_TIMEZONE'
         | 'VERCEL'
-        | 'RENDER'
       >
     >;
   /** Test seam — inject a memory mailer. */

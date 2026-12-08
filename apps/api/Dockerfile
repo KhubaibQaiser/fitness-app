@@ -17,9 +17,9 @@ COPY packages/modules/package.json packages/modules/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/ui/package.json packages/ui/
 COPY packages/app/package.json packages/app/
-# Render (and similar) inject NODE_ENV=production during image build, which would
-# omit devDependencies. tsx is a runtime dependency of this image — force a full
-# filtered install and avoid BuildKit cache mounts (not needed on Render).
+# Some build hosts inject NODE_ENV=production during image build, which would
+# omit devDependencies. tsx is a runtime dependency of this image, so force a full
+# filtered install.
 RUN pnpm install --frozen-lockfile --ignore-scripts --prod=false \
       --filter @gymos/api... --filter @gymos/worker...
 

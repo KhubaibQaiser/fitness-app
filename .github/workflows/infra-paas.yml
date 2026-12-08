@@ -5,8 +5,9 @@ name: Infra PaaS
 #
 # One-time setup (GitHub → Settings):
 #   secrets: NEON_API_KEY, VERCEL_API_TOKEN, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, TF_STATE_PASSPHRASE (>=16),
-#            API_JWT_ACCESS_SECRET (>=32, same as Render before cutover), API_OTP_PEPPER, RESEND_API_KEY
-#   vars:    CLOUDFLARE_ACCOUNT_ID, NEON_ORG_ID, EMAIL_FROM, PAAS_IAC_ENABLED=true, VERCEL_TEAM_ID (team accounts only)
+#            API_JWT_ACCESS_SECRET (>=32), API_OTP_PEPPER, RESEND_API_KEY
+#   vars:    CLOUDFLARE_ACCOUNT_ID, NEON_ORG_ID, EMAIL_FROM, PAAS_IAC_ENABLED=true, VERCEL_TEAM_ID (team accounts only),
+#            PAAS_API_ORIGIN (required: the API origin the web app proxies to)
 
 on:
   pull_request:
@@ -67,7 +68,8 @@ jobs:
       TF_STATE_PASSPHRASE: ${{ secrets.TF_STATE_PASSPHRASE }}
       TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID }}
       TF_VAR_api_email_from: ${{ vars.EMAIL_FROM }}
-      # Cutover switches (ADR-0016). Unset = stay on Render and the Neon test branch.
+      # ADR-0016 switches. PAAS_API_USE_PRODUCTION_DB unset = the Vercel API uses the Neon test branch.
+      # PAAS_API_ORIGIN has no default (ADR-0023): unset fails the plan.
       TF_VAR_api_use_production_db: ${{ vars.PAAS_API_USE_PRODUCTION_DB || 'false' }}
       TF_VAR_api_origin: ${{ vars.PAAS_API_ORIGIN }}
       TF_VAR_api_jwt_access_secret: ${{ secrets.API_JWT_ACCESS_SECRET }}

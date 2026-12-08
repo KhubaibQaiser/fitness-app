@@ -47,8 +47,6 @@ let coachUserId = '';
 const mail = createMemoryEmailSender();
 /** VERCEL=1: the client IP is `x-real-ip`. */
 let onVercel: App;
-/** RENDER=true: no client IP, so the per-account limit and the route-wide cap apply. */
-let onRender: App;
 /** No host and no Node socket (app.request): no client IP either. */
 let noClientIp: App;
 
@@ -81,7 +79,6 @@ beforeAll(async () => {
   }));
   const env = { JWT_ACCESS_SECRET: JWT_SECRET, AI_MODE: 'fallback' as const };
   onVercel = buildApp({ db, manifest, env: { ...env, VERCEL: '1' }, mail });
-  onRender = buildApp({ db, manifest, env: { ...env, RENDER: 'true' } });
   noClientIp = buildApp({ db, manifest, env });
 });
 
@@ -182,16 +179,6 @@ describe('login rate limiting', () => {
 
   it('caps sign-ins with no client IP at 60 a minute for the route', async () => {
     expect(await manyCallers(noClientIp, 61, () => ({}))).toEqual([...all401(60), 429]);
-  });
-
-  it('on Render, uses the route-wide cap whatever the request headers say', async () => {
-    const statuses = await manyCallers(onRender, 61, (k) => ({
-      'cf-connecting-ip': '198.51.100.3',
-      'x-real-ip': `198.51.100.${k % 2}`,
-      'x-forwarded-for': `198.51.100.${k}`,
-    }));
-    expect(statuses).toEqual([...all401(60), 429]);
-    expect((await login(onRender, COACH, PASSWORD)).status).toBe(429);
   });
 
   it('doubles the back-off after each further failure, up to 15 minutes', async () => {
@@ -357,7 +344,7 @@ describe('login rate limiting', () => {
 
 describe('createClientIpResolver', () => {
   const resolve = async (
-    platform: { VERCEL?: string; RENDER?: string },
+    platform: { VERCEL?: string },
     headers: Record<string, string>,
     socket?: string,
   ): Promise<string | null> => {
@@ -374,10 +361,9 @@ describe('createClientIpResolver', () => {
     'cf-connecting-ip': '198.51.100.3',
   };
 
-  it('reads x-real-ip on Vercel; on Render returns null', async () => {
+  it('reads x-real-ip on Vercel', async () => {
     expect(await resolve({ VERCEL: '1' }, forwardingHeaders)).toBe('198.51.100.2');
     expect(await resolve({ VERCEL: '1' }, { 'x-forwarded-for': '198.51.100.1' })).toBeNull();
-    expect(await resolve({ RENDER: 'true' }, forwardingHeaders, '10.0.0.5')).toBeNull();
   });
 
   it('returns null for an x-real-ip that is not one IP address', async () => {
@@ -388,6 +374,11 @@ describe('createClientIpResolver', () => {
   it('uses the socket address elsewhere, not the forwarding headers', async () => {
     expect(await resolve({}, forwardingHeaders, '192.0.2.10')).toBe('192.0.2.10');
     expect(await resolve({}, forwardingHeaders)).toBeNull();
+  });
+
+  it('gives Render no special case: RENDER=true uses the socket address too', async () => {
+    const renderHost: { VERCEL?: string } = Object.fromEntries([['RENDER', 'true']]);
+    expect(await resolve(renderHost, forwardingHeaders, '192.0.2.10')).toBe('192.0.2.10');
   });
 });
 
