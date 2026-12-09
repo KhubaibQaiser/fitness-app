@@ -259,6 +259,16 @@ Not changed, with the measurement:
 
 1. **The date shows under the title on the phone too.** `TodayHeader` now puts "Today" and the date in one column block on both layouts, and the `date` role has a phone size of 12/16 (the owner's pick "12/16, smaller", O254); desktop stays 14/20. Today design 3.1 and its phone table (2.1) still say "desktop only" and need the design lane's update.
 
+### 2026-12-09, PR C1 (search plate and scrubber; the sheet and the open-client move are not in this pull request)
+
+1. **The chips' type, the key cap, the bubble and the sheet title had no role in the build's type table**, though section 5 has rows for them. Added `chipLabel` (500, 650 on; 13, 13 and 14), `searchKeyCap`, `scrubberBubble` and `sheetTitle`, each checked against its row by `type-doc.test.ts`. The search value and placeholder reuse `fieldValue` (same 16/24 400).
+2. **The `search` and `x` icons were not in `GD_ICON_SHAPES`**, and the clear button's `x` (14 px, stroke 2.4) had no entry in the size and stroke table of section 8. Added both shapes (character for character) and the use `clearSearch`.
+3. **9.17 says the plate's shadow "transitions over 240 ms" when it pins, but the glass surface owns its shadow.** The plate draws far glass at rest and, once pinned, a near `GlassDeckSurface` in a layer under the content (so the input is never remounted and keeps its focus). The glass and its shadow therefore change together, as a cut. Not built: the 240 ms shadow fade. A fade needs the surface to take a shadow opacity.
+4. **9.1 and 10.4 say the chips' counts roll, but `GdSegment` draws a count as plain text** (Today's tabs too). Not changed here, because it would change Today's tabs. The chips' counts do not roll yet.
+5. **9.19 gives no place for the thumb inside the strip.** Read from its own numbers: the thumb is 44 tall and a press jumps with its centre at `y` (the "- 26"), so it sits 4 px down; the bubble's `top: 4` agrees. `gdScrubOnThumb` uses that.
+6. **9.19 does not say what a drag does past the ends of the list.** Held inside it (`scrollTop` between 0 and the range).
+7. **9.19 does not say what the bubble names past the list's ends.** `gdScrubRow` holds the row between the first and the last; it throws for an empty list, which never has a scrubber.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
@@ -296,6 +306,10 @@ None found in this unit. The doc and the prototype agree on every number the tes
 ### 2026-12-07, PR A5 fix round 1 (the card's growth, ruling O253)
 
 1. **A change inside one content grew the card twice: shared 9.10 and the approved prototype's frames.** `gdPanelCarry` carried the whole move of the top for a change inside one content, while on a centred layout the animated height already moves the top, so at 1440x1000 on sign in with empty fields the whole card snapped 24 px down (48 px on create account) and slid back. The owner ruled "Grow evenly from the middle (Recommended)": a change inside one content now carries only what the layout does not move by itself, the rule a change of content already used. This differs from the prototype's frames on purpose. Where the top is anchored (a phone) the carry is the fit's move, as before. Unit tests: `gd-form-logic.test.ts`, `use-gd-panel-resize.test.ts`.
+
+### 2026-12-09, PR C1
+
+1. **Counts above 999.** Clients 5.2 writes "1.2k"; the week ring (shared 9.5) writes "1.0k" for 1000 and cuts, not rounds. The chips use the ring's `gdRingFigureText` (1000 reads "1.0k", 1234 "1.2k"), the one shared rule, and carry the exact number as their accessible name.
 
 ## 3. Tested native values (doc says / tested value / device)
 
@@ -652,3 +666,7 @@ Per-frame record of the panel's top and bottom (a `requestAnimationFrame` loop o
 CI's `/login: nothing at opacity 0 200 ms after load` failed on main at 7e15bdae: five form blocks at opacity 0. Measured on production builds (`next start`, Chromium, reduced motion, CPU throttling, 6 to 16 runs a point), 414d45cf and 7e15bdae fail that check in the same band, from about 2.75x to 5x: at 3x both fail 6 of 6 with CI's five blocks, at 4x both fail 6 of 6 on the hold's invisible skeleton, at 1x, 2x, 6x and 10x both pass. Pull request 359 did not make the form late: the first client effect, the form's mount and its first visible frame are within about 15 ms on the two commits, and 7e15bdae's are slightly earlier (at 2.75x mount 192 against 201 ms after load, at 5x 355 against 368), so the band's edges moved by that much and a runner at an edge can flip. Cause: the form arrives after hydration plus the font wait (`useAuthLoad`, `authFontsReady`), then fades in from opacity 0 over 120 ms (`authFormArrive`, 7.10); between the first client render and the fade's first frame something sits at opacity 0 by design (the hold's skeleton, then the blocks). "200 ms after load" lands in that window or not depending on the machine; no design doc promises it. While the form waits it is not mounted: the hold has no focusable element.
 
 The check now waits for the screen (the Email field, or the not-found text), requires every opacity animation to end within 120 ms with no delay, lets them end, and then fails on anything at opacity 0. Measuring it found one real gap: under reduced motion a shown skeleton still faded out over 120 ms and then stayed laid over the form at opacity 0 until its 240 ms timer, where 7.10 says it is simply replaced. Fixed (`authSkeletonFades` in `auth-spec.ts`, read by `useAuthLoad`); normal motion keeps the 240 ms crossfade. A new case runs /login with fonts held back 700 ms so the skeleton path is covered; it fails on the old code.
+
+### 2026-12-09, PR C1 (search plate and scrubber)
+
+Shared parts, no screenshots (ruling O221). Tests: the plate's, chips', clear button's and key cap's numbers and web transitions against doc 9.17; the scrubber's strip, thumb, bubble, show and hide timing and the drag, jump and word maths against doc 9.19 (the strip measures 636 and 852 as the Clients doc does at 390x844 and 1440x1000); the scrubber's state hook and the web pointer with the fake React runtime. Not verified on a device or in a browser: the native pan, the native motion, the pinned plate's glass, and the key cap's look.
