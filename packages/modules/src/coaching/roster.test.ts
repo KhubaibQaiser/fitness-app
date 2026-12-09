@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { DateTime } from 'luxon';
@@ -173,4 +174,37 @@ describe('latest weight with a replaced reading', () => {
     });
     expect(rows.map((row) => row.latestWeightKg)).toEqual([79]);
   });
+});
+
+describe('listRoster with a status code it does not know', () => {
+  it.each(['status', 'name'] as const)(
+    'sort=%s: throws instead of ranking or counting it as another status',
+    async (sort) => {
+      const [client] = await db
+        .insert(s.clients)
+        .values({ outletId: seeded.outletId, name: 'Mystery Code', sex: 'F', status: 'active' })
+        .returning();
+      if (!client) throw new Error('client insert failed');
+      await db
+        .insert(s.coachAssignments)
+        .values({ coachId: seeded.coachId, clientId: client.id, outletId: seeded.outletId });
+      await db.insert(s.clientAttention).values({
+        clientId: client.id,
+        score: 10,
+        reasons: [{ code: 'MYSTERY', weight: 10, since: '2026-11-01T00:00:00Z' }],
+        computedAt: '2026-11-01T00:00:00Z',
+      });
+      const principal = await resolvePrincipal(db, seeded.coachUserId);
+      const scope = resolveClientScope(principal, 'mine');
+      if (!scope.ok) throw new Error(scope.error.code);
+      try {
+        await expect(
+          listRoster(db, { scope: scope.value, query: { q: 'Mystery Code', sort, dir: 'asc' } }),
+        ).rejects.toThrow('unknown roster status code MYSTERY');
+      } finally {
+        await db.delete(s.clientAttention).where(eq(s.clientAttention.clientId, client.id));
+        await db.update(s.clients).set({ status: 'archived' }).where(eq(s.clients.id, client.id));
+      }
+    },
+  );
 });

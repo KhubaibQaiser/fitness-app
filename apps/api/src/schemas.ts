@@ -468,10 +468,18 @@ export const rosterQuery = clientScopeQuery
       description:
         "The previous page's nextCursor, issued for the same sort and dir. 422 INVALID_CURSOR when its row has left the list: reload from the first page.",
     }),
-    position: z.coerce.number().int().min(0).optional().openapi({
-      description:
-        'A 0-based place in the sorted, filtered list. The answer is the page of 50 that holds it (no rows past the end), so a jump need not walk the pages before it. Not with cursor.',
-    }),
+    position: z
+      .string()
+      .regex(/^\d+$/, 'Send whole digits only')
+      .transform(Number)
+      .pipe(z.number().int().max(Number.MAX_SAFE_INTEGER))
+      .optional()
+      .openapi({
+        type: 'integer',
+        minimum: 0,
+        description:
+          'A 0-based place in the sorted, filtered list. The answer is the page of 50 that holds it (no rows past the end), so a jump need not walk the pages before it. Not with cursor.',
+      }),
   })
   .refine((query) => query.position === undefined || query.cursor === undefined, {
     path: ['position'],
