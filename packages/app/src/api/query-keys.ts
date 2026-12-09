@@ -7,7 +7,7 @@ export const qk = {
   config: ['config'] as const,
   clients: (q?: string) => ['clients', q ?? ''] as const,
   rosterAll: ['roster'] as const,
-  roster: (query: Omit<RosterQuery, 'cursor'>) => ['roster', query] as const,
+  roster: (query: Omit<RosterQuery, 'cursor' | 'position'>) => ['roster', query] as const,
   clientDetail: (id: string) => ['clients', 'detail', id] as const,
   vitals: (clientId: string) => ['vitals', clientId] as const,
   progress: (clientId: string) => ['progress', clientId] as const,

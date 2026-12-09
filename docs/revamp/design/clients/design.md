@@ -116,7 +116,7 @@ Measured at 1440x1000:
 | Chart caption / plot   | 782 | 324 / 352 | 376 / 372 | 20 / 112 |                                                        |
 | Details well           | 782 | 484       | 376       | 188      | rows 36 tall, 344 wide (16 padding)                    |
 | "Open client"          | 750 | 728       | 440       | 56       | 24 below the card                                      |
-| Dock                   | 28  | 352       | 84        | 296      | shared 9.3                                             |
+| Dock                   | 28  | 352       | 84        | 296      | five items (O261): 28, 316, 84 × 368, shared 9.3       |
 
 Card heights measured by kind (1440x1000): red flag 616, overdue 556 (one-line sentence, four details rows), due 556, on track with five rows 592, new client with one weigh-in 480, new client with no weigh-ins 408. The card's height (`bottom`) moves over 390 ms on the control spring curve when the content changes.
 
@@ -135,7 +135,7 @@ The page, opened (measured): card 532, 88, 876 × 888 (`left: 0; right: max(0px,
 | Card          | 566 | 88  | 400   | 544    | capped by `100% - 88 - 128` = 544; its content (616) scrolls inside, with no scroll bar |
 | Plot          | 590 | 336 | 348   | 112    |                                                                                         |
 | "Open client" | 566 | 656 | 400   | 56     |                                                                                         |
-| Dock          | 16  | 232 | 84    | 296    |                                                                                         |
+| Dock          | 16  | 232 | 84    | 296    | five items (O261): 16, 196, 84 × 368 (shared 9.3)                                       |
 | Scrubber      | 412 | 132 | 28    | 612    |                                                                                         |
 
 ### 3.4 768 to 1023

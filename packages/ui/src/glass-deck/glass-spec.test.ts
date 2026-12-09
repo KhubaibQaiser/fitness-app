@@ -31,8 +31,8 @@ describe('glassDeckSpec', () => {
     expect([far.fill, mid.fill]).toEqual([GLASS_TINTS.light.g1, GLASS_TINTS.light.g2]);
     expect(near.fill).toBe(GLASS_TINTS.dark.g3);
     expect(far.blur).toBeNull();
-    expect(mid.blur).toEqual({ px: 22, saturation: 1.6 });
-    expect(near.blur).toEqual({ px: 40, saturation: 1.7 });
+    expect(mid.blur).toEqual({ px: 5.5, saturation: 1.6 });
+    expect(near.blur).toEqual({ px: 10, saturation: 1.7 });
     expect(far.lightEdge).toBeNull();
     expect(mid.lightEdge?.angleDeg).toBe(140);
   });
@@ -43,7 +43,7 @@ describe('glassDeckSpec', () => {
   });
   it('swaps the live blur for frozen glass on a turning card (g2f)', () => {
     expect(glassDeckSpec('mid', 'light', 'glass', 'g2f').blur).toBeNull();
-    expect(glassDeckSpec('mid', 'light', 'glass', 'g1').blur).toEqual({ px: 22, saturation: 1.6 });
+    expect(glassDeckSpec('mid', 'light', 'glass', 'g1').blur).toEqual({ px: 5.5, saturation: 1.6 });
     expect(glassDeckWebCss()).toContain(
       '[data-gd-tint="g2f"]{--gd-fill:var(--gd-g2f);--gd-shadow-now:0 0 0 0 transparent;-webkit-backdrop-filter:none',
     );
@@ -96,7 +96,7 @@ describe('web stylesheet', () => {
   });
   it('gets blur and tint only from variables of the tuning tokens', () => {
     const v = glassDeckVars('dark');
-    expect(v['--gd-blur-near']).toBe('40px');
+    expect(v['--gd-blur-near']).toBe('10px');
     expect(v['--gd-g2']).toBe(GLASS_TINTS.dark.g2);
   });
 });

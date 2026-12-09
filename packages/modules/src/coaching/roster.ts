@@ -76,7 +76,7 @@ export type RosterQuery = {
 type SortValue = string | number | [number, number, string] | null;
 type SortKey = { value: SortValue; id: string };
 
-/** Most urgent first (ruling O200); any other reason sorts with the new clients, none is last. */
+/** Most urgent first (ruling O200); none is last. Every code `attentionStatus` can return is here. */
 const STATUS_ORDER: readonly string[] = [
   'RED_FLAG',
   'CHECKIN_OVERDUE',
@@ -87,8 +87,7 @@ const STATUS_ORDER: readonly string[] = [
 
 const statusRank = (status: RosterStatus): number => {
   if (status.code === null) return STATUS_ORDER.length;
-  const rank = STATUS_ORDER.indexOf(status.code);
-  return rank === -1 ? STATUS_ORDER.length - 1 : rank;
+  return STATUS_ORDER.indexOf(status.code);
 };
 
 /** Longest overdue first, inside the overdue rank only. */
@@ -193,8 +192,13 @@ const statusOf = (
     ...stored.filter((r) => !CHECK_IN_STATE.has(r.code)),
     ...live,
   ]);
+  const code = reason?.code ?? null;
+  // The writers only store the codes in STATUS_ORDER, so another one is a bug, not a new client.
+  if (code !== null && !STATUS_ORDER.includes(code)) {
+    throw new Error(`unknown roster status code ${code}`);
+  }
   return {
-    code: reason?.code ?? null,
+    code,
     needsAttention,
     daysOverdue: days !== null && days > 0 ? days : null,
   };

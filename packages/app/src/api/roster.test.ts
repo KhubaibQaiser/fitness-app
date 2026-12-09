@@ -22,6 +22,14 @@ const page = (names: string[], nextCursor: string | null): RosterPage => ({
 });
 
 describe('rosterQueryOptions', () => {
+  it('does not take a position: page 2 adds a cursor, and the server rejects both', () => {
+    // @ts-expect-error position is for a single-page read, not the infinite list
+    rosterQueryOptions({ position: 0 });
+    // @ts-expect-error nor does the query key
+    qk.roster({ position: 0 });
+    expect(true).toBe(true);
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });

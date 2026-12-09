@@ -39,8 +39,8 @@ export const GD_ICON_SHAPES = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   sort: '<path d="M8 4.500v15M4 8.500l4-4 4 4M16 19.500v-15M12 15.500l4 4 4-4"/>',
   /**
-   * `sun` and `moon` are drawn for the theme toggle (PR A5): the design doc has no path data for them. Same
-   * 24-unit box, stroke and caps as the rest; the test checks their shape, not the doc.
+   * `sun` and `moon` are drawn for the theme toggle (PR A5). The doc's icon table gained their path data
+   * (Inbox, 2026-12-09); the test checks them against it and keeps them off the box edge for the round caps.
    */
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>',
   moon: '<path d="M20.100 12.700A8.100 8.100 0 1 1 11.300 3.900 6.300 6.300 0 0 0 20.100 12.700z"/>',

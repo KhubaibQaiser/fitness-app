@@ -805,15 +805,82 @@ describe('GET /v1/roster position', () => {
     expect(page.counts.all).toBe(7);
   });
 
-  it('rejects a position that is not a whole number from 0, or one sent with a cursor', async () => {
+  it.each([
+    ['empty', ''],
+    ['whitespace', ' '],
+    ['padded', ' 5'],
+    ['hex', '0x10'],
+    ['exponent', '1e3'],
+    ['negative', '-1'],
+    ['fraction', '1.5'],
+    ['plus sign', '+1'],
+    ['words', 'ten'],
+    ['beyond a safe integer', '9'.repeat(20)],
+  ])('rejects a %s position with 422 on position', async (_name, position) => {
+    const res = await roster(token.pilot, { position });
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as { code: string; detail: string };
+    expect(body.code).toBe('VALIDATION_FAILED');
+    expect(body.detail).toMatch(/^position: /);
+  });
+
+  it('rejects a repeated position', async () => {
+    const res = await request(token.pilot, '/v1/roster?position=0&position=50');
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { detail: string }).detail).toMatch(/^position: /);
+  });
+
+  it('rejects a position sent with a cursor', async () => {
     const first = await getPage(token.pilot);
-    for (const params of [
-      { position: '-1' },
-      { position: '1.5' },
-      { position: 'ten' },
-      { position: '0', cursor: first.nextCursor ?? '' },
-    ]) {
-      expect((await roster(token.pilot, params)).status).toBe(422);
+    const res = await roster(token.pilot, { position: '0', cursor: first.nextCursor ?? '' });
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as { code: string; detail: string };
+    expect(body.code).toBe('VALIDATION_FAILED');
+    expect(body.detail).toBe('position: Send a position or a cursor, not both');
+  });
+
+  it.each(['asc', 'desc'])(
+    'sort=status dir=%s: a position holds the page that has it',
+    async (dir) => {
+      const pages = await walk(token.pilot, { scope: 'all', sort: 'status', dir });
+      const got = await getPage(token.pilot, { scope: 'all', sort: 'status', dir, position: '75' });
+      expect(got.items.map((r) => r.id)).toEqual(pages[1]?.items.map((r) => r.id));
+    },
+  );
+
+  it('dir=desc: a position holds the page that has it', async () => {
+    const pages = await walk(token.pilot, { scope: 'all', sort: 'name', dir: 'desc' });
+    const got = await getPage(token.pilot, {
+      scope: 'all',
+      sort: 'name',
+      dir: 'desc',
+      position: '50',
+    });
+    expect(got.items.map((r) => r.id)).toEqual(pages[1]?.items.map((r) => r.id));
+  });
+
+  it('front desk: a position on sorts it may and may not read leaks no gated field', async () => {
+    for (const sort of ['status', 'weight', 'weightChange']) {
+      const pages = await walk(token.desk, { scope: 'all', sort });
+      const res = await roster(token.desk, { scope: 'all', sort, position: '50' });
+      expect(res.status).toBe(200);
+      const raw = await res.text();
+      expect(raw).not.toMatch(/"weightKg":\d|"weightChangeKg":-?\d|"goalPreset":"|"plan":\{/);
+      expect(rosterPage.parse(JSON.parse(raw)).items.map((r) => r.id)).toEqual(
+        pages[1]?.items.map((r) => r.id),
+      );
+    }
+  });
+
+  it("another organization's coach gets their own page, never this one's clients", async () => {
+    const page = await getPage(token.otherOrg, { scope: 'all', position: '0' });
+    expect(page.items.map((r) => r.id)).toEqual([ids.otherOrgClient]);
+    expect(page.counts.all).toBe(1);
+    const past = await getPage(token.otherOrg, { scope: 'all', position: '50' });
+    expect(past.items).toEqual([]);
+    const raw = await (await roster(token.otherOrg, { scope: 'all', position: '0' })).text();
+    for (const id of (await rowsOf(token.pilot, { scope: 'all' })).map((r) => r.id)) {
+      expect(raw).not.toContain(id);
     }
   });
 

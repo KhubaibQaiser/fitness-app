@@ -108,7 +108,7 @@ Measured at 1440x1000, Demo client 4:
 | Pace sentence        | 564  | 752 | 452   | 24     |                                                                 |
 | Side: details well   | 1060 | 264 | 336   | 152    | rows 304 wide from x 1076                                       |
 | Side: last note well | 1060 | 424 | 336   | 96     | padding 16                                                      |
-| Dock                 | 28   | 352 | 84    | 296    |                                                                 |
+| Dock                 | 28   | 352 | 84    | 296    | five items (O261): 28, 316, 84 × 368 (shared 9.3)               |
 
 Pane heights measured by client (1440x1000, Overview): 1 (red flag, two steps) 724; 4 (overdue, two steps) 700; 11 (safety line, nothing waiting) 638; 8 (nothing waiting) 610; 9 (no goal) 654; 5 (one weigh-in) 540; 7 (brand-new) 540; 6 (no weigh-ins) 506. Journey 572 to 586; Plan 616; History is capped at 888 (`bottom: 24px`) and scrolls inside.
 
@@ -116,16 +116,16 @@ Pane heights measured by client (1440x1000, Overview): 1 (red flag, two steps) 7
 
 `--cw: 400px` (the closed card); roster column `left: 128px; width: 304px`; stage `inset: 0 24px 0 456px`; veil to 460 px, transparent at 700 px; dock 16 from the left; sheet 300 wide; name 32/36 and figure 48/48. **One column inside the pane:** the side wells sit below the main ones (`r-side` margin-top 16). The pane is `100% - 88 - 24` = 648 tall at most and its content scrolls.
 
-| Part          | x   | y   | Width | Height | Notes                                |
-| ------------- | --- | --- | ----- | ------ | ------------------------------------ |
-| Roster column | 128 | 24  | 304   | 736    | rows 136, 96, 288 × 56               |
-| Pane          | 456 | 88  | 620   | 648    | client 4's content 936 tall, scrolls |
-| Name          | 488 | 136 | 556   | 36     |                                      |
-| Sections row  | 456 | 184 | 620   | 64     | track 488, 188, 346.6 × 48           |
-| Front plate   | 468 | 266 | 596   | 124    | action 484, 318, 564 × 56            |
-| Plot          | 488 | 502 | 552   | 200    |                                      |
-| Details well  | 468 | 776 | 596   | 152    | below the figure                     |
-| Dock          | 16  | 232 | 84    | 296    |                                      |
+| Part          | x   | y   | Width | Height | Notes                                             |
+| ------------- | --- | --- | ----- | ------ | ------------------------------------------------- |
+| Roster column | 128 | 24  | 304   | 736    | rows 136, 96, 288 × 56                            |
+| Pane          | 456 | 88  | 620   | 648    | client 4's content 936 tall, scrolls              |
+| Name          | 488 | 136 | 556   | 36     |                                                   |
+| Sections row  | 456 | 184 | 620   | 64     | track 488, 188, 346.6 × 48                        |
+| Front plate   | 468 | 266 | 596   | 124    | action 484, 318, 564 × 56                         |
+| Plot          | 488 | 502 | 552   | 200    |                                                   |
+| Details well  | 468 | 776 | 596   | 152    | below the figure                                  |
+| Dock          | 16  | 232 | 84    | 296    | five items (O261): 16, 196, 84 × 368 (shared 9.3) |
 
 ### 3.4 768 to 1023
 
