@@ -7,16 +7,17 @@ import { GD_ICON_USES } from './gd-icon-strokes';
 /** The doc's `right` and `left`, renamed in code because the repo bans physical direction names as keys. */
 const DOC_NAME: Partial<Record<GdIconName, string>> = { rightArrow: 'right', leftArrow: 'left' };
 
-/** Drawn for the theme toggle (PR A5): the design doc has no path data for them, so they are checked by shape, not against it. */
-const NOT_IN_DOC = ['sun', 'moon'] as const;
+/** The theme toggle's icons: the doc's table now has their path data (Inbox, 2026-12-09), so they are also kept off the box edge for the round caps. */
+const THEME_ICONS = ['sun', 'moon'] as const;
 
 describe('Glass Deck icons', () => {
   const rows = docRows('## 8.', '## 9.');
-  it.each(
-    (Object.keys(GD_ICON_SHAPES) as GdIconName[]).filter((n) => !NOT_IN_DOC.some((x) => x === n)),
-  )('%s is the doc string, character for character', (name) => {
-    expect(GD_ICON_SHAPES[name]).toBe(rows.get(DOC_NAME[name] ?? name)?.[1]);
-  });
+  it.each(Object.keys(GD_ICON_SHAPES) as GdIconName[])(
+    '%s is the doc string, character for character',
+    (name) => {
+      expect(GD_ICON_SHAPES[name]).toBe(rows.get(DOC_NAME[name] ?? name)?.[1]);
+    },
+  );
   it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
       'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x'
@@ -24,9 +25,9 @@ describe('Glass Deck icons', () => {
         .sort(),
     );
   });
-  it('has a sun and a moon the doc does not draw: 24-unit box, shapes only, kept off the edge for the round caps', () => {
-    for (const name of NOT_IN_DOC) {
-      expect(rows.has(name)).toBe(false);
+  it('has a sun and a moon: 24-unit box, shapes only, kept off the edge for the round caps', () => {
+    for (const name of THEME_ICONS) {
+      expect(rows.has(name)).toBe(true);
       const shapes = parseGdShapes(GD_ICON_SHAPES[name]);
       expect(shapes.length).toBeGreaterThan(0);
       for (const s of shapes) {
