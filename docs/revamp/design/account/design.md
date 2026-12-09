@@ -88,6 +88,8 @@ Every well is 12 in from the pane on both sides (x 28 to 362) and its text 16 in
 
 ### 3.2 Desktop, designed at 1440x1000
 
+**To be re-laid for the sidebar shell (O281).** Account's desktop layout (3.2 and 3.3) is to be re-laid for the desktop sidebar shell (shared 9.33) under ruling O281, in a later pass; until then the measurements below describe the icon-rail layout.
+
 The dock at the left edge and one column that starts where Clients' and the Inbox's start (left 144, top 24), 680 wide.
 
 ```
