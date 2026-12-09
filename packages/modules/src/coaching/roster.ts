@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { err, ok, type Result } from '@gymos/core';
 import { type Action } from '@gymos/core/rbac';
 import { schema as s, type Db } from '@gymos/db';
-import { ATTENTION_CODES, attentionStatus } from './attention';
+import { attentionStatus } from './attention';
 import { type ClientScope } from './client-scope';
 import { daysBetween, outletToday } from './outlet-day';
 
@@ -68,19 +68,36 @@ export type RosterQuery = {
   status?: RosterStatusFilter | undefined;
   /** Opaque cursor from the previous page's `nextCursor`. */
   cursor?: string | undefined;
+  /** A 0-based place in the sorted, filtered list: the answer is the page that holds it. */
+  position?: number | undefined;
 };
 
-/** Status sorts by urgency rank, then name. */
-type SortValue = string | number | [number, string] | null;
+/** Status sorts by urgency rank, then the days overdue inside the overdue rank, then name. */
+type SortValue = string | number | [number, number, string] | null;
 type SortKey = { value: SortValue; id: string };
 
-const statusRank = (status: RosterStatus): number =>
-  status.needsAttention
-    ? ATTENTION_CODES.indexOf(status.code ?? '')
-    : ATTENTION_CODES.length + (status.code === null ? 1 : 0);
+/** Most urgent first (ruling O200); any other reason sorts with the new clients, none is last. */
+const STATUS_ORDER: readonly string[] = [
+  'RED_FLAG',
+  'CHECKIN_OVERDUE',
+  'OFF_TRACK',
+  'CHECKIN_DUE',
+  'NEW_CLIENT',
+];
+
+const statusRank = (status: RosterStatus): number => {
+  if (status.code === null) return STATUS_ORDER.length;
+  const rank = STATUS_ORDER.indexOf(status.code);
+  return rank === -1 ? STATUS_ORDER.length - 1 : rank;
+};
+
+/** Longest overdue first, inside the overdue rank only. */
+const overdueOrder = (status: RosterStatus): number =>
+  status.code === 'CHECKIN_OVERDUE' ? -(status.daysOverdue ?? 0) : 0;
 
 const sortValue: Record<RosterSort, (row: RosterRow) => SortValue> = {
-  status: (row) => (row.status === null ? null : [statusRank(row.status), row.name]),
+  status: (row) =>
+    row.status === null ? null : [statusRank(row.status), overdueOrder(row.status), row.name],
   name: (row) => row.name,
   lastCheckIn: (row) => row.lastCheckInOn,
   nextDue: (row) => row.nextDueOn,
@@ -94,7 +111,7 @@ const nameCollator = new Intl.Collator('en', { sensitivity: 'base' });
 const compareValues = (sort: RosterSort, a: NonNullable<SortValue>, b: NonNullable<SortValue>) => {
   if (typeof a === 'object' || typeof b === 'object') {
     if (typeof a !== 'object' || typeof b !== 'object') throw new Error('mixed roster sort values');
-    return a[0] - b[0] || nameCollator.compare(a[1], b[1]);
+    return a[0] - b[0] || a[1] - b[1] || nameCollator.compare(a[2], b[2]);
   }
   if (sort === 'name') return nameCollator.compare(String(a), String(b));
   return a < b ? -1 : a > b ? 1 : 0;
@@ -183,12 +200,16 @@ const statusOf = (
   };
 };
 
+/** The Needs you chip (ruling O200): what needs the coach, and a check-in due today. */
+const needsYou = (status: RosterStatus): boolean =>
+  status.needsAttention || status.code === 'CHECKIN_DUE';
+
 const matchesFilter: Record<RosterStatusFilter, (status: RosterStatus) => boolean> = {
-  attention: (status) => status.needsAttention,
+  attention: needsYou,
   redFlag: (status) => status.code === 'RED_FLAG',
   overdue: (status) => status.code === 'CHECKIN_OVERDUE',
   new: (status) => status.code === 'NEW_CLIENT',
-  onTrack: (status) => !status.needsAttention && status.code !== 'NEW_CLIENT',
+  onTrack: (status) => !needsYou(status) && status.code !== 'NEW_CLIENT',
 };
 
 /** Rows whose status the role may not read match no status filter. */
@@ -199,7 +220,8 @@ const inFilter = (row: RosterRow, filter: RosterStatusFilter): boolean =>
  * One page of the roster for `scope` (`resolveClientScope`, as Today uses). One query reads every
  * active client the scope bounds that matches the search; the scope's per-row rule keeps the
  * clients the principal may list, each field is kept only with its own grant, and the page
- * starts right after the cursor's row in the sort's total order. The cursor holds only the sort,
+ * starts right after the cursor's row in the sort's total order, or is the page that holds
+ * `query.position`. The cursor holds only the sort,
  * the direction and that row's id; a cursor whose row has left the list is INVALID_CURSOR.
  * Sorts, the status filter and the counts read the gated fields, so they never use a value the
  * role may not read: such a row sorts with the empty values and matches no status filter.
@@ -367,7 +389,12 @@ export const listRoster = async (
   // The page starts right after the cursor's row; if that row has left the list, the client reloads.
   const at = after === null ? -1 : sorted.findIndex(({ row }) => row.id === after);
   if (after !== null && at === -1) return err({ code: 'INVALID_CURSOR' });
-  const rest = sorted.slice(at + 1);
+  // A position answers the page that holds it, so a far jump need not walk every page before it.
+  const start =
+    query.position === undefined
+      ? at + 1
+      : Math.floor(query.position / ROSTER_PAGE_SIZE) * ROSTER_PAGE_SIZE;
+  const rest = sorted.slice(start);
   const page = rest.slice(0, ROSTER_PAGE_SIZE);
   const last = page.at(-1);
   return ok({

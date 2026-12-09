@@ -318,7 +318,9 @@ export const api = {
         `/v1/clients${q ? `?q=${encodeURIComponent(q)}` : ''}`,
       ),
     roster: (query: T.RosterQuery = {}) => {
-      const search = new URLSearchParams(query).toString();
+      const search = new URLSearchParams(
+        Object.entries(query).map(([key, value]) => [key, String(value)]),
+      ).toString();
       return request<T.RosterPage>('GET', `/v1/roster${search ? `?${search}` : ''}`);
     },
     create: (input: {

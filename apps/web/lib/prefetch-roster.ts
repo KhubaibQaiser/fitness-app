@@ -16,7 +16,8 @@ export const dehydrateRosterFirstPage = async ({
   apiOrigin = defaultOrigin(),
 }: {
   cookieHeader: string;
-  query?: Omit<RosterQuery, 'cursor'>;
+  // The first page only: a prefetch never asks for a position.
+  query?: Omit<RosterQuery, 'cursor' | 'position'>;
   fetchImpl?: FetchLike;
   apiOrigin?: string;
 }): Promise<DehydratedState> => {
