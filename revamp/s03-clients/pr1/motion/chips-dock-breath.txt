@@ -1,0 +1,15 @@
+320 BUILD {"group":[20,280],"scroll":[280,280],"chips":[{"x":20,"w":50.5,"h":36,"clipped":false},{"x":70.5,"w":93.2,"h":36,"clipped":false},{"x":163.7,"w":55.5,"h":36,"clipped":true},{"x":219.2,"w":80.8,"h":36,"clipped":false}],"lastRight":300,"groupRight":300,"pageScroll":false,"dock":["500","650","500","500"]}
+320 PROTO {"group":[20,280],"chips":[{"x":20,"w":50.5},{"x":70.5,"w":93.3},{"x":163.8,"w":55.5},{"x":219.3,"w":80.7}],"dock":["500","650","500","500"]}
+360 BUILD {"group":[20,320],"scroll":[320,320],"chips":[{"x":20,"w":58.9,"h":36,"clipped":false},{"x":78.9,"w":105.1,"h":36,"clipped":false},{"x":184,"w":64.3,"h":36,"clipped":true},{"x":248.3,"w":91.7,"h":36,"clipped":false}],"lastRight":340,"groupRight":340,"pageScroll":false,"dock":["500","650","500","500"]}
+360 PROTO {"group":[20,320],"chips":[{"x":20,"w":58.9},{"x":78.9,"w":105.2},{"x":184.1,"w":64.3},{"x":248.4,"w":91.6}],"dock":["500","650","500","500"]}
+390 BUILD {"group":[20,350],"scroll":[350,350],"chips":[{"x":20,"w":66.4,"h":36,"clipped":false},{"x":86.4,"w":112.6,"h":36,"clipped":false},{"x":199,"w":71.8,"h":36,"clipped":true},{"x":270.8,"w":99.2,"h":36,"clipped":false}],"lastRight":370,"groupRight":370,"pageScroll":false,"dock":["500","650","500","500"]}
+390 PROTO {"group":[20,350],"chips":[{"x":20,"w":66.4},{"x":86.4,"w":112.7},{"x":199.1,"w":71.8},{"x":270.9,"w":99.1}],"dock":["500","650","500","500"]}
+breath {
+  bars: 18,
+  name: 'gd-breathe',
+  duration: 1300,
+  iterations: Infinity,
+  direction: 'alternate',
+  easing: 'linear',
+  to: '0.35'
+}
