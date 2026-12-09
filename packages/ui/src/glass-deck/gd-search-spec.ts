@@ -1,3 +1,6 @@
+import type { GlassDeckMode } from './mode';
+import { GLASS_DECK_SHADOWS, shadowsCss } from './shadows';
+
 /**
  * The numbers of the search plate (shared design.md 9.17), as data, so the parts hold none of their own and
  * `gd-search-spec.test.ts` can compare each with the doc.
@@ -16,6 +19,8 @@ export const GD_SEARCH = {
     focusRingOffset: -2,
     fillMs: 240,
   },
+  /** The pinned plate's shadow comes and goes over this (9.17). */
+  shadowMs: 240,
   clear: {
     target: 44,
     disc: 24,
@@ -40,6 +45,20 @@ export const gdPlateHeight = (): number =>
 /** Pinned once rows pass beneath it: `scrollTop` is greater than the title row's height minus 1 (9.17). */
 export const gdPlatePinned = (scrollTop: number, titleHeight: number): boolean =>
   scrollTop > titleHeight - 1;
+
+/**
+ * The plate's drop shadow, web (9.17, 10.9): none at rest; pinned, the far `shadow` (not the near glass's own),
+ * in and out over 240 ms on the browser's default `ease`, as the prototype's `.bar` has it. Reduced motion
+ * keeps no box-shadow transition (10.6), so it cuts.
+ */
+export const gdPlateShadow = (
+  mode: GlassDeckMode,
+  pinned: boolean,
+  reduced: boolean,
+): { boxShadow: string; transition: string } => ({
+  boxShadow: pinned ? shadowsCss(GLASS_DECK_SHADOWS[mode].shadow) : 'none',
+  transition: reduced ? 'none' : `box-shadow ${GD_SEARCH.shadowMs}ms ease`,
+});
 
 /** A chip's side padding, inner gap and text size by width (the 9.17 table: under 360, phone, 1024 to 1279, from 1280). */
 export const gdChipSizing = (width: number): { padX: number; gap: number; size: number } =>

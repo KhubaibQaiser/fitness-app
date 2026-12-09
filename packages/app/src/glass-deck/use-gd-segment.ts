@@ -1,10 +1,10 @@
 'use client';
 
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, type TextStyle } from 'react-native';
 import {
   GD_SEGMENTED,
-  GD_TYPE_ROLES,
   gdBreakpoint,
+  gdSegmentLabelStyle,
   GLASS_DECK_COLORS,
   useGlassDeckMode,
   type GdSegmentedVariant,
@@ -21,8 +21,8 @@ export const useGdSegment = (variant: GdSegmentedVariant, active: boolean, hover
     // Active or hovered (pointer devices): `ink`; else `ink-2`.
     color: active || hover ? c.ink : c.ink2,
     countColor: c.ink2,
-    // A role with no alt weight (the dock label, 500 in shared design.md 5) keeps its weight when active.
-    label: gdText(spec.role, breakpoint, active && 'weightAlt' in GD_TYPE_ROLES[spec.role]),
+    // The active label is 650 in every variant, the dock too (9.1).
+    label: gdSegmentLabelStyle(spec.role, breakpoint, active) as unknown as TextStyle,
     count: gdText(spec.role, breakpoint),
   };
 };

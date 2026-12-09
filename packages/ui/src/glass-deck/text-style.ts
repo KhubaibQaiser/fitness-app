@@ -34,3 +34,16 @@ export const gdTextStyle = (
     maxFontSizeMultiplier: GD_TEXT_GROWTH[spec.growth],
   };
 };
+
+/**
+ * A segmented button's label (9.1): the active one is 650, the others the role's weight. The dock is a
+ * segmented control and both prototypes draw its current label at 650, though its row in section 5 names 500 only.
+ */
+export const gdSegmentLabelStyle = (
+  role: GdTypeRole,
+  breakpoint: GdBreakpoint,
+  active: boolean,
+): GdTextStyle => {
+  const style = gdTextStyle(role, breakpoint);
+  return active ? { ...style, ...gdFontFace(GD_TYPE_ROLES[role].face, 650) } : style;
+};

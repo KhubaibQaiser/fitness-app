@@ -1,24 +1,28 @@
-import { View } from 'react-native';
+'use client';
+
+import { View } from 'tamagui';
+import { useReducedMotion } from '../motion/use-reduced-motion';
 import { GLASS_DECK_COLORS } from './colors';
 import { GD_LIST, gdRowHeight, type GdListLayout } from './gd-list-logic';
+import { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './gd-parts-web-css';
 import { GD_RADIUS_ROUND } from './radii';
 import { GLASS_TINTS } from './tuning';
 import { useGlassDeckMode } from './use-glass-deck-mode';
 
 /**
- * The waiting row (9.16, O200): the disc on `field` with an `edge` ring and no initials, a name bar 58% wide
- * by 14 and a status bar 36% by 12, radius 7, and no figure. Hidden from assistive technology. The bars do not
- * breathe yet: the breathing is the skeleton's (9.8), which another part owns.
+ * Web waiting row (9.16, O200): the disc on `field` with an `edge` ring and no initials, a name bar 58% wide
+ * by 14 and a status bar 36% by 12, radius 7, both breathing (9.8; not under reduced motion), and no figure.
+ * Hidden from assistive technology. Native: `gd-waiting-row.native.tsx`.
  */
 export const GdWaitingRow = ({ layout }: { layout: GdListLayout }) => {
   const mode = useGlassDeckMode();
+  const breathe = useReducedMotion() ? 'gd-breathe gd-rm' : 'gd-breathe';
   const field = GLASS_TINTS[mode].field;
   const w = GD_LIST.waiting;
   const r = GD_LIST.row;
   return (
     <View
       aria-hidden
-      importantForAccessibility="no-hide-descendants"
       style={{
         height: gdRowHeight(layout),
         flexDirection: 'row',
@@ -28,6 +32,9 @@ export const GdWaitingRow = ({ layout }: { layout: GdListLayout }) => {
         paddingEnd: r.padEnd,
       }}
     >
+      <style href={GD_PARTS_STYLE_HREF} precedence="default">
+        {gdPartsWebCss()}
+      </style>
       <View
         style={{
           width: r.disc,
@@ -40,6 +47,7 @@ export const GdWaitingRow = ({ layout }: { layout: GdListLayout }) => {
       />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View
+          className={breathe}
           style={{
             width: `${w.nameWidth * 100}%`,
             height: w.nameHeight,
@@ -49,6 +57,7 @@ export const GdWaitingRow = ({ layout }: { layout: GdListLayout }) => {
           }}
         />
         <View
+          className={breathe}
           style={{
             width: `${w.statusWidth * 100}%`,
             height: w.statusHeight,
