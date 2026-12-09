@@ -351,6 +351,14 @@ export const GD_TYPE_ROLES = {
     tracking: same(0),
     growth: 'control',
   },
+  /** The sheet's title, 24/28 display 650 (9.6). */
+  sheetTitle: {
+    face: 'display',
+    weight: 650,
+    metric: same(m(24, 28)),
+    tracking: same(-0.02),
+    growth: 'reading',
+  },
 } as const satisfies Record<string, GdRoleSpec>;
 
 export type GdTypeRole = keyof typeof GD_TYPE_ROLES;

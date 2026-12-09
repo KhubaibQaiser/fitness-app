@@ -87,6 +87,7 @@ const ROWS: Record<GdTypeRole, Check> = {
   searchKeyCap: { row: 'Search key cap' },
   chipLabel: { row: 'Chips in the search plate' },
   scrubberBubble: { row: 'Scrubber bubble' },
+  sheetTitle: { row: 'Sheet title' },
 };
 
 const table = docTypeRows();

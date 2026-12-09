@@ -273,6 +273,22 @@ export {
 } from './glass-deck/gd-scrub-maths';
 export { GD_SCRUB_STYLE_HREF, gdScrubWebCss } from './glass-deck/gd-scrub-web-css';
 export type { GdScrubRange } from './glass-deck/gd-scrub-maths';
+export {
+  GD_SHEET,
+  gdSheetLayout,
+  gdSheetMotion,
+  gdSheetPhoneBox,
+  gdSheetWaits,
+} from './glass-deck/gd-sheet-spec';
+export type { GdSheetLayout } from './glass-deck/gd-sheet-spec';
+export {
+  GD_OPEN_MOVE,
+  gdMoveBoxToInsets,
+  gdMoveFrames,
+  gdMoveLensHoldMs,
+  gdMovePageBox,
+} from './glass-deck/gd-open-move';
+export type { GdInsets, GdMoveDirection, GdStage } from './glass-deck/gd-open-move';
 export { activeKey, thumbPlace } from './glass-deck/gd-thumb-maths';
 export type { ThumbBox, ThumbPlace } from './glass-deck/gd-thumb-maths';
 export { GD_FORM, GD_REVEAL_EYE } from './glass-deck/gd-form-spec';
