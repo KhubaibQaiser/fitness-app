@@ -208,6 +208,8 @@ export const useClientsScreen = () => {
     theme,
     today,
     roster,
+    // The prototype lifts the note 96 px off the bottom; the note part pads itself by 24 of them.
+    noteBottom: insets.bottom + 72,
     /** First run: nobody at all (state 6). */
     firstRun: roster.counts !== null && roster.counts.all === 0 && q === '' && !roster.stale,
     typed,

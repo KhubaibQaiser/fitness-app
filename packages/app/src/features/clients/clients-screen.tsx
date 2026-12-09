@@ -31,7 +31,11 @@ export const ClientsScreen = () => {
         <>
           <ClientsColumn m={m} bare={note !== null} />
           {note === null ? null : (
-            <View style={{ position: 'absolute', inset: 0, zIndex: 3 }} pointerEvents="box-none">
+            // Lifted off the bottom at every width, as the prototype's `#note` (measured title at 361 and 439).
+            <View
+              style={{ position: 'absolute', inset: 0, zIndex: 3, paddingBottom: m.noteBottom }}
+              pointerEvents="box-none"
+            >
               <GdEmptyNote
                 icon={note.icon}
                 title={note.title}

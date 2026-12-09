@@ -34,6 +34,9 @@ describe('clientsLayout (design.md 3.1 to 3.5)', () => {
     expect(l.padBottom).toBe(24);
     expect(l.loadingRows).toBe(12);
   });
+  it('the server has no window (0 x 0): the column is never a negative height', () => {
+    expect(clientsLayout(0, 0, 0, 0).height).toBe(0);
+  });
   it('compact 1100x760: column 128, 24, 304 x 736', () => {
     expect(clientsLayout(1100, 760, 0, 0)).toMatchObject({
       bp: 'compact',
