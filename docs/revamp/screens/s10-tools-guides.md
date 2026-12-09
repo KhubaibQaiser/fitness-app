@@ -1,5 +1,7 @@
 # S10: Tools and Guides
 
+**Design:** the approved Glass Deck design is [`../design/tools/design.md`](../design/tools/design.md) (prototype v2 with its "Guides" switch at B, O284 to O289). It wins where this spec disagrees (design README section 6): on the phone the results are pinned at the top, not a bar at the bottom (O285); the guides open from a round help button in a panel with the five steps as an accordion, one open at a time, not as a section of the page (O287, O289); desktop is the sidebar shell (O281). Every number comes from `packages/core` and the guide's words from the shipped guide (design doc 5.12). The two guide screens (`/tools/targets`, `/tools/meals`) are not designed yet; this spec's Guides section stays their record. The routes, owned paths, tests and budget below stay the record.
+
 - **Routes:** web `apps/web/app/(coach)/tools/page.tsx`, `tools/meals`, `tools/targets`, and the `settings/nutrition` redirect (kept for old bookmarks); native equivalents.
 - **Owned paths:** `packages/app/src/features/tools/**`, `meal-composition/**`, `nutrition-criteria/**` and their route files.
 - **Depends on:** F6.

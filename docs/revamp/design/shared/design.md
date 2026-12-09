@@ -396,6 +396,7 @@ Inline SVG symbols on a 24-unit view box, `fill:none; stroke:currentColor; strok
 | 20 px | 1.75   | `sun` and `moon` in the theme button (Inbox's signed-out 404, auth's toggle)                    |
 | 14 px | 2.2    | `camera` in the photo button's badge (Account)                                                  |
 | 20 px | 1.75   | `image`, `camera` and `trash` in the photo menu's rows (Account)                                |
+| 20 px | 1.75   | `help`, `x` and `down` in the help button, the guides' close and the accordion (Tools)          |
 
 Every symbol, as the files write it (view box `0 0 24 24`; the strokes and caps above; no fill). Today's sixteen, then the five Clients added (it uses `se` for "Off track"), then the five auth added and its inline eye (9.12). Icons beside text are hidden from assistive technology.
 
@@ -433,9 +434,14 @@ Every symbol, as the files write it (view box `0 0 24 24`; the strokes and caps 
 | `camera`            | Account | `<path d="M4.500 8.500h3l1.500-2.500h6l1.500 2.500h3a1 1 0 011 1v8.500a1 1 0 01-1 1h-15a1 1 0 01-1-1V9.500a1 1 0 011-1z"/><circle cx="12" cy="13.500" r="3.500"/>`                                                                                          |
 | `image`             | Account | `<path d="M5 4.500h14a.500.500 0 01.500.500v14a.500.500 0 01-.500.500H5a.500.500 0 01-.500-.500V5a.500.500 0 01.500-.500zM4.500 16l4.500-4.500 4 4 2.500-2.500 4 4"/><circle cx="15.500" cy="8.500" r="1.500"/>`                                            |
 | `trash`             | Account | `<path d="M5 7h14M9.500 7V4.500h5V7M7 7l.800 12.500h8.400L17 7M10 10.500v6M14 10.500v6"/>`                                                                                                                                                                  |
+| `help`              | Tools   | `<circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.700a2.500 2.500 0 114 2c-.900.600-1.500 1.100-1.500 2.100M12 16.400v.2"/>`                                                                                                                            |
+| `down`              | Tools   | `<path d="M6 9.500l6 6 6-6"/>`                                                                                                                                                                                                                              |
+| `bolt`              | Tools   | `<path d="M13 3.500L5.500 13.500H11l-1 7 7.500-10H12z"/>`                                                                                                                                                                                                   |
 | reveal eye (inline) | Auth    | `<path d="M2.500 12c2.200-4.200 5.400-6.500 9.500-6.500s7.300 2.300 9.500 6.500c-2.200 4.200-5.400 6.500-9.500 6.500S4.700 16.200 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4.500 4.500l15 15"/>` (the slash is the last path, 9.12)  |
 
 `alert` (Clients) and `warn` (auth) differ only in the dot's start (16.3 against 16.2).
+
+Tools also uses `target`, `food`, `user`, `doc`, `alert`, `right`, `off` and the dock icons. Two of its names have other shapes elsewhere, both stated and not chosen here: Tools' `target` is `<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 11.900v.2"/>` (the client page's, 9.27, has an inner radius of 4 and a 2.6 stroke dot), and Tools' `x` is `<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>` (Clients' above spans 6 to 18) (open point 50).
 
 ## 9. Components
 
@@ -1175,6 +1181,135 @@ On a very wide window the content does not stretch to the right edge. Each conte
 - Checked by the designer on the drawing: no sideways scroll, nothing outside the window, no clipped or wrapped label, no overlapping blocks, at 1024x768, 1280x800, 1440x1000, 1920x1080, 1440x760 and every 24 px from 1024 to 2000 at 800 tall; every control at least 44 × 44 (sidebar items 192 × 48).
 - Contrast on real pixels at the shipping glass values (the designer's measurements, lowest reading per pair, light / dark): current item 15.38 / 9.16; other items 5.50 / 6.41; Inbox count 15.71 / 17.51; brand 15.02 / 12.13; title 12.26 / 10.56; date 12.00 / 10.23.
 
+### 9.34 The results pane that pins, and its fold
+
+Introduced by Tools (Tools doc 5.3). A mid-glass pane holding a calculator's result, which stays in view while its inputs are edited: on the phone it pins to the top of the scroller and takes the pinned bar's fill once the inputs pass beneath it (O285); on desktop it is a column on the right that stays in view. Source: `.res`, `.rbk`, `.stuck`, `.fold`, `onScroll()`.
+
+| Part            | Phone (< 1024)                                                                                                                                      | Desktop (≥ 1024)                                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Pane            | mid glass `g2` (section 4), radius 28, padding `12px 8px 12px 20px` (left 16 under 360); `position: sticky; top: 0; z-index: 6`                     | padding 24; sticky, top 0; never takes the fill |
+| Top row         | flex, items centred, gap 4: the hero (`flex: 1`, min-height 72, flex with gap 12), then the 44 px round "Show the working" button                   | the hero as a block, no button                  |
+| Hero label      | 500 12/16 `ink-2`, flex, gap 6                                                                                                                      | the same                                        |
+| Hero number     | 650 28/32 display, `−.02em`, wraps anywhere; its unit 500 14/20 `ink-2`, no wrap; under 360 the number 24/28                                        | 40/44                                           |
+| Line under it   | 14/20 `ink-2`, min-height 20, flex, gap 6, `text-wrap: pretty`; a state line takes the state's colour (`--c`) at 500 with a 16 px icon (stroke 2.2) | margin-top 4                                    |
+| Beside the hero | a list (`dl`), gap 4, right-aligned: a label 500 12/16 `ink-2` and a value 650 14/20 per row; hidden under 360; fades out while the fold is open    | none                                            |
+| Measured        | Tools TDEE, 390x844: pane 16, 128, 358 × 97; hero 36, 141, 282 × 72; button 322, 155, 44 × 44                                                       | Tools TDEE, 1440x1000: pane 848, 180, 360 × 308 |
+
+**The pinned fill.** A layer inside the pane (`position: absolute; inset: 1px`, the pane's radius) filled with `bar` (2.1), opacity 0 at rest. When the pane's scroller has moved past the content above the pane (Tools: `scrollTop` greater than the plate's bottom plus 12), the pane takes the stuck state: the layer to opacity 1 over 240 ms, and the shadow `0 1px 0 edge, 0 16px 24px -20px lift-sh` over 240 ms. Phone only; it never sticks in the error state. Unlike 9.22 nothing changes its blur: the pane is already mid glass.
+
+**The fold** ("the working"). Under the top row, a fold that opens the lines behind the number: `display: grid; grid-template-rows: 0fr` to `1fr` on the layout spring (492 ms), opacity over 240 ms, hidden at the end of closing (`visibility` after 492 ms); its content clipped; padding-right 12 on the phone. Inside, the key-value rows of Account 5.11 (min-height 36, padding `8px 0`, 14/20, a `rule` line above every row but the first) with a `rule` line on top and 8 above (16 on desktop); a row's name may carry a small line (12/16) and its value does not wrap; a current row is `ink` at 650. On the phone the round button opens it: `ink-2`, the 20 px `down` icon, which turns 180° on the control spring (390 ms) when open; its name "Show the working" / "Hide the working", `aria-expanded`, `aria-controls` the fold. On desktop the fold is always open and the button is not drawn.
+
+Reduced motion: the fill, the shadow and the fold's opacity over 120 ms, no fold movement, no turn (10.6). React Native: a sticky header (`stickyHeaderIndices`), the stuck state from the scroll offset on the UI thread, the fold an animated height on the layout spring from `onLayout`.
+
+### 9.35 The labelled slider
+
+Introduced by Tools for the activity level and the calorie target (Tools doc 5.6, 9.42). A rail with named stops and a knob, over an invisible native range input so the keyboard and screen readers get a real slider. Source: `.sl`, `.rail`, `.fill`, `.tks`, `.tk`, `.knob`, `setSl()`.
+
+| Part        | Value                                                                                                                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Box         | 44 tall, full width; `touch-action: pan-y` (a vertical drag scrolls the page)                                                                                                                                                           |
+| Rail        | `left: 14px; right: 14px; top: 19px`; 6 tall, radius 3; the well's groove: `well` fill, the well shadow, plus `inset 0 0 0 1px rule` (the edge that keeps it visible in dark)                                                           |
+| Filled part | inside the rail, radius 3, `lens`; it runs between two values (Tools: from the left end to the knob for activity; from TDEE to the knob for the calorie target, so it shows the size of the change)                                     |
+| Ticks       | 2 × 6, radius 1, `ink-2`, 10 from the top (above the rail), at the named stops; a floor tick in `flag` 28 from the top (below the rail) when a floor lies inside the range                                                              |
+| Knob        | 28 round, 8 from the top, at `left: v × (100% − 28px)` so its centre runs along the rail; `lens`; `box-shadow: 0 1px 0 rgba(255,255,255,.3) inset, 0 6px 14px -6px rgba(0,0,0,.45)`; a 6 px `on-lens` dot in its centre (`inset: 11px`) |
+| Input       | `type="range"` over the whole box, opacity 0, thumb 28 × 44; cursor `grab`, `grabbing` while held; named by the screen; `aria-valuetext` gives the value in words                                                                       |
+| Held        | the knob grows to 1.14 (`scale`) over 420 ms on the control spring curve                                                                                                                                                                |
+| Focus       | a 2 px `focus` ring on the knob, offset 3 px                                                                                                                                                                                            |
+| Waiting     | opacity .4, no input                                                                                                                                                                                                                    |
+| Measured    | Tools, 390x844: 44, 505, 302 × 44 (activity); 44, 767, 302 × 44 (calorie target)                                                                                                                                                        |
+
+Around it: a value line above (`vl`: 500 16/20 `ink`, a secondary part 400 `ink-2`; 10 below the element before it, 4 below a heading) and the two ends below (`ends`: flex, space between, gap 12, 12/16 `ink-2`). Labels are not put under the stops: they collide on a phone (designer: Standard and Aggressive 21 px apart at 390). **Glide:** when a choice moves the value, the knob's `left` and the filled part's ends move over 390 ms on the control spring curve; while the knob is dragged nothing eases. Reduced motion: no glide, no grow (10.6). React Native: a custom track with a Gesture Handler `Pan` on the knob and the `adjustable` accessibility role with increment and decrement actions and a value text.
+
+### 9.36 The unit in a field well's label row
+
+Introduced by Tools. The field well (9.11) with its unit at the right end of the label row, so the value has the whole well: `position: absolute; right: 16px; top: 8px`, 400 12/16 `ink-2`, no pointer events, hidden from assistive technology (`aria-hidden`). The label carries the unit for screen readers in a hidden span (", in kg", ", in years", ", in feet", ", in inches", ", in cm", ", in kcal"). Source: `.un`, `fld()`.
+
+### 9.37 One error line for a group of narrow wells
+
+Introduced by Tools. Where narrow field wells share a row (three across on a phone), each cannot carry its own sentence (designer: three errors wrapped to four lines each), so the row has one error line under it that names the fields: "Weight, age and height need a number above 0." Each bad well still takes the red edge (9.11, `bad`) and `aria-invalid`; every field in the group is described by the line (`aria-describedby`). The line is 9.11's error look (500 14/20 `flag`, padding `4px 16px 0`, a 16 px `alert`, stroke 2.2, 2 px down, gap 6), `role="alert"`; it opens on the layout spring (height from 0, with its opacity) and is empty, with no room, when no field is bad. A field is checked when it is left and on each keystroke while it is marked. Measured (Tools, 390x844): 44, 341, 302 × 44 (two lines). Source: `.msg`, `check()`.
+
+### 9.38 The BMI band scale
+
+Introduced by Tools (Tools doc 5.3). A scale from BMI 15 to 40 (4% of its width per unit) under the BMI number. Source: `.scale`, `.bd`, `.mk`, `.tk`, `BANDS`.
+
+- Box: 38 tall, 6 below the line above it (12 on desktop), full width; hidden from assistive technology.
+- Bands: four, 6 tall, radius 3, 8 from the top, each 1 px in from its cut points (`left: calc((from − 15) × 4% + 1px); width: calc((to − from) × 4% − 2px)`), at the pool strength (`need-a`: .55 light, .34 dark): Underweight (15 to 18.5) `over`, Normal (18.5 to 25) `ink-2`, Overweight (25 to 30) `over`, Obese (30 to 40) `flag`.
+- Cut points: "18.5", "25", "30" under the gaps, 22 from the top, centred on the point, 400 12/16 `ink-2`.
+- Marker: 18 round, `lens`, 2 from the top, centred on `clamp(0, (BMI − 15) ÷ 25, 1)`, with a halo `0 0 0 4px` of `lens` at 16% and `0 4px 10px -4px rgba(0,0,0,.45)`; hidden (opacity 0) when there is no BMI. It glides over 390 ms on the control spring curve; its opacity over 240 ms.
+- Measured (Tools, 390x844): 36, 215, 282 × 38; bands 37.5, 71.3, 54.4, 110.8 wide; marker 134, 217 for BMI 24.5.
+
+### 9.39 The macro bar
+
+Introduced by Tools. One 8 px bar split into three parts by share, under three figures. Source: `.mbar`, `.sw`. The client page draws its own macro bar with other values (9.27); both are written and neither is chosen (open point 53).
+
+- Bar: flex, gap 2, 8 tall, 6 below the figures; hidden from assistive technology. Parts: `flex: share 1 0`, at least 4 wide, radius 4, `lens` at opacity 1 (protein), .55 (fat), .28 (carbs). A change of shares resizes the parts on the layout spring (`flex-grow`, 492 ms).
+- Each figure's label has a matching 8 px round swatch in `lens` at the same opacity, before the word (gap 6).
+- Measured (Tools, 390x844, 30/30/40): 36, 215, 282 × 8; parts 83.4, 83.4, 111.2 wide.
+
+### 9.40 The accordion
+
+Introduced by Tools for the guides (Tools doc 5.11; O289: "One at a time (Recommended)"). A list of headers, each opening its body below it; one open at a time. Source: `.acc`, `.ai`, `.ah`, `.ab`, `accSet()`.
+
+| Piece          | Value                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Item           | a header and a body; items separated by a 1 px `rule` line                                                                                                                                             |
+| Header         | a `button` inside a heading: flex, items centred, gap 12, `min-height: 52px`, padding `6px 8px`, radius 12, left-aligned, 8 px past the text on each side (`margin: 0 -8px; width: calc(100% + 16px)`) |
+| Header words   | the title 500 16/20 `ink`; a small line under it 400 12/16 `ink-2`; the 20 px `down` chevron (stroke 1.75) in `ink-2` at the end                                                                       |
+| Body           | 14/20 `ink`, at most 70 characters wide, `text-wrap: pretty`, padding `2px 0 14px`                                                                                                                     |
+| Open           | the body's row from `0fr` to `1fr` on the layout spring (492 ms), opacity over 240 ms; the chevron turns 180° on the control spring (390 ms)                                                           |
+| Close          | the same, reversed; hidden at the end (`visibility` after 492 ms)                                                                                                                                      |
+| One at a time  | opening one closes the open one in the same motion; pressing the open one closes it; none open is allowed                                                                                              |
+| Hover / focus  | `hover` fill on pointer devices; press 9.2; focus ring offset −2 px                                                                                                                                    |
+| Keyboard       | Tab reaches every header; Enter or Space opens and closes; Up, Down, Home and End move between headers, wrapping                                                                                       |
+| Names          | the header `aria-expanded` and `aria-controls` its body; the body a `region` named by its header                                                                                                       |
+| Reduced motion | no fold and no turn: a 120 ms fade                                                                                                                                                                     |
+| Measured       | Tools' panel, 390x844: headers 342 × 52; at 1440x1000, 324 × 52; at 320, a header whose small line wraps is 64 tall (designer)                                                                         |
+
+React Native: an animated height on the layout spring from `onLayout`; the chevron's rotation by `withSpring({stiffness: 380, damping: 32})`.
+
+### 9.41 The help button
+
+Introduced by Tools (Tools doc 5.10; O287: "Help button with a panel (Recommended)"). A round button that opens help for what is on screen in the sheet (9.6). Source: `.hb`, `#bHelp`.
+
+- 44 × 44, round; far glass with the `g1` tint and the sheen, no blur, and no edge or shadow (`--sh: none`, as the filter plate; measured `box-shadow: none`); the 20 px `help` icon (stroke 1.75) in `ink`, centred. Press 9.2; focus ring 9.1's.
+- Named for what it opens ("Guides" on Tools), `aria-haspopup="dialog"`, `aria-expanded` while the sheet is open; focus returns to it when the sheet closes.
+- The sheet's close button is the same 44 round button with no glass (transparent) and the 20 px `x`.
+- This is not 9.21's round header button (a 28 px seat, a 16 px icon); which look a help button takes in the build is open point 48.
+
+### 9.42 The Goal part
+
+Introduced by Tools (Tools doc 5.7). The owner on v1: "i like the "Goal" component design; can probably re-use it in client intake?" (O284). It sets a goal, its pace and a calorie target in one well, and is written here so the client-intake design (S08) can reuse it. Source: the "Goal" well of the Tools file (`inputs()`, `cT()`, `.secs`, `.pace`, `.sl`).
+
+**Pieces, top to bottom, in one well** (radius 16, padding `12px 16px`, 16 on desktop):
+
+1. **Heading:** the 14 px `target` icon and "Goal" (500 12/16 `ink-2`).
+2. **Goal choice:** the section control (9.23) at full width, four equal buttons (`flex: 1 1 0`, padding `0 6px`): "Lose fat", "Recomp", "Maintain", "Gain". 34 tall with a 44 px touch area; 13 px (12 under 360; 14 on desktop). A `group` named "Goal".
+3. **Small label** "Pace" (500 12/16 `ink-2`, 14 above, 6 below).
+4. **Pace choice:** the same control, three buttons: "Gentle", "Standard", "Aggressive". A `group` named "Pace". When the target is custom no button is pressed and its thumb fades out (240 ms).
+5. **Value line** (9.35's `vl`, 14/20 on the phone, 16/20 on desktop): "{pace} · {change} {unit} a week · {n} kcal a day" ("Standard · 0.48 kg a week · 2,106 kcal a day" in the file); the pace's name is "Custom" for a custom target and is dropped at the calorie floor; the weekly part is dropped when there is no change. The words are `buildPaceControlView`'s (`label`, `hint`), as shipped.
+6. **The calorie slider** (9.35): the range, the three stops (ticks), the floor tick and the value from `buildPaceControlView`; the filled part from TDEE to the knob. Named "Calorie target"; its value text is the value line plus any warning. Arrows move 10 kcal, Page Up and Page Down 100, Home and End the ends.
+7. **Ends:** the range's two numbers, the TDEE end marked: "{min}" and "{max} · TDEE" for Lose fat and Recomp; "TDEE · {min}" and "{max}" for Gain; plain numbers for Maintain.
+8. **Helper line** (400 12/16 `ink-2`, 8 above), which becomes the warning (500 14/20 in the warning's colour with the 16 px `alert`).
+
+**States and their words** (the helper's words are the shipped `buildPaceControlView`'s, `lib/pace-control.ts:105-112`):
+
+| State               | What shows                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Suggested           | the nearest pace pressed; "Suggested for this goal."                                                                                                    |
+| Custom              | no pace pressed (the thumb faded); "Custom target · suggested is {n} kcal."                                                                             |
+| Beyond Aggressive   | the warning in `over`: "Beyond the recommended Aggressive pace. This may not be healthy for every client. Review at check-in."                          |
+| Below the floor     | the warning in `flag`: "Below the {floor} kcal minimum for this client. This may not be healthy. Review at check-in."                                   |
+| Maintain            | the pace choice waits at opacity .4; "Maintain keeps calories at TDEE. Move the slider to set your own." (the file's words; open point 52)              |
+| No body details yet | the pace choice, the slider and the ends wait at .4; no value line; "Enter weight, height and age to set a calorie target." (shipped, `tools-tdee.tsx`) |
+
+The warnings name "this client" and "check-in" even where no client is open, as shipped (v1 choice 8, kept by O284).
+
+**Motion:** the thumbs slide on the control spring (390 ms); on a goal or pace choice the knob and the filled part glide to the stop (9.35); the knob grows to 1.14 while held; the warning line opens on the layout spring (492 ms); numbers roll, and cut while dragging (10.4). Choosing a goal resets the pace to Standard and clears a custom target. Reduced motion: cuts and 120 ms fades.
+
+**Measured** (Tools, TDEE): at 390x844 the well 28, 585, 334 × 278; goal choice 44, 621, 302 × 40; pace choice y 697; value line y 747; slider y 767; ends y 811; helper y 835. At 1440x1000 the well 260, 544, 560 × 286; goal choice 276, 584, 528 × 40.
+
+**Data it needs:** sex, age, height, weight and activity (for TDEE); the goal (`preset`), the pace (`rate`) and an optional calorie target (`targetKcal`); the workspace's `nutrition.weeklyDeltaKg` from `GET /v1/config`; the coach's weight unit (`GET /v1/me` `unitPrefs`). All of it goes through the shipped `buildPaceControlView` (`packages/app/src/lib/pace-control.ts`), which returns the range, the stops, the value, the label, the hint, the helper, the warning and the floor; every number comes from `packages/core`. The shipped goal form draws it through `PaceField` (`features/goal-form/pace-field.tsx`), and the shipped intake's goal step uses the same `GoalFields` and `PaceField` (`features/client-onboarding/step-goal.tsx:11`), so reusing this part in intake is a restyle with no API or database change. How it sits in the intake design is that screen's choice (open point 51).
+
 ## 10. Motion system
 
 Two spring families: the **control spring** for controls and layout, and the **card spring** for the card stack. One slow-motion factor `k` multiplies every duration (1 normally; the prototype's 5x control sets 5). Reduced motion follows section 10.6.
@@ -1348,6 +1483,28 @@ Introduced by Account. The photo button's look is in 9.30 and the position step 
 | Position step   | the sheet's (9.6); the photo follows the pointer with no easing                                                                                                                                                            | Gesture Handler `Pan`                                     |
 
 Reduced motion (10.6): no pop; the arc cuts; fades over 120 ms; an error line appears at its full height and fades in over 120 ms.
+
+### 10.14 Tools motion
+
+Introduced by Tools. The parts are in 9.34 to 9.42; the order of each moment is in the Tools doc, section 7. At `k = 1`.
+
+| Moment                  | Values                                                                                                                                                                                                                | React Native                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Entrance                | the deck's blocks rise 12 px on the layout spring (492 ms), 40 ms apart; the dock or sidebar 120 ms after, on the first load only                                                                                     | `withDelay(i × 40, withSpring({stiffness: 260, damping: 28}))` |
+| Changing calculator     | the plate's thumb (control spring); both panes to their new height on the layout spring; the new wells rise 12 px, 28 ms apart; the hero from 6 px below and the fold fade in over 240 ms `cubic-bezier(.22,1,.36,1)` | an animated height; `withDelay(i × 28, …)`                     |
+| A number changes        | 10.4's roll; a cut while a slider is dragged; the results pane to its new height on the layout spring when a line wraps or leaves                                                                                     | two stacked `Animated.Text`                                    |
+| A choice moves a slider | the knob's `left` and the filled part's ends over 390 ms on the control spring curve                                                                                                                                  | `withSpring({stiffness: 380, damping: 32})`                    |
+| A slider held           | the knob to 1.14 over 420 ms on the control spring curve                                                                                                                                                              | `withSpring` on `scale`                                        |
+| Custom pace             | the pace thumb's opacity to 0 over 240 ms                                                                                                                                                                             | `withTiming(240)`                                              |
+| A warning or error line | its height from 0 with its opacity on the layout spring (492 ms); the hero's icon pops once, 1.16 at 35% over 420 ms on the control spring curve                                                                      | an animated height; `withSequence`                             |
+| The working opens       | the fold's rows `0fr` to `1fr` on the layout spring, opacity 240 ms; the arrow turns 180° on the control spring (390 ms)                                                                                              | an animated height; `withSpring` rotation                      |
+| Pinned                  | the `bar` fill and the shadow over 240 ms                                                                                                                                                                             | `withTiming(240)`                                              |
+| BMI changes             | the marker's `left` over 390 ms on the control spring curve; the category rolls                                                                                                                                       | `withSpring`                                                   |
+| Macro preset            | the bar's parts' `flex-grow` on the layout spring                                                                                                                                                                     | animated widths                                                |
+| A step opens or closes  | 9.40: the body on the layout spring, opacity 240 ms; the chevron on the control spring                                                                                                                                | an animated height                                             |
+| The guides panel        | the sheet's (9.6)                                                                                                                                                                                                     | the sheet's                                                    |
+
+Reduced motion (10.6): no rise, glide, grow, pop, fold or turn; fades over 120 ms; numbers cut; inside the guides panel every transition is off and the accordion's bodies and chevrons fade over 120 ms, so the panel fades as one when it closes.
 
 ## 11. Breakpoints and safe areas
 
@@ -1526,3 +1683,9 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 45. Screens under 640 px tall in the sidebar shell: not checked by the designer (9.33; Today doc 2.5).
 46. The page header on a screen with no date line: keep the 76 px block or close up to the title's 52 px (9.33).
 47. Each screen's largest column widths under the wide-window rule (O283): set when the screen is re-laid for the sidebar (9.33).
+48. The help button's look: Tools draws a 44 px far-glass button with a 20 px icon (9.41); the client page's round header button is a 28 px seat with a 16 px icon (9.21). Which one a help button takes in the build (Tools doc, open point 9).
+49. The sheet's width from 1024 to 1279: Tools' guides panel is 372 wide there (measured at 1100x760); 9.6 gives 300 (Tools doc, open point 5).
+50. Two shapes for `x` and for `target`: Tools' close button draws `x` as `M6.500 6.500l11 11M17.500 6.500l-11 11`, section 8's `x` (Clients) is `M6 6l12 12M18 6L6 18`; Tools' `target` has an inner circle of radius 4.5 and a plain dot, the client page's (9.27) radius 4 and a dot stroked at 2.6 (section 8). Which shape each name keeps, as with open point 36.
+51. Two macro bars: the client page's (9.27: `ink` mixed at 85%, 45% and 20%, clipped, `role="img"` with its shares in words) and Tools' (9.39: `lens` at 1, .55 and .28, rounded parts at least 4 wide, hidden from assistive technology beside figures that say the same). Whether the build keeps one recipe or both is not specified.
+52. The Goal part in client intake (9.42): the shipped intake's goal step already uses the same `GoalFields` and `PaceField`; how the part sits in the intake design (its place in the steps, the pane around it) is that screen's choice when it is drawn.
+53. The Goal part's Maintain sentence: "Maintain keeps calories at TDEE. Move the slider to set your own." is the Tools file's; the shipped pace control has no Maintain sentence (`lib/pace-control.ts`). Keep it (a new sentence) or show the shipped helper.
