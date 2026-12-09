@@ -671,3 +671,11 @@ The check now waits for the screen (the Email field, or the not-found text), req
 ### 2026-12-09, PR C1 (search plate and scrubber)
 
 Shared parts, no screenshots (ruling O221). Tests: the plate's, chips', clear button's and key cap's numbers and web transitions against doc 9.17; the scrubber's strip, thumb, bubble, show and hide timing and the drag, jump and word maths against doc 9.19 (the strip measures 636 and 852 as the Clients doc does at 390x844 and 1440x1000); the scrubber's state hook and the web pointer with the fake React runtime. Not verified on a device or in a browser: the native pan, the native motion, the pinned plate's glass, and the key cap's look.
+
+### 2026-12-09, PR C1b (the sheet and the open-client move's maths)
+
+1. **The `sheetTitle` type role (24/28 display 650, -.02em) is added here**, where the sheet uses it; `type-doc.test.ts` checks it against its row of section 5.
+2. **9.6 gives no drag to dismiss and no keyboard behaviour (open points 26, 27).** Not built: the sheet closes by Escape, a tap on the scrim, or the system back on native.
+3. **The screen behind must be `inert` while the sheet is open (9.6), and the sheet does not do it.** The sheet cannot know the screen's root; the web sheet traps Tab and sets `aria-modal`, and the native one is a `Modal`. The screen sets `inert` (web) on its root.
+4. **The plate's 240 ms shadow fade (PR C1) is still not built.** The sheet does not need a change to the glass surface's shadow, so the surface is untouched.
+5. **The move's maths only:** boxes (phone and desktop page boxes, a box as stage insets), the content and card opacity keyframes, the lens wait and the reduced-motion cuts are tested data in `gd-open-move.ts`. The component that flies the card belongs to the Clients screen, which measures its own row and stage.
