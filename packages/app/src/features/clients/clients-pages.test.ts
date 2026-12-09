@@ -7,6 +7,7 @@ import {
   clientsPageOptions,
   clientsPagesFor,
   clientsRowAt,
+  clientsShownCount,
 } from './clients-pages';
 
 const rows = (from: number, count: number): RosterRow[] =>
@@ -37,6 +38,19 @@ describe('clientsPagesFor', () => {
 
   it('never asks for a page past the count', () => {
     expect(clientsPagesFor({ start: 90, end: 120 }, 100)).toEqual([0, 1]);
+  });
+});
+
+describe('clientsShownCount', () => {
+  const counts = { all: 12, attention: 5, new: 1, onTrack: 6 };
+  it("is the asked chip's count once its answer is on screen", () => {
+    expect(clientsShownCount(counts, 'onTrack', 'all', false)).toBe(6);
+  });
+  it("stays the last chip's count while the new answer is on its way, so the rows on screen all stay (7.3)", () => {
+    expect(clientsShownCount(counts, 'onTrack', 'all', true)).toBe(12);
+  });
+  it('is 0 before any answer', () => {
+    expect(clientsShownCount(null, 'all', 'all', false)).toBe(0);
   });
 });
 

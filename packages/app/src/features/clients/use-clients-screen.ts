@@ -1,7 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
+import type {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollView,
+} from 'react-native';
 import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
@@ -238,7 +243,11 @@ export const useClientsScreen = () => {
       // Any scroll cancels a pending row press (7.5).
       release();
     },
-    onLayout: raw.onLayout,
+    onLayout: (e: LayoutChangeEvent) => {
+      raw.onLayout(e);
+      // The scrubber is in the page (hidden) before the first scroll, so its first showing fades like the rest.
+      store.set({ ...store.get(), client: e.nativeEvent.layout.height });
+    },
     onType: (text: string) => {
       // A clear runs at once and says the count (8.1).
       if (text === '') applySearch('');

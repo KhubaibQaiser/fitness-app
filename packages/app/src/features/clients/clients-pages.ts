@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { api, type RosterQuery, type RosterRow } from '@gymos/contracts';
 import { qk } from '../../api';
+import type { ClientsShow } from './clients-copy';
 
 /** The server's page size (`ROSTER_PAGE_SIZE`). */
 export const CLIENTS_PAGE_ROWS = 50;
@@ -21,6 +22,17 @@ export const clientsPagesFor = (win: { start: number; end: number }, count: numb
   }
   return [...pages].sort((a, b) => a - b);
 };
+
+/**
+ * How many rows the list on screen has. While a new answer is on its way the rows are still the last answer's
+ * (7.3), so the count is the last chip's: counting the asked chip would cut the old list short at once.
+ */
+export const clientsShownCount = (
+  counts: Readonly<Record<ClientsShow, number>> | null,
+  asked: ClientsShow,
+  last: ClientsShow,
+  stale: boolean,
+): number => (counts === null ? 0 : counts[stale ? last : asked]);
 
 /** The row at a place in the list, or null while its page has not arrived (a waiting row). */
 export const clientsRowAt = (

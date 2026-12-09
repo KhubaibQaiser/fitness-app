@@ -1,10 +1,16 @@
 'use client';
 
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { useRef } from 'react';
 import type { RosterRow } from '@gymos/contracts';
 import { useDebouncedValue } from '@gymos/platform';
 import type { ClientsShow, ClientsSort } from './clients-copy';
-import { clientsLaterPageOptions, clientsPageOptions, clientsPagesFor } from './clients-pages';
+import {
+  clientsLaterPageOptions,
+  clientsPageOptions,
+  clientsPagesFor,
+  clientsShownCount,
+} from './clients-pages';
 
 /** A scrubber drag crosses many pages: a page is read once the window has rested on it this long. */
 const PAGE_REST_MS = 120;
@@ -26,7 +32,10 @@ export const useClientsRoster = (
   };
   const first = useQuery(clientsPageOptions(base, 0));
   const counts = first.data?.counts ?? null;
-  const count = counts === null ? 0 : counts[show];
+  // The chip whose answer is on screen: the old rows all stay until the new answer lands (7.3).
+  const shownShow = useRef(show);
+  if (first.data !== undefined && !first.isPlaceholderData) shownShow.current = show;
+  const count = clientsShownCount(counts, show, shownShow.current, first.isPlaceholderData);
   const wanted = useDebouncedValue(
     clientsPagesFor(win, count)
       .filter((page) => page > 0)

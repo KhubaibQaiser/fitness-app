@@ -15,7 +15,7 @@ import { useClientsTray } from './use-clients-tray';
  */
 export const ClientsTray = ({ m }: { m: ClientsScreenModel }) => {
   const layout = m.layout.list;
-  const { places, register, end } = useClientsTray(m);
+  const { places, register, list, end } = useClientsTray(m);
   if (m.roster.loading)
     return (
       <GdListTray count={m.layout.loadingRows} layout={layout} look={m.look}>
@@ -30,6 +30,7 @@ export const ClientsTray = ({ m }: { m: ClientsScreenModel }) => {
       <GdListTray count={count} layout={layout} look={m.look}>
         <GdFocusLens index={m.lens} layout={layout} viewportHeight={m.layout.height} />
         <View
+          ref={list as never}
           nativeID="clients-list"
           role="list"
           aria-label={`Clients, ${count} shown`}
