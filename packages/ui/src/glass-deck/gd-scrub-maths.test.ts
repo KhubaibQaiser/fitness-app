@@ -27,6 +27,7 @@ describe('scrubber numbers against doc 9.19', () => {
     has('(opacity 0, `scale: .8`)');
     expect(GD_SCRUB.strip).toMatchObject({ width: 28, end: -8, zIndex: 6 });
     expect(GD_SCRUB.thumb).toEqual({
+      top: 0,
       end: 3,
       width: 4,
       dragWidth: 6,
@@ -99,14 +100,15 @@ describe('scrubber maths against doc 9.19', () => {
     expect(gdScrubJumpTop(0, range)).toBe(0);
     expect(gdScrubJumpTop(636, range)).toBe(max);
   });
-  it('a press is on the thumb when it lands within its 44 px, which sit 4 px down from the strip top', () => {
+  it('a press is on the thumb when it lands within its 44 px, which start at the strip top plus its travel (the prototype: `.scrub i{top:0}`)', () => {
     expect([
-      gdScrubOnThumb(3, 0),
-      gdScrubOnThumb(4, 0),
-      gdScrubOnThumb(48, 0),
-      gdScrubOnThumb(49, 0),
+      gdScrubOnThumb(-1, 0),
+      gdScrubOnThumb(0, 0),
+      gdScrubOnThumb(44, 0),
+      gdScrubOnThumb(45, 0),
     ]).toEqual([false, true, true, false]);
     expect(gdScrubOnThumb(300, 292)).toBe(true);
+    expect(gdScrubOnThumb(291, 292)).toBe(false);
   });
   it('the bubble names the row at floor((scrollTop - list top + 120) / row height)', () => {
     has('`floor((scrollTop - list top + 120) / row height)`');

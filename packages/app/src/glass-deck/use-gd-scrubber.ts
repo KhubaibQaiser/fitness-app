@@ -33,11 +33,15 @@ export const useGdScrubber = (p: GdScrubberProps) => {
   live.current = { scrollTop, range, onScrollTo };
   const start = useRef<number | null>(null);
   const seen = useRef(scrollTop);
-  const word = p.wordAt(scrollTop);
+  // An empty list has no row to name, and a short one has no scrubber: ask only while it is on.
+  const word = enabled ? p.wordAt(scrollTop) : '';
   const lastWord = useRef(word);
 
   useEffect(() => {
     if (!enabled) {
+      // Off mid-drag: the strip is gone and will never see its release, so the drag ends here.
+      start.current = null;
+      setDragging(false);
       setShown(false);
       return undefined;
     }

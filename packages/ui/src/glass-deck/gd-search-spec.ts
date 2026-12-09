@@ -24,7 +24,6 @@ export const GD_SEARCH = {
     hiddenScale: 0.6,
     fadeMs: 240,
     scaleMs: 390,
-    focusRingOffset: -8,
   },
   /** Desktop only: the "/" key cap. */
   keyCap: { size: 24, radius: 7, end: 12, top: 10, fadeMs: 140, minWidth: 1024 },
