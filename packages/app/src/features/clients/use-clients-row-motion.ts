@@ -52,7 +52,7 @@ const leave = (row: HTMLElement, list: HTMLElement, index: number, h: number) =>
  * 28 ms apart, on the layout spring, and "End of the list" fades in after them. When a new search, chip or
  * order lands (`listKey` changes), rows that left fade out at their old place, and 70 ms in the rows that
  * stayed slide from where they are (also from the middle of a slide still running) and new ones fade in; the
- * end line comes last. Scrolling moves nothing. Reduced motion: nothing moves. `register(id)` is the ref of a
+ * end line comes last. Scrolling moves nothing. Reduced motion: nothing travels; new rows and the end line fade. `register(id)` is the ref of a
  * row's box, `list` the rows' container, `end` the end line's.
  */
 export const useClientsRowMotion = (
@@ -79,9 +79,22 @@ export const useClientsRowMotion = (
       places: new Map(drawn.map((d) => [d.id, d.index])),
       rows: new Map(els.current),
     };
-    if (reduced || listKey === null || listKey === before.key) return;
+    if (listKey === null || listKey === before.key) return;
     const fade = (el: Element, frames: Keyframe[], timing: KeyframeAnimationOptions) =>
       el.animate(frames, { fill: 'backwards', ...timing });
+    if (reduced) {
+      // Nothing travels: no entrance; on a re-flow the new rows and the end line fade in over 120 ms.
+      if (before.key === null) return;
+      const { endHidden } = CLIENTS_MOTION.reflow;
+      const duration = CLIENTS_MOTION.reduced.fadeMs;
+      for (const move of clientsReflow(before.places, drawn)) {
+        const el = move.kind === 'arrive' ? els.current.get(move.id) : undefined;
+        if (el !== undefined) fade(el, [{ opacity: 0 }, {}], { duration });
+      }
+      if (end.current !== null)
+        fade(end.current, [{ opacity: 0 }, { opacity: 0, offset: endHidden }, {}], { duration });
+      return;
+    }
     const h = gdRowHeight(layout);
     if (before.key === null) {
       const { enter, end: endLine } = CLIENTS_MOTION;

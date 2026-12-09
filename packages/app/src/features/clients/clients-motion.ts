@@ -16,6 +16,8 @@ export const CLIENTS_MOTION = {
     endHidden: 0.6,
     leave: { fadeMs: 90, scaleMs: 140, scale: 0.96, removeMs: 160 },
   },
+  /** Reduced motion (shared 10.9): no entrance, slide or exit; arriving rows and the end line fade over this. */
+  reduced: { fadeMs: 120 },
   /** Old rows dim to half when a new answer takes longer than this (7.3). */
   slowAnswer: { afterMs: 400, opacity: 0.5 },
   searchWaitMs: 250,

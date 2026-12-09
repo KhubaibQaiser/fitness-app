@@ -31,6 +31,9 @@ describe('the motion values of the roster (design.md 7.1, 7.4)', () => {
       leave: { fadeMs: 90, scaleMs: 140, scale: 0.96, removeMs: 160 },
     });
   });
+  it('reduced motion: nothing travels; arriving rows and the end line fade over 120 ms (shared 10.9)', () => {
+    expect(CLIENTS_MOTION.reduced).toEqual({ fadeMs: 120 });
+  });
   it("the easings are the prototype's: its script's OUT for fades, the CSS `out` for slides and the leaving scale", () => {
     expect(CLIENTS_EASE).toEqual({
       end: 'scriptOut',
