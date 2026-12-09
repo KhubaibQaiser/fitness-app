@@ -43,10 +43,12 @@ describe('segmented control against doc 9.1 and 9.3', () => {
     expect(GD_ICON_USES.dock.size).toBe(22);
   });
   it('the dock: place, size, stacking, clearance and entrance', () => {
-    has('`width: min(360px, 100% - 32px)`; measured 358 by 64');
+    has(
+      '`width: min(360px, 100% - 32px)` (unchanged by the fifth item); measured 358 by 64 at 390 wide',
+    );
     has('`bottom: safe-area + 12px`');
     has('Left edge 28 px (16 px from 1024 to 1279)');
-    has('Width 84; measured 84 by 296');
+    has('Width 84; measured 84 by 368 (296 with four items)');
     has('The phone screen keeps `84px` plus the bottom safe area clear');
     has('120 ms after the screen');
     has('`translate(-50%, 24px)`');
@@ -59,6 +61,9 @@ describe('segmented control against doc 9.1 and 9.3', () => {
       entranceOffsetPx: 24,
     });
   });
+  it.todo(
+    'the dock has five items (inbox, 84 by 368): bound to doc 9.3 when the five-item dock is built',
+  );
 });
 
 describe('thumbPlace', () => {

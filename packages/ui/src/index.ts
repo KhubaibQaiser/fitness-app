@@ -188,7 +188,13 @@ export {
 export { GLASS_DECK_COLORS } from './glass-deck/colors';
 export type { GlassDeckColors } from './glass-deck/colors';
 export { GLASS_DECK_SHADOWS, shadowsCss } from './glass-deck/shadows';
-export { GLASS_BLUR, GLASS_SOLID, GLASS_TINTS } from './glass-deck/tuning';
+export {
+  GD_GLASS_TUNING,
+  GLASS_BLUR,
+  GLASS_IOS_BLUR_INTENSITY,
+  GLASS_SOLID,
+  GLASS_TINTS,
+} from './glass-deck/tuning';
 export { GLASS_DECK_STRENGTH, KIND_LIGHT_PCM } from './glass-deck/kind-lights';
 export type { LightKind } from './glass-deck/kind-lights';
 export type { GlassDeckMode } from './glass-deck/mode';

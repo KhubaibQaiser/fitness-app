@@ -1,5 +1,7 @@
 # S12: Inbox and 404
 
+**Design:** the approved Glass Deck design is [`../design/inbox/design.md`](../design/inbox/design.md) (prototype v3, O267). It wins where this spec disagrees (design README section 6): the Inbox is the fifth dock item, not a page pushed from Today's bell (O258); the dock's count is every unread notice and opening the Inbox does not clear it (O262, replacing O72's clear-on-open); rows are the list row with an action line, not one sentence; the F8 illustrations are replaced; the signed-out 404 has one button, "Go to sign in". The routes, owned paths, tests and budget below stay the record.
+
 - **Routes:**
   - Web `apps/web/app/(coach)/notifications/page.tsx` (URL stays; named Inbox) and `apps/web/app/not-found.tsx`.
   - Native `notifications` (pushed from the Today bell) and `apps/mobile/app/+not-found.tsx`.
