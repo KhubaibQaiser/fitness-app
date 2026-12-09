@@ -261,13 +261,14 @@ Not changed, with the measurement:
 
 ### 2026-12-09, PR C1 (search plate and scrubber; the sheet and the open-client move are not in this pull request)
 
-1. **The chips' type, the key cap, the bubble and the sheet title had no role in the build's type table**, though section 5 has rows for them. Added `chipLabel` (500, 650 on; 13, 13 and 14), `searchKeyCap`, `scrubberBubble` and `sheetTitle`, each checked against its row by `type-doc.test.ts`. The search value and placeholder reuse `fieldValue` (same 16/24 400).
+1. **The chips' type, the key cap, the bubble and the sheet title had no role in the build's type table**, though section 5 has rows for them. Added `chipLabel` (500, 650 on; 13, 13 and 14), `searchKeyCap` and `scrubberBubble`, each checked against its row by `type-doc.test.ts`. The search value and placeholder reuse `fieldValue` (same 16/24 400).
 2. **The `search` and `x` icons were not in `GD_ICON_SHAPES`**, and the clear button's `x` (14 px, stroke 2.4) had no entry in the size and stroke table of section 8. Added both shapes (character for character) and the use `clearSearch`.
 3. **9.17 says the plate's shadow "transitions over 240 ms" when it pins, but the glass surface owns its shadow.** The plate draws far glass at rest and, once pinned, a near `GlassDeckSurface` in a layer under the content (so the input is never remounted and keeps its focus). The glass and its shadow therefore change together, as a cut. Not built: the 240 ms shadow fade. A fade needs the surface to take a shadow opacity.
 4. **9.1 and 10.4 say the chips' counts roll, but `GdSegment` draws a count as plain text** (Today's tabs too). Not changed here, because it would change Today's tabs. The chips' counts do not roll yet.
-5. **9.19 gives no place for the thumb inside the strip.** Read from its own numbers: the thumb is 44 tall and a press jumps with its centre at `y` (the "- 26"), so it sits 4 px down; the bubble's `top: 4` agrees. `gdScrubOnThumb` uses that.
+5. **9.19 gives no place for the thumb inside the strip; the prototype does.** `.scrub i{top:0}` and `.scrub b{top:4px;height:36px}`: the thumb is at the strip's top, the bubble is centred on it. A press on the thumb is within its 44 px; a press elsewhere jumps with the thumb's centre 4 px above the finger (`y - 26`, then 22 down). Built as the prototype. The first cut of this entry put the thumb 4 px down; corrected after review.
 6. **9.19 does not say what a drag does past the ends of the list.** Held inside it (`scrollTop` between 0 and the range).
 7. **9.19 does not say what the bubble names past the list's ends.** `gdScrubRow` holds the row between the first and the last; it throws for an empty list, which never has a scrubber.
+8. **Chip counts past 999 (Clients 5.2 writes "1.2k").** This is an example of the format, not a second rule: the week ring's rule (9.5) applies, cut and never rounded up, so 1000 reads "1.0k" and 1999 "1.9k". The exact number is the chip's accessible name.
 
 ## 2. Contradictions
 
@@ -309,7 +310,7 @@ None found in this unit. The doc and the prototype agree on every number the tes
 
 ### 2026-12-09, PR C1
 
-1. **Counts above 999.** Clients 5.2 writes "1.2k"; the week ring (shared 9.5) writes "1.0k" for 1000 and cuts, not rounds. The chips use the ring's `gdRingFigureText` (1000 reads "1.0k", 1234 "1.2k"), the one shared rule, and carry the exact number as their accessible name.
+None.
 
 ## 3. Tested native values (doc says / tested value / device)
 

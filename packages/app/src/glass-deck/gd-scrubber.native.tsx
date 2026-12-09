@@ -18,11 +18,12 @@ export const GdScrubber = (props: GdScrubberProps) => {
   const s = useGdScrubber(props);
   const { c, reduced } = useGdScrubberLook();
   const motion = useGdScrubberMotion(s, { rest: c.ink2, drag: c.lens }, reduced);
-  const pan = useGdScrubPan(s);
+  const pan = useGdScrubPan(s, s.shown);
   if (!props.enabled) return null;
   return (
     <GestureDetector gesture={pan}>
       <Animated.View
+        pointerEvents={s.shown ? 'auto' : 'none'}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={[
@@ -41,7 +42,7 @@ export const GdScrubber = (props: GdScrubberProps) => {
           style={[
             {
               position: 'absolute',
-              top: 4,
+              top: thumb.top,
               end: thumb.end,
               height: thumb.height,
               borderRadius: thumb.radius,

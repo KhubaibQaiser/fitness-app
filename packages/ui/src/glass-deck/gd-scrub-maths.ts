@@ -14,7 +14,8 @@ export const GD_SCRUB = {
     phone: { top: 104, bottom: 92 },
     desktop: { top: 108, bottom: 16 },
   },
-  thumb: { end: 3, width: 4, dragWidth: 6, height: 44, radius: 3, opacity: 0.8, ms: 140 },
+  /** `top: 0` in the strip (`.scrub i`); the bubble's `top: 4` centres it on the thumb. */
+  thumb: { top: 0, end: 3, width: 4, dragWidth: 6, height: 44, radius: 3, opacity: 0.8, ms: 140 },
   bubble: {
     end: 20,
     top: 4,
@@ -57,11 +58,9 @@ export const gdScrubThumbY = (scrollTop: number, r: GdScrubRange): number => {
   return range === 0 ? 0 : (scrollTop / range) * gdScrubTrack(r.stripHeight);
 };
 
-/** Whether a press at `y` (from the strip's top) is on the thumb: it sits 4 px down (its centre is `JUMP_HALF`), 44 tall. */
-export const gdScrubOnThumb = (y: number, thumbY: number): boolean => {
-  const top = JUMP_HALF - GD_SCRUB.thumb.height / 2 + thumbY;
-  return y >= top && y <= top + GD_SCRUB.thumb.height;
-};
+/** Whether a press at `y` (from the strip's top) is on the thumb: it starts at the top (`.scrub i{top:0}`) and is 44 tall. */
+export const gdScrubOnThumb = (y: number, thumbY: number): boolean =>
+  y >= thumbY && y <= thumbY + GD_SCRUB.thumb.height;
 
 const clampTop = (top: number, r: GdScrubRange): number => Math.min(rangeOf(r), Math.max(0, top));
 

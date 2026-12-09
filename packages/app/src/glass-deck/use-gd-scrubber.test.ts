@@ -128,4 +128,28 @@ describe('the scrubber (9.19)', () => {
     const show = await setup();
     expect(show(0).strip).toEqual({ top: 104, height: 636 });
   });
+  it('asks for no word while disabled: an empty list has no row to name', async () => {
+    const { useGdScrubber } = await import('./use-gd-scrubber');
+    const wordAt = vi.fn(() => {
+      throw new Error('no rows');
+    });
+    const s = render(() =>
+      useGdScrubber({ ...base, enabled: false, scrollTop: 0, wordAt, onScrollTo: scrollTo }),
+    );
+    commit();
+    expect(wordAt).not.toHaveBeenCalled();
+    expect(s.word).toBe('');
+  });
+  it('a drag in progress ends when the scrubber is disabled, so it comes back at rest', async () => {
+    const show = await setup();
+    show(0).begin(30);
+    expect(show(0).dragging).toBe(true);
+    show(0, false);
+    expect(show(0, false).dragging).toBe(false);
+    show(0.5, true);
+    const back = show(0.5, true);
+    expect(back.dragging).toBe(false);
+    back.move(100);
+    expect(scrollTo).not.toHaveBeenCalled(); // the press is gone: a move does nothing
+  });
 });

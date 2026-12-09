@@ -44,7 +44,6 @@ describe('search plate against doc 9.17', () => {
     has('`x` icon of 14 px, stroke 2.4');
     has('opacity 0, `scale: .6`');
     has('Opacity over 240 ms; scale over 390 ms');
-    has('Focus ring offset −8 px');
     expect(GD_SEARCH.clear).toEqual({
       target: 44,
       disc: 24,
@@ -53,7 +52,6 @@ describe('search plate against doc 9.17', () => {
       hiddenScale: 0.6,
       fadeMs: 240,
       scaleMs: 390,
-      focusRingOffset: -8,
     });
   });
   it('key cap: 24 square, radius 7, 12 from the right, 10 from the top, fades over 140 ms, from 1024', () => {

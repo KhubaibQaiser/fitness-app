@@ -18,7 +18,7 @@ const { strip: spec, thumb, bubble } = GD_SCRUB;
  */
 export const GdScrubber = (props: GdScrubberProps) => {
   const s = useGdScrubber(props);
-  const ref = useGdScrubPointer(s);
+  const ref = useGdScrubPointer(s, s.shown);
   const { c, reduced } = useGdScrubberLook();
   const rm = reduced ? ' gd-rm' : '';
   if (!props.enabled) return null;
@@ -38,6 +38,8 @@ export const GdScrubber = (props: GdScrubberProps) => {
         touchAction: 'none',
         cursor: s.dragging ? 'grabbing' : 'grab',
         opacity: s.shown ? 1 : 0,
+        // Invisible, it takes no press and leaves the wheel to the list under it (`.scrub{pointer-events:none}`).
+        pointerEvents: s.shown ? 'auto' : 'none',
       })}
     >
       <style href={GD_SCRUB_STYLE_HREF} precedence="default">
@@ -47,7 +49,7 @@ export const GdScrubber = (props: GdScrubberProps) => {
         className={`gd-scrub-thumb${rm}`}
         style={gdWebStyle({
           position: 'absolute',
-          top: 4,
+          top: thumb.top,
           end: thumb.end,
           width: s.dragging ? thumb.dragWidth : thumb.width,
           height: thumb.height,
