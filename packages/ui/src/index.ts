@@ -259,6 +259,20 @@ export {
 export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
 export { GD_SEARCH, gdChipSizing, gdPlateHeight, gdPlatePinned } from './glass-deck/gd-search-spec';
 export { GD_SEARCH_STYLE_HREF, gdSearchWebCss } from './glass-deck/gd-search-web-css';
+export {
+  GD_SCRUB,
+  gdScrubDragTop,
+  gdScrubEnabled,
+  gdScrubJumpTop,
+  gdScrubOnThumb,
+  gdScrubRow,
+  gdScrubStrip,
+  gdScrubThumbY,
+  gdScrubTrack,
+  gdScrubWord,
+} from './glass-deck/gd-scrub-maths';
+export { GD_SCRUB_STYLE_HREF, gdScrubWebCss } from './glass-deck/gd-scrub-web-css';
+export type { GdScrubRange } from './glass-deck/gd-scrub-maths';
 export { activeKey, thumbPlace } from './glass-deck/gd-thumb-maths';
 export type { ThumbBox, ThumbPlace } from './glass-deck/gd-thumb-maths';
 export { GD_FORM, GD_REVEAL_EYE } from './glass-deck/gd-form-spec';
