@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GymOS · Inbox and 404 (v3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap">
+<style>
+/* Inbox and 404 (S12) in the Glass Deck language. Tokens, sky, veil, glass, press, segmented control, rolling counts, the empty note, the dock,
+   the proto strip and reduced motion are the approved Clients prototype's (docs/revamp/screens/clients.html), copied unchanged. */
+:root{
+  color-scheme:light;
+  --base:#e4eceb; --vig:rgba(228,236,235,.5); --veil:rgba(228,236,235,.62);
+  --ink:#0c1f23; --ink-2:#34494c; --ink-sky:#0c1f23;
+  --flag:#a12f18; --over:#774600; --draft:#0a5c55;
+  --g1:rgba(255,255,255,.58); --g2:rgba(255,255,255,.62); --g3:rgba(255,255,255,.78); --gd2:rgba(255,255,255,.5);
+  --edge:rgba(12,31,35,.07); --edge-hi:rgba(255,255,255,.98); --edge-lo:rgba(255,255,255,.5); --sheen:rgba(255,255,255,.4); --rule:rgba(12,31,35,.13);
+  --shadow:0 1px 1px rgba(16,48,56,.05),0 14px 34px -12px rgba(16,48,56,.24);
+  --shadow-near:0 2px 2px rgba(16,48,56,.06),0 30px 70px -18px rgba(16,48,56,.36);
+  --lens:#0c1f23; --on-lens:#f2f7f6;
+  --thumb:rgba(255,255,255,.75); --field:rgba(255,255,255,.55); --hover:rgba(255,255,255,.3);
+  --scrim:rgba(20,44,50,.28); --arc:rgba(12,31,35,.18);
+  --pool-a:.8; --need-a:.55; --grain-a:.035; --lm:65%;
+  --focus:#0c1f23;
+  --well:rgba(12,31,35,.05); --well-sh:rgba(16,48,56,.22); --well-lo:rgba(255,255,255,.85); --well-lip:rgba(255,255,255,.6); --g2f:rgba(255,255,255,.7); --lift-sh:rgba(16,48,56,.34);
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --base:#0a2329; --vig:rgba(10,35,41,.62); --veil:rgba(10,35,41,.62);
+  --ink:#f4f8f7; --ink-2:#cad8d7; --ink-sky:#ffffff;
+  --flag:#ffc7ba; --over:#ffd99f; --draft:#a3ecdf;
+  --g1:rgba(4,24,28,.72); --g2:rgba(4,24,28,.66); --g3:rgba(5,26,31,.8); --gd2:rgba(4,24,28,.6);
+  --edge:rgba(255,255,255,.1); --edge-hi:rgba(255,255,255,.46); --edge-lo:rgba(255,255,255,.14); --sheen:rgba(255,255,255,.06); --rule:rgba(255,255,255,.16);
+  --shadow:0 1px 1px rgba(0,0,0,.22),0 14px 34px -10px rgba(0,0,0,.5);
+  --shadow-near:0 2px 2px rgba(0,0,0,.25),0 30px 70px -16px rgba(0,0,0,.62);
+  --lens:#f4f8f7; --on-lens:#061417;
+  --thumb:rgba(255,255,255,.13); --field:rgba(255,255,255,.07); --hover:rgba(255,255,255,.05);
+  --scrim:rgba(2,10,12,.5); --arc:rgba(255,255,255,.14);
+  --pool-a:.5; --need-a:.34; --grain-a:.06; --lm:100%;
+  --focus:#f4f8f7;
+  --well:rgba(0,0,0,.26); --well-sh:rgba(0,0,0,.55); --well-lo:rgba(255,255,255,.09); --well-lip:rgba(255,255,255,.06); --g2f:rgba(6,28,33,.8); --lift-sh:rgba(0,0,0,.6);
+}
+:root{
+  --k:1;
+  --t-press:calc(80ms*var(--k)); --t-fade:calc(140ms*var(--k)); --t-move:calc(240ms*var(--k)); --t-ui:calc(390ms*var(--k)); --t-rel:calc(420ms*var(--k)); --t-card:calc(440ms*var(--k));
+  --sp-ui:cubic-bezier(.3,1.3,.55,1); --sp-card:cubic-bezier(.3,1.4,.5,1); --out:cubic-bezier(.16,1,.3,1);
+  --f-ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:"Schibsted Grotesk","Onest",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --wellbox:inset 0 2px 4px -1px var(--well-sh),inset 0 -1px 0 var(--well-lo),0 1px 0 var(--well-lip);   /* the auth screens' well, named */
+  --rh:68px;   /* one roster row */
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{overflow:hidden;-webkit-text-size-adjust:100%}
+body{background:var(--base);color:var(--ink);font:400 16px/24px var(--f-ui);overflow:hidden;overflow:clip;position:relative;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+::selection{background:var(--lens);color:var(--on-lens)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+.a-go:focus-visible,.btn2:focus-visible{outline-color:var(--on-lens);outline-offset:-4px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.k-flag{--c:var(--flag);--pc:#ff6a4d}.k-overdue{--c:var(--over);--pc:#ffb347}.k-draft{--c:var(--draft);--pc:#35c9b5}.k-clear{--c:var(--ink-2);--pc:#3fd98a}
+.k-flag,.k-overdue,.k-draft,.k-clear{--pcm:color-mix(in srgb,var(--pc) var(--lm),white)}
+
+/* ---------- the sky (reference, unchanged) ---------- */
+.sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:var(--base)}
+.sky-in{position:absolute;inset:-48px}
+.pool{position:absolute;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;opacity:var(--pool-a);background:radial-gradient(closest-side,color-mix(in srgb,var(--pc) var(--lm),white),transparent)}
+.pool.sun{animation:drift-a calc(46s*var(--k)) ease-in-out infinite alternate}
+.pool.cool{animation:drift-b calc(58s*var(--k)) ease-in-out infinite alternate}
+@keyframes drift-a{to{transform:translate3d(5vmax,3vmax,0) scale(1.06)}}
+@keyframes drift-b{to{transform:translate3d(-6vmax,-4vmax,0) scale(.95)}}
+/* new: the veil. The reference lays --vig over the top 260 px so the title holds its contrast on open sky. Here text runs the whole height,
+   so a veil runs the whole height of the roster: the base colour at 62% in both themes (light needs .62, not --vig's .5, for the red state line to reach 4.5:1).
+   Not glass: no edge, no shadow, no blur. */
+.veil{position:absolute;inset:0;background:var(--veil)}
+.grain{position:absolute;inset:0;opacity:var(--grain-a);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- glass, one recipe per depth (reference, unchanged) ---------- */
+.glass{position:relative;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--tint);box-shadow:inset 0 0 0 1px var(--edge),var(--sh,var(--shadow))}
+.g1{--tint:var(--g1)}
+.g2{--tint:var(--g2);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+.g3{--tint:var(--g3);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(40px) saturate(1.7);backdrop-filter:blur(40px) saturate(1.7)}
+.g2::before,.g3::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,var(--edge-hi),transparent 34%,transparent 66%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g2,.g3{--tint:var(--g3)}}
+
+/* ---------- press (reference) ---------- */
+[data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);-webkit-user-select:none;user-select:none}
+[data-press].pressed,[data-press]:active{transition-duration:var(--t-press);transition-timing-function:ease-out}
+[data-press].pressed,[data-press]:active{transform:scale(.96)}
+
+/* ---------- segmented control and rolling counts (reference) ---------- */
+.seg{position:relative;display:flex;border-radius:22px;padding:4px}
+.seg .thumb{position:absolute;left:0;top:0;border-radius:18px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge);pointer-events:none;transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui)}
+.no-t .thumb,.seg.no-t .thumb{transition:none}
+.seg button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:18px;font-size:14px;line-height:1;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color var(--t-fade) linear,transform var(--t-rel) var(--sp-ui)}
+.seg [aria-pressed=true],.seg [aria-current=page]{color:var(--ink);font-weight:650}
+.seg .n{color:var(--ink-2);font-weight:500}
+.seg button:focus-visible{outline-offset:-2px}
+.roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;font-weight:650}
+.roll>span{display:block}
+.roll>span+span{position:absolute;left:0;top:0}
+
+
+/* ================= Inbox and 404 (S12). Everything above is the Clients reference, copied unchanged. =================
+   New here: the notice row (the roster row with an action line and an unread mark), the group label in the tray,
+   the filter plate without a search well, the offline pill, the swipe to mark read, and the 404's missing card. */
+:root{--t-lay:calc(492ms*var(--k));--sp-lay:cubic-bezier(.3,1.3,.55,1)}
+@media (hover:hover){.seg button:hover{color:var(--ink)}}
+
+/* ---------- layout: phone. One column that scrolls; the title leaves, the filter plate stays ---------- */
+.app{position:relative;z-index:1;height:100%;max-width:520px;margin:0 auto}
+.t{transition:opacity var(--t-move)}
+.gone{opacity:0;pointer-events:none}
+.col{position:absolute;inset:calc(var(--safe-t) + 12px) 16px 0}
+#scroll{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 0 calc(var(--safe-b) + 96px);border-radius:24px 24px 0 0}
+#scroll::-webkit-scrollbar{display:none}
+.head{display:flex;align-items:center;min-height:52px;padding:0 0 12px}   /* v3: 52, the height Clients' head has with its button in it, so the title does not move on a dock switch */
+h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky)}
+/* offline, with the last data on screen: Today's quiet pill (Today doc 4.7), the chart's note pill look. It folds in above the plate */
+.offl{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.offl>div{min-height:0;overflow:hidden}
+.offl p{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:2px 12px 2px 8px;border-radius:10px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);font-size:13px;line-height:20px;color:var(--ink-2)}
+.offl .i{width:14px;height:14px;stroke-width:2.2}
+.offline .offl{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+
+/* the filter plate: the Clients control plate without its search well. Far glass at rest, near glass once rows pass beneath it */
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px;border-radius:24px;--sh:none;transition:box-shadow var(--t-move)}
+.bar.g3{--sh:var(--shadow)}
+.chips{padding:0;flex:none}
+.chips button{min-height:36px;min-width:44px;padding:0 12px;font-size:13px;border-radius:20px}
+.chips .thumb{border-radius:20px}
+.chips button::after{content:"";position:absolute;inset:-4px 0}
+.bar[aria-busy=true] .roll{opacity:0}
+.mall{position:relative;flex:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 8px;border-radius:20px;font-size:13px;line-height:1;font-weight:500;color:var(--ink);white-space:nowrap;transition:opacity var(--t-move),visibility 0s,transform var(--t-rel) var(--sp-ui)}
+.mall::after{content:"";position:absolute;inset:-4px 0}
+.mall .i{width:16px;height:16px;stroke-width:2.2}
+.mall:focus-visible{outline-offset:-2px}
+.bar:not(.un) .mall{opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--t-move),visibility 0s var(--t-move)}
+.mall:disabled{opacity:.4;pointer-events:none}
+
+/* the tray and its rows: the roster's (shared 9.16). A notice is as tall as what it says, so each row is placed at the sum of the rows above it */
+.rows{position:relative;list-style:none;box-sizing:content-box;margin-top:12px;padding:8px 0;border-radius:28px;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--g1);box-shadow:inset 0 0 0 1px var(--edge);transition:height var(--t-move) var(--out) calc(70ms*var(--k))}
+.rows[style*="height: 0px"]{display:none}
+@property --x{syntax:'<number>';inherits:true;initial-value:0}
+.row{position:absolute;left:8px;right:8px;top:8px;border-radius:20px;overflow:clip;touch-action:pan-y;transition:transform var(--t-move) var(--out) calc(70ms*var(--k)),opacity var(--t-fade) linear,scale var(--t-fade) var(--out),--x var(--xt,0s) var(--sp-card)}
+.row.out{opacity:0;scale:.96;pointer-events:none;transition:opacity calc(90ms*var(--k)) ease-out,scale var(--t-fade) var(--out)}
+.no-t .t,.no-t .row,.no-t .lens,.no-t .rows,.no-t .offl,.no-t .mk,.no-t .mk *,.no-t .rb *{transition:none}
+.gl{height:36px;padding:14px 12px 6px}
+.gl h2{font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.rw{position:relative;transform:translateX(calc(var(--x)*-1px))}
+.rb{position:relative;width:100%;min-height:var(--rh);display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"d n m" "d s s" "d g g";column-gap:12px;align-content:center;text-align:left;padding:14px 16px 14px 12px;border-radius:20px}
+.row [data-press].rb.pressed,.row [data-press].rb:active{transform:scale(.98)}
+.rb:focus-visible{outline-offset:-2px}
+.disc{grid-area:d;align-self:start;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:650 14px/1 var(--f-display);letter-spacing:.02em;--sh:none;color:var(--ink)}
+.rb b{grid-area:n;display:block;font-weight:500;line-height:20px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color var(--t-move) calc(var(--d,0)*28ms*var(--k)),font-weight var(--t-move) calc(var(--d,0)*28ms*var(--k))}
+.unread .rb b{color:var(--ink-sky);font-weight:650}
+.st{grid-area:s;display:flex;align-items:flex-start;gap:6px;padding-right:20px;font-size:14px;line-height:20px;color:var(--ink-2);transition:color var(--t-move) calc(var(--d,0)*28ms*var(--k))}
+.st span{min-width:0;overflow-wrap:anywhere}
+.st .i{width:14px;height:14px;stroke-width:2.2;margin-top:3px}
+.k-flag .st,.k-overdue .st{font-weight:500}
+.unread.k-flag .st,.unread.k-overdue .st{color:var(--c)}
+.m{grid-area:m;font-size:14px;line-height:20px;color:var(--ink-2);white-space:nowrap}
+.go{grid-area:g;justify-self:start;display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:14px;line-height:20px;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color var(--t-move) calc(var(--d,0)*28ms*var(--k))}
+.unread .go{color:var(--ink)}
+.go .i{width:14px;height:14px;stroke-width:2.2}
+/* on the lens: secondary ink would drop under 4.5:1 in dark, so text takes full ink; in dark the state's colour stays in its icon only (Clients) */
+.row.ol .st,.row.ol .m,.row.ol .go,.row.ol .rb b{color:var(--ink)}
+.row.ol.unread.k-flag .st,.row.ol.unread.k-overdue .st{color:var(--c)}
+[data-theme=dark] .row.ol.unread.k-flag .st,[data-theme=dark] .row.ol.unread.k-overdue .st{color:var(--ink)}
+[data-theme=dark] .row.ol.unread .st .i{color:var(--c)}
+/* the unread mark: an 8 px lens dot in a 44 px target. It is also the way to mark one notice read without opening it;
+   under a pointer or the keyboard it becomes the round header button's seat with a check */
+.mk{position:absolute;z-index:1;right:-2px;top:22px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--ink);
+  transition:opacity var(--t-move) calc(var(--d,0)*28ms*var(--k)),scale var(--t-move) calc(var(--d,0)*28ms*var(--k)),transform var(--t-rel) var(--sp-ui)}
+.mk span{position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;transition:background-color var(--t-move),box-shadow var(--t-move)}
+.mk i{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--lens);transition:opacity var(--t-move),scale var(--t-ui) var(--sp-ui)}
+.mk .i{width:16px;height:16px;stroke-width:2.2;opacity:0;scale:.4;transition:opacity var(--t-move),scale var(--t-ui) var(--sp-ui)}
+.row:not(.unread) .mk{opacity:0;scale:.4;pointer-events:none}
+.mk:focus-visible{outline-offset:-6px}
+.mk:focus-visible span{background:var(--field);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge)}
+.mk:focus-visible i{opacity:0;scale:.4}.mk:focus-visible .i{opacity:1;scale:1}
+@media (hover:hover){.mk:hover span{background:var(--field);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge)}
+  .mk:hover i{opacity:0;scale:.4}.mk:hover .i{opacity:1;scale:1}}
+.offline .mk{opacity:.4;pointer-events:none}
+/* swipe to mark read (a finger or a pen): the row follows the finger; behind it, on the tray, the round header button's seat with a check.
+   It shows once there is room for it and turns to the lens when a release would mark the notice read */
+.swb{position:absolute;right:16px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--field);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge);
+  opacity:clamp(0,calc((var(--x) - 28)/28),1);scale:clamp(.6,calc(.6 + (var(--x) - 28)/70),1);pointer-events:none;transition:background-color var(--t-fade),color var(--t-fade)}
+.swb .i{width:16px;height:16px;stroke-width:2.2}
+.row.swp{-webkit-mask:linear-gradient(90deg,transparent,#000 20px);mask:linear-gradient(90deg,transparent,#000 20px)}   /* the pulled row fades out at the tray's edge instead of being cut */
+.swb.arm{background:var(--lens);color:var(--on-lens);box-shadow:none;animation:pop var(--t-rel) var(--sp-ui)}
+@keyframes pop{35%{transform:scale(1.16)}}
+/* a waiting row: the row's own blocks, breathing (shared 9.8, 9.16; bars radius 8, O200) */
+.row.wait .disc{color:transparent;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+.row.wait .rb b,.row.wait .st,.row.wait .go,.gl.wait h2{color:transparent!important;border-radius:8px;background:var(--field);animation:breathe calc(1.3s*var(--k)) ease-in-out infinite alternate}
+.row.wait .rb b{width:58%;height:14px;margin:3px 0}
+.row.wait .st{width:36%;height:12px;margin:5px 0 3px;padding:0}
+.row.wait .go{width:28%;height:12px;margin:8px 0 4px}
+.gl.wait h2{width:48px;height:12px;margin:2px 0}
+@keyframes breathe{to{opacity:.35}}
+.lens{position:absolute;left:8px;right:8px;top:8px;height:var(--rh);border-radius:20px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge),0 10px 24px -14px var(--lift-sh);pointer-events:none;opacity:0;transition:transform var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui),opacity var(--t-move)}
+.lens.on{opacity:1}
+.end{display:flex;justify-content:center;padding:16px 0 0;font-size:13px;line-height:20px;color:var(--ink-2)}
+
+/* ---------- the centred note (reference's empty state) ---------- */
+.empty{position:absolute;inset:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transform:scale(.96);pointer-events:none;transition:opacity var(--t-move),transform var(--t-card) var(--sp-card)}
+.empty .e-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px;color:var(--ink)}
+.empty .e-ic .i{width:24px;height:24px}
+.empty p{margin-top:4px;font-size:15px;line-height:22px;color:var(--ink-sky);max-width:30ch;text-wrap:pretty}
+.empty.on{opacity:1;transform:none;pointer-events:auto}
+.empty h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky);max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.btn2{margin-top:20px;min-height:48px;padding:0 24px;border-radius:16px;background:var(--lens);color:var(--on-lens);font-weight:650}
+#none{position:relative;inset:auto;min-height:300px;display:none}
+#none.on{display:flex}
+
+
+
+/* ---------- 404. The deck with its top card missing: two far-glass cards behind an empty place ---------- */
+.nf{position:absolute;inset:var(--safe-t) 0 calc(var(--safe-b) + 84px);z-index:2;display:flex;overflow:clip auto;scrollbar-width:none;padding:24px}
+.signedout .nf{bottom:0;padding-top:76px}
+.nf-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;max-width:100%}
+.nf-in::before{content:"";position:absolute;inset:-30% -45%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,var(--vig) 30%,transparent);pointer-events:none}
+.deck{position:relative;width:200px;height:128px;margin:20px 0 28px}
+.deck i{position:absolute;inset:0;border-radius:24px;transform-origin:50% 0;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--g1);box-shadow:inset 0 0 0 1px var(--edge)}
+.deck .d1{transform:translateY(-10px) scale(.945);clip-path:inset(0 0 calc(100% - 10.6px) 0)}
+.deck .d2{transform:translateY(-20px) scale(.89);background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--gd2);clip-path:inset(0 0 calc(100% - 11.2px) 0)}
+.slot{position:absolute;inset:0;border-radius:24px;display:grid;place-items:center}
+.slot::before{content:"";position:absolute;inset:0;border-radius:inherit;border:1.5px dashed var(--ink-2);opacity:.45}
+.slot b{font:650 48px/48px var(--f-display);letter-spacing:-.03em;color:var(--ink-sky)}
+.nf h1{font:650 22px/28px var(--f-display);letter-spacing:-.02em;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.nf .ln{margin-top:4px;font-size:15px;line-height:22px;color:var(--ink-sky);max-width:30ch;text-wrap:pretty}
+.nf-b{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}
+.nf-b .btn2{margin:0}
+.btnq{min-height:48px;padding:0 24px;border-radius:16px;font-weight:500}
+/* signed out: the public layout. The wordmark as on the sign-in screens, the theme control at the top right (O252) */
+.wm,.thm{display:none}
+.signedout .wm{display:block;position:absolute;z-index:3;left:24px;top:calc(var(--safe-t) + 24px);font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky)}
+.signedout .thm{display:grid}
+.thm{position:absolute;z-index:3;right:16px;top:calc(var(--safe-t) + 16px);width:44px;height:44px;border-radius:50%;place-items:center;color:var(--ink)}
+.thm span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.thm .i{grid-area:1/1}
+[data-theme=light] .thm .moon,[data-theme=dark] .thm .sun{opacity:0}
+.signedout .dock{display:none}
+.nfv .veil{opacity:0}
+.veil{transition:opacity var(--t-move)}
+
+/* ---------- the dock (reference) ---------- */
+.dock{--tint:var(--g1);position:absolute;z-index:20;left:50%;bottom:calc(var(--safe-b) + 12px);transform:translateX(-50%);width:min(360px,calc(100% - 32px));border-radius:26px}
+.dock .thumb{border-radius:22px}
+.dock button{flex:1 1 0;flex-direction:column;gap:4px;min-height:56px;padding:0;border-radius:22px;font-size:12px}
+.dock .i{width:22px;height:22px}
+.standin{position:absolute;inset:var(--safe-t) 0 0;z-index:5;padding:16px;animation:rise var(--t-move) var(--out)}
+.standin .panel{border-radius:28px;padding:24px}
+.standin h2{font:650 32px/36px var(--f-display);letter-spacing:-.025em}
+.standin p{margin-top:8px;color:var(--ink-2);max-width:44ch}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+
+
+.standin .btnq{margin-top:20px}
+/* v2: the fifth dock item, and its count. The count is the token badge's lens (shared 9.4) holding a number: unread notices since the Inbox was last open */
+.ib{position:relative;display:block}
+.bdg{position:absolute;left:13px;top:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--lens);color:var(--on-lens);font:650 11px/18px var(--f-ui);text-align:center;opacity:0;scale:.4;transition:opacity var(--t-move),scale var(--t-ui) var(--sp-ui)}
+.bdg.on{opacity:1;scale:1}
+.bdg.pop{animation:pop var(--t-rel) var(--sp-ui)}
+.bdg .roll{display:block;height:18px}
+/* ---------- prototype controls: off-system on purpose (reference) ---------- */
+.proto{position:absolute;z-index:80;right:0;top:calc(var(--safe-t) + 160px);font:500 12px/1.2 ui-monospace,Menlo,monospace;color:#111}
+.proto>button{writing-mode:vertical-rl;padding:8px 2px;min-height:52px;background:#fffd;color:#111;border:1px dashed #111;border-right:0;border-radius:6px 0 0 6px;position:relative}
+.proto>button::after{content:"";position:absolute;inset:-6px 0 -6px -22px}
+.proto .pp{position:absolute;right:26px;top:-60px;width:196px;background:#fff;border:1px dashed #111;border-radius:6px;padding:8px;display:grid;gap:2px}
+.proto .pp b{font-weight:700;padding:2px 4px 4px}
+.proto .pp button{text-align:left;padding:8px;border-radius:4px;color:#111;min-height:32px}
+.proto .pp button:hover{background:#eee}
+.proto .pp button[aria-pressed=true]{background:#111;color:#fff}
+.proto .pp label{display:grid;gap:4px;padding:6px 8px}
+.proto .pp input{width:100%;accent-color:#111}
+.proto :focus-visible{outline-color:#111}
+
+
+.proto .pp{width:208px;max-height:calc(100dvh - 24px);overflow:auto;top:-148px}
+.proto .pp hr{border:0;border-top:1px dashed #111;margin:4px 0}
+/* ---------- reduced motion: fades and cuts only, nothing left hidden (reference) ---------- */
+.rm *,.rm *::before,.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important}
+.rm [data-press].pressed,.rm [data-press]:active{transform:none;opacity:.8}
+
+
+
+@media (max-width:359px){.chips button{padding:0 8px;font-size:12px;gap:4px}.mall{font-size:12px;padding:0 8px 0 6px;gap:4px}}
+
+/* ---------- desktop: one column, starting where Today's and Clients' columns start; the 404 stays centred ---------- */
+@media (min-width:1024px){
+  :root{--rh:56px}
+  .veil{background:linear-gradient(90deg,var(--veil) 0,var(--veil) 864px,transparent 1144px)}   /* v3: Clients' veil, carried to this column's right edge plus the same 40 px, fading over the same 280 */
+  .app{max-width:none}
+  .col{inset:24px auto 0 144px;width:min(680px,calc(100% - 176px))}   /* v3: Clients' left edge and top; 680 wide where there is room */
+  #scroll{padding-bottom:24px}
+  h1{font-size:32px;line-height:36px}
+  .head{min-height:64px;padding-bottom:0}
+  .offl p{margin-bottom:8px}
+  .chips button{font-size:14px;padding:0 14px}
+  .mall{font-size:14px;padding:0 14px 0 10px}
+  .rb{grid-template-columns:40px minmax(0,1fr) auto 104px;grid-template-areas:"d n g m" "d s g m";padding:8px 16px 8px 12px}
+  .rb:hover{background:var(--hover)}
+  .disc{align-self:center}
+  .st{padding-right:0}
+  .go{margin:0 4px 0 12px;align-self:center}
+  .m{align-self:center;text-align:right;padding-right:24px}
+  .mk{top:50%;margin-top:-22px}
+  .row.wait .go{width:96px;margin:0 4px 0 12px}
+  .nf{inset:0 32px 0 136px}
+  .signedout .nf{inset:0;padding-top:92px}
+  .deck{width:264px;height:168px;margin:24px 0 36px}
+  .slot b{font-size:56px;line-height:56px}
+  .nf h1{font-size:32px;line-height:36px;letter-spacing:-.02em}
+  .nf .ln{margin-top:8px;font-size:16px;line-height:24px;max-width:36ch}
+  .nf-b{margin-top:24px}
+  .signedout .wm{left:32px;top:42px;font-size:20px;line-height:24px}
+  .thm{right:32px;top:32px}
+  .dock{left:28px;top:50%;bottom:auto;transform:translateY(-50%);width:84px;flex-direction:column;border-radius:28px}
+  .dock button{min-height:72px;flex:none;border-radius:24px}
+  .dock .thumb{border-radius:24px}
+  .standin{inset:24px 32px 24px 136px;padding:0}
+  .standin .panel{max-width:620px;padding:32px}
+  .proto{top:auto;bottom:24px;left:0;right:auto}
+  .proto>button{border:1px dashed #111;border-left:0;border-radius:0 6px 6px 0}
+  .proto .pp{top:auto;bottom:0;left:26px;right:auto}
+}
+@media (min-width:1024px) and (max-width:1279px){
+  .col{left:128px;width:min(680px,calc(100% - 152px))}
+  .nf{inset:0 24px 0 116px}
+  .dock{left:16px}
+  .chips button{font-size:13px}.mall{font-size:13px}
+  .veil{background:linear-gradient(90deg,var(--veil) 0,var(--veil) 848px,transparent 1028px)}
+}
+.rows.bye{opacity:0;transition:opacity calc(160ms*var(--k)) ease-out}
+.rb{scroll-margin:64px 0 104px}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="sky-in">
+    <div class="pool sun" id="sun"></div>
+    <div class="pool cool" id="cool"></div>
+  </div>
+  <div class="veil"></div>
+  <div class="grain"></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4.500M5 5c4-2.500 7 2.500 13 0v9c-6 2.500-9-2.500-13 0"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M4.500 12h15M13.500 6l6 6-6 6"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.500 13.500l2.600-7.900a1.500 1.500 0 011.400-1.100h9a1.500 1.500 0 011.400 1.100l2.600 7.900v4.500a1.500 1.500 0 01-1.500 1.500H5A1.500 1.500 0 013.500 18zM3.500 13.500h5l1 2.500h5l1-2.500h5"/></symbol>
+<symbol id="i-today" viewBox="0 0 24 24"><path d="M3.500 6.500l1.800 1.800L8.500 5M3.500 13l1.800 1.800L8.500 11.500M12 7h8.500M12 13.500h8.500M4 19.500h16.500"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M3.500 7h9M17.500 7h3M3.500 17h3M11.500 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol>
+<symbol id="i-se" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 9v8.500H9"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.300 19c1.100-2.300 3.200-3.500 5.700-3.500s4.600 1.200 5.700 3.500"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.100 12.700A8.100 8.100 0 1 1 11.300 3.900 6.300 6.300 0 0 0 20.100 12.700z"/></symbol>
+</defs></svg>
+
+<p class="wm" id="wm">GymOS</p>
+<button class="thm" data-press="in" id="bThm" aria-label="Switch to dark theme"><span class="glass g1"><svg class="i sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i moon" aria-hidden="true"><use href="#i-moon"/></svg></span></button>
+
+<div class="app no-t" id="app">
+  <main class="col t" id="col" aria-labelledby="ttl">
+    <div id="scroll">
+      <header class="head">
+        <h1 id="ttl">Inbox</h1>
+      </header>
+      <div class="offl" id="offl" role="status"><div><p><svg class="i" aria-hidden="true"><use href="#i-off"/></svg>Offline. Showing the last update.</p></div></div>
+      <div class="bar glass g1" id="bar">
+        <div class="chips seg no-t" role="group" aria-label="Show" id="chips">
+          <span class="thumb"></span>
+          <button data-press="in" data-f="need" aria-pressed="true">Needs action <span class="roll n" data-n="need"></span></button>
+          <button data-press="in" data-f="all" aria-pressed="false">All <span class="roll n" data-n="all"></span></button>
+        </div>
+        <button class="mall" data-press="in" id="bAll"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Mark all read</button>
+      </div>
+      <ul class="rows" id="rows" role="list"><li class="lens" id="lens" role="presentation" aria-hidden="true"></li></ul>
+      <p class="end" id="end" hidden>The latest 50 notices</p>
+      <div class="empty" id="none"></div>
+    </div>
+  </main>
+  <section class="nf t" id="nf" hidden aria-labelledby="nfT">
+    <div class="nf-in">
+      <div class="deck" aria-hidden="true"><i class="d2"></i><i class="d1"></i><div class="slot"><b>404</b></div></div>
+      <h1 id="nfT">This screen isn't on the roster</h1>
+      <p class="ln">The page doesn't exist, or it was moved.</p>
+      <div class="nf-b" id="nfB"></div>
+    </div>
+  </section>
+  <section class="standin" id="standin" hidden></section>
+  <nav class="dock seg glass g2 no-t" aria-label="Main" id="dock">
+    <span class="thumb"></span>
+    <button data-press="in" data-view="Today"><svg class="i" aria-hidden="true"><use href="#i-today"/></svg>Today</button>
+    <button data-press="in" data-view="Clients"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Clients</button>
+    <button data-press="in" data-view="Inbox" id="dInbox" aria-current="page"><span class="ib"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="bdg" id="bdg" aria-hidden="true"><span class="roll" data-n="dock"></span></span></span><span aria-hidden="true">Inbox</span></button>
+    <button data-press="in" data-view="Tools"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Tools</button>
+    <button data-press="in" data-view="Account"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Account</button>
+  </nav>
+</div>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<div class="proto" id="proto">
+  <button aria-expanded="false" aria-controls="pp" aria-label="Prototype controls">proto</button>
+  <div class="pp" id="pp" hidden>
+    <b>prototype controls</b>
+    <button data-p="s-inbox" aria-pressed="true">Screen: Inbox</button>
+    <button data-p="s-in" aria-pressed="false">Screen: 404, signed in</button>
+    <button data-p="s-out" aria-pressed="false">Screen: 404, signed out</button>
+    <hr>
+    <button data-p="theme">Theme: light</button>
+    <button data-p="replay">Replay entrance</button>
+    <button data-p="loading" aria-pressed="false">State: loading</button>
+    <button data-p="empty" aria-pressed="false">State: no notices</button>
+    <button data-p="allread">State: all read</button>
+    <button data-p="error" aria-pressed="false">State: error</button>
+    <button data-p="offline" aria-pressed="false">State: offline, last data</button>
+    <button data-p="long" aria-pressed="false">Long list (50)</button>
+    <button data-p="text" aria-pressed="false">Long text</button>
+    <button data-p="arrive">A new notice arrives</button>
+    <button data-p="d99" aria-pressed="false">Dock count: 120</button>
+    <hr>
+    <button data-p="slow" aria-pressed="false">Slow motion (5x)</button>
+    <button data-p="rm" aria-pressed="false">Reduced motion</button>
+    <button data-p="reset">Reset</button>
+    <label>Time of day <span id="pTime"></span><input type="range" id="time" min="5" max="22" step="0.25"></label>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const root=document.documentElement,body=document.body,app=$('#app'),col=$('#col'),scroll=$('#scroll'),rowsEl=$('#rows'),lens=$('#lens'),bar=$('#bar'),nf=$('#nf');
+const mqDesk=matchMedia('(min-width:1024px)');
+const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S,ITEMS=[],L=[],uid=0;
+
+/* ---- the notices. Every field is a column of the notifications table, or a key its writer puts in payload (notes.md has the table).
+        type, priority, created_at, read_at, deep_link; payload.clientName, payload.overdueDays, payload.verdict, payload.violation.allergen ---- */
+const NOW=new Date(2026,11,9,14,30),MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),daysBack=d=>Math.round((day0(NOW)-day0(d))/864e5);
+const GROUPS=['Today','This week','Earlier'],group=d=>{const n=daysBack(d);return n<=0?'Today':n<7?'This week':'Earlier'};
+// "2 h ago" on the row; the full time in its tooltip and its accessible name ("9 Dec, 12:25 pm", the shipped formatter's shape)
+const rel=d=>{const m=Math.round((NOW-d)/6e4),n=daysBack(d);return m<1?'Just now':m<60?m+' min ago':n==0?Math.floor(m/60)+' h ago':n==1?'Yesterday':n<7?n+' d ago':d.getDate()+' '+MO[d.getMonth()]};
+const abs=d=>`${d.getDate()} ${MO[d.getMonth()]}, ${(d.getHours()+11)%12+1}:${String(d.getMinutes()).padStart(2,'0')} ${d.getHours()<12?'am':'pm'}`;
+// type -> icon, colour family, the state in words, and where the row goes (deep_link). Words and colours are Today's (Today doc 3.6) and the roster's
+const KIND={
+  RED_FLAG:{ic:'flag',k:'flag',st:()=>'Red flag raised at check-in',go:'Open client',to:n=>`/clients/${n.cid}`},
+  CHECKIN_OVERDUE:{ic:'clock',k:'overdue',st:n=>`Check-in ${n.days} day${n.days==1?'':'s'} overdue`,go:'Start check-in',to:n=>`/clients/${n.cid}/check-in`},
+  PLAN_NEEDS_REVIEW:{ic:'alert',k:'overdue',st:n=>`Plan blocked: ${n.allergen} restriction`,go:'Review plan',to:n=>`/clients/${n.cid}/plan`},
+  OFF_TRACK:{ic:'se',k:'overdue',st:n=>n.verdict=='ADJUST_TARGETS'?'Off track: targets need adjusting':'Off track: adherence needs focus',go:'Open client',to:n=>`/clients/${n.cid}`},
+  CHECKIN_DUE:{ic:'clock',k:'draft',st:()=>'Check-in due today',go:'Start check-in',to:n=>`/clients/${n.cid}/check-in`}};
+const HIGH={RED_FLAG:1,CHECKIN_OVERDUE:1,PLAN_NEEDS_REVIEW:1};
+const LONG={1:'Demo client 1 with a long double-barrelled demonstration surname',4:'Demonstration client number four, an example name that keeps going',8:'Demo client 8 Placeholder-Sample Example-Testington'};
+const STD=[['RED_FLAG',1,12,0],['CHECKIN_OVERDUE',4,125,0,{days:109}],['CHECKIN_DUE',3,320,0],['PLAN_NEEDS_REVIEW',8,1560,0,{allergen:'peanut'}],
+  ['OFF_TRACK',2,4410,1,{verdict:'ADJUST_TARGETS'}],['CHECKIN_OVERDUE',6,7230,1,{days:19}],['OFF_TRACK',11,25920,1,{verdict:'ADHERENCE_FOCUS'}]];
+const ini=name=>{const w=name.trim().split(/\s+/);return ((w[0]||'')[0]+(w.length>1?w[w.length-1][0]:(w[0]||'')[1]||'')).toUpperCase()};   // two letters from the name; no photos exist
+function mk(type,c,min,read,x){const n={id:++uid,type,priority:HIGH[type]?'HIGH':'NORMAL',cid:c,name:S.text&&LONG[c]||'Demo client '+c,at:new Date(NOW-min*6e4),readAt:read?NOW:null,days:1,allergen:'peanut',verdict:'ADJUST_TARGETS',...x};
+  if(S.text&&type=='PLAN_NEEDS_REVIEW')n.allergen='tree nut (almond, cashew, pistachio and walnut)';return n}
+const h=(n,s)=>{const x=Math.sin(n*12.9898+s*78.233)*43758.5453;return x-Math.floor(x)};
+function build(){uid=0;
+  if(S.data=='empty')ITEMS=[];
+  else if(S.long){const T=Object.keys(KIND);ITEMS=Array.from({length:50},(_,i)=>mk(T[Math.floor(h(i,1)*5)],1+Math.floor(h(i,2)*40),i<5?6+i*47:i<19?1440*(1+(i-5)/2.4)+h(i,3)*300:1440*(8+(i-19)*1.7),i>7,{days:1+Math.floor(h(i,4)*120),verdict:h(i,5)<.5?'ADJUST_TARGETS':'ADHERENCE_FOCUS',allergen:['peanut','egg','sesame','shellfish'][i%4]}))}
+  else ITEMS=STD.map(r=>mk(...r))}
+// the order: newest first, cut into day groups. (The shipped screen puts HIGH first; under dated groups that reads as out of order: notes.md)
+function query(){const src=ITEMS.filter(n=>S.show=='all'||!n.readAt||n.hold);
+  src.sort((a,b)=>GROUPS.indexOf(group(a.at))-GROUPS.indexOf(group(b.at))||b.at-a.at||b.id-a.id);
+  const out=[];let g;for(const n of src){const x=group(n.at);if(x!=g){g=x;out.push({id:'g-'+x,label:x})}out.push(n)}return out}
+const byId=id=>ITEMS.find(n=>n.id==id);
+
+/* ---- motion: the reference's springs, sampled into linear() ---- */
+const K=()=>S.slow?5:1,T=ms=>ms*K();
+function spring(k,c){const w0=Math.sqrt(k),z=c/(2*w0),wd=w0*Math.sqrt(1-z*z),f=t=>1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+z*w0/wd*Math.sin(wd*t));
+  let end=0;for(let t=0;t<1.5;t+=.004)if(Math.abs(1-f(t))>.002)end=t;end+=.004;
+  const pts=[];for(let i=0;i<=40;i++)pts.push(+f(end*i/40).toFixed(4));pts[40]=1;
+  return {dur:Math.round(end*1000),ease:CSS.supports('transition-timing-function','linear(0,1)')?`linear(${pts})`:'cubic-bezier(.3,1.3,.55,1)'}}
+const SP={ui:spring(380,32),layout:spring(260,28)},OUT='cubic-bezier(.22,1,.36,1)',IN='cubic-bezier(.5,0,.9,.4)',CARD={dur:440,ease:'cubic-bezier(.3,1.4,.5,1)'};
+root.style.setProperty('--sp-ui',SP.ui.ease);
+function anim(el,kf,o={}){let dur=o.dur||220,ease=o.ease||OUT,delay=o.delay||0;
+  if(S.rm){if(!kf.some(k=>'opacity' in k))return Promise.resolve();kf=kf.map(k=>'opacity' in k?{opacity:k.opacity,offset:k.offset}:{offset:k.offset});dur=120;ease='linear';delay=0}
+  else{dur*=K();delay*=K()}
+  return el.animate(kf,{duration:dur,easing:ease,delay,fill:o.fill||'backwards'}).finished.catch(()=>{})}
+/* a value that changes rolls: a falling count rolls down, a rising one (or a new word) rolls up */
+let ready=false;
+function setNum(el,v){v=String(v);const old=el.dataset.v;if(old===v)return;el.dataset.v=v;
+  const nx=document.createElement('span');nx.textContent=v;
+  if(old===undefined||!ready){el.replaceChildren(nx);return}
+  const prev=el.lastElementChild,dir=+v<+old?1:-1;
+  $$('span',el).forEach(s=>s!==prev&&s.remove());el.prepend(nx);
+  anim(prev,[{transform:'none',opacity:1},{transform:`translateY(${dir*80}%)`,opacity:0}],{dur:200,ease:IN,fill:'both'}).then(()=>prev.remove());
+  anim(nx,[{transform:`translateY(${-dir*80}%)`,opacity:0},{transform:'none',opacity:1}],{dur:260})}
+function thumb(seg){const t=$('.thumb',seg),b=$('[aria-pressed=true],[aria-current=page]',seg);
+  if(!b){t.style.opacity=0;return}
+  t.style.opacity=1;t.style.width=b.offsetWidth+'px';t.style.height=b.offsetHeight+'px';t.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}
+const thumbs=()=>$$('.seg').forEach(s=>s.getClientRects().length&&thumb(s));
+const say=t=>$('#live').textContent=t;
+root.style.setProperty('--sp-lay',SP.layout.ease);
+
+/* ---- the list. A notice is as tall as what it says, so each row sits at the sum of the heights above it; a row keeps its element,
+        so a change moves it (a transform transition) instead of redrawing it. At most 50 rows exist (the API's limit), so every row is in the page ---- */
+const els=new Map;let lensId=0,lensT;
+function makeRow(n){const li=document.createElement('li');
+  if(n.label||n.skelLabel){li.className='row gl'+(n.skelLabel?' wait':'');li.setAttribute('role','presentation');if(n.skelLabel)li.setAttribute('aria-hidden','true');li.innerHTML=`<h2>${n.label||'&nbsp;'}</h2>`;return li}
+  if(n.skel){li.className='row wait';li.setAttribute('aria-hidden','true');li.innerHTML='<div class="rw"><div class="rb"><span class="disc"></span><b>&nbsp;</b><span class="st">&nbsp;</span><span class="go">&nbsp;</span></div></div>';return li}
+  const k=KIND[n.type];li.className='row k-'+k.k;li.setAttribute('role','listitem');
+  li.innerHTML=`<span class="swb" aria-hidden="true">${ic('check')}</span><div class="rw"><button class="rb" data-press="in" data-id="${n.id}"><span class="disc glass g1">${esc(ini(n.name))}</span><b title="${esc(n.name)}">${esc(n.name)}</b><span class="st">${ic(k.ic)}<span>${esc(k.st(n))}</span></span><span class="go">${k.go}${ic('right')}</span><time class="m" datetime="${n.at.toISOString()}" title="${abs(n.at)}">${rel(n.at)}</time></button><button class="mk" data-press="in" data-mk="${n.id}"><span><i></i>${ic('check')}</span></button></div>`;
+  paint(li,n);return li}
+function paint(li,n){const un=!n.readAt,k=KIND[n.type],m=$('.mk',li);li.classList.toggle('unread',un);
+  $('.rb',li).setAttribute('aria-label',`${n.name}. ${k.st(n)}. ${rel(n.at)}, ${abs(n.at)}. ${un?'Unread. ':''}${k.go}.`);
+  m.disabled=!un||S.offline;m.setAttribute('aria-label',`Mark as read: ${n.name}, ${k.st(n)}`)}
+// on a re-flow: rows that leave go first (90 ms), then the rest close up and the new ones arrive (70 ms later), so nothing crosses a row that is still fading
+function draw(reflow){const want=new Set(L.map(n=>n.id));let lost=-1;
+  els.forEach((el,id)=>{if(want.has(id))return;els.delete(id);if(el.contains(document.activeElement))lost=+el.dataset.y;
+    if(reflow&&!S.rm){el.classList.add('out');setTimeout(()=>el.remove(),T(160))}else el.remove()});
+  let ref=null;const fresh=[],shut=L.length&&rowsEl.style.height=='0px';
+  if(shut){rowsEl.style.transition='none';rowsEl.style.height='1px'}   // a tray that was shut is opened before its rows are measured
+  for(let i=L.length-1;i>=0;i--){const n=L[i];let el=els.get(n.id);
+    if(!el){el=makeRow(n);els.set(n.id,el);el.style.transition='none';fresh.push(el);rowsEl.insertBefore(el,ref);   // the page order is the list's order, so Tab follows what is seen
+      if(reflow)anim(el,[{opacity:0,scale:.96},{opacity:1,scale:1}],{dur:260,delay:150})}   // 150, not the roster's 70: these rows are tall, and at 70 a new one is read through the row still sliding out of its place
+    else if(!n.label&&!n.skel&&!n.skelLabel)paint(el,n);
+    ref=el}
+  let y=0,pos=0;const rows=L.filter(n=>!n.label&&!n.skel&&!n.skelLabel).length;
+  L.forEach(n=>{const el=els.get(n.id);el.style.transform=`translateY(${y}px)`;el.dataset.y=y;y+=el.offsetHeight;
+    if(el.getAttribute('role')=='listitem'){el.setAttribute('aria-posinset',++pos);el.setAttribute('aria-setsize',rows)}});
+  clearTimeout(draw.t);
+  if(!y&&reflow&&!S.rm&&rowsEl.offsetHeight){rowsEl.classList.add('bye');draw.t=setTimeout(()=>{rowsEl.style.height='0px';rowsEl.classList.remove('bye')},T(160))}   // the tray goes with its last rows
+  else{rowsEl.classList.remove('bye');rowsEl.style.height=y+'px'}
+  if(fresh.length||shut){rowsEl.offsetWidth;fresh.forEach(el=>el.style.transition='');rowsEl.style.transition=''}   // a new row is measured, then placed, with no slide from the top
+  placeLens();if(lost>=0)refocus(lost)}
+// focus never falls off the page: it goes to the notice that took the place of the one that left, else the last one, else the note's button
+function refocus(y=0){const list=$$('.row:not(.out) .rb[data-id]',rowsEl),t=list.find(b=>+b.closest('.row').dataset.y>=y)||list[list.length-1]||$('#none .btn2')||$('#chips [aria-pressed=true]');t&&t.focus({preventScroll:true})}
+function placeLens(){const el=!mqDesk.matches&&lens.dataset.lit=='1'&&els.get(lensId),on=!!el&&S.mode=='ok';
+  if(on){const y=+el.dataset.y;if(!lens.classList.contains('on')){lens.style.transition='opacity var(--t-move)';lens.style.transform=`translateY(${y}px)`;lens.style.height=el.offsetHeight+'px';lens.offsetWidth;lens.style.transition=''}
+    else{lens.style.transform=`translateY(${y}px)`;lens.style.height=el.offsetHeight+'px'}}
+  lens.classList.toggle('on',on);$$('.row.ol',rowsEl).forEach(r=>r!=el&&r.classList.remove('ol'));if(on)el.classList.add('ol')}
+function lit(id,ms){clearTimeout(lensT);lensT=0;lensId=id;lens.dataset.lit=id?'1':'';placeLens();if(id&&ms)lensT=setTimeout(()=>lit(0),ms)}
+
+/* ---- what the screen shows ---- */
+function counts(){const un=ITEMS.filter(n=>!n.readAt).length,had=document.activeElement==$('#bAll');
+  setNum($('[data-n=need]'),un);setNum($('[data-n=all]'),ITEMS.length);
+  bar.classList.toggle('un',un>0&&S.mode=='ok');$('#bAll').disabled=S.offline;
+  if(had&&!un)$('#chips [aria-pressed=true]').focus({preventScroll:true});dockBadge();return un}
+function noneHTML(){const e=(i,t,p,b,k)=>`<span class="e-ic glass g1">${ic(i)}</span><h2>${t}</h2><p>${p}</p>${b?`<button class="btn2" data-press="in" data-e="${k}">${b}</button>`:''}`;
+  if(S.mode=='error')return e('alert',"Can't load your inbox",'Check your connection, then try again.','Try again','retry');
+  if(!ITEMS.length)return e('check','Inbox clear','Overdue check-ins, red flags and blocked plans land here.','Go to Today','today');
+  return e('check','Nothing needs action','Every notice has been read.',`Show all ${ITEMS.length}`,'all')}
+function refresh(reflow){const was=L.length;L=S.mode=='ok'?query():[];counts();
+  $$('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==S.show));
+  const hid=bar.hidden;bar.hidden=S.mode=='error'||(S.mode=='ok'&&!ITEMS.length);thumbs();if(hid&&!bar.hidden&&reflow)anim(bar,[{opacity:0},{opacity:1}],{dur:240});
+  const none=!L.length,nn=$('#none'),rows=L.filter(n=>!n.label).length;clearTimeout(refresh.t);
+  const show=()=>{nn.innerHTML=noneHTML();nn.classList.remove('on');nn.style.display='flex';nn.offsetWidth;nn.classList.add('on');nn.style.display=''};
+  if(none&&reflow&&was&&!S.rm)refresh.t=setTimeout(show,T(160));   // the note arrives once the last rows have gone
+  else{if(none)nn.innerHTML=noneHTML();nn.classList.toggle('on',none)}
+  if(!none&&!was&&reflow)anim(rowsEl,[{opacity:0},{opacity:1}],{dur:240});
+  rowsEl.setAttribute('aria-label',`Notices, ${rows} shown`);$('#end').hidden=rows<50;
+  draw(reflow);onScroll()}
+
+/* ---- marking read. One notice: its mark goes, its words quieten; under "Needs action" it then leaves and the list closes up.
+        All: the same, 28 ms apart from the top. POST /v1/notifications/{id}/read and /v1/notifications/read-all ---- */
+function markRead(ids){if(S.offline||S.mode!='ok')return;const hit=ITEMS.filter(n=>ids.includes(n.id)&&!n.readAt);if(!hit.length)return;
+  const seen=L.filter(n=>hit.includes(n));
+  hit.forEach(n=>{n.readAt=NOW;n.hold=S.show=='need'&&seen.includes(n)});
+  seen.forEach((n,i)=>{const el=els.get(n.id);el.style.setProperty('--d',S.rm?0:Math.min(i,15));paint(el,n)});
+  const un=counts();say(hit.length==1?`Marked as read. ${un} unread.`:`${hit.length} notices marked as read.`);
+  if(S.show=='need'){clearTimeout(markRead.t);markRead.t=setTimeout(()=>{ITEMS.forEach(n=>n.hold=false);refresh(true)},S.rm?120:T(240+Math.min(seen.length-1,15)*28))}}
+function open(id){const n=byId(id);if(!n||S.mode!='ok')return;const k=KIND[n.type];markRead([id]);
+  stand(k.go,`Stand-in for ${k.to(n)}, the notice's own link. Opening a notice marks it read.`)}
+
+/* ---- screens: the Inbox, the 404 in the shell, the 404 in the public layout; and stand-ins for everything they lead to ---- */
+// v3: the dock's count is every unread notice (Pulse.unreadCount), so it always equals the "Needs action" chip. It goes down only as notices are
+// marked read or opened; opening the Inbox does not clear it, and it shows on the Inbox too. Above 99 it reads "99+"; at 0 the badge shrinks away
+function dockBadge(){const un=ITEMS.filter(n=>!n.readAt).length,n=S.d99?120:un,b=$('#bdg'),was=+b.dataset.c||0;b.dataset.c=n;b.classList.toggle('on',n>0);if(n>0)setNum($('[data-n=dock]'),n>99?'99+':n);
+  if(n>was&&ready&&!S.rm){b.classList.remove('pop');b.offsetWidth;b.classList.add('pop')}
+  $('#dInbox').setAttribute('aria-label',n?`Inbox, ${n>99?'more than 99':n} unread`:'Inbox')}
+function dockSync(){const cur=S.view||(S.screen=='inbox'?'Inbox':'');$$('#dock button').forEach(b=>b.dataset.view==cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));thumb($('#dock'));dockBadge()}
+function showScreen(){const st=!!S.view,inb=S.screen=='inbox';$('#standin').hidden=!st;
+  col.classList.toggle('gone',st||!inb);col.inert=st||!inb;nf.hidden=st||inb;
+  body.classList.toggle('signedout',S.screen=='out');body.classList.toggle('nfv',!inb&&!st);dockSync()}
+function stand(title,text){const s=$('#standin');S.view=title;
+  s.innerHTML=`<div class="panel glass g2"><h2>${title}</h2><p>${text}</p><button class="btnq glass g1" data-press="in" id="sBack">${S.screen=='inbox'?'Back to Inbox':'Back to the 404'}</button></div>`;
+  showScreen();say(`${title}. Stand-in.`);setTimeout(()=>{const b=$('#sBack');b&&b.focus({preventScroll:true})},60)}
+// v2: coming back to the Inbox is not a cut, so the dock's thumb slides to it
+function unstand(){if(!S.view)return;S.view='';showScreen();if(S.screen=='inbox'){draw();onScroll();refocus();say('Inbox.')}else{playNF();$('#nfB button').focus({preventScroll:true})}}
+function setScreen(s){S.screen=s;S.view='';
+  $('#nfB').innerHTML=s=='out'?'<button class="btn2" data-press="in" data-e="signin">Go to sign in</button>':'<button class="btn2" data-press="in" data-e="today">Back to Today</button><button class="btnq glass g1" data-press="in" data-e="clients">View clients</button>';
+  app.classList.add('no-t');showScreen();if(s=='inbox')relayout();else{playNF();requestAnimationFrame(()=>app.classList.remove('no-t'))}syncProto()}
+// the 404's entrance: the two cards behind deal in from below, the back one first, as the client page's steps do; then the empty place, then the words rise
+function playNF(){const q=s=>$(s,nf),deal=(el,to,d)=>anim(el,[{transform:`translateY(46%) scale(.94)`,opacity:0},{transform:to,opacity:1}],{...CARD,delay:d}),
+    rise=(el,d)=>anim(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:d});
+  if(S.rm){anim(nf,[{opacity:0},{opacity:1}]);return}
+  deal(q('.d2'),'translateY(-20px) scale(.89)',80);deal(q('.d1'),'translateY(-10px) scale(.945)',150);deal(q('.slot'),'none',220);
+  rise(q('h1'),300);rise(q('.ln'),340);rise(q('.nf-b'),380);
+  if(S.screen=='out'){rise($('#wm'),0);rise($('#bThm'),60)}}
+function setTheme(t,swap){const old=root.dataset.theme;root.dataset.theme=t;$('#bThm').setAttribute('aria-label',t=='dark'?'Switch to light theme':'Switch to dark theme');
+  if(swap&&old!=t){const o={dur:240,ease:'cubic-bezier(.16,1,.3,1)'},[a,b]=t=='dark'?['.sun','.moon']:['.moon','.sun'];   // the icon swap (O252): one turns out, the other turns in the same way
+    anim($('#bThm '+a),[{opacity:1,transform:'none'},{opacity:0,transform:'rotate(60deg) scale(.6)'}],o);
+    anim($('#bThm '+b),[{opacity:0,transform:'rotate(-60deg) scale(.6)'},{opacity:1,transform:'none'}],o)}
+  syncProto()}
+$('#bThm').onclick=()=>setTheme(root.dataset.theme=='dark'?'light':'dark',true);
+$('#dock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.view;
+  if(v=='Inbox'){if(S.screen=='inbox'&&!S.view)return;if(S.screen!='inbox')setScreen('inbox');else unstand();if(S.mode=='ok')enterRows();b.focus({preventScroll:true});return}   // a dock switch: the thumb slides, the rows arrive
+  if(v!=S.view)stand(v,'Stand-in screen. The dock, the glass and the light carry over to every screen.')});
+$('#standin').addEventListener('click',e=>{if(e.target.closest('#sBack'))unstand()});
+nf.addEventListener('click',e=>{const k=(e.target.closest('[data-e]')||{dataset:{}}).dataset.e;if(k)stand({today:'Today',clients:'Clients',signin:'Sign in'}[k],'Stand-in screen.')});
+
+/* ---- scrolling: the title leaves with the content; the plate pins and takes its blur only once rows pass beneath ---- */
+let raf=0;
+function onScroll(){raf=0;const stuck=scroll.scrollTop>$('.head').offsetHeight+$('#offl').offsetHeight-1;
+  if(stuck!=bar.classList.contains('g3')){bar.classList.toggle('g3',stuck);bar.classList.toggle('g1',!stuck)}}
+scroll.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(onScroll);unpress()},{passive:true});
+
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.f!=S.show&&S.mode=='ok'){S.show=b.dataset.f;ITEMS.forEach(n=>n.hold=false);clearTimeout(markRead.t);
+  if(scroll.scrollTop>$('.head').offsetHeight)scroll.scrollTop=$('.head').offsetHeight+$('#offl').offsetHeight;refresh(true);const n=L.filter(x=>!x.label).length;say(`${n} notice${n==1?'':'s'}.`)}});
+$('#bAll').onclick=()=>markRead(ITEMS.filter(n=>!n.readAt).map(n=>n.id));
+$('#none').addEventListener('click',e=>{const k=(e.target.closest('[data-e]')||{dataset:{}}).dataset.e;
+  if(k=='all'){S.show='all';refresh(true);refocus()}if(k=='retry')load(T(700));if(k=='today')stand('Today','Stand-in screen. The dock, the glass and the light carry over to every screen.')});
+let swT=0;
+rowsEl.addEventListener('click',e=>{if(Date.now()-swT<400)return;const m=e.target.closest('.mk');
+  if(m){const rb=$('.rb',m.closest('.row'));markRead([+m.dataset.mk]);rb.focus({preventScroll:true});return}
+  const b=e.target.closest('.rb[data-id]');if(b)open(+b.dataset.id)});
+
+/* ---- swipe to mark read, under a finger or a pen. The row follows the finger to 96 px, then a third as fast; past 72 px a release marks it read.
+        It goes back on the card spring either way (440 ms). One number, --x, moves the row and shows the mark behind it.
+        The mark button, opening the notice and "Mark all read" do the same without a drag ---- */
+let sw=null;
+rowsEl.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')return;const li=e.target.closest('.row.unread');
+  if(!li||S.offline||S.mode!='ok'||e.target.closest('.mk'))return;sw={li,id:+$('.rb',li).dataset.id,x0:e.clientX,y0:e.clientY,on:false,x:0,pid:e.pointerId}});
+rowsEl.addEventListener('pointermove',e=>{if(!sw||e.pointerId!=sw.pid)return;const dx=e.clientX-sw.x0,dy=e.clientY-sw.y0;
+  if(!sw.on){if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){sw=null;return}
+    if(dx>-8||Math.abs(dx)<Math.abs(dy)*1.2)return;
+    sw.on=true;unpress();try{rowsEl.setPointerCapture(e.pointerId)}catch(_){}
+    sw.li.style.setProperty('--xt','0s');sw.li.classList.add('swp')}
+  const d=Math.min(0,dx+8),x=d>-96?d:-96+(d+96)*.3;sw.x=x;sw.li.style.setProperty('--x',-x);$('.swb',sw.li).classList.toggle('arm',x<=-72)});
+const swEnd=e=>{if(!sw)return;const s=sw;sw=null;if(!s.on)return;swT=Date.now();
+  s.li.style.setProperty('--xt','var(--t-card)');s.li.style.setProperty('--x',0);$('.swb',s.li).classList.remove('arm');setTimeout(()=>{if(!sw||sw.li!=s.li)s.li.classList.remove('swp')},S.rm?0:T(440));
+  if(s.x<=-72&&e.type=='pointerup')markRead([s.id])};
+rowsEl.addEventListener('pointerup',swEnd);rowsEl.addEventListener('pointercancel',swEnd);
+
+/* ---- keys: arrows move through the notices, Enter opens one, Escape leaves a stand-in ---- */
+document.addEventListener('keydown',e=>{
+  if(e.key=='Escape'){if(!$('#pp').hidden)$('#proto>button').click();else if(S.view)unstand();return}
+  if(e.metaKey||e.ctrlKey||e.altKey||S.view||S.screen!='inbox'||!e.target.closest||e.target.closest('.proto,.gt'))return;
+  if(e.key=='ArrowDown'||e.key=='ArrowUp'){const list=$$('.row:not(.out) .rb[data-id]',rowsEl);if(!list.length)return;e.preventDefault();
+    const a=document.activeElement,cur=list.indexOf(a.closest&&a.closest('.row')?$('.rb',a.closest('.row')):null),i=Math.max(0,Math.min(list.length-1,cur<0?0:cur+(e.key=='ArrowDown'?1:-1)));
+    list[i].focus();if(!mqDesk.matches)lit(+list[i].dataset.id,4000)}});
+// press answers on pointer down. A row under a finger waits 70 ms first, so a scroll that starts on it does not flash it
+let pressT;
+const unpress=()=>{clearTimeout(pressT);$$('.pressed').forEach(el=>el.classList.remove('pressed'));if(lens.dataset.lit&&!lensT)lit(0)};
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-press]');if(!el||el.disabled)return;
+  if(el.classList.contains('rb')){const go=()=>{el.classList.add('pressed');if(!mqDesk.matches&&e.pointerType!='mouse')lit(+el.dataset.id)};
+    e.pointerType=='touch'?pressT=setTimeout(go,70):go()}
+  else el.classList.add('pressed')});
+for(const ev of ['pointerup','pointercancel','dragend'])document.addEventListener(ev,unpress);
+document.addEventListener('touchstart',()=>{},{passive:true});
+
+/* ---- the sky (reference) ---- */
+const KEY=[[5,[255,157,108],[58,167,184]],[13,[255,210,122],[53,201,181]],[20,[255,111,60],[29,111,147]],[22,[255,111,60],[29,111,147]]];
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
+let hour=(()=>{const d=new Date();return Math.min(22,Math.max(5,d.getHours()+d.getMinutes()/60))})();
+function sky(){const w=innerWidth,hh=innerHeight,u=(hour-5)/17;
+  const p0=[-.12*w,.46*hh],p1=[.5*w,.02*hh],p2=[1.12*w,.46*hh],[x,y]=[0,1].map(i=>(1-u)*(1-u)*p0[i]+2*u*(1-u)*p1[i]+u*u*p2[i]);
+  let i=0;while(i<KEY.length-2&&hour>KEY[i+1][0])i++;
+  const t=Math.min(1,Math.max(0,(hour-KEY[i][0])/(KEY[i+1][0]-KEY[i][0])));
+  $('#sun').style.cssText=`left:${x+48}px;top:${y+48}px;--pc:${mix(KEY[i][1],KEY[i+1][1],t)}`;
+  $('#cool').style.cssText=`left:${w-x+48}px;top:${hh*.92+48}px;--pc:${mix(KEY[i][2],KEY[i+1][2],t)}`;
+  $('#time').value=hour;$('#pTime').textContent=`${String(Math.floor(hour)).padStart(2,'0')}:${String(Math.round(hour%1*60)).padStart(2,'0')}`}
+$('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
+
+/* ---- loading and the first entrance: the skeleton is the list's own rows; real rows arrive in order, counts roll up from nothing ---- */
+function clearRows(){els.forEach(el=>el.remove());els.clear();$$('.row',rowsEl).forEach(el=>el.remove());clearTimeout(markRead.t);clearTimeout(refresh.t);ITEMS.forEach(n=>n.hold=false)}
+function load(ms){clearTimeout(load.t);S.mode='loading';ready=false;clearRows();scroll.scrollTop=0;
+  bar.hidden=false;bar.setAttribute('aria-busy','true');bar.classList.remove('un');$('#none').classList.remove('on');$('#end').hidden=true;
+  L=[{id:'sg',skelLabel:1},...Array.from({length:mqDesk.matches?7:6},(_,i)=>({id:'s'+i,skel:1}))];thumbs();draw();onScroll();syncProto();
+  if(ms!=null)load.t=setTimeout(enter,ms)}
+function enter(){clearTimeout(load.t);S.mode='ok';bar.setAttribute('aria-busy','false');clearRows();
+  $$('[data-n]').forEach(el=>{delete el.dataset.v;setNum(el,0)});ready=true;refresh();
+  enterRows();
+  if(!S.rm){
+    if(load.dock){load.dock=0;anim($('#dock'),[{transform:mqDesk.matches?'translate(-24px,-50%)':'translate(-50%,24px)',opacity:0},{transform:mqDesk.matches?'translateY(-50%)':'translateX(-50%)',opacity:1}],{...SP.layout,delay:120})}}
+  requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));syncProto()}
+function enterRows(){if(!S.rm)$$('.row',rowsEl).slice(0,16).forEach((el,i)=>anim(el,[{opacity:0,translate:'0 8px',scale:.96},{opacity:1,translate:'0 0',scale:1}],{...SP.layout,delay:i*28}))}
+function fail(){clearTimeout(load.t);S.mode='error';clearRows();refresh();syncProto()}
+
+/* ---- prototype controls ---- */
+$('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
+function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());body.classList.toggle('offline',S.offline);
+  const on={'s-inbox':S.screen=='inbox','s-in':S.screen=='in','s-out':S.screen=='out',loading:S.mode=='loading',error:S.mode=='error',empty:S.data=='empty',offline:S.offline,long:S.long,text:S.text,slow:S.slow,rm:S.rm,d99:S.d99};
+  for(const k in on)$(`[data-p=${k}]`).setAttribute('aria-pressed',on[k]);
+  $('[data-p=theme]').textContent='Theme: '+(root.dataset.theme=='dark'?'dark':'light')}
+const ARR=[['RED_FLAG',9],['CHECKIN_OVERDUE',10,{days:1}],['OFF_TRACK',13,{verdict:'ADHERENCE_FOCUS'}],['PLAN_NEEDS_REVIEW',14,{allergen:'egg'}]];let arr=0;
+$('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{dataset:{}}).dataset.p;if(!p)return;
+  const inbox=()=>{if(S.screen!='inbox'||S.view)setScreen('inbox')},ok=()=>{inbox();if(S.mode!='ok')enter()};
+  if(p=='s-inbox')setScreen('inbox');if(p=='s-in')setScreen('in');if(p=='s-out')setScreen('out');
+  if(p=='theme')setTheme(root.dataset.theme=='dark'?'light':'dark',true);
+  if(p=='replay'){if(S.screen=='inbox'&&!S.view){load.dock=1;load(T(700))}else{S.view='';showScreen();playNF()}}
+  if(p=='loading'){inbox();if(S.mode=='loading')enter();else load(null)}
+  if(p=='error'){inbox();if(S.mode=='error')load(T(700));else fail()}
+  if(p=='empty'){ok();S.data=S.data=='empty'?'std':'empty';build();refresh(true)}
+  if(p=='allread'){ok();if(!ITEMS.length){S.data='std';build();refresh(true)}markRead(ITEMS.filter(n=>!n.readAt).map(n=>n.id))}
+  if(p=='offline'){inbox();S.offline=!S.offline;body.classList.toggle('offline',S.offline);if(S.mode=='ok')refresh();say(S.offline?'Offline. Showing the last update.':'Back online.')}
+  if(p=='long'||p=='text'){ok();S[p]=!S[p];S.data='std';build();clearRows();scroll.scrollTop=0;L=[];refresh()}
+  if(p=='d99'){S.d99=!S.d99;dockBadge()}
+  if(p=='arrive'){const away=S.screen!='inbox'||S.view;if(!away)ok();const a=ARR[arr++%ARR.length],n=mk(a[0],a[1],0,0,a[2]);ITEMS.push(n);if(S.data=='empty')S.data='std';if(away)dockBadge();else refresh(true);say(`New notice. ${n.name}. ${KIND[n.type].st(n)}.`)}
+  if(p=='slow')S.slow=!S.slow;
+  if(p=='rm')S.rm=!S.rm;
+  if(p=='reset'){S=fresh();build();setScreen('inbox');load.dock=1;load(T(700))}
+  syncProto()});
+
+const fresh=()=>({screen:'inbox',view:'',show:'need',mode:'loading',data:'std',d99:false,long:false,text:false,offline:false,slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+S=fresh();build();syncProto();sky();
+function relayout(){app.classList.add('no-t');$$('.seg').forEach(s=>s.classList.add('no-t'));sky();thumbs();if(S.screen=='inbox'&&!S.view){draw();onScroll()}
+  requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')))}
+addEventListener('resize',relayout);
+mqDesk.addEventListener('change',()=>{lit(0);if(S.mode=='loading')load(700)});
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(relayout);
+const want=location.hash.slice(1);if(want=='404')S.screen='in';if(want=='404-out')S.screen='out';
+load.dock=1;load(700);if(S.screen!='inbox')setScreen(S.screen);
+// self-check: groups come in day order, newest first inside a group, and "Needs action" is the unread ones
+console.assert(query().map(n=>n.label||n.id).join()=='Today,1,2,3,This week,4','inbox order');
+console.assert(GROUPS.map(g=>STD.filter(r=>group(new Date(NOW-r[2]*6e4))==g).length).join()=='3,3,1','inbox groups');
+window.__inbox={dockBadge,S:()=>S,L:()=>L,ITEMS:()=>ITEMS,markRead,refresh,load,enter,fail,setScreen,setTheme,open,unstand,els,SP,T:()=>T};   // for scripted checks only
+})();
+</script>
+<!-- glass tuning: a prototype control, not part of the design. Scales the glass tints' opacity, the blur and the saturation live, and prints the resulting values -->
+<script id="glass-tuner">
+(()=>{const root=document.documentElement,T=['--g1','--g2','--g3','--gd2','--g2f','--thumb','--field'],$=s=>document.querySelector(s);
+const st=document.createElement('style');st.textContent=`
+.gt{position:fixed;z-index:60;right:0;top:52%;font:12px/16px ui-monospace,Menlo,monospace;color:var(--ink,#111)}
+.gt summary{list-style:none;cursor:pointer;writing-mode:vertical-rl;padding:8px 4px;min-height:44px;width:fit-content;margin-left:auto;border:1px dashed currentColor;border-right:0;border-radius:8px 0 0 8px;background:var(--base,#fff);opacity:.85}
+.gt summary::-webkit-details-marker{display:none}
+.gt[open]{right:8px}.gt[open] summary{border-right:1px dashed currentColor;border-radius:8px}
+.gt .gtp{width:244px;margin-top:4px;padding:10px;border:1px dashed currentColor;border-radius:8px;background:var(--base,#fff);display:grid;gap:8px}
+.gt p{margin:0;opacity:.7}
+.gt label{display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.gt input{grid-column:1/-1;width:100%;min-height:28px;margin:0}
+.gt pre{margin:0;white-space:pre-wrap;font:inherit;opacity:.8}
+.gt button{min-height:36px;padding:0 8px;border:1px dashed currentColor;border-radius:6px;font:inherit;background:none;color:inherit;cursor:pointer}
+.g2,.lit .face{-webkit-backdrop-filter:blur(calc(22px*var(--tb,1))) saturate(calc(1 + .6*var(--ts,1)));backdrop-filter:blur(calc(22px*var(--tb,1))) saturate(calc(1 + .6*var(--ts,1)))}
+.g3{-webkit-backdrop-filter:blur(calc(40px*var(--tb,1))) saturate(calc(1 + .7*var(--ts,1)));backdrop-filter:blur(calc(40px*var(--tb,1))) saturate(calc(1 + .7*var(--ts,1)))}
+.card.turn .face{-webkit-backdrop-filter:none;backdrop-filter:none}`;
+document.head.append(st);
+const d=document.createElement('details');d.className='gt';
+d.innerHTML=`<summary aria-label="Glass tuning"><span>glass</span></summary><div class="gtp"><p>GLASS TUNING · not part of the design</p>
+<label>Opacity <output id="gtoO"></output><input type="range" id="gtO" min="40" max="160" step="2" value="100" aria-label="Glass opacity"></label>
+<label>Blur <output id="gtoB"></output><input type="range" id="gtB" min="0" max="250" step="5" value="100" aria-label="Glass blur"></label>
+<label>Saturation <output id="gtoS"></output><input type="range" id="gtS" min="0" max="200" step="5" value="100" aria-label="Glass saturation"></label>
+<pre id="gtV"></pre><button type="button" id="gtR">Reset glass</button></div>`;
+document.body.append(d);
+const O=$('#gtO'),B=$('#gtB'),S=$('#gtS');let base={};
+const read=()=>{T.forEach(t=>root.style.removeProperty(t));const cs=getComputedStyle(root);base={};
+  T.forEach(t=>{const m=cs.getPropertyValue(t).match(/rgba?\(([^)]+)\)/);if(m){const p=m[1].split(/[,\s/]+/).filter(Boolean).map(Number);base[t]=[p[0],p[1],p[2],p[3]==null?1:p[3]]}})};
+const apply=()=>{const k=O.value/100,b=B.value/100,s=S.value/100,out=[];
+  T.forEach(t=>{const v=base[t];if(!v)return;const a=Math.min(1,+(v[3]*k).toFixed(3));root.style.setProperty(t,`rgba(${v[0]},${v[1]},${v[2]},${a})`);if(t=='--g1'||t=='--g2'||t=='--g3')out.push({'--g1':'far','--g2':'near','--g3':'top'}[t]+' '+a)});
+  root.style.setProperty('--tb',b);root.style.setProperty('--ts',s);
+  $('#gtoO').textContent='x'+k.toFixed(2);$('#gtoB').textContent='x'+b.toFixed(2);$('#gtoS').textContent='x'+s.toFixed(2);
+  $('#gtV').textContent=`theme: ${root.dataset.theme||'default'}\nopacity: ${out.join(', ')}\nblur: near ${Math.round(22*b)} px, top ${Math.round(40*b)} px\nsaturate: near ${(1+.6*s).toFixed(2)}, top ${(1+.7*s).toFixed(2)}`;
+  try{localStorage.setItem('glass-tuning',JSON.stringify([O.value,B.value,S.value]))}catch(e){}};
+try{const v=JSON.parse(localStorage.getItem('glass-tuning')||'null');if(v){O.value=v[0];B.value=v[1];S.value=v[2]}}catch(e){}
+[O,B,S].forEach(i=>i.addEventListener('input',apply));
+$('#gtR').addEventListener('click',()=>{O.value=B.value=S.value=100;apply()});
+new MutationObserver(()=>{read();apply()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+read();apply()})();
+</script>
+</body>
+</html>
