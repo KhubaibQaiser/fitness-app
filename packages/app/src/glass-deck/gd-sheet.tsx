@@ -29,7 +29,7 @@ export const GdSheet = ({
   children,
 }: GdSheetProps) => {
   const s = useGdSheet({ open });
-  const hostRef = useGdSheetInert();
+  const hostRef = useGdSheetInert(open);
   const { ref } = useGdSheetFocus({
     open,
     onClose,
