@@ -11,12 +11,21 @@ import { useGlassDeckMode } from './use-glass-deck-mode';
 
 /**
  * Web waiting row (9.16, O200): the disc on `field` with an `edge` ring and no initials, a name bar 58% wide
- * by 14 and a status bar 36% by 12, radius 7, both breathing (9.8; not under reduced motion), and no figure.
+ * by 14 and a status bar 36% by 12, radius 7, both breathing (9.8; not under reduced motion, and not when
+ * `still`: the rows of a page that failed), and no figure.
  * Hidden from assistive technology. Native: `gd-waiting-row.native.tsx`.
  */
-export const GdWaitingRow = ({ layout }: { layout: GdListLayout }) => {
+export const GdWaitingRow = ({
+  layout,
+  still = false,
+}: {
+  layout: GdListLayout;
+  still?: boolean;
+}) => {
   const mode = useGlassDeckMode();
-  const breathe = useReducedMotion() ? 'gd-breathe gd-rm' : 'gd-breathe';
+  const reduced = useReducedMotion();
+  // A bar with no class keeps its full opacity.
+  const breathe = still ? '' : reduced ? 'gd-breathe gd-rm' : 'gd-breathe';
   const field = GLASS_TINTS[mode].field;
   const w = GD_LIST.waiting;
   const r = GD_LIST.row;

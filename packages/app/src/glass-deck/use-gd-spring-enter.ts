@@ -5,8 +5,8 @@ import type { View } from 'react-native';
 import { gdAnimate, gdSpringCurve, gdSpringEasing, useReducedMotion } from '@gymos/ui';
 
 /**
- * Web: fades an element in and moves it from `from` to its place on the layout spring, as one Web Animation
- * carrying both (9.3, 10.5). Reduced motion: a 120 ms fade, no delay. Runs once, when the element mounts.
+ * Web: moves an element from `from` to its place on the layout spring while its glass (or, with none, the
+ * element) fades in, on the same timing (9.3, 10.5). Reduced motion: a 120 ms fade, no delay. Runs once, when the element mounts.
  */
 export const useGdSpringEnter = (from: { x: number; y: number }, delayMs: number) => {
   const ref = useRef<ComponentRef<typeof View>>(null);
@@ -16,13 +16,22 @@ export const useGdSpringEnter = (from: { x: number; y: number }, delayMs: number
     const el = ref.current as unknown;
     if (played.current || !(el instanceof Element)) return;
     played.current = true;
+    const timing = {
+      dur: gdSpringCurve('layout').durationMs,
+      ease: gdSpringEasing('layout'),
+      delay: delayMs,
+    };
     void gdAnimate(
       el,
-      [
-        { opacity: 0, transform: `translate(${from.x}px,${from.y}px)` },
-        { opacity: 1, transform: 'none' },
-      ],
-      { dur: gdSpringCurve('layout').durationMs, ease: gdSpringEasing('layout'), delay: delayMs },
+      [{ transform: `translate(${from.x}px,${from.y}px)` }, { transform: 'none' }],
+      timing,
+      { reduced },
+    );
+    // The glass fades itself: opacity on this box, its ancestor, would switch its blur off for the fade.
+    void gdAnimate(
+      el.querySelector('[data-gd-depth]') ?? el,
+      [{ opacity: 0 }, { opacity: 1 }],
+      timing,
       { reduced },
     );
   }, [from.x, from.y, delayMs, reduced]);

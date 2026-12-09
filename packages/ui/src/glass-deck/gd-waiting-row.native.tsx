@@ -10,7 +10,8 @@ import { useGlassDeckMode } from './use-glass-deck-mode';
  * by 14 and a status bar 36% by 12, radius 7, and no figure. Hidden from assistive technology. Native: the
  * bars do not breathe yet (the native roster is not built); the web file, `gd-waiting-row.tsx`, has the breath.
  */
-export const GdWaitingRow = ({ layout }: { layout: GdListLayout }) => {
+// `still` (a failed page's rows) is the web file's: nothing breathes here yet.
+export const GdWaitingRow = ({ layout }: { layout: GdListLayout; still?: boolean }) => {
   const mode = useGlassDeckMode();
   const field = GLASS_TINTS[mode].field;
   const w = GD_LIST.waiting;
