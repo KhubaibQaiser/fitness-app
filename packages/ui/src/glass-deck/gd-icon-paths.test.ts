@@ -19,7 +19,7 @@ describe('Glass Deck icons', () => {
   });
   it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort'
         .split(' ')
         .sort(),
     );

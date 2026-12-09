@@ -36,6 +36,8 @@ export const GD_ICON_SHAPES = {
   lock: '<path d="M7 10.500h10a1.500 1.500 0 011.500 1.500v6a1.500 1.500 0 01-1.500 1.500H7A1.500 1.500 0 015.500 18v-6A1.500 1.500 0 017 10.500zM8.500 10.500V8a3.500 3.500 0 017 0v2.500"/>',
   search: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  sort: '<path d="M8 4.500v15M4 8.500l4-4 4 4M16 19.500v-15M12 15.500l4 4 4-4"/>',
   /**
    * `sun` and `moon` are drawn for the theme toggle (PR A5): the design doc has no path data for them. Same
    * 24-unit box, stroke and caps as the rest; the test checks their shape, not the doc.
