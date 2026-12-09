@@ -11,7 +11,8 @@ import type { ClientsScreenModel } from './use-clients-screen';
 
 /**
  * One place in the roster (design.md 5.4): the client's row, a waiting row while its page is on its way, or,
- * for the first row of a page that failed, "Couldn't load more." with "Try again" (6, "Not drawn").
+ * for the first row of a page that failed and every sixth after it, "Couldn't load more." with "Try again"
+ * (6, "Not drawn"); that page's other rows wait without breathing.
  */
 export const ClientsRow = ({
   m,
@@ -19,6 +20,7 @@ export const ClientsRow = ({
   row,
   arrive,
   retry,
+  still,
   boxRef,
 }: {
   m: ClientsScreenModel;
@@ -26,16 +28,19 @@ export const ClientsRow = ({
   row: RosterRow | null;
   /** Its page landed over a waiting row: fade in. */
   arrive: boolean;
-  /** Its page failed and this is the page's first row. */
+  /** Its page failed and this row carries the message. */
   retry: (() => void) | null;
+  /** Its page failed: it does not breathe. */
+  still: boolean;
   boxRef: ((node: unknown) => void) | undefined;
 }) => {
   const layout = m.layout.list;
   if (row === null) {
-    if (retry === null) return <GdWaitingRow layout={layout} />;
+    if (retry === null) return <GdWaitingRow layout={layout} still={still} />;
     const c = GLASS_DECK_COLORS[m.theme];
     return (
       <View
+        role="listitem"
         style={{
           height: gdRowHeight(layout),
           paddingHorizontal: GD_LIST.row.padEnd,

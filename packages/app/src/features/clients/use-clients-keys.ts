@@ -20,8 +20,8 @@ type Keys = {
   enabled: boolean;
   search: RefObject<GdInputInstance | null>;
   onSearch: () => void;
-  /** Moves to the next or previous client; answers the row moved to, or null with no rows. */
-  onStep: (by: 1 | -1) => number | null;
+  /** Moves to the next or previous client, from the focused row when focus is on one; answers the row moved to, or null with no rows. */
+  onStep: (by: 1 | -1, fromRow: number | null) => number | null;
   onOpen: () => void;
   onEscape: () => void;
 };
@@ -57,10 +57,11 @@ export const useClientsKeys = (keys: Keys) => {
       } else if (action === 'open') k.onOpen();
       else if (action === 'escape') k.onEscape();
       else {
-        const fromRow =
-          e.target instanceof HTMLElement && e.target.closest('[id^="clients-row-"]') !== null;
-        const to = k.onStep(action === 'next' ? 1 : -1);
-        if (fromRow && to !== null) {
+        const row =
+          e.target instanceof HTMLElement ? e.target.closest('[id^="clients-row-"]') : null;
+        const fromRow = row === null ? null : Number(row.id.slice('clients-row-'.length));
+        const to = k.onStep(action === 'next' ? 1 : -1, fromRow);
+        if (fromRow !== null && to !== null) {
           // After the list has drawn the row it moved to.
           requestAnimationFrame(() =>
             document
@@ -71,7 +72,8 @@ export const useClientsKeys = (keys: Keys) => {
         }
       }
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    // In the capture phase: react-native-web's TextInput stops a keydown from bubbling out of the search.
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
   }, [enabled]);
 };

@@ -8,6 +8,9 @@ export const qk = {
   clients: (q?: string) => ['clients', q ?? ''] as const,
   rosterAll: ['roster'] as const,
   roster: (query: Omit<RosterQuery, 'cursor' | 'position'>) => ['roster', query] as const,
+  /** One page read by its place (`position`), apart from the infinite list of the same query. */
+  rosterPage: (query: Omit<RosterQuery, 'cursor' | 'position'>, position: number) =>
+    ['roster', query, position] as const,
   clientDetail: (id: string) => ['clients', 'detail', id] as const,
   vitals: (clientId: string) => ['vitals', clientId] as const,
   progress: (clientId: string) => ['progress', clientId] as const,

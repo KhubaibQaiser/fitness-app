@@ -1,6 +1,7 @@
 'use client';
 
 import { ScrollView, View, type ViewStyle } from 'react-native';
+import { View as Box } from 'tamagui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdSearchPlate } from '../../glass-deck/gd-search-plate';
 import { CLIENTS_CHIPS, CLIENTS_WORDS, clientsEmptyNote } from './clients-copy';
@@ -8,6 +9,7 @@ import { ClientsScrubber } from './clients-scrubber';
 import { ClientsSortLine } from './clients-sort-line';
 import { ClientsTitleRow } from './clients-title-row';
 import { ClientsTray } from './clients-tray';
+import { CLIENTS_STYLE_HREF, clientsRingClass, clientsWebCss } from './clients-web-css';
 import type { ClientsScreenModel } from './use-clients-screen';
 
 // Web: the list does not chain its overscroll to the page (design.md 3.1); not a React Native style.
@@ -15,8 +17,8 @@ const CONTAIN = { overscrollBehavior: 'contain' } as unknown as ViewStyle;
 
 /**
  * The roster column (design.md 3.1, 3.2, 4): one scroller holding the title row, the search plate (which pins)
- * and the list, with the scrubber beside it. With no roster to show (first run, error) only the title is here;
- * the screen draws the note.
+ * and the list, with the scrubber beside it. With no roster to show (first run, error) only the title row is
+ * here; the screen draws the note.
  */
 export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolean }) => {
   const { layout, roster } = m;
@@ -27,7 +29,8 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
       : null;
   const act = { clear: () => m.onType(''), all: () => m.onChip('all') } as const;
   return (
-    <View
+    <Box
+      className={clientsRingClass(m.theme)}
       style={{
         position: 'absolute',
         top: layout.top,
@@ -36,6 +39,9 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
         bottom: 0,
       }}
     >
+      <style href={CLIENTS_STYLE_HREF} precedence="default">
+        {clientsWebCss()}
+      </style>
       <ScrollView
         ref={m.refs.scroller}
         onScroll={m.onScroll}
@@ -47,7 +53,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
         style={[{ flex: 1, borderTopStartRadius: 24, borderTopEndRadius: 24 }, CONTAIN]}
         contentContainerStyle={{ paddingBottom: layout.padBottom }}
       >
-        <ClientsTitleRow m={m} bare={bare} />
+        <ClientsTitleRow m={m} />
         {bare ? null : (
           <GdSearchPlate
             look={m.look}
@@ -59,13 +65,13 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
             chips={CLIENTS_CHIPS.map((chip) => ({
               id: chip.key,
               label: chip.label,
-              count: roster.counts?.[chip.count] ?? 0,
+              count: m.chips.counts[chip.count],
             }))}
             chip={m.show}
             onChip={m.onChip}
             chipsLabel={CLIENTS_WORDS.chips}
             pinned={m.pinned}
-            busy={roster.loading}
+            busy={m.chips.hidden}
           />
         )}
         {bare ? null : note === null ? (
@@ -93,6 +99,6 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
         )}
       </ScrollView>
       {bare || note !== null ? null : <ClientsScrubber m={m} />}
-    </View>
+    </Box>
   );
 };

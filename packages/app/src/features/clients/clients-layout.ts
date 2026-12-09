@@ -65,6 +65,13 @@ export const clientsLayout = (
   };
 };
 
+/**
+ * The title row's height as drawn (5.1). On the phone a first run hides "New client", and the row falls from
+ * the button's 40 + 12 to its 48 minimum, so the title sits 2 px higher.
+ */
+export const clientsTitleHeight = (l: ClientsLayout, button: boolean): number =>
+  l.list === 'phone' && !button ? 48 : l.titleHeight;
+
 /** The sort line's height (5.3). */
 export const CLIENTS_SORT_LINE = 52;
 

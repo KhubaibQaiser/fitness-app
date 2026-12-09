@@ -24,8 +24,8 @@ export const clientsKey = (e: ClientsKeyEvent): ClientsKeyAction | null => {
     case 'ArrowUp':
       return 'previous';
     case 'Enter':
-      // On a button or a row, Enter is that control's own press.
-      return e.on === 'control' ? null : 'open';
+      // On a button or a row, Enter is that control's own press; in the search it is the field's submit.
+      return e.on === 'page' ? 'open' : null;
     case 'Escape':
       return e.on === 'search' ? 'escape' : null;
     default:

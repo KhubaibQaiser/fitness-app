@@ -45,6 +45,7 @@ export const ClientsTray = ({ m }: { m: ClientsScreenModel }) => {
               row={p.row}
               arrive={p.arrive}
               retry={p.retry}
+              still={p.still}
               boxRef={p.row === null ? undefined : register(p.row.id)}
             />
           ))}

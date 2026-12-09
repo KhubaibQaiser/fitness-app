@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { CLIENTS_PAGE_ROWS } from './clients-pages';
+import { clientsFailedAt } from './clients-pages';
 import { useClientsRowMotion } from './use-clients-row-motion';
 import type { ClientsScreenModel } from './use-clients-screen';
 
@@ -16,18 +16,9 @@ export const useClientsTray = (m: ClientsScreenModel) => {
   const places = [];
   for (let index = m.win.start; index < m.win.end; index += 1) {
     const row = m.rowAt(index);
-    const page = Math.floor(index / CLIENTS_PAGE_ROWS);
     const arrive = row !== null && waited.current.at.has(index);
     if (row === null) waited.current.at.add(index);
-    places.push({
-      index,
-      row,
-      arrive,
-      retry:
-        row === null && index % CLIENTS_PAGE_ROWS === 0
-          ? (m.roster.failedPages.get(page) ?? null)
-          : null,
-    });
+    places.push({ index, row, arrive, ...clientsFailedAt(index, m.roster.failedPages) });
   }
   const drawn = places.flatMap((p) => (p.row === null ? [] : [{ id: p.row.id, index: p.index }]));
   const motion = useClientsRowMotion(m.listKey, drawn, m.roster.count, m.layout.list, m.reduced);

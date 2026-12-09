@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { act, createElement, useRef } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as KeysModule from '../../../packages/app/src/features/clients/use-clients-keys';
+
+// The web build aliases react-native to react-native-web (next.config.mjs).
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+
+/**
+ * The roster's keys with focus in the search (design 8.2). react-native-web's TextInput stops a keydown from
+ * bubbling, so a listener on the document's bubble phase never hears a key typed in the search: this test
+ * presses the keys on a real TextInput.
+ */
+let keys: typeof KeysModule;
+let rn: { TextInput: unknown };
+beforeAll(async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  keys = await import('../../../packages/app/src/features/clients/use-clients-keys');
+  rn = await import('react-native');
+}, 30_000);
+
+let root: Root | null = null;
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+  document.body.replaceChildren();
+});
+
+const mount = () => {
+  const on = {
+    onSearch: vi.fn(),
+    onStep: vi.fn(() => 0),
+    onOpen: vi.fn(),
+    onEscape: vi.fn(),
+    onSubmit: vi.fn(),
+  };
+  const Harness = () => {
+    const search = useRef(null);
+    keys.useClientsKeys({ enabled: true, search, ...on });
+    return createElement(rn.TextInput as never, { ref: search, onSubmitEditing: on.onSubmit });
+  };
+  const host = document.body.appendChild(document.createElement('div'));
+  root = createRoot(host);
+  act(() => root?.render(createElement(Harness)));
+  const input = host.querySelector('input');
+  if (input === null) throw new Error('no search input');
+  act(() => input.focus());
+  const press = (key: string, target: Element = input) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    act(() => void target.dispatchEvent(event));
+    return event;
+  };
+  return { on, press };
+};
+
+describe('the roster keys with focus in the search (design 8.2)', () => {
+  it('Down and Up move through the list from the search', () => {
+    const { on, press } = mount();
+    expect(press('ArrowDown').defaultPrevented).toBe(true);
+    expect(on.onStep).toHaveBeenLastCalledWith(1, null);
+    press('ArrowUp');
+    expect(on.onStep).toHaveBeenLastCalledWith(-1, null);
+    expect(on.onStep).toHaveBeenCalledTimes(2);
+  });
+  it('Down on a focused row steps from that row, wherever the selection is', () => {
+    const { on, press } = mount();
+    const row = document.body.appendChild(document.createElement('div'));
+    row.id = 'clients-row-5';
+    const button = row.appendChild(document.createElement('div'));
+    button.setAttribute('role', 'button');
+    press('ArrowDown', button);
+    expect(on.onStep).toHaveBeenLastCalledWith(1, 5);
+  });
+  it('Escape in the search reaches the screen', () => {
+    const { on, press } = mount();
+    press('Escape');
+    expect(on.onEscape).toHaveBeenCalledTimes(1);
+  });
+  it("Enter in the search is the field's own submit, once: the screen does not open a client a second time", () => {
+    const { on, press } = mount();
+    press('Enter');
+    expect(on.onSubmit).toHaveBeenCalledTimes(1);
+    expect(on.onOpen).not.toHaveBeenCalled();
+  });
+  it('"/" typed in the search is typed, not taken', () => {
+    const { on, press } = mount();
+    expect(press('/').defaultPrevented).toBe(false);
+    expect(on.onSearch).not.toHaveBeenCalled();
+  });
+  it('with nothing focused, Enter opens and "/" goes to the search', () => {
+    const { on, press } = mount();
+    press('Enter', document.body);
+    expect(on.onOpen).toHaveBeenCalledTimes(1);
+    press('/', document.body);
+    expect(on.onSearch).toHaveBeenCalledTimes(1);
+  });
+});

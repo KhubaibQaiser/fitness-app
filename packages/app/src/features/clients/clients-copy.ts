@@ -39,15 +39,10 @@ export const CLIENTS_ADHERENCE = [
 export const CLIENTS_WORDS = {
   title: 'Clients',
   newClient: 'New client',
-  search: 'Search clients by name',
-  clear: 'Clear search',
   chips: 'Show',
   end: 'End of the list',
   moreFailed: "Couldn't load more.",
   retry: 'Try again',
-  back: 'Back to clients',
-  open: 'Open client',
-  details: 'Details',
 } as const;
 
 const STATUS: Readonly<Record<GdRowKind, { line: string; scrub: string }>> = {

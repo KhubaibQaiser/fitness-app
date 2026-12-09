@@ -1,11 +1,13 @@
 'use client';
 
 import { Text, View } from 'react-native';
+import { View as Box } from 'tamagui';
 import { GlassDeckSky } from '@gymos/ui';
 import { GdDock } from '../../glass-deck/gd-dock';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { ClientsColumn } from './clients-column';
 import { CLIENTS_NOTE } from './clients-copy';
+import { clientsRingClass } from './clients-web-css';
 import { useClientsScreen } from './use-clients-screen';
 
 const HIDDEN = {
@@ -32,7 +34,8 @@ export const ClientsScreen = () => {
           <ClientsColumn m={m} bare={note !== null} />
           {note === null ? null : (
             // Lifted off the bottom at every width, as the prototype's `#note` (measured title at 361 and 439).
-            <View
+            <Box
+              className={clientsRingClass(m.theme)}
               style={{ position: 'absolute', inset: 0, zIndex: 3, paddingBottom: m.noteBottom }}
               pointerEvents="box-none"
             >
@@ -45,7 +48,7 @@ export const ClientsScreen = () => {
                   onPress: note.action.does === 'retry' ? m.roster.retry : m.onNew,
                 }}
               />
-            </View>
+            </Box>
           )}
           <GdDock active="/clients" onNavigate={m.navigate} />
           <View aria-live="polite" style={HIDDEN}>

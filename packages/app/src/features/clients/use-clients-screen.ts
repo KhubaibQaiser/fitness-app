@@ -9,7 +9,7 @@ import type {
 } from 'react-native';
 import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
-import { useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
+import { storage, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import {
   GD_LIST,
   gdPlatePinned,
@@ -27,10 +27,19 @@ import {
   type ClientsShow,
   type ClientsSort,
 } from './clients-copy';
+import {
+  CLIENTS_COUNTS_KEY,
+  clientsCountsRead,
+  clientsCountsWrite,
+  clientsForget,
+  clientsKeep,
+  clientsKept,
+} from './clients-kept';
 import { clientsLayout, clientsScrollFor } from './clients-layout';
 import { CLIENTS_MOTION } from './clients-motion';
 import { clientsRowAt } from './clients-pages';
 import { createClientsScrollStore } from './clients-scroll-store';
+import { useClientsChipCounts } from './use-clients-chip-counts';
 import { useClientsKeys } from './use-clients-keys';
 import { useClientsRoster } from './use-clients-roster';
 
@@ -54,15 +63,23 @@ export const useClientsScreen = () => {
   // The server knows neither the window nor the day: the screen draws after the first client frame.
   const [mounted, setMounted] = useState(false);
   const [today, setToday] = useState('');
-  const [typed, setTyped] = useState('');
-  const [q, setQ] = useState('');
+  // Back from a client's page the list starts as it was left: the search, the cursor, and (once its rows are
+  // drawn) where it was scrolled (section 4). Nothing is drawn before `mounted`, so the server's markup agrees.
+  const [back] = useState(clientsKept);
+  const [typed, setTyped] = useState(back?.typed ?? '');
+  const [q, setQ] = useState(back?.typed.trim() ?? '');
   const [view, setView] = useState<{ show: ClientsShow; sort: ClientsSort }>({
     show: 'all',
     sort: 'status',
   });
+  const [lastCounts, setLastCounts] = useState<Record<ClientsShow, number> | null>(null);
+  const [cursor, setCursor] = useState<number | null>(back?.cursor ?? null);
+  const backTo = useRef<number | null>(back?.top ?? null);
   useEffect(() => {
     setView(clientsAddressRead(window.location.hash));
     setToday(localDay());
+    setLastCounts(clientsCountsRead(storage.getItem(CLIENTS_COUNTS_KEY)));
+    clientsForget();
     setMounted(true);
   }, []);
   useEffect(() => {
@@ -84,7 +101,6 @@ export const useClientsScreen = () => {
   }, [typed, q]);
 
   const [say, setSay] = useState('');
-  const [cursor, setCursor] = useState<number | null>(null);
   const [held, setHeld] = useState(false);
   const [pressed, setPressed] = useState<number | null>(null);
   const [pinned, setPinned] = useState(false);
@@ -92,12 +108,16 @@ export const useClientsScreen = () => {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const search = useRef<GdInputInstance>(null);
   const [store] = useState(createClientsScrollStore);
-  const scrollTo = (top: number) => scroller.current?.scrollTo({ y: top, animated: false });
 
   // The window is asked for before the count is known (the count comes with the rows), then held inside it.
   // `useGdListWindow` measures from the tray's top and is handed the scroller's offset, which is further along
   // by the title, the plate and the sort line (three or four rows): its overscan of six covers that.
   const raw = useGdListWindow(Number.MAX_SAFE_INTEGER, layout.list, layout.height);
+  // A jump moves the window with it, so the rows (or waiting rows) at the new place are there at once.
+  const scrollTo = (top: number) => {
+    raw.moveTo(top);
+    scroller.current?.scrollTo({ y: top, animated: false });
+  };
   const roster = useClientsRoster({ q, ...view }, raw);
   const windowed = {
     start: Math.min(roster.count, raw.start),
@@ -105,6 +125,8 @@ export const useClientsScreen = () => {
   };
 
   const key = `${q}|${view.show}|${view.sort}`;
+  // The count is said for a new search or chip; a new order says its own name and not the count again (9.2).
+  const countKey = `${q}|${view.show}`;
   const settled = !roster.loading && !roster.failed && !roster.stale;
   // The result set on screen: it changes in the very render its rows first draw, so their motion starts with them.
   const shown = useRef<string | null>(null);
@@ -121,17 +143,28 @@ export const useClientsScreen = () => {
     setHeld(false);
     // Only when the answer for a new result set lands.
   }, [listKey]);
+  useEffect(() => {
+    if (!mounted || !settled || backTo.current === null) return;
+    scrollTo(backTo.current);
+    backTo.current = null;
+  }, [mounted, settled]);
+  // The whole roster's counts are remembered, so the next load's hidden counts take their width (state 1).
+  const counts = roster.stale ? null : roster.counts;
+  useEffect(() => {
+    if (counts !== null && q === '')
+      storage.setItem(CLIENTS_COUNTS_KEY, clientsCountsWrite(counts));
+  }, [counts, q]);
 
   // 600 ms after the search settles on an answer, the count is said (9.2).
-  const saidFor = useRef(key);
+  const saidFor = useRef(countKey);
   useEffect(() => {
-    if (!settled || saidFor.current === key) return undefined;
+    if (!settled || saidFor.current === countKey) return undefined;
     const timer = setTimeout(() => {
-      saidFor.current = key;
+      saidFor.current = countKey;
       setSay(clientsCountLine(roster.count, q));
     }, CLIENTS_MOTION.announceAfterMs);
     return () => clearTimeout(timer);
-  }, [settled, key, roster.count, q]);
+  }, [settled, countKey, roster.count, q]);
 
   // Old rows dim when the new answer is slow (7.3).
   const [slow, setSlow] = useState(false);
@@ -166,16 +199,19 @@ export const useClientsScreen = () => {
   /** The seam for the open-client move: pull request 2 flies the card from here; for now, plain navigation. */
   const open = (index: number) => {
     const row = rowAt(index);
-    if (row !== null) router.push(`/clients/${row.id}`);
+    if (row === null) return;
+    clientsKeep({ top: store.get().top, typed, cursor });
+    router.push(`/clients/${row.id}`);
   };
   const select = (index: number) => {
     setCursor(index);
     const row = rowAt(index);
     if (row !== null) setSay(clientsSelectedLine(row, today));
   };
-  const step = (by: 1 | -1) => {
+  const step = (by: 1 | -1, fromRow: number | null) => {
     if (roster.count === 0) return null;
-    const from = desktop ? (cursor ?? 0) : held && cursor !== null ? cursor : by === 1 ? -1 : 0;
+    const from =
+      fromRow ?? (desktop ? (cursor ?? 0) : held && cursor !== null ? cursor : by === 1 ? -1 : 0);
     const to = Math.min(roster.count - 1, Math.max(0, from + by));
     select(to);
     setHeld(true);
@@ -188,6 +224,8 @@ export const useClientsScreen = () => {
     setTyped(text);
     setQ(text.trim());
   };
+
+  const chips = useClientsChipCounts(roster.counts, lastCounts);
 
   useClientsKeys({
     enabled: mounted && !roster.failed,
@@ -213,6 +251,8 @@ export const useClientsScreen = () => {
     theme,
     today,
     roster,
+    /** The chips' counts, and whether they are hidden (loading). */
+    chips,
     // The prototype lifts the note 96 px off the bottom; the note part pads itself by 24 of them.
     noteBottom: insets.bottom + 72,
     /** First run: nobody at all (state 6). */

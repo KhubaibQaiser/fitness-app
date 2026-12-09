@@ -4,10 +4,13 @@ import { configureApiClient, type RosterPage, type RosterRow } from '@gymos/cont
 import { qk } from '../../api';
 import {
   CLIENTS_PAGE_ROWS,
+  clientsFailedAt,
+  clientsLaterPages,
   clientsPageOptions,
   clientsPagesFor,
   clientsRowAt,
   clientsShownCount,
+  clientsUnique,
 } from './clients-pages';
 
 const rows = (from: number, count: number): RosterRow[] =>
@@ -99,5 +102,68 @@ describe('clientsPageOptions', () => {
     const key = clientsPageOptions(query, 2).queryKey;
     expect(key[0]).toBe(qk.rosterAll[0]);
     expect(key).not.toEqual(clientsPageOptions(query, 3).queryKey);
+    // The key says what was read: the query, then the place. It is not the infinite list's key.
+    expect(key).toEqual(qk.rosterPage(query, 100));
+    expect(key).not.toEqual(qk.roster(query));
+  });
+});
+
+describe('clientsLaterPages (7.3)', () => {
+  it('asks for the pages under the window past the first', () => {
+    expect(clientsLaterPages([3, 4], 300, false)).toEqual([3, 4]);
+  });
+  it('holds every later read until the first page of a new search, chip or order has landed', () => {
+    expect(clientsLaterPages([3, 4], 300, true)).toEqual([]);
+  });
+  it('never asks for a place beyond the new count (the window still rests on the old list)', () => {
+    expect(clientsLaterPages([3, 4], 12, false)).toEqual([]);
+    expect(clientsLaterPages([1, 2, 3], 101, false)).toEqual([1, 2]);
+    expect(clientsLaterPages([1], 50, false)).toEqual([]);
+  });
+});
+
+describe('clientsUnique', () => {
+  it('leaves pages with no repeated client as they are', () => {
+    const pages = new Map([
+      [0, rows(0, 50)],
+      [1, rows(50, 50)],
+    ]);
+    const { pages: out, repeated } = clientsUnique(pages);
+    expect(repeated).toBe(false);
+    expect(clientsRowAt(out, 50)?.id).toBe('c50');
+  });
+  it('draws a client once when the list moved between two reads: the later place waits', () => {
+    const pages = new Map([
+      [1, rows(49, 50)],
+      [0, rows(0, 50)],
+    ]);
+    const { pages: out, repeated } = clientsUnique(pages);
+    expect(repeated).toBe(true);
+    expect(clientsRowAt(out, 49)?.id).toBe('c49');
+    expect(clientsRowAt(out, 50)).toBeNull();
+    expect(clientsRowAt(out, 51)?.id).toBe('c50');
+  });
+});
+
+describe('clientsFailedAt (6, a failed next page)', () => {
+  const retry = () => undefined;
+  const failed = new Map([[3, retry]]);
+  it("puts the message on the failed page's first row, and again every sixth row, so a jump into the middle of the page shows one", () => {
+    expect(clientsFailedAt(150, failed)).toEqual({ retry, still: true });
+    expect(clientsFailedAt(151, failed)).toEqual({ retry: null, still: true });
+    expect(clientsFailedAt(156, failed)).toEqual({ retry, still: true });
+    expect(clientsFailedAt(175, failed)).toEqual({ retry: null, still: true });
+    expect(clientsFailedAt(180, failed)).toEqual({ retry, still: true });
+    // Any six rows in a row of the page hold one.
+    for (let start = 150; start + 6 <= 200; start += 1) {
+      const held = [0, 1, 2, 3, 4, 5].filter(
+        (i) => clientsFailedAt(start + i, failed).retry !== null,
+      );
+      expect(held).toHaveLength(1);
+    }
+  });
+  it('leaves the rows of other pages breathing', () => {
+    expect(clientsFailedAt(149, failed)).toEqual({ retry: null, still: false });
+    expect(clientsFailedAt(200, failed)).toEqual({ retry: null, still: false });
   });
 });

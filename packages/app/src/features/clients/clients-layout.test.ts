@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { clientsLayout, clientsListTop, clientsScrollFor } from './clients-layout';
+import {
+  clientsLayout,
+  clientsListTop,
+  clientsScrollFor,
+  clientsTitleHeight,
+} from './clients-layout';
 
 // The real breakpoints (shared design.md 2), without the kit's React Native parts.
 vi.mock('@gymos/ui', () => ({
@@ -67,5 +72,18 @@ describe('where the rows start and how an arrow key scrolls (design.md 3.1, 4)',
     expect(clientsScrollFor(20, desktop, 0, 976)).toBe(448);
     // Phone row 20: 204 + 20 x 68 + 68 = 1632; 1632 + 104 - 832.
     expect(clientsScrollFor(20, phone, 0, 832)).toBe(904);
+  });
+});
+
+describe("clientsTitleHeight (5.1; the prototype's `.head`: min-height 48, 12 under it on the phone)", () => {
+  it('phone: 52 with "New client" (40 + 12), and the 48 minimum when a first run hides it', () => {
+    const l = clientsLayout(390, 844, 0, 0);
+    expect(clientsTitleHeight(l, true)).toBe(52);
+    expect(clientsTitleHeight(l, false)).toBe(48);
+  });
+  it('desktop: 64 either way', () => {
+    const l = clientsLayout(1440, 1000, 0, 0);
+    expect(clientsTitleHeight(l, true)).toBe(64);
+    expect(clientsTitleHeight(l, false)).toBe(64);
   });
 });

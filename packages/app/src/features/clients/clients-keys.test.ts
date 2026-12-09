@@ -33,9 +33,9 @@ describe('clientsKey (design.md 8.2)', () => {
     expect(clientsKey(press('ArrowDown', { on: 'control' }))).toBe('next');
     expect(clientsKey(press('ArrowDown', { on: 'field' }))).toBeNull();
   });
-  it("Enter opens from the search or with nothing focused; on a control it is the control's own", () => {
+  it("Enter opens with nothing focused; on a control it is the control's own, and in the search the field's submit", () => {
     expect(clientsKey(press('Enter'))).toBe('open');
-    expect(clientsKey(press('Enter', { on: 'search' }))).toBe('open');
+    expect(clientsKey(press('Enter', { on: 'search' }))).toBeNull();
     expect(clientsKey(press('Enter', { on: 'control' }))).toBeNull();
     expect(clientsKey(press('Enter', { on: 'field' }))).toBeNull();
   });
