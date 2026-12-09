@@ -270,6 +270,17 @@ Not changed, with the measurement:
 7. **9.19 does not say what the bubble names past the list's ends.** `gdScrubRow` holds the row between the first and the last; it throws for an empty list, which never has a scrubber.
 8. **Chip counts past 999 (Clients 5.2 writes "1.2k").** This is an example of the format, not a second rule: the week ring's rule (9.5) applies, cut and never rounded up, so 1000 reads "1.0k" and 1999 "1.9k". The exact number is the chip's accessible name.
 
+### 2026-12-09, S03 (Clients screen): the API pull request and the screen's words (the screen itself is not built yet)
+
+1. **The owed API work of Clients 10.2 is pull request 380**, with no database change. `sort=status` ranks red flag, overdue (longest first), off track, due today, new, on track, then name. The `attention` chip and its count take in `CHECKIN_DUE`, and `onTrack` leaves it out; `status.needsAttention` is unchanged, because Today shares that rule. A new `position` query answers the page of 50 that holds a place in the sorted, filtered list (not with `cursor`). The screen will read every page by position, so the `422 INVALID_CURSOR` reload of section 6 cannot occur on this screen.
+2. **A reason code the doc does not word.** 5.4 words five codes and on track. `clientsKind` throws for any other code, so a new code is a visible fault and not a guessed line. The API ranks such a code with the new clients.
+3. **A status the role may not read (section 6, "that line is left out").** Built in the words: the row has no status line and is named by the client's name alone; the card has no strip and no sentence. The doc does not say what the strip shows then.
+4. **An on-track row with no next check-in is named "{name}. On track. On track"**, as the prototype's script writes it (`'On track. ' + stLine(c)`). Listed for the design lane: the second "On track" could be dropped.
+5. **The weight figure's caption while the weigh-in series loads.** 5.5 ties the caption to the series' length and 5.6 gives the chart a skeleton bar meanwhile, but nothing says what the caption reads before the series arrives. Built in the words: no caption until it arrives; the figure itself (the roster row's weight) shows.
+6. **A new client with no due check-in.** 5.5 gives "No check-in yet. The first is due {date}." only. Built: "No check-in yet." when there is no date.
+7. **A weight on the row and an empty series** (the progress answer has no weigh-in the row counted): no figure row, as 5.5's "with none, no figure row".
+8. **5.12 and the build's brief disagree about the New client sheet.** 5.12 is a stand-in that saves nothing ("Stand-in for the intake flow. Nothing is saved.") and says the product's "New client" goes where intake starts (`/clients/new`); the screen's brief asks for a sheet that works end to end against the API. Not built; it is a question for the owner.
+
 ## 2. Contradictions
 
 ### 2026-12-06, PR 1 (Foundation)
