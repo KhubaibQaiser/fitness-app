@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { GLASS_DECK_COLORS } from './colors';
+import { docSection } from './doc-section';
 import { docRows, docRowsAll } from './doc-tables';
 import { GLASS_DECK_STRENGTH } from './kind-lights';
 import { GLASS_DECK_SHADOWS, shadowsCss } from './shadows';
-import { GLASS_BLUR, GLASS_SOLID, GLASS_TINTS } from './tuning';
+import {
+  GD_GLASS_TUNING,
+  GLASS_BLUR,
+  GLASS_BLUR_BASE,
+  GLASS_SOLID,
+  GLASS_TINTS,
+  GLASS_TINTS_BASE,
+} from './tuning';
 
 const kebab = (n: string) =>
   n.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace('ink2', 'ink-2');
@@ -24,8 +32,8 @@ describe('tokens against the doc tables (sections 2.1, 2.2, 4.1)', () => {
     '%s tints equal the doc, in both tables that list them',
     (mode) => {
       // 2.2 and 4.1 each list the glass tints: a tint is checked against every table that names it.
-      const tables = [docRowsAll('### 2.2', '### 2.3'), docRowsAll('### 4.1', '## 5.')];
-      for (const [k, v] of Object.entries(GLASS_TINTS[mode])) {
+      const tables = [docRowsAll('### 2.2', '### 2.3'), docRowsAll('### 4.1', '### 4.2')];
+      for (const [k, v] of Object.entries(GLASS_TINTS_BASE[mode])) {
         const listed = tables.filter((t) => t.has(k));
         expect(listed.length, `${k} is in no doc table`).toBeGreaterThan(0);
         for (const t of listed)
@@ -36,7 +44,7 @@ describe('tokens against the doc tables (sections 2.1, 2.2, 4.1)', () => {
   );
   it('the two doc tint tables agree with each other', () => {
     const a = docRowsAll('### 2.2', '### 2.3');
-    for (const [name, rows] of docRowsAll('### 4.1', '## 5.')) {
+    for (const [name, rows] of docRowsAll('### 4.1', '### 4.2')) {
       const other = a.get(name);
       if (other === undefined) continue;
       for (const r of rows)
@@ -47,7 +55,7 @@ describe('tokens against the doc tables (sections 2.1, 2.2, 4.1)', () => {
     const camel = (n: string) => n.replace(/-(\w)/g, (_m, c: string) => c.toUpperCase());
     const named = [
       ...docRowsAll('### 2.1', '### 2.3').keys(),
-      ...docRowsAll('### 4.1', '## 5.').keys(),
+      ...docRowsAll('### 4.1', '### 4.2').keys(),
     ];
     for (const name of named) {
       const key = camel(name);
@@ -85,11 +93,39 @@ describe('tokens against the doc tables (sections 2.1, 2.2, 4.1)', () => {
       expect(Object.keys(t.light)).toEqual(Object.keys(t.dark));
   });
   it('keeps the tuning blur and saturation of section 4.1', () => {
-    expect(GLASS_BLUR).toEqual({
+    expect(GLASS_BLUR_BASE).toEqual({
       mid: { px: 22, saturation: 1.6 },
       near: { px: 40, saturation: 1.7 },
     });
     expect(GLASS_DECK_STRENGTH.light.poolA).toBe(0.8);
     expect(GLASS_DECK_STRENGTH.dark.grainA).toBe(0.06);
+  });
+});
+
+describe('the applied glass values against doc section 4.2 (owner ruling O265)', () => {
+  const rows = docRowsAll('### 4.2', '## 5.');
+  it.each(['light', 'dark'] as const)('%s tints equal the applied-values table', (mode) => {
+    for (const [k, v] of Object.entries(GLASS_TINTS[mode])) {
+      const r = rows.get(k)?.[0];
+      if (r === undefined) throw new Error(`doc 4.2 has no row ${k}`);
+      expect(norm(v), k).toBe(norm(r[r.length - (mode === 'light' ? 2 : 1)] ?? ''));
+    }
+  });
+  it('blur and saturation equal the applied-values table', () => {
+    for (const depth of ['mid', 'near'] as const) {
+      const r = rows.get(depth)?.[0];
+      if (r === undefined) throw new Error(`doc 4.2 has no row ${depth}`);
+      expect(r.slice(-2)).toEqual([
+        `${GLASS_BLUR[depth].px} px`,
+        String(GLASS_BLUR[depth].saturation),
+      ]);
+    }
+  });
+  it('states the three multipliers', () => {
+    const text = docSection('### 4.2');
+    const { opacity, blur, saturation } = GD_GLASS_TUNING;
+    expect(text).toContain(`opacity x${opacity.toFixed(2)}`);
+    expect(text).toContain(`blur x${blur.toFixed(2)}`);
+    expect(text).toContain(`saturation x${saturation.toFixed(2)}`);
   });
 });

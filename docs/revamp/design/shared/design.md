@@ -192,9 +192,46 @@ Far glass has no blur. The values are the same in all four approved prototypes (
 
 **On native.** expo-blur takes an `intensity` (0 to 100) and a `tint`, and has no saturation control. The `intensity` and `tint` per level (mid, near) and per platform (iOS, Android 12 and up), and what stands in for the saturation (accept its loss, or a colour matrix), are not specified in the prototype, and the designers' notes give no figure (open point 19). Glass is judged by eye per platform (section 1).
 
-**How it is tuned.** Not specified in the prototype: the approved files have no tuning control. For the owner's reviews the main session uses separate tuner copies of the prototypes (outside the repo, not approved files) with three multipliers per theme: one scales the alpha of every tint above (`g1`, `g2`, `g3`, `gd2`, `g2f`, `thumb`, `field`), one the mid and near blur, one their saturation. Keeping the build's tokens in that shape, so one change is one edit, is a proposal (open point 18). When he settles on new values, the tables above change and the approved files with them.
+**How it is tuned.** Not specified in the prototype: the approved files have no tuning control. For the owner's reviews the main session uses separate tuner copies of the prototypes (outside the repo, not approved files) with three multipliers per theme: one scales the alpha of every tint above (`g1`, `g2`, `g3`, `gd2`, `g2f`, `thumb`, `field`), one the mid and near blur, one their saturation. The build keeps its tokens in that shape: the three multipliers are one object, `GD_GLASS_TUNING` (`packages/ui/src/glass-deck/tuning.ts`), so one change is one edit (section 4.2). The tables above stay the approved base values; section 4.2 states the values that ship.
 
-**Contrast.** Lower opacity lowers contrast. When any of these values changes, the contrast table (section 12) is recomputed before the change ships.
+**Contrast.** Lower opacity lowers contrast. When any of these values changes, the contrast table (section 12) is recomputed before the change ships. It was recomputed for O265 (section 12).
+
+### 4.2 The glass values that ship (owner ruling O265)
+
+The owner, in his words: "for the glass setting in general in the entire app, lets set it opacity=x0.50, blur=x0.25, saturation=x1.00", and, asked how to apply it, "Apply now everywehere. keep it easily configurable in the app to fine tune it later if needed". Recorded as O265 in pull request 379 (the owner's glass ruling of 2026-12-09): opacity x0.50, blur x0.25, saturation x1.00.
+
+The multipliers are the three of the prototypes' tuner, one object in code, `GD_GLASS_TUNING`, the same in both themes and on web, iPhone and Android:
+
+| Multiplier | Value | Scales                                                                                                                                                                                                                   |
+| ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Opacity    | x0.50 | The alpha of `g1`, `gd2`, `g2`, `g2f`, `g3`, `thumb` and `field` (the tuner's list). Alpha is rounded to 3 places and capped at 1. Colours do not change. `veil` and `bar` are not in the tuner's list and stay as drawn |
+| Blur       | x0.25 | The blur radius of mid and near glass                                                                                                                                                                                    |
+| Saturation | x1.00 | The part of mid and near saturation above 1 (`1 + (base - 1) * x`), so x1.00 leaves it as drawn                                                                                                                          |
+
+The tables in 2.1, 2.2, 4 and 4.1 stay the approved base values (x1.00 of everything), which is what the prototypes draw. What ships is the base times the multipliers:
+
+| Token   | Light                    | Dark                     |
+| ------- | ------------------------ | ------------------------ |
+| `g1`    | `rgba(255,255,255,.29)`  | `rgba(4,24,28,.36)`      |
+| `gd2`   | `rgba(255,255,255,.25)`  | `rgba(4,24,28,.3)`       |
+| `g2`    | `rgba(255,255,255,.31)`  | `rgba(4,24,28,.33)`      |
+| `g2f`   | `rgba(255,255,255,.35)`  | `rgba(6,28,33,.4)`       |
+| `g3`    | `rgba(255,255,255,.39)`  | `rgba(5,26,31,.4)`       |
+| `thumb` | `rgba(255,255,255,.375)` | `rgba(255,255,255,.065)` |
+| `field` | `rgba(255,255,255,.275)` | `rgba(255,255,255,.035)` |
+| `veil`  | `rgba(228,236,235,.62)`  | `rgba(10,35,41,.62)`     |
+| `bar`   | `rgba(243,247,246,.86)`  | `rgba(8,32,38,.88)`      |
+
+| Level  | Base blur and saturation | Blur   | Saturation |
+| ------ | ------------------------ | ------ | ---------- |
+| `mid`  | 22 px, 1.6               | 5.5 px | 1.6        |
+| `near` | 40 px, 1.7               | 10 px  | 1.7        |
+
+The values in section 4's table (`blur(22px) saturate(1.6)`, `blur(40px) saturate(1.7)`) and the numbers written in the other sections are the base. The code derives every shipped value from the base and `GD_GLASS_TUNING`; the tests bind this table to that derivation and 2.2 and 4.1 to the base. To retune, change the three numbers: nothing else in the app holds a glass alpha, blur or saturation.
+
+**On native.** Android blurs at the radius in the table (the expo-blur `intensity` is the radius in px). iOS has only a system material with a 0 to 100 `intensity`, so it takes the blur multiplier of full strength (25). Neither platform has a saturation control, so the saturation multiplier reaches web only (section 4.1; open point 19). Not run on a device.
+
+**What is not covered.** The Floodlight chrome and sheet glass (`glass/` in the UI package and `blur-surface` in the platform package, ADR-0019) is a separate set of tokens and keeps its own values. An in-app tuner panel (a dev-only control like the prototypes') is a possible follow-up, not built.
 
 ## 5. Type
 
@@ -1212,7 +1249,7 @@ Nothing scrolls sideways: the root clips overflow. Overscroll is off on the body
 - **Decoration is hidden:** the sky, the stage light, icons beside text, and the stack's back cards (`aria-hidden`) are hidden from assistive technology.
 - **Modal:** the sheet makes the screen behind `inert` and returns focus on close.
 - **Reduced motion:** section 10.6.
-- **Contrast:** the designers computed every text and control pair against the worst backdrop their model of the sky can make (pools at full strength, status light on top, glass with and without sheen; blur ignored). Their figures, not re-measured for v6:
+- **Contrast:** the designers computed every text and control pair against the worst backdrop their model of the sky can make (pools at full strength, status light on top, glass with and without sheen; blur ignored). Their figures, at the approved base values (x1.00), not re-measured for v6; the figures for the values that ship (O265) are in the table after the form parts:
 
 | Pair                                                           | Light   | Dark    | Needs |
 | -------------------------------------------------------------- | ------- | ------- | ----- |
@@ -1266,6 +1303,46 @@ The form parts (9.10 to 9.14), from the auth designer's computed figures (round 
 
 Rows marked "estimated" were derived from the computed rows, not run afresh. **The asterisk (ruled, O200):** `flag` stays as it is. The two figures are the design agent's arithmetic on flat fills, not measured. Open check: the build samples real pixels in both themes, resting and focused, and must show at least 4.5:1; the colour changes only if a measured value falls under that. Not covered: text while a card is dragged or mid-turn, the ring's figure during its bloom, disabled controls (exempt), decorative 1 px rules, and v6's 13 px phone tab text and 15 px phone button text (same colours as the rows above). A measured pass on each platform is part of building.
 
+**Recomputed for O265 (glass x0.50, blur x0.25, saturation x1.00).** Method: the designers' own, which the base figures above reproduce to within 0.1: the worst backdrop is the darkest pool (the 20:00 cool pool, mixed with white by `lm`, at `pool-a`) over `base` in light, with the glass without its sheen; and the 13:00 cool pool at .8 under the draft light at .55, with the sheen, in dark. The tint is laid over that, then thumb, field or well over the glass. Blur is ignored, so a real pixel can differ. Contrast is WCAG relative luminance. "Before" is the same model at x1.00. A figure marked **fails** is under its need (4.5, or 3 for large text and control edges). Not changed: the pairs that sit on the sky or on a flat fill (title, date and week text, the lens and its text, the drag stamp, "Today is clear."), because no tinted glass is under them. The figures are the model's; no pixels were measured.
+
+| Pair                                           | Light before | Light after    | Dark before | Dark after     | Needs |
+| ---------------------------------------------- | ------------ | -------------- | ----------- | -------------- | ----- |
+| Ink on far glass                               | 12.24        | 9.54           | 8.41        | 4.00 **fails** | 4.5   |
+| Secondary ink on far glass                     | 6.87         | 5.35           | 6.14        | 2.92 **fails** | 4.5   |
+| Ink on the sliding thumb                       | 15.71        | 12.01          | 5.89        | 3.58 **fails** | 4.5   |
+| Ink on the desktop token disc                  | 14.73        | 11.31          | 6.94        | 3.77 **fails** | 4.5   |
+| Ink on the token disc of the current row       | 16.41        | 13.27          | 5.00        | 3.39 **fails** | 4.5   |
+| Ink on the peek strip two back                 | 11.45        | 9.21           | 6.51        | 3.57 **fails** | 4.5   |
+| Secondary ink on the peek strip two back       | 6.42         | 5.16           | 4.75        | 2.61 **fails** | 4.5   |
+| Ink on the top card                            | 12.65        | 9.72           | 7.39        | 3.78 **fails** | 4.5   |
+| Secondary ink on the top card                  | 7.10         | 5.45           | 5.40        | 2.76 **fails** | 4.5   |
+| Red flag label on the top card                 | 5.33         | 4.09 **fails** | 5.33        | 2.72 **fails** | 4.5   |
+| Overdue label on the top card                  | 5.88         | 4.51           | 5.91        | 3.02 **fails** | 4.5   |
+| Draft label on the top card                    | 5.85         | 4.49 **fails** | 5.89        | 3.01 **fails** | 4.5   |
+| Lens against far glass                         | 12.24        | 9.54           | 8.41        | 4.00           | 3     |
+| Lens against the top card                      | 12.65        | 9.72           | 7.39        | 3.78           | 3     |
+| Ink on the sheet                               | 14.38        | 10.42          | 9.75        | 4.28 **fails** | 4.5   |
+| Secondary ink on the sheet                     | 8.07         | 5.85           | 7.12        | 3.12 **fails** | 4.5   |
+| Ink in a field, on Cancel                      | 15.78        | 12.02          | 7.96        | 4.02 **fails** | 4.5   |
+| Unselected choice (before O256)                | 8.85         | 6.74           | 5.81        | 2.93 **fails** | 4.5   |
+| Ink on the choice thumb                        | 16.68        | 13.75          | 5.59        | 3.59 **fails** | 4.5   |
+| Ink in a well, desktop pane                    | 11.15        | 8.73           | 11.31       | 6.42           | 4.5   |
+| Secondary ink in a well, desktop pane          | 6.25         | 4.90           | 8.25        | 4.68           | 4.5   |
+| Ink in a well, card back                       | 11.52        | 8.88           | 10.31       | 6.12           | 4.5   |
+| Secondary ink in a well, card back             | 6.46         | 4.98           | 7.53        | 4.47 **fails** | 4.5   |
+| Ink on the plan chip (thumb on far)            | 15.71        | 12.01          | 5.89        | 3.58 **fails** | 4.5   |
+| Muted done token, secondary on far             | 6.87         | 5.35           | 6.14        | 2.92 **fails** | 3     |
+| Turn glyph (ink-2) on its seat on the top card | 8.38         | 6.42           | 4.50        | 2.61 **fails** | 3     |
+| Ink on the form panel (mid glass)              | 12.65        | 9.72           | 7.39        | 3.78 **fails** | 4.5   |
+| Secondary ink on the form panel                | 7.10         | 5.45           | 5.40        | 2.76 **fails** | 4.5   |
+| Error sentence on the form panel (flag)        | 5.33         | 4.09 **fails** | 5.33        | 2.72 **fails** | 4.5   |
+| Ink in a well on the form panel                | 11.52        | 8.88           | 10.31       | 6.12           | 4.5   |
+| Secondary ink in a well on the form panel      | 6.46         | 4.98           | 7.53        | 4.47 **fails** | 4.5   |
+| Ink in a focused field on the form panel       | 14.94        | 11.45          | 6.17        | 3.57 **fails** | 4.5   |
+| Secondary ink in a focused field               | 8.38         | 6.42           | 4.50        | 2.61 **fails** | 4.5   |
+| Focus ring against the form panel              | 12.65        | 9.72           | 7.39        | 3.78           | 3     |
+| Asterisk (flag) in a well, the build target    | 4.85         | 3.74 **fails** | 7.43        | 4.41 **fails** | 4.5   |
+
 ## Open points
 
 Values the prototype does not give. Each needs the owner's word or a designer's prototype before it is built. Points 1 to 17 were ruled by the owner on 2026-12-05 (O200) and are kept here, numbered, only so references to them still resolve.
@@ -1287,7 +1364,7 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 15. The chart with 2 to 7 weigh-ins: ruled (O200), section 9.18.
 16. Tabular figures: ruled (O200), none anywhere, section 5.
 17. Skeleton bar radius: ruled (O200), 8 everywhere, section 9.16.
-18. Tuning the glass (4.1): the build mechanism (three multipliers per theme over the tokens) is proposed, not designed or approved; the owner may settle new token values.
+18. Tuning the glass (4.1): the mechanism is built as one set of three multipliers (4.2), the same in both themes, not per theme, and with no in-app control; an in-app tuner panel is a possible follow-up, not built.
 19. Blur on native: expo-blur `intensity` and `tint` per level (mid, near) and per platform, and what stands in for the saturation (section 4.1).
 20. Fonts on native: the files to bundle (variable or static cuts) and the `fontFamily` and `fontWeight` mapping for 400, 500, 600 and 650 on iOS and Android (section 5).
 21. Native text: the line-height rules that reproduce the measured boxes, and the stand-ins for `ch` max widths, `text-wrap: pretty` and `balance` and `overflow-wrap: anywhere` (section 5).

@@ -1,9 +1,24 @@
 import type { PerMode } from './mode';
 
 /**
+ * The three owner multipliers (ruling O265, recorded in pull request 379), the maths of the prototypes'
+ * glass tuner: `opacity` scales the alpha of the tints in `TUNED_TINTS`, `blur` the blur radius of mid and
+ * near glass, `saturation` the part of their saturation above 1. Change a number here and every glass
+ * surface on web, iPhone and Android follows; 1, 1, 1 gives the approved values drawn in the prototypes.
+ */
+export type GlassTuning = {
+  readonly opacity: number;
+  readonly blur: number;
+  readonly saturation: number;
+};
+
+export const GD_GLASS_TUNING: GlassTuning = { opacity: 0.5, blur: 0.25, saturation: 1 };
+
+/**
  * The glass tuning set (shared design.md section 4.1, owner ruling O196): every tint, and the blur and
  * saturation of mid and near glass, in one place. No glass surface hard-codes an alpha, a blur or a
- * saturation: change a value here and the whole product retunes on web, iPhone and Android.
+ * saturation: the `*_BASE` values below are the approved ones, and the exports every surface reads are
+ * those times `GD_GLASS_TUNING`.
  */
 export type GlassTints = {
   /** Far glass tint. */
@@ -26,7 +41,8 @@ export type GlassTints = {
   bar: string;
 };
 
-export const GLASS_TINTS: PerMode<GlassTints> = {
+/** The approved tints, as the prototypes draw them (1x). */
+export const GLASS_TINTS_BASE: PerMode<GlassTints> = {
   light: {
     g1: 'rgba(255,255,255,.58)',
     gd2: 'rgba(255,255,255,.5)',
@@ -53,11 +69,59 @@ export const GLASS_TINTS: PerMode<GlassTints> = {
 
 export type GlassBlur = { readonly px: number; readonly saturation: number };
 
-/** Blur and saturation of the two blurred depths. Far glass has none. Same in both themes. */
-export const GLASS_BLUR = {
+/** The approved blur and saturation of the two blurred depths (1x). Far glass has none. Same in both themes. */
+export const GLASS_BLUR_BASE = {
   mid: { px: 22, saturation: 1.6 },
   near: { px: 40, saturation: 1.7 },
 } as const satisfies Record<'mid' | 'near', GlassBlur>;
+
+/** The tints the tuner scales (its list `T`); `veil` and `bar` are not tuned. */
+const TUNED_TINTS = ['g1', 'gd2', 'g2', 'g2f', 'g3', 'thumb', 'field'] as const;
+
+const RGBA = /^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/;
+
+const scaleAlpha = (css: string, k: number): string => {
+  const m = RGBA.exec(css);
+  if (m === null) throw new Error(`scaleAlpha: not an rgba(r,g,b,a) tint: ${css}`);
+  return `rgba(${m[1]},${m[2]},${m[3]},${Math.min(1, Number((Number(m[4]) * k).toFixed(3)))})`;
+};
+
+/** Every tuned tint with its alpha times `opacity` (3 places, at most 1). */
+export const tuneGlassTints = (
+  base: PerMode<GlassTints>,
+  { opacity }: GlassTuning,
+): PerMode<GlassTints> => {
+  const one = (t: GlassTints): GlassTints => {
+    const out = { ...t };
+    for (const key of TUNED_TINTS) out[key] = scaleAlpha(t[key], opacity);
+    return out;
+  };
+  return { light: one(base.light), dark: one(base.dark) };
+};
+
+/** Blur radius times `blur`; saturation is 1 plus the part above 1 times `saturation`. */
+export const tuneGlassBlur = (
+  base: typeof GLASS_BLUR_BASE,
+  { blur, saturation }: GlassTuning,
+): Record<'mid' | 'near', GlassBlur> => {
+  const one = (b: GlassBlur): GlassBlur => ({
+    px: b.px * blur,
+    saturation: Number((1 + (b.saturation - 1) * saturation).toFixed(3)),
+  });
+  return { mid: one(base.mid), near: one(base.near) };
+};
+
+/** The tints every surface reads: the approved ones times the owner's opacity. */
+export const GLASS_TINTS: PerMode<GlassTints> = tuneGlassTints(GLASS_TINTS_BASE, GD_GLASS_TUNING);
+
+/** The blur and saturation every surface reads: the approved ones times the owner's blur and saturation. */
+export const GLASS_BLUR = tuneGlassBlur(GLASS_BLUR_BASE, GD_GLASS_TUNING);
+
+/**
+ * iOS: the system material has no radius, only a 0 to 100 intensity (expo-blur), so the blur multiplier is
+ * taken of full strength. Saturation has no native control on either platform and is not applied there.
+ */
+export const GLASS_IOS_BLUR_INTENSITY = Math.min(100, 100 * GD_GLASS_TUNING.blur);
 
 /**
  * The solid fallback fills (ruled, O200; proposed defaults, no approved file draws them): the glass tint
