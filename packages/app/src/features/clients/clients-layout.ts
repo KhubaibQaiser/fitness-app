@@ -1,4 +1,11 @@
-import { gdBreakpoint, type GdBreakpoint, type GdListLayout } from '@gymos/ui';
+import {
+  GD_LIST,
+  gdBreakpoint,
+  gdPlateHeight,
+  gdRowHeight,
+  type GdBreakpoint,
+  type GdListLayout,
+} from '@gymos/ui';
 
 /** The roster column's box per width (design.md 3.1 to 3.5), as numbers so native lays out the same. */
 export type ClientsLayout = {
@@ -56,4 +63,33 @@ export const clientsLayout = (
     padBottom: 24,
     loadingRows: 12,
   };
+};
+
+/** The sort line's height (5.3). */
+export const CLIENTS_SORT_LINE = 52;
+
+/** Where the tray starts in the scroller: under the title row, the plate and the sort line. */
+export const clientsTrayTop = (l: ClientsLayout): number =>
+  l.titleHeight + gdPlateHeight() + CLIENTS_SORT_LINE;
+
+/** Where the first row starts in the scroller. */
+export const clientsListTop = (l: ClientsLayout): number => clientsTrayTop(l) + GD_LIST.tray.padY;
+
+/**
+ * The scroll offset that brings row `index` into view for an arrow key (section 4), or null when it already is:
+ * the plate's height + 16 clear above it, and 32 (desktop) or the list's bottom padding + 8 (phone) below.
+ */
+export const clientsScrollFor = (
+  index: number,
+  l: ClientsLayout,
+  scrollTop: number,
+  clientHeight: number,
+): number | null => {
+  const h = gdRowHeight(l.list);
+  const rowTop = clientsListTop(l) + index * h;
+  const above = gdPlateHeight() + 16;
+  const below = l.list === 'desktop' ? 32 : l.padBottom + 8;
+  if (rowTop - above < scrollTop) return Math.max(0, rowTop - above);
+  if (rowTop + h + below > scrollTop + clientHeight) return rowTop + h + below - clientHeight;
+  return null;
 };

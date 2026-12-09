@@ -43,6 +43,8 @@ export const CLIENTS_WORDS = {
   clear: 'Clear search',
   chips: 'Show',
   end: 'End of the list',
+  moreFailed: "Couldn't load more.",
+  retry: 'Try again',
   back: 'Back to clients',
   open: 'Open client',
   details: 'Details',

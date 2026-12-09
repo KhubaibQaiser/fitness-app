@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { clientsLayout } from './clients-layout';
+import { clientsLayout, clientsListTop, clientsScrollFor } from './clients-layout';
 
 // The real breakpoints (shared design.md 2), without the kit's React Native parts.
 vi.mock('@gymos/ui', () => ({
+  GD_LIST: { tray: { padY: 8 } },
+  gdPlateHeight: () => 92,
+  gdRowHeight: (l: string) => (l === 'phone' ? 68 : 56),
   gdBreakpoint: (w: number) => (w >= 1280 ? 'desktop' : w >= 1024 ? 'compact' : 'phone'),
 }));
 
@@ -39,5 +42,27 @@ describe('clientsLayout (design.md 3.1 to 3.5)', () => {
       width: 304,
       height: 736,
     });
+  });
+});
+
+describe('where the rows start and how an arrow key scrolls (design.md 3.1, 4)', () => {
+  const phone = clientsLayout(390, 844, 0, 0);
+  const desktop = clientsLayout(1440, 1000, 0, 0);
+  it('the first row is 204 (phone) and 216 (desktop) below the column top: title, plate, sort line, 8', () => {
+    expect(clientsListTop(phone)).toBe(204);
+    expect(clientsListTop(desktop)).toBe(216);
+  });
+  it('a row in view does not scroll the list', () => {
+    expect(clientsScrollFor(3, phone, 300, 832)).toBeNull();
+  });
+  it('a row above keeps the plate height + 16 over it', () => {
+    // Row 0 at 204: 204 - 92 - 16.
+    expect(clientsScrollFor(0, phone, 400, 832)).toBe(96);
+  });
+  it('a row below stops 32 above the bottom on desktop, the list padding + 8 on the phone', () => {
+    // Desktop row 20: 216 + 20 x 56 + 56 = 1392 bottom; 1392 + 32 - 976.
+    expect(clientsScrollFor(20, desktop, 0, 976)).toBe(448);
+    // Phone row 20: 204 + 20 x 68 + 68 = 1632; 1632 + 104 - 832.
+    expect(clientsScrollFor(20, phone, 0, 832)).toBe(904);
   });
 });

@@ -1,0 +1,54 @@
+'use client';
+
+import { Text, View } from 'react-native';
+import { GlassDeckSky } from '@gymos/ui';
+import { GdDock } from '../../glass-deck/gd-dock';
+import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
+import { ClientsColumn } from './clients-column';
+import { CLIENTS_NOTE } from './clients-copy';
+import { useClientsScreen } from './use-clients-screen';
+
+const HIDDEN = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  opacity: 0,
+} as const;
+
+/**
+ * Glass Deck Clients (docs/revamp/design/clients/design.md), the roster column: the veiled sky, the column, the
+ * full-screen note of a first run or a failed load, the dock, and one live region. Full viewport. The desktop
+ * stage beside the column is left as sky: the client's card and the open-client move are later pull requests.
+ */
+export const ClientsScreen = () => {
+  const m = useClientsScreen();
+  const note = m.roster.failed ? CLIENTS_NOTE.error : m.firstRun ? CLIENTS_NOTE.first : null;
+  return (
+    <View style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>
+      <GlassDeckSky veil />
+      {m.mounted ? (
+        <>
+          <ClientsColumn m={m} bare={note !== null} />
+          {note === null ? null : (
+            <View style={{ position: 'absolute', inset: 0, zIndex: 3 }} pointerEvents="box-none">
+              <GdEmptyNote
+                icon={note.icon}
+                title={note.title}
+                line={note.body}
+                action={{
+                  label: note.action.label,
+                  onPress: note.action.does === 'retry' ? m.roster.retry : m.onNew,
+                }}
+              />
+            </View>
+          )}
+          <GdDock active="/clients" onNavigate={m.navigate} />
+          <View aria-live="polite" style={HIDDEN}>
+            <Text>{m.say}</Text>
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+};

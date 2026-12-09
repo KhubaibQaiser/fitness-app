@@ -273,3 +273,10 @@ describe('every fixed word is the design doc’s', () => {
     });
   });
 });
+
+describe('a failed next page (design.md 6, "Not drawn", O200)', () => {
+  it('reads "Couldn\'t load more." with a "Try again" text button', () => {
+    expect(CLIENTS_WORDS.moreFailed).toBe("Couldn't load more.");
+    expect(CLIENTS_WORDS.retry).toBe('Try again');
+  });
+});

@@ -1,0 +1,77 @@
+'use client';
+
+import { useEffect, useRef, type RefObject } from 'react';
+import type { GdInputInstance } from '../../glass-deck/gd-field-types';
+import { clientsKey, type ClientsKeyEvent } from './clients-keys';
+
+/** The DOM id of row `index`'s wrapper, so an arrow key can move focus from row to row. */
+export const clientsRowDomId = (index: number): string => `clients-row-${index}`;
+
+const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+
+const placeOf = (target: EventTarget | null, search: unknown): ClientsKeyEvent['on'] => {
+  if (!(target instanceof HTMLElement) || target === document.body) return 'page';
+  if (target === search) return 'search';
+  if (FIELDS.has(target.tagName) || target.isContentEditable) return 'field';
+  return 'control';
+};
+
+type Keys = {
+  enabled: boolean;
+  search: RefObject<GdInputInstance | null>;
+  onSearch: () => void;
+  /** Moves to the next or previous client; answers the row moved to, or null with no rows. */
+  onStep: (by: 1 | -1) => number | null;
+  onOpen: () => void;
+  onEscape: () => void;
+};
+
+/**
+ * Web: the roster's keys (design.md 8.2), bound on the document with the guards of `clientsKey`. A key is
+ * taken (`preventDefault`) only when it acts. "/" focuses the search and selects its text; an arrow key pressed
+ * on a row takes focus to the row it moves to.
+ */
+export const useClientsKeys = (keys: Keys) => {
+  const live = useRef(keys);
+  live.current = keys;
+  const { enabled } = keys;
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      const k = live.current;
+      const input = k.search.current as unknown as HTMLInputElement | null;
+      const on = placeOf(e.target, input);
+      const action = clientsKey({
+        key: e.key,
+        metaKey: e.metaKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        isComposing: e.isComposing,
+        on,
+      });
+      if (action === null) return;
+      e.preventDefault();
+      if (action === 'search') {
+        k.onSearch();
+        input?.select();
+      } else if (action === 'open') k.onOpen();
+      else if (action === 'escape') k.onEscape();
+      else {
+        const fromRow =
+          e.target instanceof HTMLElement && e.target.closest('[id^="clients-row-"]') !== null;
+        const to = k.onStep(action === 'next' ? 1 : -1);
+        if (fromRow && to !== null) {
+          // After the list has drawn the row it moved to.
+          requestAnimationFrame(() =>
+            document
+              .getElementById(clientsRowDomId(to))
+              ?.querySelector<HTMLElement>('[role="button"]')
+              ?.focus({ preventScroll: true }),
+          );
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [enabled]);
+};

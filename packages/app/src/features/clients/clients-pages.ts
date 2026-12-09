@@ -29,18 +29,20 @@ export const clientsRowAt = (
 ): RosterRow | null =>
   pages.get(Math.floor(index / CLIENTS_PAGE_ROWS))?.[index % CLIENTS_PAGE_ROWS] ?? null;
 
+const pageRead = (query: Omit<RosterQuery, 'cursor' | 'position'>, page: number) => {
+  const asked = { ...query, position: page * CLIENTS_PAGE_ROWS };
+  return { queryKey: qk.roster(asked), queryFn: () => api.clients.roster(asked) };
+};
+
 /**
  * One page of the roster by its place, so a scrubber jump reads the page it lands on and none before it
  * (design 10.2). The rows on screen stay until a new answer arrives (7.3).
  */
-export const clientsPageOptions = (
+export const clientsPageOptions = (query: Omit<RosterQuery, 'cursor' | 'position'>, page: number) =>
+  queryOptions({ ...pageRead(query, page), placeholderData: keepPreviousData });
+
+/** A page past the first: no last answer stands in, since another page's rows are not this page's. */
+export const clientsLaterPageOptions = (
   query: Omit<RosterQuery, 'cursor' | 'position'>,
   page: number,
-) => {
-  const asked = { ...query, position: page * CLIENTS_PAGE_ROWS };
-  return queryOptions({
-    queryKey: qk.roster(asked),
-    queryFn: () => api.clients.roster(asked),
-    placeholderData: keepPreviousData,
-  });
-};
+) => queryOptions(pageRead(query, page));

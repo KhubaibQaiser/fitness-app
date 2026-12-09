@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import type { LayoutChangeEvent, TextStyle } from 'react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { GD_MS, GdIcon, type GdIconName, type GdSegmentedVariant } from '@gymos/ui';
 import { GdPressable } from './gd-pressable';
+import { GdSegmentCount } from './gd-segment-count';
 import { useGdSegment } from './use-gd-segment';
 
 // The label colour fades over 140 ms `linear` on web; `transition` is not a React Native style, native ignores it.
@@ -93,9 +94,17 @@ export const GdSegment = ({
         {label}
       </Text>
       {count === undefined ? null : (
-        <Text style={[countStyle, size, { color: countColor, opacity: countHidden ? 0 : 1 }]}>
-          {count}
-        </Text>
+        <GdSegmentCount
+          count={count}
+          rolls={variant === 'chips'}
+          style={
+            StyleSheet.flatten([
+              countStyle,
+              size,
+              { color: countColor, opacity: countHidden ? 0 : 1 },
+            ]) as TextStyle
+          }
+        />
       )}
     </GdPressable>
   );
