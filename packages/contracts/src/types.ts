@@ -149,12 +149,14 @@ export type RosterQuery = {
   /** Without it the server picks its default (see `ClientScope`), as `/v1/today` does. */
   scope?: ClientScope;
   q?: string;
-  /** Defaults to status: most urgent first, then name. */
+  /** Defaults to status: red flag, overdue (longest first), off track, due today, new, on track, then name. */
   sort?: RosterSort;
   dir?: 'asc' | 'desc';
   status?: RosterStatusFilter;
   /** The previous page's `nextCursor`, for the same sort and dir; 422 once its row has left the list. */
   cursor?: string;
+  /** A 0-based place in the sorted, filtered list: the answer is the page of 50 that holds it. Not with `cursor`. */
+  position?: number;
 };
 
 /** Rows per chip for the scope and the search, whatever the status filter. */

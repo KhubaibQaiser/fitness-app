@@ -164,16 +164,19 @@ const activeOrgClientIds = async (orgId: string): Promise<string[]> => {
   return rows.map((r) => r.id).sort();
 };
 
-/** attentionStatus's order: RED_FLAG, CHECKIN_OVERDUE, OFF_TRACK, then other reasons, then none. */
+/** Most urgent first (O200): red flag, overdue, off track, due today, new, then on track. */
+const STATUS_ORDER = ['RED_FLAG', 'CHECKIN_OVERDUE', 'OFF_TRACK', 'CHECKIN_DUE', 'NEW_CLIENT'];
 const rankOf = (status: Status) =>
-  status.needsAttention
-    ? ['RED_FLAG', 'CHECKIN_OVERDUE', 'OFF_TRACK'].indexOf(status.code ?? '')
-    : status.code === null
-      ? 4
-      : 3;
+  status.code === null ? STATUS_ORDER.length : STATUS_ORDER.indexOf(status.code);
+/** The Needs you chip (O200): what needs the coach, and a check-in due today. */
+const needsYou = (r: Row) => r.status?.needsAttention === true || r.status?.code === 'CHECKIN_DUE';
+/** Inside the overdue rank the longest overdue comes first. */
+const overdueDays = (status: Status) =>
+  status.code === 'CHECKIN_OVERDUE' ? -(status.daysOverdue ?? 0) : 0;
 
 const SORT_VALUE = {
-  status: (r: Row) => (r.status === null ? null : ([rankOf(r.status), r.name] as const)),
+  status: (r: Row) =>
+    r.status === null ? null : ([rankOf(r.status), overdueDays(r.status), r.name] as const),
   name: (r: Row) => r.name,
   lastCheckIn: (r: Row) => r.lastCheckInOn,
   nextDue: (r: Row) => r.nextDueOn,
@@ -191,7 +194,7 @@ const inOrder = (sort: keyof typeof SORT_VALUE, dir: 'asc' | 'desc', a: Row, b: 
   if (va === null || vb === null) return vb === null && (va !== null || a.id < b.id);
   const byValue =
     typeof va === 'object' && typeof vb === 'object'
-      ? va[0] - vb[0] || byName(va[1], vb[1])
+      ? va[0] - vb[0] || va[1] - vb[1] || byName(va[2], vb[2])
       : typeof va === 'string' && typeof vb === 'string' && sort === 'name'
         ? byName(va, vb)
         : va < vb
@@ -558,13 +561,13 @@ describe('GET /v1/roster status', () => {
     });
   });
 
-  it('sorts by status: attention reasons in their order, then other reasons, then none', async () => {
+  it('sorts by status: red flag, overdue, off track, due today, new, then on track', async () => {
     const order = [
       'Status Flag',
       'Status Late',
       'Status Drift',
-      'Status New',
       'Status Today',
+      'Status New',
       'Status Calm',
       'Status Stale',
     ];
@@ -574,11 +577,11 @@ describe('GET /v1/roster status', () => {
 
   it('filters by status and counts every chip for the scope and search', async () => {
     const expected = {
-      attention: ['Status Flag', 'Status Late', 'Status Drift'],
+      attention: ['Status Flag', 'Status Late', 'Status Drift', 'Status Today'],
       redFlag: ['Status Flag'],
       overdue: ['Status Late'],
       new: ['Status New'],
-      onTrack: ['Status Today', 'Status Calm', 'Status Stale'],
+      onTrack: ['Status Calm', 'Status Stale'],
     };
     for (const [status, names] of Object.entries(expected)) {
       const page = await getPage(token.pilot, { q: 'Status', status });
@@ -586,11 +589,11 @@ describe('GET /v1/roster status', () => {
       // The counts ignore the active chip.
       expect(page.counts).toEqual({
         all: 7,
-        attention: 3,
+        attention: 4,
         redFlag: 1,
         overdue: 1,
         new: 1,
-        onTrack: 3,
+        onTrack: 2,
       });
     }
   });
@@ -601,7 +604,7 @@ describe('GET /v1/roster status', () => {
     const [first] = pages;
     if (first === undefined) throw new Error('no page');
     expect(first.counts.all).toBe(rows.length);
-    expect(first.counts.attention).toBe(rows.filter((r) => r.status?.needsAttention).length);
+    expect(first.counts.attention).toBe(rows.filter(needsYou).length);
     expect(first.counts.attention + first.counts.new + first.counts.onTrack).toBe(rows.length);
     for (const page of pages) expect(page.counts).toEqual(first.counts);
     const attention = await rowsOf(token.pilot, { scope: 'all', status: 'attention' });
@@ -639,7 +642,7 @@ describe('GET /v1/roster matches Today', () => {
         .map((r) => r.id)
         .sort(),
     ).toEqual([...todayAttention].sort());
-    expect(pages[0]?.counts.attention).toBe(attention.length);
+    expect(pages[0]?.counts.attention).toBe(rows.filter(needsYou).length);
     expect(todayAttention.size).toBeGreaterThan(0);
   });
 });
@@ -768,6 +771,123 @@ describe('GET /v1/roster scope and roles', () => {
 
   it('returns 401 without a session', async () => {
     expect((await app.request('/v1/roster')).status).toBe(401);
+  });
+});
+
+describe('GET /v1/roster position', () => {
+  it.each(['name', 'status'])('sort=%s: answers the page that holds a position', async (sort) => {
+    const pages = await walk(token.pilot, { scope: 'all', sort });
+    const ids = (page: Page | undefined) => page?.items.map((r) => r.id);
+    for (const [position, page] of [
+      ['0', pages[0]],
+      ['49', pages[0]],
+      ['50', pages[1]],
+      [String(2 * PAGE + 3), pages[2]],
+    ] as const) {
+      const got = await getPage(token.pilot, { scope: 'all', sort, position });
+      expect(ids(got)).toEqual(ids(page));
+      expect(got.nextCursor).toBe(page?.nextCursor);
+      expect(got.counts).toEqual(page?.counts);
+    }
+  });
+
+  it('counts positions inside the status filter and the search', async () => {
+    const all = await rowsOf(token.pilot, { scope: 'all', status: 'onTrack' });
+    expect(all.length).toBeGreaterThan(PAGE);
+    const second = await getPage(token.pilot, { scope: 'all', status: 'onTrack', position: '50' });
+    expect(second.items.map((r) => r.id)).toEqual(all.slice(PAGE, 2 * PAGE).map((r) => r.id));
+  });
+
+  it('answers no rows for a position past the end', async () => {
+    const page = await getPage(token.pilot, { q: 'Status', position: '50' });
+    expect(page.items).toEqual([]);
+    expect(page.nextCursor).toBeNull();
+    expect(page.counts.all).toBe(7);
+  });
+
+  it.each([
+    ['empty', ''],
+    ['whitespace', ' '],
+    ['padded', ' 5'],
+    ['hex', '0x10'],
+    ['exponent', '1e3'],
+    ['negative', '-1'],
+    ['fraction', '1.5'],
+    ['plus sign', '+1'],
+    ['words', 'ten'],
+    ['beyond a safe integer', '9'.repeat(20)],
+  ])('rejects a %s position with 422 on position', async (_name, position) => {
+    const res = await roster(token.pilot, { position });
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as { code: string; detail: string };
+    expect(body.code).toBe('VALIDATION_FAILED');
+    expect(body.detail).toMatch(/^position: /);
+  });
+
+  it('rejects a repeated position', async () => {
+    const res = await request(token.pilot, '/v1/roster?position=0&position=50');
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { detail: string }).detail).toMatch(/^position: /);
+  });
+
+  it('rejects a position sent with a cursor', async () => {
+    const first = await getPage(token.pilot);
+    const res = await roster(token.pilot, { position: '0', cursor: first.nextCursor ?? '' });
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as { code: string; detail: string };
+    expect(body.code).toBe('VALIDATION_FAILED');
+    expect(body.detail).toBe('position: Send a position or a cursor, not both');
+  });
+
+  it.each(['asc', 'desc'])(
+    'sort=status dir=%s: a position holds the page that has it',
+    async (dir) => {
+      const pages = await walk(token.pilot, { scope: 'all', sort: 'status', dir });
+      const got = await getPage(token.pilot, { scope: 'all', sort: 'status', dir, position: '75' });
+      expect(got.items.map((r) => r.id)).toEqual(pages[1]?.items.map((r) => r.id));
+    },
+  );
+
+  it('dir=desc: a position holds the page that has it', async () => {
+    const pages = await walk(token.pilot, { scope: 'all', sort: 'name', dir: 'desc' });
+    const got = await getPage(token.pilot, {
+      scope: 'all',
+      sort: 'name',
+      dir: 'desc',
+      position: '50',
+    });
+    expect(got.items.map((r) => r.id)).toEqual(pages[1]?.items.map((r) => r.id));
+  });
+
+  it('front desk: a position on sorts it may and may not read leaks no gated field', async () => {
+    for (const sort of ['status', 'weight', 'weightChange']) {
+      const pages = await walk(token.desk, { scope: 'all', sort });
+      const res = await roster(token.desk, { scope: 'all', sort, position: '50' });
+      expect(res.status).toBe(200);
+      const raw = await res.text();
+      expect(raw).not.toMatch(/"weightKg":\d|"weightChangeKg":-?\d|"goalPreset":"|"plan":\{/);
+      expect(rosterPage.parse(JSON.parse(raw)).items.map((r) => r.id)).toEqual(
+        pages[1]?.items.map((r) => r.id),
+      );
+    }
+  });
+
+  it("another organization's coach gets their own page, never this one's clients", async () => {
+    const page = await getPage(token.otherOrg, { scope: 'all', position: '0' });
+    expect(page.items.map((r) => r.id)).toEqual([ids.otherOrgClient]);
+    expect(page.counts.all).toBe(1);
+    const past = await getPage(token.otherOrg, { scope: 'all', position: '50' });
+    expect(past.items).toEqual([]);
+    const raw = await (await roster(token.otherOrg, { scope: 'all', position: '0' })).text();
+    for (const id of (await rowsOf(token.pilot, { scope: 'all' })).map((r) => r.id)) {
+      expect(raw).not.toContain(id);
+    }
+  });
+
+  it('a position never widens the scope: a COACH-only coach gets their own clients', async () => {
+    const page = await getPage(token.joined, { scope: 'all', position: '0' });
+    expect(page.items.map((r) => r.id)).toEqual([ids.joinedClient]);
+    expect((await roster(token.member, { position: '0' })).status).toBe(404);
   });
 });
 

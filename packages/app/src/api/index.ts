@@ -75,7 +75,7 @@ export const useClients = (q?: string) =>
  * Roster v2 in keyset pages of 50; shared by the hook and server prefetch. `query.scope` is the
  * Mine / All coaches choice (the server's default when absent); each scope is cached apart.
  */
-export const rosterQueryOptions = (query: Omit<RosterQuery, 'cursor'> = {}) =>
+export const rosterQueryOptions = (query: Omit<RosterQuery, 'cursor' | 'position'> = {}) =>
   infiniteQueryOptions({
     queryKey: qk.roster(query),
     queryFn: ({ pageParam }) =>
@@ -85,7 +85,7 @@ export const rosterQueryOptions = (query: Omit<RosterQuery, 'cursor'> = {}) =>
     placeholderData: keepPreviousData,
   });
 
-export const useRoster = (query: Omit<RosterQuery, 'cursor'> = {}) =>
+export const useRoster = (query: Omit<RosterQuery, 'cursor' | 'position'> = {}) =>
   useInfiniteQuery(rosterQueryOptions(query));
 
 export const useClientDetail = (clientId: string) =>

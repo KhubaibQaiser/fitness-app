@@ -452,19 +452,39 @@ export const clientScopeQuery = z.object({
   }),
 });
 
-export const rosterQuery = clientScopeQuery.extend({
-  q: z.string().trim().max(120).optional(),
-  sort: z.enum(ROSTER_SORTS).default('status'),
-  dir: z.enum(['asc', 'desc']).default('asc'),
-  status: z.enum(ROSTER_STATUS_FILTERS).optional().openapi({
-    description:
-      'Only the rows whose status matches this chip. Rows whose status the role may not read match none.',
-  }),
-  cursor: z.string().max(1024).optional().openapi({
-    description:
-      "The previous page's nextCursor, issued for the same sort and dir. 422 INVALID_CURSOR when its row has left the list: reload from the first page.",
-  }),
-});
+export const rosterQuery = clientScopeQuery
+  .extend({
+    q: z.string().trim().max(120).optional(),
+    sort: z.enum(ROSTER_SORTS).default('status').openapi({
+      description:
+        'status is most urgent first: red flag, overdue (longest first), off track, due today, new, on track, then name.',
+    }),
+    dir: z.enum(['asc', 'desc']).default('asc'),
+    status: z.enum(ROSTER_STATUS_FILTERS).optional().openapi({
+      description:
+        'Only the rows whose status matches this chip. Rows whose status the role may not read match none.',
+    }),
+    cursor: z.string().max(1024).optional().openapi({
+      description:
+        "The previous page's nextCursor, issued for the same sort and dir. 422 INVALID_CURSOR when its row has left the list: reload from the first page.",
+    }),
+    position: z
+      .string()
+      .regex(/^\d+$/, 'Send whole digits only')
+      .transform(Number)
+      .pipe(z.number().int().max(Number.MAX_SAFE_INTEGER))
+      .optional()
+      .openapi({
+        type: 'integer',
+        minimum: 0,
+        description:
+          'A 0-based place in the sorted, filtered list. The answer is the page of 50 that holds it (no rows past the end), so a jump need not walk the pages before it. Not with cursor.',
+      }),
+  })
+  .refine((query) => query.position === undefined || query.cursor === undefined, {
+    path: ['position'],
+    error: 'Send a position or a cursor, not both',
+  });
 
 export const rosterStatus = z
   .object({
@@ -532,7 +552,7 @@ export const rosterCounts = z
   })
   .openapi('RosterCounts', {
     description:
-      "Rows per status chip for the scope and the search, whatever the status filter. redFlag equals Today's redFlags for the same scope.",
+      "Rows per status chip for the scope and the search, whatever the status filter. attention is every row that needs the coach plus a check-in due today; onTrack is the rest that is not new. redFlag equals Today's redFlags for the same scope.",
   });
 
 export const rosterPage = z
