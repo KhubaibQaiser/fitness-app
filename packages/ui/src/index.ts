@@ -228,7 +228,8 @@ export type { GdTokenClient, GdTokenState } from './glass-deck/gd-avatar-logic';
 export { GdWeekRing } from './glass-deck/gd-week-ring';
 export type { GdWeekRingProps } from './glass-deck/gd-week-ring-props';
 export type { GdRingSize } from './glass-deck/gd-ring-maths';
-export { gdRingDiameter } from './glass-deck/gd-ring-maths';
+export { gdRingDiameter, gdRingFigureText } from './glass-deck/gd-ring-maths';
+export { insetRing } from './glass-deck/native-styles';
 export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export { GdListTray } from './glass-deck/gd-list-tray';
@@ -256,6 +257,8 @@ export {
   GD_SKELETON,
 } from './glass-deck/gd-controls-spec';
 export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
+export { GD_SEARCH, gdChipSizing, gdPlateHeight, gdPlatePinned } from './glass-deck/gd-search-spec';
+export { GD_SEARCH_STYLE_HREF, gdSearchWebCss } from './glass-deck/gd-search-web-css';
 export { activeKey, thumbPlace } from './glass-deck/gd-thumb-maths';
 export type { ThumbBox, ThumbPlace } from './glass-deck/gd-thumb-maths';
 export { GD_FORM, GD_REVEAL_EYE } from './glass-deck/gd-form-spec';

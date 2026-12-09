@@ -326,6 +326,39 @@ export const GD_TYPE_ROLES = {
     tracking: same(0),
     growth: 'control',
   },
+  /** The search key cap "/", 500 13/1, drawn on desktop only (9.17). */
+  searchKeyCap: {
+    face: 'ui',
+    weight: 500,
+    metric: { phone: null, compact: m1(13), desktop: m1(13) },
+    tracking: same(0),
+    growth: 'fixed',
+  },
+  /** A chip in the search plate, 500 (650 on), 13 on the phone, 14 from 1280, line height 1 (9.17). */
+  chipLabel: {
+    face: 'ui',
+    weight: 500,
+    weightAlt: 650,
+    metric: { phone: m1(13), compact: m1(13), desktop: m1(14) },
+    tracking: same(0),
+    growth: 'control',
+  },
+  /** The scrubber's bubble, 650 14/1 (9.19). */
+  scrubberBubble: {
+    face: 'ui',
+    weight: 650,
+    metric: same(m1(14)),
+    tracking: same(0),
+    growth: 'control',
+  },
+  /** The sheet's title, 24/28 display 650 (9.6). */
+  sheetTitle: {
+    face: 'display',
+    weight: 650,
+    metric: same(m(24, 28)),
+    tracking: same(-0.02),
+    growth: 'reading',
+  },
 } as const satisfies Record<string, GdRoleSpec>;
 
 export type GdTypeRole = keyof typeof GD_TYPE_ROLES;

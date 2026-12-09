@@ -136,13 +136,14 @@ describe('empty note and skeleton against doc 9.7 and 9.8', () => {
 });
 
 describe('segmented glass', () => {
-  it('the dock is mid glass in the g1 tint; the rest far; only the phone tabs are flat', () => {
+  it('the dock is mid glass in the g1 tint; the chips have none; the rest far; only the phone tabs are flat', () => {
     has('it is `g1` tint with mid glass');
     expect(Object.entries(GD_SEGMENTED).map(([k, v]) => [k, v.depth, v.tint, v.flat])).toEqual([
       ['full', 'far', undefined, false],
       ['phoneQuiet', 'far', undefined, true],
       ['dockPhone', 'mid', 'g1', false],
       ['dockDesktop', 'mid', 'g1', false],
+      ['chips', 'none', undefined, false],
     ]);
   });
 });

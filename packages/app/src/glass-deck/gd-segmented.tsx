@@ -24,21 +24,15 @@ export const GdSegmented = ({
   buttonPadX,
   gap,
   countsHidden = false,
+  labelSize,
 }: GdSegmentedProps) => {
   const spec = GD_SEGMENTED[variant];
   const { place, jump, onTrackLayout, onItemLayout } = useGdSegmented(
     items.map((item) => item.id),
     value,
   );
-  const track = (
-    <GlassDeckSurface
-      depth={spec.depth}
-      tint={spec.tint}
-      radius={spec.trackRadius}
-      // `flexGrow`, not `flex: 1`: on native `flex: 1` sets a zero basis, and in a parent with no set height
-      // the track collapses to its padding while the buttons spill out of it.
-      style={{ flexDirection: spec.direction, padding: spec.padding, flexGrow: 1 }}
-    >
+  const parts = (
+    <>
       <GdThumb place={place} radius={spec.thumbRadius} jump={jump} />
       {items.map((item) => (
         <GdSegment
@@ -47,18 +41,38 @@ export const GdSegmented = ({
           label={item.label}
           {...(item.count === undefined ? {} : { count: item.count })}
           {...(item.icon === undefined ? {} : { icon: item.icon })}
+          {...(item.name === undefined ? {} : { name: item.name })}
           active={item.id === value}
           semantics={semantics}
           equal={equal}
           padX={buttonPadX ?? spec.buttonPadX}
           gap={gap ?? spec.gap}
+          grow={spec.grow}
+          labelSize={labelSize}
           countHidden={countsHidden}
           onPress={() => onChange(item.id)}
           onLayout={onItemLayout(item.id)}
         />
       ))}
-    </GlassDeckSurface>
+    </>
   );
+  // `flexGrow`, not `flex: 1`: on native `flex: 1` sets a zero basis, and in a parent with no set height
+  // the track collapses to its padding while the buttons spill out of it.
+  const trackStyle = { flexDirection: spec.direction, padding: spec.padding, flexGrow: 1 } as const;
+  const track =
+    spec.depth === 'none' ? (
+      // The chips (9.17) lie on the search plate, which is their glass.
+      <View style={{ ...trackStyle, borderRadius: spec.trackRadius }}>{parts}</View>
+    ) : (
+      <GlassDeckSurface
+        depth={spec.depth}
+        tint={spec.tint}
+        radius={spec.trackRadius}
+        style={trackStyle}
+      >
+        {parts}
+      </GlassDeckSurface>
+    );
   return (
     <View role="group" aria-label={label} onLayout={onTrackLayout}>
       {spec.flat ? (

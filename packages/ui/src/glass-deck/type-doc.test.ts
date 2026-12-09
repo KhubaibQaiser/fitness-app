@@ -84,6 +84,10 @@ const ROWS: Record<GdTypeRole, Check> = {
   fieldHelper: { row: 'Field helper line' },
   fieldError: { row: 'Field error line' },
   codeDigit: { row: 'Code cell digit' },
+  searchKeyCap: { row: 'Search key cap' },
+  chipLabel: { row: 'Chips in the search plate' },
+  scrubberBubble: { row: 'Scrubber bubble' },
+  sheetTitle: { row: 'Sheet title' },
 };
 
 const table = docTypeRows();
