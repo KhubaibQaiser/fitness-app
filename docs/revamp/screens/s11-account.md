@@ -1,5 +1,7 @@
 # S11: Account
 
+**Design:** the approved Glass Deck design is [`../design/account/design.md`](../design/account/design.md) (prototype v2, O278). It wins where this spec disagrees (design README section 6): one pane of wells in the dock screens' column, not inset groups or a Material list; "Surfaces: Glass | Solid" in place of the "Solid bars" switch; saving is said in the Units heading, not a toast; the confirm is the shared sheet; the coach's photo can be added and changed (O271), and a "Security" well holds a change-password form (O273, O279). The photo upload and the password form need API work that is owed (the design doc's header). The routes, owned paths, tests and budget below stay the record.
+
 - **Routes:** web `apps/web/app/(coach)/settings/page.tsx` and `settings/meal-planner/page.tsx` (URLs stay, labelled Account); native: the Account tab root, plus a new native meal-planner route for parity (mobile has none today).
 - **Owned paths:** `packages/app/src/features/settings/**` (including `meal-instructions/`) and those route files.
 - **Depends on:** F6 (with F1 theme mode and F3's "Solid bars" preference already merged).
