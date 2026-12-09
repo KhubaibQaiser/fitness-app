@@ -273,7 +273,13 @@ export {
 } from './glass-deck/gd-scrub-maths';
 export { GD_SCRUB_STYLE_HREF, gdScrubWebCss } from './glass-deck/gd-scrub-web-css';
 export type { GdScrubRange } from './glass-deck/gd-scrub-maths';
-export { GD_SHEET, gdSheetLayout, gdSheetMotion } from './glass-deck/gd-sheet-spec';
+export {
+  GD_SHEET,
+  gdSheetLayout,
+  gdSheetMotion,
+  gdSheetPhoneBox,
+  gdSheetWaits,
+} from './glass-deck/gd-sheet-spec';
 export type { GdSheetLayout } from './glass-deck/gd-sheet-spec';
 export {
   GD_OPEN_MOVE,

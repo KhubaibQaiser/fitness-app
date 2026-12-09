@@ -10,6 +10,8 @@ export type GdSheetProps = {
   hint?: string | undefined;
   /** The first field, which takes focus 60 ms after opening. */
   initialFocus?: RefObject<{ focus: () => void } | null>;
+  /** Where focus goes on close when the control that opened the sheet has left the page (the screen's primary control). */
+  returnFocus?: RefObject<{ focus: () => void } | null>;
   /** Fields, then the buttons (8 apart, 24 below the last field: `GD_SHEET.inside`). */
   children: ReactNode;
 };

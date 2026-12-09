@@ -4,10 +4,18 @@ import { commit, render, resetRuntime, unmount } from './fake-react-test-runtime
 vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('@gymos/ui', async () => await import('../../../ui/src/glass-deck/gd-sheet-spec'));
 
-type Key = { key: string; shiftKey?: boolean; preventDefault: () => void };
+type Key = {
+  key: string;
+  shiftKey?: boolean;
+  isComposing?: boolean;
+  defaultPrevented?: boolean;
+  preventDefault: () => void;
+};
 class FakeEl {
   readonly fake = true;
   isConnected = true;
+  shown = true;
+  getClientRects = () => (this.shown ? [1] : []);
   focus = vi.fn(() => {
     doc.activeElement = this;
   });
@@ -36,8 +44,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const key = (k: string, shiftKey = false) => {
-  const e = { key: k, shiftKey, preventDefault: vi.fn() };
+const key = (k: string, shiftKey = false, extra: Partial<Key> = {}) => {
+  const e = { key: k, shiftKey, preventDefault: vi.fn(), ...extra };
   doc.handlers.get('keydown')?.(e);
   return e;
 };
@@ -50,14 +58,22 @@ const setup = async () => {
   const last = new FakeEl();
   const dialog = new FakeEl([first, field, last]);
   const opener = new FakeEl();
+  const home = new FakeEl();
   doc.activeElement = opener;
   const at = (open: boolean) => {
-    const s = render(() => useGdSheetFocus({ open, onClose, initialFocus: { current: field } }));
+    const s = render(() =>
+      useGdSheetFocus({
+        open,
+        onClose,
+        initialFocus: { current: field },
+        returnFocus: { current: home },
+      }),
+    );
     s.ref.current = dialog as never;
     commit();
     return s;
   };
-  return { at, onClose, field, first, last, opener, dialog };
+  return { at, onClose, field, first, last, opener, dialog, home };
 };
 
 describe('the sheet keeps focus (9.6, 12)', () => {
@@ -68,6 +84,43 @@ describe('the sheet keeps focus (9.6, 12)', () => {
     expect(field.focus).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(field.focus).toHaveBeenCalledTimes(1);
+  });
+  it('every focus call keeps the page where it is (the panel is partly off screen at 60 ms)', async () => {
+    const { at, field, last, opener } = await setup();
+    at(true);
+    vi.advanceTimersByTime(60);
+    expect(field.focus).toHaveBeenCalledWith({ preventScroll: true });
+    doc.activeElement = new FakeEl();
+    key('Tab');
+    at(false);
+    expect(opener.focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(last.focus).not.toHaveBeenCalled();
+  });
+  it('Escape is not ours while text is being composed or a field inside has already handled it', async () => {
+    const { at, onClose } = await setup();
+    at(true);
+    key('Escape', false, { isComposing: true });
+    key('Escape', false, { defaultPrevented: true });
+    expect(onClose).not.toHaveBeenCalled();
+    key('Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('a hidden first stop does not break the wrap', async () => {
+    const { at, first, last, field } = await setup();
+    at(true);
+    first.shown = false;
+    doc.activeElement = last;
+    key('Tab');
+    expect(field.focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(first.focus).not.toHaveBeenCalled();
+  });
+  it('when the opener is gone, focus goes to the control the screen named', async () => {
+    const { at, opener, home } = await setup();
+    at(true);
+    opener.isConnected = false;
+    at(false);
+    expect(opener.focus).not.toHaveBeenCalled();
+    expect(home.focus).toHaveBeenCalledWith({ preventScroll: true });
   });
   it('Escape closes it', async () => {
     const { at, onClose } = await setup();
@@ -104,12 +157,5 @@ describe('the sheet keeps focus (9.6, 12)', () => {
     expect(doc.handlers.has('keydown')).toBe(false);
     key('Escape');
     expect(onClose).not.toHaveBeenCalled();
-  });
-  it('a closing opener that is gone from the page is not focused', async () => {
-    const { at, opener } = await setup();
-    at(true);
-    opener.isConnected = false;
-    at(false);
-    expect(opener.focus).not.toHaveBeenCalled();
   });
 });

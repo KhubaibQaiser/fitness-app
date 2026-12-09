@@ -8,6 +8,8 @@ export const GD_SHEET = {
   scrim: { zIndex: 50, ms: GD_MS.move },
   /** Focus moves to the first field this long after opening. */
   focusDelayMs: 60,
+  /** `.sheet .hint{margin-top:4px}` in the prototype. */
+  hintGap: 4,
   phone: { side: 8, bottom: 8, maxWidth: 504, padding: 24, waitsY: 56, topClear: 32 },
   desktop: { edge: 24, width: 372, widthCompact: 300, padding: 32, waitsX: 40 },
   inside: { fieldGap: 16, buttonGap: 8, buttonsTop: 24 },
@@ -37,3 +39,20 @@ export const gdSheetMotion = (
     : opening
       ? { transformMs: 400, opacityMs: GD_MS.move, bezier: GD_BEZIER.out, moves: true }
       : { transformMs: 180, opacityMs: 180, bezier: GD_BEZIER.scriptIn, moves: true };
+
+/** The phone sheet's place from the safe areas: 8 above the bottom one, and no taller than the window less the top one less 32. */
+export const gdSheetPhoneBox = (
+  safe: { top: number; bottom: number },
+  windowHeight: number,
+): { bottom: number; maxHeight: number } => {
+  const maxHeight = windowHeight - safe.top - GD_SHEET.phone.topClear;
+  if (!(maxHeight > 0))
+    throw new Error(`gdSheetPhoneBox: no room in a window ${windowHeight} high`);
+  return { bottom: safe.bottom + GD_SHEET.phone.bottom, maxHeight };
+};
+
+/** Where the sheet waits before it moves in: below on the phone; the panel off the edge it sits at, which right to left is the other one. */
+export const gdSheetWaits = (layout: GdSheetLayout, rtl: boolean): string =>
+  layout === 'phone'
+    ? `translateY(${GD_SHEET.phone.waitsY}px)`
+    : `translateX(${rtl ? -GD_SHEET.desktop.waitsX : GD_SHEET.desktop.waitsX}px)`;

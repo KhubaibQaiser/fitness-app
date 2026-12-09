@@ -5,7 +5,9 @@ import { useWindowDimensions } from 'react-native';
 import {
   gdSheetLayout,
   gdSheetMotion,
+  gdSheetWaits,
   GLASS_DECK_COLORS,
+  isRtl,
   useGlassDeckMode,
   useReducedMotion,
 } from '@gymos/ui';
@@ -28,6 +30,7 @@ export const useGdSheet = ({ open }: Pick<GdSheetProps, 'open'>) => {
     ...presence,
     layout,
     reduced,
+    waits: gdSheetWaits(layout, isRtl()),
     motion: gdSheetMotion(presence.shown, reduced),
     c: GLASS_DECK_COLORS[mode],
     titleId: `${id}-t`,

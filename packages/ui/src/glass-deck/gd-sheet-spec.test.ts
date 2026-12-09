@@ -1,7 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { designDoc } from './doc-tables';
 import { GD_BEZIER } from './gd-motion';
-import { GD_SHEET, gdSheetLayout, gdSheetMotion } from './gd-sheet-spec';
+import {
+  GD_SHEET,
+  gdSheetLayout,
+  gdSheetMotion,
+  gdSheetPhoneBox,
+  gdSheetWaits,
+} from './gd-sheet-spec';
+
+const prototype = readFileSync(
+  fileURLToPath(new URL('../../../../docs/revamp/design/clients/prototype.html', import.meta.url)),
+  'utf8',
+);
 
 const doc = designDoc();
 const has = (text: string) => expect(doc).toContain(text);
@@ -76,5 +89,21 @@ describe('the sheet against doc 9.6', () => {
     has('fields 16 apart');
     has('Two buttons, 8 apart, 24 below the last field');
     expect(GD_SHEET.inside).toEqual({ fieldGap: 16, buttonGap: 8, buttonsTop: 24 });
+  });
+  it('the hint sits 4 px under the title (the prototype: `.sheet .hint{margin-top:4px}`)', () => {
+    expect(prototype).toContain('.sheet .hint{margin-top:4px;');
+    expect(GD_SHEET.hintGap).toBe(4);
+  });
+  it('the phone sheet clears the bottom safe area by 8 and is capped at the window less the top safe area less 32 (it scrolls)', () => {
+    expect(gdSheetPhoneBox({ top: 47, bottom: 34 }, 844)).toEqual({ bottom: 42, maxHeight: 765 });
+    expect(gdSheetPhoneBox({ top: 0, bottom: 0 }, 844)).toEqual({ bottom: 8, maxHeight: 812 });
+    expect(() => gdSheetPhoneBox({ top: 0, bottom: 0 }, 20)).toThrow();
+  });
+  it('it waits where it comes from: 56 down on the phone; the panel 40 toward the edge it sits at, mirrored right to left', () => {
+    expect(gdSheetWaits('phone', false)).toBe('translateY(56px)');
+    expect(gdSheetWaits('phone', true)).toBe('translateY(56px)');
+    expect(gdSheetWaits('desktop', false)).toBe('translateX(40px)');
+    expect(gdSheetWaits('desktop', true)).toBe('translateX(-40px)');
+    expect(gdSheetWaits('compact', true)).toBe('translateX(-40px)');
   });
 });

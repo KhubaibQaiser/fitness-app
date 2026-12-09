@@ -53,17 +53,32 @@ export const gdMovePageBox = (
   };
 };
 
-/** A measured box (a row, or the resting card) as insets of the stage, the form the move animates. */
+/**
+ * A measured box (a row, or the resting card) as insets of the stage, the form the move animates and the same
+ * logical form as `gdMovePageBox`. The box is measured from the physical left, so right to left (`rtl`) reads its
+ * start from the right edge. Throws for a size that is not a positive number, or a box with a negative or missing one.
+ */
 export const gdMoveBoxToInsets = (
   box: { x: number; y: number; width: number; height: number },
   stage: GdStage,
+  rtl: boolean,
 ): GdInsets => {
-  if (!(stage.width > 0 && stage.height > 0))
-    throw new Error('gdMoveBoxToInsets: the stage has no size');
+  const positive = (n: number) => Number.isFinite(n) && n > 0;
+  if (!positive(stage.width) || !positive(stage.height))
+    throw new Error(`gdMoveBoxToInsets: the stage has no size (${stage.width} x ${stage.height})`);
+  const sized = (n: number) => Number.isFinite(n) && n >= 0;
+  if (
+    ![box.x, box.y, box.width, box.height].every(Number.isFinite) ||
+    !sized(box.width) ||
+    !sized(box.height)
+  )
+    throw new Error(`gdMoveBoxToInsets: bad box ${JSON.stringify(box)}`);
+  const left = box.x;
+  const right = stage.width - box.x - box.width;
   return {
     top: box.y,
-    start: box.x,
-    end: stage.width - box.x - box.width,
+    start: rtl ? right : left,
+    end: rtl ? left : right,
     bottom: stage.height - box.y - box.height,
   };
 };

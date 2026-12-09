@@ -47,7 +47,7 @@ describe('the sheet stays mounted while it leaves (9.6)', () => {
     vi.advanceTimersByTime(1);
     expect(at(false)).toEqual({ mounted: false, shown: false });
   });
-  it('closing then opening again before the end keeps it mounted', async () => {
+  it('closing then opening again keeps it mounted, and the next close still takes its full 180 ms', async () => {
     const at = await setup();
     at(true);
     vi.advanceTimersByTime(16);
@@ -56,7 +56,13 @@ describe('the sheet stays mounted while it leaves (9.6)', () => {
     at(false);
     vi.advanceTimersByTime(100);
     at(true);
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(500); // the first close's timer would have fired by now if it had not been cleared
     expect(at(true).mounted).toBe(true);
+    at(false);
+    expect(at(false)).toEqual({ mounted: true, shown: false });
+    vi.advanceTimersByTime(179);
+    expect(at(false).mounted).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(at(false).mounted).toBe(false);
   });
 });

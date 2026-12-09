@@ -50,10 +50,52 @@ describe('the open-client move against doc 9.20', () => {
       gdMovePageBox('desktop', { width: 1200, height: 1000 }, { top: 0, bottom: 0 }, 88).end,
     ).toBe(300);
   });
-  it('a box in the stage is its four insets', () => {
-    expect(
-      gdMoveBoxToInsets({ x: 24, y: 216, width: 342, height: 68 }, { width: 390, height: 844 }),
-    ).toEqual({ top: 216, start: 24, end: 24, bottom: 560 });
+  it('a box in the stage is its four insets, start and end by reading direction (a stage of 390 x 844, a row 342 wide at x 10)', () => {
+    const stage = { width: 390, height: 844 };
+    const box = { x: 10, y: 216, width: 342, height: 68 };
+    expect(gdMoveBoxToInsets(box, stage, false)).toEqual({
+      top: 216,
+      start: 10,
+      end: 38,
+      bottom: 560,
+    });
+    // Right to left: the start edge is the right one, so the same box is 38 from the start and 10 from the end.
+    expect(gdMoveBoxToInsets(box, stage, true)).toEqual({
+      top: 216,
+      start: 38,
+      end: 10,
+      bottom: 560,
+    });
+  });
+  it('a box against one edge has a zero inset on that side only', () => {
+    const stage = { width: 100, height: 100 };
+    expect(gdMoveBoxToInsets({ x: 0, y: 0, width: 60, height: 100 }, stage, false)).toEqual({
+      top: 0,
+      start: 0,
+      end: 40,
+      bottom: 0,
+    });
+    expect(gdMoveBoxToInsets({ x: 0, y: 0, width: 60, height: 100 }, stage, true)).toEqual({
+      top: 0,
+      start: 40,
+      end: 0,
+      bottom: 0,
+    });
+  });
+  it('refuses a stage or a box with a size that is zero, negative or not a number', () => {
+    const ok = { x: 0, y: 0, width: 1, height: 1 };
+    for (const bad of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => gdMoveBoxToInsets(ok, { width: bad, height: 10 }, false)).toThrow();
+      expect(() => gdMoveBoxToInsets(ok, { width: 10, height: bad }, false)).toThrow();
+    }
+    for (const bad of [-1, Number.NaN]) {
+      expect(() =>
+        gdMoveBoxToInsets({ ...ok, width: bad }, { width: 10, height: 10 }, false),
+      ).toThrow();
+      expect(() =>
+        gdMoveBoxToInsets({ ...ok, height: bad }, { width: 10, height: 10 }, false),
+      ).toThrow();
+    }
   });
   it('open on the phone: content 0 to 1 by 35%, then 1', () => {
     has('opacity 0 → 1 by 35% of the move, then 1 (`linear`, 492 ms)');
@@ -96,10 +138,5 @@ describe('the open-client move against doc 9.20', () => {
     expect(gdMoveLensHoldMs('phone', false)).toBe(492 + 700);
     expect(gdMoveLensHoldMs('phone', true)).toBe(900);
     expect(gdMoveLensHoldMs('desktop', false)).toBe(0);
-  });
-  it('rejects a stage with no size', () => {
-    expect(() =>
-      gdMoveBoxToInsets({ x: 0, y: 0, width: 1, height: 1 }, { width: 0, height: 0 }),
-    ).toThrow();
   });
 });

@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as spec from '../../../ui/src/glass-deck/gd-sheet-spec';
 import { commit, render, resetRuntime, unmount } from './fake-react-test-runtime';
 
-const mocks = vi.hoisted(() => ({ width: { value: 390 }, reduced: { value: false } }));
+const mocks = vi.hoisted(() => ({
+  width: { value: 390 },
+  reduced: { value: false },
+  rtl: { value: false },
+}));
 
 vi.mock('react', async () => ({
   ...(await import('./fake-react-test-runtime')).fakeReact,
@@ -13,6 +17,7 @@ vi.mock('@gymos/ui', () => ({
   ...spec,
   GLASS_DECK_COLORS: { light: { scrim: 'scrim-light' } },
   useGlassDeckMode: () => 'light',
+  isRtl: () => mocks.rtl.value,
   useReducedMotion: () => mocks.reduced.value,
 }));
 vi.mock('./gd-text', () => ({ gdText: (role: string) => ({ role }) }));
@@ -24,6 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
   mocks.width.value = 390;
   mocks.reduced.value = false;
+  mocks.rtl.value = false;
 });
 afterEach(() => {
   unmount();
@@ -66,5 +72,12 @@ describe('what the sheet draws from (9.6)', () => {
   it('names the dialog from its title and hint and draws the scrim colour of the mode', async () => {
     const s = await at(true);
     expect([s.titleId, s.hintId, s.c.scrim]).toEqual(['id-t', 'id-h', 'scrim-light']);
+  });
+  it('waits below on the phone, and off the edge it sits at on the panel, mirrored right to left', async () => {
+    expect((await at(true)).waits).toBe('translateY(56px)');
+    mocks.width.value = 1440;
+    expect((await at(true)).waits).toBe('translateX(40px)');
+    mocks.rtl.value = true;
+    expect((await at(true)).waits).toBe('translateX(-40px)');
   });
 });
