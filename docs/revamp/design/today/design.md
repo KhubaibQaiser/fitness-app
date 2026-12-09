@@ -87,7 +87,7 @@ Measured at 1440x1000:
 | Actions row   | 560   | 780 | 440   | 80      | 24 above; Skip 96 wide, primary 336 wide, both 56 tall                                               |
 | Week group    | 1052  | 24  | 356   | 124     | Ring then text, gap 24; ring 120 at y 26; text at x 1196                                             |
 | Detail pane   | 1052  | 160 | 356   | content | 12 above; padding 12, radius 28; wells 332 wide with 16 padding; max height `100% - 12px`, scrolls   |
-| Dock          | 28    | 352 | 84    | 296     | Buttons 76 by 72                                                                                     |
+| Dock          | 28    | 352 | 84    | 296     | Buttons 76 by 72; five items (O261): 28, 316, 84 × 368 (shared 9.3)                                  |
 
 On the top card's front (measured): padding 32 each side and below; strip y 160, 36 tall; name y 204, 44 tall; reason y 256, 48 tall, max 36 characters wide; figure row y 320, 56 tall; trend y 392, 304 tall; note y 708, 40 tall. The three panes start on one line, 160 px down.
 
@@ -97,19 +97,19 @@ Same three parts, narrower: padding `24px 24px 24px 120px`, column gap 16, colum
 
 `--ch` at this size is `min(620px, 100dvh - 196px - 128px)`, 436 at 760 high. Measured at 1100x760 (headless Chromium, fonts loaded, after the entrance):
 
-| Part          | x     | y   | Width | Height | Notes                                                           |
-| ------------- | ----- | --- | ----- | ------ | --------------------------------------------------------------- |
-| Header        | 120   | 24  | 272   | 56     | Title 32/36 at y 24 over the date 14/20 at y 60                 |
-| Filter tabs   | 120   | 96  | 272   | 52     | Buttons 44 tall (first: 65.2 wide)                              |
-| Rail tray     | 120   | 160 | 272   | 492    | Rows 256 by 56 from y 168; disc at 140, 176                     |
-| Stage         | 408   | 24  | 396   | 632    | `top + ch`                                                      |
-| Top card      | 432   | 220 | 348   | 436    | `width: min(440px, 100% - 48px)`; content 300 wide (24 padding) |
-| Card one back | 441.6 | 184 | 328.9 | 412    |                                                                 |
-| Card two back | 451.1 | 148 | 309.7 | 388    |                                                                 |
-| Actions row   | 432   | 656 | 348   | 80     | Skip 56 by 56 at x 432, primary 284 by 56 at x 496, y 680       |
-| Week group    | 820   | 24  | 256   | 124    | Ring 88 at y 42; text at x 924, 152 by 64                       |
-| Detail pane   | 820   | 160 | 256   | 512    | Wells 232 wide from x 832                                       |
-| Dock          | 16    | 232 | 84    | 296    | Buttons 76 by 72                                                |
+| Part          | x     | y   | Width | Height | Notes                                                               |
+| ------------- | ----- | --- | ----- | ------ | ------------------------------------------------------------------- |
+| Header        | 120   | 24  | 272   | 56     | Title 32/36 at y 24 over the date 14/20 at y 60                     |
+| Filter tabs   | 120   | 96  | 272   | 52     | Buttons 44 tall (first: 65.2 wide)                                  |
+| Rail tray     | 120   | 160 | 272   | 492    | Rows 256 by 56 from y 168; disc at 140, 176                         |
+| Stage         | 408   | 24  | 396   | 632    | `top + ch`                                                          |
+| Top card      | 432   | 220 | 348   | 436    | `width: min(440px, 100% - 48px)`; content 300 wide (24 padding)     |
+| Card one back | 441.6 | 184 | 328.9 | 412    |                                                                     |
+| Card two back | 451.1 | 148 | 309.7 | 388    |                                                                     |
+| Actions row   | 432   | 656 | 348   | 80     | Skip 56 by 56 at x 432, primary 284 by 56 at x 496, y 680           |
+| Week group    | 820   | 24  | 256   | 124    | Ring 88 at y 42; text at x 924, 152 by 64                           |
+| Detail pane   | 820   | 160 | 256   | 512    | Wells 232 wide from x 832                                           |
+| Dock          | 16    | 232 | 84    | 296    | Buttons 76 by 72; five items (O261): 16, 196, 84 × 368 (shared 9.3) |
 
 On the top card's front (measured): strip y 220, 36 tall; name y 264, 36 tall; reason y 308, 48 tall; figure row y 372, 48 tall; trend y 436, 144 tall; last note y 592, 40 tall. The rail and the detail pane start at y 160 while the card starts at y 220 (`top` 196 below the stage's top).
 
