@@ -75,16 +75,44 @@ export const clientsTitleHeight = (l: ClientsLayout, button: boolean): number =>
 /** The sort line's height (5.3). */
 export const CLIENTS_SORT_LINE = 52;
 
-/** Where the tray starts in the scroller: under the title row, the plate and the sort line. */
-export const clientsTrayTop = (l: ClientsLayout): number =>
+const headHeight = (l: ClientsLayout): number =>
   l.titleHeight + gdPlateHeight() + CLIENTS_SORT_LINE;
+
+/**
+ * Desktop (ruled 2026-12-10, as Today's rail): the title row, the plate and the sort line stay, and the tray
+ * scrolls in a box of its own under them, `padBottom` clear of the window's bottom. `top` is from the column's
+ * top. Under 1024 there is no box (null): the whole column scrolls.
+ */
+export const clientsTrayBox = (l: ClientsLayout): { top: number; height: number } | null => {
+  if (l.list !== 'desktop') return null;
+  const top = headHeight(l);
+  return { top, height: Math.max(0, l.height - top - l.padBottom) };
+};
+
+/** The scrubber's strip on desktop: the tray's box less this at each end (the 16 the shared strip keeps). */
+const SCRUB_INSET = 16;
+export const clientsScrubStrip = (l: ClientsLayout): { top: number; height: number } | null => {
+  const box = clientsTrayBox(l);
+  return box === null
+    ? null
+    : { top: box.top + SCRUB_INSET, height: Math.max(0, box.height - 2 * SCRUB_INSET) };
+};
+
+/** Where the tray starts in its scroller: at its top on desktop; under the title row, the plate and the sort line on the phone. */
+export const clientsTrayTop = (l: ClientsLayout): number =>
+  l.list === 'desktop' ? 0 : headHeight(l);
+
+/** Where a new result set starts: the tray's top on desktop; on the phone the title scrolled away, the plate still pinned. */
+export const clientsResetTop = (l: ClientsLayout): number =>
+  l.list === 'desktop' ? 0 : l.titleHeight;
 
 /** Where the first row starts in the scroller. */
 export const clientsListTop = (l: ClientsLayout): number => clientsTrayTop(l) + GD_LIST.tray.padY;
 
 /**
  * The scroll offset that brings row `index` into view for an arrow key (section 4), or null when it already is:
- * the plate's height + 16 clear above it, and 32 (desktop) or the list's bottom padding + 8 (phone) below.
+ * on the phone the plate's height + 16 clear above it and the list's bottom padding + 8 below; on desktop, where
+ * nothing overlaps the tray's box, the tray's own 8 px padding above and below.
  */
 export const clientsScrollFor = (
   index: number,
@@ -94,8 +122,9 @@ export const clientsScrollFor = (
 ): number | null => {
   const h = gdRowHeight(l.list);
   const rowTop = clientsListTop(l) + index * h;
-  const above = gdPlateHeight() + 16;
-  const below = l.list === 'desktop' ? 32 : l.padBottom + 8;
+  const desktop = l.list === 'desktop';
+  const above = desktop ? GD_LIST.tray.padY : gdPlateHeight() + 16;
+  const below = desktop ? GD_LIST.tray.padY : l.padBottom + 8;
   if (rowTop - above < scrollTop) return Math.max(0, rowTop - above);
   if (rowTop + h + below > scrollTop + clientHeight) return rowTop + h + below - clientHeight;
   return null;

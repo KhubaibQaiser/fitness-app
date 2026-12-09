@@ -152,4 +152,25 @@ describe('the scrubber (9.19)', () => {
     back.move(100);
     expect(scrollTo).not.toHaveBeenCalled(); // the press is gone: a move does nothing
   });
+  it("takes a strip of the screen's own (a list in its own box) in place of the column's", async () => {
+    const { useGdScrubber } = await import('./use-gd-scrubber');
+    // Desktop Clients at 1440x1000: the tray's box is 744 tall, the strip 712, the track 660.
+    const boxed = { ...base, layout: 'desktop' as const, clientHeight: 744, scrollHeight: 16852 };
+    const s = render(() =>
+      useGdScrubber({
+        ...boxed,
+        strip: { top: 224, height: 712 },
+        scrollTop: 16852 - 744,
+        wordAt: () => 'w',
+        onScrollTo: scrollTo,
+      }),
+    );
+    commit();
+    expect(s.strip).toEqual({ top: 224, height: 712 });
+    expect(s.thumbY).toBe(660);
+    // A drag of half the track moves the list half its range.
+    s.begin(660 + 10);
+    s.move(-330);
+    expect(scrollTo).toHaveBeenLastCalledWith((16852 - 744) / 2);
+  });
 });

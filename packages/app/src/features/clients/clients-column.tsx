@@ -2,9 +2,10 @@
 
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
-import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
-import { GdSearchPlate } from '../../glass-deck/gd-search-plate';
-import { CLIENTS_CHIPS, CLIENTS_WORDS, clientsEmptyNote } from './clients-copy';
+import { GD_LIST } from '@gymos/ui';
+import { ClientsChipNote } from './clients-chip-note';
+import { clientsEmptyNote } from './clients-copy';
+import { ClientsPlate } from './clients-plate';
 import { ClientsScrubber } from './clients-scrubber';
 import { ClientsSortLine } from './clients-sort-line';
 import { ClientsTitleRow } from './clients-title-row';
@@ -16,9 +17,10 @@ import type { ClientsScreenModel } from './use-clients-screen';
 const CONTAIN = { overscrollBehavior: 'contain' } as unknown as ViewStyle;
 
 /**
- * The roster column (design.md 3.1, 3.2, 4): one scroller holding the title row, the search plate (which pins)
- * and the list, with the scrubber beside it. With no roster to show (first run, error) only the title row is
- * here; the screen draws the note.
+ * The roster column (design.md 3.1, 3.2, 4), with the scrubber beside its list. Under 1024: one scroller holding
+ * the title row, the search plate (which pins) and the list. Desktop (ruled 2026-12-10, as Today's rail): the
+ * title row, the plate and the sort line stay, and the tray scrolls in its own box under them, clipped to the
+ * tray's radius. With no roster to show (first run, error) only the title row is here; the screen draws the note.
  */
 export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolean }) => {
   const { layout, roster } = m;
@@ -27,7 +29,17 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
     empty && !bare
       ? clientsEmptyNote({ q: m.q, show: m.show, all: roster.counts?.all ?? 0 })
       : null;
-  const act = { clear: () => m.onType(''), all: () => m.onChip('all') } as const;
+  const listed = !bare && note === null;
+  const sortLine = listed ? (
+    <ClientsSortLine sort={m.sort} theme={m.theme} rolls={m.listKey !== null} onPress={m.onSort} />
+  ) : null;
+  const scroll = {
+    ref: m.refs.scroller,
+    onScroll: m.onScroll,
+    onLayout: m.onLayout,
+    scrollEventThrottle: 16,
+    showsVerticalScrollIndicator: false,
+  } as const;
   return (
     <Box
       className={clientsRingClass(m.theme)}
@@ -42,63 +54,48 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
       <style href={CLIENTS_STYLE_HREF} precedence="default">
         {clientsWebCss()}
       </style>
-      <ScrollView
-        ref={m.refs.scroller}
-        onScroll={m.onScroll}
-        onLayout={m.onLayout}
-        scrollEventThrottle={16}
-        stickyHeaderIndices={bare ? [] : [1]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        style={[{ flex: 1, borderTopStartRadius: 24, borderTopEndRadius: 24 }, CONTAIN]}
-        contentContainerStyle={{ paddingBottom: layout.padBottom }}
-      >
-        <ClientsTitleRow m={m} />
-        {bare ? null : (
-          <GdSearchPlate
-            look={m.look}
-            value={m.typed}
-            onChangeText={m.onType}
-            onSubmit={m.onSubmit}
-            listId="clients-list"
-            inputRef={m.refs.search}
-            chips={CLIENTS_CHIPS.map((chip) => ({
-              id: chip.key,
-              label: chip.label,
-              count: m.chips.counts[chip.count],
-            }))}
-            chip={m.show}
-            onChip={m.onChip}
-            chipsLabel={CLIENTS_WORDS.chips}
-            pinned={m.pinned}
-            busy={m.chips.hidden}
-          />
-        )}
-        {bare ? null : note === null ? (
-          <View>
-            <ClientsSortLine
-              sort={m.sort}
-              theme={m.theme}
-              rolls={m.listKey !== null}
-              onPress={m.onSort}
-            />
-            <ClientsTray m={m} />
+      {m.desktop ? (
+        <>
+          <View ref={m.refs.head as never}>
+            <ClientsTitleRow m={m} />
+            {bare ? null : <ClientsPlate m={m} />}
+            {sortLine}
           </View>
-        ) : (
-          <View style={{ minHeight: 300 }}>
-            <GdEmptyNote
-              icon={note.icon}
-              title={note.title}
-              line={note.body}
-              action={{
-                label: note.action.label,
-                onPress: note.action.does === 'clear' ? act.clear : act.all,
-              }}
-            />
-          </View>
-        )}
-      </ScrollView>
-      {bare || note !== null ? null : <ClientsScrubber m={m} />}
+          {listed ? (
+            <ScrollView
+              {...scroll}
+              style={[
+                { flex: 1, marginBottom: layout.padBottom, borderRadius: GD_LIST.tray.radius },
+                CONTAIN,
+              ]}
+            >
+              <ClientsTray m={m} />
+            </ScrollView>
+          ) : note === null ? null : (
+            <ClientsChipNote m={m} note={note} />
+          )}
+        </>
+      ) : (
+        <ScrollView
+          {...scroll}
+          stickyHeaderIndices={bare ? [] : [1]}
+          keyboardShouldPersistTaps="handled"
+          style={[{ flex: 1, borderTopStartRadius: 24, borderTopEndRadius: 24 }, CONTAIN]}
+          contentContainerStyle={{ paddingBottom: layout.padBottom }}
+        >
+          <ClientsTitleRow m={m} />
+          {bare ? null : <ClientsPlate m={m} />}
+          {bare ? null : note === null ? (
+            <View>
+              {sortLine}
+              <ClientsTray m={m} />
+            </View>
+          ) : (
+            <ClientsChipNote m={m} note={note} />
+          )}
+        </ScrollView>
+      )}
+      {listed ? <ClientsScrubber m={m} /> : null}
     </Box>
   );
 };

@@ -35,13 +35,14 @@ import {
   clientsKeep,
   clientsKept,
 } from './clients-kept';
-import { clientsLayout, clientsScrollFor } from './clients-layout';
+import { clientsLayout, clientsResetTop, clientsScrollFor } from './clients-layout';
 import { CLIENTS_MOTION } from './clients-motion';
 import { clientsRowAt } from './clients-pages';
 import { createClientsScrollStore } from './clients-scroll-store';
 import { useClientsChipCounts } from './use-clients-chip-counts';
 import { useClientsKeys } from './use-clients-keys';
 import { useClientsRoster } from './use-clients-roster';
+import { useClientsWheel } from './use-clients-wheel';
 
 const localDay = (): string => {
   const d = new Date();
@@ -107,11 +108,15 @@ export const useClientsScreen = () => {
 
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const search = useRef<GdInputInstance>(null);
+  // Desktop: the title row, the plate and the sort line, fixed over the tray's own scroller.
+  const head = useRef<unknown>(null);
+  useClientsWheel(head, scroller, mounted && desktop);
   const [store] = useState(createClientsScrollStore);
 
   // The window is asked for before the count is known (the count comes with the rows), then held inside it.
-  // `useGdListWindow` measures from the tray's top and is handed the scroller's offset, which is further along
-  // by the title, the plate and the sort line (three or four rows): its overscan of six covers that.
+  // `useGdListWindow` measures from the tray's top and is handed the scroller's offset. On desktop that is the
+  // tray's own scroller, so the two agree; on the phone the column's offset is further along by the title, the
+  // plate and the sort line (three or four rows): its overscan of six covers that.
   const raw = useGdListWindow(Number.MAX_SAFE_INTEGER, layout.list, layout.height);
   // A jump moves the window with it, so the rows (or waiting rows) at the new place are there at once.
   const scrollTo = (top: number) => {
@@ -132,13 +137,20 @@ export const useClientsScreen = () => {
   const shown = useRef<string | null>(null);
   if (settled) shown.current = key;
   const listKey = shown.current;
-  // A new result set starts at its top, the plate still pinned (section 4); the selection starts over.
+  // Crossing 1024 swaps the scroller (the column's for the tray's own): the new one starts at its top.
+  useEffect(() => {
+    raw.moveTo(0);
+    store.set({ ...store.get(), top: 0 });
+    setPinned(false);
+  }, [desktop]);
+  // A new result set starts at its top (on the phone the plate still pinned, section 4); the selection starts over.
   const reset = useRef<string | null>(null);
   useEffect(() => {
     const first = reset.current === null;
     reset.current = listKey;
     if (first || listKey === null) return;
-    if (store.get().top > layout.titleHeight) scrollTo(layout.titleHeight);
+    const top = clientsResetTop(layout);
+    if (store.get().top > top) scrollTo(top);
     setCursor(null);
     setHeld(false);
     // Only when the answer for a new result set lands.
@@ -266,7 +278,7 @@ export const useClientsScreen = () => {
     selected,
     lens,
     say,
-    refs: { scroller, search },
+    refs: { scroller, search, head },
     store,
     listKey,
     rowAt,
@@ -279,7 +291,8 @@ export const useClientsScreen = () => {
         height: contentSize.height,
         client: layoutMeasurement.height,
       });
-      setPinned(gdPlatePinned(contentOffset.y, layout.titleHeight));
+      // Desktop: nothing passes under the plate, so it stays at rest.
+      setPinned(!desktop && gdPlatePinned(contentOffset.y, layout.titleHeight));
       // Any scroll cancels a pending row press (7.5).
       release();
     },

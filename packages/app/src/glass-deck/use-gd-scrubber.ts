@@ -20,7 +20,7 @@ import type { GdScrubberProps } from './gd-scrubber-types';
  */
 export const useGdScrubber = (p: GdScrubberProps) => {
   const { enabled, scrollTop, onScrollTo } = p;
-  const strip = gdScrubStrip(p.layout, p.columnHeight, p.safeBottom);
+  const strip = p.strip ?? gdScrubStrip(p.layout, p.columnHeight, p.safeBottom);
   const range = {
     scrollHeight: p.scrollHeight,
     clientHeight: p.clientHeight,

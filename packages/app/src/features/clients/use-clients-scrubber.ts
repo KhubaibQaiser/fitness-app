@@ -4,7 +4,7 @@ import { useRef, useSyncExternalStore } from 'react';
 import { gdRowHeight, gdScrubEnabled, gdScrubRow } from '@gymos/ui';
 import type { GdScrubberProps } from '../../glass-deck/gd-scrubber-types';
 import { clientsRowView, clientsScrubWord } from './clients-copy';
-import { clientsListTop } from './clients-layout';
+import { clientsListTop, clientsScrubStrip } from './clients-layout';
 import type { ClientsScreenModel } from './use-clients-screen';
 
 /**
@@ -18,10 +18,13 @@ export const useClientsScrubber = (m: ClientsScreenModel): GdScrubberProps => {
   const layout = m.layout.list;
   const h = gdRowHeight(layout);
   const count = m.roster.count;
+  const strip = clientsScrubStrip(m.layout);
   return {
     layout,
     columnHeight: m.layout.height,
     safeBottom: m.layout.list === 'phone' ? m.layout.padBottom - 96 : 0,
+    // Desktop: the strip runs along the tray's own box.
+    ...(strip === null ? {} : { strip }),
     enabled: count > 0 && scroll.client > 0 && gdScrubEnabled(count, h, scroll.client),
     scrollTop: scroll.top,
     scrollHeight: scroll.height,
