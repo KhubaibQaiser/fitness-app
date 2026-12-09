@@ -19,7 +19,7 @@ describe('Glass Deck icons', () => {
   });
   it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x'
         .split(' ')
         .sort(),
     );
@@ -60,6 +60,7 @@ describe('Glass Deck icons', () => {
       kind: { size: 16, stroke: 2.2 },
       wellHeading: { size: 14, stroke: 2.2 },
       badge: { size: 12, stroke: 2.75 },
+      clearSearch: { size: 14, stroke: 2.4 },
     });
   });
 });

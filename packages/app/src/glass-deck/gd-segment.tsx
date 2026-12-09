@@ -16,6 +16,8 @@ export type GdSegmentProps = {
   /** Beside the label, in `ink-2` at 500. */
   count?: string;
   icon?: GdIconName;
+  /** The accessible name, when it must say more than the label and count. */
+  name?: string;
   active: boolean;
   /** `pressed` for a filter, `current` for the dock's page. */
   semantics: 'pressed' | 'current';
@@ -24,6 +26,9 @@ export type GdSegmentProps = {
   /** Side padding and inner gap: the variant's, or the screen's override. */
   padX: number;
   gap: number;
+  /** Takes its label's width plus a share of the rest (`flex: 1 1 auto`): the chips. */
+  grow: boolean;
+  labelSize: number | undefined;
   countHidden: boolean;
   onPress: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
@@ -35,11 +40,14 @@ export const GdSegment = ({
   label,
   count,
   icon,
+  name,
   active,
   semantics,
   equal,
   padX,
   gap,
+  grow,
+  labelSize,
   countHidden,
   onPress,
   onLayout,
@@ -52,6 +60,7 @@ export const GdSegment = ({
     label: labelStyle,
     count: countStyle,
   } = useGdSegment(variant, active, hover);
+  const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
   return (
     <GdPressable
       role="button"
@@ -62,10 +71,11 @@ export const GdSegment = ({
         : active
           ? { 'aria-current': 'page' }
           : {})}
+      {...(name === undefined ? {} : { 'aria-label': name })}
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}
-      style={equal ? { flex: 1 } : {}}
+      style={equal ? { flex: 1 } : grow ? { flexGrow: 1 } : {}}
       contentStyle={{
         // A dock button stacks its icon over its label at every width (today.html `.dock button`); a tab
         // puts its count after its label. The track's own direction does not decide it.
@@ -79,11 +89,11 @@ export const GdSegment = ({
       }}
     >
       {icon === undefined ? null : <GdIcon name={icon} use="dock" color={color} />}
-      <Text style={[labelStyle, { color }, FADE]} numberOfLines={1}>
+      <Text style={[labelStyle, { color }, size, FADE]} numberOfLines={1}>
         {label}
       </Text>
       {count === undefined ? null : (
-        <Text style={[countStyle, { color: countColor, opacity: countHidden ? 0 : 1 }]}>
+        <Text style={[countStyle, size, { color: countColor, opacity: countHidden ? 0 : 1 }]}>
           {count}
         </Text>
       )}

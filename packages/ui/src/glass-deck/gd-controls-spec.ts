@@ -6,7 +6,7 @@ import { GD_PRIMARY_SHADOW } from './shadows';
  * the components hold none of their own and `gd-controls-spec.test.ts` can compare each with the doc.
  */
 
-export type GdSegmentedVariant = 'full' | 'phoneQuiet' | 'dockPhone' | 'dockDesktop';
+export type GdSegmentedVariant = 'full' | 'phoneQuiet' | 'dockPhone' | 'dockDesktop' | 'chips';
 
 export type GdSegmentedSpec = {
   /** The container's padding, all sides. */
@@ -21,11 +21,13 @@ export type GdSegmentedSpec = {
   gap: number;
   direction: 'row' | 'column';
   /** The type role of the label (`gdTextStyle`). */
-  role: 'segmentedLabel' | 'filterTabLabel' | 'dockLabel';
+  role: 'segmentedLabel' | 'filterTabLabel' | 'dockLabel' | 'chipLabel';
   /** Extra touch height above and below a button (the quiet tabs keep 44 px through it). */
   hitSlopY: number;
-  /** The container's glass: far, or the dock's mid glass wearing the `g1` tint (9.3). */
-  depth: 'far' | 'mid';
+  /** The container's glass: far, the dock's mid glass wearing the `g1` tint (9.3), or none (the search plate's chips, 9.17). */
+  depth: 'far' | 'mid' | 'none';
+  /** Each button takes its label's width plus a share of the rest (`flex: 1 1 auto`), as the chips do. */
+  grow: boolean;
   tint: 'g1' | undefined;
   /** The phone's quiet tabs have only the inset edge, no outer shadow (today.html line 164). */
   flat: boolean;
@@ -46,6 +48,7 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     depth: 'far',
     tint: undefined,
     flat: false,
+    grow: false,
   },
   phoneQuiet: {
     padding: 3,
@@ -61,6 +64,7 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     depth: 'far',
     tint: undefined,
     flat: true,
+    grow: false,
   },
   dockPhone: {
     padding: 4,
@@ -76,6 +80,7 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     depth: 'mid',
     tint: 'g1',
     flat: false,
+    grow: false,
   },
   dockDesktop: {
     padding: 4,
@@ -91,6 +96,24 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     depth: 'mid',
     tint: 'g1',
     flat: false,
+    grow: false,
+  },
+  /** The search plate's chips (9.17): the plate is their glass; the thumb is concentric with its 24 radius at 4 px. */
+  chips: {
+    padding: 0,
+    trackRadius: 20,
+    thumbRadius: 20,
+    buttonMinHeight: 36,
+    buttonRadius: 20,
+    buttonPadX: 6,
+    gap: 6,
+    direction: 'row',
+    role: 'chipLabel',
+    hitSlopY: 4,
+    depth: 'none',
+    tint: undefined,
+    flat: false,
+    grow: true,
   },
 };
 

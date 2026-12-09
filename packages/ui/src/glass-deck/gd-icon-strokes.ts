@@ -20,6 +20,8 @@ export const GD_ICON_USES = {
   wellHeading: { size: 14, stroke: 2.2 },
   /** List row status icons (`flag`, `clock`, `se`). */
   listStatus: { size: 14, stroke: 2.2 },
+  /** The `x` in the search well's clear button (9.17). */
+  clearSearch: { size: 14, stroke: 2.4 },
   /** Token badge, weigh-in direction glyph. */
   badge: { size: 12, stroke: 2.75 },
 } as const;

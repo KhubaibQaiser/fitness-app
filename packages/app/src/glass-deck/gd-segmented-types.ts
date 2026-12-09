@@ -6,6 +6,8 @@ export type GdSegmentedItem = {
   /** Shown beside the label in `ink-2` at 500. */
   count?: string;
   icon?: GdIconName;
+  /** The accessible name when it must say more than the label and count (a count past 999 reads "1.2k"). */
+  name?: string;
 };
 
 export type GdSegmentedProps = {
@@ -25,4 +27,6 @@ export type GdSegmentedProps = {
   gap?: number;
   /** The counts keep their space but are not shown (a screen still loading, Today 4.1). */
   countsHidden?: boolean;
+  /** A screen's own label and count size (the chips under 360 px are 12, 9.17); line height follows it. */
+  labelSize?: number;
 };
