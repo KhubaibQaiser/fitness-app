@@ -81,6 +81,8 @@ Demo client 8 (nothing waiting), measured: the calm line 28, 160, 334 × 56, its
 
 ### 3.2 Desktop, designed at 1440x1000
 
+**To be re-laid for the sidebar shell (O281).** The client page's desktop layout (3.2 and 3.3) is to be re-laid for the desktop sidebar shell (shared 9.33) under ruling O281, in a later pass; until then the measurements below describe the icon-rail layout.
+
 Three parts, as Clients: the dock on the left edge, the roster column, the stage. **The roster stays visible and usable while a page is open** (owner, O207 item 8): a click on another row changes the client in place (7.4). The pane takes the stage from its left edge: `top: 88px` (`--top`), `left: 0`, `right: max(0px, 100% - 900px)`, and its bottom hugs its content, `bottom: max(24px, 100% - top - ph)`, where `ph` is the content's height plus 12, measured by script (`fit()`) after each change; the bottom moves on the layout spring (`t-lay`, 492 ms). Inside, the text inset is 20 (`--in: 20px`), so text sits 32 from the pane's edge, wells and plates 12.
 
 From 1280 the page is a grid inside the pane: a main column `minmax(0, 1fr)` and a side column of wells 336 wide, gap 24, aligned to the start. The steps, the figure and the main region are in the main column; the side region spans rows 1 to 3 of the side column with an 8 px top margin (so it lines up with the stack's top); on Plan and History the main region also takes an 8 px top margin.

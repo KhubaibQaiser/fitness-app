@@ -83,6 +83,8 @@ A notice row is as tall as what it says: 92 with one status line (`14 + 20 + 20 
 
 ### 3.2 Desktop, designed at 1440x1000
 
+**To be re-laid for the sidebar shell (O281).** The Inbox's desktop layout (3.2 and 3.3) is to be re-laid for the desktop sidebar shell (shared 9.33) under ruling O281, in a later pass; until then the measurements below describe the icon-rail layout.
+
 The dock at the left edge and one column that starts where Clients' column starts (O263): left 144, top 24, as Clients (`docs/revamp/screens/clients.html`, measured by the designer: title at 144, 38 on both).
 
 ```

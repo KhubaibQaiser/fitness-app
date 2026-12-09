@@ -82,6 +82,8 @@ The page, opened (measured, red flag client): card 16, 8, 358 × 744 (`inset: sa
 
 ### 3.2 Desktop, designed at 1440x1000
 
+**To be re-laid for the sidebar shell (O281).** Clients's desktop layout (3.2 and 3.3) is to be re-laid for the desktop sidebar shell (shared 9.33) under ruling O281, in a later pass; until then the measurements below describe the icon-rail layout.
+
 Three parts, as Today: the dock on the left edge, the roster column, and the stage with the client in focus.
 
 ```

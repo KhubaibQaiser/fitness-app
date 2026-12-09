@@ -6,6 +6,7 @@
 - **State:** locked 2026-12-05 (ruling O182), after five prototype rounds. Six picks on the way are ruling O181. One value changed after the lock, with the Clients approval: the desktop rail row's left inset, 8 → 12 px, the app-wide list row (12.3).
 - **Shared parts:** colour, sky, glass, type, spacing, radii, icons, the segmented control, buttons and press, the dock, the avatar token, the week ring, the sheet, the empty note, skeletons, motion, breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md). This file names them and adds only what is Today's.
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in a browser at the stated size, fonts loaded. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#14-open-points).
+- **Desktop shell (O281):** from 1024 px Today stands in the sidebar shell (shared 9.33); its desktop layout is 2.5, drawn in [`desktop-shell/prototype.html`](desktop-shell/prototype.html), and supersedes 2.2 and 2.3.
 - **Superseded:** the old S02 spec's look and the approved S02 mock, where they conflict with this file (rulings O182, O184). The spec's routes, hand-offs and owned paths stay the record.
 
 ## 1. Purpose
@@ -117,6 +118,100 @@ On the top card's front (measured): strip y 220, 36 tall; name y 264, 36 tall; r
 
 The phone layout, centred at 520 wide. Not designed separately.
 
+### 2.5 Desktop in the sidebar shell, from 1024 (O281; supersedes 2.2 and 2.3)
+
+**Ruled (O281, O282, O283).** The owner approved Today drawn in the sidebar shell: "Approve, apply app-wide". From that ruling this section is Today's desktop layout, and the measurements of 2.2 and 2.3 (the icon rail, the 136 px left edge, the 32/36 header, the centred card) are superseded; they stay above, unchanged, until the build pull request moves the code that is checked against them. The shell itself (the sidebar, the brand, the page header's type, the content's edges and the wide-window rule) is shared 9.33; this section gives only what is Today's. Under 1024 nothing changes (2.1, 2.4).
+
+**Source.** [`desktop-shell/prototype.html`](desktop-shell/prototype.html), the approved drawing, wins where this section and the file disagree. Set its "proto" switch "Wide window" to "leave sky" (O283) before comparing a window 1524 px or wider; it opens on "fill", which was not taken. Its phone layout is the approved [`prototype.html`](prototype.html)'s, with the five-item dock (O261); it hides the phone's date, which this doc does not (3.1, O254: the doc and O254 stand; do not copy the drawing there). Measured values below: the docs writer, 2026-12-10, headless Chromium, fonts loaded, after the entrance, header 48 and "leave sky". Ranges are computed from the track rules and checked at their ends.
+
+**Was and becomes, at 1440x1000:**
+
+| Part           | Was (2.2)                                                 | Becomes                                                                                |
+| -------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Navigation     | Icon rail, 28, 316, 84 × 368 (five items)                 | The sidebar, 16, 16, 216 × 968, with the brand at 42, 44 (shared 9.33)                 |
+| Page padding   | `24px 32px 24px 136px`                                    | `24px 16px 24px 248px`                                                                 |
+| Columns        | 372 / flexible (496) / 356, gap 24                        | 352 / 440 / 336, gap 24; every column starts at the one before it, none centred        |
+| Header         | Title 32/36 over the date 14/20; 372 × 56 at 136, 24      | Title 48/52 over the date 16/24, 76 tall, at 248, 24 (shared 9.33, O282)               |
+| Filter tabs    | 136, 96, 372 × 52                                         | 248, 116, 352 × 52                                                                     |
+| Rail tray      | 136, 160, 372 wide                                        | 248, 180, 352 wide                                                                     |
+| Stage          | 532, 24, 496 × 756; the card centred in it                | The card's own column, 440 wide; the card starts at its left edge                      |
+| Top card       | 560, 160, 440 × 620                                       | 624, 180, 440 × 620                                                                    |
+| Skip, primary  | x 560 and 664, y 804, 96 and 336 wide (actions row y 780) | x 624 and 728, y 824, 96 and 336 wide (actions row y 800)                              |
+| Week group     | 1052, 24, 356 wide; ring 120                              | 1088, 24; ring 120 at 1088, 24; text at 1232, 62                                       |
+| Detail pane    | 1052, 160, 356 wide                                       | 1088, 180, 336 × 456                                                                   |
+| `--top`        | 136                                                       | 156 (`--hh` 76 + 80: 16, tabs 52, 12)                                                  |
+| Right edge     | 32 px from the window                                     | 16 px from the window; from 1524 wide the detail stops at 400 and the rest is open sky |
+| Keyboard order | Tabs, rail rows, Skip, primary, then the dock last        | The sidebar first, then the tabs, rail rows, Skip, primary (6.2 below)                 |
+
+The panes start 20 px lower than before (180, was 160), so in a 760 px window the card is 476 tall (was 496 at the same `--ch` rule); the card's own height rules (3.7) handle it.
+
+**The grid** (from 1024; `--ch` is the card's height):
+
+```
+padding: 24px 16px 24px 248px     justify-content: start     column-gap: var(--gap)
+--gap: 16px (24px from 1440)      --hh: 76px     --top: calc(var(--hh) + 80px) = 156px
+--ch: min(620px, 100dvh - var(--top) - 128px)
+1024 to 1167:  columns: var(--rail) 440px
+               --rail: clamp(272px, 100vw - 704px - var(--gap), 372px)
+               areas: "head stage" "chips stage" "rail stage" "rail actions"
+from 1168:     --cw: 100vw - 264px - 2 * var(--gap)
+               --cardw: clamp(344px, var(--cw) - 528px, 440px)
+               --rail: clamp(272px, (var(--cw) - 968px) / 2 + 272px, 372px)
+               columns: var(--rail) var(--cardw) minmax(0, 400px)      (O283; the drawing's "fill" was minmax(0, 880px))
+               areas: "head stage week" "chips stage week" "rail stage detail" "rail actions detail"
+```
+
+The stage and its light span the card's column (`grid-area: 1/2/-1/3`), `top + ch` tall; the deck starts `top` down, so the card's top is at 180. The actions sit under the card (`margin-top: top + ch`, padding-top 24), at the card's width. Rail and detail: `margin-top: 12px`, so both start at 180, level with the card.
+
+**Width bands:**
+
+| Window       | Panes                                                                         | Queue                       | Card                                                                           | Detail                           | Gutter | Ring                 |
+| ------------ | ----------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------ | -------------------------------- | ------ | -------------------- |
+| 1024 to 1167 | Two: the queue and the card. The card turns over for the detail, as the phone | 304 at 1024 to 372 at 1092+ | 440                                                                            | On the card's back (3.7)         | 16     | 52, beside the title |
+| 1168 to 1263 | Three                                                                         | 272                         | 344 to 439: the compact card (padding 24, name 32/36, figure 48, Skip icon 56) | 256                              | 16     | 88                   |
+| 1264 to 1439 | Three                                                                         | 272 to 359.5                | 440                                                                            | 256 to 343.5                     | 16     | 88                   |
+| 1440 to 1523 | Three                                                                         | 352 to 372 (372 from 1480)  | 440                                                                            | 336 to 399                       | 24     | 120                  |
+| 1524 and up  | Three                                                                         | 372                         | 440                                                                            | 400, then open sky (shared 9.33) | 24     | 120                  |
+
+From 1024 to 1167 and from 1264 the card's front is 2.2's desktop front: padding `0 32px 32px`, name 40/44, figure 56/56. Why two panes at 1024 (the designer's note): the sidebar takes 112 px more than the icon rail did, and three panes beside it would leave a card 264 wide at 1024, narrower than the phone's; the approved turn-over already carries the detail. The 1024 to 1167 band replaces the shared rule that the card turn is off at 1024 and up (shared 11): in this band the turn button, the tap on the card and the turn motion are the phone's (3.8, 5.6, 6.1), and Skip is the 96 px button with words. When the window crosses 1024 or 1168 a turned card is turned back.
+
+**Measured boxes** (x, y, width × height):
+
+| Part            | 1024x768                            | 1280x800             | 1440x1000            | 1920x1080            | 1440x760             |
+| --------------- | ----------------------------------- | -------------------- | -------------------- | -------------------- | -------------------- |
+| Title, 48/52    | 248, 24, 164.7 × 52                 | same                 | same                 | same                 | same                 |
+| Date, 16/24     | 248, 76, 164.7 × 24                 | same                 | same                 | same                 | same                 |
+| Week ring       | 438.4, 24, 52                       | 1000, 24, 88         | 1088, 24, 120        | 1108, 24, 120        | 1088, 24, 120        |
+| Week text       | 498.4, 34, 53.6 × 32                | 1104, 36, 160 × 64   | 1232, 62, 167.3 × 44 | 1252, 62, 167.3 × 44 | 1232, 62, 167.3 × 44 |
+| Filter tabs     | 248, 116, 304 × 52                  | 248, 116, 280 × 52   | 248, 116, 352 × 52   | 248, 116, 372 × 52   | 248, 116, 352 × 52   |
+| Rail tray       | 248, 180, 304 × 492 (eight clients) | 248, 180, 280 × 492  | 248, 180, 352 × 492  | 248, 180, 372 × 492  | 248, 180, 352 × 492  |
+| First rail row  | 256, 188, 288 × 56                  | 256, 188, 264 × 56   | 256, 188, 336 × 56   | 256, 188, 356 × 56   | 256, 188, 336 × 56   |
+| Top card        | 568, 180, 440 × 484                 | 544, 180, 440 × 516  | 624, 180, 440 × 620  | 644, 180, 440 × 620  | 624, 180, 440 × 476  |
+| Turn button     | 944, 180, 44 × 44                   | none                 | none                 | none                 | none                 |
+| Skip; primary   | 568 and 672, 688; 96 and 336 × 56   | 544 and 648, 720     | 624 and 728, 824     | 644 and 748, 824     | 624 and 728, 680     |
+| Detail pane     | none (the card's back)              | 1000, 180, 264 × 492 | 1088, 180, 336 × 456 | 1108, 180, 400 × 456 | 1088, 180, 336 × 456 |
+| Detail wells    | none                                | 240 wide from x 1012 | 312 wide from x 1100 | 376 wide from x 1120 | 312 wide from x 1100 |
+| Open sky, right | none                                | none                 | none                 | 412 px (from x 1508) | none                 |
+
+Also measured: 1100x760 (two panes: queue 372, card 636, 180, 440 × 476, ring 506.4, 24); 1168x800 (queue 272, card 536, 180, 344 × 516, Skip 56 wide, detail 896, 180, 256 × 512, ring 88 at 896, 24); 1264x800 (card 440, detail 256); 1524x900 (detail 400); 2560x1300 (detail 400, 1052 px of open sky). At 1024x640 the card is 356 tall; at 1024x480, 196; below 640 tall Today was not checked by the designer (shared open point 45).
+
+**The week ring and its words.** The shared ring (shared 9.5) in three sizes here; shared 9.5's "Medium 1024 to 1279" and "Large ≥ 1280" bands describe the rail layout until the build:
+
+- 1024 to 1167: 52 px, in the header row at the queue column's right end (`grid-area: head; justify-self: end`), top-aligned with the title, 52 tall, gap 8; stroke 3 in 44 units (computed 3.5 px); figure 20 px display 650, 16 px with −.02em for three characters, 13 px with −.02em for four ("1.0k"); the phone's short words at 12/16: "of **N**", then "this week".
+- 1168 to 1439: 88 px, in the detail column (`grid-area: week; justify-self: start`), top-aligned with the title (y 24), ring then words, gap 16; figure 40 px, −.03em; words 14/20, the total display 650 20/24, then "check-ins done this week" (3.2).
+- 1440 and up: 120 px, gap 24, figure 56 px, −.03em; otherwise as 88.
+- The digit rule for 88 and 120 stays shared 9.5's. On an empty filter the whole group fades out (3.2), in every band.
+
+**Filter tabs.** Over the queue, 16 under the header, the queue's width. The compact tabs (13 px, padding `0 2px`, gap 4) now follow the tabs' own width, not the window's: under 340 px wide (`@container (max-width: 339px)`), which is 1024 to 1059, and 1168 to 1399.
+
+**States in the shell.** Loading, empty filter, day cleared and many clients are 4.1 to 4.4 in the new columns: the day-cleared stage spans the card and detail columns (`grid-column: 2/-1`); the empty-filter note sits in the card's column; with the day cleared the detail pane is empty and hidden; while loading the detail pane is at least 336 tall. Error (4.7) spans the whole content (`grid-column: 1/-1`) under the title and date. Offline (4.7): on desktop the pill sits level with the title over the card's column (`position: absolute; left: 248px + queue + gutter; top: 24px`, computed 568 at 1024 and 624 at 1440 wide), not under the date as 4.7 words it, so going offline moves nothing (the designer's choice, which stands as drawn: a reading of the coordinator). On the phone it stays under the title.
+
+**Keyboard order on desktop** (replaces 6.2's desktop line): the sidebar's five items (Today, Clients, Inbox, Tools, Account); the four filter tabs; the rail rows in order (done rows skipped); from 1024 to 1167 the card's turn button; the empty note's or the hero's button when shown; Skip; the primary. The header holds no control; the detail pane holds none. The designer tabbed through it at 1440 and 1024 in both themes; Up arrow skipped, Right arrow opened the form, Escape closed it.
+
+**Contrast in the shell** (the designer's measurements on real pixels at the shipping glass values, lowest reading per pair, light / dark): week words 12.02 / 10.32; tabs, current 14.78 / 9.60, others 7.83 / 8.30; card name 14.86 / 9.85; detail weight 10.41 / 11.80; card back (two panes) note 12.56 / 14.73; error note heading 12.34 / 9.53. One pair under 4.5:1: the empty-filter heading ("No red flags left", 22 px 650, `ink` on open sky) reads 4.26:1 in dark at the noon light (median 4.82); at 22 px bold it passes the 3:1 large-text rule. The designer proposed giving the note the day-cleared hero's round veil (measured 9.74 with it) and did not apply it, since the note is an approved part (open point 19). The error note in the drawing has that veil (it is new there).
+
+**Not to copy from the drawing.** The phone's date is hidden there (3.1 and O254 stand). The "proto" pill and the glass tab are review tools. At 390 the "+2 more" token reaches a few px past the right edge when focused; the approved file does the same, and it is not a design choice.
+
 ## 3. Parts
 
 ### 3.1 Header
@@ -125,6 +220,7 @@ The phone layout, centred at 520 wide. Not designed separately.
 - Date (both layouts, O254): 14/20 `ink-sky` on desktop, 12/16 on the phone (owner's pick "12/16, smaller"), no wrap, under the title: weekday, day, month in full ("Saturday 5 December").
 - Phone: the week ring sits in the header row's right cell (3.2).
 - Under 400 px the header gap is 8.
+- In the sidebar shell (2.5, O282) the desktop title is 48/52 and the date 16/24 (shared 9.33). The phone keeps 12/16 for the date (O254); the desktop-shell drawing hides the phone's date, and this doc and O254 stand.
 
 ### 3.2 Week ring and text
 
@@ -267,7 +363,7 @@ Two buttons under the stack, sharing one left and right edge with the card on th
 
 ### 3.11 Dock
 
-The shared dock (shared 9.3), with Today selected.
+The shared dock (shared 9.3), with Today selected. From 1024 px it is the sidebar of the desktop shell (shared 9.33, O281; 2.5).
 
 ## 4. States
 
@@ -492,7 +588,7 @@ Keys are ignored while the sheet is open, on another screen, in a text field, or
 **Focus order** (the markup's order; nothing sets `tabindex`):
 
 - Phone: the four filter tabs; the tokens in the row's order, then "+N" (hidden and done tokens are skipped); the top card's turn button (the back's when turned), or, with nobody up, the empty note's "Show all N" or the hero's "Open Clients"; Skip; the primary; the four dock items. The week group and the cards themselves are not focusable.
-- Desktop: the four filter tabs; the rail rows in order (done rows are disabled and skipped); the empty note's or the hero's button when shown; Skip; the primary; the four dock items. The detail pane holds no control. The dock comes last in the order though it stands on the left edge.
+- Desktop: the four filter tabs; the rail rows in order (done rows are disabled and skipped); the empty note's or the hero's button when shown; Skip; the primary; the four dock items. The detail pane holds no control. The dock comes last in the order though it stands on the left edge. In the sidebar shell the sidebar comes first instead (2.5, O281).
 - The sheet: its fields, Cancel, the primary; the screen behind is `inert`.
 
 ## 7. Accessibility names and announcements
@@ -603,10 +699,13 @@ The prototype's script still carries leftovers of removed parts that nothing rea
 - O181: the six picks: "Shrink the digits"; "Show the next few, then a count (Recommended)"; "Hide the ring on an empty filter"; "Ring becomes the hero (Recommended)"; "No flip on desktop (Recommended)"; "Recessed glass sections (Recommended)".
 - O182: the lock.
 - O185: the device spike after all screens are designed.
+- O281: Today drawn in the sidebar shell is approved and the shell applies app-wide: "Approve, apply app-wide" (2.5, shared 9.33).
+- O282: the desktop header: "48 px title, 16 px date (Recommended)".
+- O283: a very wide window: "Leave open sky"; the detail pane stops at 400 px.
 
 ## 11. Acceptance
 
-Layout and type match the prototype to the pixel on each platform at 390x844 and 1440x1000. Motion matches the values here and recorded clips of the prototype. Glass is judged by eye against the prototype, per platform; it is never pixel-identical across platforms (ADR-0022). Android below 12 gets solid surfaces.
+Layout and type match the prototype to the pixel on each platform at 390x844 and 1440x1000. In the sidebar shell (2.5) the desktop is compared with `desktop-shell/prototype.html` at 1024x768, 1280x800, 1440x1000, 1920x1080 ("leave sky") and 1440x760. Motion matches the values here and recorded clips of the prototype. Glass is judged by eye against the prototype, per platform; it is never pixel-identical across platforms (ADR-0022). Android below 12 gets solid surfaces.
 
 ## 12. Notes on the file
 
@@ -656,3 +755,4 @@ For the owner. Each says what is missing and, where there is one, the proposal.
 16. **Work returning after the day is cleared:** what triggers the ring's way back in the product (new work while the screen is open); the file's script holds the reverse flight (4.3).
 17. **Skeleton counts:** how many waiting tokens (phone) and rail rows (desktop) show before the client count is known (4.1). The file also keeps the previous count when the entrance is replayed; keep or change is the owner's call.
 18. **The token stagger counts hidden tokens:** the file staggers the tokens by their place in the markup, hidden ones included, so on the phone the "+N" token rises 336 ms in with twelve clients (5.1). The file does this; keep or change is the owner's call.
+19. **The empty-filter heading in dark on open sky** (2.5): 4.26:1 at the noon light in the desktop-shell drawing, under 4.5:1 (it passes 3:1 as large text). The designer's proposed fix, the day-cleared hero's round veil behind the note (measured 9.74:1), is not applied; keep or apply is the owner's call.
