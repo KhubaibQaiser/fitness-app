@@ -2,6 +2,17 @@
 
 - **Status**: Accepted
 - **Date**: 2026-08-07
+- **Amended by**: [ADR-0024](0024-coach-kitchen-and-ai-plan-tuning.md), accepted 2026-12-10
+
+## Amendment
+
+Amended by ADR-0024 (accepted by the owner 2026-12-10). The five sentences marked "(Amended by ADR-0024.)" below now read as follows; the original wording stays below for the record, and everything else in this ADR stands.
+
+1. **Layer 3:** "Optional LLM, local by default, names meals and writes prep notes. Under ADR-0024 it may also propose food swaps, additions, removals and amounts for a coach to accept, and draft a food record as an unconfirmed draft for a coach to confirm. Schema-constrained; never emits nutrition numbers onto a plan: every plan number is computed in code from food data. Deterministic template fallback for naming; every other job fails closed."
+2. **Intended use:** "Coach-facing meal naming and short prep notes, and coach-facing proposals of foods and amounts and drafts of food records, each accepted or confirmed by the coach. Foods and portions on a plan are chosen by Layers 1–2 or by a coach edit, which includes accepting a proposal."
+3. **Not for:** "Medical diagnosis, any client-facing chat, putting a food into a plan that is not in the catalog or the coach's confirmed kitchen, computing plan kcal/macros/targets."
+4. **Privacy:** "De-identified Layer-3 payloads only (food names, amounts, per-meal targets, restriction codes, structured rules; foods by per-request alias). No PII to the model. Local inference is the default and has no egress, and is the only model that receives the coach's free text. A hosted model is called only for the jobs in ADR-0024, only when the studio setting is on and its consent accepted, with structured requests only."
+5. **Non-goal:** "A model that puts a food into a plan that is not in the catalog or the coach's confirmed kitchen, or that applies any change without the coach accepting it" replaces "RAG / multi-agent meal planners that invent foods".
 
 ## Context
 
@@ -13,7 +24,7 @@ GymOS generates meal plans for coaching clients. Letting an LLM invent calories 
 
 1. **Layer 1** — Physiology + goal → macro targets (Mifflin–St Jeor / Katch–McArdle, safety floors). Pure code.
 2. **Layer 2** — Deterministic meal solver over the food catalog. Seeded, reproducible. Default week mode is **daily_template**: solve one day, clone to days 1–7.
-3. **Layer 3** — Optional local LLM (llama.cpp / Qwen) names meals and writes prep notes only. Schema-constrained; never emits nutrition numbers. Deterministic template fallback on any failure.
+3. **Layer 3** — Optional local LLM (llama.cpp / Qwen) names meals and writes prep notes only. Schema-constrained; never emits nutrition numbers. Deterministic template fallback on any failure. (Amended by ADR-0024.)
 4. **Layer 4** — Coach feedback events → food rankings that steer Layer-2 `rankScore`. Later: eval-gated LoRA adapters for narrative style only.
 
 ### Human review (mandatory)
@@ -43,17 +54,17 @@ GymOS generates meal plans for coaching clients. Letting an LLM invent calories 
 
 ### System card (intended use)
 
-|                     |                                                                                                                                         |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Intended use**    | Coach-facing meal naming and short prep notes for plans whose foods and portions were chosen by Layers 1–2 (or coach edit).             |
-| **Not for**         | Medical diagnosis, unsupervised client chat, inventing foods outside the catalog, computing kcal/macros/targets.                        |
-| **Human oversight** | Required before publish.                                                                                                                |
-| **Privacy**         | De-identified Layer-3 payloads only (food names + grams). No PII to the model. Local inference preferred; no egress from LLM container. |
+|                     |                                                                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Intended use**    | Coach-facing meal naming and short prep notes for plans whose foods and portions were chosen by Layers 1–2 (or coach edit). (Amended by ADR-0024.)             |
+| **Not for**         | Medical diagnosis, unsupervised client chat, inventing foods outside the catalog, computing kcal/macros/targets. (Amended by ADR-0024.)                        |
+| **Human oversight** | Required before publish.                                                                                                                                       |
+| **Privacy**         | De-identified Layer-3 payloads only (food names + grams). No PII to the model. Local inference preferred; no egress from LLM container. (Amended by ADR-0024.) |
 
 ### Explicit non-goals
 
 - End-client chat agent
-- RAG / multi-agent meal planners that invent foods
+- RAG / multi-agent meal planners that invent foods (Amended by ADR-0024.)
 - Free-form medical advice
 - Hosted fine-tuning on PII or raw coach notes with names
 - Unsupervised auto-publish
