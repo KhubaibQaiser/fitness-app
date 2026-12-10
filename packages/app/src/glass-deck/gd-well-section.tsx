@@ -13,11 +13,14 @@ export const GdWellSection = ({
   icon,
   title,
   className,
+  status,
   children,
 }: {
   icon: GdIconName;
   title: string;
   className?: string;
+  /** Words at the heading's right (Account's Units status word, 5.10). */
+  status?: ReactNode;
   children: ReactNode;
 }) => {
   const id = useId();
@@ -33,6 +36,7 @@ export const GdWellSection = ({
       <Text render="h3" id={id} className="wh">
         <GdIcon name={icon} use="wellHeading" color="currentColor" />
         {title}
+        {status}
       </Text>
       {children}
     </View>

@@ -53,7 +53,8 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { pattern: '/tools', label: 'Tools', tab: '/tools', task: false, fullViewport: true },
   { pattern: '/tools/meals', label: 'How meals are planned', tab: '/tools', task: false },
   { pattern: '/tools/targets', label: 'How targets work', tab: '/tools', task: false },
-  { pattern: '/settings', label: 'Account', tab: '/settings', task: false },
+  // Glass Deck Account (S11). Web only for now: the native screen keeps the old settings until its unit lands.
+  { pattern: '/settings', label: 'Account', tab: '/settings', task: false, fullViewport: true },
   {
     pattern: '/settings/meal-planner',
     label: 'Meal planner',

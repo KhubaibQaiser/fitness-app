@@ -134,7 +134,8 @@ export const GdSheet = ({
               {hint}
             </Text>
           )}
-          <RnView>{children}</RnView>
+          {/* Grows in the full-height desktop sheet, so a screen can hold its buttons at the foot. */}
+          <RnView style={{ flexGrow: 1 }}>{children}</RnView>
         </View>
       </GlassDeckSurface>
     </View>
