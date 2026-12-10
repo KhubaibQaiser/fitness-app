@@ -1,0 +1,541 @@
+# Plan (S06): Glass Deck design
+
+**The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy of v3 (sha256 `56266a73e36c62ae91e74c20107c6ca0fa4841c68049108550e560da5ee318da`; the same file is [`../../screens/plan.html`](../../screens/plan.html)). Where this text and the file disagree, the file wins, except where this text says the file is wrong (14.3), for the parts that wait on ADR-0024 (11), and for the numbers (below).
+**The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay the arrival, slow motion, reduced motion, long name, phase marks, reset, the four goal types, the thirteen states) and the dashed "glass" pill (the glass tuner) only exist to judge the prototype. Build none of it. Not the design either: the dashed monospace "phase 2" marks; the stand-in sheet that every flow with its own screen opens ("Stand-in. This flow is its own screen and gets its own prototype. Nothing is saved." with Back); the scripted chat; the timed generation; the in-page refit after a snack change (it stands in for the solver); every food, amount, date, weight and adherence figure (demo data).
+
+- **State:** approved 2026-12-09 by the owner as the v3 file stands (O315): "rest looks good to me. approved from my side", after his two changes to v2 ("client name shouldnt be that highlighted at the top. it can go in the header"; "the UI shouldnt be specific to weight loss"), which v3 draws.
+- **What this screen is.** The plan editor, route `/clients/{clientId}/plan` (S06 "Editor"). The client page's Plan section (the S06 "Plan tab", route `/meal-plan`) is the client page's and stays as [`../client-page/design.md`](../client-page/design.md) 5.9; its action opens this screen.
+- **Shared parts:** colour (with `veil` and `bar`), sky, glass at the values that ship (4.2), type, spacing, radii, icons (section 8; this screen's own shapes are in 5.14), the segmented control and the dock (9.1, 9.3), buttons and press (9.2), the sheet (9.6), the empty note (9.7, in the flow as 9.27), skeletons (9.8), the round header button (9.21), the pinned bar (9.22, with this screen's differences in 5.1), the menu (9.25), the smaller page parts (9.27: well heading with an action, wells, the in-flow empty note, the client page's macro bar), the desktop shell (9.33), and the parts this screen adds: the amount stepper (9.52), the check row (9.53), the confirm dialog and the danger button (9.54), the change mark in a row (9.55) and the stage line (9.56); motion (10, with 10.16 for this screen), breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md) ("shared" below). This file names them and adds only what is the Plan's.
+- **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in headless Chromium (Playwright from `apps/web`) at the stated size, after the fonts had loaded (`document.fonts.check` true for Onest and Schibsted Grotesk), with no safe areas, with the file's reduced-motion switch on (`#rm=1`) so that the arrival had ended, on 2026-12-10 by the docs writer. "Designer's notes" means the v3 notes, or the v1 and v2 notes where v3 did not change them. "Computed" means worked out from the file's own CSS or script. "Shipped" means read from the code on `main` at 76a5cf49. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#16-open-points).
+- **Superseded:** the look of the S06 spec ([`../../screens/s06-plan.md`](../../screens/s06-plan.md)) for the editor and Review & publish, where it conflicts with this file: no seven-day week, no day chips and no "Day vs target" column; meals with one to three options; a draft always starts at three meals and one snack (no meals-per-day choice). The spec's routes, owned paths and budgets stay the record; the spec is updated in the same pull request as this doc.
+- **Glass.** The file opens with its tuner at the owner's values, opacity x0.50, blur x0.25, saturation x1.00 (O265), which are the app's own values (shared 4.2).
+- **Every nutrition number comes from the engine.** Meal shares, option totals, "in range" and the percentage off, the macro grams and every food's energy are worked out in `packages/core` and sent by the API. The prototype sums them in its own script from a demo food table, and refits portions after a snack change with a simple step search; **the build must not copy the prototype's maths.** No language model produces energy or macros, and a plan stays a draft until a coach publishes it (AGENTS.md, ADR-0001).
+- **Two kinds of owed work.** Much of what is drawn runs on the API today; some needs API or engine work with no database change (10.2); the parts the file marks "phase 2" wait on ADR-0024, which is only proposed (pull request 385), and are not specified here as buildable (11).
+
+## 1. Purpose
+
+The Plan screen shows the coach the plan as the client gets it, in its status, and lets the coach tune a draft and sign it off knowingly. It answers, in order: which version is the client on, what does a day hold, is every option in range and free of the client's allergens, and how did earlier versions go.
+
+The idea, from the designer's notes: **the plan is the page.** The pinned bar carries the client's name; the page's one heading is the plan (its name or "Version n"). A day is the meals in order, each with one to three interchangeable options at matching energy, each option one row that opens it. A change in a draft made from a check-in shows inside the rows, not in a side panel. The side column holds what keeps the plan safe and how each version went. Nothing reaches the client until the coach publishes (designer's v2 note, the owner's pick "New draft to review (Recommended)").
+
+## 2. The real flow today (code on `main`)
+
+Line references are to `main` at 76a5cf49.
+
+### 2.1 The shipped screen
+
+- Routes: web `apps/web/app/(coach)/clients/[clientId]/plan/page.tsx` renders `PlanScreen` (`packages/app/src/features/plan/index.tsx`); `.../meal-plan/page.tsx` renders the client page's Plan tab (`ClientDetailScreen tab="plan"`).
+- `PlanScreen` (`index.tsx:31-158`) reads `useClientDetail`, picks the preferred plan (`pickPreferredPlanId`), reads `usePlan`, and holds `day` (1 to 7), `mealCount` (3, 4 or 5) and the selected plan.
+- States: a skeleton while loading (`PlanSkeleton`); "Could not load." with retry; without a plan, a page header "Meal plan" / "7-day generation from goal targets" and either "Set a goal first. The plan is generated from its targets." with "Set a goal", or a card with the kcal, a "Meals per day" segmented control ("3 meals", "+1 snack", "+2 snacks") and "Generate 7-day plan" ("Generating…" while it waits). A safety-gate refusal shows `OverridePrompt` (reason of at least 5 characters, "Give at least 5 characters so the audit log is useful", "Override and generate").
+- `PlanEditor` (`plan-editor.tsx`): back button, the title header with rename (`plan-title-header.tsx`), a status badge, a versions control, "AI suggestion. Review before publish", "Download PDF", "Regenerate" (with "Create draft v{n}"), the day's kcal and macros against the targets with a percentage chip, "Customized day" / "Matches daily template", meals with item cards (`plan-item-card.tsx`: food, grams, a stepper "Smaller portion" / "Bigger portion", "Swap food", "Override macros" with four fields), "Add food", "Regenerate meal", and the publish confirm (`plan-publish-confirm.tsx`: "Review before publish", "Publish with off-target totals", "I reviewed this plan. Publish").
+
+### 2.2 The APIs the design is built on
+
+- `GET /v1/clients/{clientId}` (`apps/api/src/routes/clients.ts`): `client.name`, `goal` (`preset` LOSE, GAIN, MAINTAIN or RECOMP; `expectedWeeklyDeltaKg`, signed, negative is loss; `targetWeightKg`), `dietaryProfile`, `plans`.
+- `GET /v1/clients/{clientId}/meal-plans` (`listPlans`, `apps/api/src/routes/plans.ts:46-62`): every version newest first (`PlanVersion`, `apps/api/src/schemas.ts:946-976`): `version`, `title` (nullable), `status` (PUBLISHED is the live one, at most one), `targets`, `publishedAt` (kept by a superseded version), `createdAt`, `mealCount` (3, 4 or 5, nullable), `checkIn` (`id`, `scheduledFor`; the check-in whose adjustment made the version).
+- `GET /v1/meal-plans/{id}` (`PlanWithItems`): the plan and its items: `day` (1 to 7), `mealIndex`, `mealSlot` (breakfast, lunch, dinner, snack), `mealName`, `foodId`, `foodName`, `portionGrams`, macros, `macrosSource` (`food_db` or `coach_override`), `prepNotes`, `position`.
+- `GET /v1/meal-plans/{id}/drift` (`PlanDrift`): per day 1 to 7 its totals, `fiberG`, `empty`, `inBand`; `daysInBand`; `kcalTolerancePct` and `macroTolerancePct` (the tenant's, `manifest.aiConfig`, default 5); `allergenCheck` (`solvedWith`, `checkedAgainst`, `conflicts` with `itemId`, `foodName`, `day`, `mealIndex`, `allergen`).
+- `GET /v1/meal-plans/{id}/diff` (`PlanDiff`): against the live version: per day, slot and food, `kind` (portion, added, removed), `fromGrams`, `toGrams`, `kcalDelta`.
+- `POST /v1/clients/{clientId}/meal-plans/generate` (`plans.ts:134-187`): body `mealCount` (3, 4 or 5, default 3) and `override.reason` (5 to 500 characters). Errors: 403 `BLOCKED_REQUIRES_OVERRIDE` (with the gate's reasons), 429 `QUOTA_EXCEEDED`, 422 for other failures (`SOLVER_FAILED`, `NO_ACTIVE_GOAL`, `CLIENT_PROFILE_INCOMPLETE`).
+- `PATCH /v1/meal-plans/{id}` ops (`schemas.ts:300-337`): `set-portion` (grams 1 to 3000), `swap`, `remove`, `add` (day, meal index, slot, food, grams), `override-macros`, `apply-day-to-week`, `set-title` (at most 50 characters).
+- `POST /v1/meal-plans/{id}/days/{day}/meals/{mealIndex}/regenerate`; `POST /v1/meal-plans/{id}/publish` (`reviewed: true`, `acknowledgeDrift`; 422 `ALLERGEN_CONFLICT`, `DRIFT_ACK_REQUIRED`, `PLAN_EMPTY`, `REVIEW_REQUIRED`, `PLAN_NOT_PUBLISHABLE`); `DELETE /v1/meal-plans/{id}` (a draft only, else 422 `PLAN_NOT_DISCARDABLE`); `GET /v1/meal-plans/{id}/diet-plan.pdf`.
+- Meal shares: `MEAL_TEMPLATES` (`packages/core/src/nutrition/solver.ts:117-137`): 3 meals .28, .47, .25; 4 meals breakfast .25, lunch .35, snack .12, dinner .28; 5 meals .24, .08, .32, .08, .28. The file's shares are the same.
+- Check-ins (`adherenceRating` 1 to 5, nullable), vitals (`recordedOn`, `weightKg`) and `GET /v1/clients/{clientId}/progress` (check-ins, vitals and plan publishes on one time axis).
+
+## 3. Layout
+
+### 3.1 Phone, designed at 390x844
+
+The client page's pane (client page 3.1): `position: absolute; inset: calc(safe-t + 8px) 16px calc(safe-b + 92px)`, radius 28, near glass `g2`, clipping; inside it the scroller (`overflow: hidden auto`, no scroll bar, `overscroll-behavior: contain`, padding `0 12px 12px`). Text sits a further 12 in (`.in`), so text is 24 in from the pane's edges and wells 12 in.
+
+Measured at 390x844, live plan (scroll height 1765):
+
+| Part              | x   | y   | Width | Height | Notes                                                                                  |
+| ----------------- | --- | --- | ----- | ------ | -------------------------------------------------------------------------------------- |
+| Pane              | 16  | 8   | 358   | 744    |                                                                                        |
+| Strip             | 16  | 8   | 358   | 44     | back button 24, 8, 44 × 44; More (drafts only) 322, 8, 44 × 44                         |
+| Name in the strip | 72  | 20  | 103.4 | 20     | "Demo client 8"; "Meal plan" at 183.4, 62.2 wide                                       |
+| Head row          | 40  | 60  | 310   | 32     | h1 "Version 3" 120.7 × 32; chip 168.7, 64, 53.1 × 24; caption 273.6, 66, right-aligned |
+| Energy            | 40  | 108 | 310   | 48     | "1,890" 145.2 wide                                                                     |
+| Macro bar         | 40  | 172 | 310   | 8      |                                                                                        |
+| Key               | 40  | 190 | 310   | 44     | two lines                                                                              |
+| Actions           | 40  | 250 | 310   | 46     | "Start a new draft" 256 × 46; PDF 304, 250, 46 × 46                                    |
+| Meals             | 28  | 316 | 334   | 651    | Breakfast 159 tall, Lunch 179, Snack 98, Dinner 179; 12 apart                          |
+| Meal title line   | 40  | 316 | 310   | 24     | its well 6 below: 28, 346, 334 × 129                                                   |
+| Option row        | 44  | 350 | 302   | 60     | one line of foods; 80 with two lines; letter disc 44, 366, 28 × 28                     |
+| Side column       | 28  | 987 | 334   | 774    | 20 below the meals; wells 166, 166, 282, 136 tall, 8 apart                             |
+| Dock              | 16  | 768 | 358   | 64     | shared 9.3; the file draws four items (14.3)                                           |
+
+Draft from a check-in (`both`, scroll height 2075): the head row wraps (caption 189.8, 100, 160.2 wide, on a second line), so the head is 60 tall; the line under the key 40, 278, 310 × 96 (four lines); actions at y 390; meals from 456; each "Add an option" row 44 tall; "Add a snack" 40, 1328, 310 × 28; side from 1376.
+
+Needs review: the safety line at 40, 60, 310 × 40 (two lines), the head row at 108.
+
+### 3.2 Desktop, designed at 1440x1000
+
+The file draws only the sidebar shell (designer's v2 note): the sidebar 16, 16, 216 × 968 and the brand 42, 44 as shared 9.33; the pane from x 248 to 16 from the window's right, from y 16 to 16 from its bottom (`.stage{inset: 0 16px 0 248px}`, `.pane{inset: 16px 0}`). Inside the pane the scroller's padding is `0 12px 24px` and text is 20 in from the wells (`--in: 20px`).
+
+From 1024 the meals are two up (`grid-template-columns: repeat(2, minmax(0,1fr))`, gap `20px 24px`, `align-items: start`). From 1280 the page is two columns: the main column `minmax(0,1fr)` and a 360 side column, column gap 24, `align-items: start`; the head and the meals in column 1; the side in column 2, rows 1 to 3, 16 below the top; a note (`.full`) spans both.
+
+Measured at 1440x1000, live plan (no scroll: content 968 tall):
+
+| Part              | x    | y   | Width | Height | Notes                                                               |
+| ----------------- | ---- | --- | ----- | ------ | ------------------------------------------------------------------- |
+| Pane              | 248  | 16  | 1176  | 968    |                                                                     |
+| Strip             | 248  | 16  | 1176  | 56     | back 264, 22, 44 × 44; More 1364, 22 (drafts)                       |
+| Name in the strip | 312  | 32  | 116.3 | 24     | 18/24; "Meal plan" 436.3, 34                                        |
+| Head row          | 280  | 80  | 728   | 40     | h1 155.2 × 40; chip 443.2, 88; caption right-aligned at 931.6, 90   |
+| Energy            | 280  | 136 | 728   | 56     | "1,890" 169.3 wide                                                  |
+| Macro bar         | 280  | 208 | 728   | 8      |                                                                     |
+| Key               | 280  | 226 | 728   | 20     | one line                                                            |
+| Actions           | 280  | 262 | 728   | 56     | "Start a new draft" 280 × 56; PDF 568, 262, 56 × 56                 |
+| Meals             | 260  | 338 | 768   | 372    | Breakfast 260, Lunch 656 (372 wide each); Snack and Dinner at y 542 |
+| Option row        | 276  | 373 | 340   | 64     |                                                                     |
+| Side column       | 1052 | 88  | 360   | 778    | wells 174, 174, 282, 124 tall, 8 apart                              |
+
+Draft from a check-in: the line under the key 280, 262, 468.2 × 72 (44 characters wide); actions at 350; meals from 426; "Add a snack" 280, 924.
+
+**Where the column sits in the sidebar shell.** The file's content edge, x 248, is shared 9.33's. The file does not draw 9.33's page header (the 48/52 title over a 16/24 line from y 24): the Plan's heading is inside its glass pane, in a 56 px pinned strip and a 36/40 h1, and the pane starts at y 16, as the client page's opened card does. Build it as drawn. Whether a later pass puts a shell page header above the pane is not specified in the prototype (open point 1). The file lets the pane fill to 16 from the right at every width; its largest width under the wide-window rule (O283) is not specified (open point 2).
+
+### 3.3 Compact desktop, 1024 to 1279 (measured at 1100x760)
+
+Pane 248, 16, 836 × 728; head 772 wide; meals two up, 394 wide, at x 260 and 678; the side column below the meals at full width (260, 714, 812 wide; wells 174, 174, 222, 124); the scroller scrolls (content 1440 tall). Everything else as 3.2.
+
+### 3.4 768 to 1023
+
+The phone layout inside a 520 wide app column centred in the window (`.app{max-width: 520px}`; computed: pane 488 wide). The dock as the phone's (shared 9.3).
+
+### 3.5 Under 360 px
+
+`max-width: 359px`: the h1 24/28, the energy figure 40/40. Measured at 320x700: pane 16, 8, 288 × 600; h1 103.5 × 28; option row 232 wide; nothing scrolls sideways.
+
+### 3.6 The sky, the veil and the light behind the glass
+
+The shared sky (shared 3) with the `veil` over the whole window at every width (the file has no desktop veil gradient; Tools' is different, Tools doc 3.6). The light behind the glass (shared 2.4, `need`) follows the state, its opacity over 500 ms `linear`: `clear` for live, no plan, no goal, loading; `draft` for a draft, generating and the locked trial; `flag` for needs review; `overdue` for the safety gate, failed and error.
+
+### 3.7 z-order
+
+Back to front: sky (0); the app (1): the pane, with the strip at z 6 inside the scroller, the sweep (8) and the stamp (9) inside the pane; the dock or sidebar (20), the brand (21); the scrim (50); the sheet and the menu (51); the dialog's scrim (60); the dialog (61). The glass tuner (60) and the proto controls (80) are not the design.
+
+## 4. Scrolling
+
+One scroller, the pane's. The strip is sticky at the top (z 6); it bleeds over the scroller's padding (`margin: 0 -12px`). When `scrollTop` is greater than 56 (a fixed threshold; measured: 56 rests, 57 pins) the pane takes the stuck look of shared 9.22 on the strip alone: `bar` fill, `blur(22px) saturate(1.6)` at the base glass values (scaled by the tuner), `box-shadow: 0 1px 0 edge, 0 16px 24px -20px lift-sh`. There is no sections row. The side column scrolls with the page (no sticky part). A sheet's body scrolls inside the sheet (shared 9.6). Nothing scrolls sideways at any measured width.
+
+## 5. Parts
+
+### 5.1 The strip
+
+Shared 9.22's strip, 44 tall (56 from 1024, padding `0 24px`), with the back button (shared 9.21, `left` icon, margin `0 4px 0 -8px`) and, on a draft only, the More button (9.21, `dots`, margin-right −8). **The state slot differs from 9.22:** v3 shows the peek at all times and never the state: the client's name (16/20 display 650 `−.01em`, 18/24 from 1024, one line with an ellipsis; measured at 390x844 with a long name: 215.8 wide, cut) then "Meal plan" (14/20 `ink-2`, not shrinking), gap 8. The state words (9.22's `kind`) are not shown; the state is the chip in the head (designer's v2 note: "Live" was shown twice). No crossfade happens when the bar pins.
+
+### 5.2 The safety line
+
+When the dietary profile holds a severe allergy: under the strip, 8 below, text-inset, flex, gap 6, 14/20 weight 500 `flag`, a 16 px `alert` (stroke 2.2, 2 down): "Severe allergy: {allergen}. Kept out of every plan." Hidden while loading and on error. (Client page 5.2's safety line.)
+
+### 5.3 The head
+
+All text-inset (40 on the phone, 280 at 1440).
+
+1. Head row (`.pl-h`): flex, wrap, items centred, gap 8, `min-height: 32px`, 8 below the strip: the h1, the plan's name or "Version {n}" (28/32 display 650 `−.02em`; 36/40 from 1024; 24/28 under 360; wraps anywhere); the chip; the caption (14/20 `ink-2`, `margin-left: auto`, right-aligned).
+2. Chip (raised chip, shared 4 and client page 5.6): live "Live" with a filled dot; needs review "Needs review" in `flag`; every draft "Draft" with a hollow dot (`inset 0 0 0 1.5px currentColor`).
+3. Caption: live "since {6 Aug}"; draft from a check-in "from the {30 Jul} check-in"; needs review "live since {6 Aug}"; a draft started from a version "from version {n}"; a new draft "made today". With a plan name the caption starts "version {n}, ".
+4. Energy (`.metric`), 16 below: "{1,890}" (48/48 display 650 `−.03em`, tabular; 56/56 from 1024; 40/40 under 360), "kcal" (20/24 display 650), "a day" (14/20 `ink-2`); baseline-aligned, gap `0 8px`, wraps.
+5. The macro bar, 16 below, and its key, 10 below: the client page's (shared 9.27): parts by energy share (4, 4 and 9 kcal per gram) at 85, 45 and 20%; key "**{p} g** protein", "**{c} g** carbs", "**{f} g** fat", "**{fi} g** fibre". Named "Share of the day's energy: protein {p} percent, carbohydrate {c} percent, fat {f} percent".
+6. A line, 16 below, at most 44 characters wide, 16/24 `ink-2`, `text-wrap: pretty`:
+   - a draft: "The client cannot see this version until you publish.";
+   - a draft from a check-in: "{120} kcal a day less than version {n−1}. The same meals with {5} portions resized and {1} food removed, marked below. Version {n−1} stays live until you publish." (the sentence for more energy is not drawn, open point 3);
+   - needs review, in `over` weight 500 with a 16 px `alert` (stroke 2.2, 4 down), gap 8: "The dietary profile changed: {peanut} was added as a severe allergy. The plan is blocked until you review it.";
+   - live: no line.
+7. Actions (`.pl-a`), 16 below, flex, gap 8; buttons 46 tall, radius 14, 15 px (56, 16, 16 px from 1024, each at most 280 wide):
+   - live: a quiet button "Start a new draft" (`flex: 1`) and a quiet square icon button "Download the plan as a PDF" (`dl` icon, 46 × 46; 56 × 56 from 1024);
+   - a draft: the primary "Review and publish" with the `right` arrow (`flex: 1`), and the "Tune with AI" icon button, which waits on ADR-0024 (11);
+   - needs review: the primary "Review plan".
+
+### 5.4 A meal
+
+A section named by the meal ("Breakfast", "Lunch", "Snack", "Dinner"), 12 below the one before (0 in the desktop grid, which sets the gaps). Main column 20 below the head (`.r-main`, column, gap 8).
+
+- Title line (`.m-h`), text-inset: flex, baseline, gap 8, `min-height: 24px`, 6 above the well: the meal's name (18/24 display 650 `−.01em`; 20 px from 1024) and, at the right, "about {N} kcal" (13/20 `ink-2`, tabular; the meal's share of the day's energy from the engine). On a draft, a snack's title line adds a text button "Remove" with a 14 px `x` (13/20 500, 12 to the left, `min-height: 24px`; see 14.3 on its touch size).
+- Its options in one list well (`.well.flat`, padding `4px 16px`), one row per option, a 1 px `rule` line between rows.
+- On a draft with fewer than three options, a last row "Add an option" (text button with a 14 px `plus`, in a 44 px row).
+- On a draft with fewer than two snacks, under the meals, text-inset, 12 below: "Add a snack" (text button, 14 px `plus`).
+
+### 5.5 The option row
+
+A button, full width, `min-height: 60px` (64 from 1024), padding `10px 0`, a three-column grid `28px minmax(0,1fr) auto`, column gap 12, items centred, left-aligned, radius 10, 14/20.
+
+- Letter disc: 28 round, `thumb` fill, `inset 0 1px 0 edge-lo, inset 0 0 0 1px edge`, "A", "B" or "C" (13 px display 650, line height 1), hidden from assistive technology. After a change to that option it turns `lens` with `on-lens` text (7.6).
+- Foods, weight 500, `text-wrap: pretty`: each food as "{amount} {unit} {food}" joined by " · " ("2 eggs · 1 paratha · 1 cup chai"; a piece food has no unit word, and one piece takes its singular, "1 egg"). Under it, only when an option holds an allergen of the client: "Contains {peanut}. Replace it before you publish." (13/18, `flag` 500).
+- Energy, right-aligned, weight 500, tabular, no wrap: "{683}"; under it a 12/16 weight 500 mark with a 12 px icon (stroke 2.4), gap 4: `check` "in range" (`ink-2`); out of range `alert` "{+7}%" in `over` (signed, rounded, "+" for over and "−" for under as the file prints it, see 14.3); allergen `alert` "allergy" in `flag`. An option is in range within the tenant's tolerance (`kcalTolerancePct`, 5 in the file) of its meal's share.
+- Hover (pointer devices): the foods underline (3 px offset, `rule` colour).
+- In a draft from a check-in, the changes sit in the row (shared 9.55): a changed amount on the change plate with "was {1 cup}"; a new food with "new"; a removed food struck through.
+- Opens the option sheet (5.8).
+
+### 5.6 The side column
+
+`aside` named "Details", column, gap 8, 20 below the meals on the phone (16 below the top in the 1280 grid). Wells use shared 9.27's recipe (padding `12px 16px`, 16 from 1024; a list well `4px 16px`).
+
+1. **Kept out of this plan** (`food` icon; action "Edit" opens the dietary profile flow): key-value rows (`.kv`: `min-height: 36px`, padding `8px 0`, 14/20, a `rule` line above every row but the first; name `ink-2`, value 500 right-aligned): "Allergies" "None recorded" (or "Severe allergy" "{Peanut}"); "Rules" "{Halal}"; "Checked" "Before and after fitting" (needs review: "Failed on {1} option").
+2. **Rules for this client**: waits on ADR-0024 (11).
+3. **Versions and how they went** (`trend` icon; a list well, heading padded 8 at the top), shown when more than one version exists: one row per version, newest first. In a draft from a check-in the draft comes first, disabled: "Version {4}" with the Draft chip and "Not published yet". Each other row (`.vr`): a button, full width, a two-column grid `minmax(0,1fr) auto`, column gap 12, padding `10px 0`, `min-height: 60px`, radius 10, 14/20: "Version {n}" (500, with the Live chip on the live one, gap 8) over the result line (`ink-2`) "{5} weeks · {−0.6} kg a week, goal {−0.5} · adherence {4.0} of 5"; a 16 px `right` icon in `ink-2` at the right, spanning both lines. Hover: the name underlines. Opens the version panel (5.11).
+4. **What the client says about the meals**: waits on ADR-0024 (11).
+
+**Signed figures** (the file's `sg`): a true minus (U+2212) or "+", then one decimal, or two when the value is under 0.3 and not whole ("+0.25", "+0.02"); zero is "0.0" with no sign. The goal's figure is the goal's `expectedWeeklyDeltaKg` ("goal −0.5", "goal +0.25", "goal 0.0"). The file's demo goals: weight loss −0.5, weight gain +0.25, maintenance 0.0, recomposition 0.0 (open point 4).
+
+### 5.7 The menu (drafts only)
+
+Shared 9.25, three rows: "Rename the plan" (`edit`); "New meals for the whole draft" with the small line "Keeps the targets and the rules" (`swap`; the row grows to 68 on desktop); "Discard this draft" in `flag` (`x`). Needs review: "Discard this draft" is disabled (`ink-2`, no pointer) with "Only a draft can be discarded". On desktop it drops from the More button: top at the button's bottom plus 4, right edge at the button's right edge (measured 1128, 70, 280 × 172 at 1440x1000, rows 264 × 44). On the phone, the sheet's place (measured 8, 676, 374 × 160, rows 358 × 48). A live plan has no menu and no More button.
+
+### 5.8 The option sheet
+
+Shared 9.6's sheet. On desktop the file draws it 400 wide (shared 9.6 says 372; both values, shared open point 56), padding 32, full height, its buttons pinned to the bottom (`.row2.end{margin-top: auto; padding-top: 24px}`).
+
+- Title "{Breakfast}, option {A}" (24/28 display 650). Hint (14/20 `ink-2`): "This meal should come to about {640} kcal, give or take {5}%." On a live plan it adds " A live plan cannot be edited. Start a new draft to change it."
+- Body (scrolls), one row per food (`.it li`): a two-column grid, gap `4px 12px`, padding `10px 0`, a `rule` line above every row but the first. Name (15/20 500, first letter capital, one line with an ellipsis) and its energy, right-aligned, 14/20 500 tabular, "{144} kcal".
+  - On a draft, the second line: the amount stepper (shared 9.52; named "Amount of {food}", "Less {food}", "More {food}"; the amount "{1} cup", "{50} g", "{2}") and, at the right, two text buttons 16 apart: `swap` "Swap" ("Replace" when the food holds the client's allergen) and an `x` named "Remove {food}" (only while the option has more than one food; no confirm).
+  - On a live plan the amount as text, 14/20 `ink-2`, in place of the stepper.
+  - At the food's largest amount, a line across both columns, 12/16 500 `over`: "Most for one meal: {2 cup}." An allergen line in `flag`: "Contains {peanut}, a severe allergy for this client."
+- Total (`.tot`), 12 below, a `rule` line on top with 12 padding: at the left 13/20 `ink-2` with a 12 px icon, `check` "In range", or `alert` "Over by {7}%" / "Under by {7}%" in `over` 500; at the right "{683} kcal" (24/28 display 650, tabular).
+- Links, 12 below, wrapping, gap `8px 20px`: "Add a food" (`plus`) and "New meal for this option" (`swap`). "Add a food" and "Swap" open their own flows, which are not designed (open point 5).
+- Buttons: on a draft with more than one option, "Remove option" (the danger button, shared 9.54; it opens the confirm, 5.12) and the primary "Done"; on a live plan a quiet "Done". Focus starts on "Done".
+
+Measured at 390x844 (Lunch A on a draft): sheet 8, 172, 374 × 664; food rows 88 or 89 tall; stepper 32, 318, 229.2 × 44 (its buttons 44 × 44, the amount 76 wide); total 32, 651, 326 × 41; buttons 159 × 56 each at y 756. At 1440x1000: sheet 1016, 24, 400 × 952; stepper 239.2 wide; buttons 164 × 56 at y 888.
+
+### 5.9 Review and publish
+
+The sheet. Title "Review and publish"; hint "Version {n} for {name}. It replaces the version the client has now." (when a version is live) or "Version {n} for {name}. It becomes the plan the client follows."
+
+- With an allergen in any option: only the needs-review line (5.3 item 6 recipe, top margin 0): "{1} option contains {peanut}. Replace it first; a plan with an allergen cannot be published." (the plural is not drawn, open point 6), and no publish button.
+- Else key-value rows: "Options in range" "{7} of {8}"; "Allergy check" "Passed, before and after fitting"; for a draft from a check-in "Changes from version {n−1}" "{5} portions resized, {1} food removed". Then check rows (shared 9.53): when any option is out of range, "Publish with {1} option outside the range" (plural "options") with "required"; always "I reviewed this plan" with "required".
+- Buttons: quiet "Keep editing"; primary "Publish version {n}", `aria-disabled` until every shown box is ticked (pressing it then announces "Tick the boxes to publish."). Focus starts on the first box.
+
+Measured at 390x844 (first draft): sheet 8, 503, 374 × 333; check row 32, 688, 326 × 44.
+
+### 5.10 Rename
+
+The sheet. Title "Plan name"; hint "Shown to you in the version list and to the client on the PDF."; label "Name" (13/16 500 `ink-2`, 6 above), the field (`.fld`: 52 tall, padding `0 16px`, radius 16, `field` fill, `inset 0 0 0 1px rule`, 16/24; focus `inset 0 0 0 2px focus`), at most 50 characters, placeholder "Version {n}"; help "Up to 50 characters. Leave it empty to use "Version {n}"." (12/16 `ink-2`, 6 above). Buttons "Cancel" and the primary "Save name" (submits; Enter submits). The field look is the file's; shared 9.6 says later forms use the field well of 9.11 (open point 7).
+
+### 5.11 The version panel
+
+The sheet, opened from a version row.
+
+- Title "Version {n}" with the Live chip on the live version. Hint "{2 Jul} to {6 Aug}, {5} weeks at {2,010} kcal a day." (the live version: "to today").
+- "Weight, kg" (`.sh-h`: 12/16 500 `ink-2`; 20 above, 0 for the first), then the plot, 8 below, 140 tall: an SVG `viewBox="0 0 100 100"` stretched to the box (`preserveAspectRatio="none"`, strokes not scaled): the goal's pace as a dashed line (`ink-2`, 1.25, dash 4 5) from the first weight along the goal's weekly change for the version's weeks; the client's weights as a line (`ink`, 1.75, round caps and joins) with an 8 px `ink` dot on each. The y range is the lowest and highest of the weights and the goal line's end, each widened by 0.3 kg; points are evenly spaced. Named "Weight went from {84.9} to {83.4} kilograms in {5} weeks, {−0.3} a week. The goal, {weight loss}, expects {−0.5} a week."
+- Legend, 10 below, 12/16 500 `ink-2`, gap `4px 16px`: an 18 px solid line "{84.9} to {83.4} kg"; a dashed one "the goal's pace".
+- Key-value rows, 12 below: "Goal" "{Weight loss|Weight gain|Maintenance|Recomposition}"; "Change a week" "{−0.3} kg, goal {−0.5}"; "Check-ins done" "{5} of {5}".
+- "Adherence at each check-in, out of 5", then bars 8 below: a row 44 tall, gap 6, one column per check-in, each a bar (`ink` at 55%, radius 4, `rating × 6` px tall) over its figure (11/14 500 `ink-2`, 4 below). Named "Adherence by check-in: {3, 2, 4, 3, 3} out of 5".
+- "What the client ate": key-value rows, one per meal, the options as "{A}: {foods}" one per line.
+- Buttons: quiet "Close"; on a version that is not live, the primary "Use this plan again" (focus starts on it). Under the buttons (12/16 `ink-2`, 10 above): "Makes a new draft with these meals, refitted to today's targets and checked against today's dietary profile. Nothing reaches the client until you publish." While a draft is open the button is disabled and the line reads "Publish or discard the open draft first."
+
+Measured at 390x844 (version 2): sheet 8, 24, 374 × 812; plot 32, 140, 326 × 140; bars 32, 472, 326 × 44 (each 60.4 wide); buttons 141.8 and 176.2 × 56 at y 698. At 1440x1000: sheet 1016, 24, 400 × 952.
+
+### 5.12 The confirm dialog
+
+Shared 9.54, for anything that removes:
+
+| Trigger              | Title                        | Line                                                                                                                                             | Buttons (back, then act)       |
+| -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| Remove option        | "Remove {Lunch} option {A}?" | "{Lunch} will have {1} option left. You can add one again later." (plural "options")                                                             | "Keep option", "Remove option" |
+| A snack's "Remove"   | "Remove this snack?"         | "Its options go, and the other meals are refitted to cover its calories."                                                                        | "Keep snack", "Remove snack"   |
+| "Discard this draft" | "Discard draft version {n}?" | With a live version: "Version {n−1} stays live. The draft's changes are lost." Without: "The client has no plan until you generate a new draft." | "Keep draft", "Discard draft"  |
+
+Measured: 16, 325, 358 × 194 at 390x844; 540, 403, 360 × 194 at 1440x1000; buttons 48 tall.
+
+### 5.13 The dock and the sidebar
+
+Shared 9.3 and 9.33, Clients current. The file draws four items without Inbox; the build uses the shared five (14.3).
+
+### 5.14 Icons
+
+Every icon is 24-unit, `fill: none`, `stroke: currentColor`, round caps and joins, stroke 1.75 at 20 px unless a part says otherwise. Shapes that match section 8 of the shared doc are used from there by name: `flag`, `check`, `up`, `today`, `users`, `tools`, `user`, `alert`, `doc`, `note`, `food`. The file's own shapes:
+
+| Name     | Path data                                                                                                                                                                          | Note                                            |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `right`  | `M4.500 12h15M13.500 6l6 6-6 6`                                                                                                                                                    |                                                 |
+| `left`   | `M14.500 5.500L8 12l6.500 6.500`                                                                                                                                                   |                                                 |
+| `dots`   | `M5.500 12h.01M12 12h.01M18.500 12h.01` at stroke 3                                                                                                                                |                                                 |
+| `plus`   | `M12 5.500v13M5.500 12h13`                                                                                                                                                         | section 8: `M12 5v14M5 12h14`                   |
+| `minus`  | `M5.500 12h13`                                                                                                                                                                     | new                                             |
+| `x`      | `M6.500 6.500l11 11M17.500 6.500l-11 11`                                                                                                                                           | Tools' shape (shared open point 50)             |
+| `edit`   | `M4.500 19.500l1-4L16 5a2.100 2.100 0 013 3L8.500 18.500zM14.500 6.500l3 3`                                                                                                        | new                                             |
+| `dl`     | `M12 4.500v11M7 11l5 5 5-5M5 19.500h14`                                                                                                                                            | new                                             |
+| `target` | `<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/>` and `M12 12h.01` at stroke 2.6                                                                                | section 8's inner circle is 4.5 (open point 50) |
+| `path`   | `M4 18c3 0 4-3 6-6s3-6 6-6h4M16.500 3l3.500 3-3.500 3`                                                                                                                             | the client page's                               |
+| `swap`   | `M4.500 8.500h14M15 5l3.500 3.500L15 12M19.500 15.500h-14M9 12l-3.500 3.500L9 19`                                                                                                  | new                                             |
+| `list`   | `M9.500 7h10M9.500 12h10M9.500 17h10M5 7h.010M5 12h.010M5 17h.010`                                                                                                                 | phase 2 well only                               |
+| `trend`  | `M4 19.500h16.500M5 15l4.500-5 3.500 3 6-7.500M15 5.500h4v4`                                                                                                                       | new (the designer's "trend line")               |
+| `spark`  | `M11 4.500l1.700 4.800 4.800 1.700-4.800 1.700L11 17.500l-1.700-4.800L4.500 11l4.800-1.700zM18.500 15l.800 2.200 2.200.800-2.200.800-.800 2.200-.800-2.200-2.200-.800 2.200-.800z` | phase 2 only                                    |
+| `lock`   | `M6.500 10.500h11a1 1 0 011 1v7a1 1 0 01-1 1h-11a1 1 0 01-1-1v-7a1 1 0 011-1zM8.500 10.500V8a3.500 3.500 0 017 0v2.500`                                                            | phase 2 only; section 8's differs               |
+
+Where the file and section 8 differ (`plus`, `x`, `target`), which shape wins is open point 8.
+
+## 6. States
+
+| State                             | What shows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Live                              | 5.3 (chip Live, "since {date}", no line, "Start a new draft" and PDF), meals read-only (no Add rows, no snack Remove), side: Kept out, Versions (with more than one version), no More button                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| First draft                       | Chip Draft, "made today", "The client cannot see this version until you publish.", "Review and publish"; More button; "Add an option" rows and "Add a snack"; side without Versions (version 1)                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Draft beside the live plan        | (from a check-in) chip Draft, "from the {date} check-in", the change sentence, changes in the rows, Versions with the draft first and disabled                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Draft with an option out of range | the row's mark "{+N}%" in `over`; the review sheet adds the out-of-range box                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Needs review                      | safety line; chip Needs review; caption "live since {date}"; the `over` line; "Review plan"; the allergen option's sub-line and "allergy" mark; Kept out "Severe allergy" / "Failed on {1} option"; editable as a draft; discard disabled                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| No plan                           | in-flow empty note (shared 9.27; the h1 at 22/28): `doc` disc, "No meal plan yet", "A draft is built from the goal and the dietary profile, with options for each meal.", then "Plan name" (label 13/16, 20 above, at most 320 wide), the field (5.10's look, 50 characters, placeholder "Version 1"), help "Optional. Three meals and a snack to start; add or remove snacks in the draft.", `btn2` "Generate draft plan". Measured 28, 52, 334 × 414 (390x844); 260, 72, 1152 × 414 (1440x1000)                                                                                                                                                            |
+| No goal                           | `target` disc, "A plan starts with a goal", "Targets and plans are worked out from it.", `btn2` "Set goal" (opens the goal flow)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Safety gate                       | `alert` disc, "This client needs your override", "A plan is not built by itself for a client with a medical restriction. Your reason is kept in the audit log and a physician note is added to the plan." (the last clause is not true of the code, 10.3), "Reason" with "required", a text area (min 88 tall, padding `12px 16px`, radius 16, `field`, `rule` edge, at most 360 wide, placeholder "Cleared by a physician letter dated…"), its error line (13/16 500 `flag`, `role="alert"`, 16 kept), `btn2` "Override and generate". Under 5 characters: "Give a reason of at least 5 characters, so the audit log is useful." and focus to the text area |
+| Generating                        | the stage line (shared 9.56) in the head's place: "Checking restrictions", "Fitting portions", "Naming meals"; then the main skeleton; the pane `aria-busy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Generation failed                 | `alert` disc, "Couldn't fit these targets", "The allowed foods cannot reach {1,890} kcal with {150} g of protein inside the portion limits. Try again for a different mix, or change the goal.", `btn2` "Try again", text button "Edit the goal" 16 below                                                                                                                                                                                                                                                                                                                                                                                                    |
+| AI trial used up                  | waits on ADR-0024 (11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Loading                           | skeleton (shared 9.8): head blocks 40% × 24 (16 below the strip), 56% × 48 (16), full × 8 (16), 80% × 20 (10); then three times a 34% × 24 block (text-inset, 6 below) and a full 128 tall block, radius 16, 12 below. Pane `aria-busy`. Measured first block 40, 68, 124 × 24 (390x844)                                                                                                                                                                                                                                                                                                                                                                     |
+| Error                             | `alert` disc, "Couldn't load this plan", "The connection dropped before the plan arrived. Nothing was changed.", `btn2` "Try again"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Long name                         | cut with an ellipsis in the strip (5.1); a long plan name wraps in the h1 (50 characters at most)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+
+Not drawn: offline (open point 9); a refused generate for a missing height or activity level (`CLIENT_PROFILE_INCOMPLETE`) or the generation quota (`QUOTA_EXCEEDED`) (open point 10); a failed save of an edit or a failed publish (`DRIFT_ACK_REQUIRED` when the server's drift disagrees, network) (open point 11); large numbers (a five-digit energy fits the 48 px figure by measurement only to 4 digits at 320, not checked, open point 12).
+
+## 7. Motion, moment by moment
+
+At `k = 1`. Default curve where none is given: shared 10.2. The values are in shared 10.16.
+
+### 7.1 Arrival
+
+On opening the screen and each time a new page is placed (after generating, "Start a new draft", "Use this plan again", a discard, a retry): the page's top-level blocks (the head, the meals, the side column; or the note) each from opacity 0 and `translateY(14px)` to rest over 440 ms `cubic-bezier(.16,1,.3,1)`, the nth block delayed `n × 45` ms (0, 45, 90), filled backwards. The light behind the glass crossfades over 500 ms `linear` when the state's colour changes. An interruption (a new arrival) restarts the animation from the start. This differs from the client page's rise (shared 10.11: 12 px on the layout spring); both are written and neither is chosen (shared open point 57).
+
+### 7.2 Scroll and the bar
+
+At `scrollTop` 57 the strip fills with `bar` and takes its shadow over 240 ms; the blur is a cut; under 57 it clears the same way. No crossfade (5.1).
+
+### 7.3 Sheets, the menu and the dialog
+
+Sheets and the menu as shared 9.6 and 9.25. The dialog as shared 9.54. The menu's scrim on desktop is untinted.
+
+### 7.4 An amount step
+
+The amount changes at once; the food's energy and the option's total count from the shown value to the new one over 150 ms with `1 − (1 − x)³` (shared 10.16; a count tween, not 10.4's roll); the status and the cap line swap at once; the meal list behind updates at once.
+
+### 7.5 A change to the plan's shape
+
+Adding or removing a snack, an option or a food, renaming, and accepting an edit re-place the meals at once (a cut; nothing slides or folds in the file). Whether the build adds motion here is not specified in the prototype (open point 13).
+
+### 7.6 A changed option
+
+After a swap, a new meal for an option or an added option, that option's row bumps (shared 10.16: to 1.06 at 35% over 420 ms) and its letter disc turns `lens`; the disc stays `lens` until the page is placed again.
+
+### 7.7 Publish
+
+The sheet leaves (180 ms). Then, on the whole pane: the stamp (72 px `lens` disc with `shadow`, centred, a 34 px check at stroke 2.4) to opacity 1 over 240 ms and from `scale(.3)` to 1 over 300 ms on the card spring curve; its check draws (`stroke-dashoffset` 30 → 0) over 240 ms `out` after 60 ms; the sweep (a band 55% of the pane wide, `linear-gradient(100deg, transparent, edge-hi 48%, transparent)`) jumps to opacity .9 and crosses from `translateX(-110%)` to `290%` over 520 ms `cubic-bezier(.4,0,.2,1)`; the scroller's content fades to .35 over 240 ms. At 1,100 ms the page is placed as live (no arrival), the stamp eases back out over its own transitions and the content returns to 1 over 240 ms. Announced "Version {n} published." plus " Version {n−1} replaced." when one was live. The file starts the stamp at once, not after the server answers; the build plays it on the server's success (open point 14).
+
+### 7.8 Generating
+
+The stage line's words roll every 900 ms (shared 9.56); at 2,700 ms the draft arrives (7.1). The steps are timed in the file; the API sends no progress (open point 15).
+
+### 7.9 Check rows
+
+Shared 9.53: the box fills over 140 ms; the check draws over 240 ms `out`.
+
+### 7.10 Reduced motion
+
+Per shared 10.6, and the file's `.rm` rules: no arrival, rise, bump, roll, stamp scale or sweep; transitions keep only opacity, background colour, colour and visibility, over 120 ms; the stamp's and the check box's checks are drawn at once; the counts jump to the new value; a press dims to .8 with no scale; the skeleton and the stage dot do not breathe. The file honours `prefers-reduced-motion` only for the arrival and the thread; the build follows shared 10.6 for every moment.
+
+### 7.11 Haptics
+
+None in the file. On native, publishing plays the system "success" pattern (the done moment, shared 10.7; S06 spec). Nothing else.
+
+### 7.12 Slow motion
+
+The file's 5x switch multiplies every duration (`--k`); it is a review tool.
+
+## 8. Interactions and keys
+
+### 8.1 Pointer and touch
+
+- Press on every `data-press` control (shared 9.2).
+- An option row opens its sheet; a version row opens its panel; the draft's version row does nothing.
+- The scrim closes a sheet or the menu; the dialog's scrim keeps the item (same as "Keep …").
+- No gestures in the file: no swipe, drag or long press. Whether a drag down closes the phone sheet is shared open point 26.
+
+### 8.2 Keyboard
+
+- Tab order: back, More (drafts), the head's actions, each option row (meal by meal, options in order, then "Add an option"), "Add a snack", the side's "Edit", the version rows, the dock (from 1024 the sidebar comes first, shared 9.33). A wider order (the side column first on desktop) is not specified.
+- Escape closes, in order: the dialog, the menu (focus returns to More), the sheet. With nothing open it does nothing in the file, though the back button carries `aria-keyshortcuts="Escape"` (open point 16).
+- In a sheet, Tab and Shift+Tab cycle inside it; focus moves in 60 ms after it opens (to its marked control, else its first control) and returns to the opener on close.
+- In the dialog, Tab and Shift+Tab cycle its two buttons; focus starts on the back button ("Keep …").
+- The menu: focus moves to its first row in 60 ms; arrow keys are not implemented in the file (open point 17).
+- In the rename sheet and the plan name field, Enter submits.
+
+### 8.3 The page address
+
+The route is the S06 spec's, `/clients/{clientId}/plan`. Which version is open, and whether a sheet is in the address, are not specified in the prototype (open point 18). The file's `#s=…` hash is a review tool.
+
+## 9. Accessibility
+
+### 9.1 Names
+
+| Element          | Role and name                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pane             | `article` "Meal plan"; `aria-busy` while loading or generating                                                                                      |
+| Back             | button "Back to the client", `aria-keyshortcuts="Escape"`                                                                                           |
+| More             | button "More actions", `aria-haspopup="menu"`, `aria-expanded`                                                                                      |
+| Heading          | the one `h1`: the plan's name or "Version {n}"; on a note, the note's title                                                                         |
+| Macro bar        | `img` "Share of the day's energy: protein {p} percent, carbohydrate {c} percent, fat {f} percent"                                                   |
+| PDF              | button "Download the plan as a PDF"                                                                                                                 |
+| Meal             | `section` named by the meal                                                                                                                         |
+| Option row       | button "{Lunch}, option {A}: {180 g chicken breast, 1 cup basmati rice, …}. {683} kilocalories, {in range \| out of range \| contains an allergen}" |
+| Removed food     | struck text with a hidden " removed"                                                                                                                |
+| Snack Remove     | button "Remove this snack"                                                                                                                          |
+| Side             | `aside` "Details"                                                                                                                                   |
+| Disabled version | button, `aria-disabled="true"`                                                                                                                      |
+| Stepper          | `group` "Amount of {food}"; buttons "Less {food}", "More {food}", `aria-disabled` at the limits; the amount an `output`                             |
+| Food remove      | button "Remove {food}"                                                                                                                              |
+| Sheet            | `dialog`, `aria-modal`, labelled by its title                                                                                                       |
+| Menu             | `menu` "More actions"; rows `menuitem`; the disabled row `aria-disabled`                                                                            |
+| Dialog           | `alertdialog`, `aria-modal`, labelled by its title, described by its line                                                                           |
+| Plot             | `img` with the sentence of 5.11                                                                                                                     |
+| Adherence bars   | `img` "Adherence by check-in: {…} out of 5"                                                                                                         |
+| Publish          | button "Publish version {n}", `aria-disabled` until ready                                                                                           |
+| Stage line       | `role="status"`                                                                                                                                     |
+| Gate reason      | text area labelled "Reason required", described by its error line (`role="alert"`)                                                                  |
+
+### 9.2 Announcements (polite)
+
+One live region. "{chai} {0.5 cup}. Option total {641} kilocalories, in range|out of range."; "Option added."; "{Lunch} option {A} removed."; "Food swapped."; "The plan now has {1} snack|{2} snacks. Portions were refitted."; "Snack removed. Portions were refitted."; "Version {n} published.[ Version {n−1} replaced.]"; "Draft version {n} started from version {m}."; "Draft version {n} made from version {m}. Review it to publish."; "The draft is ready to review."; "Plan named {name}." / "Plan name cleared."; "Tick the boxes to publish." The file's second sentence after a swap ("A swap list ranked by fit opens here in the product.") is a prototype note; do not build it.
+
+### 9.3 Focus order
+
+8.2. The focus ring is shared 12's: 2 px `focus`, offset −3 px; option and version rows offset 2; the round buttons −6; text buttons 3; primary buttons `on-lens` at −4; the check box's ring sits on the box at offset 2.
+
+### 9.4 Contrast
+
+Ink and secondary ink on the pane and sheets: shared 12, at the shipping glass values (4.2). Not measured for this file: text on a sheet over the page's dark buttons, which the designer saw show through at the owner's glass values (designer's v1 note, open point 19); `over` and `flag` marks at 12 px on the list well; the change plate's text on its `draft` tint.
+
+### 9.5 Other
+
+- Touch targets: option and version rows 60 (64); stepper buttons 44; text buttons 28 with an 8 px overhang (44); a snack's "Remove" only 24 plus 8 (40; 14.3); check rows 44; menu rows 48 (44).
+- Right to left, system text size: not specified in the prototype (open point 20).
+- Tabular figures on every amount and energy.
+
+## 10. Data mapping and API changes
+
+### 10.1 What the APIs already give
+
+| Element                                               | Source                                                                                                           |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Name in the strip                                     | `client.name` (`GET /v1/clients/{clientId}`)                                                                     |
+| Safety line, Kept out rows                            | `dietaryProfile` (severe allergies, religious rules)                                                             |
+| "Checked" row, allergen marks, "Failed on {n} option" | drift `allergenCheck` (`solvedWith`, `checkedAgainst`, `conflicts`)                                              |
+| Heading, chip, caption                                | `title`, `version`, `status`, `publishedAt`, `createdAt`, `checkIn.scheduledFor` (`PlanVersion`)                 |
+| Energy, macro bar, key                                | `targets` (`kcal`, `proteinG`, `carbsG`, `fatG`, `fiberG`)                                                       |
+| Needs-review line                                     | `status` NEEDS_REVIEW and drift `conflicts[].allergen`                                                           |
+| Change sentence and marks                             | `GET /v1/meal-plans/{id}/diff` (`kind`, `fromGrams`, `toGrams`, `kcalDelta`); the two versions' `targets.kcal`   |
+| Meals and their order                                 | `MEAL_TEMPLATES` slots for the plan's `mealCount`; items' `mealIndex`, `mealSlot`                                |
+| "about {N} kcal"                                      | the meal's share × `targets.kcal`, from the engine (sent by the API, 10.2)                                       |
+| Foods and grams                                       | items' `foodName`, `portionGrams`                                                                                |
+| Most for one meal                                     | the food's `max_units` (`foods`)                                                                                 |
+| Amount steps, swap, remove, add a food, rename        | `PATCH` ops `set-portion`, `swap`, `remove`, `add`, `set-title`                                                  |
+| New meal for this option                              | the regenerate-meal route                                                                                        |
+| Review: allergy, publish, boxes                       | drift, `POST …/publish` (`reviewed`, `acknowledgeDrift`)                                                         |
+| Discard                                               | `DELETE /v1/meal-plans/{id}`                                                                                     |
+| PDF                                                   | `GET …/diet-plan.pdf` (its complete content is requirement P1.5, outside this doc)                               |
+| Safety gate                                           | 403 `BLOCKED_REQUIRES_OVERRIDE`; `override.reason` (5 to 500)                                                    |
+| Failed                                                | 422 `SOLVER_FAILED`                                                                                              |
+| Version rows: list, dates, live                       | `listPlans` (`version`, `title`, `status`, `publishedAt`)                                                        |
+| Goal name and the goal's pace                         | `goal.preset`, `goal.expectedWeeklyDeltaKg`                                                                      |
+| Version panel: weights, check-ins, adherence, foods   | `GET /v1/clients/{clientId}/progress` (vitals, check-ins with `adherenceRating`, publishes); the version's items |
+
+### 10.2 Owed work (API or engine, no database change)
+
+From the requirements (designer's notes; requirements P1.x), none needing a migration and none depending on ADR-0024:
+
+1. **Options per meal** (P1.4): option n of a meal is stored in the item's `day` (the workaround the PDF already reads); drift, publish, diff and the regenerate route stop assuming seven days; the drift answers per option against its meal's share, so each row's total, "in range" and percentage come from the API. New ops: add an option (solver fills it) and remove an option.
+2. **Household units** (P1.3): the API returns each food's serving units (`food_serving_units`, the first is its own) and the amount in that unit; `set-portion` accepts it or the app converts with the unit's grams. The step per unit is not stored (open point 21).
+3. **Same meals, resized** (P1.6, P1.7, P1.14): one route that makes a new draft from a version's items refitted to today's targets and re-checked against today's dietary profile, swapping a food only when resizing cannot reach the target. It serves "Start a new draft", "Use this plan again" and the draft from a check-in. Engine work in `packages/core` (a CODEOWNERS path: the owner reviews). The draft's source version ("from version {n}") can ride in `plan_generations.inputs` (JSON, no migration).
+4. **Snacks** (P1.12, P1.15): a draft starts at four meals (the generate body's `mealCount` fixed at 4); ops to add or remove a snack that change the draft's template and refit the other meals (engine work).
+5. **Plan name before generation** (P1.11): `title` in the generate body (or `set-title` right after).
+6. **Version results** (P1.8, P1.13, P1.16): per version, weeks live (`publishedAt` to the next version's), the weekly change of weight in that window, check-ins done and their adherence, worked out in the engine or the API, not on the device (the Tools ruling's rule, O318); a small addition to `listPlans` or a new read route. What "on pace" means for maintenance and recomposition, and which goal a past version is measured against (only the active goal is returned), are open points 4 and 22.
+7. **New meals for the whole draft** in place on the open draft, not as a new version (today generate makes a new version when one exists) (open point 23).
+
+### 10.3 Where the file and the code disagree
+
+- The safety gate's line says "a physician note is added to the plan"; the code logs the override reason with the generation and adds no note (`packages/modules/src/nutrition/plans.ts:138-151`). Open point 24.
+- The file shows no seven-day week; the shipped editor is built on days 1 to 7. Options per meal replace it (10.2 item 1).
+- The client page's Plan section (client page 5.9) still says "A 7-day draft is built from the goal and the dietary profile." This file says "A draft is built from the goal and the dietary profile, with options for each meal." Open point 25.
+
+## 11. What was left out, and why
+
+**Waits on ADR-0024** (proposed, pull request 385; only the owner accepts it; the ADR itself says no code may rely on it). Drawn in the file with "phase 2" marks or as part of them; not buildable from this doc:
+
+- The "Tune with AI" icon button on a draft (`spark`, 46 × 46, beside "Review and publish"), its lock badge (a 20 px `lens` disc at −4, −4 with an 11 px `lock`) and dimmed icon when the trial is used up.
+- The "Tune with AI" sheet: the hint, the thread (the coach's words on `lens`, radius `18px 18px 6px 18px`; the reply as plain text; the typing dots), the suggestion chip, the composer (a text area 48 to 120 tall and a 48 px send button), the trial line ("Trial: 14 of 20 requests left this month."), the proposal cards (before → after rows with an energy change, Reject and Accept, the sweep and stamp on Accept) and "Save as a rule for this client?".
+- The used-up panel ("Your trial of AI tuning is used up." and "See the paid plan").
+- The "Rules for this client" well, and "the rules" in the menu's line "Keeps the targets and the rules" where it means the client's saved rules.
+- "What the client says about the meals" (a note linked to a meal needs a schema change, P2.8).
+- The coach kitchen (not drawn here; a separate screen).
+
+Until the owner rules, the draft's action row has no AI button; what takes its place is not specified (open point 26).
+
+**Needs its own design:** the swap list ("Swap" and "Replace") and "Add a food" open stand-ins (open point 5); the complete PDF (P1.5).
+
+**Not drawn, not designed:** "Override macros" (the shipped item card's audited override; the file has no place for it) and "Apply this day to all days" (no days) (open point 27).
+
+## 12. His words, and the rulings this design records
+
+- O315 (2026-12-09): approved; "on the meal planner screen i think client name shouldnt be that highlighted at the top. it can go in the header" (the name in the strip, the plan as the heading, 5.1, 5.3); "the planner and overall coaching is not only for weight loss, there can be weight gain, recomposition, maintenance and other types (they are in the code already). so the UI shouldnt be specific to weight loss" (signed results against the goal's own pace, 5.6, 5.11); "rest looks good to me. approved from my side"; and "New draft to review (Recommended)" for "Use this plan again" (5.11: a new draft, never published directly).
+- His review of v1 (requirements note section 8, recorded by the designer): the sidebar with words and a larger page header (3.2); the AI button in place of the download button on a draft (11); no duplicate actions in the menu (5.7); "Remove option" a danger button with a confirm (5.8, 5.12); a check-in draft's changes in the rows (5.5); the plan name before generation (6, No plan); versions that open a panel with an icon that says so (5.6, 5.11); status shown once (5.1); three meals and a snack, snacks added and removed in the planner (5.4); a lock on the AI button (11).
+- O265: the glass values the file opens on. O281 to O283: the sidebar shell (3.2). O318: numbers are worked out in the engine (10.2 item 6).
+
+## 13. Acceptance
+
+The built screen matches the file at 390x844, 1100x760 and 1440x1000, light and dark, in the states of section 6 (except those waiting on ADR-0024), with the motion of section 7 and the reduced-motion rules, the keys of 8.2 and the names of 9.1; every number on it comes from the API and the engine; nothing in section 11's first list is built. The owner approves the built screen's screenshots beside the file before it merges (O149).
+
+## 14. Notes on the file
+
+### 14.1 Where the designer's notes and the file disagree
+
+- The v2 note sizes the desktop name 48/52; v3 moved the name to the strip (18/24) and the heading is the plan at 36/40. The file wins.
+- The v1 note lists four desktop shells behind a switch; v3 draws only the sidebar shell and has no switch.
+
+### 14.2 Behaviours of the file to know before building
+
+- The `kind` layer of the strip is emptied on every render; only the light behind the glass follows the state.
+- Publishing waits a fixed 1,100 ms before the page turns live.
+- "What the client ate" names its meals from the four-meal template whatever the version's meal count.
+- Discard decides between "stays live" and "no plan" by version number; the build decides by whether a live version exists.
+- The menu opens for needs review with discard disabled, though needs review is not a draft.
+
+### 14.3 Prototype defects not to copy
+
+- The dock and the sidebar draw four items without Inbox; shared 9.3 and 9.33 have five (O258).
+- A snack's "Remove" is 24 tall with an 8 px overhang (40 to touch); give it 44.
+- The out-of-range mark prints "+7%" for over and "-7%" with a hyphen for under; use a true minus, as the signed figures do.
+- The number tween and the reduced-motion rules read only the file's switch, not the system setting.
+
+## 15. React Native equivalents, in one place
+
+The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header, the stuck look from the scroll offset on the UI thread). Sheets, menu: shared 9.6, 9.25. The dialog: a `Modal` with the card spring (shared 9.54). The arrival: `withTiming(440)` on the `out` curve with `withDelay(n × 45)`. Counts: `withTiming(150)` on the cubic ease-out. The bump: `withSequence` of two timings (35% / 65% of 420 ms). The stamp and sweep: shared 9.24's. The plot: `react-native-svg` paths with `vectorEffect="nonScalingStroke"`. Haptics: 7.11. Which native parts differ is not specified in the prototype beyond these (open point 28).
+
+## 16. Open points
+
+1. A shell page header above the pane on desktop (3.2): the file draws none.
+2. The pane's largest width under the wide-window rule (O283; shared open point 47).
+3. The draft-from-a-check-in sentence when the new targets are higher ("{N} kcal a day more than version {n−1}" is a proposed default).
+4. What "on pace" means for maintenance and recomposition, and the goal figure for recomposition (the file shows 0.0; weight alone says little about a recomposition, designer's v3 note).
+5. The swap list and "Add a food": their own design (the file opens stand-ins).
+6. The review sheet's allergen line for more than one option (plural not drawn).
+7. The rename field and the plan name field: the file's bordered field, or the field well of shared 9.11 (O200).
+8. Icon shapes where the file and shared section 8 differ: `plus`, `x`, `target`, `lock` (5.14).
+9. Offline: not drawn.
+10. A refused generate for a missing height or activity level, and the generation quota: not drawn.
+11. A failed edit save or a failed publish (network, or the server's drift check): not drawn.
+12. Large numbers (a five-digit energy, a long food list) at 320 px: not checked.
+13. Motion when the plan's shape changes (snack, option, food added or removed): the file cuts.
+14. Publish's stamp: on the server's success (proposed), with a waiting look if slow (not drawn).
+15. The generating stage line: the API sends no progress; timed steps, one line, or a wait without steps.
+16. Escape with nothing open: back to the client (as the button's key hint says) or nothing (as the file does).
+17. Arrow keys in the menu (`role="menu"`).
+18. Which version is open and whether a sheet is in the page address.
+19. Contrast of sheet text over the page's dark buttons at the shipping glass values (designer's v1 finding).
+20. Right to left and system text size.
+21. The step of each household unit (the file: pieces 1, cups .25 or .5, spoons .5, grams 10): not stored; a rule in the API or data.
+22. Which goal a past version's results use (only the active goal is returned).
+23. "New meals for the whole draft": in place on the open draft, or a new version (today's generate).
+24. The safety gate's "a physician note is added to the plan": drop the clause or add the note.
+25. The client page's Plan section still says "A 7-day draft"; align it with this screen.
+26. The draft's action row before ADR-0024 is ruled: the primary alone, or a placeholder.
+27. "Override macros" and the day tools of the shipped editor: dropped, or placed somewhere.
+28. Native differences beyond section 15.
+29. Every part waiting on ADR-0024 (section 11): the AI button and lock, the tuning sheet and its cards, the trial line and used-up panel, client rules, meal feedback.
