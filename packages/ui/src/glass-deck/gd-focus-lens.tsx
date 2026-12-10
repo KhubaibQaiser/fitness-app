@@ -8,12 +8,13 @@ import { GD_LIST, gdRowHeight } from './gd-list-logic';
 import { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './gd-parts-web-css';
 import { GlassDeckRecipe } from './glass-deck-recipe';
 import { shadowCss } from './shadows';
+import { GLASS_LENS_FILL } from './tuning';
 import { useGdLensMove } from './use-gd-lens-move';
 import { useGlassDeckMode } from './use-glass-deck-mode';
 
 /**
  * Web focus lens (shared design.md 9.16): one raised plate of milk glass (the thumb recipe) under the row in
- * focus, first child of the tray. It travels by `transform` over 390 ms on the control spring and fades by
+ * focus, first child of the tray, with the lens's own fill (`GLASS_LENS_FILL`) and a `rule` ring. It travels by `transform` over 390 ms on the control spring and fades by
  * `opacity` over 240 ms; a far move or a first appearance cuts (opacity only). Reduced motion cuts and fades in 120 ms.
  */
 export const GdFocusLens = ({ index, layout, viewportHeight }: GdFocusLensProps) => {
@@ -22,6 +23,7 @@ export const GdFocusLens = ({ index, layout, viewportHeight }: GdFocusLensProps)
   const move = useGdLensMove(index, layout, viewportHeight);
   const h = gdRowHeight(layout);
   const { lift } = GD_LIST.lens;
+  const c = GLASS_DECK_COLORS[mode];
   return (
     <View
       className={`${move === 'spring' ? 'gd-lens' : 'gd-lens-cut'}${reduced ? ' gd-rm' : ''}`}
@@ -40,7 +42,7 @@ export const GdFocusLens = ({ index, layout, viewportHeight }: GdFocusLensProps)
           y: lift.y,
           blur: lift.blur,
           spread: lift.spread,
-          color: GLASS_DECK_COLORS[mode].liftSh,
+          color: c.liftSh,
         }),
       }}
     >
@@ -50,7 +52,13 @@ export const GdFocusLens = ({ index, layout, viewportHeight }: GdFocusLensProps)
       <GlassDeckRecipe
         recipe="thumb"
         radius={GD_LIST.lens.radius}
-        style={{ position: 'absolute', inset: 0 }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundColor: GLASS_LENS_FILL[mode],
+          // The thumb's ring, but in `rule`: `edge` was too faint to outline the row.
+          boxShadow: `inset 0 1px 0 ${c.edgeLo}, inset 0 0 0 1px ${c.rule}`,
+        }}
       />
     </View>
   );

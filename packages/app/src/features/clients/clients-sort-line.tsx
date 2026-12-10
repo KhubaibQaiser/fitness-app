@@ -8,7 +8,8 @@ import { CLIENTS_SORT_LINE } from './clients-layout';
 import { clientsText } from './clients-type';
 
 /**
- * The sort line (design.md 5.3): a text button under the plate whose label rolls between the two orders. 28
+ * The sort line (design.md 5.3): a text button on its own line under the plate, at the column's right
+ * (owner, 2026-12-10), whose label rolls between the two orders. 28
  * tall with 8 px of touch around it.
  */
 export const ClientsSortLine = ({
@@ -32,6 +33,7 @@ export const ClientsSortLine = ({
         paddingHorizontal: 12,
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'flex-end',
       }}
     >
       <GdPressable
@@ -50,7 +52,13 @@ export const ClientsSortLine = ({
       >
         <GdIcon name="sort" use="listStatus" color={ink} />
         <Text style={[type, { color: ink }]}>
-          <GdRoll value={CLIENTS_SORT[sort]} ready={rolls} style={type} lineHeight={20} />
+          <GdRoll
+            value={CLIENTS_SORT[sort]}
+            ready={rolls}
+            anchor="end"
+            style={type}
+            lineHeight={20}
+          />
         </Text>
       </GdPressable>
     </View>
