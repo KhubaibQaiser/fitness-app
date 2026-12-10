@@ -3,10 +3,13 @@ import { CLIENTS_PAGE_ROWS, type ClientsPages } from './clients-pages';
 
 const CHART_POINTS = 8;
 
-/** The card's weigh-ins (5.6, ruled O200): the last 8 weights of the client's progress series, oldest first. */
+/**
+ * The card's weigh-ins (5.6, ruled O200): the last 8 weights of the client's progress series in the API's
+ * order, oldest first. A weight entered with a check-in is on the check-in, so both kinds count.
+ */
 export const clientsWeights = (series: ProgressSeries): number[] =>
   series.events
-    .flatMap((e) => (e.kind === 'VITALS' && e.weightKg !== null ? [e.weightKg] : []))
+    .flatMap((e) => (e.kind !== 'PLAN_PUBLISHED' && e.weightKg !== null ? [e.weightKg] : []))
     .slice(-CHART_POINTS);
 
 /** Where a client is in the pages that have arrived, or null: the selection keeps to a client still in the list (7.4). */

@@ -101,3 +101,22 @@ export const CLIENTS_STAGE = {
   heightMs: 390,
   lightMs: 500,
 } as const;
+
+/**
+ * "Open client" (5.9): shown on desktop with a client to show, hidden while a page is open or opening. It fades
+ * in 200 ms after the card's deal (7.1 step 5); as a back move starts it fades in at once (the prototype's
+ * `close()`), and out at once as an open starts. Reduced motion: no delay.
+ */
+export const clientsOpenFade = (at: {
+  desktop: boolean;
+  client: boolean;
+  away: boolean;
+  move: 'open' | 'back' | null;
+  reduced: boolean;
+}): { shown: boolean; delayMs: number } => {
+  const shown = at.desktop && at.client && !at.away && at.move !== 'open';
+  return {
+    shown,
+    delayMs: shown && at.move === null && !at.reduced ? CLIENTS_STAGE.open.afterMs : 0,
+  };
+};

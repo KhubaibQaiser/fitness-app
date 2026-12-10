@@ -20,12 +20,13 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 /**
  * Native draw-in (9.18, designers' notes): the line's `strokeDashoffset` runs from its length to 0 over 520 ms on
  * `out` after 120 ms; the area and the end dot fade with it (the doc leaves their native values open, point 30).
- * Reduced motion shows the finished chart at once.
+ * Reduced motion, and an `instant` chart, show the finished chart at once.
  */
-export const useGdChartDraw = (weights: readonly number[], drawn: boolean) => {
+export const useGdChartDraw = (weights: readonly number[], drawn: boolean, instant = false) => {
   const { size, onLayout } = useBoxSize();
   const reduced = useReducedMotion();
-  const progress = useSharedValue(reduced ? 1 : 0);
+  const still = reduced || instant;
+  const progress = useSharedValue(still ? 1 : 0);
   const length = useMemo(
     () =>
       size === null || weights.length < GD_CHART.minPoints
@@ -34,7 +35,7 @@ export const useGdChartDraw = (weights: readonly number[], drawn: boolean) => {
     [weights, size],
   );
   useEffect(() => {
-    if (reduced) {
+    if (still) {
       progress.value = 1;
       return;
     }
@@ -44,7 +45,7 @@ export const useGdChartDraw = (weights: readonly number[], drawn: boolean) => {
           withTiming(1, { duration: GD_CHART.drawMs, easing: Easing.bezier(...GD_BEZIER.out) }),
         )
       : 0;
-  }, [drawn, reduced, progress]);
+  }, [drawn, still, progress]);
   const lineAnimated = useAnimatedProps(
     () => ({ strokeDashoffset: length * (1 - progress.value) }),
     [length],

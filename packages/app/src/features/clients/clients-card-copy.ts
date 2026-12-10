@@ -156,3 +156,9 @@ export const clientsCardView = (
 /** The stage light's family for a client (5.9); null when the role may not read the status. */
 export const clientsFamily = (row: RosterRow): Strip['family'] | null =>
   row.status === null ? null : STRIP[clientsKind(row.status)].family;
+
+/**
+ * The card's weigh-in series could not be read (5.6): said in the chart's place, at its height, with "Try
+ * again". The coordinator's default for fix round 1; the design doc does not draw this state yet.
+ */
+export const CLIENTS_CARD_WEIGH_INS_FAILED = "Couldn't load weigh-ins.";

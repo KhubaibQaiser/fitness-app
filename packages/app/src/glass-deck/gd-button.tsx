@@ -33,6 +33,8 @@ export type GdButtonProps = {
   todayRow?: boolean;
   /** A leading icon (Today's Skip: `up`), 20 px like every button icon. */
   icon?: GdIconName;
+  /** A trailing right arrow after the label on a kind that has none of its own (Clients' "Open client", 5.9). */
+  arrow?: boolean;
   /** The accessible name when it says more than the label (Today's Skip, 3.10). */
   name?: string;
   /** Icon only: the label is not drawn (Today's compact Skip, 2.3); `name` or the label still names it. */
@@ -74,6 +76,7 @@ export const GdButton = ({
   disabled = false,
   todayRow = false,
   icon,
+  arrow: trailing = false,
   name,
   iconOnly = false,
   shortcuts,
@@ -100,7 +103,7 @@ export const GdButton = ({
       <>
         {icon === undefined ? null : <GdIcon name={icon} use={look.iconUse} color={color} />}
         {iconOnly ? null : <Text style={[text, { color }]}>{label}</Text>}
-        {look.arrow ? arrow : null}
+        {look.arrow || trailing ? arrow : null}
         {ringed ? <GdButtonRing /> : null}
       </>
     ) : (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RosterRow } from '@gymos/contracts';
-import { clientsCardView } from './clients-card-copy';
+import { CLIENTS_CARD_WEIGH_INS_FAILED, clientsCardView } from './clients-card-copy';
 
 const TODAY = '2026-12-09';
 const EIGHT = [83.1, 82.6, 82.4, 81.9, 81.2, 80.8, 80.3, 80];
@@ -187,5 +187,11 @@ describe('clientsCardView: chart caption and details well (design 5.6, 5.7)', ()
     const view = clientsCardView(row(null, { status: null }), TODAY, EIGHT);
     expect(view.strip).toBeNull();
     expect(view.sentence).toBeNull();
+  });
+});
+
+describe("the card's failed weigh-ins (5.6, fix round 1)", () => {
+  it('reads "Couldn\'t load weigh-ins."', () => {
+    expect(CLIENTS_CARD_WEIGH_INS_FAILED).toBe("Couldn't load weigh-ins.");
   });
 });

@@ -2,7 +2,7 @@
 
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
-import { GD_MS } from '@gymos/ui';
+import { GD_MS, GD_OPEN_MOVE } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
 import { ClientsCard } from './clients-card';
 import { ClientsCardSkeleton } from './clients-card-skeleton';
@@ -55,7 +55,12 @@ export const ClientsStage = ({ m }: { m: ClientsScreenModel }) => {
             { position: 'absolute' },
             box === null ? null : { top: box.top, start: box.start, width: box.width },
             box === null ? null : { height: box.height },
-            web({ transition: s.heightEase }),
+            { opacity: s.fadedOut ? 0 : 1 },
+            web({
+              transition: s.fadedOut
+                ? `opacity ${GD_OPEN_MOVE.reducedOpenFadeMs}ms linear`
+                : s.heightEase,
+            }),
           ]}
         >
           <GlassDeckSurface depth="mid" radius={28} style={{ flex: 1, overflow: 'hidden' }}>
@@ -84,6 +89,7 @@ export const ClientsStage = ({ m }: { m: ClientsScreenModel }) => {
                     today={m.today}
                     bp={m.layout.bp}
                     pad={pad}
+                    instant={s.instant}
                   />
                 </View>
               </ScrollView>
@@ -104,13 +110,20 @@ export const ClientsStage = ({ m }: { m: ClientsScreenModel }) => {
               opacity: s.openShown ? 1 : 0,
             },
             web({
-              transition: `opacity ${m.reduced ? GD_MS.reduced : CLIENTS_STAGE.open.fadeMs}ms ${m.reduced ? 'linear' : 'ease'},${s.heightEase}`,
+              // `none` is not valid in a list: while the height does not ease, the opacity still fades.
+              transition: [
+                `opacity ${m.reduced ? GD_MS.reduced : CLIENTS_STAGE.open.fadeMs}ms ${m.reduced ? 'linear' : 'ease'} ${s.openDelay}ms`,
+                s.heightEase === 'none' ? null : s.heightEase,
+              ]
+                .filter((t) => t !== null)
+                .join(','),
             }),
           ]}
         >
           <GdButton
             kind="quiet"
             label={CLIENTS_WORDS.openClient}
+            arrow
             onPress={s.onOpen}
             shortcuts="Enter"
             disabled={!s.openShown}

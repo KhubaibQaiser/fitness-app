@@ -6,6 +6,7 @@ import { GdIcon, GdWeighInChart, type GdBreakpoint } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import { GdSkeletonBlock } from '../../glass-deck/gd-skeleton-block';
 import { gdText } from '../../glass-deck/gd-text';
+import { CLIENTS_CARD_WEIGH_INS_FAILED } from './clients-card-copy';
 import { ClientsCardDetails } from './clients-card-details';
 import { CLIENTS_WORDS } from './clients-copy';
 import { clientsText } from './clients-type';
@@ -24,11 +25,14 @@ export const ClientsCard = ({
   today,
   bp,
   pad,
+  instant,
 }: {
   row: RosterRow;
   today: string;
   bp: GdBreakpoint;
   pad: number;
+  /** The chart is drawn already, with no draw-in: the card is back from the client's page (7.8). */
+  instant: boolean;
 }) => {
   const { c, view, weights, failed, retry } = useClientsCard(row, today);
   const { strip, figure } = view;
@@ -102,6 +106,7 @@ export const ClientsCard = ({
             kind={strip?.color ?? 'ink'}
             plotHeight={112}
             drawn
+            instant={instant}
             latest={view.chartLatest !== null}
           />
         ) : failed ? (
@@ -110,7 +115,7 @@ export const ClientsCard = ({
             style={{ height: CHART_HEIGHT, justifyContent: 'center', alignItems: 'center', gap: 4 }}
           >
             <Text style={[clientsText(13, 400), { color: c.ink2 }]}>
-              {CLIENTS_WORDS.moreFailed}
+              {CLIENTS_CARD_WEIGH_INS_FAILED}
             </Text>
             <GdPressable
               role="button"

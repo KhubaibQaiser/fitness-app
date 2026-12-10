@@ -99,3 +99,24 @@ describe('CLIENTS_STAGE (design.md 7.1 step 5, 7.6, 5.9)', () => {
     });
   });
 });
+
+describe('clientsOpenFade: "Open client" shown, and its fade-in delay (5.9, 7.1 step 5, 7.8)', () => {
+  const at = { desktop: true, client: true, away: false, move: null, reduced: false } as const;
+  it('fades in 200 ms after the card is dealt (the constant, not a literal)', async () => {
+    const { CLIENTS_STAGE, clientsOpenFade } = await import('./clients-motion');
+    expect(clientsOpenFade(at)).toEqual({ shown: true, delayMs: CLIENTS_STAGE.open.afterMs });
+    expect(CLIENTS_STAGE.open.afterMs).toBe(200);
+  });
+  it('fades in at once as the back move starts, and out at once as an open starts', async () => {
+    const { clientsOpenFade } = await import('./clients-motion');
+    expect(clientsOpenFade({ ...at, move: 'back' })).toEqual({ shown: true, delayMs: 0 });
+    expect(clientsOpenFade({ ...at, move: 'open' })).toEqual({ shown: false, delayMs: 0 });
+  });
+  it('is hidden with nobody to show, while a page is open, and on the phone; no delay under reduced motion', async () => {
+    const { clientsOpenFade } = await import('./clients-motion');
+    expect(clientsOpenFade({ ...at, client: false }).shown).toBe(false);
+    expect(clientsOpenFade({ ...at, away: true }).shown).toBe(false);
+    expect(clientsOpenFade({ ...at, desktop: false }).shown).toBe(false);
+    expect(clientsOpenFade({ ...at, reduced: true })).toEqual({ shown: true, delayMs: 0 });
+  });
+});

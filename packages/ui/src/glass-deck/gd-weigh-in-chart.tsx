@@ -24,6 +24,8 @@ export type GdWeighInChartProps = {
   plotHeight?: number;
   /** True once the card is on top: starts the draw-in. */
   drawn: boolean;
+  /** Drawn already, with no wipe: the Clients card coming back from the client's page (Clients 7.8). */
+  instant?: boolean;
   /** "latest X kg" at the caption's right. Clients leaves it out where the card's figure already says the weight (Clients 5.6). */
   latest?: boolean;
 };
@@ -37,17 +39,22 @@ export const GdWeighInChart = ({
   kind,
   plotHeight,
   drawn,
+  instant = false,
   latest: showLatest = true,
 }: GdWeighInChartProps) => {
   const c = GLASS_DECK_COLORS[useGlassDeckMode()];
   const mode = gdChartMode(weights.length);
-  const { size, onLayout, plotRef, plotStyle, parts } = useGdChartDraw(weights, drawn);
+  const { size, onLayout, plotRef, plotStyle, parts } = useGdChartDraw(weights, drawn, instant);
   const label = gdTextStyle('smallLabel', 'phone');
   const latest = gdChartLatest(weights);
   const name = gdChartName(weights);
   const dotColor = c[kind];
   return (
     <View
+      // Web reads `role` and `aria-label`; native needs `accessible` to read the block as one element.
+      accessible={name !== null}
+      accessibilityRole={name === null ? undefined : 'image'}
+      accessibilityLabel={name ?? undefined}
       role={name === null ? undefined : 'img'}
       aria-label={name ?? undefined}
       style={{ flex: 1 }}

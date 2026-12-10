@@ -25,7 +25,7 @@ import {
 } from '@gymos/ui';
 import { clientsFamily } from './clients-card-copy';
 import { clientsCardHeight, clientsStage } from './clients-layout';
-import { CLIENTS_STAGE } from './clients-motion';
+import { CLIENTS_STAGE, clientsOpenFade } from './clients-motion';
 import { CLIENTS_LIST_ID, clientsRowDomId } from './use-clients-keys';
 import type { ClientsScreenModel } from './use-clients-screen';
 
@@ -146,6 +146,13 @@ export const useClientsStage = (m: ClientsScreenModel) => {
 
   // Shared 9.20: the card's box and radius fly on the layout spring; position and size move, never scale.
   const flown = useRef<typeof move>(null);
+  const flying = useRef<Animation[]>([]);
+  // No move any more (the navigation did not land, so the list came back): the card returns to its own styles.
+  useLayoutEffect(() => {
+    if (move !== null) return;
+    flying.current.forEach((a) => a.cancel());
+    flying.current = [];
+  }, [move]);
   useLayoutEffect(() => {
     const el = wrapEl();
     const glass = glassEl();
@@ -155,7 +162,13 @@ export const useClientsStage = (m: ClientsScreenModel) => {
     if (rest !== null && contentHeight === null) return;
     flown.current = move;
     const list = m.layout.list;
-    let from = rest;
+    const contentEl = content.current as unknown as HTMLElement | null;
+    // Desktop: from the card's height for the content drawn now. A swap less than a frame old may not have
+    // reported its new height yet (an open within 120 ms of an arrow key).
+    let from =
+      rest === null || stage === null || contentEl === null
+        ? rest
+        : { ...rest, height: clientsCardHeight(contentEl.offsetHeight, height, stage.top) };
     if (from === null) {
       // Phone: the tapped row's box in the stage. Its place comes from the list's own box, because a row that
       // is still entering is drawn at .96 and would measure small. A row no longer in the page is a cut.
@@ -197,7 +210,6 @@ export const useClientsStage = (m: ClientsScreenModel) => {
     } as const;
     const linear = { ...spring, easing: 'linear' };
     const fades = gdMoveFrames(move.dir, list);
-    const contentEl = content.current as unknown as HTMLElement | null;
     const running = [
       el.animate(boxes.map(frame), spring),
       glass.animate(
@@ -209,6 +221,7 @@ export const useClientsStage = (m: ClientsScreenModel) => {
         : [contentEl.animate(fades.content, linear)]),
       ...(fades.card === null ? [] : [glass.animate(fades.card, linear)]),
     ];
+    flying.current = running;
     const done = () => {
       // Back: the card is at rest again and its own styles place it. Open: it holds the page's box until the route swaps.
       if (!open) running.forEach((a) => a.cancel());
@@ -220,7 +233,13 @@ export const useClientsStage = (m: ClientsScreenModel) => {
     });
   }, [move, shownId, contentHeight]);
 
-  const idle = move === null && !m.away;
+  const openFade = clientsOpenFade({
+    desktop: m.desktop,
+    client: shown !== null,
+    away: m.away,
+    move: move?.dir ?? null,
+    reduced,
+  });
   return {
     stage,
     shown,
@@ -240,7 +259,12 @@ export const useClientsStage = (m: ClientsScreenModel) => {
         : 'none',
     contentFade: `opacity ${reduced ? GD_MS.reduced : CLIENTS_STAGE.swap.fadeMs}ms ${reduced ? 'linear' : 'ease'}`,
     family: m.desktop && target !== null ? clientsFamily(target) : null,
-    openShown: m.desktop && shown !== null && idle,
+    openShown: openFade.shown,
+    openDelay: openFade.delayMs,
+    /** Reduced motion: the open is a 120 ms fade of the list and the stage before the route (7.11). */
+    fadedOut: reduced && m.away && move === null && !m.returning,
+    /** The chart is drawn already when the card comes back from the client's page (7.8). */
+    instant: shown !== null && shown.id === m.backId,
     onContentLayout: (e: LayoutChangeEvent) => setContentHeight(e.nativeEvent.layout.height),
     onOpen: () => {
       if (m.selected !== null) m.onRow(m.selected);
