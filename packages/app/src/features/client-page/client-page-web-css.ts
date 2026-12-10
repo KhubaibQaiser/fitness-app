@@ -141,8 +141,9 @@ export const clientPageWebCss = (): string => {
     `${T}{--in:20px;}` +
     // The roster beside the pane stays usable (3.2): only the pane, the open menu and its scrim take the pointer.
     `${T}{pointer-events:none;}${T} .card2,${T} .menu.on,${T} .scrim.on{pointer-events:auto;}` +
-    // The roster screen under the page draws the sky there; the page's own would hide the list (3.2).
-    `${T}>.${GD_SKY_CLASS}{display:none;}` +
+    // The roster screen under the page draws the sky there; the page's own would hide the list (3.2). Only once the
+    // roster is mounted (`gd-cl`), so a direct load keeps the page's own sky on its first paint.
+    `body:has(.gd-cl) ${T}>.${GD_SKY_CLASS}{display:none;}` +
     `${T} .card2{inset:${d.top}px ${d.compactEnd}px 24px ${d.compactStart}px;}` +
     // The pane hugs its content once measured (3.2); loading, the error and the move's landing keep the full box.
     `${T} .card2.fit{bottom:max(24px,calc(100% - ${d.top}px - var(--ph,9999px)));transition:bottom var(--t-lay) var(--sp-lay);}` +

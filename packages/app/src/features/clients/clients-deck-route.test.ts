@@ -13,9 +13,12 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
   it('leaves the intake and the editors their whole viewport', () => {
     for (const path of [
       '/clients/new',
-      '/clients/c1/goal',
-      '/clients/c1/plan',
+      '/clients/c1/goal/new',
       '/clients/c1/vitals/new',
+      '/clients/c1/check-in',
+      '/clients/c1/dietary',
+      '/clients/c1/plan',
+      '/clients/c1/check-ins/k1',
     ])
       expect(clientsDeckRoute(path)).toEqual({ deck: false, openId: null });
   });

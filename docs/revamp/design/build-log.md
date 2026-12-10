@@ -1033,3 +1033,15 @@ Merged `origin/main` (conflicts in `route-map.test.ts` and `gd-well-section.tsx`
 4. **Sign-out sheet button:** the 60 px box is gone. The fault was in the shared button, not the missing `box`: a form primary's row used `flex: 1` (zero basis), which beat the height in a column of unset height. The form primary's row now uses `flexGrow: 1`; other buttons are unchanged. The sheet uses `box` (56, radius 16) and an 8 px gap. Measured at 1440 and 390: both buttons 56 tall, 8 apart.
 5. **Privacy and guidance sentences** are one constant (`privacy-copy.ts`) used by the About well and the native settings screen.
 6. **Limit:** signing out while `/v1/me` is still loading skips clearing this account's device storage, because `use-logout.ts` reads the user id from the loaded `me` data (not changed here, out of scope). A failed sign-out still navigates to sign-in and the "sign out failed" line is dead: existing behaviour in `use-logout.ts`, reported to the owner separately.
+
+### 2026-12-10, the client page (S04) pull request 1 of 4: fix round 2
+
+1. **Merged `origin/main`** (Account, PR 411). `route-map.test.ts` and the native layout keep both sides: the client page and `/settings` own the viewport, and native keeps its tab bar on both.
+2. **A stale in-place switch no longer survives leaving Clients.** The store clears when the roster unmounts, when the page closes, and when the open client changes to one that is neither the switch's target nor still pending (`clientsSwitchSettle`). Opening the old client later no longer fades its content to nothing, and the new one no longer takes the "arrived in place" path. Unit tested (`clients-switch.test.ts`, red first).
+3. **Closing within 120 ms of an in-place switch** clears the pending replace, `goingTo` and the store, so the closed page is not reopened.
+4. **A landing page keeps a later pending switch.** `goingTo` resets only when it equals the client that landed, and a page clears the store only when it is the switch's target (`clientsSwitchLand`), so C opens as an in-place switch after B lands.
+5. **A direct load of `/clients/{id}` keeps the page's own sky** until the roster is mounted: the CSS that hides it is gated on `body:has(.gd-cl)`, a class on the roster's root. Measured in Chromium at 1440 on a production build: the first frame shows the page's sky, and no frame had neither sky.
+6. **`clients-deck-route.test.ts`** uses the real editor paths (`goal/new`, `vitals/new`, `check-in`, `dietary`, `plan`, `check-ins/{id}`, `clients/new`).
+7. **Pace sentence left as is.** Design 5 reads "{d} kg ahead|behind the planned pace.", with no "of", and the shipped string matches it. Not changed; the owner may want "ahead of" in the doc and the build together.
+
+Browser check (production build, in-memory API, throwaway ports): open A, switch to B, at once Today, back to Clients, open A: its content is at opacity 1 after the animations finish.

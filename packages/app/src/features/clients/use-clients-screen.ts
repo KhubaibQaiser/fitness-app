@@ -46,7 +46,7 @@ import { clientsLayout, clientsResetTop, clientsScrollFor } from './clients-layo
 import { CLIENTS_MOTION, CLIENTS_STAGE } from './clients-motion';
 import { clientsRowAt } from './clients-pages';
 import { createClientsScrollStore } from './clients-scroll-store';
-import { clientsSwitchSet } from './clients-switch';
+import { clientsSwitchSet, clientsSwitchSettle } from './clients-switch';
 import { useClientsChipCounts } from './use-clients-chip-counts';
 import { CLIENTS_COLUMN_ID, clientsRowDomId, useClientsKeys } from './use-clients-keys';
 import { useClientsRoster } from './use-clients-roster';
@@ -132,6 +132,8 @@ export const useClientsScreen = (openId: string | null = null) => {
   useEffect(
     () => () => {
       if (switchTimer.current !== null) clearTimeout(switchTimer.current);
+      // Leaving Clients before the switch landed: nothing may say a page is leaving or arrived in place later.
+      clientsSwitchSet(null);
     },
     [],
   );
@@ -303,10 +305,15 @@ export const useClientsScreen = (openId: string | null = null) => {
   if (openWas !== openId) {
     setOpenWas(openId);
     if (openId !== null) {
-      setGoingTo(null);
+      // Only the client that landed ends the lens's trip; a later choice (still pending) keeps it.
+      if (goingTo === openId) setGoingTo(null);
       setMove(null);
       setAway(false);
     } else if (desktop) {
+      // The page closed within the swap delay: the pending replace must not reopen it.
+      if (switchTimer.current !== null) clearTimeout(switchTimer.current);
+      switchTimer.current = null;
+      setGoingTo(null);
       const at = clientsIndexOf(roster.pages, openWas);
       if (at !== null) setCursor(at);
       setOwed(openWas);
@@ -315,6 +322,7 @@ export const useClientsScreen = (openId: string | null = null) => {
     }
   }
   useEffect(() => {
+    clientsSwitchSettle(openId, goingTo);
     if (openId === null) return;
     // The open landed: the fallback for a route that never lands is off, and a later open may run.
     if (landTimer.current !== null) clearTimeout(landTimer.current);

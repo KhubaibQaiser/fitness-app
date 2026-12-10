@@ -17,6 +17,16 @@ export const clientsSwitchSet = (next: ClientsSwitch | null): void => {
   listeners.forEach((listener) => listener());
 };
 
+/** A page that landed clears the switch only if it is the one the switch goes to (a later switch stays). */
+export const clientsSwitchLand = (clientId: string): void => {
+  if (now?.to === clientId) clientsSwitchSet(null);
+};
+
+/** The open client changed (or the page closed): a switch that is neither landing nor still pending is stale. */
+export const clientsSwitchSettle = (open: string | null, pending: string | null): void => {
+  if (now !== null && now.to !== open && now.to !== pending) clientsSwitchSet(null);
+};
+
 export const clientsSwitchSubscribe = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => {

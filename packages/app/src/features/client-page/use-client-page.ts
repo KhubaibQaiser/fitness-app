@@ -18,8 +18,8 @@ import { CLIENTS_STAGE } from '../clients/clients-motion';
 import {
   clientsPaneHeight,
   clientsPaneHeightSet,
+  clientsSwitchLand,
   clientsSwitchNow,
-  clientsSwitchSet,
   clientsSwitchSubscribe,
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
@@ -125,7 +125,7 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   // Arrived in place: the switch is over, the pane starts at the last one's height and finishes its dip (7.4).
   useLayoutEffect(() => {
     if (!switched) return;
-    clientsSwitchSet(null);
+    clientsSwitchLand(clientId);
     if (ph !== null) root.current?.style.setProperty('--ph', `${ph}px`);
     if (!reduced) dip(root.current?.querySelector('.card2'), CLIENTS_STAGE.swap.atMs);
   }, []);

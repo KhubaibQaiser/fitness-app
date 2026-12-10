@@ -28,7 +28,7 @@ export const ClientsScreen = ({ openId = null }: { openId?: string | null }) => 
   const m = useClientsScreen(openId);
   const note = m.roster.failed ? CLIENTS_NOTE.error : m.firstRun ? CLIENTS_NOTE.first : null;
   return (
-    <View style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>
+    <Box className="gd-cl" style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>
       <GlassDeckSky veil />
       {m.mounted ? (
         <>
@@ -59,6 +59,6 @@ export const ClientsScreen = ({ openId = null }: { openId?: string | null }) => 
           <Text>{m.say}</Text>
         </View>
       ) : null}
-    </View>
+    </Box>
   );
 };
