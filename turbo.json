@@ -56,7 +56,7 @@
       "outputs": ["coverage/**"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/docs/revamp/design/clients/design.md",
+        "$TURBO_ROOT$/docs/revamp/design/**",
         "$TURBO_ROOT$/apps/web/app/**",
         "$TURBO_ROOT$/apps/web/next.config.mjs",
         "$TURBO_ROOT$/apps/mobile/app/**",
