@@ -1,12 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
-import type {
-  LayoutChangeEvent,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  ScrollView,
-} from 'react-native';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { storage, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
@@ -20,7 +15,7 @@ import {
   useReducedMotion,
 } from '@gymos/ui';
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
-import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
+import { useGdListScroller } from '../../glass-deck/use-gd-list-scroller';
 import { clientsAddressRead, clientsAddressWrite } from './clients-address';
 import { clientsFocusAfterClose, clientsIndexOf } from './clients-card-data';
 import {
@@ -181,23 +176,19 @@ export const useClientsScreen = (openId: string | null = null) => {
   const [pressed, setPressed] = useState<number | null>(null);
   const [pinned, setPinned] = useState(false);
 
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const search = useRef<GdInputInstance>(null);
-  // Desktop: the title row, the plate and the sort line, fixed over the tray's own scroller.
-  const head = useRef<unknown>(null);
-  useClientsWheel(head, scroller, mounted && desktop);
-  const [store] = useState(createClientsScrollStore);
-
   // The window is asked for before the count is known (the count comes with the rows), then held inside it.
   // `useGdListWindow` measures from the tray's top and is handed the scroller's offset. On desktop that is the
   // tray's own scroller, so the two agree; on the phone the column's offset is further along by the title, the
   // plate and the sort line (three or four rows): its overscan of six covers that.
-  const raw = useGdListWindow(Number.MAX_SAFE_INTEGER, layout.list, layout.height);
-  // A jump moves the window with it, so the rows (or waiting rows) at the new place are there at once.
-  const scrollTo = (top: number) => {
-    raw.moveTo(top);
-    scroller.current?.scrollTo({ y: top, animated: false });
-  };
+  const raw = useGdListScroller(Number.MAX_SAFE_INTEGER, layout.list, layout.height);
+
+  const search = useRef<GdInputInstance>(null);
+  // Desktop: the title row, the plate and the sort line, fixed over the tray's own scroller.
+  const head = useRef<unknown>(null);
+  useClientsWheel(head, raw.ref, mounted && desktop);
+  const [store] = useState(createClientsScrollStore);
+
+  const { scrollTo } = raw;
   const roster = useClientsRoster({ q, ...view }, raw);
   const windowed = {
     start: Math.min(roster.count, raw.start),
@@ -536,14 +527,14 @@ export const useClientsScreen = (openId: string | null = null) => {
     /** Desktop: the box the client's page takes beside the column. */
     pane: clientsPaneBox(layout, width, height),
     say,
-    refs: { scroller, search, head },
+    refs: { scroller: raw.ref, search, head },
+    list: raw,
     store,
     listKey,
     rowAt,
     scrollTo,
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-      raw.onScroll(e);
       store.set({
         top: contentOffset.y,
         height: contentSize.height,
@@ -555,7 +546,6 @@ export const useClientsScreen = (openId: string | null = null) => {
       release();
     },
     onLayout: (e: LayoutChangeEvent) => {
-      raw.onLayout(e);
       // The scrubber is in the page (hidden) before the first scroll, so its first showing fades like the rest.
       store.set({ ...store.get(), client: e.nativeEvent.layout.height });
     },

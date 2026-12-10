@@ -1,7 +1,8 @@
 'use client';
 
-import { ScrollView, View } from 'react-native';
-import { GdFocusLens, GdListTray, GdWaitingRow, type GlassLook } from '@gymos/ui';
+import { View } from 'react-native';
+import { GD_LIST, GdFocusLens, GdListTray, GdWaitingRow, type GlassLook } from '@gymos/ui';
+import { GdListScroller } from '../../glass-deck/gd-list-scroller';
 import type { DeckClient } from './today-deck-data';
 import { TodayRailRow } from './today-rail-row';
 import { useTodayRail } from './use-today-rail';
@@ -22,7 +23,7 @@ export type TodayRailProps = {
 
 /**
  * Desktop: the queue as the shared list (design.md 3.3, shared 9.16), the focus lens under the client who
- * is up. The tray scrolls and draws only the rows in view (4.4, O227); its height still comes from the
+ * is up. The tray scrolls in the shared list scroller, as Clients' (no chaining to the page, no bar), and draws only the rows in view (4.4, O227); its height still comes from the
  * count, so the scroll bar is true. While loading the tray holds waiting rows (O225).
  */
 export const TodayRail = ({
@@ -45,11 +46,9 @@ export const TodayRail = ({
       role="navigation"
       style={{ marginTop: 12, flex: 1, minHeight: 0 }}
     >
-      <ScrollView
-        style={{ flex: 1 }}
-        onScroll={rail.onScroll}
-        onLayout={rail.onLayout}
-        scrollEventThrottle={16}
+      <GdListScroller
+        scroller={rail.scroller}
+        style={{ flex: 1, borderRadius: GD_LIST.tray.radius }}
       >
         <GdListTray count={count} layout="desktop" look={look}>
           <GdFocusLens
@@ -84,7 +83,7 @@ export const TodayRail = ({
             </View>
           )}
         </GdListTray>
-      </ScrollView>
+      </GdListScroller>
     </View>
   );
 };

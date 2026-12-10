@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { gdDrawnRows } from '@gymos/ui';
-import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
+import { useGdListScroller } from '../../glass-deck/use-gd-list-scroller';
 
 /**
  * The desktop list's drawn rows and handlers that keep one identity, so the memoised rows re-render only
@@ -15,17 +15,16 @@ export const useTodayRail = (
   viewportHeight: number,
   onJump: (id: string) => void,
 ) => {
-  const win = useGdListWindow(count, 'desktop', viewportHeight);
+  const scroller = useGdListScroller(count, 'desktop', viewportHeight);
   const [focused, setFocused] = useState<number | null>(null);
   const latest = useRef(onJump);
   latest.current = onJump;
   const jump = useCallback((id: string) => latest.current(id), []);
   const pinned = focused === null ? [lens] : [lens, focused - 1, focused, focused + 1];
   return {
-    drawn: gdDrawnRows(win, count, pinned),
+    drawn: gdDrawnRows(scroller, count, pinned),
     jump,
     onFocusRow: setFocused,
-    onScroll: win.onScroll,
-    onLayout: win.onLayout,
+    scroller,
   };
 };
