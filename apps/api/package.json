@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.17",
-    "@types/node": "^26.1.2",
+    "@types/node": "^26.6.11",
     "@types/pdfkit": "^0.17.7",
     "drizzle-orm": "^0.45.4",
     "vitest": "^4.1.12"
