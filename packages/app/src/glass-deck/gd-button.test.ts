@@ -160,3 +160,24 @@ describe('GdButton header: a screen primary in its header', () => {
     expect(icon?.props).toMatchObject({ name: 'up', use: 'default' });
   });
 });
+
+// Clients 5.9: "Open client" is the quiet far-glass button with a right arrow after its words.
+describe('GdButton arrow: a trailing right arrow on a kind that has none of its own', () => {
+  // Down through the far glass (quiet) and the fragment to the body's parts.
+  const kids = (el: El): El[] => {
+    const inner = el.props.children as El | (El | null)[];
+    return Array.isArray(inner) ? (inner.filter(Boolean) as El[]) : kids(inner);
+  };
+  it('draws the arrow after the words when asked', async () => {
+    const el = await render({ kind: 'quiet', label: 'Open client', arrow: true, onPress: press });
+    const [words, arrow] = kids(el);
+    expect(words?.props.children).toBe('Open client');
+    expect((arrow?.props.children as El).props).toMatchObject({ name: 'rightArrow' });
+  });
+  it('leaves every kind as it was without the prop', async () => {
+    const quiet = await render({ kind: 'quiet', label: 'x', onPress: press });
+    expect(kids(quiet).map((k) => k.type)).toEqual(['Text']);
+    const primary = await render({ kind: 'primary', label: 'x', onPress: press });
+    expect(kids(primary).map((k) => k.type)).toEqual(['Text', 'View']);
+  });
+});

@@ -5,14 +5,17 @@ import {
   clientsForget,
   clientsKeep,
   clientsKept,
+  clientsMark,
+  clientsMarked,
 } from './clients-kept';
 
 describe('the list as it was left for a client page (section 4)', () => {
   it('is there for the mount that comes back, every time it looks (Strict Mode looks twice), until that mount forgets it', () => {
     expect(clientsKept()).toBeNull();
-    clientsKeep({ top: 4120, typed: 'am', cursor: 61 });
-    expect(clientsKept()).toEqual({ top: 4120, typed: 'am', cursor: 61 });
-    expect(clientsKept()).toEqual({ top: 4120, typed: 'am', cursor: 61 });
+    const left = { top: 4120, typed: 'am', cursor: 61, openId: 'c1' };
+    clientsKeep(left);
+    expect(clientsKept()).toEqual(left);
+    expect(clientsKept()).toEqual(left);
     clientsForget();
     expect(clientsKept()).toBeNull();
   });
@@ -40,5 +43,21 @@ describe("the chips' last counts, so the hidden counts of a loading plate take t
     '{"all":-1,"attention":1,"new":1,"onTrack":1}',
   ])('throws on a stored value that is not four whole counts: %s', (raw) => {
     expect(() => clientsCountsRead(raw)).toThrow();
+  });
+});
+
+describe("the browser's Back plays the back move; any other way to the list cuts (open point 17)", () => {
+  it("marks the list's history entry with the opened client, keeping what the router stored there", () => {
+    expect(clientsMark({ tree: 1 }, 'c1')).toEqual({ tree: 1, gymosOpenClient: 'c1' });
+    expect(clientsMark(null, 'c1')).toEqual({ gymosOpenClient: 'c1' });
+  });
+  it('reads the mark back, and nothing from an entry without one', () => {
+    expect(clientsMarked({ tree: 1, gymosOpenClient: 'c1' })).toBe('c1');
+    expect(clientsMarked({ tree: 1 })).toBeNull();
+    expect(clientsMarked(null)).toBeNull();
+    expect(clientsMarked('text')).toBeNull();
+  });
+  it('takes the mark off again', () => {
+    expect(clientsMark({ tree: 1, gymosOpenClient: 'c1' }, null)).toEqual({ tree: 1 });
   });
 });

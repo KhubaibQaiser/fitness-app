@@ -6,6 +6,7 @@ import { CLIENTS_WORDS } from './clients-copy';
 import { CLIENTS_MOTION } from './clients-motion';
 import { ClientsRow } from './clients-row';
 import { clientsText } from './clients-type';
+import { CLIENTS_LIST_ID } from './use-clients-keys';
 import type { ClientsScreenModel } from './use-clients-screen';
 import { useClientsTray } from './use-clients-tray';
 
@@ -31,7 +32,7 @@ export const ClientsTray = ({ m }: { m: ClientsScreenModel }) => {
         <GdFocusLens index={m.lens} layout={layout} viewportHeight={m.layout.height} />
         <View
           ref={list as never}
-          nativeID="clients-list"
+          nativeID={CLIENTS_LIST_ID}
           role="list"
           aria-label={`Clients, ${count} shown`}
           style={{ opacity: m.slow ? CLIENTS_MOTION.slowAnswer.opacity : 1 }}

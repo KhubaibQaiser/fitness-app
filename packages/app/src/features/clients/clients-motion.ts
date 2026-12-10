@@ -86,3 +86,37 @@ export const clientsReflow = (
   }
   return moves;
 };
+
+/** The stage's motion (7.1 step 5, 7.6, 5.9), at normal speed. */
+export const CLIENTS_STAGE = {
+  /** The card is dealt in on the card spring. */
+  deal: { dy: '46%', scale: 0.94, ms: 440 },
+  /** "Open client" fades in, and out. */
+  open: { fadeMs: 240, afterMs: 200 },
+  /** The content fades toward 0 and is replaced `atMs` in; the fade then reverses. */
+  swap: { fadeMs: 240, atMs: 120 },
+  /** The card dips to `scale` at `at` of `ms`, `ease-out`. */
+  dip: { scale: 0.985, at: 0.3, ms: 416 },
+  /** The card's height and "Open client"'s place, on the control spring curve. */
+  heightMs: 390,
+  lightMs: 500,
+} as const;
+
+/**
+ * "Open client" (5.9): shown on desktop with a client to show, hidden while a page is open or opening. It fades
+ * in 200 ms after the card's deal (7.1 step 5); as a back move starts it fades in at once (the prototype's
+ * `close()`), and out at once as an open starts. Reduced motion: no delay.
+ */
+export const clientsOpenFade = (at: {
+  desktop: boolean;
+  client: boolean;
+  away: boolean;
+  move: 'open' | 'back' | null;
+  reduced: boolean;
+}): { shown: boolean; delayMs: number } => {
+  const shown = at.desktop && at.client && !at.away && at.move !== 'open';
+  return {
+    shown,
+    delayMs: shown && at.move === null && !at.reduced ? CLIENTS_STAGE.open.afterMs : 0,
+  };
+};

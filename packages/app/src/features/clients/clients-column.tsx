@@ -2,7 +2,7 @@
 
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
-import { GD_LIST } from '@gymos/ui';
+import { GD_LIST, GD_MS, GD_OPEN_MOVE } from '@gymos/ui';
 import { ClientsChipNote } from './clients-chip-note';
 import { clientsEmptyNote } from './clients-copy';
 import { ClientsPlate } from './clients-plate';
@@ -11,7 +11,7 @@ import { ClientsSortLine } from './clients-sort-line';
 import { ClientsTitleRow } from './clients-title-row';
 import { ClientsTray } from './clients-tray';
 import { CLIENTS_STYLE_HREF, clientsRingClass, clientsWebCss } from './clients-web-css';
-import type { ClientsScreenModel } from './use-clients-screen';
+import { CLIENTS_COLUMN_ID, type ClientsScreenModel } from './use-clients-screen';
 
 // Web: the list does not chain its overscroll to the page (design.md 3.1); not a React Native style.
 const CONTAIN = { overscrollBehavior: 'contain' } as unknown as ViewStyle;
@@ -43,12 +43,16 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
   return (
     <Box
       className={clientsRingClass(m.theme)}
+      // While a client is open the column is faded out, and the screen's model holds it inert (shared 9.20).
+      id={CLIENTS_COLUMN_ID}
       style={{
         position: 'absolute',
         top: layout.top,
         start: layout.start,
         width: layout.width,
         bottom: 0,
+        opacity: m.away ? 0 : 1,
+        transition: `opacity ${m.reduced ? GD_MS.reduced : GD_OPEN_MOVE.listFadeMs}ms ${m.reduced ? 'linear' : 'ease'}`,
       }}
     >
       <style href={CLIENTS_STYLE_HREF} precedence="default">
