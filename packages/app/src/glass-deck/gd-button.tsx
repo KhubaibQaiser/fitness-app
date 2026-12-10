@@ -17,6 +17,7 @@ import {
   type GdButtonKind,
   type GdIconName,
 } from '@gymos/ui';
+import { GdButtonRing } from './gd-button-ring';
 import { GdGoBody } from './gd-go-body';
 import type { GdButtonForm } from './gd-go-types';
 import { GdPressable } from './gd-pressable';
@@ -82,7 +83,9 @@ export const GdButton = ({
 }: GdButtonProps) => {
   if (form !== undefined && kind !== 'primary')
     throw new Error(`GdButton: form is for the primary, not ${kind}`);
-  const { look, lens, color, text, reduced } = useGdButton(kind, todayRow);
+  const { look, lens, color, text, reduced, mode } = useGdButton(kind, todayRow);
+  // The header size draws its own focus ring (`GdButtonRing`), on whatever screen it stands.
+  const ringed = kind === 'header';
   const [hover, setHover] = useState(false);
   const onLens = look.ground === 'lens';
   const arrow = (
@@ -98,6 +101,7 @@ export const GdButton = ({
         {icon === undefined ? null : <GdIcon name={icon} use={look.iconUse} color={color} />}
         {iconOnly ? null : <Text style={[text, { color }]}>{label}</Text>}
         {look.arrow ? arrow : null}
+        {ringed ? <GdButtonRing /> : null}
       </>
     ) : (
       <GdGoBody label={label} form={form} textStyle={text} color={color} arrow={arrow} />
@@ -121,6 +125,7 @@ export const GdButton = ({
       role={role}
       hitSlopY={hitSlopY}
       aria-label={form === undefined ? (name ?? label) : gdGoWords(label, form)}
+      {...(ringed ? { dataSet: { gdRing: mode } } : {})}
       {...(shortcuts === undefined ? {} : { 'aria-keyshortcuts': shortcuts })}
       disabled={disabled}
       onPress={form === undefined || gdGoCanPress(form.phase) ? onPress : ignorePress}

@@ -10,7 +10,8 @@ const rings = (mode: GlassDeckMode): string => {
   const at = `.${clientsRingClass(mode)}`;
   return (
     // The default ring: 2 px `focus`, 3 px inside the control (shared 12).
-    `${at} [role=button]:focus-visible,${at} [role=link]:focus-visible{outline:2px solid ${c.focus};outline-offset:-3px;}` +
+    // Not a button that rings itself (the shared header button, "New client").
+    `${at} [role=button]:not([data-gd-ring]):focus-visible,${at} [role=link]:not([data-gd-ring]):focus-visible{outline:2px solid ${c.focus};outline-offset:-3px;}` +
     // A chip (shared 9.1) and a row (9.16, on the row's radius): 2 px inside.
     `${at} [role=group] [role=button]:focus-visible{outline-offset:-2px;}` +
     `${at} [role=listitem] [role=button]:focus-visible{outline-offset:-2px;border-radius:20px;}` +
@@ -19,9 +20,7 @@ const rings = (mode: GlassDeckMode): string => {
     // The clear button: round, around its 28 px disc (shared 9.17).
     `${at} [aria-label="Clear search"]:focus-visible{outline-offset:-8px;border-radius:50%;}` +
     // A note's primary button is on the lens colour: `on-lens`, 4 px inside (shared 9.2).
-    `${at} [role=status] [role=button]:focus-visible{outline-color:${c.onLens};outline-offset:-4px;}` +
-    // So is "New client", the link in the seat after the title (ruled 2026-12-10).
-    `${at} [role=heading]+* [role=link]:focus-visible{outline-color:${c.onLens};outline-offset:-4px;}`
+    `${at} [role=status] [role=button]:focus-visible{outline-color:${c.onLens};outline-offset:-4px;}`
   );
 };
 

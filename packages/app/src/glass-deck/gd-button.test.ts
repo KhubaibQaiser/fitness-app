@@ -10,6 +10,7 @@ vi.mock('react-native', () => ({ Text: 'Text', View: 'View' }));
 vi.mock('@gymos/platform', () => ({ GlassDeckSurface: 'Surface' }));
 vi.mock('./gd-pressable', () => ({ GdPressable: 'Pressable' }));
 vi.mock('./gd-go-body', () => ({ GdGoBody: 'GoBody' }));
+vi.mock('./gd-button-ring', () => ({ GdButtonRing: 'Ring' }));
 vi.mock('./use-gd-button', () => ({
   useGdButton: (kind: Parameters<typeof gdButtonLook>[0], todayRow: boolean) => ({
     look: gdButtonLook(kind, todayRow),
@@ -17,6 +18,7 @@ vi.mock('./use-gd-button', () => ({
     color: 'c',
     text: {},
     reduced: false,
+    mode: 'light',
   }),
 }));
 vi.mock('@gymos/ui', () => ({
@@ -129,7 +131,15 @@ describe('GdButton header: a screen primary in its header', () => {
     const el = await header();
     expect(el.props.contentStyle).not.toHaveProperty('boxShadow');
     const kids = ((el.props.children as El).props.children as (El | null)[]).filter(Boolean);
-    expect(kids.map((k) => k?.type)).toEqual(['Icon', 'Text']);
+    expect(kids.map((k) => k?.type)).toEqual(['Icon', 'Text', 'Ring']);
+  });
+  it('carries its own focus ring on any screen: the mark the shared ring rule reads, and the rule', async () => {
+    const el = await header();
+    expect(el.props.dataSet).toEqual({ gdRing: 'light' });
+    const kids = (el.props.children as El).props.children as (El | null)[];
+    expect(kids.some((k) => k?.type === 'Ring')).toBe(true);
+    const primary = await render({ kind: 'primary', label: 'Go', onPress: press });
+    expect(primary.props).not.toHaveProperty('dataSet');
   });
   it('draws the plus at the header size, and the words', async () => {
     const el = await header();

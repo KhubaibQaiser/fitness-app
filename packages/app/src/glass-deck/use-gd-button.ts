@@ -14,7 +14,8 @@ import { gdText } from './gd-text';
 
 /** What a button draws from: its look (9.2), the colours of the current mode, its text style and the motion setting. */
 export const useGdButton = (kind: GdButtonKind, todayRow: boolean) => {
-  const c = GLASS_DECK_COLORS[useGlassDeckMode()];
+  const mode = useGlassDeckMode();
+  const c = GLASS_DECK_COLORS[mode];
   const breakpoint = gdBreakpoint(useWindowDimensions().width);
   // The Today row's smaller size exists on the phone only.
   const look = gdButtonLook(kind, todayRow && breakpoint === 'phone');
@@ -32,5 +33,6 @@ export const useGdButton = (kind: GdButtonKind, todayRow: boolean) => {
             lineHeight: look.type.line,
           } as unknown as TextStyle),
     reduced: useReducedMotion(),
+    mode,
   };
 };
