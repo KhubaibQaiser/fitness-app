@@ -665,9 +665,30 @@ export type Food = {
   servingUnits: { name: string; grams: number }[];
 };
 
+export const NOTIFICATION_TYPES = [
+  'CHECKIN_DUE',
+  'CHECKIN_OVERDUE',
+  'OFF_TRACK',
+  'RED_FLAG',
+  'PLAN_NEEDS_REVIEW',
+  'PLAN_PUBLISHED',
+  'MILESTONE',
+  'SYSTEM',
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/** The types the Inbox shows; the server counts, lists and marks only these (equals modules' set, a test checks). */
+export const INBOX_NOTIFICATION_TYPES = [
+  'CHECKIN_DUE',
+  'CHECKIN_OVERDUE',
+  'OFF_TRACK',
+  'RED_FLAG',
+  'PLAN_NEEDS_REVIEW',
+] as const satisfies readonly NotificationType[];
+
 export type Notification = {
   id: string;
-  type: string;
+  type: NotificationType;
   priority: 'HIGH' | 'NORMAL';
   payload: Record<string, unknown>;
   deepLink: string | null;
@@ -675,6 +696,10 @@ export type Notification = {
   readAt: string | null;
   /** ISO 8601 with 'T' and an offset, e.g. '2026-08-06T17:48:12.345Z' (B6: Hermes rejects other shapes). */
   createdAt: string;
+  /** The client's name: the payload's, or the client row's for a plan-blocked notice. */
+  clientName: string | null;
+  /** An overdue check-in's days overdue today (from its check-in's date); null for other kinds. */
+  overdueDays: number | null;
 };
 
 export type PlanDiffEntry = {
