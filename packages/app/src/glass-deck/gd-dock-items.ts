@@ -19,3 +19,12 @@ export const gdDockItems = (unread: number | undefined): readonly GdSegmentedIte
       ? { ...item, badge: gdDockBadge(unread), name: gdInboxName(unread) }
       : item,
   );
+
+/**
+ * The item a route stands under: its own page and every page below it (a client's pages keep Clients
+ * current). Null on a route that is none of the five: the thumb hides (9.3).
+ */
+export const gdDockActive = (pathname: string): GdDockHref | null =>
+  GD_DOCK_ITEMS.find(({ id }) =>
+    id === '/' ? pathname === '/' : pathname === id || pathname.startsWith(`${id}/`),
+  )?.id ?? null;

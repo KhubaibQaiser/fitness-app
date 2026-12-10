@@ -12,7 +12,7 @@ vi.mock('@gymos/ui', () => ({
         : `Inbox, ${n} unread`,
 }));
 
-const { GD_DOCK_ITEMS, gdDockItems } = await import('./gd-dock-items');
+const { GD_DOCK_ITEMS, gdDockActive, gdDockItems } = await import('./gd-dock-items');
 
 describe('the dock (shared 9.3, O261, O262)', () => {
   it('has five places in order, each going to its route', () => {
@@ -39,5 +39,26 @@ describe('the dock (shared 9.3, O261, O262)', () => {
     expect(gdDockItems(120)[2]).toMatchObject({ badge: '99+', name: 'Inbox, more than 99 unread' });
     expect(gdDockItems(0)[2]).toMatchObject({ badge: null, name: 'Inbox' });
     expect(gdDockItems(undefined)[2]).toMatchObject({ badge: null, name: 'Inbox' });
+  });
+});
+
+describe('the current item, from the route (PR 391 fix round 1)', () => {
+  it.each([
+    ['/', '/'],
+    ['/notifications', '/notifications'],
+    ['/tools', '/tools'],
+    ['/tools/targets', '/tools'],
+    ['/settings', '/settings'],
+    ['/settings/meal-planner', '/settings'],
+    ['/clients', '/clients'],
+    ['/clients/new', '/clients'],
+    ['/clients/c1', '/clients'],
+    ['/clients/c1/check-ins/k1', '/clients'],
+  ])('%s is under %s', (pathname, item) => {
+    expect(gdDockActive(pathname)).toBe(item);
+  });
+  it('a route that is none of the five has no current item (the signed-in 404)', () => {
+    expect(gdDockActive('/nowhere')).toBeNull();
+    expect(gdDockActive('/toolshed')).toBeNull();
   });
 });

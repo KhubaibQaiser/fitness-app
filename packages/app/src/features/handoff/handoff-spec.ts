@@ -78,3 +78,6 @@ export const handoffTodayDraws = (
 /** Today's line for the live region when the move starts (7.9), with the real count. */
 export const handoffTodayLine = (clients: number): string =>
   `Today. ${clients} ${clients === 1 ? 'client needs' : 'clients need'} you.`;
+
+/** Marks the shell's frame in the DOM: the hand-off times the navigation's entrance inside it (7.9). */
+export const HANDOFF_FRAME_ATTR = 'data-gd-shell-frame';

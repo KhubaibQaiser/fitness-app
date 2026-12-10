@@ -55,17 +55,9 @@ type Query = {
   fetchStatus: 'idle' | 'fetching' | 'paused';
   refetch: () => Promise<unknown>;
 };
-// The dock reads the Inbox count from the pulse; pending (no data) unless a test sets an unread count.
-const api = vi.hoisted((): { today: unknown; unread: number | undefined } => ({
-  today: undefined,
-  unread: undefined,
-}));
+const api = vi.hoisted((): { today: unknown } => ({ today: undefined }));
 vi.mock('../../../packages/app/src/api', () => ({
   useToday: () => api.today,
-  usePulse: () => ({
-    isError: false,
-    data: api.unread === undefined ? undefined : { pulse: { unreadCount: api.unread } },
-  }),
 }));
 
 const query = (data: Today | undefined, over: Partial<Query> = {}): Query => ({
@@ -196,35 +188,12 @@ const button = (host: HTMLElement, name: string) => {
 };
 
 describe('Glass Deck Today', () => {
-  it('the dock has five places, and Inbox says every unread notice (shared 9.3, O261, O262)', () => {
-    vi.useFakeTimers();
-    api.today = query(THREE);
-    api.unread = 120;
-    const host = mount();
-    tick(1000);
-    const nav = host.querySelector('[role="navigation"][aria-label="Main"]');
-    const names = [...(nav?.querySelectorAll('[role="button"]') ?? [])].map(
-      (b) => b.getAttribute('aria-label') ?? b.textContent,
-    );
-    expect(names).toEqual(['Today', 'Clients', 'Inbox, more than 99 unread', 'Tools', 'Account']);
-    expect(nav?.textContent).toContain('99+');
-    act(() => button(host, 'Inbox').click());
-    expect(push).toHaveBeenCalledWith('/notifications');
-    api.unread = undefined;
-  });
-
-  it('no count while the pulse has not answered, and none at 0', () => {
+  it('draws no navigation of its own: the shell mounts the one navigation above the screens', () => {
     vi.useFakeTimers();
     api.today = query(THREE);
     const host = mount();
     tick(1000);
-    const inbox = () => button(host, 'Inbox');
-    expect(inbox().getAttribute('aria-label')).toBe('Inbox');
-    api.unread = 0;
-    rerender();
-    expect(inbox().getAttribute('aria-label')).toBe('Inbox');
-    expect(inbox().textContent).toBe('Inbox');
-    api.unread = undefined;
+    expect(host.querySelector('[role="navigation"][aria-label="Main"]')).toBeNull();
   });
 
   it('deals the queue: the first client on top, its action under the stack', () => {

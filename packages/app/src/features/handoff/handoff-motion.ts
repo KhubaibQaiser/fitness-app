@@ -1,5 +1,5 @@
 import { cssBezier, GD_BEZIER, gdSpringCurve, gdSpringEasing } from '@gymos/ui';
-import { HANDOFF } from './handoff-spec';
+import { HANDOFF, HANDOFF_FRAME_ATTR } from './handoff-spec';
 import { handoffStore } from './handoff-store';
 
 /**
@@ -212,7 +212,7 @@ export const handoffToSkeleton = (
 /**
  * Today's side, under the panel: everything around the stage, and in the stage everything but the card slot
  * (the light, the cleared day's hero), fades in from 120 ms (240 ms `ease`); the stage light comes up over
- * 500 ms `linear`; the phone's top veil returns from auth's height over 390 ms. The dock keeps its own
+ * 500 ms `linear`; the phone's top veil returns from auth's height over 390 ms. The navigation keeps its own
  * entrance, put on the same clock; the tokens and the cards behind have theirs.
  */
 export const handoffTodayArrive = (
@@ -245,11 +245,14 @@ export const handoffTodayArrive = (
         }),
       ),
     );
-  // The dock's own entrance (120 ms after it mounts) is made after this frame's layout: once it exists it
-  // is put on the hand-off's clock, so it starts 120 ms after the move and not 120 ms after its mount.
+  // The navigation's own entrance (120 ms after it mounts, with Today) is made after this frame's layout:
+  // once it exists it is put on the hand-off's clock, so it starts 120 ms after the move and not 120 ms after
+  // its mount. The navigation is the shell's: everything in the shell's frame beside Today's own branch.
   requestAnimationFrame(() => {
-    for (const beside of Array.from(screen.children))
-      if (beside !== content && !beside.classList.contains(GD_SKY_CLASS))
+    const frame = screen.closest(`[${HANDOFF_FRAME_ATTR}]`);
+    if (frame === null) throw new Error('hand-off: Today is not in the shell frame');
+    for (const beside of Array.from(frame.children))
+      if (!beside.contains(screen))
         for (const run of beside.getAnimations({ subtree: true })) handoffOnClock(run);
   });
   return runs;

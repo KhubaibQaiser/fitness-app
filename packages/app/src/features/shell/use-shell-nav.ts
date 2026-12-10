@@ -1,0 +1,34 @@
+'use client';
+
+import { useEffect, useOptimistic, useState, useTransition } from 'react';
+import { usePathname, useRouter } from 'solito/navigation';
+import { useReducedMotion } from '@gymos/ui';
+import { gdDockActive, type GdDockHref } from '../../glass-deck/gd-dock-items';
+import { handoffTodayDraws } from '../handoff/handoff-spec';
+import { useHandoff } from '../handoff/use-handoff';
+
+/**
+ * The shell's one navigation (shared 9.3, 9.33): the current item from the route, and where a press goes.
+ * A press moves the thumb at once and the route follows; if the route does not change, the thumb goes back
+ * to the route's item when the navigation settles. `ready`: the window is known (the first client frame),
+ * and the sign-in hand-off lets Today draw, so the navigation arrives with Today and not under the auth
+ * screen before it (auth design.md 7.9). `fixed` names the item for a page outside the five (the dev fixture).
+ */
+export const useShellNav = (fixed?: GdDockHref) => {
+  const router = useRouter();
+  const item = fixed ?? gdDockActive(usePathname() ?? '/');
+  const [active, setActive] = useOptimistic(item);
+  const [, startTransition] = useTransition();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const draws = handoffTodayDraws(useHandoff().phase, useReducedMotion());
+  return {
+    active,
+    ready: mounted && draws,
+    go: (href: GdDockHref) =>
+      startTransition(() => {
+        setActive(href);
+        router.push(href);
+      }),
+  };
+};

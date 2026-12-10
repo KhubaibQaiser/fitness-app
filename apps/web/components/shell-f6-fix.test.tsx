@@ -51,11 +51,10 @@ vi.mock('../../../packages/app/src/api', () => ({
 vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
 }));
-vi.mock('../../../packages/app/src/features/shell/shell-sidebar', () => ({ SideNav: () => null }));
-vi.mock('../../../packages/app/src/features/shell/shell-tab-bar', () => ({
-  MobileTabBar: () => null,
+// The navigation has its own test (shell-one-nav.test.tsx); here it is not drawn.
+vi.mock('../../../packages/app/src/features/shell/use-shell-nav', () => ({
+  useShellNav: () => ({ active: null, ready: false, go: () => undefined }),
 }));
-vi.mock('../../../packages/app/src/features/shell/shell-bell', () => ({ ShellBell: () => null }));
 let mockShell = {};
 vi.mock('../../../packages/app/src/features/shell/use-app-shell', () => ({
   useAppShell: () => mockShell,
@@ -72,8 +71,6 @@ const shellState = (title: string | null, task = false) => ({
     : [],
   title,
   clientId: 'c1',
-  coachName: 'Coach',
-  bell: { badge: null, label: 'Inbox' },
   palette: { open: false, show: vi.fn(), hide: vi.fn(), shortcut: '⌘K' },
   overlay: 'none' as const,
   transition: 'nav-peer',
