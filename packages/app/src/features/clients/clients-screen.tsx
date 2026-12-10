@@ -6,6 +6,7 @@ import { GlassDeckSky } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { ClientsColumn } from './clients-column';
 import { CLIENTS_NOTE } from './clients-copy';
+import { ClientsStage } from './clients-stage';
 import { clientsRingClass } from './clients-web-css';
 import { useClientsScreen } from './use-clients-screen';
 
@@ -19,8 +20,8 @@ const HIDDEN = {
 
 /**
  * Glass Deck Clients (docs/revamp/design/clients/design.md), the roster column: the veiled sky, the column, the
- * full-screen note of a first run or a failed load, and one live region. The navigation is the shell's (`ShellFrame`). Full viewport. The desktop
- * stage beside the column is left as sky: the client's card and the open-client move are later pull requests.
+ * stage with the client's card, the full-screen note of a first run or a failed load, and one live region. The
+ * navigation is the shell's (`ShellFrame`). Full viewport.
  */
 export const ClientsScreen = () => {
   const m = useClientsScreen();
@@ -31,6 +32,7 @@ export const ClientsScreen = () => {
       {m.mounted ? (
         <>
           <ClientsColumn m={m} bare={note !== null} />
+          {note === null ? <ClientsStage m={m} /> : null}
           {note === null ? null : (
             // Lifted off the bottom at every width, as the prototype's `#note` (measured title at 361 and 439).
             <Box

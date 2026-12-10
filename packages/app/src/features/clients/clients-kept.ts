@@ -2,7 +2,13 @@ import type { RosterCounts } from '@gymos/contracts';
 import type { ClientsShow } from './clients-copy';
 
 /** The list as it was when a client was opened: where it was scrolled, the search text, the cursor. */
-export type ClientsKept = { top: number; typed: string; cursor: number | null };
+export type ClientsKept = {
+  top: number;
+  typed: string;
+  cursor: number | null;
+  /** The client whose page was opened: the back move returns to its row. */
+  openId: string;
+};
 
 // In memory only: the search is usually a client's name, which does not belong in an address or in storage (8.3).
 let kept: ClientsKept | null = null;
@@ -10,6 +16,26 @@ let kept: ClientsKept | null = null;
 /** Called as a client's page opens, so coming back finds the list exactly where it was (section 4). */
 export const clientsKeep = (now: ClientsKept): void => {
   kept = now;
+};
+
+const MARK = 'gymosOpenClient';
+
+/**
+ * The list's history entry, marked with the client opened from it (or unmarked with null). The browser's Back
+ * lands on the marked entry, so the back move plays (7.8); any other way to the list makes a new entry and cuts.
+ * What the router keeps in the entry stays.
+ */
+export const clientsMark = (state: unknown, id: string | null): Record<string, unknown> => {
+  const { [MARK]: _was, ...rest } =
+    typeof state === 'object' && state !== null ? (state as Record<string, unknown>) : {};
+  return id === null ? rest : { ...rest, [MARK]: id };
+};
+
+/** The client a history entry is marked with, or null. */
+export const clientsMarked = (state: unknown): string | null => {
+  const id =
+    typeof state === 'object' && state !== null ? (state as Record<string, unknown>)[MARK] : null;
+  return typeof id === 'string' ? id : null;
 };
 
 /** The kept list, for the mount that comes back to start from. */

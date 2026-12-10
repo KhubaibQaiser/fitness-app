@@ -9,9 +9,12 @@ import type {
 } from 'react-native';
 import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
+import type { RosterRow } from '@gymos/contracts';
 import { storage, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import {
   GD_LIST,
+  GD_OPEN_MOVE,
+  gdMoveLensHoldMs,
   gdPlatePinned,
   glassDeckLook,
   useGlassDeckMode,
@@ -20,8 +23,10 @@ import {
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { clientsAddressRead, clientsAddressWrite } from './clients-address';
+import { clientsIndexOf } from './clients-card-data';
 import {
   CLIENTS_SORT,
+  CLIENTS_WORDS,
   clientsCountLine,
   clientsSelectedLine,
   type ClientsShow,
@@ -34,15 +39,41 @@ import {
   clientsForget,
   clientsKeep,
   clientsKept,
+  clientsMark,
+  clientsMarked,
 } from './clients-kept';
 import { clientsLayout, clientsResetTop, clientsScrollFor } from './clients-layout';
 import { CLIENTS_MOTION } from './clients-motion';
 import { clientsRowAt } from './clients-pages';
 import { createClientsScrollStore } from './clients-scroll-store';
 import { useClientsChipCounts } from './use-clients-chip-counts';
-import { useClientsKeys } from './use-clients-keys';
+import { clientsRowDomId, useClientsKeys } from './use-clients-keys';
 import { useClientsRoster } from './use-clients-roster';
 import { useClientsWheel } from './use-clients-wheel';
+
+/** The open-client move in flight (shared 9.20): which way, and the client's row and place. */
+export type ClientsMove = { dir: 'open' | 'back'; index: number; row: RosterRow };
+
+/** The column's DOM id: it is made inert while a client is open. */
+export const CLIENTS_COLUMN_ID = 'clients-column';
+
+// Two frames: the first lets a scroll move the drawn window, the second finds the row it drew.
+const focusRow = (index: number) =>
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
+      document
+        .getElementById(clientsRowDomId(index))
+        ?.querySelector<HTMLElement>('[role="button"]')
+        ?.focus({ preventScroll: true }),
+    ),
+  );
+
+/**
+ * If the client's page has not replaced the list this long after the route was asked for, the navigation did
+ * not land: the list comes back. ponytail: a fixed wait; a first visit to a page that compiles slowly in dev
+ * can outlast it and show the list again before the page lands.
+ */
+const LAND_WAIT_MS = 5000;
 
 const localDay = (): string => {
   const d = new Date();
@@ -76,10 +107,40 @@ export const useClientsScreen = () => {
   const [lastCounts, setLastCounts] = useState<Record<ClientsShow, number> | null>(null);
   const [cursor, setCursor] = useState<number | null>(back?.cursor ?? null);
   const backTo = useRef<number | null>(back?.top ?? null);
+  // Reached by the browser's Back from a client's page: that client's back move is owed (7.8, open point 17).
+  const owed = useRef<string | null>(null);
+  const [returning, setReturning] = useState(false);
+  // The column is faded out and inert while a client is open (shared 9.20).
+  const [away, setAway] = useState(false);
+  const [move, setMove] = useState<ClientsMove | null>(null);
+  // The client the list came back from: its card is shown drawn, as it was left, until the selection moves (7.8).
+  const [backId, setBackId] = useState<string | null>(null);
+  // One open at a time: two quick Enters, or a click and an Enter, navigate once.
+  const opening = useRef(false);
+  const landTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (landTimer.current !== null) clearTimeout(landTimer.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    const column = document.getElementById(CLIENTS_COLUMN_ID);
+    if (column !== null) column.inert = away;
+  }, [away, mounted]);
   useEffect(() => {
     setView(clientsAddressRead(window.location.hash));
     setToday(localDay());
     setLastCounts(clientsCountsRead(storage.getItem(CLIENTS_COUNTS_KEY)));
+    // The browser's Back landed on the entry a client was opened from: the back move is owed.
+    const marked = clientsMarked(window.history.state);
+    if (marked !== null) window.history.replaceState(clientsMark(window.history.state, null), '');
+    if (back !== null && marked === back.openId) {
+      owed.current = marked;
+      setBackId(marked);
+      setReturning(true);
+      setAway(true);
+    }
     clientsForget();
     setMounted(true);
   }, []);
@@ -145,13 +206,15 @@ export const useClientsScreen = () => {
   }, [desktop]);
   // A new result set starts at its top (on the phone the plate still pinned, section 4); the selection starts over.
   const reset = useRef<string | null>(null);
+  const selectedId = useRef<string | null>(null);
   useEffect(() => {
     const first = reset.current === null;
     reset.current = listKey;
     if (first || listKey === null) return;
     const top = clientsResetTop(layout);
     if (store.get().top > top) scrollTo(top);
-    setCursor(null);
+    // Desktop: the selected client stays selected while it is still in the list (7.4); else the first is.
+    setCursor(desktop ? clientsIndexOf(roster.pages, selectedId.current) : null);
     setHeld(false);
     // Only when the answer for a new result set lands.
   }, [listKey]);
@@ -206,17 +269,79 @@ export const useClientsScreen = () => {
 
   const rowAt = (index: number) => clientsRowAt(roster.pages, index);
   const selected = roster.count === 0 ? null : desktop ? (cursor ?? 0) : null;
+  // Declared after the effect that reads it on a new result set, so that effect still sees the last set's client.
+  useEffect(() => {
+    if (settled && selected !== null) selectedId.current = rowAt(selected)?.id ?? null;
+  });
   const lens = roster.count === 0 ? null : desktop ? selected : (pressed ?? (held ? cursor : null));
 
-  /** The seam for the open-client move: pull request 2 flies the card from here; for now, plain navigation. */
+  /** Back on the list: the row is brought into view, focus returns to it, and the words are said (7.8). */
+  const land = (index: number) => {
+    const { top, client } = store.get();
+    const into = clientsScrollFor(index, layout, top, client === 0 ? layout.height : client);
+    if (into !== null) scrollTo(into);
+    focusRow(index);
+    setSay(CLIENTS_WORDS.backToClients);
+  };
+  /** Phone: the lens waits under the row the card lands on (shared 9.20). */
+  const holdLens = (index: number) => {
+    if (desktop) return;
+    release();
+    setPressed(index);
+    pressTimer.current = setTimeout(release, gdMoveLensHoldMs(layout.list, reduced));
+  };
+  /** Asks for the client's page; if it has not replaced the list after `LAND_WAIT_MS`, the list comes back. */
+  const go = (id: string) => {
+    router.push(`/clients/${id}`);
+    landTimer.current = setTimeout(() => {
+      opening.current = false;
+      window.history.replaceState(clientsMark(window.history.state, null), '');
+      setMove(null);
+      setAway(false);
+    }, LAND_WAIT_MS);
+  };
+  /** Opens a client (7.7): the card flies to the page's box, then the route goes to today's client page (O270). */
   const open = (index: number) => {
     const row = rowAt(index);
-    if (row === null) return;
-    clientsKeep({ top: store.get().top, typed, cursor });
-    router.push(`/clients/${row.id}`);
+    if (row === null || move !== null || away || opening.current) return;
+    opening.current = true;
+    window.history.replaceState(clientsMark(window.history.state, row.id), '');
+    clientsKeep({ top: store.get().top, typed, cursor: desktop ? index : cursor, openId: row.id });
+    release();
+    setAway(true);
+    // Reduced motion: no move; the list and the stage fade out over 120 ms, then the route (7.11).
+    if (reduced) landTimer.current = setTimeout(() => go(row.id), GD_OPEN_MOVE.reducedOpenFadeMs);
+    else setMove({ dir: 'open', index, row });
   };
+  /** The stage calls this when a move has run (or could not, and is a cut). */
+  const onMoved = () => {
+    if (move === null) return;
+    // The opened card holds the page's box until the route swaps.
+    if (move.dir === 'open') go(move.row.id);
+    else {
+      setMove(null);
+      land(move.index);
+    }
+  };
+  // Back by the browser, once the list is as it was left: the card flies back to its place (7.8).
+  useEffect(() => {
+    const id = owed.current;
+    if (!mounted || id === null || !(settled || roster.failed)) return;
+    owed.current = null;
+    setReturning(false);
+    setAway(false);
+    // The roster could not be read: the list shows its own error, with no move.
+    const index = roster.failed ? null : clientsIndexOf(roster.pages, id);
+    const row = index === null ? null : rowAt(index);
+    if (index === null || row === null) return;
+    holdLens(index);
+    // Reduced motion: a cut (7.11).
+    if (reduced) land(index);
+    else setMove({ dir: 'back', index, row });
+  }, [mounted, settled, roster.failed]);
   const select = (index: number) => {
     setCursor(index);
+    setBackId(null);
     const row = rowAt(index);
     if (row !== null) setSay(clientsSelectedLine(row, today));
   };
@@ -240,7 +365,7 @@ export const useClientsScreen = () => {
   const chips = useClientsChipCounts(roster.counts, lastCounts);
 
   useClientsKeys({
-    enabled: mounted && !roster.failed,
+    enabled: mounted && !roster.failed && move === null && !away,
     search,
     onSearch: () => search.current?.focus(),
     onStep: step,
@@ -277,6 +402,11 @@ export const useClientsScreen = () => {
     pinned,
     selected,
     lens,
+    move,
+    away,
+    backId,
+    returning,
+    onMoved,
     say,
     refs: { scroller, search, head },
     store,

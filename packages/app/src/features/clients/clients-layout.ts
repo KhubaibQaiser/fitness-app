@@ -130,3 +130,49 @@ export const clientsScrollFor = (
   if (rowTop + h + below > scrollTop + clientHeight) return rowTop + h + below - clientHeight;
   return null;
 };
+
+/**
+ * Desktop: the stage beside the column (3.2, 3.3), measured from the window, with the client's card centred in
+ * it. The file's gaps (32, compact 24) are kept from the column's new place in the sidebar shell; the card
+ * starts level with the plate. Null under 1024.
+ */
+export type ClientsStage = {
+  start: number;
+  end: number;
+  width: number;
+  /** The card's top in the stage. */
+  top: number;
+  cardWidth: number;
+  /** The card's start edge in the stage. */
+  cardStart: number;
+  /** The card's side and bottom padding (5.5). */
+  pad: number;
+};
+
+const STAGE = {
+  compact: { gap: 24, card: 400, pad: 24 },
+  desktop: { gap: 32, card: 440, pad: 32 },
+};
+/** The stage keeps this much under the card: 24, "Open client" (56), 48 (3.2: `100% - top - 128px`). */
+const UNDER_CARD = 128;
+
+export const clientsStage = (l: ClientsLayout, windowWidth: number): ClientsStage | null => {
+  if (l.bp === 'phone') return null;
+  const s = STAGE[l.bp];
+  const start = l.start + l.width + s.gap;
+  const width = Math.max(0, windowWidth - start - s.gap);
+  const cardWidth = Math.min(s.card, width);
+  return {
+    start,
+    end: s.gap,
+    width,
+    top: l.top + l.titleHeight,
+    cardWidth,
+    cardStart: (width - cardWidth) / 2,
+    pad: s.pad,
+  };
+};
+
+/** The resting card: as tall as its content, capped so "Open client" stays in the window (3.2, `--ch`). */
+export const clientsCardHeight = (content: number, stageHeight: number, top: number): number =>
+  Math.max(0, Math.min(content, stageHeight - top - UNDER_CARD));
