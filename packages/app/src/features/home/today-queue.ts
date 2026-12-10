@@ -92,7 +92,7 @@ const status = (code: string, daysOverdue: number | null = null) =>
   chip(clientStatusWords({ code, needsAttention: true, daysOverdue }));
 
 /** The check-in engine's red flags (`RedFlag` in @gymos/core), in words. A flag without words says only "Flagged". */
-const FLAG_WORDS: Partial<Record<string, string>> = {
+export const FLAG_WORDS: Partial<Record<string, string>> = {
   BP_CRISIS: 'Very high blood pressure',
   BP_ELEVATED_WITH_MEDICAL: 'Raised blood pressure',
   RHR_SPIKE: 'A jump in resting heart rate',

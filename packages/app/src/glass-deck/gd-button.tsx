@@ -52,6 +52,13 @@ export type GdButtonProps = {
    * it is idle again. Primary only.
    */
   form?: GdButtonForm;
+  /**
+   * A box the screen sizes itself (the check-in's action bar: 48 or 56 tall, radius 18): its height, radius and
+   * side padding. A form primary with a box fills its own container and takes no extra space above it.
+   */
+  box?: { height: number; radius: number; padX?: number; type?: { size: number; line: number } };
+  /** An icon in place of the primary's trailing arrow (the check-in's "Done" carries `check`, 5.14). */
+  end?: GdIconName;
 };
 
 /** A press while the form's button waits or has succeeded does nothing (9.14). */
@@ -83,10 +90,33 @@ export const GdButton = ({
   role = 'button',
   hitSlopY = 0,
   form,
+  box,
+  end,
 }: GdButtonProps) => {
   if (form !== undefined && kind !== 'primary')
     throw new Error(`GdButton: form is for the primary, not ${kind}`);
-  const { look, lens, color, text, reduced, mode } = useGdButton(kind, todayRow);
+  const {
+    look: kindLook,
+    lens,
+    color,
+    text: kindText,
+    reduced,
+    mode,
+  } = useGdButton(kind, todayRow);
+  const text =
+    box?.type === undefined
+      ? kindText
+      : { ...kindText, fontSize: box.type.size, lineHeight: box.type.line };
+  const look =
+    box === undefined
+      ? kindLook
+      : {
+          ...kindLook,
+          height: box.height,
+          heightIsMin: false,
+          radius: box.radius,
+          padX: box.padX ?? kindLook.padX,
+        };
   // The header size draws its own focus ring (`GdButtonRing`), on whatever screen it stands.
   const ringed = kind === 'header';
   const [hover, setHover] = useState(false);
@@ -94,7 +124,7 @@ export const GdButton = ({
   const arrow = (
     // Only the primary's arrow moves on hover (today.html `.a-go:hover .i`).
     <View style={arrowStyle(hover && onLens, reduced)}>
-      <GdIcon name="rightArrow" color={color} />
+      <GdIcon name={end ?? 'rightArrow'} color={color} />
     </View>
   );
   const go = form === undefined ? undefined : gdGoState(form.phase, reduced);
@@ -139,7 +169,9 @@ export const GdButton = ({
         ...(look.heightIsMin ? { minHeight: look.height } : { height: look.height }),
         borderRadius: look.radius,
         ...(disabled ? { opacity: GD_BUTTON.disabledOpacity } : {}),
-        ...(form === undefined ? {} : { width: '100%', marginTop: GD_FORM.go.extraTop }),
+        ...(form === undefined
+          ? {}
+          : { width: '100%', ...(box === undefined ? { marginTop: GD_FORM.go.extraTop } : {}) }),
         ...(go === undefined || go.opacity === 1 ? {} : { opacity: go.opacity }),
       }}
       contentStyle={look.ground === 'far' || look.ground === 'field' ? undefined : row}
