@@ -22,12 +22,16 @@ export const STACK = {
 export const depthTransform = (d: number): string =>
   `translateY(${-STACK.peek * d}px) scale(${1 - STACK.shrink * d})`;
 
+/** The width bands a turned card does not survive a move between (2.5): under 1024, the two panes to 1167, three panes. */
+export type DeckBand = 'phone' | 'two' | 'three';
+
 export type DeckLayout = {
   /** The type band: the phone; from 1024 `compact` only while the card is under 440 wide (1168 to 1263), else `desktop`. */
   bp: GdBreakpoint;
   phone: boolean;
   /** The card turns over to show the detail: the phone, and the two panes of 1024 to 1167 (2.5). */
   turns: boolean;
+  band: DeckBand;
   /** The week group: the phone's; `header` 52 px beside the title (1024 to 1167); `compact` 88; `desktop` 120. */
   week: 'phone' | 'header' | 'compact' | 'desktop';
   /** The filter tabs are under 340 wide and take the compact form (2.5). */
@@ -74,6 +78,7 @@ export const deckLayout = (
       bp,
       phone: true,
       turns: true,
+      band: 'phone',
       week: 'phone',
       tabsCompact: false,
       width,
@@ -115,6 +120,7 @@ export const deckLayout = (
     bp: compact ? 'compact' : 'desktop',
     phone: false,
     turns: twoPanes,
+    band: twoPanes ? 'two' : 'three',
     week: twoPanes ? 'header' : windowWidth < GD_SHELL.wideMinPx ? 'compact' : 'desktop',
     tabsCompact: queue < 340,
     width: windowWidth,

@@ -5,6 +5,7 @@ import { gdSpringCurve, gdSpringEasing } from '@gymos/ui';
 import type { CardRegistry } from './today-card-registry';
 import { SAY } from './today-deck-copy';
 import type { DeckClient } from './today-deck-data';
+import type { DeckBand } from './today-deck-layout';
 import type { ViewHandle } from './today-view-handle';
 
 /** The nudge that shows the card turns: once per entrance on the phone, 1 s after the deal (5.6). */
@@ -25,14 +26,24 @@ export const useCardTurn = (
   /** A client's card key in the registry (`use-card-keys.ts`). */
   keyOf: (id: string) => string,
   front: DeckClient | null,
-  /** The layout turns the card: the phone, and desktop's two panes (2.5). */
-  turns: boolean,
+  /** The width band. The card turns on the phone and in desktop's two panes, not beside the detail pane (2.5). */
+  band: DeckBand,
   reduced: boolean,
   say: (text: string) => void,
   entrance: number,
+  /** The last entrance that was nudged. The screen holds it: the stack mounts again when the window crosses 1024. */
+  nudged: { current: number },
 ) => {
+  const turns = band !== 'three';
   const [backOf, setBackOf] = useState<string | null>(null);
   const [turning, setTurning] = useState<Turning | null>(null);
+  // When the window crosses 1024 or 1168 a turned card is turned back (2.5), and a turn under way is dropped.
+  const [bandSeen, setBandSeen] = useState(band);
+  if (bandSeen !== band) {
+    setBandSeen(band);
+    setBackOf(null);
+    setTurning(null);
+  }
   const [refs] = useState(() => ({
     a: { current: null as ViewHandle | null },
     b: { current: null as ViewHandle | null },
@@ -40,7 +51,7 @@ export const useCardTurn = (
   const running = useRef<Animation[]>([]);
   const frontId = front?.id ?? null;
   // A card shows its back only while it is the top card where the layout turns it; anything else turns it face up.
-  const flipped = turns && backOf !== null && backOf === frontId;
+  const flipped = turns && bandSeen === band && backOf !== null && backOf === frontId;
 
   const finish = (t: Turning) => {
     running.current.forEach((a) => a.cancel());
@@ -89,10 +100,21 @@ export const useCardTurn = (
     // `finish` reads only refs and setters; the turn runs once per `turning`.
   }, [turning, registry]);
 
+  // A turn the band change dropped stops drawing; its `finished` rejects with AbortError, handled above.
+  useEffect(
+    () => () => {
+      running.current.forEach((a) => a.cancel());
+      running.current = [];
+    },
+    [band],
+  );
+
   // The nudge: a small turn and back, once per entrance, so the coach sees the card has a back.
   useEffect(() => {
-    if (!turns || reduced || entrance === 0 || frontId === null) return undefined;
+    if (!turns || reduced || entrance === 0 || frontId === null || nudged.current === entrance)
+      return undefined;
     const t = setTimeout(() => {
+      nudged.current = entrance;
       registry
         .get(keyOf(frontId))
         ?.face.animate(

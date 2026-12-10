@@ -5,7 +5,7 @@ import { faceOffset, placeFace, type CardRegistry } from './today-card-registry'
 import { SAY } from './today-deck-copy';
 import type { DeckClient } from './today-deck-data';
 import { DRAG, flingTarget, flingTiming, type Release } from './today-deck-drag';
-import { STACK } from './today-deck-layout';
+import { STACK, type DeckBand } from './today-deck-layout';
 import { transitionCss } from './today-motion-style';
 import type { ViewHandle } from './today-view-handle';
 import { useCardDrag } from './use-card-drag';
@@ -27,8 +27,10 @@ export type StackEnv = {
   move: DeckMove;
   moment: Moment | null;
   entrance: number;
-  /** The top card turns over for its back: the phone, and desktop's two panes (2.5). */
-  turns: boolean;
+  /** The width band: the top card turns over for its back on the phone and in desktop's two panes (2.5). */
+  band: DeckBand;
+  /** The last entrance whose card was nudged (5.6). */
+  nudged: { current: number };
   reduced: boolean;
   busy: boolean;
   /** The week ring, where a done card flies (5.7). */
@@ -94,10 +96,11 @@ export const useTodayStack = (env: StackEnv) => {
     registry,
     keyOf,
     env.queue[0] ?? null,
-    env.turns,
+    env.band,
     env.reduced,
     env.say,
     env.entrance,
+    env.nudged,
   );
 
   // A leaving card's removal must not be cancelled by the next change; timers stop only on unmount.
@@ -186,7 +189,7 @@ export const useTodayStack = (env: StackEnv) => {
     front: top === undefined ? null : keyOf(top.id),
     blocked: env.busy,
     reduced: env.reduced,
-    canTurn: env.turns,
+    canTurn: env.band !== 'three',
     canSkip: env.queue.length > 1,
     light: env.light.current,
     skipButton: env.skipButton.current,

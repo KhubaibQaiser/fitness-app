@@ -32,6 +32,8 @@ export const useTodayScreen = () => {
     if (flying) dock.current.skipped += m.entrance - dock.current.seen;
     dock.current.seen = m.entrance;
   }
+  // The entrance whose top card was last nudged (5.6): held here, above the stack, which mounts again at 1024.
+  const nudged = useRef(0);
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const theme = useGlassDeckMode();
   // The server does not know the window: the screen draws after the first client frame.
@@ -71,6 +73,7 @@ export const useTodayScreen = () => {
     look,
     theme,
     mounted,
+    nudged,
     dockKey: m.entrance - dock.current.skipped,
     visible: visible ?? [],
     waiting,
