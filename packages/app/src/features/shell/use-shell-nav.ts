@@ -3,9 +3,10 @@
 import { useEffect, useOptimistic, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'solito/navigation';
 import { useReducedMotion } from '@gymos/ui';
-import { gdDockActive, type GdDockHref } from '../../glass-deck/gd-dock-items';
+import type { GdDockHref } from '../../glass-deck/gd-dock-items';
 import { handoffTodayDraws } from '../handoff/handoff-spec';
 import { useHandoff } from '../handoff/use-handoff';
+import { shellDockActive } from './shell-dock-active';
 
 /**
  * The shell's one navigation (shared 9.3, 9.33): the current item from the route, and where a press goes.
@@ -16,7 +17,7 @@ import { useHandoff } from '../handoff/use-handoff';
  */
 export const useShellNav = (fixed?: GdDockHref) => {
   const router = useRouter();
-  const item = fixed ?? gdDockActive(usePathname() ?? '/');
+  const item = fixed ?? shellDockActive(usePathname() ?? '/');
   const [active, setActive] = useOptimistic(item);
   const [, startTransition] = useTransition();
   const [mounted, setMounted] = useState(false);

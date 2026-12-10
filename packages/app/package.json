@@ -28,6 +28,7 @@
     "./features/handoff/handoff-spec": "./src/features/handoff/handoff-spec.ts",
     "./features/handoff/use-handoff": "./src/features/handoff/use-handoff.ts",
     "./features/not-found": "./src/features/not-found/index.tsx",
+    "./features/not-found/not-found-deck-screen": "./src/features/not-found/not-found-deck-screen.tsx",
     "./features/today-deck/today-deck-screen": "./src/features/today-deck/today-deck-screen.tsx",
     "./features/clients/clients-screen": "./src/features/clients/clients-screen.tsx",
     "./features/today-deck/today-native-screen": "./src/features/today-deck/today-native-screen.tsx",

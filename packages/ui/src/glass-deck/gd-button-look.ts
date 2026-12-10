@@ -2,7 +2,8 @@ import { GD_BUTTON } from './gd-controls-spec';
 import type { GdIconUse } from './gd-icon-strokes';
 import type { GdTypeRole } from './type-roles';
 
-export type GdButtonKind = 'action' | 'primary' | 'quiet' | 'btn2' | 'cancel' | 'hero' | 'header';
+export type GdButtonKind =
+  'action' | 'primary' | 'quiet' | 'btn2' | 'btnq' | 'cancel' | 'hero' | 'header';
 
 export type GdButtonLook = {
   /** Fixed height (`act`) or minimum height (`btn2`). */
@@ -90,6 +91,17 @@ export const gdButtonLook = (kind: GdButtonKind, todayRow = false): GdButtonLook
         role: 'button',
         ground: 'lens',
         heavy: true,
+      };
+    case 'btnq':
+      // The 404's "View clients" (inbox design.md 5.12, the prototype's `.btnq`): btn2's box on far glass, 500.
+      return {
+        ...act,
+        height: GD_BUTTON.btn2.minHeight,
+        heightIsMin: true,
+        radius: GD_BUTTON.btn2.radius,
+        padX: GD_BUTTON.btn2.padX,
+        role: 'button',
+        ground: 'far',
       };
     default: {
       const never: never = kind;
