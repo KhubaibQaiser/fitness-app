@@ -303,10 +303,11 @@ describe('the bell', () => {
 });
 
 describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', () => {
-  it('only Today owns it, so every old screen keeps its bars', () => {
-    expect(ROUTE_MAP.filter((entry) => entry.fullViewport).map((e) => e.pattern)).toEqual(['/']);
-    expect(getAppRouteChromePolicy('/').fullViewport).toBe(true);
-    for (const entry of ROUTE_MAP.filter((e) => e.pattern !== '/')) {
+  it('only Today and Clients own it, so every old screen keeps its bars', () => {
+    const own = ['/', '/clients'];
+    expect(ROUTE_MAP.filter((entry) => entry.fullViewport).map((e) => e.pattern)).toEqual(own);
+    for (const path of own) expect(getAppRouteChromePolicy(path).fullViewport).toBe(true);
+    for (const entry of ROUTE_MAP.filter((e) => !own.includes(e.pattern))) {
       expect(getAppRouteChromePolicy(entry.pattern.replace(/\[\w+\]/g, 'x')).fullViewport).toBe(
         false,
       );

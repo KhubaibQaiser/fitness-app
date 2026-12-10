@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GLASS_DECK_COLORS } from './colors';
 import { docSection, docTableRows } from './doc-section';
 import {
   GD_LENS_OFF,
@@ -14,6 +15,7 @@ import {
   gdRowStatusLook,
   gdTrayHeight,
 } from './gd-list-logic';
+import { GD_LENS_OPACITY, GLASS_LENS_FILL, GLASS_TINTS, GLASS_TINTS_BASE } from './tuning';
 
 const doc = docSection('### 9.16');
 const cells = (name: string, nth = 0) => {
@@ -46,6 +48,28 @@ describe('numbers match the doc', () => {
     );
     expect(doc).toContain('opacity .3 to 1 over 240 ms');
   });
+});
+
+describe('the lens look (owner, 2026-12-10: the selected row reads at a glance)', () => {
+  const alpha = (css: string) => Number(/,([\d.]+)\)$/.exec(css)?.[1]);
+  it('fills with the approved thumb at .8, whatever the glass tuner says', () => {
+    expect(GD_LENS_OPACITY).toBe(0.8);
+    expect(GLASS_LENS_FILL).toEqual({
+      light: 'rgba(255,255,255,0.6)',
+      dark: 'rgba(255,255,255,0.104)',
+    });
+  });
+  it.each(['light', 'dark'] as const)(
+    '%s: stronger than the tuned thumb, not past the approved one; `rule` is a stronger ring than `edge`',
+    (mode) => {
+      const fill = alpha(GLASS_LENS_FILL[mode]);
+      expect(fill).toBeGreaterThan(alpha(GLASS_TINTS[mode].thumb));
+      expect(fill).toBeLessThanOrEqual(alpha(GLASS_TINTS_BASE[mode].thumb));
+      expect(alpha(GLASS_DECK_COLORS[mode].rule)).toBeGreaterThan(
+        alpha(GLASS_DECK_COLORS[mode].edge),
+      );
+    },
+  );
 });
 
 describe('tray and rows', () => {

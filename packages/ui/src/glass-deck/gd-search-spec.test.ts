@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { designDoc } from './doc-tables';
 import { GD_SEGMENTED } from './gd-controls-spec';
-import { GD_SEARCH, gdChipSizing, gdPlateHeight, gdPlatePinned } from './gd-search-spec';
+import {
+  GD_SEARCH,
+  gdChipSizing,
+  gdPlateHeight,
+  gdPlatePinned,
+  gdPlateShadow,
+} from './gd-search-spec';
 
 const doc = designDoc();
 const has = (text: string) => expect(doc).toContain(text);
@@ -98,5 +104,21 @@ describe('search plate against doc 9.17', () => {
       36, 4, 20, 20, 20,
     ]);
     expect([c.padding, c.depth, c.grow]).toEqual([0, 'none', true]);
+  });
+});
+
+describe("the pinned plate's shadow (9.17, 10.9)", () => {
+  it('is the far `shadow`, not the near one, and fades over 240 ms; at rest there is none', () => {
+    expect(gdPlateShadow('light', true, false)).toEqual({
+      boxShadow: '0px 1px 1px 0px rgba(16,48,56,.05), 0px 14px 34px -12px rgba(16,48,56,.24)',
+      transition: 'box-shadow 240ms ease',
+    });
+    expect(gdPlateShadow('dark', true, false).boxShadow).toBe(
+      '0px 1px 1px 0px rgba(0,0,0,.22), 0px 14px 34px -10px rgba(0,0,0,.5)',
+    );
+    expect(gdPlateShadow('light', false, false).boxShadow).toBe('none');
+  });
+  it('cuts under reduced motion, which keeps no box-shadow transition (10.6)', () => {
+    expect(gdPlateShadow('light', true, true).transition).toBe('none');
   });
 });

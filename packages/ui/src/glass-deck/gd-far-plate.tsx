@@ -9,7 +9,9 @@ import { useGlassDeckMode } from './use-glass-deck-mode';
 /**
  * Far glass `g1` with its sheen and 1 px edge and NO drop shadow: the list tray's and the token disc's
  * surface (shared design.md 9.16, ruling O200). Far glass has no blur, so this is plain layers on both
- * platforms; `GlassSurfaceBase` draws the shadow, which these two must not have.
+ * platforms; `GlassSurfaceBase` draws the shadow, which these two must not have. Only the sheen is clipped to
+ * the radius: the children are not, so a row sliding into the tray from outside it shows on its way, as the
+ * prototype's rows do.
  */
 export const GdFarPlate = ({
   look,
@@ -26,22 +28,22 @@ export const GdFarPlate = ({
   const id = useId();
   const sheen = colorAndOpacity(spec.sheen);
   return (
-    <View style={[{ backgroundColor: spec.fill, borderRadius: radius, overflow: 'hidden' }, style]}>
-      <Svg
-        style={{ position: 'absolute', inset: 0 }}
-        width="100%"
-        height="100%"
+    <View style={[{ backgroundColor: spec.fill, borderRadius: radius }, style]}>
+      <View
         pointerEvents="none"
+        style={{ position: 'absolute', inset: 0, borderRadius: radius, overflow: 'hidden' }}
       >
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            {/* iOS drops the alpha of an rgba() stop colour, so the sheen's alpha goes in stopOpacity. */}
-            <Stop offset={0} stopColor={sheen.color} stopOpacity={sheen.opacity} />
-            <Stop offset={spec.sheenStop} stopColor={sheen.color} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              {/* iOS drops the alpha of an rgba() stop colour, so the sheen's alpha goes in stopOpacity. */}
+              <Stop offset={0} stopColor={sheen.color} stopOpacity={sheen.opacity} />
+              <Stop offset={spec.sheenStop} stopColor={sheen.color} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#${id})`} />
+        </Svg>
+      </View>
       {children}
       <View
         pointerEvents="none"

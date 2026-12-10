@@ -19,6 +19,12 @@ const old: CSSProperties = {
   top: 0,
   userSelect: 'none',
 };
+const oldAtEnd: CSSProperties = {
+  ...old,
+  insetInlineStart: 'auto',
+  insetInlineEnd: 0,
+  whiteSpace: 'nowrap',
+};
 
 /**
  * Web: a figure that rolls when `value` changes (10.4). The box is inline-block and clipped; the new
@@ -30,9 +36,12 @@ const old: CSSProperties = {
 export const GdRoll = ({
   value,
   ready = true,
+  anchor = 'start',
 }: {
   value: string;
   ready?: boolean;
+  /** `end`: a right-aligned label; the old word leaves from the box's end, on one line (web only). */
+  anchor?: 'start' | 'end';
   style?: TextStyle;
   lineHeight?: number;
 }) => {
@@ -44,7 +53,7 @@ export const GdRoll = ({
         {value}
       </span>
       {previous === null ? null : (
-        <span ref={outgoing} aria-hidden="true" style={old}>
+        <span ref={outgoing} aria-hidden="true" style={anchor === 'end' ? oldAtEnd : old}>
           {previous}
         </span>
       )}

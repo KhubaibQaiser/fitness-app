@@ -14,11 +14,13 @@ export const GD_ICON_USES = {
   dock: { size: 22, stroke: 1.75 },
   /** Default: buttons, token state icons. */
   default: { size: 20, stroke: 1.75 },
+  /** The `plus` in the header button ("New client"). */
+  headerPlus: { size: 18, stroke: 2 },
   /** Kind icon in the card strip, the turn glyph. */
   kind: { size: 16, stroke: 2.2 },
   /** Well headings. */
   wellHeading: { size: 14, stroke: 2.2 },
-  /** List row status icons (`flag`, `clock`, `se`). */
+  /** List row status icons (`flag`, `clock`, `se`), the sort line's `sort`. */
   listStatus: { size: 14, stroke: 2.2 },
   /** The `x` in the search well's clear button (9.17). */
   clearSearch: { size: 14, stroke: 2.4 },

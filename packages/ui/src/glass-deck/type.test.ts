@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { docRows } from './doc-tables';
 import { GD_FONT_STACK, gdFontFace as webFace } from './font-family';
 import { GD_NATIVE_650_SUBSTITUTE, gdFontFace as nativeFace } from './font-family.native';
-import { gdTextStyle } from './text-style';
+import { gdSegmentLabelStyle, gdTextStyle } from './text-style';
 import { GD_TEXT_GROWTH, GD_TYPE_ROLES, gdBreakpoint } from './type-roles';
 
 describe('stacks', () => {
@@ -108,5 +108,20 @@ describe('breakpoints', () => {
       'compact',
       'desktop',
     ]);
+  });
+});
+
+describe("a segmented button's label (9.1)", () => {
+  it('the active one is 650 in every variant, the dock too, whose row in section 5 names one weight', () => {
+    expect(gdSegmentLabelStyle('dockLabel', 'phone', true)).toEqual({
+      ...gdTextStyle('dockLabel', 'phone'),
+      ...webFace('ui', 650),
+    });
+    expect(gdSegmentLabelStyle('chipLabel', 'phone', true).fontWeight).toBe('650');
+  });
+  it("the others keep the role's weight", () => {
+    expect(gdSegmentLabelStyle('dockLabel', 'desktop', false)).toEqual(
+      gdTextStyle('dockLabel', 'desktop'),
+    );
   });
 });
