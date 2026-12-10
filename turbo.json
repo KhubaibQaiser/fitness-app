@@ -39,10 +39,37 @@
       "outputs": ["coverage/**"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/revamp/design/**",
         "$TURBO_ROOT$/docs/revamp/reference/tokens.floodlight.json",
         "$TURBO_ROOT$/docs/adr/0019-floodlight-tokens-and-glass.md",
         "$TURBO_ROOT$/infra/tenants/pilot.json",
+        "$TURBO_ROOT$/apps/mobile/app.json",
+        "$TURBO_ROOT$/apps/web/app/globals.css",
+        "$TURBO_ROOT$/pnpm-lock.yaml",
         "$TURBO_ROOT$/packages/app/src/**",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.json"
+      ],
+      "dependsOn": ["transit"]
+    },
+    "@gymos/app#test": {
+      "outputs": ["coverage/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/revamp/design/clients/design.md",
+        "$TURBO_ROOT$/apps/web/app/**",
+        "$TURBO_ROOT$/apps/web/next.config.mjs",
+        "$TURBO_ROOT$/apps/mobile/app/**",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.json"
+      ],
+      "dependsOn": ["transit"]
+    },
+    "@gymos/modules#test": {
+      "outputs": ["coverage/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/infra/tenants/pilot.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/tsconfig.json"
       ],
@@ -53,6 +80,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/infra/tenants/pilot.json",
+        "$TURBO_ROOT$/infra/paas/*.tf",
+        "$TURBO_ROOT$/apps/*/vercel.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/tsconfig.json"
       ],
