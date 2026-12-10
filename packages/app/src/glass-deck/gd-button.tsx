@@ -33,7 +33,7 @@ export type GdButtonProps = {
   todayRow?: boolean;
   /** A leading icon (Today's Skip: `up`), 20 px like every button icon. */
   icon?: GdIconName;
-  /** A trailing right arrow after the label on a kind that has none of its own (Clients' "Open client", 5.9). */
+  /** A trailing right arrow after the label on a kind that has none of its own (the check-in's "Open WhatsApp"). */
   arrow?: boolean;
   /** The accessible name when it says more than the label (Today's Skip, 3.10). */
   name?: string;

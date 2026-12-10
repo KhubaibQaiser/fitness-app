@@ -19,6 +19,15 @@ export const clientsWeights = (series: ProgressSeries): GdWeighIn[] =>
     )
     .slice(-CHART_POINTS);
 
+/** After a page closes: the row of the client that was open, or the search field when the list no longer holds it. */
+export const clientsFocusAfterClose = (
+  pages: ClientsPages,
+  id: string | null,
+): { row: number } | 'search' => {
+  const row = clientsIndexOf(pages, id);
+  return row === null ? 'search' : { row };
+};
+
 /** Where a client is in the pages that have arrived, or null: the selection keeps to a client still in the list (7.4). */
 export const clientsIndexOf = (pages: ClientsPages, id: string | null): number | null => {
   if (id === null) return null;

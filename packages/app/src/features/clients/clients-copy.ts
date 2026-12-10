@@ -174,13 +174,13 @@ export type ClientsNote = {
   action: { label: string; does: 'new' | 'retry' | 'clear' | 'all' };
 };
 
-/** The full-screen notes of states 6 and 7. */
 /** Desktop, no page open (owner, 2026-12-10): the stage's note. */
 export const CLIENTS_PICK = {
   title: 'No client selected',
   line: 'Pick a client from the list to see their details.',
 } as const;
 
+/** The full-screen notes of states 6 and 7. */
 export const CLIENTS_NOTE: Readonly<Record<'first' | 'error', ClientsNote>> = {
   first: {
     icon: 'users',

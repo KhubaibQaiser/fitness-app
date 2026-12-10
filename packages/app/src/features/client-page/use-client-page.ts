@@ -81,6 +81,9 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   const checkIns = useClientCheckIns(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
+  // False on the server and the first client render, so markup that reads `desktop` matches before it switches.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const [section, setSection] = useState<ClientHubTabId>(initial);
   const [stuck, setStuck] = useState(false);
   const [say, setSay] = useState('');
@@ -291,6 +294,7 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     reduced,
     theme,
     desktop,
+    hydrated,
     entrance,
     loading: !ready && !failed,
     leaving,

@@ -23,7 +23,7 @@ import {
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { clientsAddressRead, clientsAddressWrite } from './clients-address';
-import { clientsIndexOf } from './clients-card-data';
+import { clientsFocusAfterClose, clientsIndexOf } from './clients-card-data';
 import {
   CLIENTS_PICK,
   CLIENTS_SORT,
@@ -451,8 +451,9 @@ export const useClientsScreen = (openId: string | null = null) => {
     setClosed(null);
     window.history.replaceState(clientsMark(window.history.state, null), '');
     clientsForget();
-    const index = clientsIndexOf(roster.pages, closed);
-    if (index !== null) land(index, false);
+    const focus = clientsFocusAfterClose(roster.pages, closed);
+    if (focus === 'search') search.current?.focus();
+    else land(focus.row, false);
     pickSaid.current = true;
     setSay(PICK_WORDS);
   }, [closed]);

@@ -149,7 +149,7 @@ export const ClientPageScreen = ({
         items={m.items}
         at={m.menu}
         menuRef={m.refs.menuEl}
-        desktop={m.desktop}
+        desktop={m.desktop && m.hydrated}
         onItem={m.onItem}
         onClose={m.onCloseMenu}
       />
