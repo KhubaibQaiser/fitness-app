@@ -213,6 +213,7 @@ export const toolsMacroView = (presetId: string, kcalRaw: string) => {
     label: preset.label,
     detail: `protein ${preset.proteinPct}%, fat ${preset.fatPct}%, carbs ${preset.carbPct}%`,
     empty: split === null,
+    perGramLine: `Grams use ${KCAL_PER_G.protein}, ${KCAL_PER_G.fat} and ${KCAL_PER_G.carbs} kcal per gram for protein, fat and carbs.`,
     parts: [
       part('Protein', split?.protein, preset.proteinPct, KCAL_PER_G.protein),
       part('Fat', split?.fat, preset.fatPct, KCAL_PER_G.fat),

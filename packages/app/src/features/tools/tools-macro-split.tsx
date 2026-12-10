@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { KCAL_PER_G } from '@gymos/core/nutrition';
 import { Body, Card, FormField, Muted, Stat, useFocusChain, XStack, YStack } from '@gymos/ui';
 import { MACRO_PRESETS, macroSplit } from '../../lib/macro-split';
 
@@ -61,7 +62,7 @@ export const ToolsMacroSplit = () => {
         onChangeText={setKcal}
         inputMode="numeric"
         unit="kcal"
-        hint="Grams use 4 / 9 / 4 kcal per gram for P / F / C"
+        hint={`Grams use ${KCAL_PER_G.protein} / ${KCAL_PER_G.fat} / ${KCAL_PER_G.carbs} kcal per gram for P / F / C`}
         {...chain.bind('kcal')}
       />
 

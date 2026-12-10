@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bmr, calorieChange, tdee } from '@gymos/core/nutrition';
+import { bmr, calorieChange, KCAL_PER_G, tdee } from '@gymos/core/nutrition';
 import { buildPaceControlView } from '../../lib/pace-control';
 import {
   toolsBmiView,
@@ -158,6 +158,9 @@ describe('Macro split (Tools 5.3): the shipped presets and grams', () => {
     expect(v.parts[0]?.kcalLine).toBe('30% of the day, at 4 kcal per gram');
     expect(v.parts[1]?.kcalLine).toBe('30% of the day, at 9 kcal per gram');
     expect(v.parts.map((p) => p.kcal)).toEqual(['660 kcal', '657 kcal', '880 kcal']);
+    expect(v.perGramLine).toBe(
+      `Grams use ${KCAL_PER_G.protein}, ${KCAL_PER_G.fat} and ${KCAL_PER_G.carbs} kcal per gram for protein, fat and carbs.`,
+    );
   });
 
   it('gives each macro’s kcal from its rounded grams (67 g of fat is 603 kcal)', () => {

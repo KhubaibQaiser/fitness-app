@@ -39,7 +39,7 @@ export const ToolsMacroWells = ({ m }: { m: ToolsModel }) => {
         </View>
         <ToolsGroupLine id={lineId} text={m.groupError} />
         <Text render="p" className="hlp">
-          Grams use 4, 9 and 4 kcal per gram for protein, fat and carbs.
+          {m.macros.perGramLine}
         </Text>
       </GdWellSection>
     </>
