@@ -61,3 +61,7 @@ export const accountSave = (
     }
   }
 };
+
+/** The line in the sign-out-everywhere sheet when the server did not confirm: nothing was signed out, so retry. */
+export const accountSignOutError = (error: Error | null): string =>
+  error === null ? '' : "Couldn't sign out. Check your connection, then try again.";
