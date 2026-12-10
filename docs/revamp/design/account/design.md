@@ -8,7 +8,8 @@
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in headless Chromium (Playwright from `apps/web`) at the stated size, after the fonts had loaded (`document.fonts.check` true for Onest and Schibsted Grotesk), with no safe areas, on 2026-12-09 by the docs writer, with the file's demo account ("Demo Coach") unless a figure is credited to the designer's notes. "Computed" means worked out from the file's own CSS or script. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#16-open-points).
 - **Superseded:** the S11 spec's look ([`../../screens/s11-account.md`](../../screens/s11-account.md): inset groups, a Material list, a "Solid bars" switch, a toast for saving, a confirm dialog), where it conflicts with this file and the rulings (O182, O184, O271, O278). The spec's routes, owned paths, tests and budget stay the record.
 - **Glass.** The file opens with its tuner at the owner's values, opacity x0.50, blur x0.25, saturation x1.00 (O265), which are the app's own values (shared 4.2). Its CSS holds the glass tokens before the multipliers; the tuner applies them on load, as the app does. Every contrast figure here is at those values.
-- **Desktop shell.** O274 and O275: the desktop shell becomes a sidebar with words, app-wide, but no screen moves to it before the owner approves Today drawn in it. Until then Account keeps the left dock and the column of 3.2, and a later shell pull request moves it.
+- **Desktop shell.** O274 and O275: the desktop shell becomes a sidebar with words, app-wide, but no screen moves to it before the owner approves Today drawn in it. Until then Account keeps the left dock and the column of 3.2, and a later shell pull request moves it. **As built (pull request 411, merged as `1dfecede`, O324):** Account stands in the sidebar shell (shared 9.33), 3.2.
+- **Built (pull request 411, O322, O324), web.** Left out on purpose and drawing nothing: the photo upload (5.5 to 5.9: the disc is the no-photo state, initials, no button, no camera badge, no ring), the change-password form (5.16 item 1, 5.17) and the Profile well's Phone row (`/v1/me` does not return the phone, 10.2), so Profile is two rows and the Security well starts with "Sign out" under its heading. The 3.1 table's rows for the photo button, badge and ring, "Row Change password", and the Profile, Security and About well heights are the file's; the build's About well is taller (5.19). Loading (state 1) and error (state 3) are built but show only on a cold client-side move: on a hard load the sign-in gate waits for `/v1/me` and answers its failure itself.
 - **Owed, not built (read this before building).** Two parts of this design have no server behind them yet:
   - **The photo upload.** The `users.avatar_key` column exists; no API route reads or writes it, `/v1/me` does not return it, and no file storage is wired into the API. Owed: a route that stores the photo and sets `avatar_key`, a route that clears it, the storage itself, and a photo address in `/v1/me`. Which storage service is used is the owner's choice at build time (O271).
   - **The change-password form.** Owed: a new API route that checks the current password, limits attempts as the sign-in routes do, and on success ends the coach's other sessions while keeping this one (O279). It gets a security review before it is built (O273).
@@ -40,7 +41,7 @@ Line references are to `main` at f4cced36.
 
 ### 3.1 Phone, designed at 390x844
 
-One column that scrolls, inside the phone frame (max width 520, centred). The title scrolls away with the content; the dock floats over the bottom.
+One column that scrolls, inside the phone frame (max width 520, centred). The title scrolls away with the content; the dock floats over the bottom. **As built (pull request 411), measured at 390x844:** pane 16, 64, 358 wide; who block 28, 76, 334 × 76; disc 40, 84, 56; the Units well 230 tall; no photo button, badge or ring, no Phone row and no "Change password" row (the header's "Built" line).
 
 ```
 .col     position:absolute; inset: (safe-t + 12px) 16px 0        (16 px gutter, 12 px under the safe area)
@@ -89,6 +90,8 @@ Every well is 12 in from the pane on both sides (x 28 to 362) and its text 16 in
 ### 3.2 Desktop, designed at 1440x1000
 
 **To be re-laid for the sidebar shell (O281).** Account's desktop layout (3.2 and 3.3) is to be re-laid for the desktop sidebar shell (shared 9.33) under ruling O281, in a later pass; until then the measurements below describe the icon-rail layout.
+
+**As built in the sidebar shell (pull request 411, measured at 1440x1000):** the column at 248, 24, 680 wide (the same at 1100x760); the shell's 76 px page header with the 48/52 title (−1.44 px); the pane at y 112, 12 under the header; the who block 260, 124, 656 × 84; wells with 16 padding; the desktop sign-out-all sheet's buttons at 1076, 824 and 1076, 888, 308 × 56. The left dock and the 144 / 128 column with a 32/36 title below are the icon-rail drawing, not built.
 
 The dock at the left edge and one column that starts where Clients' and the Inbox's start (left 144, top 24), 680 wide.
 
@@ -254,6 +257,8 @@ A list of rows: flex, space between, gap 16, min-height 36, padding `8px 0`, 14/
 | Role      | the roles in words, joined by ", ": "Coach", "Admin", "Owner" |
 | Phone     | the number, or "Not set"                                      |
 
+As built (pull request 411): the Phone row is not drawn, since `/v1/me` does not return the phone (10.2); Profile is Workspace and Role.
+
 No chevrons and no editing: no route changes them (v1 choice 2). Long text: a long workspace name wraps (measured 76 tall at 390, three lines).
 
 ### 5.12 A setting row and its choice
@@ -290,8 +295,8 @@ One link row (shared 9.32): "Meal naming instructions", small line "How meals ar
 In this order:
 
 1. **"Change password"**, a link row (shared 9.32) with `aria-haspopup="dialog"`, small line "Other devices are signed out when it changes."; it opens the form (5.17). After a change its small line reads "Changed just now. Other devices were signed out." (faded in over 240 ms) until the screen is left (open point 6).
-2. **"Sign out"**: the page quiet button (shared 9.27) at full width, 46 tall, radius 14, 15 px weight 500, 8 below the row. A press signs out at once (no question): its words roll to "Signing out…" and it sits at opacity .8 with `aria-busy="true"`; then the sign-in screen. If it fails its words roll back and an error line under it says "Couldn't sign out. Check your connection, then try again."
-3. **Apart:** 12 below, a 1 px `rule` line, 4 padding, then **"Sign out of all devices"**: plain words, 15/20 weight 500 `flag`, centred, full width, min-height 44, radius 12, focus ring offset −2 px, `aria-haspopup="dialog"`; under it "Ends every session, on this device too." 12/16 `ink-2`, centred, 2 below. A press opens the confirming sheet (5.18).
+2. **"Sign out"**: the page quiet button (shared 9.27) at full width, 46 tall, radius 14, 15 px weight 500, 8 below the row. A press signs out at once (no question): its words roll to "Signing out…" and it sits at opacity .8 with `aria-busy="true"`; then the sign-in screen. If it fails its words roll back and an error line under it says "Couldn't sign out. Check your connection, then try again." **As built (pull request 411; pull request 412, O325):** item 1 is not built (O322). "Sign out" always ends the session on this device and goes to sign in, even when the server does not answer; then the sign-in screen says once "You're signed out on this device. We couldn't confirm it with the server, so the session may stay active until it expires.", so this button has no error line. On web it goes through the existing `/signed-out` gate, which clears the stale cookies.
+3. **Apart:** 12 below, a 1 px `rule` line, 4 padding, then **"Sign out of all devices"**: plain words, 15/20 weight 500 `flag`, centred, full width, min-height 44, radius 12, focus ring offset −2 px, `aria-haspopup="dialog"`; under it "Ends every session, on this device too." 12/16 `ink-2`, centred, 2 below. A press opens the confirming sheet (5.18). **As built (pull request 412, O325):** when the server cannot confirm "Sign out of all devices", the coach stays signed in, the tokens are kept, and the sheet shows "Couldn't sign out. Check your connection, then try again." with the control enabled for a retry; a 401 (the session already gone) signs out as a success.
 
 ### 5.17 The change-password sheet
 
@@ -334,7 +339,7 @@ Measured at 390x844: sheet 8, 572, 374 × 264; title 32, 596; hint 32, 628 (two 
 
 ### 5.19 About and privacy
 
-A Version row (5.11's row): "Version", the build's own version string (the file shows "0.1.0-pilot"). Then "Client health data never leaves this platform. Meal naming runs on our own infrastructure; every number comes from verified formulas, and every AI generation is logged." (14/20, padding `8px 0 4px`, a `rule` line above, `text-wrap: pretty`), then "GymOS gives general fitness nutrition guidance, not medical advice." (12/16 `ink-2`, no line).
+A Version row (5.11's row): "Version", the build's own version string (the file shows "0.1.0-pilot"). Then "Client health data never leaves this platform. Meal naming runs on our own infrastructure; every number comes from verified formulas, and every AI generation is logged." (14/20, padding `8px 0 4px`, a `rule` line above, `text-wrap: pretty`), then "GymOS gives general fitness nutrition guidance, not medical advice." (12/16 `ink-2`, no line). **As built (pull request 411):** the shipped sentences, word for word, since the safety wording rule wins over this shorter draft: "Client health data never leaves this platform. Optional AI meal naming runs on our own infrastructure; every number is computed by verified formulas, and every AI generation is audit-logged." and "GymOS provides general fitness nutrition guidance, not medical advice." They are one constant shared with the native settings screen. The well is taller than drawn (164 at 1440, 228 at 390).
 
 ### 5.20 The dock
 
@@ -456,7 +461,7 @@ Web `/settings` (the URL stays, named Account: S11 spec).
 
 | Element         | Name or role                                                                                                                                                |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Column          | `main`, labelled by the title                                                                                                                               |
+| Column          | `main`, labelled by the title (as built: the sidebar shell draws the page's `main`; the column is a labelled group inside it, as Tools)                     |
 | Offline pill    | `role="status"`                                                                                                                                             |
 | Photo button    | "Add a photo", "Change your photo", "Uploading your photo"; `aria-haspopup="menu"`, `aria-expanded`, `aria-busy` while uploading; the disc and badge hidden |
 | Photo menu      | `role="menu"`, "Your photo"; rows `menuitem`; a row that cannot run `aria-disabled="true"`                                                                  |
@@ -476,7 +481,7 @@ Web `/settings` (the URL stays, named Account: S11 spec).
 
 ### 9.3 Focus order
 
-The photo button; "Try again" in its error line (when shown); the unit choices; the Appearance and Surfaces choices; "Meal naming instructions"; "Change password"; "Sign out"; "Sign out of all devices"; the dock. Focus rings: shared 12; the photo button +3 px round, choice buttons −2 px, link rows −2 px, "Sign out of all devices" −2 px, the position window +3 px round, `a-go` and `btn2` in `on-lens` at −4 px.
+As built (pull request 411): no photo button and no "Change password" in the order. The file: the photo button; "Try again" in its error line (when shown); the unit choices; the Appearance and Surfaces choices; "Meal naming instructions"; "Change password"; "Sign out"; "Sign out of all devices"; the dock. Focus rings: shared 12; the photo button +3 px round, choice buttons −2 px, link rows −2 px, "Sign out of all devices" −2 px, the position window +3 px round, `a-go` and `btn2` in `on-lens` at −4 px.
 
 ### 9.4 Contrast
 
