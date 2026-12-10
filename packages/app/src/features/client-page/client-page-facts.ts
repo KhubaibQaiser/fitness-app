@@ -1,8 +1,8 @@
 import type { ClientDetail, ProgressCheckIn, ProgressSeries, Vitals } from '@gymos/contracts';
 import { formatLength, formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
+import { calendarDateOf } from '../../lib/format/dates';
 import { formatBodyWeight, formatHeight } from '../../lib/format/units';
-import { ageYearsFromDob } from '../../lib/goal-preview';
 import { CLIENTS_ADHERENCE, CLIENTS_GOAL } from '../clients/clients-copy';
 import { currentPlanOf, dateWords } from './client-page-view';
 
@@ -110,6 +110,20 @@ const adherenceOverall = (ratings: readonly number[]): string => {
 };
 
 /**
+ * Full years on the outlet's day; null for a date of birth that is not a real calendar date or is after
+ * today, so the well never shows an invented age (`ageYearsFromDob` assumes 30 for the targets instead).
+ */
+const ageOn = (dob: string, today: string): number | null => {
+  const born = calendarDateOf(dob);
+  const now = calendarDateOf(today);
+  if (born === null || now === null || born > now) return null;
+  const before =
+    now.getUTCMonth() < born.getUTCMonth() ||
+    (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate());
+  return now.getUTCFullYear() - born.getUTCFullYear() - (before ? 1 : 0);
+};
+
+/**
  * The overview's details well at a glance (owner, 2026-12-11), in order: the goal and weights, the
  * measurements, the check-ins, the profile, the plan. A row only when its data exists. Every figure is the
  * API's; the adherence mean and the measurement changes are display arithmetic only.
@@ -167,11 +181,8 @@ export const clientPageFacts = (
   if (next !== undefined && stepWaits)
     progress.push({ label: 'Next check-in', value: dateWords(next.date, today) });
 
-  if (c.dob !== null)
-    progress.push({
-      label: 'Age',
-      value: String(ageYearsFromDob(c.dob, new Date(`${today}T00:00:00Z`))),
-    });
+  const age = c.dob === null ? null : ageOn(c.dob, today);
+  if (age !== null) progress.push({ label: 'Age', value: String(age) });
   if (c.heightCm !== null)
     progress.push({ label: 'Height', value: formatHeight(c.heightCm, units.height) });
   progress.push({ label: 'Sex', value: SEX[c.sex] });

@@ -220,4 +220,17 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
     );
     expect(labels).not.toContain('Next check-in');
   });
+
+  it('no invented age: a malformed or future date of birth has no Age row', () => {
+    for (const dob of ['1990-02-30', 'not a date', '2030-01-01']) {
+      const labels = pairs(clientPageFacts(detail({}, { dob }), series([]), [], METRIC, false)).map(
+        (p) => p[0],
+      );
+      expect(labels).not.toContain('Age');
+    }
+    const born = pairs(
+      clientPageFacts(detail({}, { dob: '1990-12-10' }), series([]), [], METRIC, false),
+    );
+    expect(Object.fromEntries(born).Age).toBe('36');
+  });
 });
