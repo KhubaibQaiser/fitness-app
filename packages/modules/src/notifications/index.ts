@@ -12,6 +12,21 @@ export type NotificationType =
   | 'MILESTONE'
   | 'SYSTEM';
 
+/**
+ * The notice types the Inbox draws a row for: the one set behind the unread count, the list and "mark all read"
+ * (a hidden kind must never count, take a list slot, or be cleared by mark-all). Keep it equal to
+ * INBOX_NOTIFICATION_TYPES in @gymos/contracts (a test checks).
+ */
+export const INBOX_NOTIFICATION_TYPES = [
+  'CHECKIN_DUE',
+  'CHECKIN_OVERDUE',
+  'OFF_TRACK',
+  'RED_FLAG',
+  'PLAN_NEEDS_REVIEW',
+] as const satisfies readonly NotificationType[];
+
+const inInbox = inArray(s.notifications.type, [...INBOX_NOTIFICATION_TYPES]);
+
 export const notify = async (
   db: Db,
   input: {
@@ -39,8 +54,11 @@ const uuidIn = (payload: Record<string, unknown>, key: string): string | null =>
 
 /** Calendar days from `scheduledFor` (an ISO date in the outlet's zone) to today there; 0 on the day. */
 export const overdueDaysOn = (scheduledFor: string, zone: string, now: DateTime): number =>
-  Math.floor(
-    now.setZone(zone).startOf('day').diff(DateTime.fromISO(scheduledFor, { zone }), 'days').days,
+  Math.max(
+    0,
+    Math.floor(
+      now.setZone(zone).startOf('day').diff(DateTime.fromISO(scheduledFor, { zone }), 'days').days,
+    ),
   );
 
 export type NotificationListRow = typeof s.notifications.$inferSelect & {
@@ -63,7 +81,7 @@ export const listNotifications = async (
   const rows = await db
     .select()
     .from(s.notifications)
-    .where(eq(s.notifications.recipientUserId, userId))
+    .where(and(eq(s.notifications.recipientUserId, userId), inInbox))
     .orderBy(desc(s.notifications.createdAt))
     .limit(limit);
   const named = (n: (typeof rows)[number]) => typeof n.payload.clientName === 'string';
@@ -125,7 +143,9 @@ export const unreadCount = async (db: Db, userId: string): Promise<number> => {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(s.notifications)
-    .where(and(eq(s.notifications.recipientUserId, userId), isNull(s.notifications.readAt)));
+    .where(
+      and(eq(s.notifications.recipientUserId, userId), inInbox, isNull(s.notifications.readAt)),
+    );
   return row?.n ?? 0;
 };
 
@@ -142,5 +162,7 @@ export const markAllRead = async (db: Db, userId: string): Promise<void> => {
   await db
     .update(s.notifications)
     .set({ readAt: sql`now()` })
-    .where(and(eq(s.notifications.recipientUserId, userId), isNull(s.notifications.readAt)));
+    .where(
+      and(eq(s.notifications.recipientUserId, userId), inInbox, isNull(s.notifications.readAt)),
+    );
 };

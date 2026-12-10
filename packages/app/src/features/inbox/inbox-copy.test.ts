@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Notification } from '@gymos/contracts';
+import { INBOX_NOTIFICATION_TYPES, NOTIFICATION_TYPES, type Notification } from '@gymos/contracts';
 import {
   inboxDaysBack,
   inboxEntries,
@@ -106,10 +106,20 @@ describe('inboxNotice (5.5)', () => {
     expect(view(over as Partial<Notification>)).toMatchObject({ family, icon, status, action });
   });
 
-  it('uses the stored day count only when the list has no current one', () => {
+  it('never falls back to the stale payload count, and never shows a negative one', () => {
     expect(view({ type: 'CHECKIN_OVERDUE', payload: { overdueDays: 3 } }).status).toBe(
-      'Check-in 3 days overdue',
+      'Check-in overdue',
     );
+    expect(view({ type: 'CHECKIN_OVERDUE', overdueDays: -2 }).status).toBe(
+      'Check-in 0 days overdue',
+    );
+  });
+
+  it('shows exactly the kinds the server counts (contracts INBOX_NOTIFICATION_TYPES)', () => {
+    for (const type of NOTIFICATION_TYPES)
+      expect(inboxNotice(note({ type }), NOW) !== null, type).toBe(
+        (INBOX_NOTIFICATION_TYPES as readonly string[]).includes(type),
+      );
   });
 
   it('hides kinds the Inbox does not show (11)', () => {

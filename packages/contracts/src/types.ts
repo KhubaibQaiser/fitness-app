@@ -665,15 +665,26 @@ export type Food = {
   servingUnits: { name: string; grams: number }[];
 };
 
-export type NotificationType =
-  | 'CHECKIN_DUE'
-  | 'CHECKIN_OVERDUE'
-  | 'OFF_TRACK'
-  | 'RED_FLAG'
-  | 'PLAN_NEEDS_REVIEW'
-  | 'PLAN_PUBLISHED'
-  | 'MILESTONE'
-  | 'SYSTEM';
+export const NOTIFICATION_TYPES = [
+  'CHECKIN_DUE',
+  'CHECKIN_OVERDUE',
+  'OFF_TRACK',
+  'RED_FLAG',
+  'PLAN_NEEDS_REVIEW',
+  'PLAN_PUBLISHED',
+  'MILESTONE',
+  'SYSTEM',
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/** The types the Inbox shows; the server counts, lists and marks only these (equals modules' set, a test checks). */
+export const INBOX_NOTIFICATION_TYPES = [
+  'CHECKIN_DUE',
+  'CHECKIN_OVERDUE',
+  'OFF_TRACK',
+  'RED_FLAG',
+  'PLAN_NEEDS_REVIEW',
+] as const satisfies readonly NotificationType[];
 
 export type Notification = {
   id: string;

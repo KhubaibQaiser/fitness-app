@@ -22,7 +22,7 @@ import {
   type RosterQuery,
   type SignedClientIntake,
 } from '@gymos/contracts';
-import { markNotices } from './notification-marks';
+import { markNotices, unmarkNotices } from './notification-marks';
 import type { PulseSnapshot } from './pulse';
 import { qk } from './query-keys';
 
@@ -428,9 +428,9 @@ export const useMarkAllRead = () => {
 /**
  * The Inbox's mark read (design.md 7.4, 7.5): one notice by id, or 'all'. The cached list and the pulse's unread
  * count change at once (`markNotices`), so the row, the chip and the dock change together; a failure puts both
- * back, logs, and refetches.
+ * back (only the notices this call turned), logs, tells `onFailed` the corrected unread count, and refetches.
  */
-export const useMarkNotices = () => {
+export const useMarkNotices = (onFailed?: (unread: number | null) => void) => {
   const queryClient = useQueryClient();
   type List = { items: Notification[] };
   return useMutation({
@@ -453,8 +453,17 @@ export const useMarkNotices = () => {
         id: ids === 'all' ? null : ids.id,
         cause: error.message,
       });
-      if (before?.list !== undefined) queryClient.setQueryData(qk.notifications, before.list);
-      if (before?.pulse !== undefined) queryClient.setQueryData(qk.pulse(), before.pulse);
+      const turned = new Set(
+        before?.list?.items.filter((n) => n.readAt === null).map((n) => n.id) ?? [],
+      );
+      const back = unmarkNotices(
+        queryClient.getQueryData<List>(qk.notifications),
+        queryClient.getQueryData<PulseSnapshot>(qk.pulse()),
+        ids === 'all' ? turned : new Set([ids.id]),
+      );
+      if (back.list !== undefined) queryClient.setQueryData(qk.notifications, back.list);
+      if (back.pulse !== undefined) queryClient.setQueryData(qk.pulse(), back.pulse);
+      onFailed?.(back.pulse?.pulse.unreadCount ?? null);
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: qk.notifications });

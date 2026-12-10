@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -26,11 +26,13 @@ const COACH_PASSWORD = 'pilot-coach-test-password';
 const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}(?:Z|[+-]\d{2}:\d{2})$/;
 
 let app: App;
+let db: Db;
 let accessToken = '';
 let demoClientId = '';
 let demoName = '';
 let strangerClientId = '';
 let checkInId = '';
+let strangerCheckInId = '';
 
 const manifest = tenantManifestSchema.parse(
   JSON.parse(
@@ -46,7 +48,7 @@ beforeAll(async () => {
   await migrate(pglite, {
     migrationsFolder: path.resolve(import.meta.dirname, '../../../packages/db/migrations'),
   });
-  const db = pglite as unknown as Db;
+  db = pglite as unknown as Db;
   const seeded = await seed(db, {
     coachPasswordHash: await hashPassword(COACH_PASSWORD),
     tenantManifest: manifest as unknown as Record<string, unknown>,
@@ -56,7 +58,7 @@ beforeAll(async () => {
   // One read alert with a known instant written in +05:00, one fresh alert through the real path.
   await db.insert(schema.notifications).values({
     recipientUserId: seeded.coachUserId,
-    type: 'PLAN_PUBLISHED',
+    type: 'RED_FLAG',
     payload: {},
     createdAt: '2026-08-06 22:48:12.345+05',
     readAt: '2026-08-07 09:00:00+05',
@@ -76,7 +78,11 @@ beforeAll(async () => {
     .where(eq(schema.clients.id, demoClientId));
   demoName = demo?.name ?? '';
   const [checkIn] = await db
-    .select({ id: schema.checkIns.id, zone: schema.outlets.timezone })
+    .select({
+      id: schema.checkIns.id,
+      goalId: schema.checkIns.goalId,
+      zone: schema.outlets.timezone,
+    })
     .from(schema.checkIns)
     .innerJoin(schema.outlets, eq(schema.outlets.id, schema.checkIns.outletId))
     .where(eq(schema.checkIns.clientId, demoClientId))
@@ -118,6 +124,27 @@ beforeAll(async () => {
     type: 'PLAN_NEEDS_REVIEW',
     payload: { clientId: strangerClientId, violation: { allergen: 'egg' } },
   });
+  // Another organization's check-in, named in an overdue notice to this coach: no day count may come back.
+  const [strangerCheckIn] = await db
+    .insert(schema.checkIns)
+    .values({
+      clientId: strangerClientId,
+      outletId: outlet?.id ?? '',
+      goalId: checkIn.goalId,
+      scheduledFor: '2026-01-01',
+      status: 'SKIPPED',
+    })
+    .returning();
+  strangerCheckInId = strangerCheckIn?.id ?? '';
+  await notify(db, {
+    recipientUserId: seeded.coachUserId,
+    type: 'CHECKIN_OVERDUE',
+    payload: { checkInId: strangerCheckInId, clientId: strangerClientId, overdueDays: 9 },
+  });
+  // Kinds the Inbox does not show: unread, but never counted, listed or cleared by mark-all.
+  for (const type of ['PLAN_PUBLISHED', 'MILESTONE', 'SYSTEM'] as const) {
+    await notify(db, { recipientUserId: seeded.coachUserId, type, payload: {} });
+  }
   // Another user's notice never shows in this coach's list.
   const [other] = await db.insert(schema.users).values({ name: 'Other user' }).returning();
   await notify(db, {
@@ -148,15 +175,15 @@ describe('GET /v1/notifications timestamps', () => {
     const { items } = (await res.json()) as {
       items: { type: string; createdAt: string; readAt: string | null }[];
     };
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(6);
     for (const n of items) {
       expect(n.createdAt).toMatch(ISO_WITH_OFFSET);
       if (n.readAt !== null) expect(n.readAt).toMatch(ISO_WITH_OFFSET);
     }
 
-    const published = items.find((n) => n.type === 'PLAN_PUBLISHED');
-    expect(published?.createdAt).toBe('2026-08-06T17:48:12.345Z');
-    expect(published?.readAt).toBe('2026-08-07T04:00:00.000Z');
+    const read = items.find((n) => n.type === 'RED_FLAG' && n.readAt !== null);
+    expect(read?.createdAt).toBe('2026-08-06T17:48:12.345Z');
+    expect(read?.readAt).toBe('2026-08-07T04:00:00.000Z');
     expect(items.find((n) => n.type === 'CHECKIN_OVERDUE')?.readAt).toBeNull();
   });
 });
@@ -195,7 +222,52 @@ describe('GET /v1/notifications names and counts (Inbox design 10.2)', () => {
     expect(items.some((n) => n.clientName === 'Not yours')).toBe(false);
   });
 
+  it('gives no day count for a check-in of another organization, whatever the payload says', async () => {
+    const item = (await list()).find((n) => n.payload.checkInId === strangerCheckInId);
+    expect(item).toMatchObject({ type: 'CHECKIN_OVERDUE', overdueDays: null });
+  });
+
   it('refuses the list without a token', async () => {
     expect((await app.request('/v1/notifications')).status).toBe(401);
+  });
+});
+
+describe('the Inbox shows, counts and clears the same kinds', () => {
+  const headers = () => ({ authorization: `Bearer ${accessToken}` });
+  const count = async (): Promise<number> =>
+    (
+      (await (
+        await app.request('/v1/notifications/unread-count', { headers: headers() })
+      ).json()) as {
+        count: number;
+      }
+    ).count;
+
+  it('lists no hidden kind, and counts only listed unread notices', async () => {
+    const res = await app.request('/v1/notifications', { headers: headers() });
+    const { items } = (await res.json()) as { items: { type: string; readAt: string | null }[] };
+    expect(items.some((n) => ['PLAN_PUBLISHED', 'MILESTONE', 'SYSTEM'].includes(n.type))).toBe(
+      false,
+    );
+    expect(await count()).toBe(items.filter((n) => n.readAt === null).length);
+  });
+
+  it('counts a shown kind, and the pulse reads the same number', async () => {
+    expect(await count()).toBe(5);
+  });
+
+  it('mark-all clears exactly the counted kinds and leaves the hidden ones unread', async () => {
+    const res = await app.request('/v1/notifications/read-all', {
+      method: 'POST',
+      headers: headers(),
+    });
+    expect(res.status).toBe(200);
+    expect(await count()).toBe(0);
+    const hidden = await db
+      .select({ readAt: schema.notifications.readAt })
+      .from(schema.notifications)
+      .where(inArray(schema.notifications.type, ['PLAN_PUBLISHED', 'MILESTONE', 'SYSTEM']));
+    expect(hidden).toHaveLength(3);
+    expect(hidden.every((n) => n.readAt === null)).toBe(true);
   });
 });

@@ -835,6 +835,17 @@ Built to shared 9.3 and 9.33, Today 2.5 and the approved drawing (`today/desktop
 7. **Not built:** the 404 (signed in and out, 5.12, 5.13, 7.9), native, the note's fade-out when a notice arrives into an empty Inbox (the tray fades in; the note is replaced), and the `time` element (the time is a text with its `title`; React Native Web has no `time`). The empty note's title is the shared part's `ink` (shared open point 28), not 5.10's `ink-sky`, and its padding the shared 32 on desktop, not 5.10's 24.
 8. **Docs this makes untrue** (not edited here): Inbox 2.1 and 2.2 (the screen and the list response, now typed, with `clientName` and `overdueDays`); 3.2, 3.3 and 3.6's desktop figures (the rail column at 144 and 128, the 64 px head and 32/36 title, the veil at 864 and 848); 6 "Not drawn: offline with nothing loaded"; 10.1's "Plan blocked: API change only", the overdue count's and "Check-in due today"'s "API change only" rows, and 10.2 items 1, 2, 3 and 5 (done); 16 open points 1 and 3 as described in 4 and 6 above; shared 9.33's "Inbox ... stand[s] inside the sidebar shell unrestyled" and its `bg.canvas` panel for the Inbox.
 
+### 2026-12-10, the Inbox on web, fix round 1
+
+1. **Count, list and mark-all agree (owner's pick: "Count only what the Inbox shows").** One set, `INBOX_NOTIFICATION_TYPES` (modules' notifications barrel, copied in `@gymos/contracts`; a test keeps them equal, and an app test keeps `inboxNotice` equal to it), drives `unreadCount` (so the pulse and the dock), `GET /v1/notifications` (hidden kinds take no slot of the 50) and "mark all read". `PLAN_PUBLISHED`, `MILESTONE` and `SYSTEM` stay unread in the table. Native's bell reads the same pulse count: its number now excludes the hidden kinds.
+2. **A failed mark** says "Could not mark as read. N unread." and puts back only the notices that call turned (`unmarkNotices`), not the whole snapshot.
+3. **`overdueDays`** clamps at 0 on the server and in the app; a null count reads "Check-in overdue", never the payload's stale number.
+4. **ARIA:** the group labels are out of the accessibility tree (`aria-hidden`), so the list holds only items; each row's name already carries its day and time.
+5. **Motion hook** skips measuring when the items and the ready flag are unchanged (a resize between two changes is not seen, noted in the file).
+6. **The list route builds each item field by field.** A test shows no day count for a check-in of another organization.
+7. **Docs this makes untrue** (not edited here): O262's "the dock's count shows every unread notice" (now every unread notice of a kind the Inbox shows), the Inbox design's bell line (design.md 3, "Its cou..." on the bell) and prototype v3's comment "the dock's count is every unread notice", and entry 5 above ("Counts") where it says the pulse count is every unread notice.
+8. **Not verified:** the browser check at 1440 and 390 and the Playwright run (the local sign-in step was refused by the permission guard).
+
 ### 2026-12-10, Clients pull request 2 of 3 (the desktop stage, the client's card, the open move; web)
 
 Built to Clients 5.5 to 5.9, 6, 7.1 step 5, 7.4, 7.6 to 7.8 and shared 9.18 and 9.20. Checked in a development build of this branch on its own ports against an in-memory database: the seed's client and eight made through the API (due today, new with none, one and three weigh-ins, on track with 6 and 8, a long name). No red flag, overdue or off-track client could be made there, so those three cards were not seen on a screen; their words are tested (`clients-card-copy.test.ts`).

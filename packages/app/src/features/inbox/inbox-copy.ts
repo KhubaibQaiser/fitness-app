@@ -109,8 +109,8 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ?
 const allergenWords = (code: string): string => code.replace(/[_-]+/g, ' ').toLowerCase();
 
 const overdueLine = (n: Notification): string => {
-  const days = n.overdueDays ?? n.payload.overdueDays;
-  if (typeof days !== 'number') return 'Check-in overdue';
+  if (n.overdueDays === null) return 'Check-in overdue';
+  const days = Math.max(0, n.overdueDays);
   return `Check-in ${days} ${days === 1 ? 'day' : 'days'} overdue`;
 };
 
@@ -239,6 +239,8 @@ export const inboxSay = {
   marked: (unread: number): string => `Marked as read. ${unread} unread.`,
   markedAll: (n: number): string =>
     n === 1 ? 'Marked as read. 0 unread.' : `${n} notices marked as read.`,
+  markFailed: (unread: number | null): string =>
+    unread === null ? 'Could not mark as read.' : `Could not mark as read. ${unread} unread.`,
   arrived: (n: InboxNotice): string => `New notice. ${n.name}. ${n.status}.`,
 } as const;
 

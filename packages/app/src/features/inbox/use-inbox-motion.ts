@@ -45,7 +45,8 @@ const leave = (node: HTMLElement, list: HTMLElement, top: number) => {
  * the layout spring. When the items change, leavers fade at their old place, items that stayed slide from their
  * old place 70 ms in, new items fade in after 150 ms, and the tray's height follows over 240 ms after 70.
  * Reduced motion: no entrance and nothing travels; new items fade in over 120 ms.
- * ponytail: a re-flow mid-slide starts from the row's laid-out place, not from where the slide had it.
+ * ponytail: a re-flow mid-slide starts from the row's laid-out place, not from where the slide had it; row
+ * places are measured only when the items or the ready flag change, so a resize between two changes is not seen.
  */
 export const useInboxMotion = (keys: readonly string[], ready: boolean, reduced: boolean) => {
   const els = useRef(new Map<string, HTMLElement>());
@@ -56,6 +57,8 @@ export const useInboxMotion = (keys: readonly string[], ready: boolean, reduced:
 
   useLayoutEffect(() => {
     const before = seen.current;
+    // Nothing the motion reads changed: skip measuring every row on this render.
+    if (before !== null && before.ready === ready && before.sig === sig) return;
     const tops = new Map<string, number>();
     for (const k of keys) {
       const el = els.current.get(k);
@@ -63,7 +66,7 @@ export const useInboxMotion = (keys: readonly string[], ready: boolean, reduced:
     }
     const trayH = tray.current?.offsetHeight ?? 0;
     seen.current = { ready, sig, tops, nodes: new Map(els.current), trayH };
-    if (!ready || (before?.ready === true && before.sig === sig)) return;
+    if (!ready) return;
     const { enter, reflow } = INBOX_MOTION;
 
     if (!before?.ready) {

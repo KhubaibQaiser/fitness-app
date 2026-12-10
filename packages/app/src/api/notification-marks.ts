@@ -34,3 +34,27 @@ export const markNotices = (
         : { ...pulse, pulse: { ...pulse.pulse, unreadCount: unread } },
   };
 };
+
+/**
+ * Puts back only the notices `ids` (the ones a failed mark turned): they are unread again in the cached list and
+ * the pulse's unread count rises by as many as turned back. A notice marked by another call stays read.
+ */
+export const unmarkNotices = (
+  list: List | undefined,
+  pulse: PulseSnapshot | undefined,
+  ids: ReadonlySet<string>,
+): { list: List | undefined; pulse: PulseSnapshot | undefined } => {
+  let turned = 0;
+  const items = list?.items.map((n) => {
+    if (n.readAt === null || !ids.has(n.id)) return n;
+    turned += 1;
+    return { ...n, readAt: null };
+  });
+  return {
+    list: items === undefined ? list : { items },
+    pulse:
+      pulse === undefined
+        ? pulse
+        : { ...pulse, pulse: { ...pulse.pulse, unreadCount: pulse.pulse.unreadCount + turned } },
+  };
+};

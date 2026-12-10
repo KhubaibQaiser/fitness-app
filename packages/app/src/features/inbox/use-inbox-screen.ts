@@ -76,7 +76,8 @@ export const useInboxScreen = () => {
 
   const list = useNotifications();
   const pulse = usePulse();
-  const marks = useMarkNotices();
+  // A failed mark is said with the corrected count (the cache has already put the failed notices back).
+  const marks = useMarkNotices((unread) => setSay(inboxSay.markFailed(unread)));
 
   // The times are read against the clock when the list lands (no ticking clock is specified).
   const parsed = useMemo(() => {

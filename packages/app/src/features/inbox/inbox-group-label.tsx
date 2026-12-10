@@ -16,15 +16,10 @@ export const InboxGroupLabel = ({
 }) => (
   <View
     ref={boxRef}
-    role="presentation"
+    // Out of the tree: a list's children must be items, and each row's name already carries its day and time.
+    aria-hidden
     style={{ height: 36, paddingTop: 14, paddingHorizontal: 12, paddingBottom: 6 }}
   >
-    <Text
-      role="heading"
-      aria-level={2}
-      style={[inboxText(12, 500, 16), { color: GLASS_DECK_COLORS[theme].ink2 }]}
-    >
-      {text}
-    </Text>
+    <Text style={[inboxText(12, 500, 16), { color: GLASS_DECK_COLORS[theme].ink2 }]}>{text}</Text>
   </View>
 );
