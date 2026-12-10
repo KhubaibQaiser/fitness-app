@@ -555,6 +555,8 @@ Inside: title (24/28 display 650), a hint line (14/20 `ink-2`, its bold part `in
 
 The fields of the check-in form itself belong to the check-in screen (S07), which is not designed yet.
 
+**Since 2026-12-10 the check-in is designed** (O298, [`../check-in/design.md`](../check-in/design.md)). Its fields are the field well of 9.11, and its notes field is the first approved drawing of the multi-line field well above (9.46).
+
 ### 9.7 The empty-state note
 
 A filter or list with nothing in it is a quiet, centred note on the sky, not a slab. No celebration.
@@ -1207,6 +1209,8 @@ Introduced by Tools (Tools doc 5.3). A mid-glass pane holding a calculator's res
 
 Reduced motion: the fill, the shadow and the fold's opacity over 120 ms, no fold movement, no turn (10.6). React Native: a sticky header (`stickyHeaderIndices`), the stuck state from the scroll offset on the UI thread, the fold an animated height on the layout spring from `onLayout`.
 
+**Unpinned, on the check-in** (check-in doc 5.3). The check-in uses this pane for the client's last check-in without pinning on the phone (`position: relative`, so it scrolls away and never takes the pinned fill), with the same padding, hero, side list, round button and fold; on desktop it is the right column, sticky at the top, padding 24, the fold always open. Its round button is named "Show the trend, notes and targets" / "Hide the trend, notes and targets".
+
 ### 9.35 The labelled slider
 
 Introduced by Tools for the activity level and the calorie target (Tools doc 5.6, 9.42). A rail with named stops and a knob, over an invisible native range input so the keyboard and screen readers get a real slider. Source: `.sl`, `.rail`, `.fill`, `.tks`, `.tk`, `.knob`, `setSl()`.
@@ -1315,6 +1319,115 @@ The warnings name "this client" and "check-in" even where no client is open, as 
 **Measured** (Tools, TDEE): at 390x844 the well 28, 585, 334 × 278; goal choice 44, 621, 302 × 40; pace choice y 697; value line y 747; slider y 767; ends y 811; helper y 835. At 1440x1000 the well 260, 544, 560 × 286; goal choice 276, 584, 528 × 40.
 
 **Data it needs:** sex, age, height, weight and activity (for TDEE); the goal (`preset`), the pace (`rate`) and an optional calorie target (`targetKcal`); the workspace's `nutrition.weeklyDeltaKg` from `GET /v1/config`; the coach's weight unit (`GET /v1/me` `unitPrefs`). All of it goes through the shipped `buildPaceControlView` (`packages/app/src/lib/pace-control.ts`), which returns the range, the stops, the value, the label, the hint, the helper, the warning and the floor; every number comes from `packages/core`. The shipped goal form draws it through `PaceField` (`features/goal-form/pace-field.tsx`), and the shipped intake's goal step uses the same `GoalFields` and `PaceField` (`features/client-onboarding/step-goal.tsx:11`), so reusing this part in intake is a restyle with no API or database change. How it sits in the intake design is that screen's choice (open point 51).
+
+### 9.43 The scroller that reaches into the gutters
+
+Introduced by the check-in (check-in doc 3.7; O297). The column's scroller is 16 px wider than the column on each side, so a near-glass card's shadow (`shadow-near`, which spreads about 17 px past the card) fades out in the gutter instead of stopping at the column's edge. Source: `#scroll`.
+
+- `#scroll { inset: 0 -16px var(--kb, 0px); padding-inline: 16px; border-radius: 44px 44px 0 0 }`: content sits where it sat; the top corners stay concentric with the column's 28 (28 + 16). The bottom inset `--kb` is the soft keyboard's height (9.44).
+- Measured (check-in): the scroller 0, 12, 390 wide on a 390 window (column 16, 358 wide); 232, 24, 1,208 wide on a 1440 window (column 248, 1,176 wide).
+- The designer's step test across the column's left edge, on rows where no card sits (the sky's own grain gives 3 to 7 levels of 255): 9.3 to 17.9 with the column-wide scroller, 2.1 to 4.5 with this one, phone and desktop, both themes. The same cut measures 17.2 (phone) and 16.1 (1440) on the Tools prototype and about 12 to 14 on Clients.
+- **Where it applies (O297, "Only where you notice it"):** a screen takes this scroller when the cut is noticed on it; it is not built into the shared shell for every screen. The check-in has it. No glass, ink or veil token changes.
+
+### 9.44 The action bar
+
+Introduced by the check-in (check-in doc 4.2, 5.10). A form's way forward and way out, always in view: on the phone where the dock sits while the form is open (the dock hidden, O295), on desktop at the foot of the form's column. Source: `.bar`, `.qb`, `.go`.
+
+| Part        | Phone (< 1024)                                                                                                                           | Desktop (≥ 1024)                                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Surface     | the dock's material (9.3: the `g1` tint with mid glass's blur, the light edge and `shadow-near`), radius 26, padding 8, flex, gap 8      | the same, `justify-content: space-between`, 12 below the form                                                       |
+| Place       | `position: sticky; bottom: calc(safe-b + 12px); z-index: 7`, with the scroller's `padding-bottom: safe-b + 12px`                         | `position: sticky; bottom: 0`, with the scroller's `padding-bottom: 16px`, so its bottom edge sits on the sidebar's |
+| Way out     | the page quiet button (9.27): `field` fill, `inset 0 0 0 1px rule`, 48 tall, radius 18, padding `0 20px` (`0 14px` under 360), 500 15 px | 56 tall, padding `0 28px`                                                                                           |
+| Way forward | the screen's one primary (9.2, O292), 48 tall, radius 18, taking the rest of the width; it waits as 9.14                                 | 56 tall, `flex: 0 1 300px`                                                                                          |
+| Measured    | check-in, 390x844: 16, 756, 358 × 64 (bottom edge 24 above the window's); buttons 88.3 and 245.7 × 48                                    | check-in, 1440x900: 248, 812, 584 × 72 (bottom edge 16 above the window's); buttons 104.3 and 300 × 56              |
+
+**Structure (O296).** The bar must never be a grid item in a grid row of its own: a grid item's containing block is its grid area, and a sticky box may not leave its containing block, so an engine that holds to the rule leaves the bar at the end of the form, below the fold (the suspected cause of the owner's "the submit action seems to be missing" on check-in v1). Under 1024 the bar is a flex item of a flex column holding the whole page's blocks (the check-in's `.lc` wrapper is `display: contents`); from 1024 it is a block after the form inside the form's grid cell. A screen that uses the bar checks its place in Safari and an embedded web view as well as Chromium (check-in doc 4.2).
+
+**The soft keyboard.** The page writes the height the keyboard covers (`innerHeight − visualViewport.height − visualViewport.offsetTop`, at least 0) into `--kb` on the visual viewport's `resize` and `scroll`, and the scroller ends at the keyboard's top (9.43), so the bar rides above it; fields carry `scroll-margin: 24px 0 100px` so a focused field comes to rest clear of the bar (a scroll padding would also move the sticky bar). Simulated only (open point 26).
+
+**Motion.** In: from `translateY(16px)` and opacity 0 on the layout spring (492 ms). Out: to `translateY(16px)` and opacity 0 over 180 ms `cubic-bezier(.5,0,.9,.4)`, then hidden. The phone dock leaves as the bar comes (to `translate(-50%, calc(100% + 40px))`, opacity 0, over 180 ms on the same curve, then hidden and `inert`) and returns on the layout spring with its opacity over 240 ms. Reduced motion: no move; 120 ms fades. React Native: a footer view outside the scroll view.
+
+### 9.45 The adherence stops
+
+Introduced by the check-in (check-in doc 5.7; O295, "Five stops in words"). A required choice of five named stops on the labelled slider's rail (9.35), chosen by a tap or the arrow keys, with nothing chosen at first. Source: `.adh`, `.rail`, `.fill`, `.was`, `.stops`, `.knob`.
+
+| Part             | Value                                                                                                                                                                                                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Box              | 44 tall, full width, 2 below the value line                                                                                                                                                                                                                                                         |
+| Rail             | `left: 22px; right: 22px; top: 19px`; 6 tall, radius 3; 9.35's groove (`well` fill, the well shadow, `inset 0 0 0 1px rule`); its shadow changes over 240 ms                                                                                                                                        |
+| Fill             | from the left end to the chosen stop (`width: v × 100%`), radius 3, `lens`; width over 390 ms on the control spring curve, opacity over 240 ms                                                                                                                                                      |
+| Last week's tick | 2 × 6, radius 1, `ink-2`, 32 from the top (under the rail), at last week's stop                                                                                                                                                                                                                     |
+| Stops            | five round buttons 44 × 44, spread end to end (`justify-content: space-between`); each draws an 8 px `ink-2` dot with a 2 px ring of `g2f` (the pane's glass fill); the chosen stop's dot fades out (140 ms `linear`); hover (pointer devices): the dot grows to 1.4 (420 ms, control spring curve) |
+| Knob             | 9.35's knob (28 round, `lens`, the 6 px `on-lens` dot, its shadow), 8 from the top, at `left: 8px + v × (100% − 44px)`, no pointer events; `left` over 390 ms on the control spring curve; grows to 1.14 while a stop is pressed (420 ms)                                                           |
+| Unset            | the knob at opacity 0 and `scale(.5)`, the fill at opacity 0                                                                                                                                                                                                                                        |
+| Focus            | the shared 2 px ring at −4 px on the focused stop                                                                                                                                                                                                                                                   |
+| Names            | a `radiogroup` labelled by its heading, `aria-required`; each stop a `radio` named by its word, `aria-checked`; one stop in the tab order (the chosen one, else the first)                                                                                                                          |
+| Keys             | Left and Down the stop before, Right and Up the stop after, Home and End the ends, each choosing; Enter or Space chooses the focused stop                                                                                                                                                           |
+| Measured         | check-in, 390x844: 44, 431, 302 × 44; rail 66, 450, 258 × 6; stops 64.5 apart (computed). 1440x1000: 276, 354, 528 × 44; stops 121 apart                                                                                                                                                            |
+
+Around it: a value line above (9.35's `vl`) that shows the chosen word, rolling (10.4), or a question in `ink-2` while unset; the two end words below (9.35's `ends`); the well's helper and error. The error edge goes on the well, not on the rail. Reduced motion: no glide, no grow; 120 ms fades. React Native: five `Pressable`s over a drawn rail, `accessibilityRole="radiogroup"` with `radio` children.
+
+### 9.46 The multi-line well
+
+Introduced by the check-in (check-in doc 5.8): the multi-line field well that 9.6 rules (O200), now drawn. Source: `.fld.ta`.
+
+- The field well (9.11) with `height: auto`; the text area fills it: `min-height: 104px; max-height: 200px`, then it scrolls (thin scroll bar in `rule`); `field-sizing: content`, so it grows with the text; padding `28px 16px 10px`; no border, background, outline or resize handle; caret `ink`; 400 16/24; long words wrap anywhere.
+- The label sits 8 from the top as in 9.11 (`right: 16px`, no background behind it).
+- Focus: the well takes 9.11's focus look through `:has(textarea:focus)` (the `field` fill, a 2 px `focus` outline at −2 px, the label to `ink`).
+- A count helper may appear near the limit (check-in: from 1,800 of 2,000 characters, "1,800 of 2,000 characters"); an empty helper takes no room.
+- Measured (check-in): 44, 571, 302 × 104 at 390x844; 276, 502, 528 × 104 at 1440x1000.
+
+### 9.47 The verdict plate
+
+Introduced by the check-in (check-in doc 5.13, 5.14). One raised plate on the next-steps plate's milk glass (9.24) that says what the engine decided and the one thing to do next. Source: `.vd`, `.vt`, `.vr`, `.flags`, `.s-row`, `.pg`, `.err`, `.diff`.
+
+| Part           | Value                                                                                                                                                                                                                                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plate          | 9.24's milk glass exactly (`thumb` fill, `inset 0 1px 0 edge-lo, inset 0 0 0 1px edge, 0 10px 24px -14px lift-sh`), radius 20, padding 16 (20 from 1024), flex column; no blur                                                                                                                              |
+| Title          | 650 22/28 display, `−.02em`, `text-wrap: balance` (28/32 from 1024; 20/26 under 360); focusable by script, no ring                                                                                                                                                                                          |
+| Reason         | 16/24, at most 52 characters wide, `text-wrap: pretty`, figures 650; 8 below the title; a second reason 6 below the first                                                                                                                                                                                   |
+| Flag rows      | a list, gap 4, 8 below the title; each row flex, gap 8, 650 16/24, an 18 px icon (stroke 2.2, 3 px down)                                                                                                                                                                                                    |
+| Key-value rows | Account 5.11's rows, 12 below, a `rule` line on top; names `ink`, values 650, no wrap; a changed value shows the old one at 400 with " →" and 6 px before the new                                                                                                                                           |
+| Action row     | flex, wrapping, gap 8, padding-top 16, pushed to the plate's bottom (`margin-top: auto`): the primary (9.2) 46 tall, radius 14, 15 px, `flex: 1 1 150px`; a quiet button (9.27) `flex: 1 1 auto`, 46 tall, radius 14, padding `0 16px`. From 1024: 56 tall, radius 16, 16 px, the primary `flex: 1 1 220px` |
+| Progress       | under the row, 500 12/16, centred, 8 below ("2 of 5 done")                                                                                                                                                                                                                                                  |
+| Error          | above the row, flex, gap 6, 10 below, 500 14/20 `flag`, a 16 px `warn`, an alert region                                                                                                                                                                                                                     |
+| Diff           | a list, 10 below, a `rule` line on top and under each row; rows padding `8px 0`, 14/20, bold 650                                                                                                                                                                                                            |
+| Measured       | check-in, 390x844, ADJUST_TARGETS: 28, 269, 334 × 482; HOLD: 334 × 178. 1440x1000: 260, 200, 560 × 398                                                                                                                                                                                                      |
+
+Above the plate, a strip (min-height 44, padding `0 4px 0 8px`, `0 8px 0 12px` from 1024, 14/20) holds the state in words (9.22's `kind`). Only `ink` text on the plate, as on 9.24. Motion: the plate arrives with the form panel's content exchange (9.10); a change of contents resizes the pane on the layout spring and fades the plate from .4 to 1 over 240 ms. React Native: as 9.24, without the stack.
+
+### 9.48 The pace bars
+
+Introduced by the check-in (check-in doc 5.15). Planned against actual, kg a week, as two bars on one scale. Source: `.pace2`.
+
+- A grid `auto minmax(0, 1fr) auto`, gap `8px 10px`, items centred, 14/20, 14 below the reason: the label ("Planned", "Actual"), the bar, the figure (650, right-aligned, no wrap).
+- Bars: 8 tall, radius 4, `lens`, at least 4 wide; the planned bar at opacity .4 and full length, the actual at `min(1, |actual ÷ planned|)` of it; `transform-origin: left`; the width moves on the layout spring (492 ms).
+- `role="img"` named "Planned {rate}, actual {rate}". Measured (check-in): 44, 411, 302 × 48 at 390x844.
+
+### 9.49 The mini trend
+
+Introduced by the check-in (check-in doc 5.4). A small line of the last weigh-ins against the planned path. Source: `.trend`, `.tcap`, `trend()`.
+
+- An SVG 76 tall, full width, 10 below the block before, `overflow: visible`, drawn in the box's own width (at least 120): points from x 8 to width − 8, y from 8 to 60 across the range of the weigh-ins and the path.
+- The planned path: `ink-2`, stroke 1.5, dashed `2 5`, round caps, opacity .7. The weigh-ins: a `lens` line, stroke 2, round caps and joins, with 3 px `lens` dots.
+- A new weigh-in: a segment from the last dot to the new one (`pathLength = 1`, dashed `1`), drawn by `stroke-dashoffset` 1 → 0 over 420 ms (`OUT`) after 200 ms; then its 4.5 px dot with a halo (an 8 px stroke of `lens` at 16%, painted under the fill) pops from `scale(0)` on the card spring (440 ms) after 480 ms.
+- Caption under it (`tcap`): flex, space between, gap 12, 400 12/16 `ink-2`, padding-bottom 4: "Weigh-ins" after a 14 px `lens` line sample (2 px), "Planned path" after a dotted `ink-2` sample.
+- `role="img"` with a name giving the count, the first and last weights and "against the planned path". Reduced motion: drawn at once. React Native: react-native-svg, the segment's `strokeDashoffset` through `useAnimatedProps`.
+
+### 9.50 The alert well and the note well
+
+Introduced by the check-in (check-in doc 5.5, 5.12). Two wells that carry a sentence instead of a field. Source: `.alert`, `.note`.
+
+- **Alert well** (a save that failed): flex, gap 8, radius 16, padding `12px 16px`, the `well` fill and shadow with 9.11's soft red edge (`inset 0 0 0 1px` of `flag` mixed 62% with transparent), 500 14/20 `flag`; a 16 px `warn` (stroke 2.2, 2 px down); the title as a block in `flag` 500, the sentence after it in `ink` 400. It arrives fading in from −4 px over 240 ms (`OUT`) while its pane resizes.
+- **Note well** (a warning before an action): flex, gap 10, radius 16, padding `12px 16px`, the `well` fill and shadow, 14/20, `text-wrap: pretty`; a 16 px `alert` in `over` (stroke 2.2, 2 px down).
+
+### 9.51 The back pill
+
+Introduced by the check-in (check-in doc 5.1, 5.2). On desktop, the way back from a pushed page, under the title so the title keeps the shell's place (9.33). Source: `.bk2`.
+
+- Inline flex, items centred, gap 6, 44 tall, padding `0 16px 0 10px`, radius 22; far glass with the `g1` tint and no shadow (`--sh: none`, as the help button, 9.41); 500 15/20 `ink`; the 20 px `left` arrow then the name of where it leads ("Sana Mirza"). Named "Back to {name}". Press 9.2; focus ring 9.1's.
+- Desktop only; on the phone the way back is the round button at the head's start (the help button's look, 9.41, with `left`).
+- Measured (check-in): 248, 80, 130 × 44 at 1440x1000.
 
 ## 10. Motion system
 
@@ -1512,6 +1625,25 @@ Introduced by Tools. The parts are in 9.34 to 9.42; the order of each moment is 
 
 Reduced motion (10.6): no rise, glide, grow, pop, fold or turn; fades over 120 ms; numbers cut; inside the guides panel every transition is off and the accordion's bodies and chevrons fade over 120 ms, so the panel fades as one when it closes.
 
+### 10.15 Check-in motion
+
+Introduced by the check-in. The parts are in 9.43 to 9.51; the order of each moment is in the check-in doc, section 7. At `k = 1`.
+
+| Moment                     | Values                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | React Native                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Entrance                   | the deck's blocks rise 12 px on the layout spring (492 ms), 40 ms apart; the sidebar, or on the phone's finished page the dock, 120 ms after, on the first load only                                                                                                                                                                                                                                                                                                                                                                | `withDelay(i × 40, withSpring({stiffness: 260, damping: 28}))` |
+| Adherence chosen           | the knob's `left` and the fill's width over 390 ms on the control spring curve; the stop's dot fades over 140 ms `linear`; the knob's first arrival from `scale(.5)` over 420 ms; the word rolls (10.4)                                                                                                                                                                                                                                                                                                                             | `withSpring({stiffness: 380, damping: 32})`                    |
+| A problem                  | 9.11's error line (240 ms from −4 px); the well's edge over 240 ms; the pane resizes on the layout spring (9.10)                                                                                                                                                                                                                                                                                                                                                                                                                    | as 10.8                                                        |
+| Get verdict                | 9.14's wait and check; 520 ms after the answer the form panel's content exchange (old out 100 ms `linear` 16 px, new in on the layout spring after 100 ms, height on the layout spring); the bar out (180 ms, 9.44) and the phone dock back (layout spring, opacity 240 ms); the state icon pops (1.16 at 35% over 420 ms, control spring curve, per segment); the trend's new segment (420 ms `OUT` after 200 ms) and dot (card spring after 480 ms); the Inbox count bumps to 1.3 at 35% over 420 ms (check-in doc, open point 2) | keyed children, `withDelay`, `withSequence`                    |
+| Apply                      | the same wait and check; 520 ms after the answer the plate's new contents, the pane on the layout spring, the plate's opacity .4 → 1 over 240 ms (`OUT`)                                                                                                                                                                                                                                                                                                                                                                            | `withTiming(240)`; an animated height                          |
+| Edit, earlier, later, next | the content exchange, its direction following the move; to the form, the bar in from 16 px below on the layout spring and the phone dock out (180 ms `cubic-bezier(.5,0,.9,.4)`)                                                                                                                                                                                                                                                                                                                                                    | keyed children                                                 |
+| A save that failed         | the label rolls to "Try again"; the alert well in from −4 px over 240 ms (`OUT`) with the pane's resize; it scrolls clear of the bar 300 ms in                                                                                                                                                                                                                                                                                                                                                                                      | `entering` fade plus `translateY`                              |
+| A section opens            | 9.40; it scrolls clear of the bar 260 ms in                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | as 9.40                                                        |
+| Copy                       | the label rolls to "Copied" and back after 1,600 ms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | two stacked `Animated.Text`                                    |
+| Sheets                     | the sheet's (9.6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | the sheet's                                                    |
+
+Reduced motion (10.6): no rise, glide, grow, pop, draw, roll, slide or fold; the content exchange is a cut with a 120 ms fade; the waiting button sits at .8 with no band; scrolling into view is instant; inside the sheet every transition is off.
+
 ## 11. Breakpoints and safe areas
 
 | Width           | Layout                                                                                                                                                                                       |
@@ -1695,3 +1827,5 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 51. Two macro bars: the client page's (9.27: `ink` mixed at 85%, 45% and 20%, clipped, `role="img"` with its shares in words) and Tools' (9.39: `lens` at 1, .55 and .28, rounded parts at least 4 wide, hidden from assistive technology beside figures that say the same). Whether the build keeps one recipe or both is not specified.
 52. The Goal part in client intake (9.42): the shipped intake's goal step already uses the same `GoalFields` and `PaceField`; how the part sits in the intake design (its place in the steps, the pane around it) is that screen's choice when it is drawn.
 53. The Goal part's Maintain sentence: "Maintain keeps calories at TDEE. Move the slider to set your own." is the Tools file's; the shipped pace control has no Maintain sentence (`lib/pace-control.ts`). Keep it (a new sentence) or show the shipped helper.
+54. Four icon names with new shapes on the check-in: `warn` (a triangle, where section 8's is auth's circle), `flag`, `scale` and `note` (a three-line note, where Today's is a speech bubble); the paths are in the check-in doc, open point 17. Which shape each name keeps, or whether the new shapes take new names, as open points 36 and 50.
+55. The action bar on a real phone (9.44): the `--kb` keyboard rule was only simulated, and the bar's place was checked only in Chromium; Safari and an embedded web view are the build's check (check-in doc 4.2).
