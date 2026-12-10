@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import type { LayoutChangeEvent, TextStyle } from 'react-native';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { GD_MS, GdIcon, type GdIconName, type GdSegmentedVariant } from '@gymos/ui';
+import { GdDockBadge } from './gd-dock-badge';
 import { GdPressable } from './gd-pressable';
 import { GdSegmentCount } from './gd-segment-count';
 import { useGdSegment } from './use-gd-segment';
@@ -19,6 +20,10 @@ export type GdSegmentProps = {
   icon?: GdIconName;
   /** The accessible name, when it must say more than the label and count. */
   name?: string;
+  /** A count in a lens (the dock's Inbox, 9.3): on the icon when the button is stacked, at the row's end otherwise. */
+  badge?: string | null;
+  /** Pushed to the foot of a column (`margin-top: auto`): the sidebar's Account (9.33). */
+  foot: boolean;
   active: boolean;
   /** `pressed` for a filter, `current` for the dock's page. */
   semantics: 'pressed' | 'current';
@@ -42,6 +47,8 @@ export const GdSegment = ({
   count,
   icon,
   name,
+  badge,
+  foot,
   active,
   semantics,
   equal,
@@ -61,6 +68,7 @@ export const GdSegment = ({
     label: labelStyle,
     count: countStyle,
   } = useGdSegment(variant, active, hover);
+  const stacked = spec.buttonAlign === 'stacked';
   const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
   return (
     <GdPressable
@@ -76,20 +84,25 @@ export const GdSegment = ({
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}
-      style={equal ? { flex: 1 } : grow ? { flexGrow: 1 } : {}}
+      style={equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}}
       contentStyle={{
-        // A dock button stacks its icon over its label at every width (today.html `.dock button`); a tab
+        // The phone dock stacks its icon over its label; the sidebar's row runs from its start (9.33); a tab
         // puts its count after its label. The track's own direction does not decide it.
-        flexDirection: icon === undefined ? 'row' : 'column',
+        flexDirection: stacked ? 'column' : 'row',
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: spec.buttonAlign === 'row' ? 'flex-start' : 'center',
         gap,
         minHeight: spec.buttonMinHeight,
         paddingHorizontal: padX,
         borderRadius: spec.buttonRadius,
       }}
     >
-      {icon === undefined ? null : <GdIcon name={icon} use="dock" color={color} />}
+      {icon === undefined ? null : (
+        <View>
+          <GdIcon name={icon} use="dock" color={color} />
+          {badge === undefined || !stacked ? null : <GdDockBadge badge={badge} onIcon />}
+        </View>
+      )}
       <Text style={[labelStyle, { color }, size, FADE]} numberOfLines={1}>
         {label}
       </Text>
@@ -106,6 +119,7 @@ export const GdSegment = ({
           }
         />
       )}
+      {badge === undefined || stacked ? null : <GdDockBadge badge={badge} onIcon={false} />}
     </GdPressable>
   );
 };

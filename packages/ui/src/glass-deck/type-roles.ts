@@ -50,17 +50,18 @@ const m = (size: number, line: number | null): GdMetric => ({ size, line });
 const m1 = (size: number): GdMetric => m(size, size);
 
 export const GD_TYPE_ROLES = {
+  /** From 1024 it is the page header's title, 48/52 (9.33, O282). */
   screenTitle: {
     face: 'display',
     weight: 650,
-    metric: { phone: m(24, 28), compact: m(32, 36), desktop: m(32, 36) },
-    tracking: same(-0.02),
+    metric: { phone: m(24, 28), compact: m(48, 52), desktop: m(48, 52) },
+    tracking: { phone: -0.02, compact: -0.03, desktop: -0.03 },
     growth: 'reading',
   },
   date: {
     face: 'ui',
     weight: 400,
-    metric: { phone: m(12, 16), compact: m(14, 20), desktop: m(14, 20) },
+    metric: { phone: m(12, 16), compact: m(16, 24), desktop: m(16, 24) },
     tracking: same(0),
     growth: 'reading',
   },

@@ -15,12 +15,13 @@ describe('Glass Deck icons', () => {
   it.each(Object.keys(GD_ICON_SHAPES) as GdIconName[])(
     '%s is the doc string, character for character',
     (name) => {
-      expect(GD_ICON_SHAPES[name]).toBe(rows.get(DOC_NAME[name] ?? name)?.[1]);
+      // The cell's backticked string; the `inbox` row carries a note after it in the same cell.
+      expect(GD_ICON_SHAPES[name]).toBe(rows.get(DOC_NAME[name] ?? name)?.[1]?.split('`')[0]);
     },
   );
   it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort inbox'
         .split(' ')
         .sort(),
     );

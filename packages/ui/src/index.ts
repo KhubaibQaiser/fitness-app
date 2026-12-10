@@ -199,7 +199,12 @@ export { GLASS_DECK_STRENGTH, KIND_LIGHT_PCM } from './glass-deck/kind-lights';
 export type { LightKind } from './glass-deck/kind-lights';
 export type { GlassDeckMode } from './glass-deck/mode';
 export { useGlassDeckMode } from './glass-deck/use-glass-deck-mode';
-export { GD_TYPE_ROLES, GD_TEXT_GROWTH, gdBreakpoint } from './glass-deck/type-roles';
+export {
+  GD_COMPACT_MIN_PX,
+  GD_TYPE_ROLES,
+  GD_TEXT_GROWTH,
+  gdBreakpoint,
+} from './glass-deck/type-roles';
 export type { GdBreakpoint, GdTypeRole } from './glass-deck/type-roles';
 export { gdSegmentLabelStyle, gdTextStyle } from './glass-deck/text-style';
 export { gdFontFace } from './glass-deck/font-family';
@@ -257,10 +262,16 @@ export type { GdListLayout, GdRowKind } from './glass-deck/gd-list-logic';
 export {
   GD_BUTTON,
   GD_DOCK,
+  GD_DOCK_BADGE,
   GD_EMPTY_NOTE,
   GD_ICON_BUTTON,
   GD_SEGMENTED,
+  GD_SHELL,
   GD_SKELETON,
+  gdDockBadge,
+  gdDockBadgeRose,
+  gdInboxName,
+  gdShellGutter,
 } from './glass-deck/gd-controls-spec';
 export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
 export {

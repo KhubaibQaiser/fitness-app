@@ -8,6 +8,8 @@ export type GdSegmentedItem = {
   icon?: GdIconName;
   /** The accessible name when it must say more than the label and count (a count past 999 reads "1.2k"). */
   name?: string;
+  /** A count in a lens on the item (the dock's Inbox, 9.3). Null: no badge now, but the item can have one. */
+  badge?: string | null;
 };
 
 export type GdSegmentedProps = {

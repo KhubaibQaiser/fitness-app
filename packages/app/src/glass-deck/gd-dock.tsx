@@ -1,52 +1,78 @@
 'use client';
 
-import { View } from 'react-native';
-import { GD_DOCK } from '@gymos/ui';
-import { GD_DOCK_ITEMS } from './gd-dock-items';
+import { Text, View, type TextStyle } from 'react-native';
+import { GD_DOCK, gdFontFace } from '@gymos/ui';
+import type { GdDockHref } from './gd-dock-items';
 import { GdSegmented } from './gd-segmented';
 import { GdSpringEnter } from './gd-spring-enter';
 import { useGdDock } from './use-gd-dock';
 
 export type GdDockProps = {
-  /** The route that owns the screen: its item is the current page. */
-  active: (typeof GD_DOCK_ITEMS)[number]['id'];
-  onNavigate: (href: (typeof GD_DOCK_ITEMS)[number]['id']) => void;
+  /** The route that owns the screen: its item is the current page. Null on a screen that is none of the five. */
+  active: GdDockHref | null;
+  onNavigate: (href: GdDockHref) => void;
+  /** False when the dock is only re-seated (the window crossed 1024): no entrance then (9.33). */
+  enters?: boolean;
 };
 
+// The brand (9.33): 750 20/24 display, -.03em. 750 is a point on the web's variable font; it is drawn only
+// in the sidebar, which native does not have, so no native cut is needed.
+const BRAND = {
+  fontFamily: gdFontFace('display', 650).fontFamily,
+  fontWeight: '750',
+  fontSize: 20,
+  lineHeight: 24,
+  letterSpacing: -0.6,
+} as unknown as TextStyle;
+
 /**
- * The dock (shared design.md 9.3): floating glass, a segmented control with its own thumb. Place it inside
- * the screen's own box; it floats above the content at z-index 20, centred above the bottom edge on the
- * phone, at the left edge and centred vertically on desktop. It enters 120 ms after the screen's entrance.
+ * The dock (shared design.md 9.3) and, from 1024, the sidebar it becomes (9.33): one navigation, a segmented
+ * control with its own thumb on floating glass. Under 1024 it is centred above the bottom edge; from 1024 it
+ * stands 16 from the window's left, top and bottom with the brand over its top padding. It enters 120 ms
+ * after the screen's entrance; `GdShell` seats it in the reading order.
  */
-export const GdDock = ({ active, onNavigate }: GdDockProps) => {
-  const { place, variant, from } = useGdDock();
-  const where =
-    place.layout === 'phone'
-      ? ({ bottom: place.bottom, alignSelf: 'center' } as const)
-      : ({ start: place.start, top: '50%', marginTop: -place.height / 2 } as const);
+export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
+  const { place, variant, from, items, c } = useGdDock();
+  const sidebar = place.layout === 'sidebar';
+  const move = enters ? from : { x: 0, y: 0 };
+  const brand = GD_DOCK.sidebar.brand;
   return (
-    <View
-      role="navigation"
-      aria-label="Main"
-      style={{
-        position: 'absolute',
-        zIndex: GD_DOCK.zIndex,
-        width: place.width,
-        height: place.height,
-        ...where,
-      }}
-    >
-      <GdSpringEnter from={from} delayMs={GD_DOCK.entranceDelayMs} style={{ flex: 1 }}>
-        <GdSegmented
-          items={GD_DOCK_ITEMS}
-          value={active}
-          onChange={(id) => onNavigate(id as GdDockProps['active'])}
-          variant={variant}
-          semantics="current"
-          equal={place.layout === 'phone'}
-          label="Main"
-        />
-      </GdSpringEnter>
-    </View>
+    <>
+      {sidebar ? (
+        <GdSpringEnter
+          from={move}
+          delayMs={GD_DOCK.entranceDelayMs}
+          style={{ position: 'absolute', zIndex: brand.zIndex, start: brand.start, top: brand.top }}
+        >
+          <Text aria-hidden style={[BRAND, { color: c.inkSky }]}>
+            GymOS
+          </Text>
+        </GdSpringEnter>
+      ) : null}
+      <View
+        role="navigation"
+        aria-label="Main"
+        style={{
+          position: 'absolute',
+          zIndex: GD_DOCK.zIndex,
+          width: place.width,
+          ...(place.layout === 'phone'
+            ? { height: place.height, bottom: place.bottom, alignSelf: 'center' }
+            : { start: place.inset, top: place.inset, bottom: place.inset }),
+        }}
+      >
+        <GdSpringEnter from={move} delayMs={GD_DOCK.entranceDelayMs} style={{ flex: 1 }}>
+          <GdSegmented
+            items={items}
+            value={active}
+            onChange={(id) => onNavigate(id as GdDockHref)}
+            variant={variant}
+            semantics="current"
+            equal={!sidebar}
+            label="Main"
+          />
+        </GdSpringEnter>
+      </View>
+    </>
   );
 };

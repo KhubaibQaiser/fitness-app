@@ -1,7 +1,8 @@
 import { GD_BUTTON } from './gd-controls-spec';
+import type { GdIconUse } from './gd-icon-strokes';
 import type { GdTypeRole } from './type-roles';
 
-export type GdButtonKind = 'action' | 'primary' | 'quiet' | 'btn2' | 'cancel' | 'hero';
+export type GdButtonKind = 'action' | 'primary' | 'quiet' | 'btn2' | 'cancel' | 'hero' | 'header';
 
 export type GdButtonLook = {
   /** Fixed height (`act`) or minimum height (`btn2`). */
@@ -9,9 +10,13 @@ export type GdButtonLook = {
   heightIsMin: boolean;
   radius: number;
   padX: number;
+  /** A smaller padding before a leading icon (the header primary's 10); else `padX`. */
+  padStart?: number;
   gap: number;
   /** The type role and whether it takes the heavier weight (650). */
   role: GdTypeRole;
+  /** The button's own size and line height where no role of section 5 names it (the header primary's 14/20). */
+  type: { size: number; line: number } | undefined;
   heavy: boolean;
   /** What is behind the label: nothing, the lens fill, far glass or the field well. */
   ground: 'none' | 'lens' | 'far' | 'field';
@@ -19,6 +24,8 @@ export type GdButtonLook = {
   arrow: boolean;
   /** The primary's two shadow layers, as CSS. */
   shadow: string | undefined;
+  /** The size and stroke of a leading icon. */
+  iconUse: GdIconUse;
 };
 
 /**
@@ -33,9 +40,11 @@ export const gdButtonLook = (kind: GdButtonKind, todayRow = false): GdButtonLook
     padX: 0,
     gap: GD_BUTTON.actGap,
     role: todayRow ? ('buttonTodayRow' as const) : ('button' as const),
+    type: undefined,
     heavy: false,
     arrow: false,
     shadow: undefined,
+    iconUse: 'default' as const,
   };
   switch (kind) {
     case 'action':
@@ -55,6 +64,21 @@ export const gdButtonLook = (kind: GdButtonKind, todayRow = false): GdButtonLook
         role: 'button',
         ground: 'far',
         arrow: true,
+      };
+    case 'header':
+      // A screen's primary in its header ("New client"): the primary's lens and ink in a 40 px box, 14/20 at
+      // 500, an 18 px leading icon, no arrow and no shadow (a column's edge would cut it).
+      return {
+        ...act,
+        height: GD_BUTTON.header.height,
+        radius: GD_BUTTON.header.radius,
+        padX: GD_BUTTON.header.padEnd,
+        padStart: GD_BUTTON.header.padStart,
+        gap: GD_BUTTON.header.gap,
+        role: 'button',
+        type: GD_BUTTON.header.type,
+        ground: 'lens',
+        iconUse: 'headerPlus',
       };
     case 'btn2':
       return {
