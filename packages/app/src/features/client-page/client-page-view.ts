@@ -2,7 +2,7 @@ import type { ClientDetail, ProgressCheckIn, ProgressSeries } from '@gymos/contr
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import type { GdIconName, GdWeighIn } from '@gymos/ui';
 import { clientsWeights } from '../clients/clients-card-data';
-import { CLIENTS_ADHERENCE, CLIENTS_GOAL, clientsDate } from '../clients/clients-copy';
+import { clientsDate } from '../clients/clients-copy';
 import { FLAG_FALLBACK, FLAG_SENTENCE, NOBODY } from '../today-deck/today-deck-data';
 
 /** A sentence in parts, the key phrase and figures bold (design 5.4, 5.5). */
@@ -29,12 +29,6 @@ export type Step = PageState & {
   href: string | null;
 };
 
-export type DetailRow = {
-  label: string;
-  value: string;
-  chip?: { label: string; dot: 'filled' | 'hollow' };
-};
-
 const COLOR: Record<Family, StateColor> = {
   flag: 'flag',
   overdue: 'over',
@@ -48,17 +42,12 @@ const ON_TRACK: PageState = {
   family: 'clear',
   color: 'ink2',
 };
-const PLAN_CHIP = {
-  PUBLISHED: { label: 'Published', dot: 'filled' },
-  DRAFT: { label: 'Draft', dot: 'hollow' },
-  NEEDS_REVIEW: { label: 'Needs review', dot: 'hollow' },
-} as const;
 
 const DAY_MS = 86_400_000;
 const dayNo = (iso: string): number => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / DAY_MS;
 const isoOf = (n: number): string => new Date(n * DAY_MS).toISOString().slice(0, 10);
 /** "Sat 21 Nov", "Today"; the year added when it is not this year (5.4). */
-const dateWords = (iso: string, today: string, inSentence = false): string => {
+export const dateWords = (iso: string, today: string, inSentence = false): string => {
   const words = clientsDate(iso, today, inSentence ? 'inSentence' : undefined);
   const year = iso.slice(0, 4);
   return /\d/.test(words) && year !== today.slice(0, 4) ? `${words} ${year}` : words;
@@ -342,28 +331,6 @@ export const clientPageView = (d: ClientDetail, s: ProgressSeries) => {
   const weighed = s.events.filter((e) => e.kind !== 'PLAN_PUBLISHED' && e.weightKg !== null);
   const steps = stepsOf(d, checkIns, today);
   const next = checkIns.find((c) => c.status === 'DUE' && dayNo(c.date) > dayNo(today));
-  const done = checkIns.filter((c) => c.status === 'COMPLETED').at(-1);
-  const plan = currentPlanOf(d.plans);
-  const details: DetailRow[] = [];
-  if (d.goal !== null)
-    details.push({
-      label: 'Goal',
-      value: `${CLIENTS_GOAL[d.goal.preset]}${d.goal.expectedWeeklyDeltaKg === 0 ? '' : `, ${Math.abs(d.goal.expectedWeeklyDeltaKg)} kg a week`}`,
-    });
-  if (done !== undefined)
-    details.push({ label: 'Last check-in', value: dateWords(done.date, today) });
-  const adherence =
-    done?.adherenceRating == null ? '' : (CLIENTS_ADHERENCE[done.adherenceRating] ?? '');
-  if (adherence !== '') details.push({ label: 'Adherence', value: adherence });
-  // On a calm client the calm line says the next check-in, so the well does not (the owner's edit on v1).
-  if (next !== undefined && steps.length > 0)
-    details.push({ label: 'Next check-in', value: dateWords(next.date, today) });
-  if (plan !== undefined && plan.status in PLAN_CHIP)
-    details.push({
-      label: 'Plan',
-      value: `Version ${plan.version}`,
-      chip: PLAN_CHIP[plan.status as keyof typeof PLAN_CHIP],
-    });
   const weighIns: GdWeighIn[] = clientsWeights(s);
   return {
     steps,
@@ -373,9 +340,8 @@ export const clientPageView = (d: ClientDetail, s: ProgressSeries) => {
     metric: metricOf(d, weighed, today),
     pace: paceOf(d, weighed.length, today),
     weighIns,
-    details,
     /** The current plan, for the old Plan section (until PR 3). */
-    plan,
+    plan: currentPlanOf(d.plans),
   };
 };
 

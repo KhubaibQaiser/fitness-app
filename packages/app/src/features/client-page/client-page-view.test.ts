@@ -212,7 +212,7 @@ describe('clientPageView: the figure (design 5.5)', () => {
   });
 });
 
-describe('clientPageView: the safety line and the details well (5.2, 5.6)', () => {
+describe('clientPageView: the safety line (5.2)', () => {
   it('says severe allergies, then each medical flag', () => {
     const v = clientPageView(
       detail(
@@ -231,29 +231,6 @@ describe('clientPageView: the safety line and the details well (5.2, 5.6)', () =
       series(WEIGHED),
     );
     expect(v.safety).toMatch(/^Severe allergy: .+\. Physician clearance required\. Asthma\.$/);
-  });
-
-  it('lists only what is known; the next check-in only while a step waits', () => {
-    const v = clientPageView(
-      detail({}, { dob: null }),
-      series([
-        ...WEIGHED,
-        checkIn('2026-12-06', { adherenceRating: 2 }),
-        checkIn('2026-12-13', { status: 'DUE', completedAt: null }),
-      ]),
-    );
-    expect(v.details.map((r) => [r.label, r.value])).toEqual([
-      ['Goal', 'Lose weight, 0.5 kg a week'],
-      ['Last check-in', 'Sun 6 Dec'],
-      ['Adherence', 'Mostly off plan'],
-      ['Next check-in', 'Sun 13 Dec'],
-      ['Plan', 'Version 3'],
-    ]);
-    expect(v.details.at(-1)?.chip).toEqual({ label: 'Published', dot: 'filled' });
-    expect(clientPageView(detail(), series(WEIGHED)).details.map((r) => r.label)).toEqual([
-      'Goal',
-      'Plan',
-    ]);
   });
 });
 

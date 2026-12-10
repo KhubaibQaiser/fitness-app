@@ -126,7 +126,7 @@ export const ClientPageScreen = ({
                       <ClientPageFigure v={v} desktop={m.desktop} rise={m.entrance} />
                       <aside className="r-side" aria-label="Details">
                         <ClientPageDetails
-                          rows={v.details}
+                          groups={m.facts}
                           delay={m.entrance ? WELL_RISE_MS : null}
                         />
                       </aside>

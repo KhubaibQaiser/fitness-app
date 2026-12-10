@@ -106,9 +106,13 @@ export const clientPageWebCss = (): string => {
     `${T} .well{flex:none;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);}` +
     `${T} .well.flat{padding:4px 16px;}` +
     `${T} .kv>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:36px;font-size:14px;line-height:20px;border-top:1px solid var(--gd-rule);}` +
-    `${T} .kv>div:first-child{border-top:0;}` +
-    `${T} .kv span{color:var(--gd-ink2);flex:none;}` +
-    `${T} .kv b{font-weight:500;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}` +
+    `${T} .kv{margin:0;}${T} .kv>div:first-child{border-top:0;}` +
+    `${T} .kv dt{color:var(--gd-ink2);font-weight:400;flex:none;}` +
+    `${T} .kv dd{margin:0;font-weight:500;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}` +
+    `${T} .kv em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
+    // Owner, 2026-12-11: more runs in the same well, one rule between them; the measurements run has a label.
+    `${T} .kv+.kv,${T} .kv+.kvh{border-top:1px solid var(--gd-rule);}` +
+    `${T} .kvh{display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:16px;margin:0;padding:12px 0 4px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:12px;font:500 12px/16px var(--f-ui);background:var(--gd-thumb);` +
     `box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge),0 1px 2px var(--gd-well-sh);}` +
     `${T} .chip i{width:6px;height:6px;border-radius:50%;background:currentColor;}` +

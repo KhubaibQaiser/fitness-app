@@ -10,8 +10,11 @@ import {
   useClientDetail,
   useClientProgress,
   useDownloadCredentialsPdf,
+  useMe,
+  usePublicConfig,
   useVitals,
 } from '../../api';
+import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { clientHubPath, type ClientHubTabId } from '../client-detail/client-hub-tabs';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
 import { CLIENTS_STAGE } from '../clients/clients-motion';
@@ -25,6 +28,7 @@ import {
   clientsSwitchSubscribe,
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
+import { clientPageFacts } from './client-page-facts';
 import { clientPageMove } from './client-page-move';
 import { clientPageMenu, clientPageView, escapeGoesBack, type MenuItem } from './client-page-view';
 
@@ -86,8 +90,11 @@ export const useClientPage = (
   const desktop = useWindowDimensions().width >= GD_COMPACT_MIN_PX;
   const detail = useClientDetail(clientId);
   const progress = useClientProgress(clientId);
-  // The old Journey and History sections read these until their own pull requests (PR 3, PR 4).
+  // The details well's measurements (owner, 2026-12-11); the old Journey section reads them too (PR 3).
   const vitals = useVitals(clientId);
+  const me = useMe();
+  const config = usePublicConfig();
+  // The old History section reads these until its own pull request (PR 4).
   const checkIns = useClientCheckIns(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
@@ -113,9 +120,21 @@ export const useClientPage = (
   const more = useRef<HTMLElement | null>(null);
   const menuEl = useRef<HTMLElement | null>(null);
 
-  const failed = detail.isError || progress.isError;
-  const ready = detail.data !== undefined && progress.data !== undefined;
+  // The vitals list waits with the rest, so the details well arrives whole (no row popping in later).
+  const failed = detail.isError || progress.isError || vitals.isError;
+  const ready =
+    detail.data !== undefined && progress.data !== undefined && vitals.data !== undefined;
   const view = ready ? clientPageView(detail.data, progress.data) : null;
+  const facts =
+    ready && view !== null
+      ? clientPageFacts(
+          detail.data,
+          progress.data,
+          vitals.data.items,
+          unitPrefsFrom(me.data, config.data),
+          view.steps.length > 0,
+        )
+      : [];
   const items: MenuItem[] =
     detail.data === undefined
       ? []
@@ -328,9 +347,11 @@ export const useClientPage = (
     retry: () => {
       void detail.refetch();
       void progress.refetch();
+      void vitals.refetch();
     },
     data: detail.data,
     view,
+    facts,
     section,
     stuck,
     say,
