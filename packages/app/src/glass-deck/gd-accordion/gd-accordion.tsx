@@ -1,12 +1,18 @@
 'use client';
 
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { GD_ACCORDION_STYLE_HREF, gdAccordionWebCss } from './gd-accordion-web-css';
 import { useGdAccordion } from './use-gd-accordion';
 
-export type GdAccordionItem = { key: string; title: string; small: string; body: string };
+/** `body` is a paragraph of words, or the screen's own parts (the check-in's fields, 5.9). */
+export type GdAccordionItem = {
+  key: string;
+  title: string;
+  small: string;
+  body: string | ReactNode;
+};
 
 /**
  * Web: the accordion (shared design.md 9.40): headers that each open their body below; one open at a time, none
@@ -63,7 +69,7 @@ export const GdAccordion = ({
             </Text>
             <View id={a.bodyId(i)} role="region" aria-labelledby={a.headerId(i)} className="ab">
               <View>
-                <Text render="p">{item.body}</Text>
+                {typeof item.body === 'string' ? <Text render="p">{item.body}</Text> : item.body}
               </View>
             </View>
           </View>

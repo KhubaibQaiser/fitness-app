@@ -14,6 +14,7 @@ export const gdWellWebCss = (): string => {
   return (
     `${W}{display:block;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:inset 0 2px 4px -1px var(--gd-well-sh),inset 0 -1px 0 var(--gd-well-lo),0 1px 0 var(--gd-well-lip);min-width:0;}` +
     `${W} .wh{display:flex;flex-direction:row;align-items:center;gap:6px;min-height:20px;margin:0 0 4px;font:500 12px/16px ${UI};color:var(--gd-ink2);}` +
+    `${W} .wh .req{font-style:normal;font-weight:600;color:var(--gd-flag);margin-left:-3px;}` +
     `${W} .vl{display:block;margin-top:10px;font:500 16px/20px ${UI};color:var(--gd-ink);text-wrap:pretty;}` +
     `${W} .wh+.vl{margin-top:4px;}` +
     `${W} .vl .sec{color:var(--gd-ink2);font-weight:400;}` +

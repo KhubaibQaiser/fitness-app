@@ -110,10 +110,12 @@ export const useClientCheckIns = (clientId: string) =>
 export const useClientProgress = (clientId: string) =>
   useQuery({ queryKey: qk.progress(clientId), queryFn: () => api.clients.progress(clientId) });
 
-export const useCheckIn = (checkInId: string) =>
+/** One check-in; `null` waits (the check-in form has no saved one until its first save). */
+export const useCheckIn = (checkInId: string | null) =>
   useQuery({
-    queryKey: qk.checkIn(checkInId),
-    queryFn: () => api.checkIns.get(checkInId),
+    queryKey: qk.checkIn(checkInId ?? 'none'),
+    queryFn: () => api.checkIns.get(checkInId ?? ''),
+    enabled: checkInId !== null,
   });
 
 export const usePlan = (planId: string | null) =>

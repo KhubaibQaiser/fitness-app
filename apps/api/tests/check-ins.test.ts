@@ -31,6 +31,7 @@ let db: Db;
 let seeded: SeedResult;
 let token = '';
 let completedId = '';
+const sql: string[] = [];
 
 const send = (method: 'POST' | 'PATCH', url: string, body?: unknown) =>
   app.request(url, {
@@ -46,7 +47,10 @@ beforeAll(async () => {
   resetManifestCache();
   resetRegistryCache();
   resetPrincipalCache();
-  const pglite = drizzle(new PGlite(), { schema: s });
+  const pglite = drizzle(new PGlite(), {
+    schema: s,
+    logger: { logQuery: (query) => void sql.push(query) },
+  });
   await migrate(pglite, {
     migrationsFolder: path.resolve(import.meta.dirname, '../../../packages/db/migrations'),
   });
@@ -261,5 +265,163 @@ describe('verdict reasons as data on every response (F7.8, bug 8)', () => {
     };
     expect(detail.engineOutput.reasonData).toBeUndefined();
     expect(detail.engineOutput.reasons.length).toBeGreaterThan(0);
+  });
+});
+
+type Detail = Record<string, unknown> & { vitalsId: string | null; coachNotes: string | null };
+
+/** The check-in's readings now: the detail answer plus the linked vitals row (arm and thigh). */
+const readingsOf = async (id: string) => {
+  const res = await get(`/v1/check-ins/${id}`);
+  expect(res.status).toBe(200);
+  const detail = (await res.json()) as Detail;
+  const [linked] = await db
+    .select()
+    .from(s.vitals)
+    .where(eq(s.vitals.id, detail.vitalsId ?? ''))
+    .limit(1);
+  if (!linked) throw new Error('check-in has no linked vitals');
+  return { detail, linked };
+};
+
+const patchVerdict = async (body: unknown) => {
+  const res = await send('PATCH', `/v1/check-ins/${completedId}`, body);
+  expect(res.status).toBe(200);
+  return ((await res.json()) as { verdict: StoredVerdict }).verdict;
+};
+
+describe('a re-run keeps the readings it was not sent (fix round 1, item 1)', () => {
+  // Enough weigh-ins over enough days before the check-in, so the engine reaches its red-flag check.
+  beforeAll(async () => {
+    const [row] = await db
+      .select({ scheduledFor: s.checkIns.scheduledFor, outletId: s.checkIns.outletId })
+      .from(s.checkIns)
+      .where(eq(s.checkIns.id, completedId));
+    if (!row) throw new Error('completed check-in missing');
+    const day = Date.parse(`${row.scheduledFor}T12:00:00Z`);
+    await db.insert(s.vitals).values(
+      [3, 7, 10, 14, 18, 21].map((back, i) => ({
+        clientId: seeded.demoClientId,
+        outletId: row.outletId,
+        recordedAt: new Date(day - back * 86_400_000).toISOString(),
+        recordedBy: seeded.coachUserId,
+        source: 'coach' as const,
+        weightKg: 86 - i * 0.2,
+      })),
+    );
+  });
+
+  it('keeps a crisis blood pressure, its verdict, the heart rate, arm and thigh when only a weight is sent', async () => {
+    const first = await patchVerdict({
+      vitals: {
+        weightKg: 84,
+        bpSystolic: 190,
+        bpDiastolic: 125,
+        restingHr: 70,
+        armCm: 35,
+        thighCm: 58,
+        waistCm: 90,
+      },
+      adherenceRating: 4,
+      coachNotes: 'Felt dizzy',
+    });
+    expect(first.type).toBe('REFER_REVIEW');
+
+    const rerun = await patchVerdict({ vitals: { weightKg: 83.5 }, adherenceRating: 4 });
+    expect(rerun.type).toBe('REFER_REVIEW');
+
+    const { detail, linked } = await readingsOf(completedId);
+    expect(detail).toMatchObject({
+      weightKg: 83.5,
+      bpSystolic: 190,
+      bpDiastolic: 125,
+      restingHr: 70,
+      waistCm: 90,
+      coachNotes: 'Felt dizzy',
+    });
+    expect(linked).toMatchObject({ armCm: 35, thighCm: 58, weightKg: 83.5 });
+  });
+
+  it('replaces a reading sent with a value', async () => {
+    await patchVerdict({ vitals: { weightKg: 83.5, restingHr: 66 }, adherenceRating: 4 });
+    const { detail } = await readingsOf(completedId);
+    expect(detail).toMatchObject({ restingHr: 66, bpSystolic: 190 });
+  });
+
+  it('clears a reading sent as an explicit null, and the notes sent as null', async () => {
+    const verdict = await patchVerdict({
+      vitals: { weightKg: 83.5, bpSystolic: null, bpDiastolic: null, armCm: null },
+      adherenceRating: 4,
+      coachNotes: null,
+    });
+    expect(verdict.type).not.toBe('REFER_REVIEW');
+    const { detail, linked } = await readingsOf(completedId);
+    expect(detail).toMatchObject({
+      bpSystolic: null,
+      bpDiastolic: null,
+      restingHr: 66,
+      waistCm: 90,
+      coachNotes: null,
+    });
+    expect(linked).toMatchObject({ armCm: null, thighCm: 58 });
+  });
+
+  it('still refuses a null weight on update', async () => {
+    const res = await send('PATCH', `/v1/check-ins/${completedId}`, {
+      vitals: { weightKg: null },
+      adherenceRating: 4,
+    });
+    expect(res.status).toBe(422);
+  });
+
+  it('a new check-in does not accept null readings', async () => {
+    const res = await send('POST', `/v1/clients/${seeded.demoClientId}/check-ins`, {
+      vitals: { weightKg: 84, bpSystolic: null },
+      adherenceRating: 4,
+    });
+    expect(res.status).toBe(422);
+  });
+});
+
+describe('two edits at once lose no reading (fix round 2, API lock)', () => {
+  const ROUNDS = 12;
+
+  // The in-memory database runs one connection, so the race may not show here; this proves the
+  // lock by order: the check-in row is locked before any vitals row is read or written.
+  it('locks the check-in row before it reads or writes any vitals row', async () => {
+    sql.length = 0;
+    await patchVerdict({ vitals: { weightKg: 84 }, adherenceRating: 4 });
+    const lock = sql.findIndex((q) => q.includes('from "check_ins"') && /for update/i.test(q));
+    const firstVitals = sql.findIndex((q) => q.includes('"vitals"') && !/for update/i.test(q));
+    expect(lock).toBeGreaterThanOrEqual(0);
+    expect(lock).toBeLessThan(firstVitals);
+    const write = sql.findIndex((q) => /update "check_ins" set .*"engine_output"/.test(q));
+    expect(write).toBeGreaterThan(sql.findIndex((q) => q.includes('insert into "vitals"')));
+  });
+
+  it('keeps both readings and a verdict that matches them, every round', async () => {
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const reset = await send('PATCH', `/v1/check-ins/${completedId}`, {
+        vitals: { weightKg: 84, bpSystolic: null, bpDiastolic: null, restingHr: 60 },
+        adherenceRating: 4,
+      });
+      expect(reset.status).toBe(200);
+
+      const [a, b] = await Promise.all([
+        send('PATCH', `/v1/check-ins/${completedId}`, {
+          vitals: { weightKg: 84, bpSystolic: 190, bpDiastolic: 125 },
+          adherenceRating: 4,
+        }),
+        send('PATCH', `/v1/check-ins/${completedId}`, {
+          vitals: { weightKg: 84, restingHr: 70 },
+          adherenceRating: 4,
+        }),
+      ]);
+      expect([a.status, b.status], `round ${round}`).toEqual([200, 200]);
+
+      const { detail } = await readingsOf(completedId);
+      expect(detail, `round ${round}`).toMatchObject({ bpSystolic: 190, restingHr: 70 });
+      expect((detail.engineOutput as { type: string }).type, `round ${round}`).toBe('REFER_REVIEW');
+    }
   });
 });

@@ -34,7 +34,7 @@ const BRAND = {
  * after the screen's entrance; `GdShell` seats it in the reading order.
  */
 export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
-  const { place, variant, from, items, c, mode } = useGdDock();
+  const { away, place, variant, from, items, c, mode } = useGdDock();
   const sidebar = place.layout === 'sidebar';
   // Re-seated, or taking over from another screen's: it is in place at once, with no move and no fade.
   const Enter = enters ? GdSpringEnter : GdStill;
@@ -56,7 +56,8 @@ export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
       <View
         role="navigation"
         aria-label="Main"
-        {...{ dataSet: { gdNav: mode } }}
+        aria-hidden={away || undefined}
+        {...{ dataSet: away ? { gdNav: mode, gdAway: 'on' } : { gdNav: mode } }}
         style={{
           position: 'absolute',
           zIndex: GD_DOCK.zIndex,

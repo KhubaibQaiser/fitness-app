@@ -11,6 +11,7 @@ import {
   type GdSegmentedVariant,
 } from '@gymos/ui';
 import { usePulse } from '../api';
+import { useGdDockAway } from './gd-dock-hold';
 import { gdDockItems } from './gd-dock-items';
 import { useGdSidebar } from './use-gd-sidebar';
 
@@ -30,7 +31,10 @@ export const useGdDock = () => {
   const mode = useGlassDeckMode();
   const pulse = usePulse();
   const unread = pulse.isError ? undefined : pulse.data?.pulse.unreadCount;
+  // Sent away on the phone while a form is open (check-in 5.23): the screen's stylesheet moves it out.
+  const away = useGdDockAway() && place.layout !== 'sidebar';
   return {
+    away,
     place,
     variant,
     from: gdDockEntranceFrom(place.layout),
