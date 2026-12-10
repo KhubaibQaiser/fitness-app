@@ -2,7 +2,7 @@
 
 import { View } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
-import { GD_SEGMENTED } from '@gymos/ui';
+import { GD_SEGMENTED, GlassDeckRecipe } from '@gymos/ui';
 import { GdSegment } from './gd-segment';
 import type { GdSegmentedProps } from './gd-segmented-types';
 import { GdThumb } from './gd-thumb';
@@ -74,7 +74,12 @@ export const GdSegmented = ({
     flexGrow: 1,
   } as const;
   const track =
-    spec.depth === 'none' ? (
+    spec.depth === 'none' && spec.fill === 'field' ? (
+      // The section control (9.23) sits on the control track: the `field` fill with the `rule` ring.
+      <GlassDeckRecipe recipe="field" radius={spec.trackRadius} style={trackStyle}>
+        {parts}
+      </GlassDeckRecipe>
+    ) : spec.depth === 'none' ? (
       // The chips (9.17) lie on the search plate, which is their glass.
       <View style={{ ...trackStyle, borderRadius: spec.trackRadius }}>{parts}</View>
     ) : (

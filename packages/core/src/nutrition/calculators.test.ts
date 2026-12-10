@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { feetInchesToCm, lbToKg } from '../units/convert';
+import {
+  bmiCategory,
+  bmiOf,
+  calorieChange,
+  MACRO_PRESETS,
+  macroPreset,
+  macroSplit,
+} from './calculators';
+
+describe('bmiOf', () => {
+  it('is kg over metres squared', () => {
+    expect(bmiOf(75, 175)).toBeCloseTo(24.489_796, 6);
+  });
+
+  it('reads the imperial path through the unit conversions', () => {
+    // 165 lb at 5 ft 9 in.
+    expect(bmiOf(lbToKg(165), feetInchesToCm({ feet: 5, inches: 9 }))).toBeCloseTo(24.366, 3);
+  });
+
+  it('is null without both values or with no height', () => {
+    expect(bmiOf(null, 175)).toBeNull();
+    expect(bmiOf(75, null)).toBeNull();
+    expect(bmiOf(75, 0)).toBeNull();
+  });
+
+  it('is null when the result is not finite', () => {
+    expect(bmiOf(Number.POSITIVE_INFINITY, 175)).toBeNull();
+    expect(bmiOf(75, Number.NaN)).toBeNull();
+  });
+});
+
+describe('bmiCategory: the WHO adult cuts at 18.5, 25 and 30', () => {
+  it.each([
+    [18.49, 'Underweight'],
+    [18.5, 'Normal'],
+    [24.99, 'Normal'],
+    [25, 'Overweight'],
+    [29.99, 'Overweight'],
+    [30, 'Obese'],
+  ] as const)('%s is %s', (bmi, category) => {
+    expect(bmiCategory(bmi)).toBe(category);
+  });
+});
+
+describe('macro presets', () => {
+  it('each preset adds to 100%', () => {
+    for (const p of MACRO_PRESETS) expect(p.proteinPct + p.fatPct + p.carbPct).toBe(100);
+  });
+
+  it('finds a preset by id and refuses an unknown one', () => {
+    expect(macroPreset('low-carb').label).toBe('Low carb');
+    expect(() => macroPreset('keto')).toThrow('Unknown macro preset: keto');
+  });
+});
+
+describe('macroSplit: grams rounded as shipped, kcal from the rounded grams', () => {
+  it.each([
+    ['balanced', { protein: [165, 660], fat: [73, 657], carbs: [220, 880] }],
+    ['high-protein', { protein: [220, 880], fat: [73, 657], carbs: [165, 660] }],
+    ['low-carb', { protein: [220, 880], fat: [98, 882], carbs: [110, 440] }],
+  ] as const)('%s at 2200 kcal', (id, want) => {
+    const s = macroSplit(2200, macroPreset(id));
+    expect(s.protein).toEqual({ grams: want.protein[0], kcal: want.protein[1] });
+    expect(s.fat).toEqual({ grams: want.fat[0], kcal: want.fat[1] });
+    expect(s.carbs).toEqual({ grams: want.carbs[0], kcal: want.carbs[1] });
+  });
+
+  it('shows 603 kcal for 67 g of fat, not the share of the day', () => {
+    // 2000 × 30% / 9 = 66.7, rounded to 67 g; 67 × 9 = 603.
+    expect(macroSplit(2000, macroPreset('balanced')).fat).toEqual({ grams: 67, kcal: 603 });
+  });
+});
+
+describe('calorieChange: the target less the shown TDEE', () => {
+  it('is the difference and its share of TDEE, rounded', () => {
+    expect(calorieChange(2633.4, 2106)).toEqual({ kcal: -527, pct: -20 });
+    expect(calorieChange(2500, 2800)).toEqual({ kcal: 300, pct: 12 });
+    expect(calorieChange(2500, 2500)).toEqual({ kcal: 0, pct: 0 });
+  });
+
+  it('works from the rounded TDEE so it agrees with the TDEE shown beside it', () => {
+    // TDEE 2499.6 shows as 2500; target 2000 is 500 under what the coach reads.
+    expect(calorieChange(2499.6, 2000).kcal).toBe(-500);
+  });
+
+  it('has no percent for a TDEE of 0 or less, or one that is not finite', () => {
+    expect(calorieChange(0, 1200)).toEqual({ kcal: 1200, pct: null });
+    expect(calorieChange(-10, 1200).pct).toBeNull();
+    expect(calorieChange(Number.POSITIVE_INFINITY, 1200).pct).toBeNull();
+  });
+});

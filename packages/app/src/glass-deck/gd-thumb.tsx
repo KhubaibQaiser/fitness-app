@@ -14,8 +14,10 @@ export const GdThumb = ({ place, radius, jump }: GdThumbProps) => {
   const ease = gdSpringEasing('control');
   const css = (prop: string) => `${prop} ${GD_MS.ui}ms ${ease}`;
   const reduced = useReducedMotion();
+  // The opacity fades (a pace that turns custom, Tools 7.5): 240 ms, 120 ms under reduced motion.
+  const fade = `opacity ${reduced ? GD_MS.reduced : GD_MS.move}ms ease`;
   const transition =
-    jump || reduced ? 'none' : [css('transform'), css('width'), css('height')].join(', ');
+    jump || reduced ? fade : [css('transform'), css('width'), css('height'), fade].join(', ');
   return (
     <View
       aria-hidden

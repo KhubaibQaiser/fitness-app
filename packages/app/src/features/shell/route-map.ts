@@ -14,7 +14,8 @@ export type RouteEntry = {
   webOnly?: true;
   /**
    * A Glass Deck screen owns the whole viewport: no top bar, sidebar or tab bar from the old shell, and it
-   * draws its own dock (ruling O210). A screen opts in here: Today (Glass Deck PR 8), Clients (S03), Inbox (S12).
+   * draws its own dock (ruling O210). A screen opts in here: Today (Glass Deck PR 8), Clients (S03), Inbox (S12),
+   * Tools (S10).
    */
   fullViewport?: true;
 };
@@ -48,7 +49,8 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
     task: true,
     pushes: true,
   },
-  { pattern: '/tools', label: 'Tools', tab: '/tools', task: false },
+  // Glass Deck Tools (S10). Web only for now: the native screen keeps the old calculators until its unit lands.
+  { pattern: '/tools', label: 'Tools', tab: '/tools', task: false, fullViewport: true },
   { pattern: '/tools/meals', label: 'How meals are planned', tab: '/tools', task: false },
   { pattern: '/tools/targets', label: 'How targets work', tab: '/tools', task: false },
   { pattern: '/settings', label: 'Account', tab: '/settings', task: false },

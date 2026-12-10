@@ -232,7 +232,26 @@ describe('segmented glass', () => {
       ['dockPhone', 'mid', 'g1', false],
       ['sidebar', 'mid', 'g1', false],
       ['chips', 'none', undefined, false],
+      ['plate', 'far', undefined, true],
+      ['section', 'none', undefined, false],
     ]);
+  });
+  it('Tools: the plate is far glass with no drop shadow (5.2); the section control is the field track (9.23)', () => {
+    expect(GD_SEGMENTED.plate).toMatchObject({
+      padding: 4,
+      trackRadius: 24,
+      thumbRadius: 20,
+      buttonMinHeight: 44,
+    });
+    expect(GD_SEGMENTED.section).toMatchObject({
+      padding: 3,
+      trackRadius: 17,
+      thumbRadius: 14,
+      buttonMinHeight: 34,
+      buttonPadX: 12,
+      hitSlopY: 5,
+      fill: 'field',
+    });
   });
 });
 

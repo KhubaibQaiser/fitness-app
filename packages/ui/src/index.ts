@@ -341,6 +341,7 @@ export {
 } from './glass-deck/gd-form-logic';
 export { gdWellShadowCss, gdWellShadowNative } from './glass-deck/gd-form-look';
 export { GD_FORM_STYLE_HREF, gdFormWebCss } from './glass-deck/gd-form-web-css';
+export { GD_GLASS_CLASS, GD_GLASS_STYLE_HREF, glassDeckWebCss } from './glass-deck/glass-web-css';
 export type { GdBox, GdCodeCell, GdGoPhase } from './glass-deck/gd-form-logic';
 export { gdButtonLook } from './glass-deck/gd-button-look';
 export type { GdButtonKind, GdButtonLook } from './glass-deck/gd-button-look';

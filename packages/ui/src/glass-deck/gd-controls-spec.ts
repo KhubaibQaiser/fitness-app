@@ -6,7 +6,8 @@ import { GD_PRIMARY_SHADOW } from './shadows';
  * the components hold none of their own and `gd-controls-spec.test.ts` can compare each with the doc.
  */
 
-export type GdSegmentedVariant = 'full' | 'phoneQuiet' | 'dockPhone' | 'sidebar' | 'chips';
+export type GdSegmentedVariant =
+  'full' | 'phoneQuiet' | 'dockPhone' | 'sidebar' | 'chips' | 'plate' | 'section';
 
 export type GdSegmentedSpec = {
   /** The container's padding, all sides. */
@@ -41,6 +42,8 @@ export type GdSegmentedSpec = {
   tint: 'g1' | undefined;
   /** The phone's quiet tabs have only the inset edge, no outer shadow (today.html line 164). */
   flat: boolean;
+  /** With no glass, the control track's own fill: `field` with the `rule` ring (9.23). */
+  fill?: 'field';
 };
 
 export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
@@ -142,6 +145,48 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     tint: undefined,
     flat: false,
     grow: true,
+  },
+  /** The filter plate holding the control (Tools 5.2, the Inbox's): far glass `g1` with no drop shadow, radius 24. */
+  plate: {
+    padding: 4,
+    trackRadius: 24,
+    thumbRadius: 20,
+    buttonMinHeight: 44,
+    buttonRadius: 20,
+    buttonPadX: 6,
+    gap: 6,
+    direction: 'row',
+    buttonAlign: 'center',
+    lastAtFoot: false,
+    trackGap: 0,
+    role: 'segmentedLabel',
+    hitSlopY: 0,
+    depth: 'far',
+    tint: undefined,
+    flat: true,
+    grow: false,
+  },
+  /** The section control inside a pane (9.23, Tools' choices): the `field` track, 34 tall, a 44 px touch area. */
+  section: {
+    padding: 3,
+    trackRadius: GD_RADIUS.filterTabs.track,
+    thumbRadius: GD_RADIUS.filterTabs.thumb,
+    buttonMinHeight: 34,
+    buttonRadius: GD_RADIUS.filterTabs.thumb,
+    buttonPadX: 12,
+    gap: 6,
+    direction: 'row',
+    buttonAlign: 'center',
+    lastAtFoot: false,
+    trackGap: 0,
+    // Drawn at every width: Tools passes 13 on the phone and 14 from 1024 (9.23).
+    role: 'segmentedLabel',
+    hitSlopY: 5,
+    depth: 'none',
+    tint: undefined,
+    flat: false,
+    grow: false,
+    fill: 'field',
   },
 };
 

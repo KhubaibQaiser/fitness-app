@@ -42,8 +42,11 @@ export const GdField = ({
   shakeTrigger = 0,
   inputRef,
   input,
+  unit,
+  group,
+  onBlur,
 }: GdFieldProps) => {
-  const f = useGdField({ id, required, helper, error });
+  const f = useGdField({ id, required, helper, error, group });
   const [shown, setShown] = useState(false);
   const inner = useGdForwardedRef(inputRef, `GdField ${id}`);
   const reveal = () => {
@@ -115,15 +118,37 @@ export const GdField = ({
               </Text>
             ) : null}
           </Text>
+          {unit === undefined ? null : (
+            // 9.36: the unit at the label row's right end; the label speaks it.
+            <Text
+              aria-hidden
+              style={[
+                f.text.unit,
+                {
+                  position: 'absolute',
+                  end: field.labelStart,
+                  top: field.labelTop,
+                  zIndex: 1,
+                  color: f.c.ink2,
+                  pointerEvents: 'none',
+                } as unknown as TextStyle,
+              ]}
+            >
+              {unit.shown}
+            </Text>
+          )}
           <TextInput
             ref={inner}
             id={id}
-            aria-label={label}
+            aria-label={unit === undefined ? label : `${label}${unit.spoken}`}
             {...f.a11y}
             value={value}
             onChangeText={onChangeText}
             onFocus={f.onFocus}
-            onBlur={f.onBlur}
+            onBlur={() => {
+              f.onBlur();
+              onBlur?.();
+            }}
             placeholder={placeholder}
             placeholderTextColor={f.c.placeholder}
             secureTextEntry={password && !shown}
@@ -135,7 +160,9 @@ export const GdField = ({
           {password ? <GdPasswordReveal shown={shown} onToggle={reveal} /> : null}
         </View>
       </GdShake>
-      <GdFieldMessage id={f.messageId} helper={f.helper} error={f.error} />
+      {group === undefined ? (
+        <GdFieldMessage id={f.messageId} helper={f.helper} error={f.error} />
+      ) : null}
     </RnView>
   );
 };
