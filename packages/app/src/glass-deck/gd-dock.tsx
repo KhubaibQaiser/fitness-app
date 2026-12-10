@@ -3,8 +3,10 @@
 import { Text, View, type TextStyle } from 'react-native';
 import { GD_DOCK, gdFontFace } from '@gymos/ui';
 import type { GdDockHref } from './gd-dock-items';
+import { GdDockRing } from './gd-dock-ring';
 import { GdSegmented } from './gd-segmented';
 import { GdSpringEnter } from './gd-spring-enter';
+import { GdStill } from './gd-still';
 import { useGdDock } from './use-gd-dock';
 
 export type GdDockProps = {
@@ -32,26 +34,29 @@ const BRAND = {
  * after the screen's entrance; `GdShell` seats it in the reading order.
  */
 export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
-  const { place, variant, from, items, c } = useGdDock();
+  const { place, variant, from, items, c, mode } = useGdDock();
   const sidebar = place.layout === 'sidebar';
-  const move = enters ? from : { x: 0, y: 0 };
+  // Re-seated, or taking over from another screen's: it is in place at once, with no move and no fade.
+  const Enter = enters ? GdSpringEnter : GdStill;
   const brand = GD_DOCK.sidebar.brand;
   return (
     <>
       {sidebar ? (
-        <GdSpringEnter
-          from={move}
+        <Enter
+          from={from}
           delayMs={GD_DOCK.entranceDelayMs}
           style={{ position: 'absolute', zIndex: brand.zIndex, start: brand.start, top: brand.top }}
         >
           <Text aria-hidden style={[BRAND, { color: c.inkSky }]}>
             GymOS
           </Text>
-        </GdSpringEnter>
+        </Enter>
       ) : null}
+      <GdDockRing />
       <View
         role="navigation"
         aria-label="Main"
+        {...{ dataSet: { gdNav: mode } }}
         style={{
           position: 'absolute',
           zIndex: GD_DOCK.zIndex,
@@ -61,7 +66,7 @@ export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
             : { start: place.inset, top: place.inset, bottom: place.inset }),
         }}
       >
-        <GdSpringEnter from={move} delayMs={GD_DOCK.entranceDelayMs} style={{ flex: 1 }}>
+        <Enter from={from} delayMs={GD_DOCK.entranceDelayMs} style={{ flex: 1 }}>
           <GdSegmented
             items={items}
             value={active}
@@ -71,7 +76,7 @@ export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
             equal={!sidebar}
             label="Main"
           />
-        </GdSpringEnter>
+        </Enter>
       </View>
     </>
   );

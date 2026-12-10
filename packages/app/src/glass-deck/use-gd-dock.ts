@@ -27,6 +27,7 @@ export const useGdDock = () => {
     useSafeAreaInsets().bottom,
   );
   const variant: GdSegmentedVariant = place.layout === 'phone' ? 'dockPhone' : 'sidebar';
+  const mode = useGlassDeckMode();
   const pulse = usePulse();
   const unread = pulse.isError ? undefined : pulse.data?.pulse.unreadCount;
   return {
@@ -34,6 +35,7 @@ export const useGdDock = () => {
     variant,
     from: gdDockEntranceFrom(place.layout),
     items: gdDockItems(unread),
-    c: GLASS_DECK_COLORS[useGlassDeckMode()],
+    c: GLASS_DECK_COLORS[mode],
+    mode,
   };
 };

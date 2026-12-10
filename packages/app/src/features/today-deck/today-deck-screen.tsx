@@ -24,19 +24,19 @@ export const TodayDeckScreen = () => {
   return (
     <View style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>
       <GlassDeckSky />
+      <GdShell active="/" onNavigate={m.navigate} entranceKey={m.dockKey} ready={m.mounted}>
+        {m.mounted ? (
+          m.layout.phone ? (
+            <TodayPhone m={m} date={m.date} />
+          ) : (
+            <TodayDesktop m={m} date={m.date} />
+          )
+        ) : null}
+      </GdShell>
       {m.mounted ? (
-        <>
-          <GdShell active="/" onNavigate={m.navigate} entranceKey={m.dockKey}>
-            {m.layout.phone ? (
-              <TodayPhone m={m} date={m.date} />
-            ) : (
-              <TodayDesktop m={m} date={m.date} />
-            )}
-          </GdShell>
-          <View aria-live="polite" style={HIDDEN}>
-            <Text>{m.say}</Text>
-          </View>
-        </>
+        <View aria-live="polite" style={HIDDEN}>
+          <Text>{m.say}</Text>
+        </View>
       ) : null}
     </View>
   );

@@ -29,9 +29,9 @@ export const ClientsScreen = () => {
   return (
     <View style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>
       <GlassDeckSky veil />
-      {m.mounted ? (
-        <>
-          <GdShell active="/clients" onNavigate={m.navigate}>
+      <GdShell active="/clients" onNavigate={m.navigate} ready={m.mounted}>
+        {m.mounted ? (
+          <>
             <ClientsColumn m={m} bare={note !== null} />
             {note === null ? null : (
               // Lifted off the bottom at every width, as the prototype's `#note` (measured title at 361 and 439).
@@ -51,11 +51,13 @@ export const ClientsScreen = () => {
                 />
               </Box>
             )}
-          </GdShell>
-          <View aria-live="polite" style={HIDDEN}>
-            <Text>{m.say}</Text>
-          </View>
-        </>
+          </>
+        ) : null}
+      </GdShell>
+      {m.mounted ? (
+        <View aria-live="polite" style={HIDDEN}>
+          <Text>{m.say}</Text>
+        </View>
       ) : null}
     </View>
   );
