@@ -21,6 +21,7 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useMe, usePublicConfig, useUpdateMe } from '../../api';
+import { accountSignOutError } from '../account/account-copy';
 import { GUIDANCE_COPY, PRIVACY_COPY } from '../account/privacy-copy';
 import { useLogout } from '../auth/use-logout';
 import { AppScreen } from '../shell/app-screen';
@@ -29,7 +30,7 @@ export const SettingsScreen = () => {
   const me = useMe();
   const config = usePublicConfig();
   const updateMe = useUpdateMe();
-  const { logout, logoutAll, isPending: signingOut } = useLogout();
+  const { logout, logoutAll, isPending: signingOut, error: signOutError } = useLogout();
   const { mode, setMode } = useThemeMode();
   const [confirmAll, setConfirmAll] = useState(false);
 
@@ -213,6 +214,11 @@ export const SettingsScreen = () => {
               ? 'Tap again to confirm'
               : 'Sign out of all devices'}
         </DangerButton>
+        {signOutError === null ? null : (
+          <Body color="danger" fontSize={13} role="alert">
+            {accountSignOutError(signOutError)}
+          </Body>
+        )}
         <Muted fontSize={12}>
           Sign out ends this device. Sign out of all devices ends every session immediately.
         </Muted>

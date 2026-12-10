@@ -46,6 +46,7 @@ import {
 } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
 import { authReduce, initialAuthState } from './auth-state';
+import { clearUnconfirmedSignOut, isSignOutUnconfirmed } from './sign-out-notice';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
 import { useAuthHandoff } from './use-auth-handoff';
@@ -61,7 +62,9 @@ const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
  * focus and the two spoken regions, the entrance and the phone fit.
  */
 export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void) => {
-  const [state, dispatch] = useReducer(authReduce, route, initialAuthState);
+  const [state, dispatch] = useReducer(authReduce, route, (view) =>
+    initialAuthState(view, isSignOutUnconfirmed()),
+  );
   const look = useAuthLook();
   const insets = useSafeAreaInsets();
   const load = useAuthLoad(look.reduced);
@@ -104,6 +107,9 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   );
   const busy = useRef(false);
   const { reduced } = look;
+
+  // The sign-out notice is shown once: the state above took it, so a remount does not show it again.
+  useEffect(() => clearUnconfirmedSignOut(), []);
 
   // The entrance (7.1): once, on the first client render that draws the screen.
   const mounted = load.phase !== null;

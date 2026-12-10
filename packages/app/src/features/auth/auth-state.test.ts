@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AuthView } from './auth-copy';
+import { AUTH_SIGNED_OUT_UNCONFIRMED, type AuthView } from './auth-copy';
 import {
   AUTH_RESET_SIGN_IN,
   authReduce,
@@ -475,5 +475,21 @@ describe('what was typed in secret is dropped at the hand-off (PR A4 fix round 1
     const said = authReduce(start, { type: 'say', text: 'Today. 8 clients need you.' });
     expect(said.live).toEqual({ text: 'Today. 8 clients need you.', n: start.live.n + 1 });
     expect(said.alert).toBe(start.alert);
+  });
+});
+
+describe('the notice for an unconfirmed sign-out', () => {
+  it('opens sign in with the notice and speaks it', () => {
+    const s = initialAuthState('signin', true);
+    expect(s.notice).toEqual({ icon: 'warn', text: AUTH_SIGNED_OUT_UNCONFIRMED });
+    expect(s.alert.text).toBe(AUTH_SIGNED_OUT_UNCONFIRMED);
+  });
+  it('opens no other content with it, and not without the flag', () => {
+    expect(initialAuthState('signup', true).notice).toBeNull();
+    expect(initialAuthState('signin').notice).toBeNull();
+  });
+  it('is gone after the first submit, as any notice is', () => {
+    const s = authReduce(initialAuthState('signin', true), { type: 'submit' });
+    expect(s.notice).toBeNull();
   });
 });

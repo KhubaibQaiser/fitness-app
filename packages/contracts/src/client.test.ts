@@ -252,7 +252,7 @@ describe('contracts client — logout', () => {
     expect(accessToken).toBeNull();
   });
 
-  it('clears local tokens even when the logout request fails', async () => {
+  it('logout still clears local tokens when the request fails (this device always signs out)', async () => {
     let accessToken: string | null = 'access';
     let refreshToken: string | null = 'refresh-abc';
 
@@ -277,6 +277,57 @@ describe('contracts client — logout', () => {
     await expect(api.logout()).rejects.toMatchObject({ status: 503 });
     expect(accessToken).toBeNull();
     expect(refreshToken).toBeNull();
+  });
+
+  describe('logoutAll tokens', () => {
+    const setup = () => {
+      const tokens = { access: 'access' as string | null, refresh: 'refresh-abc' as string | null };
+      configureApiClient({
+        baseUrl: '',
+        clientPlatform: 'mobile',
+        getAccessToken: () => tokens.access,
+        setAccessToken: (token) => {
+          tokens.access = token;
+        },
+        getRefreshToken: () => tokens.refresh,
+        setRefreshToken: (token) => {
+          tokens.refresh = token;
+        },
+      });
+      return tokens;
+    };
+    const answer = (status: number) =>
+      (globalThis.fetch = vi.fn(() =>
+        Promise.resolve(jsonResponse({ code: 'X', title: 'x', ok: true, revoked: 1 }, status)),
+      ) as unknown as typeof fetch);
+
+    it.each([500, 503])('keeps both tokens on a %i so a retry can authenticate', async (status) => {
+      const tokens = setup();
+      answer(status);
+      await expect(api.logoutAll()).rejects.toMatchObject({ status });
+      expect(tokens).toEqual({ access: 'access', refresh: 'refresh-abc' });
+    });
+
+    it('keeps both tokens on a network error', async () => {
+      const tokens = setup();
+      globalThis.fetch = vi.fn(() => Promise.reject(new TypeError('offline')));
+      await expect(api.logoutAll()).rejects.toBeInstanceOf(TypeError);
+      expect(tokens).toEqual({ access: 'access', refresh: 'refresh-abc' });
+    });
+
+    it('clears both tokens on a 2xx', async () => {
+      const tokens = setup();
+      answer(200);
+      await api.logoutAll();
+      expect(tokens).toEqual({ access: null, refresh: null });
+    });
+
+    it('clears both tokens on a 401, where the session is already gone', async () => {
+      const tokens = setup();
+      answer(401);
+      await expect(api.logoutAll()).rejects.toMatchObject({ status: 401 });
+      expect(tokens).toEqual({ access: null, refresh: null });
+    });
   });
 
   it('posts logout-all with the access token and then clears local tokens', async () => {

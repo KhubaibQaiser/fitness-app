@@ -9,7 +9,13 @@ import { setSolidBars, useSolidBars, useThemeMode } from '@gymos/platform';
 import { gdInitials, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
 import { qk, useMe, useUpdateMe } from '../../api';
 import { useLogout } from '../auth/use-logout';
-import { accountRoleWords, accountSave, accountUnitError, type AccountUnit } from './account-copy';
+import {
+  accountRoleWords,
+  accountSave,
+  accountSignOutError,
+  accountUnitError,
+  type AccountUnit,
+} from './account-copy';
 import { createUnitSaveQueue } from './unit-save-queue';
 
 /** "Saved" rolls away this long after the last save lands (5.13). */
@@ -144,8 +150,7 @@ export const useAccountScreen = () => {
     },
     offline: !isOnline,
     signingOut,
-    signOutError:
-      signOutError === null ? '' : "Couldn't sign out. Check your connection, then try again.",
+    signOutError: accountSignOutError(signOutError),
     openMeals: () => router.push('/settings/meal-planner'),
     signOut: () => void logout(),
     sheetOpen,
