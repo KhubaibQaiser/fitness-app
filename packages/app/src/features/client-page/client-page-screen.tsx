@@ -75,7 +75,7 @@ export const ClientPageScreen = ({
             {v === null || d === undefined ? null : (
               <>
                 <Text
-                  render="h2"
+                  render="h1"
                   ref={m.refs.name as never}
                   className="nm in"
                   {...({ title: d.client.name } as object)}

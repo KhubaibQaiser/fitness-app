@@ -13,8 +13,8 @@ import {
   useVitals,
 } from '../../api';
 import { clientHubPath, type ClientHubTabId } from '../client-detail/client-hub-tabs';
-import { clientsKept } from '../clients/clients-kept';
-import { clientPageMenu, clientPageView, type MenuItem } from './client-page-view';
+import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
+import { clientPageMenu, clientPageView, escapeGoesBack, type MenuItem } from './client-page-view';
 
 export const CLIENT_PAGE_SECTIONS = [
   { id: 'overview', label: 'Overview' },
@@ -32,6 +32,10 @@ const KEEP_ABOVE = 44;
 /** The desktop pane is its content's height plus this (3.2, `ph`). */
 const FIT_PAD = 12;
 const MENU_FOCUS_MS = 60;
+const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
+/** Another overlay (the command palette, a sheet, a dialog) is open: its own Escape wins. */
+const overlayOpen = (): boolean =>
+  document.querySelector('[role=dialog][aria-modal]:not([aria-hidden=true])') !== null;
 /** The arrival's last block (a well at 200 + 60 n) has risen by then. */
 const ENTRANCE_MS = 1200;
 
@@ -85,6 +89,12 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     setSay(`${detail.data.client.name}. ${view.state.label}.`);
   });
 
+  // Opened from the list: this entry is marked, so Back can use the history (a link to this client later cannot).
+  useEffect(() => {
+    if (clientsLanded(clientId, window.history.state))
+      window.history.replaceState(clientsMark(window.history.state, clientId), '');
+  }, [clientId]);
+
   // The arrival's rises and deal play once (7.1); a later return to Overview does not replay them.
   const [entrance, setEntrance] = useState(true);
   useEffect(() => {
@@ -126,7 +136,7 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   };
   const goBack = () => {
     // From the list: the browser's Back lands on the marked entry and Clients plays the back move (7.3).
-    if (clientsKept()?.openId === clientId) router.back();
+    if (clientsMarked(window.history.state) === clientId) router.back();
     else router.push('/clients');
   };
   const choose = (id: ClientHubTabId) => {
@@ -145,9 +155,14 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     // Desktop: 2 under the button, the right edge on the seat's (8 in from the button's).
     setMenu({ top: r.bottom + 2, end: window.innerWidth - r.right + 8 });
   };
+  // The page behind is inert while the menu is open, so it is released before focus goes back to More.
+  const focusMore = () => {
+    if (scroller.current !== null) scroller.current.inert = false;
+    more.current?.focus({ preventScroll: true });
+  };
   const closeMenu = () => {
     setMenu(null);
-    more.current?.focus({ preventScroll: true });
+    focusMore();
   };
   const runStep = () => {
     const front = view?.steps[0];
@@ -166,10 +181,21 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   // Keys (8.2): Escape closes the menu, else goes back; 1 to 4 and the arrows change section; Enter runs the step.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
-        e.preventDefault();
-        if (menu !== null) closeMenu();
-        else goBack();
+        if (menu !== null) {
+          e.preventDefault();
+          closeMenu();
+        } else if (
+          escapeGoesBack({
+            defaultPrevented: false,
+            field: typing(e.target),
+            overlay: overlayOpen(),
+          })
+        ) {
+          e.preventDefault();
+          goBack();
+        }
         return;
       }
       if (menu !== null) {
@@ -229,8 +255,8 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     onCloseMenu: closeMenu,
     go: (href: string) => router.push(href),
     onItem: (item: MenuItem) => {
-      setMenu(null);
       if (item.disabled === true) return;
+      closeMenu();
       if (item.id === 'pdf') {
         const client = detail.data?.client;
         if (client === undefined) return;
@@ -244,8 +270,11 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
               .slice(0, 40);
             downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
           },
+          onError: () => {
+            setSay(PDF_FAILED);
+            focusMore();
+          },
         });
-        more.current?.focus({ preventScroll: true });
       } else if (item.id === 'whatsapp' && item.href !== undefined)
         window.open(item.href, '_blank', 'noopener');
       else if (item.href !== undefined) router.push(item.href);

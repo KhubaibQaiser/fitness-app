@@ -987,3 +987,13 @@ Measured in a production build of this branch on its own port against the in-mem
 4. **Menu.** Desktop 1104, 146, 280 wide (its right edge 8 in from More's, 2 under it); phone 8, 532, 374 × 304 for six rows. Focus goes to the first row; Escape returns it to More.
 5. **Sections.** A change replaces the address (`/journey`, `/meal-plan`, `/history`) without a remount; Journey, Plan and History show the shipped sections inside the pane until pull requests 3 and 4.
 6. **Not built here:** the light behind the glass, the roster beside the page and the in-place change (PR 2); the section change motion (PR 3); notes, History, the done moment (PR 4). The signature and date of birth steps have no screen to open yet, so their action is shown disabled.
+
+### 2026-12-10, the client page (S04) pull request 1 of 4: fix round 1
+
+1. **Merged `origin/main`** (check-in screens, PR 403). `route-map` keeps both: the viewport-owning list has the four client page routes and the two check-in routes. Native is unchanged: the tab bar and old screens stay on every web-only Glass Deck route.
+2. **Escape no longer leaks.** The page's key handler returns when the event is already handled (the command palette closes on Escape with `preventDefault`), and Escape does not leave the page from a field or under an open dialog or sheet; the More menu's own Escape still closes it first.
+3. **A failed PDF is said** in the live region ("Couldn't prepare the PDF. Try again.") and focus returns to More.
+4. **A disabled menu row does nothing** (the menu stays open); any row that closes the menu returns focus to More, the page behind being released from inert first.
+5. **The screen is keyed by client** in the four route pages, so Back or Forward between two clients cannot show a stale section, arrival focus or live region.
+6. **The name is the page's `h1`** (was `h2`), look unchanged (the `.nm` rule sets its own font).
+7. **Back uses the history only when the page was opened from the list.** The landing marks its own entry (`clientsLanded`, once per keep); a link to the same client later is not marked, so Back goes to `/clients`.

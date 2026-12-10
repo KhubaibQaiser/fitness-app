@@ -445,3 +445,13 @@ export const clientPageMenu = (
   );
   return items;
 };
+
+/**
+ * Whether Escape leaves the client page: not when something already handled it (the command palette closes on
+ * Escape with `preventDefault`), nor from a field or under an open sheet or dialog, whose own Escape wins.
+ */
+export const escapeGoesBack = (e: {
+  defaultPrevented: boolean;
+  field: boolean;
+  overlay: boolean;
+}): boolean => !e.defaultPrevented && !e.field && !e.overlay;

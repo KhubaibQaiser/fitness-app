@@ -5,6 +5,6 @@ import { ClientPageScreen } from '@gymos/app/features/client-page/client-page-sc
 
 const Page = ({ params }: { params: Promise<{ clientId: string }> }) => {
   const { clientId } = use(params);
-  return <ClientPageScreen clientId={clientId} section="overview" />;
+  return <ClientPageScreen key={clientId} clientId={clientId} section="overview" />;
 };
 export default Page;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientDetail, ProgressEvent, ProgressSeries } from '@gymos/contracts';
-import { clientPageMenu, clientPageView, sentenceText } from './client-page-view';
+import { clientPageMenu, clientPageView, escapeGoesBack, sentenceText } from './client-page-view';
 
 const TODAY = '2026-12-10';
 
@@ -268,5 +268,19 @@ describe('clientPageMenu (5.11)', () => {
     });
     expect(rows.map((r) => r.id)).not.toContain('whatsapp');
     expect(rows[2]?.label).toBe('Set goal');
+  });
+});
+
+describe('Escape on the client page', () => {
+  const bare = { defaultPrevented: false, field: false, overlay: false };
+  it('goes back from the bare page', () => {
+    expect(escapeGoesBack(bare)).toBe(true);
+  });
+  it('does not when another handler already took it (the command palette)', () => {
+    expect(escapeGoesBack({ ...bare, defaultPrevented: true })).toBe(false);
+  });
+  it('does not from a field, or while a sheet or dialog is open', () => {
+    expect(escapeGoesBack({ ...bare, field: true })).toBe(false);
+    expect(escapeGoesBack({ ...bare, overlay: true })).toBe(false);
   });
 });
