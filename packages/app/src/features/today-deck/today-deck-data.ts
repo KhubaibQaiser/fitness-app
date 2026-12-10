@@ -146,8 +146,8 @@ export const signedKg = (n: number): string => {
 };
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-const NOBODY = ' Nobody has reviewed it yet.';
-const FLAG_SENTENCE: Record<string, string> = {
+export const NOBODY = ' Nobody has reviewed it yet.';
+export const FLAG_SENTENCE: Record<string, string> = {
   RAPID_LOSS: 'Rapid weight loss at the {date} check-in',
   BP_CRISIS: 'Very high blood pressure at the {date} check-in',
   BP_ELEVATED_WITH_MEDICAL:
@@ -155,7 +155,7 @@ const FLAG_SENTENCE: Record<string, string> = {
   RHR_SPIKE: 'Resting heart rate jumped at the {date} check-in',
 };
 // Not drawn or ruled: a flag code the copy table does not know, or a red flag the role may not read (build-log).
-const FLAG_FALLBACK = 'Red flag at the {date} check-in';
+export const FLAG_FALLBACK = 'Red flag at the {date} check-in';
 
 const redFlag = (it: Item, since: string): Pick<DeckClient, 'figure' | 'reason' | 'href'> => {
   const detail = it.detail?.kind === 'RED_FLAG' ? it.detail : null;

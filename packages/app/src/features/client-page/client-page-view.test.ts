@@ -1,0 +1,272 @@
+import { describe, expect, it } from 'vitest';
+import type { ClientDetail, ProgressEvent, ProgressSeries } from '@gymos/contracts';
+import { clientPageMenu, clientPageView, sentenceText } from './client-page-view';
+
+const TODAY = '2026-12-10';
+
+const must = <T>(x: T | null | undefined): T => {
+  if (x === null || x === undefined) throw new Error('expected a value');
+  return x;
+};
+
+const goal = (
+  over: Partial<NonNullable<ClientDetail['goal']>> = {},
+): NonNullable<ClientDetail['goal']> => ({
+  id: 'g1',
+  preset: 'LOSE' as const,
+  rate: 'STANDARD' as const,
+  startDate: '2026-10-01',
+  startWeightKg: 88,
+  targetWeightKg: 78,
+  targetDate: null,
+  expectedWeeklyDeltaKg: -0.5,
+  targetKcal: null,
+  initialTargets: null,
+  tdeeEstimate: null,
+  checkinWeekday: 1,
+  status: 'ACTIVE',
+  ...over,
+});
+
+const detail = (over: Partial<ClientDetail> = {}, client: object = {}): ClientDetail => ({
+  client: {
+    id: 'c1',
+    name: 'Demo client 4',
+    sex: 'F',
+    dob: '1990-01-01',
+    phone: '+923001234567',
+    email: null,
+    heightCm: 165,
+    activityLevel: 1.55,
+    medicalFlags: null,
+    intake: { signedAt: '2026-10-01', signaturePngBase64: 'iVBOR' },
+    status: 'active',
+    createdAt: '2026-10-01',
+    ...client,
+  },
+  goal: goal(),
+  latestWeightKg: 83.1,
+  goalProgressPct: 49,
+  dietaryProfile: null,
+  plans: [
+    {
+      id: 'p1',
+      version: 3,
+      title: null,
+      status: 'PUBLISHED',
+      targets: { kcal: 2100, proteinG: 150, carbsG: 210, fatG: 70, fiberG: 30 },
+      publishedAt: '2026-11-10T09:00:00Z',
+    },
+  ],
+  recentCheckIns: [],
+  ...over,
+});
+
+const vitals = (date: string, weightKg: number): ProgressEvent =>
+  ({ kind: 'VITALS', id: `v${date}`, date, weightKg }) as unknown as ProgressEvent;
+const checkIn = (date: string, over: Partial<ProgressEvent> = {}): ProgressEvent =>
+  ({
+    kind: 'CHECK_IN',
+    id: `ci${date}`,
+    goalId: 'g1',
+    date,
+    status: 'COMPLETED',
+    completedAt: `${date}T10:00:00Z`,
+    weightKg: null,
+    changeKg: null,
+    adherenceRating: 4,
+    verdict: 'HOLD',
+    verdictReasons: null,
+    coachNotes: null,
+    ...over,
+  }) as ProgressEvent;
+
+const series = (events: ProgressEvent[]): ProgressSeries => ({ today: TODAY, goal: null, events });
+
+const WEIGHED = [
+  vitals('2026-11-12', 84.6),
+  vitals('2026-11-26', 83.9),
+  vitals('2026-12-08', 83.1),
+];
+
+describe('clientPageView: the next steps in their fixed order (design 5.4)', () => {
+  it('an overdue check-in, then the draft plan: two steps, the strip says the first', () => {
+    const d = detail({
+      plans: [{ ...must(detail().plans[0]), status: 'DRAFT', version: 4, publishedAt: null }],
+    });
+    const v = clientPageView(
+      d,
+      series([...WEIGHED, checkIn('2026-12-01', { status: 'DUE', completedAt: null })]),
+    );
+    expect(v.steps.map((s) => s.id)).toEqual(['checkin', 'draft']);
+    expect(v.state).toMatchObject({
+      label: 'Check-in overdue',
+      short: 'Overdue 9 d',
+      color: 'over',
+    });
+    expect(sentenceText(must(v.steps[0]).sentence)).toBe(
+      'The check-in was due Tue 1 Dec. That is 9 days ago.',
+    );
+    expect(must(v.steps[0]).sentence.find((p) => p.bold)?.text).toBe('9 days');
+    expect(v.steps[1]).toMatchObject({ action: 'Review draft', short: 'Draft v4' });
+    expect(must(v.steps[0]).href).toBe('/clients/c1/check-in');
+  });
+
+  it('a red flag comes first and names the drop; nothing clears it (O207 item 4)', () => {
+    const v = clientPageView(
+      detail({}, { dob: null }),
+      series([
+        ...WEIGHED,
+        checkIn('2026-12-05', { verdict: 'REFER_REVIEW', weightKg: 81.4, changeKg: -2.5 }),
+        checkIn('2026-12-09', { verdict: 'HOLD' }),
+      ]),
+    );
+    expect(v.steps.map((s) => s.id)).toEqual(['flag', 'dob']);
+    expect(sentenceText(must(v.steps[0]).sentence)).toBe(
+      'Rapid weight loss at the Sat 5 Dec check-in: 2.5 kg in 7 days. Nobody has reviewed it yet.',
+    );
+    expect(must(v.steps[0]).href).toBe('/clients/c1/check-ins/ci2026-12-05');
+  });
+
+  it('a brand-new client: not signed, then no goal; due today reads "Due today"', () => {
+    const v = clientPageView(
+      detail({ goal: null, plans: [], latestWeightKg: null }, { intake: null, dob: null }),
+      series([checkIn(TODAY, { status: 'DUE', completedAt: null })]),
+    );
+    expect(v.steps.map((s) => s.id)).toEqual(['checkin', 'sign', 'goal']);
+    expect(v.state).toMatchObject({ label: 'Check-in due', short: 'Due today', color: 'draft' });
+  });
+
+  it('a needs-review plan is "Plan blocked" in the overdue family', () => {
+    const v = clientPageView(
+      detail({ plans: [{ ...must(detail().plans[0]), status: 'NEEDS_REVIEW', version: 2 }] }),
+      series(WEIGHED),
+    );
+    expect(v.steps[0]).toMatchObject({ id: 'review', short: 'Plan blocked', family: 'overdue' });
+  });
+
+  it('nothing waiting: no steps, "On track", the calm line has the next check-in', () => {
+    const v = clientPageView(
+      detail(),
+      series([...WEIGHED, checkIn('2026-12-15', { status: 'DUE', completedAt: null })]),
+    );
+    expect(v.steps).toEqual([]);
+    expect(v.state).toMatchObject({ label: 'On track', family: 'clear', color: 'ink2' });
+    expect(v.calmNext).toBe('Next check-in Tue 15 Dec');
+  });
+});
+
+describe('clientPageView: the figure (design 5.5)', () => {
+  it('a trend with a goal: change since the goal began, and the pace sentence', () => {
+    const v = clientPageView(detail(), series(WEIGHED));
+    expect(v.metric).toEqual({ num: '83.1', caption: '−4.9 kg since the goal began' });
+    expect(v.weighIns).toHaveLength(3);
+    // 10 weeks in at −0.5 a week plans 83.0 kg: 83.1 is within 0.25, so on pace.
+    expect(sentenceText(must(v.pace))).toMatch(/^5\.1 kg to go\. On pace for /);
+  });
+
+  it('one weigh-in: the first weigh-in caption and the distance to the goal', () => {
+    const v = clientPageView(
+      detail({
+        latestWeightKg: 162.4,
+        goal: goal({ startWeightKg: 162.4, targetWeightKg: 98, startDate: '2026-12-03' }),
+      }),
+      series([vitals('2026-12-03', 162.4)]),
+    );
+    expect(v.metric).toEqual({ num: '162.4', caption: 'first weigh-in, Thu 3 Dec' });
+    expect(sentenceText(must(v.pace))).toBe('64.4 kg to the goal of 98.0 kg.');
+  });
+
+  it('a maintain goal holds over the target; no goal has no pace sentence', () => {
+    const hold = clientPageView(
+      detail({
+        latestWeightKg: 70.3,
+        goal: goal({
+          preset: 'MAINTAIN',
+          startWeightKg: 70,
+          targetWeightKg: 70,
+          expectedWeeklyDeltaKg: 0,
+        }),
+      }),
+      series(WEIGHED),
+    );
+    expect(sentenceText(must(hold.pace))).toBe('Holding 0.3 kg over the 70.0 kg goal.');
+    const none = clientPageView(detail({ goal: null }), series(WEIGHED));
+    expect(none.pace).toBeNull();
+    expect(none.metric?.caption).toBe('latest weigh-in, Tue 8 Dec');
+  });
+
+  it('no weigh-in: no metric', () => {
+    expect(clientPageView(detail({ latestWeightKg: null }), series([])).metric).toBeNull();
+  });
+});
+
+describe('clientPageView: the safety line and the details well (5.2, 5.6)', () => {
+  it('says severe allergies, then each medical flag', () => {
+    const v = clientPageView(
+      detail(
+        {
+          dietaryProfile: {
+            id: 'd1',
+            version: 1,
+            restrictions: [
+              { type: 'ALLERGY_SEVERE', code: 'peanut' },
+              { type: 'DISLIKE', code: 'okra' },
+            ],
+          },
+        },
+        { medicalFlags: { physicianClearanceRequired: true, conditions: ['Asthma'] } },
+      ),
+      series(WEIGHED),
+    );
+    expect(v.safety).toMatch(/^Severe allergy: .+\. Physician clearance required\. Asthma\.$/);
+  });
+
+  it('lists only what is known; the next check-in only while a step waits', () => {
+    const v = clientPageView(
+      detail({}, { dob: null }),
+      series([
+        ...WEIGHED,
+        checkIn('2026-12-06', { adherenceRating: 2 }),
+        checkIn('2026-12-13', { status: 'DUE', completedAt: null }),
+      ]),
+    );
+    expect(v.details.map((r) => [r.label, r.value])).toEqual([
+      ['Goal', 'Lose weight, 0.5 kg a week'],
+      ['Last check-in', 'Sun 6 Dec'],
+      ['Adherence', 'Mostly off plan'],
+      ['Next check-in', 'Sun 13 Dec'],
+      ['Plan', 'Version 3'],
+    ]);
+    expect(v.details.at(-1)?.chip).toEqual({ label: 'Published', dot: 'filled' });
+    expect(clientPageView(detail(), series(WEIGHED)).details.map((r) => r.label)).toEqual([
+      'Goal',
+      'Plan',
+    ]);
+  });
+});
+
+describe('clientPageMenu (5.11)', () => {
+  it('seven rows with a phone; the PDF cannot run without a signed intake', () => {
+    const rows = clientPageMenu(detail({}, { intake: null }), { pending: false, failed: false });
+    expect(rows.map((r) => r.label)).toEqual([
+      'Log check-in',
+      'Log weigh-in and vitals',
+      'Edit goal',
+      'Edit dietary profile',
+      'Open plan',
+      'Open WhatsApp',
+      'Download intake PDF',
+    ]);
+    expect(rows.find((r) => r.id === 'whatsapp')?.href).toBe('https://wa.me/923001234567');
+    expect(rows.at(-1)).toMatchObject({ disabled: true, small: 'Ready once the intake is signed' });
+  });
+  it('no phone, no WhatsApp row; no goal reads "Set goal"', () => {
+    const rows = clientPageMenu(detail({ goal: null }, { phone: null }), {
+      pending: false,
+      failed: false,
+    });
+    expect(rows.map((r) => r.id)).not.toContain('whatsapp');
+    expect(rows[2]?.label).toBe('Set goal');
+  });
+});

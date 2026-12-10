@@ -1,0 +1,256 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
+import { useRouter } from 'solito/navigation';
+import { downloadBlob } from '@gymos/platform';
+import { GD_COMPACT_MIN_PX, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import {
+  useClientCheckIns,
+  useClientDetail,
+  useClientProgress,
+  useDownloadCredentialsPdf,
+  useVitals,
+} from '../../api';
+import { clientHubPath, type ClientHubTabId } from '../client-detail/client-hub-tabs';
+import { clientsKept } from '../clients/clients-kept';
+import { clientPageMenu, clientPageView, type MenuItem } from './client-page-view';
+
+export const CLIENT_PAGE_SECTIONS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'journey', label: 'Journey' },
+  { id: 'plan', label: 'Plan' },
+  { id: 'history', label: 'History' },
+] as const satisfies readonly { id: ClientHubTabId; label: string }[];
+
+const ORDER = CLIENT_PAGE_SECTIONS.map((s) => s.id);
+
+/** The pinned bar takes over this far above the name's bottom edge (design 4, shared 9.22). */
+const PIN_ABOVE = 48;
+/** A section change while pinned leaves the new section right under the bar (4). */
+const KEEP_ABOVE = 44;
+/** The desktop pane is its content's height plus this (3.2, `ph`). */
+const FIT_PAD = 12;
+const MENU_FOCUS_MS = 60;
+/** The arrival's last block (a well at 200 + 60 n) has risen by then. */
+const ENTRANCE_MS = 1200;
+
+const typing = (t: EventTarget | null): boolean =>
+  t instanceof HTMLElement &&
+  (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
+
+/**
+ * The client page's model (design 3 to 9): its data, the derived words, the section, the pinned bar, the
+ * desktop fit, the menu, the keys and what the live region says.
+ */
+export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
+  const router = useRouter();
+  const reduced = useReducedMotion();
+  const theme = useGlassDeckMode();
+  const desktop = useWindowDimensions().width >= GD_COMPACT_MIN_PX;
+  const detail = useClientDetail(clientId);
+  const progress = useClientProgress(clientId);
+  // The old Journey and History sections read these until their own pull requests (PR 3, PR 4).
+  const vitals = useVitals(clientId);
+  const checkIns = useClientCheckIns(clientId);
+  const pdf = useDownloadCredentialsPdf(clientId);
+
+  const [section, setSection] = useState<ClientHubTabId>(initial);
+  const [stuck, setStuck] = useState(false);
+  const [say, setSay] = useState('');
+  const [menu, setMenu] = useState<{ top: number; end: number } | null>(null);
+  const [ph, setPh] = useState<number | null>(null);
+  const root = useRef<HTMLElement | null>(null);
+  const scroller = useRef<HTMLElement | null>(null);
+  const name = useRef<HTMLElement | null>(null);
+  const content = useRef<HTMLElement | null>(null);
+  const back = useRef<HTMLElement | null>(null);
+  const more = useRef<HTMLElement | null>(null);
+  const menuEl = useRef<HTMLElement | null>(null);
+
+  const failed = detail.isError || progress.isError;
+  const ready = detail.data !== undefined && progress.data !== undefined;
+  const view = ready ? clientPageView(detail.data, progress.data) : null;
+  const items: MenuItem[] =
+    detail.data === undefined
+      ? []
+      : clientPageMenu(detail.data, { pending: pdf.isPending, failed: pdf.isError });
+
+  // The arrival (7.1 step 6): focus on Back without scrolling, and the client and state said once.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (view === null || arrived.current || detail.data === undefined) return;
+    arrived.current = true;
+    back.current?.focus({ preventScroll: true });
+    setSay(`${detail.data.client.name}. ${view.state.label}.`);
+  });
+
+  // The arrival's rises and deal play once (7.1); a later return to Overview does not replay them.
+  const [entrance, setEntrance] = useState(true);
+  useEffect(() => {
+    if (!ready) return undefined;
+    const t = setTimeout(() => setEntrance(false), ENTRANCE_MS);
+    return () => clearTimeout(t);
+  }, [ready]);
+
+  // Desktop: the pane hugs its content (3.2), measured after each change.
+  useEffect(() => {
+    const el = content.current;
+    if (el === null) return undefined;
+    const ro = new ResizeObserver(() => {
+      const next = el.offsetHeight + FIT_PAD;
+      root.current?.style.setProperty('--ph', `${next}px`);
+      setPh(next);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ready, failed]);
+
+  // The pinned bar (4): stuck once the scroller passes the name's bottom less 48.
+  useEffect(() => {
+    const s = scroller.current;
+    if (s === null) return undefined;
+    const onScroll = () => setStuck(s.scrollTop > nameBottom() - PIN_ABOVE);
+    s.addEventListener('scroll', onScroll, { passive: true });
+    return () => s.removeEventListener('scroll', onScroll);
+  }, [ready]);
+
+  // With the menu open the page behind is inert (9.3).
+  useEffect(() => {
+    if (scroller.current !== null) scroller.current.inert = menu !== null;
+  }, [menu]);
+
+  const nameBottom = () => {
+    const n = name.current;
+    return n === null ? 0 : n.offsetTop + n.offsetHeight;
+  };
+  const goBack = () => {
+    // From the list: the browser's Back lands on the marked entry and Clients plays the back move (7.3).
+    if (clientsKept()?.openId === clientId) router.back();
+    else router.push('/clients');
+  };
+  const choose = (id: ClientHubTabId) => {
+    if (id === section) return;
+    setSection(id);
+    // The address follows without a new entry or a remount (8.3: the section replaces the route).
+    window.history.replaceState(window.history.state, '', clientHubPath(clientId, id));
+    const s = scroller.current;
+    if (s !== null && s.scrollTop > nameBottom() - KEEP_ABOVE)
+      s.scrollTop = nameBottom() - KEEP_ABOVE;
+    setSay(`${CLIENT_PAGE_SECTIONS.find((x) => x.id === id)?.label ?? ''}.`);
+  };
+  const openMenu = () => {
+    const r = more.current?.getBoundingClientRect();
+    if (r === undefined) return;
+    // Desktop: 2 under the button, the right edge on the seat's (8 in from the button's).
+    setMenu({ top: r.bottom + 2, end: window.innerWidth - r.right + 8 });
+  };
+  const closeMenu = () => {
+    setMenu(null);
+    more.current?.focus({ preventScroll: true });
+  };
+  const runStep = () => {
+    const front = view?.steps[0];
+    if (section === 'overview' && front?.href != null) router.push(front.href);
+  };
+
+  useEffect(() => {
+    if (menu === null) return undefined;
+    const t = setTimeout(
+      () => menuEl.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus(),
+      MENU_FOCUS_MS,
+    );
+    return () => clearTimeout(t);
+  }, [menu !== null]);
+
+  // Keys (8.2): Escape closes the menu, else goes back; 1 to 4 and the arrows change section; Enter runs the step.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (menu !== null) closeMenu();
+        else goBack();
+        return;
+      }
+      if (menu !== null) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        const rows = [...(menuEl.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])];
+        const at = rows.indexOf(document.activeElement as HTMLElement);
+        rows[(at + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length]?.focus();
+        e.preventDefault();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || view === null) return;
+      const byNumber = /^[1-9]$/.test(e.key) ? ORDER[Number(e.key) - 1] : undefined;
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      const byArrow = step === 0 ? undefined : ORDER[ORDER.indexOf(section) + step];
+      if (byNumber !== undefined) choose(byNumber);
+      else if (byArrow !== undefined) choose(byArrow);
+      else if (e.key === 'Enter') {
+        const t = e.target as HTMLElement | null;
+        if (t?.closest('[role=button],[role=link],a,button') == null) runStep();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
+  return {
+    clientId,
+    reduced,
+    theme,
+    desktop,
+    entrance,
+    loading: !ready && !failed,
+    failed,
+    retry: () => {
+      void detail.refetch();
+      void progress.refetch();
+    },
+    data: detail.data,
+    view,
+    section,
+    stuck,
+    say,
+    ph,
+    items,
+    menu,
+    vitals: vitals.data?.items ?? [],
+    checkIns: {
+      items: checkIns.data?.items ?? [],
+      pending: checkIns.isPending,
+      failed: checkIns.isError,
+      retry: () => void checkIns.refetch(),
+    },
+    refs: { root, scroller, name, content, back, more, menuEl },
+    onSection: (id: string) => choose(id as ClientHubTabId),
+    onBack: goBack,
+    onMore: () => (menu === null ? openMenu() : closeMenu()),
+    onCloseMenu: closeMenu,
+    go: (href: string) => router.push(href),
+    onItem: (item: MenuItem) => {
+      setMenu(null);
+      if (item.disabled === true) return;
+      if (item.id === 'pdf') {
+        const client = detail.data?.client;
+        if (client === undefined) return;
+        pdf.mutate(undefined, {
+          onSuccess: (blob) => {
+            const safe = client.name
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-|-$/g, '')
+              .slice(0, 40);
+            downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
+          },
+        });
+        more.current?.focus({ preventScroll: true });
+      } else if (item.id === 'whatsapp' && item.href !== undefined)
+        window.open(item.href, '_blank', 'noopener');
+      else if (item.href !== undefined) router.push(item.href);
+    },
+  };
+};
+
+export type ClientPageModel = ReturnType<typeof useClientPage>;

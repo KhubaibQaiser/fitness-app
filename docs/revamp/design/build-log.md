@@ -944,3 +944,14 @@ Four review items, each with a test that failed first. No pictures, no browser r
 2. **Equal tick labels.** `gdChartTicks` fell back to two identical labels for flat or near-flat weights (`[70,70,70]`, `[70,70.01]`). The fallback is now one value when both would print the same text, and the labels are keyed by index.
 3. **`gdDateShown` property test:** 2 to 8 points, 60 to 400 px: the first and last always show, and neighbouring shown dates between the ends keep the 6 px gap.
 4. **Docs.** Shared 9.18's table row for the accessible name now matches the paragraph below it; the first and last dates always show even on a plot too narrow for both, so the no-overlap rule covers the dates between them. Both sentences are pinned in `gd-chart-maths.test.ts`.
+
+### 2026-12-10, the client page (S04) pull request 1 of 4: the frame and Overview (web)
+
+Measured in a production build of this branch on its own port against the in-memory API (`dev:pglite`, the seed's demo client), reading boxes and computed styles at 390x844 and 1440x1000, light theme.
+
+1. **The pane lands where the move ends.** Phone 16, 8, 358 × 744 (doc 3.1). Desktop at the Clients stage's page box in the sidebar shell: 636, 100, 772 wide (compact 576), then its bottom hugs the content on the layout spring (3.2). The doc's 532 / 876 were drawn against the icon rail and a visible roster; the roster beside the open page is pull request 2.
+2. **Frame.** Strip 44 tall, back and More 44 × 44 at the pane's edge less 8 (9.21); name 32/36 at 40, 56 (40/44 at 1440); sections track 334 × 40 phone and 346.6 × 48 at 1440, both the doc's figures; the sections row 52 and 64 tall. The pinned bar measured stuck on the phone: `bar` fill rgba(243, 247, 246, .86), `blur(22px) saturate(1.6)`, the peek at opacity 1.
+3. **Overview.** The front plate 334 × 114 (one line) phone, 388 × 124 desktop; its action 302 × 46 and 356 × 56; the metric 48/48 and 56/56; the details well with only known rows. The chart is the shared one with its axes (O313) at 132 and 200; its caption is the shared 12/16 (O200), so the caption row is 16, not the file's 20 (open point 34). The page's time axis, goal line and range control are pull request 2.
+4. **Menu.** Desktop 1104, 146, 280 wide (its right edge 8 in from More's, 2 under it); phone 8, 532, 374 × 304 for six rows. Focus goes to the first row; Escape returns it to More.
+5. **Sections.** A change replaces the address (`/journey`, `/meal-plan`, `/history`) without a remount; Journey, Plan and History show the shipped sections inside the pane until pull requests 3 and 4.
+6. **Not built here:** the light behind the glass, the roster beside the page and the in-place change (PR 2); the section change motion (PR 3); notes, History, the done moment (PR 4). The signature and date of birth steps have no screen to open yet, so their action is shown disabled.

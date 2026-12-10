@@ -43,7 +43,16 @@ describe('the coach tab bar', () => {
     expect(await hiddenOn('/')).toBe(true);
   });
 
-  it.each(['/clients', '/notifications', '/tools', '/settings'])('shows on %s', async (path) => {
+  it.each([
+    '/clients',
+    '/clients/c1',
+    '/clients/c1/journey',
+    '/clients/c1/meal-plan',
+    '/clients/c1/history',
+    '/notifications',
+    '/tools',
+    '/settings',
+  ])('shows on %s', async (path) => {
     expect(await hiddenOn(path)).toBe(false);
   });
 

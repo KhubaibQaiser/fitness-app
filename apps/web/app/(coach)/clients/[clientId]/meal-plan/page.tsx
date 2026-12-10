@@ -1,10 +1,10 @@
 'use client';
 
 import { use } from 'react';
-import { ClientDetailScreen } from '@gymos/app/features/client-detail';
+import { ClientPageScreen } from '@gymos/app/features/client-page/client-page-screen';
 
 const Page = ({ params }: { params: Promise<{ clientId: string }> }) => {
   const { clientId } = use(params);
-  return <ClientDetailScreen clientId={clientId} tab="plan" />;
+  return <ClientPageScreen clientId={clientId} section="plan" />;
 };
 export default Page;
