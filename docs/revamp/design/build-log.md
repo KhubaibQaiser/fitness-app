@@ -935,3 +935,12 @@ Measured in a production build of this branch on its own port against the in-mem
 6. **The Clients card is desktop only.** At 390 a row opens the client page (its own chart, not this one), so there is no phone Clients card to measure.
 7. **Native** draws the same axes (react-native-svg and `Text`, widths from `onLayout`); not run on a device or simulator here, only the mobile unit tests and typecheck.
 8. **Not built:** RTL mirroring of the axes (the SVG coordinates are left to right, as the existing data layer's are); the Today trend's minimum stays 48, so on the shortest cards the data layer can fall to 26 px and the ticks fall back to the lowest and highest weight.
+
+### 2026-12-10, weigh-in chart axes, fix round 1 (PR 402)
+
+Four review items, each with a test that failed first. No pictures, no browser run: logic and docs only.
+
+1. **Today's chart dates** came from the weigh-in's UTC instant, formatted in the device's time zone, while the rows slice the first 10 characters. `2026-08-18T23:30:00Z` printed "19 Aug" under the chart on a UTC+5 device and "18 Aug" in the rows. Today now passes the date part, so label and year test both follow the outlet's day. Test: a `T23:30:00Z` weigh-in, chart date equals row date.
+2. **Equal tick labels.** `gdChartTicks` fell back to two identical labels for flat or near-flat weights (`[70,70,70]`, `[70,70.01]`). The fallback is now one value when both would print the same text, and the labels are keyed by index.
+3. **`gdDateShown` property test:** 2 to 8 points, 60 to 400 px: the first and last always show, and neighbouring shown dates between the ends keep the 6 px gap.
+4. **Docs.** Shared 9.18's table row for the accessible name now matches the paragraph below it; the first and last dates always show even on a plot too narrow for both, so the no-overlap rule covers the dates between them. Both sentences are pinned in `gd-chart-maths.test.ts`.

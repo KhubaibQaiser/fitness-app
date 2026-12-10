@@ -218,7 +218,10 @@ const toClient = (it: Item, today: string): DeckClient => {
   const base = {
     id: it.clientId,
     name: it.clientName,
-    weights: it.weights.slice(-8).map((w) => ({ kg: w.kg, date: formatShortDate(w.at, today) })),
+    // The date part only, so the chart prints the outlet's day as the rows do (`shortDate`).
+    weights: it.weights
+      .slice(-8)
+      .map((w) => ({ kg: w.kg, date: formatShortDate(w.at.slice(0, 10), today) })),
     lastNote: notes[0] ?? null,
     earlierNotes: notes.slice(1, 3),
     weighIns: weighIns(it.weights.slice(-8)),

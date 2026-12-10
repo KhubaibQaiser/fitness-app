@@ -105,7 +105,10 @@ export const gdChartTicks = (
       return { values, decimals: step < 1 ? 1 : 0 };
   }
   const w = gdChartWeights(weights);
-  return { values: [Math.min(...w), Math.max(...w)], decimals: 1 };
+  const low = Math.min(...w);
+  const high = Math.max(...w);
+  // Two labels that would print the same text collapse to one.
+  return { values: low.toFixed(1) === high.toFixed(1) ? [low] : [low, high], decimals: 1 };
 };
 
 /**

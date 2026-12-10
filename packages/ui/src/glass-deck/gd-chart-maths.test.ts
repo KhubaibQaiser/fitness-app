@@ -150,6 +150,13 @@ describe('axes numbers match the doc', () => {
     expect(doc).toContain(`at least ${GD_CHART.axes.labelGap} px apart`);
     expect(doc).toContain(`under ${GD_CHART.axes.minTickGap} px`);
     expect(doc).toContain(GD_CHART.axes.steps.join(', '));
+    expect(doc).toContain(
+      'even on a plot too narrow for both, so the 6 px rule applies to the dates between them',
+    );
+    expect(doc).not.toContain('"Last 8 weigh-ins, from {first} to {last} kilograms"');
+    expect(doc).toContain(
+      '"Weight over the last 8 weigh-ins, {first date} to {last date}: X to Y kilograms"',
+    );
   });
 });
 
@@ -196,6 +203,17 @@ describe('gdChartTicks (kg ticks on the y axis)', () => {
   it('falls back to the lowest and highest weight on a plot too short for any step', () => {
     expect(gdChartTicks([80.04, 81.26], 26)).toEqual({ values: [80.04, 81.26], decimals: 1 });
   });
+  it('never returns two labels that print the same text', () => {
+    for (const w of [
+      [70, 70, 70],
+      [70, 70.01],
+    ]) {
+      const { values, decimals } = gdChartTicks(w, 40);
+      const text = values.map((v) => v.toFixed(decimals));
+      expect(new Set(text).size).toBe(text.length);
+    }
+    expect(gdChartTicks([70, 70, 70], 40).values).toEqual([70]);
+  });
   it('uses the latest eight and refuses bad input', () => {
     expect(gdChartTicks([200, 200, 86.4, 85.9, 86.1, 85.2, 84.8, 84.9, 84.1, 83.6], 90)).toEqual(
       gdChartTicks([86.4, 85.9, 86.1, 85.2, 84.8, 84.9, 84.1, 83.6], 90),
@@ -229,6 +247,24 @@ describe('gdDateShown (a date per weigh-in; first and last always, the rest thin
     }
     expect(shown(2, 10)).toEqual([0, 1]);
     expect(shown(5, 150)).toEqual([0, 2, 4]);
+  });
+  it('always shows the first and last, and keeps the 6 px gap between the shown dates in between', () => {
+    for (let n = 2; n <= 8; n += 1) {
+      for (let width = 60; width <= 400; width += 20) {
+        const xs = at(n, width);
+        const s = shown(n, width);
+        expect(s[0]).toBe(0);
+        expect(s[s.length - 1]).toBe(n - 1);
+        // The ends may crowd each other on a narrow plot; every other neighbouring pair keeps the gap.
+        s.slice(0, -1).forEach((a, k) => {
+          const b = s[k + 1] ?? 0;
+          if (k === 0 && b === n - 1 && s.length === 2) return;
+          expect((xs[b] ?? 0) - 18 - ((xs[a] ?? 0) + 18)).toBeGreaterThanOrEqual(
+            GD_CHART.axes.labelGap,
+          );
+        });
+      }
+    }
   });
   it('labels only the later of two weigh-ins on one date, both keep their place', () => {
     const r = gdDateShown(['1 Dec', '1 Dec', '3 Dec'], [0, 100, 200], [36, 36, 36]);

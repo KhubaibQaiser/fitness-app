@@ -80,6 +80,21 @@ describe('parseTodayDeck', () => {
     );
   });
 
+  it('prints the chart date from the outlet day, as the weigh-in rows do, near midnight UTC', () => {
+    const t = today();
+    const first = t.groups.redFlags[0] as { weights: { kg: number; at: string }[] };
+    first.weights = [
+      { kg: 82, at: '2026-08-17T10:00:00Z' },
+      { kg: 81.5, at: '2026-08-18T23:30:00Z' },
+      { kg: 81, at: '2026-08-20T10:00:00Z' },
+    ];
+    const r = parseTodayDeck(t, new Date(2026, 7, 21, 9, 0));
+    if (!r.ok) throw r.error;
+    const c = r.data.clients[0];
+    expect(c?.weighIns[0]?.date).toBe('18 Aug');
+    expect(c?.weights[1]?.date).toBe('18 Aug');
+  });
+
   it('sends a check-in to the check-in screen and a draft to the plan', () => {
     const r = parseTodayDeck(today(), NOW);
     if (!r.ok) throw r.error;

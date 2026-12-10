@@ -59,9 +59,9 @@ export const GdChartAxes = ({
           rule,
         )}
       </Svg>
-      {ticks.map((t) => (
+      {ticks.map((t, i) => (
         <View
-          key={t.text}
+          key={i}
           style={{
             position: 'absolute',
             start: 0,
