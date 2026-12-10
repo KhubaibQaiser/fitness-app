@@ -1109,3 +1109,7 @@ Built on main after pull request 410. Measured in a dev build of this branch on 
 7. **Measured** (390x844 / 1440x1000): Journey figure 8 under the sections row, caption row 16 under the metric, plot 176 / 264, legend 10 under the plot box, pace 12 under; Plan head to bar 120, bar to key 26, key to line 24, line to action 24 (doc 5.9's 16 plus the column's 8 gap), action 310 × 46 / 280 × 56; plan wells beside the main at 1440 and 16 under it at 1100.
 
 Doc sentences this makes untrue (a docs pass follows): shared 9.18 "Time labels (`.xl`) under the plot ... ('Today' when it is today)" (the axis's labelled ticks serve, and the last is a date); shared 9.18 "Draw-in ... afterwards changes tween (10.11) and the time labels fade in over 240 ms after 120 ms" (the labels change at once).
+
+### 2026-12-11, docs pass after pull requests 403, 410, 411 and 412 (O324 to O333)
+
+The sentences the entries above list as made untrue are folded into the docs as "As built" notes beside the file's values: Clients design 5.5 to 5.9, states 1, 12 and 16, 7.1, 7.4, 7.6 to 7.8, 7.11, 8.1, 8.2, 9.1 to 9.3; client page design 3.2 to 3.4, 5.4 to 5.6, 5.11, 5.14, state 1, 7.2 to 7.4, 7.7, 8.1 to 8.3, 9.1, 9.2 and the pace sentence; Account design's header, 3.1, 3.2, 5.11, 5.16, 5.19, 9.1, 9.3; check-in design's header, rule 3, 5.6, 5.14, 5.14.1, 5.19, 5.22's buttons and open points 1, 4 and 15; shared 9.7, 9.18 and 9.20; one "as built" line in ADR-0002. The client page fix round 2's item 7 ("Pace sentence left as is") is superseded by O328.
