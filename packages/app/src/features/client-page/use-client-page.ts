@@ -29,7 +29,9 @@ import {
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
 import { clientPageFacts } from './client-page-facts';
+import { journeyRail } from './client-page-journey';
 import { clientPageMove } from './client-page-move';
+import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
 import { clientPageMenu, clientPageView, escapeGoesBack, type MenuItem } from './client-page-view';
 
 export const CLIENT_PAGE_SECTIONS = [
@@ -90,7 +92,7 @@ export const useClientPage = (
   const desktop = useWindowDimensions().width >= GD_COMPACT_MIN_PX;
   const detail = useClientDetail(clientId);
   const progress = useClientProgress(clientId);
-  // The details well's measurements (owner, 2026-12-11); the old Journey section reads them too (PR 3).
+  // The details well's measurements (owner, 2026-12-11).
   const vitals = useVitals(clientId);
   const me = useMe();
   const config = usePublicConfig();
@@ -135,6 +137,20 @@ export const useClientPage = (
           view.steps.length > 0,
         )
       : [];
+  // Journey and Plan (design 5.8, 5.9), from the same detail and progress series.
+  const sections =
+    ready && view !== null
+      ? {
+          series: progress.data,
+          figure: section === 'overview' || (section === 'journey' && progress.data.goal !== null),
+          rail: journeyRail(progress.data),
+          plan: planBlock(detail.data, progress.data),
+          planGoal: planGoalRows(detail.data, progress.data.today),
+          planDiet: planDietGroups(detail.data),
+          goalHref: `/clients/${clientId}/goal/new`,
+          dietHref: `/clients/${clientId}/dietary`,
+        }
+      : null;
   const items: MenuItem[] =
     detail.data === undefined
       ? []
@@ -352,12 +368,12 @@ export const useClientPage = (
     data: detail.data,
     view,
     facts,
+    sections,
     section,
     stuck,
     say,
     items,
     menu,
-    vitals: vitals.data?.items ?? [],
     checkIns: {
       items: checkIns.data?.items ?? [],
       pending: checkIns.isPending,
@@ -370,6 +386,8 @@ export const useClientPage = (
     onMore: () => (menu === null ? openMenu() : closeMenu()),
     onCloseMenu: closeMenu,
     go: (href: string) => router.push(href),
+    onSay: setSay,
+    onLogWeighIn: () => router.push(`/clients/${clientId}/vitals/new`),
     onItem: (item: MenuItem) => {
       if (item.disabled === true) return;
       closeMenu();

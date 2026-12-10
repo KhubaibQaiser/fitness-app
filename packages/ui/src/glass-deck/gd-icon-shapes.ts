@@ -57,7 +57,7 @@ export const GD_ICON_SHAPES = {
   /**
    * The client page's own symbols (shared 9.27's table, outside section 8's): its chevron `left` (named
    * `chevronLeft`: the doc's `left` here is auth's arrow), `dots` (its stroke 3 is on the path; drawn with
-   * the `dots` use), and the menu's `edit`, `phone` and `dl`.
+   * the `dots` use), the menu's `edit`, `phone` and `dl`, and Journey's `path`.
    */
   chevronLeft: '<path d="M14.500 5.500L8 12l6.500 6.500"/>',
   dots: '<path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="3"/>',
@@ -65,6 +65,7 @@ export const GD_ICON_SHAPES = {
   phone:
     '<path d="M8.300 4.500H6.500a2 2 0 00-2 2.200c.600 6.700 6.100 12.200 12.800 12.800a2 2 0 002.200-2v-1.800a1 1 0 00-.700-.950l-3.200-1a1 1 0 00-1 .250l-1.300 1.300a9.500 9.500 0 01-4.600-4.600l1.300-1.300a1 1 0 00.250-1l-1-3.200a1 1 0 00-.950-.700z"/>',
   dl: '<path d="M12 4.500v11M7 11l5 5 5-5M5 19.500h14"/>',
+  path: '<path d="M4 18c3 0 4-3 6-6s3-6 6-6h4M16.500 3l3.500 3-3.500 3"/>',
 } as const;
 
 export type GdIconName = keyof typeof GD_ICON_SHAPES;

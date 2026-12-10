@@ -13,19 +13,33 @@ export type GdEmptyNoteProps = {
   line: string;
   /** The one way back: a `btn2`. Left out where the way on is beside the note (desktop Clients, no client open). */
   action?: { label: string; onPress: () => void };
+  /**
+   * In the flow of a pane rather than covering an area (shared 9.27, the client page's `.mt`): padding
+   * `32px 16px 24px`, the line in `ink-2` at most 32 characters wide.
+   */
+  inFlow?: boolean;
 };
 
 /**
  * The empty-state note (shared design.md 9.7): a quiet, centred note on the sky. A 56 px far-glass disc with
  * an icon, a title, one line, and one way back. No celebration.
  */
-export const GdEmptyNote = ({ icon, title, line, action }: GdEmptyNoteProps) => {
-  const note = useGdEmptyNote();
+export const GdEmptyNote = ({ icon, title, line, action, inFlow = false }: GdEmptyNoteProps) => {
+  const note = useGdEmptyNote(inFlow);
   return (
-    <GdEmptyEnter style={{ flex: 1 }}>
+    <GdEmptyEnter style={inFlow ? {} : { flex: 1 }}>
       <View
         role="status"
-        style={{ flex: 1, padding: note.padding, alignItems: 'center', justifyContent: 'center' }}
+        style={[
+          { alignItems: 'center', justifyContent: 'center' },
+          inFlow
+            ? {
+                paddingTop: GD_EMPTY_NOTE.inFlow.paddingTop,
+                paddingHorizontal: GD_EMPTY_NOTE.inFlow.paddingHorizontal,
+                paddingBottom: GD_EMPTY_NOTE.inFlow.paddingBottom,
+              }
+            : { flex: 1, padding: note.padding },
+        ]}
       >
         <GlassDeckSurface
           depth="far"

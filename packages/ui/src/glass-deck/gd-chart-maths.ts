@@ -88,8 +88,21 @@ export const gdChartTicks = (
   weights: readonly number[],
   height: number,
 ): { values: number[]; decimals: number } => {
-  if (!(height > 0)) throw new Error(`gdChartTicks: bad height ${height}`);
   const { lo, span } = gdChartScale(weights);
+  const w = gdChartWeights(weights);
+  return gdChartTicksFor({ lo, span, low: Math.min(...w), high: Math.max(...w) }, height);
+};
+
+/** A y scale: `lo` and `span` place a weight; `low` and `high` are the fallback labels when no step fits. */
+export type GdChartScale = { lo: number; span: number; low: number; high: number };
+
+/** `gdChartTicks` for a scale given outright (the client page's chart, whose scale takes in the goal). */
+export const gdChartTicksFor = (
+  { lo, span, low, high }: GdChartScale,
+  height: number,
+): { values: number[]; decimals: number } => {
+  if (!(height > 0)) throw new Error(`gdChartTicks: bad height ${height}`);
+  if (!(span > 0) || !Number.isFinite(lo)) throw new Error('gdChartTicks: bad scale');
   const { steps, minTickGap, minTicks, maxTicks } = GD_CHART.axes;
   const at = (yPct: number) => lo + (1 - (yPct - GD_CHART.marginPct) / GD_CHART.usedPct) * span;
   const edge = (GD_CHART.marginPct / height) * 100;
@@ -104,9 +117,6 @@ export const gdChartTicks = (
     if (values.length >= minTicks && values.length <= maxTicks)
       return { values, decimals: step < 1 ? 1 : 0 };
   }
-  const w = gdChartWeights(weights);
-  const low = Math.min(...w);
-  const high = Math.max(...w);
   // Two labels that would print the same text collapse to one.
   return { values: low.toFixed(1) === high.toFixed(1) ? [low] : [low, high], decimals: 1 };
 };

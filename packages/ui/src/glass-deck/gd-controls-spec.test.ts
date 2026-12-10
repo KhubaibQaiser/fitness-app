@@ -235,6 +235,7 @@ describe('segmented glass', () => {
       ['plate', 'far', undefined, true],
       ['section', 'none', undefined, false],
       ['sectionWide', 'none', undefined, false],
+      ['range', 'none', undefined, false],
     ]);
   });
   it('Tools: the plate is far glass with no drop shadow (5.2); the section control is the field track (9.23)', () => {
@@ -262,6 +263,17 @@ describe('segmented glass', () => {
       buttonPadX: 18,
       labelSize: 14,
       hitSlopY: 2,
+      fill: 'field',
+    });
+    // The client page chart's range (9.18): padding 2, radius 12 and 10, 24 tall, `0 10px`, 12 px, 10 px overhang.
+    expect(GD_SEGMENTED.range).toMatchObject({
+      padding: 2,
+      trackRadius: 12,
+      thumbRadius: 10,
+      buttonMinHeight: 24,
+      buttonPadX: 10,
+      labelSize: 12,
+      hitSlopY: 10,
       fill: 'field',
     });
   });

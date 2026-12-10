@@ -19,6 +19,7 @@ export const useGdChartDraw = (
   _weighIns: readonly GdWeighIn[],
   drawn: boolean,
   instant = false,
+  delayMs: number = GD_CHART.drawDelayMs,
 ) => {
   const { size, onLayout } = useBoxSize();
   const reduced = useReducedMotion();
@@ -35,7 +36,7 @@ export const useGdChartDraw = (
       [{ clipPath: hidden }, { clipPath: shown }],
       {
         dur: GD_CHART.drawMs,
-        delay: GD_CHART.drawDelayMs,
+        delay: delayMs,
         ease: cssBezier(GD_BEZIER.out),
         fill: 'backwards',
       },

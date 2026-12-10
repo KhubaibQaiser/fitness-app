@@ -44,8 +44,8 @@ const ON_TRACK: PageState = {
 };
 
 const DAY_MS = 86_400_000;
-const dayNo = (iso: string): number => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / DAY_MS;
-const isoOf = (n: number): string => new Date(n * DAY_MS).toISOString().slice(0, 10);
+export const dayNo = (iso: string): number => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / DAY_MS;
+export const isoOf = (n: number): string => new Date(n * DAY_MS).toISOString().slice(0, 10);
 /** "Sat 21 Nov", "Today"; the year added when it is not this year (5.4). */
 export const dateWords = (iso: string, today: string, inSentence = false): string => {
   const words = clientsDate(iso, today, inSentence ? 'inSentence' : undefined);
@@ -340,8 +340,6 @@ export const clientPageView = (d: ClientDetail, s: ProgressSeries) => {
     metric: metricOf(d, weighed, today),
     pace: paceOf(d, weighed.length, today),
     weighIns,
-    /** The current plan, for the old Plan section (until PR 3). */
-    plan: currentPlanOf(d.plans),
   };
 };
 
