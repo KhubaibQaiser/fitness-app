@@ -1,4 +1,4 @@
-import type { LengthUnit, WeightUnit } from '@gymos/contracts';
+import type { CheckIn, LengthUnit, WeightUnit } from '@gymos/contracts';
 import { cmToIn, inToCm, kgToLb, lbToKg } from '@gymos/core/units';
 import { formatBodyWeight, formatWeightChange } from '../../lib/format/units';
 
@@ -170,10 +170,10 @@ const range = (id: CheckInFieldId, units: CheckInUnits) => {
   return lo === min ? { lo: min, hi: max } : { lo: Math.ceil(lo), hi: Math.floor(hi) };
 };
 
-/** A typed number, with a comma read as a decimal point; NaN when it is not one. */
+/** A plain decimal (digits, then an optional `.` or `,` fraction); NaN otherwise, so "5e1" or "0x32" is refused. */
 const parse = (text: string) => {
-  const t = text.trim().replace(',', '.');
-  return t === '' ? NaN : Number(t);
+  const t = text.trim();
+  return /^\d+(?:[.,]\d*)?$/.test(t) ? Number(t.replace(',', '.')) : NaN;
 };
 
 const fieldProblem = (
@@ -273,7 +273,7 @@ export type CheckInBody = {
   coachNotes?: string;
 };
 
-/** The body for `POST /v1/clients/{id}/check-ins` and `PATCH /v1/check-ins/{id}`, in metric. */
+/** The body for `POST /v1/clients/{id}/check-ins`, in metric. */
 export const checkInPayload = (v: CheckInValues, units: CheckInUnits): CheckInBody => {
   const p = checkInProblems(v, units);
   if (p.alert !== '' || v.adherence === null)
@@ -288,6 +288,36 @@ export const checkInPayload = (v: CheckInValues, units: CheckInUnits): CheckInBo
   return { vitals, adherenceRating: v.adherence, ...(notes === '' ? {} : { coachNotes: notes }) };
 };
 
+export type CheckInEditBody = {
+  vitals: Record<string, number | null>;
+  adherenceRating: 1 | 2 | 3 | 4 | 5;
+  coachNotes?: string | null;
+};
+
+/**
+ * The body for `PATCH /v1/check-ins/{id}` (fix round 1): a field left as the form opened (`initial`) is not
+ * sent, so the server keeps its stored value; a field emptied on purpose is sent as `null` to clear it. The
+ * weight is always sent.
+ */
+export const checkInEditPayload = (
+  v: CheckInValues,
+  units: CheckInUnits,
+  initial: CheckInValues,
+): CheckInEditBody => {
+  const full = checkInPayload(v, units);
+  const vitals: Record<string, number | null> = {};
+  for (const id of ORDER) {
+    const text = v[id].trim();
+    if (id !== 'weight' && text === initial[id].trim()) continue;
+    const key = CHECK_IN_FIELDS[id].key;
+    vitals[key] = full.vitals[key] ?? null;
+  }
+  const body = { vitals, adherenceRating: full.adherenceRating };
+  const notes = v.notes.trim();
+  if (notes === initial.notes.trim()) return body;
+  return { ...body, coachNotes: notes === '' ? null : notes };
+};
+
 /** A saved metric reading as the coach types it (Edit inputs fills the form with these). */
 export const checkInShownValue = (
   metric: number | null | undefined,
@@ -297,3 +327,21 @@ export const checkInShownValue = (
   metric == null
     ? ''
     : String(Math.round(toShown(metric, CHECK_IN_FIELDS[id].kind, units) * 10) / 10);
+
+const asRating = (n: number | null) =>
+  n === 1 || n === 2 || n === 3 || n === 4 || n === 5 ? n : null;
+
+/** Edit inputs: the form filled from the stored check-in alone, so a reload loses no reading (fix round 1). */
+export const checkInEditValues = (row: CheckIn, units: CheckInUnits): CheckInValues => ({
+  weight: checkInShownValue(row.weightKg, 'weight', units),
+  rhr: checkInShownValue(row.restingHr, 'rhr', units),
+  sys: checkInShownValue(row.bpSystolic, 'sys', units),
+  dia: checkInShownValue(row.bpDiastolic, 'dia', units),
+  fat: checkInShownValue(row.bodyFatPct, 'fat', units),
+  muscle: checkInShownValue(row.muscleMassKg, 'muscle', units),
+  waist: checkInShownValue(row.waistCm, 'waist', units),
+  hip: checkInShownValue(row.hipCm, 'hip', units),
+  chest: checkInShownValue(row.chestCm, 'chest', units),
+  adherence: asRating(row.adherenceRating),
+  notes: row.coachNotes ?? '',
+});

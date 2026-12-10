@@ -29,7 +29,7 @@ export const CheckInHead = ({ m, titleId }: { m: CheckInModel; titleId: string }
       </Text>
       {finished ? (
         <View role="group" aria-label="Other check-ins" className="pn">
-          <View className={earlier === null ? 'hb off' : 'hb'}>
+          <View className={earlier === null || m.applying ? 'hb off' : 'hb'}>
             <GdIconButton
               name={
                 earlier === null
@@ -37,12 +37,13 @@ export const CheckInHead = ({ m, titleId }: { m: CheckInModel; titleId: string }
                   : `Earlier check-in, ${checkInDate(earlier.scheduledFor)}`
               }
               seat={44}
+              disabled={m.applying}
               onPress={m.earlier ?? noop}
             >
               <CheckInGlyph name="prev" />
             </GdIconButton>
           </View>
-          <View className={later === null ? 'hb off' : 'hb'}>
+          <View className={later === null || m.applying ? 'hb off' : 'hb'}>
             <GdIconButton
               name={
                 later === null
@@ -50,6 +51,7 @@ export const CheckInHead = ({ m, titleId }: { m: CheckInModel; titleId: string }
                   : `Later check-in, ${checkInDate(later.scheduledFor)}`
               }
               seat={44}
+              disabled={m.applying}
               onPress={m.later ?? noop}
             >
               <CheckInGlyph name="next" />

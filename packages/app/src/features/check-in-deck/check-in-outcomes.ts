@@ -1,7 +1,10 @@
-import { ApiError, type PlanDiffEntry } from '@gymos/contracts';
+import { ApiError, type CheckIn, type PlanDiffEntry } from '@gymos/contracts';
 
-/** What the alert well says when a save fails (design.md 5.12). Nothing typed is lost in any case. */
-export type CheckInFailure = { title: string; sentence: string };
+/**
+ * What the alert well says when a save fails (design.md 5.12). Nothing typed is lost in any case. `open` is a
+ * check-in that may already hold this save, which the well offers to open.
+ */
+export type CheckInFailure = { title: string; sentence: string; open?: string };
 
 const KEPT = 'Everything you entered is still here.';
 
@@ -26,6 +29,31 @@ export const saveFailure = (
   if (error instanceof ApiError)
     return { title: "The check-in wasn't saved.", sentence: `The server didn't save it. ${KEPT}` };
   return { title: "The check-in wasn't saved.", sentence: `The connection dropped. ${KEPT}` };
+};
+
+/** The due check-in the form was completing, when a fresh list shows it completed (a lost answer). */
+export const savedBefore = (dueId: string | null, items: readonly CheckIn[]): string | null =>
+  items.some((c) => c.id === dueId && c.status === 'COMPLETED') ? dueId : null;
+
+export const alreadySavedFailure = (id: string): CheckInFailure => ({
+  title: 'This check-in may already be saved.',
+  sentence: 'It shows as done now. Open it to see the verdict.',
+  open: id,
+});
+
+/**
+ * An Apply answer for `askedFor`, kept only while that check-in is still the one shown, before and after the
+ * follow-up pause; null means drop it (fix round 1, item 3).
+ */
+export const settleApply = async <R>(
+  askedFor: string,
+  result: R,
+  shown: () => string | null,
+  pause: Promise<unknown>,
+): Promise<R | null> => {
+  if (shown() !== askedFor) return null;
+  await pause;
+  return shown() === askedFor ? result : null;
 };
 
 /** A failed Apply (5.16): the server's first sentence when it is the quota, else the shipped one. */

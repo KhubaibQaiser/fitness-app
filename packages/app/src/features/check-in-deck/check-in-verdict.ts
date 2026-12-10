@@ -163,7 +163,7 @@ export const checkInVerdictView = (
               [
                 { t: 'The trend moved ' },
                 {
-                  t: `${r.trendChangeKg.toFixed(1)} kg in ${Math.round(r.spanDays)} days`,
+                  t: `${r.trendChangeKg.toFixed(1)} kg in ${Math.floor(r.spanDays)} days`,
                   b: true,
                 },
                 { t: ' with adherence at ' },
@@ -202,7 +202,8 @@ export const checkInVerdictView = (
           ? [
               [
                 { t: 'There are ' },
-                { t: `${r.weighIns} over ${Math.round(r.spanDays)} days`, b: true },
+                // Whole elapsed days, floored: a printed span never reaches a threshold the engine says it missed.
+                { t: `${r.weighIns} over ${Math.floor(r.spanDays)} days`, b: true },
                 { t: '. Log a weigh-in between check-ins and the verdict will follow.' },
               ],
             ]

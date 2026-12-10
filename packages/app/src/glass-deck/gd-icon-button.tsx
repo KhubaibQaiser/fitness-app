@@ -15,12 +15,15 @@ export const GdIconButton = ({
   onPress,
   seat,
   popup,
+  disabled,
   children,
 }: {
   name: string;
   /** It opens a dialog (the help button, 9.41): `aria-haspopup`, and `aria-expanded` while it is open. */
   popup?: { open: boolean } | undefined;
   onPress: () => void;
+  /** It does not press while true (a pending action elsewhere holds it). */
+  disabled?: boolean | undefined;
   /** The disc's diameter: 44 for the auth theme toggle; shared 9.21's header button has a 28 px seat. */
   seat: number;
   children: ReactNode;
@@ -32,6 +35,7 @@ export const GdIconButton = ({
       aria-label={name}
       {...(popup === undefined ? {} : { 'aria-haspopup': 'dialog', 'aria-expanded': popup.open })}
       onPress={onPress}
+      {...(disabled === true ? { disabled } : {})}
       style={{ width: target, height: target, borderRadius: target / 2 }}
       contentStyle={{
         borderRadius: target / 2,

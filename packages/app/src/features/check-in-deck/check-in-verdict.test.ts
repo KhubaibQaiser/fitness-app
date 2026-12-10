@@ -142,7 +142,28 @@ describe('the six verdicts in words (design 5.14)', () => {
     expect(bold(v.body[0] ?? [])).toEqual(['3.0 of 5']);
   });
 
-  it('prints the span in whole days and the trend to one decimal, as the engine sends fractions', () => {
+  it('floors a fractional span just under the minimum, so it never reads as reaching it', () => {
+    const v = checkInVerdictView(
+      {
+        ...base,
+        type: 'INSUFFICIENT_DATA',
+        reasonData: [
+          {
+            code: 'NOT_ENOUGH_WEIGH_INS',
+            weighIns: 5,
+            spanDays: 13.6,
+            minWeighIns: 4,
+            minSpanDays: 14,
+          },
+        ],
+      },
+      plan,
+    );
+    expect(text(v.title)).toBe('Need 4 weigh-ins over 14 days.');
+    expect(bold(v.body[0] ?? [])).toEqual(['5 over 13 days']);
+  });
+
+  it('prints the span in whole elapsed days and the trend to one decimal, as the engine sends fractions', () => {
     const v = checkInVerdictView(
       {
         ...base,
@@ -153,6 +174,6 @@ describe('the six verdicts in words (design 5.14)', () => {
       },
       plan,
     );
-    expect(bold(v.body[0] ?? [])).toEqual(['0.0 kg in 21 days', '4.3 of 5']);
+    expect(bold(v.body[0] ?? [])).toEqual(['0.0 kg in 20 days', '4.3 of 5']);
   });
 });

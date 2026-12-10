@@ -201,6 +201,7 @@ export const checkInWebCss = (): string => {
     `${T} .msgw .s-row{padding-top:2px;}` +
     `${T} .hrow{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin:-6px -8px 0 0;}` +
     `${T} .hrow .wh{margin:0;}` +
+    `${T} .tb:disabled{opacity:.4;cursor:default;}` +
     `${T} .tb{min-height:44px;padding:0 8px;border:0;border-radius:12px;background:none;color:var(--gd-ink);cursor:pointer;font:650 14px/20px var(--f-ui);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;}` +
     `${T} .dl li{align-items:flex-start;}` +
     `${T} .dl .v small{display:block;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);text-align:right;}` +

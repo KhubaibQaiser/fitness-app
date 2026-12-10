@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { CheckIn } from '@gymos/contracts';
 import {
+  checkInEditPayload,
+  checkInEditValues,
   checkInPayload,
   checkInProblems,
   checkInWeightLine,
@@ -112,5 +115,99 @@ describe('the payload (records stay metric)', () => {
 
   it('throws when asked to send a form that has problems', () => {
     expect(() => checkInPayload(values({ weight: '80' }), KG)).toThrow(/adherence/);
+  });
+});
+
+describe('numbers are plain decimals only (fix round 1)', () => {
+  it('refuses exponent and hex forms that Number() would read', () => {
+    for (const text of ['5e1', '0x32', '1e2', 'Infinity', '8 0', '+80', '-']) {
+      const p = checkInProblems(values({ weight: text, rhr: text, adherence: 4 }), KG);
+      expect(p.errors.weight, text).toBe('Enter a valid weight');
+      expect(p.errors.rhr, text).toBe('Enter a number');
+    }
+  });
+
+  it('still reads digits with a point or a comma fraction', () => {
+    expect(checkInProblems(values({ weight: ' 82.5 ', fat: '18,4', adherence: 4 }), KG).alert).toBe(
+      '',
+    );
+    // A trailing separator is still a number being typed, read as the whole part.
+    expect(checkInProblems(values({ weight: '82.', adherence: 4 }), KG).alert).toBe('');
+  });
+});
+
+const ROW: CheckIn = {
+  id: 'c1',
+  clientId: 'k1',
+  goalId: 'g1',
+  scheduledFor: '2026-12-01',
+  completedAt: '2026-12-01T10:00:00Z',
+  vitalsId: 'v1',
+  adherenceRating: 4,
+  coachNotes: 'Felt dizzy',
+  engineOutput: null,
+  status: 'COMPLETED',
+  weightKg: 84,
+  restingHr: 70,
+  bpSystolic: 190,
+  bpDiastolic: 125,
+  bodyFatPct: 18.4,
+  muscleMassKg: null,
+  waistCm: 90,
+  hipCm: null,
+  chestCm: 101,
+};
+
+describe('Edit inputs after a reload: every shown reading comes from the stored check-in (fix round 1)', () => {
+  it('fills every field from the row alone', () => {
+    expect(checkInEditValues(ROW, KG)).toEqual({
+      weight: '84',
+      rhr: '70',
+      sys: '190',
+      dia: '125',
+      fat: '18.4',
+      muscle: '',
+      waist: '90',
+      hip: '',
+      chest: '101',
+      adherence: 4,
+      notes: 'Felt dizzy',
+    });
+  });
+
+  it('shows lengths and weights in the coach unit', () => {
+    const v = checkInEditValues(ROW, LB);
+    expect(v.weight).toBe('185.2');
+    expect(v.waist).toBe('35.4');
+  });
+});
+
+describe('the edit payload sends only what changed (fix round 1)', () => {
+  const initial = checkInEditValues(ROW, KG);
+
+  it('leaves out untouched readings and notes, and always sends the weight', () => {
+    expect(checkInEditPayload(initial, KG, initial)).toEqual({
+      vitals: { weightKg: 84 },
+      adherenceRating: 4,
+    });
+  });
+
+  it('sends an emptied reading and emptied notes as null, and a changed one as its value', () => {
+    const body = checkInEditPayload(
+      { ...initial, sys: '', dia: '', rhr: '66', notes: ' ' },
+      KG,
+      initial,
+    );
+    expect(body).toEqual({
+      vitals: { weightKg: 84, bpSystolic: null, bpDiastolic: null, restingHr: 66 },
+      adherenceRating: 4,
+      coachNotes: null,
+    });
+  });
+
+  it('sends nothing for a field that was empty and still is', () => {
+    expect(checkInEditPayload({ ...initial, hip: '  ' }, KG, initial).vitals).toEqual({
+      weightKg: 84,
+    });
   });
 });

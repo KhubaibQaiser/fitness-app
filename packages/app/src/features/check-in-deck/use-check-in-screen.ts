@@ -4,7 +4,7 @@ import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useRouter, useSearchParams } from 'solito/navigation';
-import { api, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
+import { api, ApiError, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
 import { useGlassDeckMode, useReducedMotion } from '@gymos/ui';
 import {
   qk,
@@ -24,13 +24,19 @@ import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
 import { checkInAround, publishedPlan } from './check-in-context';
 import {
+  checkInEditPayload,
+  checkInEditValues,
   checkInPayload,
-  checkInShownValue,
-  EMPTY_CHECK_IN_VALUES,
   type CheckInFieldId,
   type CheckInValues,
 } from './check-in-fields';
-import { applyFailure, saveFailure } from './check-in-outcomes';
+import {
+  alreadySavedFailure,
+  applyFailure,
+  savedBefore,
+  saveFailure,
+  settleApply,
+} from './check-in-outcomes';
 import { checkInVerdictView } from './check-in-verdict';
 import { useCheckInForm } from './use-check-in-form';
 
@@ -43,8 +49,6 @@ const subscribeOnline = (cb: () => void) => onlineManager.subscribe(cb);
 const isOnline = () => onlineManager.isOnline();
 const onServer = () => true;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const asRating = (n: number | null) =>
-  n === 1 || n === 2 || n === 3 || n === 4 || n === 5 ? n : null;
 
 /**
  * The check-in screen's model (docs/revamp/design/check-in/design.md): the load, which mode is on screen (the
@@ -77,6 +81,12 @@ export const useCheckInScreen = ({
   const list = useClientCheckIns(clientId);
   const due = useDueCheckIns();
   const [savedId, setSavedId] = useState(checkInId);
+  // The check-in on screen right now, for answers that arrive after a move (an Apply, item 3).
+  const shownRef = useRef(checkInId);
+  const setShown = (id: string) => {
+    shownRef.current = id;
+    setSavedId(id);
+  };
   const saved = useCheckIn(savedId);
   const complete = useCompleteCheckIn(clientId);
   const update = useUpdateCheckIn(clientId);
@@ -234,7 +244,10 @@ export const useCheckInScreen = ({
       setTimeout(() => primaryRef.current?.focus(), 0);
       return;
     }
-    const body = checkInPayload(form.values, units);
+    // Edit inputs sends only what changed; the server keeps every reading left out (fix round 1).
+    const body = isEdit ? checkInEditPayload(form.values, units, form.initial) : null;
+    const newBody = isEdit ? null : checkInPayload(form.values, units);
+    const dueId = around.due?.id ?? null;
     form.setPhase('waiting');
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
     const onError = (error: unknown) => {
@@ -248,6 +261,23 @@ export const useCheckInScreen = ({
       form.setFailure(f);
       setAlert(`${f.title} ${f.sentence}`);
       setTimeout(() => primaryRef.current?.focus(), 0);
+      // A 422 on a retry can mean the first try was saved and its answer lost: a fresh list says so.
+      if (!isEdit && error instanceof ApiError && error.status === 422)
+        void list.refetch().then((fresh) => {
+          if (fresh.isError) {
+            console.error('[checkIn.save] could not refetch the check-ins after a 422', {
+              operation: 'checkIn.list',
+              clientId,
+              error: fresh.error,
+            });
+            return;
+          }
+          const id = savedBefore(dueId, fresh.data?.items ?? []);
+          if (id === null) return;
+          const again = alreadySavedFailure(id);
+          form.setFailure(again);
+          setAlert(`${again.title} ${again.sentence}`);
+        });
       // The alert comes to rest clear of the bar once the pane has its new height (4.1).
       setTimeout(
         () =>
@@ -260,6 +290,15 @@ export const useCheckInScreen = ({
     const onAnswer = (data: { checkInId: string; verdict: Verdict }) => {
       form.setPhase('success');
       const id = data.checkInId;
+      // The address becomes the finished check-in's, so a reload keeps it (S07 bug 23); `from` stays.
+      const moveAddress = () => {
+        if (!isEdit)
+          window.history.replaceState(
+            null,
+            '',
+            `/clients/${clientId}/check-ins/${id}${window.location.search}`,
+          );
+      };
       void Promise.all([
         wait(AFTER_ANSWER_MS),
         queryClient.query({ queryKey: qk.checkIn(id), queryFn: () => api.checkIns.get(id) }),
@@ -269,14 +308,8 @@ export const useCheckInScreen = ({
           setApplied(null);
           setDirection(1);
           setEditing(false);
-          setSavedId(id);
-          // The address becomes the finished check-in's, so a reload keeps it (S07 bug 23); `from` stays.
-          if (!isEdit)
-            window.history.replaceState(
-              null,
-              '',
-              `/clients/${clientId}/check-ins/${id}${window.location.search}`,
-            );
+          setShown(id);
+          moveAddress();
           sayVerdict(data.verdict);
         },
         // Saved, but the finished check-in did not load: the cannot-load note offers a retry (state 20).
@@ -286,24 +319,23 @@ export const useCheckInScreen = ({
             checkInId: id,
             error,
           });
-          setSavedId(id);
+          setShown(id);
+          moveAddress();
         },
       );
     };
-    if (isEdit && savedId !== null)
+    if (body !== null && savedId !== null)
       update.mutate({ checkInId: savedId, input: body }, { onSuccess: onAnswer, onError });
-    else complete.mutate(body, { onSuccess: onAnswer, onError });
+    else if (newBody !== null) complete.mutate(newBody, { onSuccess: onAnswer, onError });
+    else throw new Error('checkIn.save: an edit with no check-in on screen');
   };
 
+  const applying = applyPhase !== 'idle';
+
   const startEdit = () => {
-    if (row === undefined) return;
-    form.reset({
-      ...EMPTY_CHECK_IN_VALUES,
-      ...(sent ?? {}),
-      weight: checkInShownValue(row.weightKg, 'weight', units),
-      adherence: asRating(row.adherenceRating),
-      notes: row.coachNotes ?? '',
-    });
+    if (row === undefined || applying) return;
+    // Every reading from the stored check-in, so a reload pre-fills the same as right after a save.
+    form.reset(checkInEditValues(row, units));
     setDirection(-1);
     setEditing(true);
   };
@@ -316,26 +348,31 @@ export const useCheckInScreen = ({
     });
 
   const runApply = () => {
-    if (savedId === null || applyPhase !== 'idle') return;
+    if (savedId === null || applying) return;
+    const askedFor = savedId;
     setApplyError(null);
     setApplyPhase('waiting');
     setSay('Re-solving the plan.');
-    apply.mutate(savedId, {
+    apply.mutate(askedFor, {
       onSuccess: (result) => {
         setApplyPhase('success');
-        void wait(AFTER_ANSWER_MS).then(() => {
-          setApplied(result);
-          setApplyPhase('idle');
-          setSay(`Draft plan v${result.plan.version} is ready.`);
-        });
+        void settleApply(askedFor, result, () => shownRef.current, wait(AFTER_ANSWER_MS)).then(
+          (landed) => {
+            setApplyPhase('idle');
+            if (landed === null) return;
+            setApplied(landed);
+            setSay(`Draft plan v${landed.plan.version} is ready.`);
+          },
+        );
       },
       onError: (error) => {
         console.error('[checkIn.apply] failed', {
           operation: 'checkIn.apply',
-          checkInId: savedId,
+          checkInId: askedFor,
           error,
         });
         setApplyPhase('idle');
+        if (shownRef.current !== askedFor) return;
         const words = applyFailure(error);
         setApplyError(words);
         setAlert(words);
@@ -344,10 +381,12 @@ export const useCheckInScreen = ({
   };
 
   const show = (id: string, dir: 1 | -1) => {
+    // Earlier, Later and Edit inputs wait for an Apply in flight (item 3).
+    if (applying) return;
     setDirection(dir);
     setApplied(null);
     setSent(null);
-    setSavedId(id);
+    setShown(id);
     window.history.replaceState(
       null,
       '',
@@ -402,6 +441,7 @@ export const useCheckInScreen = ({
     endEdit,
     leaveDone: () => ask(leave.done),
     applyPhase,
+    applying,
     applyError,
     applied,
     runApply,
@@ -418,6 +458,11 @@ export const useCheckInScreen = ({
     },
     earlier: around.earlier === null ? null : () => show(around.earlier?.id ?? '', -1),
     later: around.later === null ? null : () => show(around.later?.id ?? '', 1),
+    /** The check-in a lost answer may already have saved (item 4). */
+    openSaved: (id: string) => {
+      form.setFailure(null);
+      show(id, 1);
+    },
     logVitals: () => router.push(`/clients/${clientId}/vitals/new`),
     openDraft: () => router.push(`/clients/${clientId}/plan`),
     retry: () => {

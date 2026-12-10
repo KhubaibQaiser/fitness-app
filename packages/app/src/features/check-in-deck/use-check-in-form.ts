@@ -87,6 +87,8 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
 
   return {
     values,
+    /** What the form opened with (Edit inputs: the stored answers), so an edit sends only what changed. */
+    initial,
     edit,
     reset,
     check,

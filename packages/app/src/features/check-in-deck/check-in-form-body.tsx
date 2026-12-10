@@ -41,6 +41,15 @@ export const CheckInFormBody = ({ m }: { m: CheckInModel }) => {
             <Text>
               <Text className="t">{failure.title}</Text>
               <Text className="s">{failure.sentence}</Text>
+              {failure.open === undefined ? null : (
+                <button
+                  type="button"
+                  className="tb"
+                  onClick={() => m.openSaved(failure.open ?? '')}
+                >
+                  Open the check-in
+                </button>
+              )}
             </Text>
           </View>
         )}

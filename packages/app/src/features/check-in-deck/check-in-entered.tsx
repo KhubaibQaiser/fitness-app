@@ -26,7 +26,7 @@ export const CheckInEntered = ({ m }: { m: CheckInModel }) => {
       title="What was entered"
       action={
         row.status === 'COMPLETED' ? (
-          <button type="button" className="tb" onClick={m.startEdit}>
+          <button type="button" className="tb" disabled={m.applying} onClick={m.startEdit}>
             Edit inputs
           </button>
         ) : undefined
