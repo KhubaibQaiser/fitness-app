@@ -1095,3 +1095,7 @@ The owner's ask after looking at Overview on localhost: "client detail overview 
 8. **No invented age:** the Age row shows only for a date of birth that is a real calendar date (`calendarDateOf`, the date formatter's own `YYYY-MM-DD` check, now exported) on or before today, counted in full years there; a malformed or future one has no row (the shared `ageYearsFromDob`, which assumes 30 for the targets, is unchanged and no longer used by the well). Unit tested, red first.
 
 Doc sentences this makes untrue (a docs pass follows): Client page design 5.6 (the details well lists Goal, Last check-in, Adherence, Next check-in and Plan only, and its markup), and 6.1's side well at 156 tall in the skeleton (unchanged, so the loaded well is taller than the skeleton's block).
+
+### 2026-12-11, docs pass after pull requests 403, 410, 411 and 412 (O324 to O333)
+
+The sentences the entries above list as made untrue are folded into the docs as "As built" notes beside the file's values: Clients design 5.5 to 5.9, states 1, 12 and 16, 7.1, 7.4, 7.6 to 7.8, 7.11, 8.1, 8.2, 9.1 to 9.3; client page design 3.2 to 3.4, 5.4 to 5.6, 5.11, 5.14, state 1, 7.2 to 7.4, 7.7, 8.1 to 8.3, 9.1, 9.2 and the pace sentence; Account design's header, 3.1, 3.2, 5.11, 5.16, 5.19, 9.1, 9.3; check-in design's header, rule 3, 5.6, 5.14, 5.14.1, 5.19, 5.22's buttons and open points 1, 4 and 15; shared 9.7, 9.18 and 9.20; one "as built" line in ADR-0002. The client page fix round 2's item 7 ("Pace sentence left as is") is superseded by O328.

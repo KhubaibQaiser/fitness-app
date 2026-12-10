@@ -50,3 +50,10 @@ before treating the session as dead.
 - A Redis (or similar) cache in front of the `sid` lookup is a later scale
   path — see [docs/roadmap.md](../roadmap.md) deferred items. Postgres remains
   the source of truth.
+- As built (pull request 412, 2026-12-10; a note on the client, the decision is
+  unchanged): "sign out" (logout) always ends the session on this device, even
+  when the server does not confirm it, and then tells the coach the server
+  session may stay active until it expires; on web a failed call goes through
+  the `/signed-out` gate, which clears the cookies. "Sign out everywhere"
+  (logout-all) clears the device's tokens only on a 2xx or a 401; on any other
+  failure it keeps them, so the coach stays signed in and can retry.
