@@ -27,7 +27,13 @@ export const GdSegmented = ({
   labelSize,
 }: GdSegmentedProps) => {
   const spec = GD_SEGMENTED[variant];
-  const { place, jump, onTrackLayout, onItemLayout } = useGdSegmented(
+  const {
+    place,
+    jump,
+    track: trackRef,
+    onTrackLayout,
+    onItemLayout,
+  } = useGdSegmented(
     items.map((item) => item.id),
     value,
   );
@@ -84,6 +90,7 @@ export const GdSegmented = ({
   return (
     // The sidebar's track runs the window's height, so its group fills the navigation's box.
     <View
+      ref={trackRef}
       role="group"
       aria-label={label}
       onLayout={onTrackLayout}
