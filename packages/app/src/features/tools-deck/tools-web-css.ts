@@ -35,7 +35,7 @@ export const toolsWebCss = (): string => {
     // The column (3.1, 3.2) and its scroller.
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;}` +
-    `${T} .scroll{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 96px);border-radius:28px 28px 0 0;}` +
+    `${T} .scroll{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 96px);}` +
     `${T} .scroll::-webkit-scrollbar{display:none;}` +
     `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:52px;padding:0 0 12px;}` +
     `${T} .h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);margin:0;}` +
