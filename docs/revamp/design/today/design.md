@@ -204,7 +204,7 @@ Also measured: 1100x760 (two panes: queue 372, card 636, 180, 440 × 476, ring 5
 
 **Filter tabs.** Over the queue, 16 under the header, the queue's width. The compact tabs (13 px, padding `0 2px`, gap 4) now follow the tabs' own width, not the window's: under 340 px wide (`@container (max-width: 339px)`), which is 1024 to 1059, and 1168 to 1399.
 
-**States in the shell.** Loading, empty filter, day cleared and many clients are 4.1 to 4.4 in the new columns: the day-cleared stage spans the card and detail columns (`grid-column: 2/-1`); the empty-filter note sits in the card's column; with the day cleared the detail pane is empty and hidden; while loading the detail pane is at least 336 tall. Error (4.7) spans the whole content (`grid-column: 1/-1`) under the title and date. Offline (4.7): on desktop the pill sits level with the title over the card's column (`position: absolute; left: 248px + queue + gutter; top: 24px`, computed 568 at 1024 and 624 at 1440 wide), not under the date as 4.7 words it, so going offline moves nothing (the designer's choice, which stands as drawn: a reading of the coordinator). On the phone it stays under the title.
+**States in the shell.** Loading, empty filter, day cleared and many clients are 4.1 to 4.4 in the new columns: the day-cleared stage spans the card and detail columns (`grid-column: 2/-1`); the empty-filter note sits in the card's column; with the day cleared the detail pane is empty and hidden; while loading the detail pane is at least 336 tall. Error (4.7) spans the whole content (`grid-column: 1/-1`) under the title and date. The drawing puts a round veil behind the error note (visible in dark); the build has none yet (issue 395, O303). Offline (4.7): on desktop the pill sits level with the title over the card's column (`position: absolute; left: 248px + queue + gutter; top: 24px`, computed 568 at 1024 and 624 at 1440 wide), not under the date as 4.7 words it, so going offline moves nothing (the designer's choice, which stands as drawn: a reading of the coordinator). On the phone it stays under the title.
 
 **Keyboard order on desktop** (replaces 6.2's desktop line): the sidebar's five items (Today, Clients, Inbox, Tools, Account); the four filter tabs; the rail rows in order (done rows skipped); from 1024 to 1167 the card's turn button; the empty note's or the hero's button when shown; Skip; the primary. The header holds no control; the detail pane holds none. The designer tabbed through it at 1440 and 1024 in both themes; Up arrow skipped, Right arrow opened the form, Escape closed it.
 
@@ -409,7 +409,7 @@ Nobody left to do (ruling O181, "Ring becomes the hero"). The week ring itself, 
 
 - The hero ring: shared 9.5 (hero rows). Its text sits inside the ring under the figure: "of **N** this week", 14/20 `ink-2` with the total in `ink` 650, centred, in a band `ring × .36` tall pulled up by the same amount.
 - Under it, 24 below: "Today is clear." (hero line, `ink-sky`), padding `0 16px`, centred.
-- 24 below that, one quiet far-glass button, 48 tall, padding `0 20px`: "Open Clients" with a `right` arrow. It opens Clients.
+- 24 below that, one quiet far-glass button, 56 tall, padding `0 20px`: "Open Clients" with a `right` arrow. It opens Clients. Ruled (O302, "56, fix the doc (Recommended)"): both approved drawings render it 56 tall, because their `.act` height wins over `.hero-go`'s 48; this line said 48.
 - A round veil of the page colour behind the hero (`min(560px, 150%)` across, `radial-gradient(closest-side, vig 35%, transparent)`, fading in over 500 ms `linear`) keeps the line readable on open sky.
 - Placement: the hero is a flex column filling the stage, centred both ways, holding the ring group (ring and its inner text band) then the line and the button. The whole group is centred, not the ring: the line and button take their space even while they are still transparent.
 - The clear light pools behind it.
@@ -702,6 +702,8 @@ The prototype's script still carries leftovers of removed parts that nothing rea
 - O281: Today drawn in the sidebar shell is approved and the shell applies app-wide: "Approve, apply app-wide" (2.5, shared 9.33).
 - O282: the desktop header: "48 px title, 16 px date (Recommended)".
 - O283: a very wide window: "Leave open sky"; the detail pane stops at 400 px.
+- O302: the cleared day's "Open Clients" is 56 tall: "56, fix the doc (Recommended)" (4.3).
+- O303: the error note's missing veil is tracked as issue 395: "File an issue (Recommended)" (2.5).
 
 ## 11. Acceptance
 
