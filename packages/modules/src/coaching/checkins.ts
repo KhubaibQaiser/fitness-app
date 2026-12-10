@@ -15,6 +15,7 @@ import {
   nowIso,
   schema as s,
   type Db,
+  type DbOrTx,
   type Tx,
 } from '@gymos/db';
 import { hasMedicalFlags } from '@gymos/db/schema';
@@ -126,7 +127,7 @@ const assembleWeighIns = (
   return [...fromVitals, ...fromCheckIns];
 };
 
-const loadVitalSamples = (db: Db, clientId: string) =>
+const loadVitalSamples = (db: DbOrTx, clientId: string) =>
   db
     .select({
       id: s.vitals.id,
@@ -138,7 +139,7 @@ const loadVitalSamples = (db: Db, clientId: string) =>
     .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
     .orderBy(s.vitals.recordedAt);
 
-const loadCompletedCheckInWeights = (db: Db, clientId: string) =>
+const loadCompletedCheckInWeights = (db: DbOrTx, clientId: string) =>
   db
     .select({
       scheduledFor: s.checkIns.scheduledFor,
@@ -333,121 +334,126 @@ export const updateAndRerunCheckIn = async (
   checkInId: string,
   input: UpdateCheckInInput,
 ): Promise<Result<CompletedCheckIn, CheckInError>> => {
-  const [checkIn] = await db.select().from(s.checkIns).where(eq(s.checkIns.id, checkInId)).limit(1);
-  if (!checkIn) return err({ code: 'NOT_FOUND' });
-  if (checkIn.status !== 'COMPLETED') return err({ code: 'NOT_COMPLETED' });
+  // One lock for the whole edit: a second edit of this check-in waits here, then merges with
+  // the row this one linked and runs the engine on it. Row locks as in plans.ts and clients.ts.
+  return db.transaction(async (tx): Promise<Result<CompletedCheckIn, CheckInError>> => {
+    const [checkIn] = await tx
+      .select()
+      .from(s.checkIns)
+      .where(eq(s.checkIns.id, checkInId))
+      .limit(1)
+      .for('update');
+    if (!checkIn) return err({ code: 'NOT_FOUND' });
+    if (checkIn.status !== 'COMPLETED') return err({ code: 'NOT_COMPLETED' });
 
-  const clientId = checkIn.clientId;
-  const [client] = await db.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
-  if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
+    const clientId = checkIn.clientId;
+    const [client] = await tx.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
+    if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
 
-  const [goal] = await db
-    .select()
-    .from(s.clientGoals)
-    .where(eq(s.clientGoals.id, checkIn.goalId))
-    .limit(1);
-  if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
+    const [goal] = await tx
+      .select()
+      .from(s.clientGoals)
+      .where(eq(s.clientGoals.id, checkIn.goalId))
+      .limit(1);
+    if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
 
-  const asOf = checkInAsOf(checkIn.scheduledFor);
-  const asOfMs = asOf.toMillis();
+    const asOf = checkInAsOf(checkIn.scheduledFor);
+    const asOfMs = asOf.toMillis();
 
-  // A reading the edit leaves out keeps the linked row's value, so a re-run never drops it.
-  const [linked] = checkIn.vitalsId
-    ? await db.select().from(s.vitals).where(eq(s.vitals.id, checkIn.vitalsId)).limit(1)
-    : [];
-  const vitals = {
-    ...(Object.fromEntries(
-      READINGS.map((key) => [
-        key,
-        (input.vitals[key] === undefined ? linked?.[key] : input.vitals[key]) ?? undefined,
-      ]),
-    ) as RecordVitalsInput),
-    weightKg: input.vitals.weightKg,
-    recordedAt: input.vitals.recordedAt ?? iso(asOf),
-  };
-  // The new row replaces the linked one, which stays as it was. Linking in the same
-  // transaction keeps the check-in on a row that nothing replaces.
-  const vitalsId = await db.transaction(async (tx) => {
+    // A reading the edit leaves out keeps the linked row's value, so a re-run never drops it.
+    const [linked] = checkIn.vitalsId
+      ? await tx.select().from(s.vitals).where(eq(s.vitals.id, checkIn.vitalsId)).limit(1)
+      : [];
+    const vitals = {
+      ...(Object.fromEntries(
+        READINGS.map((key) => [
+          key,
+          (input.vitals[key] === undefined ? linked?.[key] : input.vitals[key]) ?? undefined,
+        ]),
+      ) as RecordVitalsInput),
+      weightKg: input.vitals.weightKg,
+      recordedAt: input.vitals.recordedAt ?? iso(asOf),
+    };
+    // The new row replaces the linked one, which stays as it was. Linking in the same
+    // transaction keeps the check-in on a row that nothing replaces.
     const row = await recordVitals(tx, principal, clientId, vitals, checkIn.vitalsId);
     await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
-    return row.id;
-  });
+    const vitalsId = row.id;
 
-  const history = await loadVitalSamples(db, clientId);
-  const completedWeights = await loadCompletedCheckInWeights(db, clientId);
-  const weighIns = assembleWeighIns(
-    history,
-    completedWeights.map((row) =>
-      row.scheduledFor === checkIn.scheduledFor
-        ? { scheduledFor: row.scheduledFor, vitalsId, weightKg: input.vitals.weightKg }
-        : row,
-    ),
-    asOfMs,
-  );
-  const baselineRestingHr =
-    history.find((v) => {
-      if (v.restingHr === null) return false;
-      return dbTimestampToMillis(v.recordedAt) <= asOfMs;
-    })?.restingHr ?? undefined;
-
-  const coachNotes = input.coachNotes === undefined ? checkIn.coachNotes : input.coachNotes;
-
-  const pastRatings = await db
-    .select({ rating: s.checkIns.adherenceRating })
-    .from(s.checkIns)
-    .where(
-      and(
-        eq(s.checkIns.clientId, clientId),
-        eq(s.checkIns.status, 'COMPLETED'),
-        lt(s.checkIns.scheduledFor, checkIn.scheduledFor),
+    const history = await loadVitalSamples(tx, clientId);
+    const completedWeights = await loadCompletedCheckInWeights(tx, clientId);
+    const weighIns = assembleWeighIns(
+      history,
+      completedWeights.map((row) =>
+        row.scheduledFor === checkIn.scheduledFor
+          ? { scheduledFor: row.scheduledFor, vitalsId, weightKg: input.vitals.weightKg }
+          : row,
       ),
-    )
-    .orderBy(desc(s.checkIns.scheduledFor))
-    .limit(2);
-  const adherenceRatings = [
-    input.adherenceRating,
-    ...pastRatings.flatMap((r) => (r.rating === null ? [] : [r.rating])),
-  ];
+      asOfMs,
+    );
+    const baselineRestingHr =
+      history.find((v) => {
+        if (v.restingHr === null) return false;
+        return dbTimestampToMillis(v.recordedAt) <= asOfMs;
+      })?.restingHr ?? undefined;
 
-  const [publishedPlan] = await db
-    .select({ targets: s.mealPlans.targets })
-    .from(s.mealPlans)
-    .where(and(eq(s.mealPlans.clientId, clientId), eq(s.mealPlans.status, 'PUBLISHED')))
-    .limit(1);
-  const currentTargets = publishedPlan?.targets ?? goal.initialTargets ?? DEFAULT_TARGETS;
+    const coachNotes = input.coachNotes === undefined ? checkIn.coachNotes : input.coachNotes;
 
-  const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
+    const pastRatings = await tx
+      .select({ rating: s.checkIns.adherenceRating })
+      .from(s.checkIns)
+      .where(
+        and(
+          eq(s.checkIns.clientId, clientId),
+          eq(s.checkIns.status, 'COMPLETED'),
+          lt(s.checkIns.scheduledFor, checkIn.scheduledFor),
+        ),
+      )
+      .orderBy(desc(s.checkIns.scheduledFor))
+      .limit(2);
+    const adherenceRatings = [
+      input.adherenceRating,
+      ...pastRatings.flatMap((r) => (r.rating === null ? [] : [r.rating])),
+    ];
 
-  const verdict = evaluateProgress({
-    sex: client.sex,
-    weightKg: latestWeight,
-    goal: {
-      preset: goal.preset,
-      rate: goal.rate,
-      expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
-    },
-    currentTargets,
-    tdeeEstimate: goal.tdeeEstimate ?? Math.round(currentTargets.kcal * 1.2),
-    weighIns,
-    adherenceRatings,
-    hasMedicalFlags: hasMedicalFlags(client.medicalFlags),
-    ...(vitals.bpSystolic !== undefined || vitals.restingHr !== undefined
-      ? {
-          vitals: {
-            ...(vitals.bpSystolic !== undefined ? { bpSystolic: vitals.bpSystolic } : {}),
-            ...(vitals.bpDiastolic !== undefined ? { bpDiastolic: vitals.bpDiastolic } : {}),
-            ...(vitals.restingHr !== undefined ? { restingHr: vitals.restingHr } : {}),
-            ...(baselineRestingHr !== undefined ? { baselineRestingHr } : {}),
-          },
-        }
-      : {}),
-    now: asOfMs,
-  });
+    const [publishedPlan] = await tx
+      .select({ targets: s.mealPlans.targets })
+      .from(s.mealPlans)
+      .where(and(eq(s.mealPlans.clientId, clientId), eq(s.mealPlans.status, 'PUBLISHED')))
+      .limit(1);
+    const currentTargets = publishedPlan?.targets ?? goal.initialTargets ?? DEFAULT_TARGETS;
 
-  const narrative = narrateAdjustment(verdict, { mode: 'fallback', verbosity: 'terse' });
-  const engineOutput = { ...verdict, narrative };
+    const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
 
-  await db.transaction(async (tx) => {
+    const verdict = evaluateProgress({
+      sex: client.sex,
+      weightKg: latestWeight,
+      goal: {
+        preset: goal.preset,
+        rate: goal.rate,
+        expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
+      },
+      currentTargets,
+      tdeeEstimate: goal.tdeeEstimate ?? Math.round(currentTargets.kcal * 1.2),
+      weighIns,
+      adherenceRatings,
+      hasMedicalFlags: hasMedicalFlags(client.medicalFlags),
+      ...(vitals.bpSystolic !== undefined || vitals.restingHr !== undefined
+        ? {
+            vitals: {
+              ...(vitals.bpSystolic !== undefined ? { bpSystolic: vitals.bpSystolic } : {}),
+              ...(vitals.bpDiastolic !== undefined ? { bpDiastolic: vitals.bpDiastolic } : {}),
+              ...(vitals.restingHr !== undefined ? { restingHr: vitals.restingHr } : {}),
+              ...(baselineRestingHr !== undefined ? { baselineRestingHr } : {}),
+            },
+          }
+        : {}),
+      now: asOfMs,
+    });
+
+    const narrative = narrateAdjustment(verdict, { mode: 'fallback', verbosity: 'terse' });
+    const engineOutput = { ...verdict, narrative };
+
     await tx
       .update(s.checkIns)
       .set({
@@ -468,9 +474,9 @@ export const updateAndRerunCheckIn = async (
       resourceId: checkIn.id,
       after: { verdict: verdict.type },
     });
-  });
 
-  return ok({ checkInId: checkIn.id, verdict: { ...verdict, narrative }, vitalsId });
+    return ok({ checkInId: checkIn.id, verdict: { ...verdict, narrative }, vitalsId });
+  });
 };
 
 /** CheckIn contract fields plus optional linked vitals.weightKg. */

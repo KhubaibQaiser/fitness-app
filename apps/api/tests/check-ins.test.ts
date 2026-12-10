@@ -31,6 +31,7 @@ let db: Db;
 let seeded: SeedResult;
 let token = '';
 let completedId = '';
+const sql: string[] = [];
 
 const send = (method: 'POST' | 'PATCH', url: string, body?: unknown) =>
   app.request(url, {
@@ -46,7 +47,10 @@ beforeAll(async () => {
   resetManifestCache();
   resetRegistryCache();
   resetPrincipalCache();
-  const pglite = drizzle(new PGlite(), { schema: s });
+  const pglite = drizzle(new PGlite(), {
+    schema: s,
+    logger: { logQuery: (query) => void sql.push(query) },
+  });
   await migrate(pglite, {
     migrationsFolder: path.resolve(import.meta.dirname, '../../../packages/db/migrations'),
   });
@@ -376,5 +380,48 @@ describe('a re-run keeps the readings it was not sent (fix round 1, item 1)', ()
       adherenceRating: 4,
     });
     expect(res.status).toBe(422);
+  });
+});
+
+describe('two edits at once lose no reading (fix round 2, API lock)', () => {
+  const ROUNDS = 12;
+
+  // The in-memory database runs one connection, so the race may not show here; this proves the
+  // lock by order: the check-in row is locked before any vitals row is read or written.
+  it('locks the check-in row before it reads or writes any vitals row', async () => {
+    sql.length = 0;
+    await patchVerdict({ vitals: { weightKg: 84 }, adherenceRating: 4 });
+    const lock = sql.findIndex((q) => q.includes('from "check_ins"') && /for update/i.test(q));
+    const firstVitals = sql.findIndex((q) => q.includes('"vitals"') && !/for update/i.test(q));
+    expect(lock).toBeGreaterThanOrEqual(0);
+    expect(lock).toBeLessThan(firstVitals);
+    const write = sql.findIndex((q) => /update "check_ins" set .*"engine_output"/.test(q));
+    expect(write).toBeGreaterThan(sql.findIndex((q) => q.includes('insert into "vitals"')));
+  });
+
+  it('keeps both readings and a verdict that matches them, every round', async () => {
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const reset = await send('PATCH', `/v1/check-ins/${completedId}`, {
+        vitals: { weightKg: 84, bpSystolic: null, bpDiastolic: null, restingHr: 60 },
+        adherenceRating: 4,
+      });
+      expect(reset.status).toBe(200);
+
+      const [a, b] = await Promise.all([
+        send('PATCH', `/v1/check-ins/${completedId}`, {
+          vitals: { weightKg: 84, bpSystolic: 190, bpDiastolic: 125 },
+          adherenceRating: 4,
+        }),
+        send('PATCH', `/v1/check-ins/${completedId}`, {
+          vitals: { weightKg: 84, restingHr: 70 },
+          adherenceRating: 4,
+        }),
+      ]);
+      expect([a.status, b.status], `round ${round}`).toEqual([200, 200]);
+
+      const { detail } = await readingsOf(completedId);
+      expect(detail, `round ${round}`).toMatchObject({ bpSystolic: 190, restingHr: 70 });
+      expect((detail.engineOutput as { type: string }).type, `round ${round}`).toBe('REFER_REVIEW');
+    }
   });
 });

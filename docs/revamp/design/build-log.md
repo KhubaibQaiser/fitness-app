@@ -947,6 +947,14 @@ One code review's blockers and four smaller faults, fixed tests first. Verified 
 5. **Not built:** a guard on the browser's own Back with unsaved input (Next's router gives no clean hook; `beforeunload` still covers a reload or a closed tab). Left for the tracking issue: the `dirty` JSON compare, and the pounds round-trip of about 0.02 kg on a re-sent weight.
 6. **Docs this makes untrue** (not edited here): check-in rule 3's "since `GET /v1/check-ins/{id}` returns only `weightKg` today", and 5.19's "until then only weight, adherence and notes return" (the API now returns the readings; "What was entered" still shows the optional rows only right after a save); the comments saying the same in `check-in-entered.tsx` and `use-check-in-screen.ts`; this log's S07 item 5 on "0.0 kg in 21 days".
 
+### 2026-12-10, the check-in on web (S07), fix round 2 (API lock)
+
+Server only (`updateAndRerunCheckIn`). Review found that an edit read the check-in and its linked vitals row outside the transaction, so two edits at once could both start from the old row and the second link dropped the first's reading (a red-flag blood pressure lost), and the verdict was computed after commit from whatever was linked by then.
+
+1. **One lock.** The edit is one transaction that starts with `select ... for update` on the check-in row (as `plans.ts` and `clients.ts` do). Status and the linked row are read after the lock, then merge, new vitals row, re-link, engine inputs, verdict and its write, all inside. The engine is a plain function, so nothing needed to run outside.
+2. **Behaviour change.** A failure after the new vitals row now rolls the whole edit back; before, the check-in stayed linked to the new row with the old verdict. The test that pinned the old result is rewritten to the new one.
+3. **Tests.** Twelve rounds of two parallel PATCHes keep both readings and the refer-review verdict. The in-memory database did not reproduce the race before the fix, so a test reads the SQL order (lock before any vitals row, verdict after the new row) and failed before the fix. The tenancy test compares the whole check-in row and the vitals count.
+
 ### 2026-12-10, weigh-in chart axes (shared 9.18, Clients 5.6, Today 3.6; ruled O313)
 
 Measured in a production build of this branch on its own port against the in-memory API (`dev:pglite`, the seed's demo client), one Playwright run reading boxes and computed styles at 390x844 and 1440x1000, light and dark.
