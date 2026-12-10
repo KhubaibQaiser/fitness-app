@@ -27,6 +27,8 @@ export const TodayCardBack = memo(function TodayCardBack({
       <View
         style={{
           height: 36,
+          // The side is a column with gap 8 in both drawings: the wells start 8 under the strip.
+          marginBottom: 8,
           marginHorizontal: 12,
           flexDirection: 'row',
           alignItems: 'center',

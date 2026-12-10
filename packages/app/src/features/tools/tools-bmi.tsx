@@ -13,19 +13,20 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useMe, usePublicConfig } from '../../api';
+import { bmiCategory, bmiOf, type BmiCategory } from '../../lib/bmi';
 import { parsePositive, resolveHeightCmInput } from '../../lib/height-units';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 
-type BmiCategory = {
-  label: string;
-  tone: 'danger' | 'success' | 'warning';
-};
+const TONE = {
+  Underweight: 'warning',
+  Normal: 'success',
+  Overweight: 'warning',
+  Obese: 'danger',
+} as const satisfies Record<BmiCategory, 'danger' | 'success' | 'warning'>;
 
-const categorize = (bmi: number): BmiCategory => {
-  if (bmi < 18.5) return { label: 'Underweight', tone: 'warning' };
-  if (bmi < 25) return { label: 'Normal', tone: 'success' };
-  if (bmi < 30) return { label: 'Overweight', tone: 'warning' };
-  return { label: 'Obese', tone: 'danger' };
+const categorize = (bmi: number) => {
+  const label = bmiCategory(bmi);
+  return { label, tone: TONE[label] };
 };
 
 /** WHO BMI calculator, unit-aware — reads weight/height in the user's unit prefs. */
@@ -48,9 +49,7 @@ export const ToolsBmi = () => {
     inches: heightIn,
   });
 
-  const heightM = heightCm !== null ? heightCm / 100 : null;
-  const bmi =
-    weightKg !== null && heightM !== null && heightM > 0 ? weightKg / (heightM * heightM) : null;
+  const bmi = bmiOf(weightKg, heightCm);
   const category = bmi !== null ? categorize(bmi) : null;
 
   const names =

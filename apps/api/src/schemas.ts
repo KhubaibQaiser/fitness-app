@@ -291,6 +291,34 @@ export const completeCheckInBody = z.object({
   coachNotes: z.string().max(2000).optional(),
 });
 
+/**
+ * PATCH /v1/check-ins/{id} (S07 fix round 1): a reading left out keeps the check-in's stored value, a
+ * reading sent as `null` is cleared, and `coachNotes: null` clears the notes. Weight stays required.
+ */
+const vitalsShape = recordVitalsBody.shape;
+export const updateCheckInBody = completeCheckInBody.extend({
+  vitals: recordVitalsBody
+    .extend({
+      bodyFatPct: vitalsShape.bodyFatPct.nullable(),
+      muscleMassKg: vitalsShape.muscleMassKg.nullable(),
+      chestCm: vitalsShape.chestCm.nullable(),
+      waistCm: vitalsShape.waistCm.nullable(),
+      hipCm: vitalsShape.hipCm.nullable(),
+      armCm: vitalsShape.armCm.nullable(),
+      armLeftCm: vitalsShape.armLeftCm.nullable(),
+      armRightCm: vitalsShape.armRightCm.nullable(),
+      thighCm: vitalsShape.thighCm.nullable(),
+      thighLeftCm: vitalsShape.thighLeftCm.nullable(),
+      thighRightCm: vitalsShape.thighRightCm.nullable(),
+      restingHr: vitalsShape.restingHr.nullable(),
+      bpSystolic: vitalsShape.bpSystolic.nullable(),
+      bpDiastolic: vitalsShape.bpDiastolic.nullable(),
+      notes: vitalsShape.notes.nullable(),
+    })
+    .required({ weightKg: true }),
+  coachNotes: z.string().max(2000).nullable().optional(),
+});
+
 export const generateBody = z.object({
   override: z.object({ reason: z.string().min(5).max(500) }).optional(),
   mealCount: z.union([z.literal(3), z.literal(4), z.literal(5)]).default(3),
@@ -441,6 +469,37 @@ export const okResponse = z.object({ ok: z.boolean() });
 
 const isoInstant = z.iso.datetime({ offset: true });
 
+/** One notice in the Inbox list (Inbox design 10.1, 10.2). */
+export const notificationItem = z
+  .object({
+    id: z.string(),
+    type: z.enum([
+      'CHECKIN_DUE',
+      'CHECKIN_OVERDUE',
+      'OFF_TRACK',
+      'RED_FLAG',
+      'PLAN_NEEDS_REVIEW',
+      'PLAN_PUBLISHED',
+      'MILESTONE',
+      'SYSTEM',
+    ]),
+    priority: z.enum(['HIGH', 'NORMAL']),
+    payload: anyObject,
+    deepLink: z.string().nullable(),
+    readAt: isoInstant.nullable(),
+    createdAt: isoInstant,
+    clientName: z.string().nullable().openapi({
+      description:
+        "The client's name: the payload's, or the client row's for a plan-blocked notice (its payload has none).",
+    }),
+    overdueDays: z.number().int().nullable().openapi({
+      description:
+        "An overdue check-in's calendar days overdue today in its outlet's zone; null for other kinds.",
+    }),
+  })
+  .openapi('Notification');
+export const notificationList = z.object({ items: z.array(notificationItem) });
+
 const clientScopeChoice = z.enum(['mine', 'all']).openapi('ClientScope', {
   description:
     "mine: the signed-in coach's assigned clients. all: every client the principal's roles may list (a COACH-only principal still gets only their own).",
@@ -452,19 +511,39 @@ export const clientScopeQuery = z.object({
   }),
 });
 
-export const rosterQuery = clientScopeQuery.extend({
-  q: z.string().trim().max(120).optional(),
-  sort: z.enum(ROSTER_SORTS).default('status'),
-  dir: z.enum(['asc', 'desc']).default('asc'),
-  status: z.enum(ROSTER_STATUS_FILTERS).optional().openapi({
-    description:
-      'Only the rows whose status matches this chip. Rows whose status the role may not read match none.',
-  }),
-  cursor: z.string().max(1024).optional().openapi({
-    description:
-      "The previous page's nextCursor, issued for the same sort and dir. 422 INVALID_CURSOR when its row has left the list: reload from the first page.",
-  }),
-});
+export const rosterQuery = clientScopeQuery
+  .extend({
+    q: z.string().trim().max(120).optional(),
+    sort: z.enum(ROSTER_SORTS).default('status').openapi({
+      description:
+        'status is most urgent first: red flag, overdue (longest first), off track, due today, new, on track, then name.',
+    }),
+    dir: z.enum(['asc', 'desc']).default('asc'),
+    status: z.enum(ROSTER_STATUS_FILTERS).optional().openapi({
+      description:
+        'Only the rows whose status matches this chip. Rows whose status the role may not read match none.',
+    }),
+    cursor: z.string().max(1024).optional().openapi({
+      description:
+        "The previous page's nextCursor, issued for the same sort and dir. 422 INVALID_CURSOR when its row has left the list: reload from the first page.",
+    }),
+    position: z
+      .string()
+      .regex(/^\d+$/, 'Send whole digits only')
+      .transform(Number)
+      .pipe(z.number().int().max(Number.MAX_SAFE_INTEGER))
+      .optional()
+      .openapi({
+        type: 'integer',
+        minimum: 0,
+        description:
+          'A 0-based place in the sorted, filtered list. The answer is the page of 50 that holds it (no rows past the end), so a jump need not walk the pages before it. Not with cursor.',
+      }),
+  })
+  .refine((query) => query.position === undefined || query.cursor === undefined, {
+    path: ['position'],
+    error: 'Send a position or a cursor, not both',
+  });
 
 export const rosterStatus = z
   .object({
@@ -532,7 +611,7 @@ export const rosterCounts = z
   })
   .openapi('RosterCounts', {
     description:
-      "Rows per status chip for the scope and the search, whatever the status filter. redFlag equals Today's redFlags for the same scope.",
+      "Rows per status chip for the scope and the search, whatever the status filter. attention is every row that needs the coach plus a check-in due today; onTrack is the rest that is not new. redFlag equals Today's redFlags for the same scope.",
   });
 
 export const rosterPage = z

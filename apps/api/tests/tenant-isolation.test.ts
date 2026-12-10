@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { eq } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -263,6 +263,46 @@ describe('tenant isolation', () => {
         expect(await problemOf(res), url).toEqual(await problemOf(absent));
       }
     }
+  });
+
+  it('another organization cannot read or re-run a check-in, and its readings stay unchanged', async () => {
+    const [checkIn] = await db
+      .select()
+      .from(schema.checkIns)
+      .where(eq(schema.checkIns.clientId, demoClientId))
+      .limit(1);
+    if (!checkIn) throw new Error('seed missing a check-in');
+    const vitalsCount = async () => {
+      const [row] = await db
+        .select({ n: count() })
+        .from(schema.vitals)
+        .where(eq(schema.vitals.clientId, demoClientId));
+      return row?.n;
+    };
+    const vitalsBefore = await vitalsCount();
+    const url = `/v1/check-ins/${checkIn.id}`;
+    const absent = `/v1/check-ins/${crypto.randomUUID()}`;
+    for (const bearer of [otherOrgAdminToken, otherCoachToken]) {
+      const auth = { authorization: `Bearer ${bearer}` };
+      const read = await app.request(url, { headers: auth });
+      expect(read.status).toBe(404);
+      expect(await problemOf(read)).toEqual(
+        await problemOf(await app.request(absent, { headers: auth })),
+      );
+      const patch = await app.request(url, {
+        method: 'PATCH',
+        headers: { ...auth, 'content-type': 'application/json' },
+        body: JSON.stringify({ vitals: { weightKg: 99, bpSystolic: null }, adherenceRating: 1 }),
+      });
+      expect(patch.status).toBe(404);
+    }
+    const [after] = await db
+      .select()
+      .from(schema.checkIns)
+      .where(eq(schema.checkIns.id, checkIn.id));
+    // The whole row: adherence, notes, engine output and the linked vitals row.
+    expect(after).toEqual(checkIn);
+    expect(await vitalsCount()).toBe(vitalsBefore);
   });
 
   it('public config resolves by slug from the registry', async () => {

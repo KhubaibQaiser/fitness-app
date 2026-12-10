@@ -3,10 +3,16 @@ import { designDoc } from './doc-tables';
 import {
   GD_BUTTON,
   GD_DOCK,
+  GD_DOCK_BADGE,
   GD_EMPTY_NOTE,
   GD_ICON_BUTTON,
   GD_SEGMENTED,
+  GD_SHELL,
   GD_SKELETON,
+  gdDockBadge,
+  gdDockBadgeRose,
+  gdInboxName,
+  gdShellGutter,
 } from './gd-controls-spec';
 import { GD_ICON_USES } from './gd-icon-strokes';
 import { activeKey, thumbPlace } from './gd-thumb-maths';
@@ -29,41 +35,118 @@ describe('segmented control against doc 9.1 and 9.3', () => {
     has('the phone filter tabs 3 px padding and 6 px side padding');
     expect([GD_SEGMENTED.phoneQuiet.padding, GD_SEGMENTED.phoneQuiet.buttonPadX]).toEqual([3, 6]);
   });
-  it('the dock: radius 26 / 22 on the phone, 28 / 24 on desktop, buttons 56 and 72', () => {
+  it('the phone dock: radius 26 / 22, buttons 56 high with no side padding, a row', () => {
     has('| Radius / thumb | 26 / 22 ');
-    has('| 28 / 24 ');
-    const [p, d] = [GD_SEGMENTED.dockPhone, GD_SEGMENTED.dockDesktop];
-    expect([p.trackRadius, p.thumbRadius, d.trackRadius, d.thumbRadius]).toEqual([26, 22, 28, 24]);
     has('`min-height:56px`, 12 px label, 22 px icon');
-    has('`min-height:72px`, not flexed, radius 24');
-    expect([p.buttonMinHeight, d.buttonMinHeight, d.buttonRadius]).toEqual([56, 72, 24]);
-    expect([p.direction, d.direction]).toEqual(['row', 'column']);
-    // today.html `.dock button{padding:0}`: the dock's buttons have no side padding.
-    expect([p.buttonPadX, d.buttonPadX]).toEqual([0, 0]);
+    const p = GD_SEGMENTED.dockPhone;
+    expect([p.trackRadius, p.thumbRadius, p.buttonMinHeight, p.buttonPadX]).toEqual([
+      26, 22, 56, 0,
+    ]);
+    expect([p.direction, p.buttonAlign, p.trackGap, p.lastAtFoot]).toEqual([
+      'row',
+      'stacked',
+      0,
+      false,
+    ]);
     expect(GD_ICON_USES.dock.size).toBe(22);
   });
-  it('the dock: place, size, stacking, clearance and entrance', () => {
+  it('the sidebar (9.33): radius 28 / 16, padding 84 12 12, gap 4, rows 48 high with words', () => {
+    has('| Radius / thumb     | 28 / 16 ');
+    has('Padding `84px 12px 12px`; gap 4; `flex-direction: column; justify-content: flex-start`');
+    has(
+      '`flex: none`, a row, `justify-content: flex-start`, gap 12, `min-height: 48px`, padding `0 14px`, radius 16; measured 192 × 48',
+    );
+    has('15 px `f-ui`, line height 1, weight 500 `ink-2`');
+    has('The last item, pushed to the foot (`margin-top: auto`)');
+    const d = GD_SEGMENTED.sidebar;
+    expect([d.trackRadius, d.thumbRadius, d.buttonRadius]).toEqual([28, 16, 16]);
+    expect([d.padding, d.padTop, d.trackGap]).toEqual([12, 84, 4]);
+    expect([d.buttonMinHeight, d.buttonPadX, d.gap, d.labelSize]).toEqual([48, 14, 12, 15]);
+    expect([d.direction, d.buttonAlign, d.lastAtFoot]).toEqual(['column', 'row', true]);
+  });
+  it('the dock and the sidebar: place, size, stacking, clearance and entrance', () => {
     has(
       '`width: min(360px, 100% - 32px)` (unchanged by the fifth item); measured 358 by 64 at 390 wide',
     );
     has('`bottom: safe-area + 12px`');
-    has('Left edge 28 px (16 px from 1024 to 1279)');
-    has('Width 84; measured 84 by 368 (296 with four items)');
+    has('`position: absolute; left: 16px; top: 16px; bottom: 16px`; measured 16, 16 at every size');
+    has("216 wide; the window's height minus 32");
+    has('`position: absolute; left: 42px; top: 44px` of the window');
+    has("20 (the dock's); the brand 21");
     has('The phone screen keeps `84px` plus the bottom safe area clear');
     has('120 ms after the screen');
     has('`translate(-50%, 24px)`');
-    expect(GD_DOCK).toMatchObject({
+    has('each come in from `translateX(-24px)` and opacity 0 to rest');
+    expect(GD_DOCK).toEqual({
       phone: { maxWidth: 360, sideMargin: 16, aboveSafeArea: 12, height: 64 },
-      desktop: { width: 84, edge: 28, edgeCompact: 16, height: 296 },
+      sidebar: { width: 216, inset: 16, brand: { start: 42, top: 44, zIndex: 21 } },
       zIndex: 20,
       clearBelowPhone: 84,
       entranceDelayMs: 120,
       entranceOffsetPx: 24,
     });
   });
-  it.todo(
-    'the dock has five items (inbox, 84 by 368): bound to doc 9.3 when the five-item dock is built',
-  );
+  it('the shell (9.33): content starts at 248, 16 from the right edge, under a 76 px header', () => {
+    has("The page's padding from 1024 px: `24px 16px 24px 248px`");
+    has('`padding: 0; min-height: 76px; align-items: flex-start`');
+    has('The gutter between content columns is 16 px from 1024 to 1439 and 24 px from 1440');
+    expect(GD_SHELL).toEqual({
+      pad: { top: 24, end: 16, bottom: 24, start: 248 },
+      headerHeight: 76,
+      gutter: 16,
+      gutterWide: 24,
+      wideMinPx: 1440,
+    });
+    expect(gdShellGutter(1439)).toBe(16);
+    expect(gdShellGutter(1440)).toBe(24);
+  });
+  it("the Inbox count (9.3): 18 high, at least 18 wide, 13 from the icon's left and 6 above its top", () => {
+    has(
+      'height 18, at least 18 wide, padding `0 5px`, radius 9, `lens` fill, `on-lens` text, 650 11/18 `f-ui`, centred',
+    );
+    has("13 px from the icon's left and 6 px above its top");
+    has('scale .4 to 1 over 390 ms on the control spring curve');
+    has('scale 1.16 at 35% over 420 ms');
+    has('Reduced motion: no pop, no roll, a 120 ms fade');
+    expect(GD_DOCK_BADGE).toEqual({
+      height: 18,
+      minWidth: 18,
+      padX: 5,
+      radius: 9,
+      fontSize: 11,
+      lineHeight: 18,
+      weight: 650,
+      onIcon: { start: 13, top: -6 },
+      scaleFrom: 0.4,
+      pop: { scale: 1.16, at: 0.35, ms: 420 },
+    });
+  });
+  it('the count reads the number, "99+" above 99, nothing at 0 or before the pulse answers', () => {
+    has('Words: the number; above 99, "99+". At 0, no badge.');
+    expect([0, 1, 99, 100, 1200].map(gdDockBadge)).toEqual([null, '1', '99', '99+', '99+']);
+    expect(gdDockBadge(undefined)).toBeNull();
+  });
+  it('the count pops when its number rises, never when it arrives, falls or stays', () => {
+    has('When the number rises it pops');
+    expect(gdDockBadgeRose('3', '4')).toBe(true);
+    expect(gdDockBadgeRose('99', '99+')).toBe(true);
+    expect(gdDockBadgeRose('9', '10')).toBe(true);
+    expect(gdDockBadgeRose('4', '3')).toBe(false);
+    expect(gdDockBadgeRose('99+', '99')).toBe(false);
+    expect(gdDockBadgeRose('99+', '99+')).toBe(false);
+    expect(gdDockBadgeRose(null, '3')).toBe(false);
+    expect(gdDockBadgeRose('3', null)).toBe(false);
+  });
+  it('the Inbox item is named with its count', () => {
+    has('"Inbox", "Inbox, {N} unread", or "Inbox, more than 99 unread"');
+    expect([undefined, 0, 3, 99, 100].map(gdInboxName)).toEqual([
+      'Inbox',
+      'Inbox',
+      'Inbox, 3 unread',
+      'Inbox, 99 unread',
+      'Inbox, more than 99 unread',
+    ]);
+  });
 });
 
 describe('thumbPlace', () => {
@@ -147,9 +230,28 @@ describe('segmented glass', () => {
       ['full', 'far', undefined, false],
       ['phoneQuiet', 'far', undefined, true],
       ['dockPhone', 'mid', 'g1', false],
-      ['dockDesktop', 'mid', 'g1', false],
+      ['sidebar', 'mid', 'g1', false],
       ['chips', 'none', undefined, false],
+      ['plate', 'far', undefined, true],
+      ['section', 'none', undefined, false],
     ]);
+  });
+  it('Tools: the plate is far glass with no drop shadow (5.2); the section control is the field track (9.23)', () => {
+    expect(GD_SEGMENTED.plate).toMatchObject({
+      padding: 4,
+      trackRadius: 24,
+      thumbRadius: 20,
+      buttonMinHeight: 44,
+    });
+    expect(GD_SEGMENTED.section).toMatchObject({
+      padding: 3,
+      trackRadius: 17,
+      thumbRadius: 14,
+      buttonMinHeight: 34,
+      buttonPadX: 12,
+      hitSlopY: 5,
+      fill: 'field',
+    });
   });
 });
 

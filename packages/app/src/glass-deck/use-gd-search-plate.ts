@@ -1,15 +1,22 @@
 'use client';
 
 import { useWindowDimensions } from 'react-native';
-import { gdChipSizing, gdRingFigureText } from '@gymos/ui';
+import {
+  gdChipSizing,
+  gdPlateShadow,
+  gdRingFigureText,
+  useGlassDeckMode,
+  useReducedMotion,
+} from '@gymos/ui';
 import type { GdSearchChip } from './gd-search-plate-types';
 import type { GdSegmentedItem } from './gd-segmented-types';
 
 /**
  * The chips of the search plate as a segmented control's items, sized for the window (9.17). A count past 999
- * reads "1.2k" (5.2) and carries the exact number as its accessible name.
+ * reads "1.2k" (5.2) and carries the exact number as its accessible name. `shadow` is the plate's drop shadow,
+ * which fades in when it pins.
  */
-export const useGdSearchPlate = (chips: readonly GdSearchChip[]) => {
+export const useGdSearchPlate = (chips: readonly GdSearchChip[], pinned: boolean) => {
   const sizing = gdChipSizing(useWindowDimensions().width);
   const items: GdSegmentedItem[] = chips.map(({ id, label, count }) => ({
     id,
@@ -17,5 +24,6 @@ export const useGdSearchPlate = (chips: readonly GdSearchChip[]) => {
     count: gdRingFigureText(count),
     ...(count > 999 ? { name: `${label}, ${count}` } : {}),
   }));
-  return { sizing, items };
+  const shadow = gdPlateShadow(useGlassDeckMode(), pinned, useReducedMotion());
+  return { sizing, items, shadow };
 };

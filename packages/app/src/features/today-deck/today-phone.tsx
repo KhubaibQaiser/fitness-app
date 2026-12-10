@@ -36,7 +36,7 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
               done={m.shownDone}
               bump={m.bump}
               ready={m.counting}
-              bp={layout.bp}
+              form="phone"
               tiny={layout.tiny}
               narrow={layout.narrow}
               look={m.look}

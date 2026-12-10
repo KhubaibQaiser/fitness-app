@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GymOS · Check-in (v2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap">
+<style>
+/* Tools (S10) in the Glass Deck language. Tokens, sky, veil, glass, press, segmented control, rolling counts, the empty note, the dock,
+   the field well, the proto strip and reduced motion are the approved Clients prototype's, copied unchanged through the Account v2 file. */
+:root{
+  color-scheme:light;
+  --base:#e4eceb; --vig:rgba(228,236,235,.5); --veil:rgba(228,236,235,.62);
+  --ink:#0c1f23; --ink-2:#34494c; --ink-sky:#0c1f23;
+  --flag:#a12f18; --over:#774600; --draft:#0a5c55;
+  --g1:rgba(255,255,255,.58); --g2:rgba(255,255,255,.62); --g3:rgba(255,255,255,.78); --gd2:rgba(255,255,255,.5);
+  --edge:rgba(12,31,35,.07); --edge-hi:rgba(255,255,255,.98); --edge-lo:rgba(255,255,255,.5); --sheen:rgba(255,255,255,.4); --rule:rgba(12,31,35,.13);
+  --shadow:0 1px 1px rgba(16,48,56,.05),0 14px 34px -12px rgba(16,48,56,.24);
+  --shadow-near:0 2px 2px rgba(16,48,56,.06),0 30px 70px -18px rgba(16,48,56,.36);
+  --lens:#0c1f23; --on-lens:#f2f7f6;
+  --thumb:rgba(255,255,255,.75); --field:rgba(255,255,255,.55); --hover:rgba(255,255,255,.3);
+  --scrim:rgba(20,44,50,.28); --arc:rgba(12,31,35,.18);
+  --pool-a:.8; --need-a:.55; --grain-a:.035; --lm:65%;
+  --focus:#0c1f23;
+  --well:rgba(12,31,35,.05); --well-sh:rgba(16,48,56,.22); --well-lo:rgba(255,255,255,.85); --well-lip:rgba(255,255,255,.6); --g2f:rgba(255,255,255,.7); --lift-sh:rgba(16,48,56,.34);
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --base:#0a2329; --vig:rgba(10,35,41,.62); --veil:rgba(10,35,41,.62);
+  --ink:#f4f8f7; --ink-2:#cad8d7; --ink-sky:#ffffff;
+  --flag:#ffc7ba; --over:#ffd99f; --draft:#a3ecdf;
+  --g1:rgba(4,24,28,.72); --g2:rgba(4,24,28,.66); --g3:rgba(5,26,31,.8); --gd2:rgba(4,24,28,.6);
+  --edge:rgba(255,255,255,.1); --edge-hi:rgba(255,255,255,.46); --edge-lo:rgba(255,255,255,.14); --sheen:rgba(255,255,255,.06); --rule:rgba(255,255,255,.16);
+  --shadow:0 1px 1px rgba(0,0,0,.22),0 14px 34px -10px rgba(0,0,0,.5);
+  --shadow-near:0 2px 2px rgba(0,0,0,.25),0 30px 70px -16px rgba(0,0,0,.62);
+  --lens:#f4f8f7; --on-lens:#061417;
+  --thumb:rgba(255,255,255,.13); --field:rgba(255,255,255,.07); --hover:rgba(255,255,255,.05);
+  --scrim:rgba(2,10,12,.5); --arc:rgba(255,255,255,.14);
+  --pool-a:.5; --need-a:.34; --grain-a:.06; --lm:100%;
+  --focus:#f4f8f7;
+  --well:rgba(0,0,0,.26); --well-sh:rgba(0,0,0,.55); --well-lo:rgba(255,255,255,.09); --well-lip:rgba(255,255,255,.06); --g2f:rgba(6,28,33,.8); --lift-sh:rgba(0,0,0,.6);
+}
+:root{
+  --k:1;
+  --t-press:calc(80ms*var(--k)); --t-fade:calc(140ms*var(--k)); --t-move:calc(240ms*var(--k)); --t-ui:calc(390ms*var(--k)); --t-rel:calc(420ms*var(--k)); --t-card:calc(440ms*var(--k));
+  --sp-ui:cubic-bezier(.3,1.3,.55,1); --sp-card:cubic-bezier(.3,1.4,.5,1); --out:cubic-bezier(.16,1,.3,1);
+  --f-ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:"Schibsted Grotesk","Onest",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --wellbox:inset 0 2px 4px -1px var(--well-sh),inset 0 -1px 0 var(--well-lo),0 1px 0 var(--well-lip);   /* the auth screens' well, named */
+  --rh:68px;   /* one roster row */
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{overflow:hidden;-webkit-text-size-adjust:100%}
+body{background:var(--base);color:var(--ink);font:400 16px/24px var(--f-ui);overflow:hidden;overflow:clip;position:relative;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+::selection{background:var(--lens);color:var(--on-lens)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+.a-go:focus-visible,.btn2:focus-visible{outline-color:var(--on-lens);outline-offset:-4px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.k-flag{--c:var(--flag);--pc:#ff6a4d}.k-overdue{--c:var(--over);--pc:#ffb347}.k-draft{--c:var(--draft);--pc:#35c9b5}.k-clear{--c:var(--ink-2);--pc:#3fd98a}
+.k-flag,.k-overdue,.k-draft,.k-clear{--pcm:color-mix(in srgb,var(--pc) var(--lm),white)}
+
+/* ---------- the sky (reference, unchanged) ---------- */
+.sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:var(--base)}
+.sky-in{position:absolute;inset:-48px}
+.pool{position:absolute;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;opacity:var(--pool-a);background:radial-gradient(closest-side,color-mix(in srgb,var(--pc) var(--lm),white),transparent)}
+.pool.sun{animation:drift-a calc(46s*var(--k)) ease-in-out infinite alternate}
+.pool.cool{animation:drift-b calc(58s*var(--k)) ease-in-out infinite alternate}
+@keyframes drift-a{to{transform:translate3d(5vmax,3vmax,0) scale(1.06)}}
+@keyframes drift-b{to{transform:translate3d(-6vmax,-4vmax,0) scale(.95)}}
+/* new: the veil. The reference lays --vig over the top 260 px so the title holds its contrast on open sky. Here text runs the whole height,
+   so a veil runs the whole height of the roster: the base colour at 62% in both themes (light needs .62, not --vig's .5, for the red state line to reach 4.5:1).
+   Not glass: no edge, no shadow, no blur. */
+.veil{position:absolute;inset:0;background:var(--veil)}
+.grain{position:absolute;inset:0;opacity:var(--grain-a);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- glass, one recipe per depth (reference, unchanged) ---------- */
+.glass{position:relative;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--tint);box-shadow:inset 0 0 0 1px var(--edge),var(--sh,var(--shadow))}
+.g1{--tint:var(--g1)}
+.g2{--tint:var(--g2);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+.g3{--tint:var(--g3);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(40px) saturate(1.7);backdrop-filter:blur(40px) saturate(1.7)}
+.g2::before,.g3::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,var(--edge-hi),transparent 34%,transparent 66%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g2,.g3{--tint:var(--g3)}}
+
+/* ---------- press (reference) ---------- */
+[data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);-webkit-user-select:none;user-select:none}
+[data-press].pressed,[data-press]:active{transition-duration:var(--t-press);transition-timing-function:ease-out}
+[data-press].pressed,[data-press]:active{transform:scale(.96)}
+
+/* ---------- segmented control and rolling counts (reference) ---------- */
+.seg{position:relative;display:flex;border-radius:22px;padding:4px}
+.seg .thumb{position:absolute;left:0;top:0;border-radius:18px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge);pointer-events:none;transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui)}
+.no-t .thumb,.seg.no-t .thumb{transition:none}
+.seg button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:18px;font-size:14px;line-height:1;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color var(--t-fade) linear,transform var(--t-rel) var(--sp-ui)}
+.seg [aria-pressed=true],.seg [aria-current=page]{color:var(--ink);font-weight:650}
+.seg .n{color:var(--ink-2);font-weight:500}
+.seg button:focus-visible{outline-offset:-2px}
+.roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;font-weight:650}
+.roll>span{display:block}
+.roll>span+span{position:absolute;left:0;top:0}
+
+.act{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+.a-go{flex:1;background:var(--lens);color:var(--on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45)}
+.a-go .i{transition:transform var(--t-move) var(--out)}
+@media (hover:hover){.a-go:hover .i{transform:translateX(3px)}}
+
+:root{--t-lay:calc(492ms*var(--k));--sp-lay:cubic-bezier(.3,1.3,.55,1)}
+@media (hover:hover){.seg button:hover{color:var(--ink)}}
+/* ---------- layout: phone. One column that scrolls ---------- */
+.app{position:relative;z-index:1;height:100%;max-width:520px;margin:0 auto}
+.t{transition:opacity var(--t-move)}
+.gone{opacity:0;pointer-events:none}
+.no-t .t,.no-t .offl{transition:none}
+.col{position:absolute;inset:calc(var(--safe-t) + 12px) 16px 0}
+#scroll{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 0 calc(var(--safe-b) + 96px);border-radius:28px 28px 0 0}
+#scroll::-webkit-scrollbar{display:none}
+.head{display:flex;align-items:center;min-height:52px;padding:0 0 12px}
+h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky)}
+.offl{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.offl>div{min-height:0;overflow:hidden}
+.offl p{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:2px 12px 2px 8px;border-radius:10px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);font-size:13px;line-height:20px;color:var(--ink-2)}
+.offl .i{width:14px;height:14px;stroke-width:2.2}
+.offline .offl{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+
+/* the pane: mid glass, radius 28, 12 px padding, so the 16-radius wells are concentric with it (shared 9.10, the client page's pane) */
+.pane{border-radius:28px;padding:12px;display:grid;gap:8px}
+.pane>*{min-width:0}
+.lnk{display:inline;font:inherit;font-weight:650;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;border-radius:6px;position:relative}
+.lnk::after{content:"";position:absolute;inset:-12px -8px}
+/* wells (shared 4, 9.27) */
+.well{border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox)}
+.well h3{display:flex;align-items:center;gap:6px;min-height:20px;margin-bottom:4px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.well h3 .i{width:14px;height:14px;stroke-width:2.2}
+.sv{margin-left:auto;font-weight:500}
+.sv .roll{font-weight:500}
+.kv{list-style:none;padding:0}
+.kv li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font-size:14px;line-height:20px;border-top:1px solid var(--rule)}
+.kv li:first-child{border-top:0}
+.kv span{color:var(--ink-2);flex:none}
+.kv b{font-weight:500;min-width:0;text-align:right;overflow-wrap:anywhere}
+/* a setting row: its name (and a small line), then its choice. The choice is the section control's quiet track (shared 9.23, phone values) */
+.pr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--rule)}
+h3+.pr{border-top:0}
+.pr>div:first-child{min-width:0}
+.pr b{display:block;font:500 16px/20px var(--f-ui)}
+.pr small,.lr small{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}
+.ch{flex:none;padding:3px;border-radius:17px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:opacity var(--t-move)}
+.ch .thumb{border-radius:14px}
+.ch button{min-height:34px;min-width:44px;padding:0 12px;font-size:13px;border-radius:14px}
+.ch button::after{content:"";position:absolute;inset:-5px 0}
+.ch.off{opacity:.4;pointer-events:none}
+/* a row that goes somewhere (the menu row, shared 9.25) */
+.lr{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:12px;text-align:left}
+.lr span{flex:1;min-width:0}
+.lr b{display:block;font:500 16px/20px var(--f-ui)}
+.lr>.i{color:var(--ink-2)}
+.lr:focus-visible{outline-offset:-2px}
+@media (hover:hover){.lr:hover{background:var(--hover)}}
+/* ---------- the centred note (reference's empty state) ---------- */
+.empty{position:absolute;inset:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transform:scale(.96);pointer-events:none;transition:opacity var(--t-move),transform var(--t-card) var(--sp-card)}
+.empty .e-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px;color:var(--ink)}
+.empty .e-ic .i{width:24px;height:24px}
+.empty p{margin-top:4px;font-size:15px;line-height:22px;color:var(--ink-sky);max-width:30ch;text-wrap:pretty}
+.empty.on{opacity:1;transform:none;pointer-events:auto}
+.empty h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky);max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.btn2{margin-top:20px;min-height:48px;padding:0 24px;border-radius:16px;background:var(--lens);color:var(--on-lens);font-weight:650}
+#none{position:relative;inset:auto;min-height:300px;display:none}
+#none.on{display:flex}
+
+
+.empty.flow{position:relative;inset:auto;display:none;padding:32px 16px 24px}
+.empty.flow.on{display:flex}
+.empty.flow h2,.empty.flow p{color:var(--ink)}
+/* ---------- the dock (reference) ---------- */
+.dock{--tint:var(--g1);position:absolute;z-index:20;left:50%;bottom:calc(var(--safe-b) + 12px);transform:translateX(-50%);width:min(360px,calc(100% - 32px));border-radius:26px}
+.dock .thumb{border-radius:22px}
+.dock button{flex:1 1 0;flex-direction:column;gap:4px;min-height:56px;padding:0;border-radius:22px;font-size:12px}
+.dock .i{width:22px;height:22px}
+.standin{position:absolute;inset:var(--safe-t) 0 0;z-index:5;padding:16px;animation:rise var(--t-move) var(--out)}
+.standin .panel{border-radius:28px;padding:24px}
+.standin h2{font:650 32px/36px var(--f-display);letter-spacing:-.025em}
+.standin p{margin-top:8px;color:var(--ink-2);max-width:44ch}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+
+
+.standin .btnq{margin-top:20px}
+.btnq{min-height:48px;padding:0 24px;border-radius:16px;font-weight:500}
+.ib{position:relative;display:block}
+.bdg{position:absolute;left:13px;top:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--lens);color:var(--on-lens);font:650 11px/18px var(--f-ui);text-align:center}
+.scrim{position:absolute;inset:0;z-index:50;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move)}
+.sheet{position:absolute;z-index:51;left:8px;right:8px;bottom:calc(var(--safe-b) + 8px);max-width:504px;margin:0 auto;max-height:calc(100% - var(--safe-t) - 32px);overflow:auto;border-radius:32px;padding:24px;
+  transform:translateY(56px);opacity:0;visibility:hidden;transition:transform calc(180ms*var(--k)) cubic-bezier(.5,0,.9,.4),opacity calc(180ms*var(--k)),visibility 0s calc(180ms*var(--k))}
+.open .scrim{opacity:1;pointer-events:auto}
+.sheet.on{transform:none;opacity:1;visibility:visible;transition:transform calc(400ms*var(--k)) var(--out),opacity var(--t-move)}
+.sheet h2{font:650 24px/28px var(--f-display);letter-spacing:-.02em}
+.sheet .hint{margin-top:4px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.f{min-width:0;margin-top:16px}
+.fld{position:relative;display:block;height:56px;border-radius:16px;background:var(--well);box-shadow:var(--wellbox);transition:background-color var(--t-move),box-shadow var(--t-move)}
+.lb{position:absolute;left:16px;top:8px;z-index:1;display:flex;gap:3px;font:500 12px/16px var(--f-ui);color:var(--ink-2);pointer-events:none;transition:color var(--t-fade) linear}
+.lb .req{font-style:normal;color:var(--flag);font-weight:600}
+.fld input{position:absolute;inset:0;width:100%;height:100%;padding:26px 16px 6px;border:0;border-radius:inherit;background:none;outline:0;caret-color:var(--ink);font:400 16px/24px var(--f-ui);text-overflow:ellipsis}
+.fld:has(input:focus){background:var(--field);outline:2px solid var(--focus);outline-offset:-2px}
+.fld:has(input:focus) .lb{color:var(--ink)}
+.bad .fld{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent),var(--wellbox)}
+.msg{padding:4px 16px 0;font:500 14px/20px var(--f-ui);color:var(--flag)}
+.msg:empty{display:none}
+.fld ::placeholder{color:color-mix(in srgb,var(--ink-2) 60%,transparent);opacity:1}
+.msg{display:flex;gap:6px;overflow:hidden}
+.msg .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+/* ---------- prototype controls: off-system on purpose (reference) ---------- */
+.proto{position:absolute;z-index:80;right:0;top:calc(var(--safe-t) + 160px);font:500 12px/1.2 ui-monospace,Menlo,monospace;color:#111}
+.proto>button{writing-mode:vertical-rl;padding:8px 2px;min-height:52px;background:#fffd;color:#111;border:1px dashed #111;border-right:0;border-radius:6px 0 0 6px;position:relative}
+.proto>button::after{content:"";position:absolute;inset:-6px 0 -6px -22px}
+.proto .pp{position:absolute;right:26px;top:-60px;width:196px;background:#fff;border:1px dashed #111;border-radius:6px;padding:8px;display:grid;gap:2px}
+.proto .pp b{font-weight:700;padding:2px 4px 4px}
+.proto .pp button{text-align:left;padding:8px;border-radius:4px;color:#111;min-height:32px}
+.proto .pp button:hover{background:#eee}
+.proto .pp button[aria-pressed=true]{background:#111;color:#fff}
+.proto .pp label{display:grid;gap:4px;padding:6px 8px}
+.proto .pp input{width:100%;accent-color:#111}
+.proto :focus-visible{outline-color:#111}
+
+
+.proto .pp{width:208px;max-height:calc(100dvh - 24px);overflow:auto;top:-148px}
+.proto .pp hr{border:0;border-top:1px dashed #111;margin:4px 0}
+/* ---------- reduced motion: fades and cuts only, nothing left hidden (reference) ---------- */
+.rm *,.rm *::before,.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important}
+.rm [data-press].pressed,.rm [data-press]:active{transform:none;opacity:.8}
+@media (max-width:374px){
+  .pr{flex-direction:column;align-items:stretch;gap:8px;padding:10px 0 12px}
+  .ch button{flex:1 1 0;padding:0 6px}
+}
+@media (max-width:359px){.ch button{font-size:12px}}
+
+:root{--t-lay:calc(492ms*var(--k));--sp-lay:cubic-bezier(.3,1.3,.55,1)}
+.ai+.ai{border-top:1px solid var(--rule)}
+.ah{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);min-height:52px;padding:6px 8px;margin:0 -8px;border-radius:12px;text-align:left}
+.ah span{flex:1;min-width:0}
+.ah b{display:block;font:500 16px/20px var(--f-ui)}
+.ah small{display:block;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.ah>.i{color:var(--ink-2);transition:transform var(--t-ui) var(--sp-ui)}
+.ah[aria-expanded=true]>.i{transform:rotate(180deg)}
+.ah:focus-visible{outline-offset:-2px}
+@media (hover:hover){.ah:hover{background:var(--hover)}}
+.ab{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.ab>div{min-height:0;overflow:hidden}
+.ai.on .ab{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.ab p{padding:2px 0 14px;font-size:14px;line-height:20px;max-width:70ch;text-wrap:pretty}
+.acc+.lr,.lr+.lr{position:relative}
+.acc+.lr::before{content:"";position:absolute;left:8px;right:8px;top:0;border-top:1px solid var(--rule)}
+
+/* ================= Check-in (S07). Everything above is the approved prototypes' CSS, copied unchanged from prototype-tools-v2 (tokens, sky, veil, glass,
+   press, segmented control, rolling counts, wells, the field well with a unit in its label row, the section control, the labelled slider's rail and knob,
+   the accordion, the sheet, the empty note, the dock, the sidebar shell, reduced motion). From prototype-account-v2: the waiting primary (9.14), the page
+   quiet button, the sheet's button row, the upload ring. From the client page: the state words (kind), the next-steps plate's milk glass (9.24).
+   New here: the adherence stops, the multi-line well, the action bar, the verdict plate's contents, the pace bars, the mini trend. ================= */
+:root{--bar:rgba(243,247,246,.86);--ls:rgba(242,247,246,.28);--ls0:rgba(242,247,246,0)}
+[data-theme=dark]{--bar:rgba(8,32,38,.88);--ls:rgba(6,20,23,.2);--ls0:rgba(6,20,23,0)}
+.num,.kv b,.hn,.vl,.fld input{font-variant-numeric:tabular-nums}
+
+/* ---- the head: the way back, the title, earlier and later, then who and when ---- */
+.head{gap:8px;padding:0}
+.head h1{flex:1;min-width:0}
+.hb{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);--tint:var(--g1);--sh:none}
+.hb[aria-disabled=true]{opacity:.4;cursor:default}
+.pn{display:flex;gap:4px;transition:opacity var(--t-move)}
+.pn[hidden]{display:none}
+.bk2{display:none}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:20px;margin:0 0 12px;font-size:14px;line-height:20px;color:var(--ink-sky)}
+.who b{font-weight:650}
+.kind{display:inline-flex;align-items:center;gap:6px;color:var(--c);font-weight:650}
+.kind .i{width:16px;height:16px;stroke-width:2.2}
+.kind .i.pop{animation:pop var(--t-rel) var(--sp-ui)}
+@keyframes pop{35%{transform:scale(1.16)}}
+
+/* v2: a flex column, with the form and its bar as direct flex items (.lc is display:contents under 1024). The bar is sticky inside the whole deck, never inside a grid area of its own height */
+.deck{display:flex;flex-direction:column;gap:12px}
+.lc{display:contents}
+.deck>*,.lc>*{min-width:0}
+/* v2: the scroller is 16 px wider on each side, so the near-glass shadows fade out instead of being cut at the column's edges; the top corners stay concentric with the column's 28 (28 + 16) */
+#scroll{inset:0 -16px var(--kb,0px);padding-inline:16px;border-radius:44px 44px 0 0}
+/* a focused field scrolls clear of the bar, and of a soft keyboard (scroll-padding would also move the sticky bar, so the margin is on the fields; under a keyboard the scroller itself ends at the keyboard's top edge, --kb) */
+#main input,#main textarea,#main .adh button,#main .ah,#main .ai,#sErr{scroll-margin:24px 0 100px}
+#main{position:relative;overflow:clip}
+.x{display:grid;gap:8px}
+.x>*{min-width:0}
+
+/* ---- context: the last check-in. A summary with a fold on the phone; the right column on desktop. The pane is the Tools results pane, not pinned on the phone ---- */
+.res{border-radius:28px;padding:12px 8px 12px 20px}
+.res>*{position:relative}
+.top{display:flex;align-items:center;gap:4px}
+.hero{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:72px}
+.hm{flex:1;min-width:0}
+.hl{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.hn{font:650 28px/32px var(--f-display);letter-spacing:-.02em;overflow-wrap:anywhere}
+.hn small{font:500 14px/20px var(--f-ui);letter-spacing:0;color:var(--ink-2);white-space:nowrap}
+.hsb{min-height:20px;font-size:14px;line-height:20px;color:var(--ink-2);text-wrap:pretty}
+.side{flex:none;display:grid;gap:4px;transition:opacity var(--t-move)}
+.side div{display:flex;gap:8px;justify-content:flex-end;align-items:baseline}
+.side dt{font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.side dd{font:650 14px/20px var(--f-ui)}
+.more{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.more .i{transition:transform var(--t-ui) var(--sp-ui)}
+.res.open .more .i{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;padding-right:12px;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.fold>div{min-height:0;overflow:hidden}
+.res.open .fold{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.fold .kv{border-top:1px solid var(--rule)}
+.fold .kv span{flex:1 1 auto;min-width:0}
+.fold .kv b{flex:none;white-space:nowrap}
+.fh{margin:12px 0 2px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.fn{font-size:14px;line-height:20px;padding-bottom:10px;text-wrap:pretty;overflow-wrap:anywhere}
+/* the mini trend: the weigh-ins as a line with dots, the planned path dashed; the new weigh-in arrives as a drawn segment and a dot that pops */
+.trend{display:block;width:100%;height:76px;margin-top:10px;overflow:visible}
+.trend .pl{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:2 5;stroke-linecap:round;opacity:.7}
+.trend .ln{fill:none;stroke:var(--lens);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trend .dt{fill:var(--lens)}
+.trend .nw{fill:var(--lens);stroke:color-mix(in srgb,var(--lens) 16%,transparent);stroke-width:8px;paint-order:stroke;transform-box:fill-box;transform-origin:center}
+.trend text{font:400 12px/16px var(--f-ui);fill:var(--ink-2)}
+.tcap{display:flex;justify-content:space-between;gap:12px;font:400 12px/16px var(--f-ui);color:var(--ink-2);padding-bottom:4px}
+.tcap i{font-style:normal;display:inline-flex;align-items:center;gap:6px}
+.tcap i::before{content:"";width:14px;border-top:2px solid var(--lens)}
+.tcap i+i::before{border-top:2px dotted var(--ink-2)}
+
+/* ---- the form ---- */
+.well h3 .req,.sub .req{font-style:normal;color:var(--flag);font-weight:600;margin-left:-3px}
+.fg{display:flex;flex-wrap:wrap;gap:8px}
+.fg .f{flex:1 1 128px;margin-top:0}
+.f{margin-top:0}
+.un{position:absolute;right:16px;top:8px;z-index:1;font:400 12px/16px var(--f-ui);color:var(--ink-2);pointer-events:none}
+.fld:has(textarea:focus){background:var(--field);outline:2px solid var(--focus);outline-offset:-2px}
+.fld:has(textarea:focus) .lb{color:var(--ink)}
+.fld.ta{height:auto}
+.fld.ta textarea{display:block;width:100%;min-height:104px;max-height:200px;padding:28px 16px 10px;border:0;border-radius:inherit;background:none;outline:0;resize:none;caret-color:var(--ink);font:400 16px/24px var(--f-ui);field-sizing:content;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+.fld.ta .lb{right:16px;background:none}
+.hlp{margin-top:8px;min-height:16px;font:400 12px/16px var(--f-ui);color:var(--ink-2);text-wrap:pretty}
+.hlp b{font-weight:500;color:var(--ink)}
+.hlp.c{display:flex;gap:6px;margin-top:4px;font:500 14px/20px var(--f-ui);color:var(--c)}
+.hlp.c .i,.msg .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.msg.in{animation:drop var(--t-move) cubic-bezier(.22,1,.36,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-4px)}}
+.well.bad{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent),var(--wellbox)}
+.well{transition:box-shadow var(--t-move)}
+.hlp:empty{display:none}
+.vl{margin-top:4px;font:500 16px/20px var(--f-ui);text-wrap:pretty}
+.vl span{color:var(--ink-2);font-weight:400}
+.vl .roll{font-weight:500}
+.ends{display:flex;justify-content:space-between;gap:12px;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.sub{display:block;margin:14px 0 6px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.ab .sub:first-child{margin-top:2px}
+.ab .pad{padding:2px 0 14px}
+/* adherence: five stops on the labelled slider's rail (Tools), chosen by a tap or the arrow keys. Nothing is chosen at first: the field is required and has no default.
+   The lens knob glides to the stop on the control spring; a small tick under the rail marks last week's answer */
+.adh{position:relative;height:44px;margin-top:2px}
+.adh .rail{position:absolute;left:22px;right:22px;top:19px;height:6px;border-radius:3px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px var(--rule);transition:box-shadow var(--t-move)}
+.adh .fill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--v,0)*100%);border-radius:3px;background:var(--lens);transition:width var(--t-ui) var(--sp-ui),opacity var(--t-move)}
+.adh .was{position:absolute;top:32px;left:calc(22px + var(--w,0)*(100% - 44px));width:2px;height:6px;margin-left:-1px;border-radius:1px;background:var(--ink-2)}
+.adh .stops{position:absolute;inset:0;display:flex;justify-content:space-between}
+.adh .stops button{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.adh .stops button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink-2);box-shadow:0 0 0 2px var(--g2f);transition:opacity var(--t-fade) linear,scale var(--t-rel) var(--sp-ui)}
+.adh .stops button[aria-checked=true]::before{opacity:0}
+@media (hover:hover){.adh .stops button:hover::before{scale:1.4}}
+.adh .stops button:focus-visible{outline-offset:-4px}
+.adh .knob{position:absolute;top:8px;left:calc(8px + var(--v,0)*(100% - 44px));width:28px;height:28px;border-radius:50%;background:var(--lens);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 6px 14px -6px rgba(0,0,0,.45);pointer-events:none;transition:left var(--t-ui) var(--sp-ui),scale var(--t-rel) var(--sp-ui),opacity var(--t-fade) linear}
+.adh .knob::after{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--on-lens)}
+.adh.unset .knob{opacity:0;scale:.5}.adh.unset .fill{opacity:0}
+.adh:has(button:active) .knob{scale:1.14}
+/* ---- the action bar (new): where the dock sits on the phone while a check-in is being filled in; the dock's far glass and radius ---- */
+.bar{--tint:var(--g1);position:sticky;bottom:calc(var(--safe-b) + 12px);z-index:7;display:flex;gap:8px;padding:8px;border-radius:26px;transition:opacity var(--t-move),transform var(--t-lay) var(--sp-lay)}
+.bar .act{height:48px;border-radius:18px}
+.qb{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 16px;border-radius:14px;font-size:15px;font-weight:500;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);white-space:nowrap}
+.bar .qb{height:48px;border-radius:18px;padding:0 20px}
+.go{position:relative;overflow:hidden;min-width:0;white-space:nowrap}
+.go .gl{transition:opacity var(--t-fade) linear,transform var(--t-ui) var(--sp-ui)}
+.go .gl .roll{font-weight:650}
+.go.busy .gl,.go.ok .gl{transform:translateX(14px)}
+.go .sw{position:absolute;top:0;bottom:0;left:0;width:55%;pointer-events:none;opacity:0;background:linear-gradient(100deg,var(--ls0),var(--ls) 48%,var(--ls0));transform:translateX(-110%)}
+.go.busy .sw{opacity:1;animation:sweep calc(1100ms*var(--k)) cubic-bezier(.4,0,.2,1) infinite}
+@keyframes sweep{to{transform:translateX(290%)}}
+.go.busy>.i:not(.ck),.go.ok>.i:not(.ck),.go.ok .gl{opacity:0}
+.go>.i{transition:opacity var(--t-fade) linear,transform var(--t-move) var(--out)}
+.go .ck{position:absolute;inset:0;margin:auto;width:24px;height:24px;stroke-width:2.4;stroke-dasharray:30;stroke-dashoffset:30;transition:stroke-dashoffset calc(240ms*var(--k)) var(--out) calc(140ms*var(--k))}
+.go.ok .ck{stroke-dashoffset:0}
+.rm .go.busy{opacity:.8}
+.alert{display:flex;gap:8px;border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent);font:500 14px/20px var(--f-ui);color:var(--flag)}
+.alert .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.alert span{color:var(--ink);font-weight:400}.alert b{display:block;color:var(--flag);font-weight:500}
+.note{display:flex;gap:10px;border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox);font-size:14px;line-height:20px;text-wrap:pretty}
+.note .i{color:var(--over);width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+/* the dock leaves while the form is open on the phone, and returns with the verdict */
+.dock{transition:transform var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s}
+.no-t.dock,.no-t .dock{transition:none}
+@media (max-width:1023px){
+  .focus .dock{transform:translate(-50%,calc(100% + 40px));opacity:0;visibility:hidden;transition:transform calc(180ms*var(--k)) cubic-bezier(.5,0,.9,.4),opacity calc(180ms*var(--k)),visibility 0s calc(180ms*var(--k))}
+  .focus #scroll{padding-bottom:calc(var(--safe-b) + 12px)}
+  /* the glass tuner opens upward from above the bar on a phone, so it never covers the primary action (at 52% it ran off the bottom of a short screen) */
+  .gt[open]{top:auto;bottom:calc(var(--safe-b) + 92px)}
+}
+
+/* ---- the verdict: the state in words, then one plate (the next-steps plate's milk glass) with the title, the reason, and the action ---- */
+.strip{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 4px 0 8px;font-size:14px;line-height:20px}
+.strip .when{color:var(--ink-2);white-space:nowrap}
+.vd{border-radius:20px;padding:16px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge),0 10px 24px -14px var(--lift-sh);display:flex;flex-direction:column}
+.vt{font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+.vr{margin-top:8px;font-size:16px;line-height:24px;max-width:52ch;text-wrap:pretty}
+.vr b{font-weight:650}
+.vr+.vr{margin-top:6px}
+.flags{list-style:none;padding:0;margin-top:8px;display:grid;gap:4px}
+.flags li{display:flex;gap:8px;font:650 16px/24px var(--f-ui)}
+.flags .i{width:18px;height:18px;stroke-width:2.2;margin-top:3px}
+/* planned against actual, kg a week: two bars on one scale */
+.pace2{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:14px;line-height:20px}
+.pace2 i{display:block;height:8px;border-radius:4px;background:var(--lens);width:calc(var(--w)*100%);min-width:4px;transform-origin:left;transition:width var(--t-lay) var(--sp-lay)}
+.pace2 i.pl{opacity:.4}
+.pace2 b{font-weight:650;text-align:right;white-space:nowrap}
+.vd .kv{margin-top:12px;border-top:1px solid var(--rule)}
+.vd .kv span{color:var(--ink)}
+.vd .kv b{font-weight:650;white-space:nowrap}
+.vd .kv s{text-decoration:none;font-weight:400;margin-right:6px}
+.vd .kv s::after{content:" →"}
+.s-row{display:flex;flex-wrap:wrap;gap:8px;padding-top:16px;margin-top:auto}
+.s-row .act{height:46px;border-radius:14px;font-size:15px;flex:1 1 150px}
+.s-row .qb{flex:1 1 auto}
+.vd small.pg{display:block;margin-top:8px;font:500 12px/16px var(--f-ui);text-align:center}
+.vd .err{display:flex;gap:6px;margin-top:10px;font:500 14px/20px var(--f-ui);color:var(--flag)}
+.vd .err .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.diff{list-style:none;padding:0;margin-top:10px;border-top:1px solid var(--rule)}
+.diff li{padding:8px 0;font-size:14px;line-height:20px;border-bottom:1px solid var(--rule)}
+.diff b{font-weight:650}
+.after{display:flex;gap:8px;padding:4px 12px;font-size:14px;line-height:20px;color:var(--ink-2);text-wrap:pretty}
+.after .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.after b{color:var(--ink);font-weight:500}
+.msgw p{font-size:14px;line-height:20px;padding:2px 0 10px;text-wrap:pretty}
+.msgw .s-row{padding-top:2px}
+.well .hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-6px -8px 0 0}
+.well .hrow h3{margin:0}
+.tb{min-height:44px;padding:0 8px;border-radius:12px;font:650 14px/20px var(--f-ui);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.dl li{align-items:flex-start}
+.dl b small{display:block;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.dl .nt b{font-weight:400;text-align:left;flex:1;white-space:pre-wrap}
+.dl .nt{flex-direction:column;gap:2px}
+.sheet .row2{display:flex;gap:8px;margin-top:24px}
+.sheet .row2 .act{flex:1 1 0;height:52px;border-radius:16px}
+.sheet .row2 .qb{height:52px;border-radius:16px}
+.sheet .kv{margin-top:16px}
+.sheet .kv b{font-weight:650}
+.sheet .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;border-radius:16px;text-align:left;font-weight:500;line-height:20px}
+@media (hover:hover){.sheet .mi:hover{background:var(--hover)}}
+/* loading: every block keeps its own box and breathes (shared 9.8) */
+@keyframes breathe{to{opacity:.35}}
+.loading .sk{color:transparent!important;border-radius:8px;background:var(--field);box-shadow:none;animation:breathe calc(1.3s*var(--k)) ease-in-out infinite alternate}
+.loading .sk>*{visibility:hidden}
+.loading .fld.sk{border-radius:16px}
+.loading .adh.sk{border-radius:22px}
+.loading #main,.loading .res,.loading .bar{pointer-events:none}
+.loading .more{opacity:0}
+.loading .who .sk{display:inline-block;min-width:200px}
+.failed .res,.failed .bar{display:none}
+.rm .sheet *{transition:none!important}
+@media (max-width:1023px){.res.open .side{opacity:0}}
+@media (max-width:359px){.res{padding-left:16px}.side{display:none}.hn{font-size:24px;line-height:28px}.vt{font-size:20px;line-height:26px}.bar .qb{padding:0 14px}}
+
+.brand{display:none;font:750 20px/24px var(--f-display);letter-spacing:-.03em;color:var(--ink-sky)}
+
+.f>.hlp{padding:0 16px}
+.fg .f>.msg{padding-bottom:2px}
+.away .bar{display:none}
+
+.vt:focus{outline:0}
+
+@media (min-width:1024px){
+  .dock{left:16px;top:16px;bottom:16px;transform:none;width:216px;flex-direction:column;justify-content:flex-start;gap:4px;border-radius:28px;padding:84px 12px 12px}
+  .dock button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 14px;border-radius:16px;font-size:15px}
+  .dock .thumb{border-radius:16px}
+  .dock button:last-of-type{margin-top:auto}
+  .brand{display:block;position:absolute;z-index:21;left:42px;top:44px}
+  .dock .ib{display:contents}
+  .dock .bdg{position:static;order:3;margin-left:auto}
+  .sheet{left:auto;right:24px;top:24px;bottom:24px;width:372px;margin:0;max-height:none;padding:32px;transform:translateX(40px)}
+  h1{font-size:48px;line-height:52px;letter-spacing:-.03em}
+  .date{display:block;font-size:16px;line-height:24px}
+  .proto{left:auto;right:0;top:24px}
+  .proto>button{border-left:1px dashed #111;border-right:0;border-radius:6px 0 0 6px}
+  .proto>button::after{inset:-6px 0 -6px -22px}
+  .proto .pp{top:0}
+  /* Check-in in the shell: the form (then the verdict) on the left, the last check-in on the right, 960 px at most; open sky past it */
+  .head{display:flex;align-items:center;gap:12px;min-height:52px;padding:0}
+  .head h1{flex:none}
+  .head .pn{margin:4px 0 0}
+  .bk1{display:none}
+  .bk2{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 10px;border-radius:22px;font:500 15px/20px var(--f-ui);color:var(--ink);--tint:var(--g1);--sh:none}
+  .who{font-size:16px;line-height:24px;min-height:44px;margin:4px 0 0;gap:0 12px}
+  .who .nm{display:none}
+  .veil{background:linear-gradient(90deg,var(--veil) 0,var(--veil) calc(288px + min(960px,100vw - 264px)),transparent calc(568px + min(960px,100vw - 264px)))}
+  .app{max-width:none}
+  .col{inset:24px 16px 0 248px}
+  #scroll{padding-bottom:24px}
+  .offl p{margin:8px 0 0}
+  .deck{margin-top:12px;max-width:960px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 16px;align-items:start}
+  .lc{display:block;grid-area:1/1}
+  .res{grid-area:1/2;position:sticky;top:0;padding:24px}
+  /* the bar's bottom edge sits on the sidebar's, 16 px from the window's edge, stuck or at the end of the page (the offset counts from the scroller's bottom padding) */
+  .focus #scroll{padding-bottom:16px}
+  .bar{margin-top:12px;bottom:0;justify-content:space-between}
+  .bar .act,.bar .qb{height:56px}
+  .bar .a-go{flex:0 1 300px}
+  .bar .qb{padding:0 28px}
+  .hero{display:block;min-height:0}
+  .hn{font-size:40px;line-height:44px}
+  .hsb{margin-top:4px}
+  .side,.more{display:none}
+  .fold{grid-template-rows:1fr;opacity:1;visibility:visible;padding-right:0}
+  .well{padding:16px}
+  .well .hrow{margin:-8px -8px 0 0}
+  .vd{padding:20px}
+  .vt{font-size:28px;line-height:32px}
+  .s-row .act,.s-row .qb{height:56px;border-radius:16px;font-size:16px}
+  .s-row .act{flex:1 1 220px}
+  .strip{padding:0 8px 0 12px}
+  .standin{inset:24px 16px 24px 248px;padding:0}
+  .standin .panel{max-width:620px;padding:32px}
+  .sheet .row2{margin-top:auto;padding-top:24px}
+  .sheet{display:flex;flex-direction:column}
+}
+@media (min-width:1024px) and (max-width:1279px){.deck{grid-template-columns:minmax(0,1fr) 320px}}
+
+</style>
+</head>
+
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="sky-in">
+    <div class="pool sun" id="sun"></div>
+    <div class="pool cool" id="cool"></div>
+  </div>
+  <div class="veil"></div>
+  <div class="grain"></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M4.500 12h15M13.500 6l6 6-6 6"/></symbol>
+<symbol id="i-today" viewBox="0 0 24 24"><path d="M3.500 6.500l1.800 1.800L8.500 5M3.500 13l1.800 1.800L8.500 11.500M12 7h8.500M12 13.500h8.500M4 19.500h16.500"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.500 13.500l2.600-7.900a1.500 1.500 0 011.400-1.100h9a1.500 1.500 0 011.400 1.100l2.600 7.900v4.500a1.500 1.500 0 01-1.500 1.500H5A1.500 1.500 0 013.500 18zM3.500 13.500h5l1 2.500h5l1-2.500h5"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M3.500 7h9M17.500 7h3M3.500 17h3M11.500 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.300 19c1.100-2.300 3.200-3.500 5.700-3.500s4.600 1.200 5.700 3.500"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10.500h10a1.500 1.500 0 011.500 1.500v6a1.500 1.500 0 01-1.500 1.500H7A1.500 1.500 0 015.500 18v-6A1.500 1.500 0 017 10.500zM8.500 10.500V8a3.500 3.500 0 017 0v2.500"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.500h7l4 4V20a.500.500 0 01-.500.500h-10.500a.500.500 0 01-.500-.500V4a.500.500 0 01.500-.500zM14 3.500v4h4M9.500 12.500h5M9.500 16h5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.500 8.500h3l1.500-2.500h6l1.500 2.500h3a1 1 0 011 1v8.500a1 1 0 01-1 1h-15a1 1 0 01-1-1V9.500a1 1 0 011-1z"/><circle cx="12" cy="13.500" r="3.500"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><path d="M5 4.500h14a.500.500 0 01.500.500v14a.500.500 0 01-.500.500H5a.500.500 0 01-.500-.500V5a.500.500 0 01.500-.500zM4.500 16l4.500-4.500 4 4 2.500-2.500 4 4"/><circle cx="15.500" cy="8.500" r="1.500"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.500 7V4.500h5V7M7 7l.800 12.500h8.400L17 7M10 10.500v6M14 10.500v6"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M7 3.500v6.500a2.500 2.500 0 005 0V3.500M9.500 3.500v17M17 20.500v-7c-1.700-.500-2.500-2-2.500-4.500 0-3 1-5 2.500-5.500z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.700a2.500 2.500 0 114 2c-.900.600-1.500 1.100-1.500 2.100M12 16.400v.2"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3.500L5.500 13.500H11l-1 7 7.500-10H12z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 11.900v.2"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M19.500 12h-15M10.500 6l-6 6 6 6"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 20.500V4M6 5.500c4-2 6.500 2 11.500 0v7.500c-5 2-7.500-2-11.500 0"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.500l8.500 15h-17zM12 10v4.500M12 17v.2"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.500s-7.500-4.400-7.500-9.700A4.300 4.300 0 0112 7.300a4.300 4.300 0 017.500 2.500c0 5.300-7.500 9.700-7.500 9.700z"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M6 4.500h12A1.500 1.500 0 0119.500 6v12a1.500 1.500 0 01-1.500 1.500H6A1.500 1.500 0 014.500 18V6A1.500 1.500 0 016 4.500zM8.500 9a5 5 0 017 0M12 11.500l1.500-2"/></symbol>
+<symbol id="i-tape" viewBox="0 0 24 24"><path d="M3.500 9.500h17v5h-17zM7 9.500v2.500M10.500 9.500v2M14 9.500v2.500M17.500 9.500v2"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3.500 12.500h4l2-5 3.500 10 2.500-5h5"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.500 19.500l1-4L16 5l3 3L8.500 18.500zM14 7l3 3"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 8.500h9a.500.500 0 01.500.500v10a.500.500 0 01-.500.500H9a.500.500 0 01-.500-.500V9a.500.500 0 01.500-.500zM5.500 15.500V5a.500.500 0 01.500-.500h9"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.500 19.500l1.200-4A7.500 7.500 0 1112 19.500a7.400 7.400 0 01-3.500-.900z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M5 5.500h14M5 10.500h14M5 15.500h8"/></symbol>
+</defs></svg>
+
+<div class="app no-t focus" id="app">
+  <span class="brand" aria-hidden="true">GymOS</span>
+  <main class="col t" id="col" aria-labelledby="ttl">
+    <div id="scroll">
+      <header class="head">
+        <button class="hb glass bk1" data-press="in" id="bBack" data-e="back"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg><span class="sr">Back to Sana Mirza</span></button>
+        <h1 id="ttl">Check-in</h1>
+        <div class="pn" id="pn" hidden role="group" aria-label="Other check-ins">
+          <button class="hb glass" data-press="in" id="bPrev" data-e="prev"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <button class="hb glass" data-press="in" id="bNext" data-e="next"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
+        </div>
+      </header>
+      <p class="who" id="who"></p>
+      <div class="offl" id="offl" role="status"><div><p><svg class="i" aria-hidden="true"><use href="#i-off"/></svg><span id="offT">Offline. Fill it in now; the verdict needs a connection.</span></p></div></div>
+      <div class="deck loading" id="deck" aria-busy="true">
+        <section class="res glass g2" id="res" aria-labelledby="resT"><h2 class="sr" id="resT">Last check-in</h2>
+          <div class="top"><div class="hero" id="hero"></div><button class="more" data-press="in" id="bMore" aria-expanded="false" aria-controls="fold" aria-label="Show the trend, notes and targets"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div>
+          <div class="fold" id="fold"><div id="foldIn"></div></div>
+        </section>
+        <div class="lc"><div class="pane glass g2" id="main" tabindex="-1" aria-labelledby="ttl"></div>
+        <div class="bar glass g2" id="bar"></div></div>
+      </div>
+    </div>
+  </main>
+  <section class="standin" id="standin" hidden></section>
+  <nav class="dock seg glass g2 no-t" aria-label="Main" id="dock">
+    <span class="thumb"></span>
+    <button data-press="in" data-view="Today"><svg class="i" aria-hidden="true"><use href="#i-today"/></svg>Today</button>
+    <button data-press="in" data-view="Clients" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Clients</button>
+    <button data-press="in" data-view="Inbox" aria-label="Inbox, 4 unread"><span class="ib"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="bdg" aria-hidden="true" id="bdg">4</span></span><span aria-hidden="true">Inbox</span></button>
+    <button data-press="in" data-view="Tools"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Tools</button>
+    <button data-press="in" data-view="Account"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Account</button>
+  </nav>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet glass g3" id="sh" role="dialog" aria-modal="true" aria-labelledby="shT" aria-describedby="shH"></div>
+<div class="sr" aria-live="polite" id="live"></div>
+<div class="sr" role="alert" id="alertR"></div>
+
+<div class="proto" id="proto">
+  <button aria-expanded="false" aria-controls="pp" aria-label="Prototype controls">proto</button>
+  <div class="pp" id="pp" hidden>
+    <b>prototype controls</b>
+    <button data-p="theme">Theme: light</button>
+    <button data-p="replay">Replay entrance</button>
+    <button data-p="loading" aria-pressed="false">State: loading</button>
+    <button data-p="error" aria-pressed="false">State: can't load</button>
+    <button data-p="offline" aria-pressed="false">State: offline</button>
+    <hr>
+    <b>the form</b>
+    <button data-p="form">Go to: the empty form</button>
+    <button data-p="fill">Fill the form</button>
+    <button data-p="invalid">Submit with problems</button>
+    <button data-p="odd">An unusual weight</button>
+    <button data-p="meas">Open: heart and blood pressure</button>
+    <button data-p="first" aria-pressed="false">First check-in (nothing before)</button>
+    <button data-p="text" aria-pressed="false">Long text and large numbers</button>
+    <button data-p="units">Units: kg, cm</button>
+    <button data-p="leave">Leave with unsaved input</button>
+    <hr>
+    <b>saving</b>
+    <button data-p="verdict">Verdict the server returns: On track</button>
+    <button data-p="failnext">Next save: works</button>
+    <button data-p="slowsave" aria-pressed="false">Saving takes 3 s</button>
+    <button data-p="submit">Fill and get the verdict</button>
+    <hr>
+    <b>the finished check-in</b>
+    <button data-p="read">Go to: the finished check-in</button>
+    <button data-p="applyfail">Next apply: works</button>
+    <button data-p="edit">Edit inputs</button>
+    <button data-p="skipped" aria-pressed="false">A skipped check-in</button>
+    <button data-p="batch" aria-pressed="false">Started from Today (2 of 5)</button>
+    <hr>
+    <b>choices</b>
+    <button data-p="review" aria-pressed="false">Review step before saving</button>
+    <button data-p="open" aria-pressed="false">Phone: last check-in open</button>
+    <hr>
+    <button data-p="slow" aria-pressed="false">Slow motion (5x)</button>
+    <button data-p="rm" aria-pressed="false">Reduced motion</button>
+    <button data-p="reset">Reset</button>
+    <label>Time of day <span id="pTime"></span><input type="range" id="time" min="5" max="22" step="0.25"></label>
+  </div>
+</div>
+
+<script>
+(()=>{
+
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const root=document.documentElement,body=document.body,app=$('#app'),col=$('#col'),pane=$('#pane');
+const mqDesk=matchMedia('(min-width:1024px)'),mqDark=matchMedia('(prefers-color-scheme: dark)');
+const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;
+/* ---- motion: the reference's springs, sampled into linear() ---- */
+const K=()=>S.slow?5:1,T=ms=>ms*K();
+function spring(k,c){const w0=Math.sqrt(k),z=c/(2*w0),wd=w0*Math.sqrt(1-z*z),f=t=>1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+z*w0/wd*Math.sin(wd*t));
+  let end=0;for(let t=0;t<1.5;t+=.004)if(Math.abs(1-f(t))>.002)end=t;end+=.004;
+  const pts=[];for(let i=0;i<=40;i++)pts.push(+f(end*i/40).toFixed(4));pts[40]=1;
+  return {dur:Math.round(end*1000),ease:CSS.supports('transition-timing-function','linear(0,1)')?`linear(${pts})`:'cubic-bezier(.3,1.3,.55,1)'}}
+const SP={ui:spring(380,32),layout:spring(260,28)},OUT='cubic-bezier(.22,1,.36,1)',IN='cubic-bezier(.5,0,.9,.4)',CARD={dur:440,ease:'cubic-bezier(.3,1.4,.5,1)'};
+root.style.setProperty('--sp-ui',SP.ui.ease);
+function anim(el,kf,o={}){let dur=o.dur||220,ease=o.ease||OUT,delay=o.delay||0;
+  if(S.rm){if(!kf.some(k=>'opacity' in k))return Promise.resolve();kf=kf.map(k=>'opacity' in k?{opacity:k.opacity,offset:k.offset}:{offset:k.offset});dur=120;ease='linear';delay=0}
+  else{dur*=K();delay*=K()}
+  return el.animate(kf,{duration:dur,easing:ease,delay,fill:o.fill||'backwards'}).finished.catch(()=>{})}
+function thumb(seg){const t=$('.thumb',seg),b=$('[aria-pressed=true],[aria-current=page]',seg);
+  if(!b){t.style.opacity=0;return}
+  t.style.opacity=1;t.style.width=b.offsetWidth+'px';t.style.height=b.offsetHeight+'px';t.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}
+const thumbs=()=>$$('.seg').forEach(s=>s.getClientRects().length&&thumb(s));
+const say=t=>$('#live').textContent=t;
+root.style.setProperty('--sp-lay',SP.layout.ease);
+const NF=new Intl.NumberFormat('en-PK',{maximumFractionDigits:0}),N2=new Intl.NumberFormat('en-PK',{maximumFractionDigits:2}),MINUS='−',NB=' ',DASH='–';
+/* a value that changes rolls: a falling number rolls down, a rising one (or a new word) rolls up. While a slider is dragged it cuts */
+let ready=false;
+function num(el,v,cut){if(!el)return;v=String(v);const old=el.dataset.v;if(old===v)return;el.dataset.v=v;const nx=document.createElement('span');nx.textContent=v;
+  if(old===undefined||!ready||cut){el.replaceChildren(nx);return}
+  const n=s=>parseFloat(s.replace(MINUS,'-').replace(/[^\d.-]/g,'')),prev=el.lastElementChild,dir=n(v)<n(old)?1:-1;
+  $$('span',el).forEach(s=>s!==prev&&s.remove());el.prepend(nx);
+  anim(prev,[{transform:'none',opacity:1},{transform:`translateY(${dir*80}%)`,opacity:0}],{dur:200,ease:IN,fill:'both'}).then(()=>prev.remove());
+  anim(nx,[{transform:`translateY(${-dir*80}%)`,opacity:0},{transform:'none',opacity:1}],{dur:260})}
+const grow=e=>anim(e,[{height:'0px',opacity:0},{height:e.offsetHeight+'px',opacity:1}],SP.layout);
+const deck=$('#deck'),scroll=$('#scroll'),res=$('#res'),main=$('#main'),bar=$('#bar'),hero=$('#hero'),foldIn=$('#foldIn'),sh=$('#sh'),dock=$('#dock');
+const N1=new Intl.NumberFormat('en-PK',{minimumFractionDigits:1,maximumFractionDigits:1}),N2f=new Intl.NumberFormat('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---- FIXTURE. Demo people and numbers, standing in for the API. Nothing here is worked out by the UI except a difference of two weights.
+   Every energy and macro figure (the plan's targets, the verdict's change and new targets, the diff) is printed as the server's engine returned it:
+   GET /v1/clients/{id}/plans (targets), POST /v1/clients/{id}/check-ins (verdict), POST /v1/check-ins/{id}/apply (diff). ---- */
+const CLIENTS=[
+ {name:'Sana Mirza',first:'Sana',start:'Mon 2 Nov',hist:[85.0,84.4,84.0,83.6,83.1],last:{date:'Mon 30 Nov',adh:4,notes:'Travelled Thu to Sat. Ate out twice, kept breakfast on plan.',rhr:62,sys:124,dia:82,bf:27.4,mm:31.2,waist:91,hip:104,chest:98},prev:{date:'Mon 23 Nov',adh:4,notes:''},goal:78,plan:{kcal:2106,p:165,f:62,c:222,v:2},over:3},
+ {name:'Hafsa Yaseen',first:'Hafsa',start:'Mon 2 Nov',hist:[71.2,70.9,70.7,70.6,70.4],last:{date:'Mon 30 Nov',adh:3,notes:'',rhr:null,sys:null,dia:null,bf:null,mm:null,waist:78,hip:97,chest:null},prev:{date:'Mon 23 Nov',adh:3,notes:''},goal:66,plan:{kcal:1842,p:130,f:58,c:200,v:1},over:3}];
+const LONG={name:'Muhammad Abdul-Rahman Siddiqui-Chaudhry',first:'Muhammad Abdul-Rahman',notes:'Fasted Monday and Thursday, then a wedding on Saturday with a late dinner; says sleep was under five hours most nights and the left knee is sore again after the stairs at work, so two gym sessions were swapped for walks.'};
+const DUE='Mon 7 Dec',NEXT='Mon 14 Dec',EXPECTED=-.5;
+const ADH=['Off plan','A few days','About half','Most days','Every day'];
+const TYPES=['HOLD','ADJUST_TARGETS','ADHERENCE_FOCUS','PLATEAU_PROTOCOL','REFER_REVIEW','INSUFFICIENT_DATA'];
+const TW={HOLD:'On track',ADJUST_TARGETS:'Adjust targets',ADHERENCE_FOCUS:'Adherence first',PLATEAU_PROTOCOL:'Plateau',REFER_REVIEW:'Red flag',INSUFFICIENT_DATA:'Not enough data yet'};
+const FLAGW={BP_CRISIS:'Very high blood pressure',BP_ELEVATED_WITH_MEDICAL:'Raised blood pressure',RHR_SPIKE:'A jump in resting heart rate',RAPID_LOSS:'Rapid weight loss'};   // shipped words (today-queue.ts)
+const VERDICT={   // what POST .../check-ins answers (engine output and the narrative's client line), per type
+ HOLD:{actual:-.52},
+ ADJUST_TARGETS:{actual:-.21,delta:-148,targets:{kcal:1958,p:165,f:62,c:185},clamped:false,diff:['Rice, lunch: <b>180 g → 140 g</b> on 7 days','Roti, dinner: <b>2 → 1</b> on 4 days']},
+ ADHERENCE_FOCUS:{actual:-.12,mean:2.7,client:'Prioritize consistency with the current plan before changing targets.'},
+ PLATEAU_PROTOCOL:{actual:-.03,trend:.1,days:21,mean:4.3,client:'Progress has stalled; your coach may suggest a short protocol change.'},
+ REFER_REVIEW:{flags:['RAPID_LOSS']},
+ INSUFFICIENT_DATA:{have:3,span:7,min:4,minSpan:10}};
+
+const C=()=>S.text?{...CLIENTS[S.c],...LONG,last:{...CLIENTS[S.c].last,notes:LONG.notes}}:CLIENTS[S.c];
+const lastKg=()=>C().hist[C().hist.length-1];
+/* units: the coach's (GET /v1/me unitPrefs). Records stay metric */
+const LB=2.2046226218,INCH=.3937007874;
+const wu=kg=>S.units.weight=='kg'?kg:kg*LB,toKg=v=>S.units.weight=='kg'?v:v/LB,lu=cm=>S.units.length=='cm'?cm:cm*INCH;
+const sg=(n,f=N1)=>(n<0?MINUS:n>0?'+':'')+f.format(Math.abs(n));
+const fw=kg=>`${N1.format(wu(kg))}${NB}${S.units.weight}`,fdw=kg=>`${sg(+wu(kg).toFixed(1))}${NB}${S.units.weight}`;
+const rate=kgw=>`${N2f.format(Math.abs(wu(kgw)))}${NB}${S.units.weight} a week`;
+/* optional readings: every one is a column on vitals and already accepted by POST .../check-ins (recordVitalsBody). Ranges are the API's */
+const OPT={rhr:['Resting heart rate','bpm','beats per minute',25,220,1],sys:['Systolic','mmHg','millimetres of mercury',60,260,1],dia:['Diastolic','mmHg','millimetres of mercury',30,180,1],
+  bf:['Body fat','%','percent',2,70,0],mm:['Muscle mass','W','',5,120,0],waist:['Waist','L','',30,220,0],hip:['Hip','L','',30,220,0],chest:['Chest','L','',30,220,0]};
+const UN={kg:'kilograms',lb:'pounds',cm:'centimetres',in:'inches'};
+const ou=k=>({W:S.units.weight,L:S.units.length}[OPT[k][1]]||OPT[k][1]);
+const oc=(k,v)=>OPT[k][1]=='W'?wu(v):OPT[k][1]=='L'?lu(v):v;                 // metric to the coach's unit
+const of=(k,v)=>OPT[k][5]?String(Math.round(oc(k,v))):N1.format(oc(k,v));
+const blank=()=>({w:'',adh:null,notes:'',rhr:'',sys:'',dia:'',bf:'',mm:'',waist:'',hip:'',chest:''});
+
+/* ---- who and when ---- */
+function who(){const c=C(),r=S.view=='read';let k;
+  if(S.at<0)k=`<span>${c.last.date}</span><span class="kind k-clear">${ic('check')}Completed</span>`;
+  else if(S.status=='SKIPPED')k=`<span>${DUE}</span><span class="kind k-clear">Skipped</span>`;
+  else if(r||S.view=='edit')k=`<span>${DUE}</span><span class="kind k-clear">${ic('check')}Completed today</span>`;
+  else k=`<span class="kind k-overdue">${ic('clock')}Due ${DUE}, ${c.over} days overdue</span>`;
+  $('#who').innerHTML=`<button class="bk2 glass" data-press="in" id="bBack2" data-e="back">${ic('left')}<span>${esc(c.name)}</span></button><b class="nm sk">${esc(c.name)}</b>${k}`;
+  $('#bBack .sr').textContent='Back to '+c.name;$('#pn').hidden=!r;
+  const p=$('#bPrev'),n=$('#bNext'),dis=(b,d,t)=>{b.setAttribute('aria-disabled',d);b.setAttribute('aria-label',t)};
+  dis(p,S.at<0,S.at<0?'Earlier check-ins are not in this prototype':'Earlier check-in, '+c.last.date);dis(n,S.at==0,S.at==0?'No later check-in':'Later check-in, '+DUE)}
+
+/* ---- context: the check-in before this one ---- */
+function trend(withNew){const c=C(),pts=c.hist.slice(0,S.at<0?4:5),all=withNew&&S.saved?[...pts,S.saved.kg]:pts,W=Math.max(120,foldIn.clientWidth||300),n=Math.max(all.length,pts.length+1);
+  const plan=pts.map((_,i)=>c.hist[0]+EXPECTED*i).concat(c.hist[0]+EXPECTED*pts.length),lo=Math.min(...all,...plan),hi=Math.max(...all,...plan),x=i=>8+i*(W-16)/(n-1),y=v=>8+(hi-v)/(hi-lo||1)*52;
+  const d=a=>a.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''),L=pts.length-1;
+  return `<svg class="trend" viewBox="0 0 ${W} 76" role="img" aria-label="Weight at the last ${all.length} check-ins, from ${fw(all[0])} to ${fw(all[all.length-1])}, against the planned path"><path class="pl" d="${d(plan)}"/><path class="ln" d="${d(pts)}"/>${pts.map((v,i)=>`<circle class="dt" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3"/>`).join('')}${all.length>pts.length?`<path class="ln nwl" pathLength="1" stroke-dasharray="1" d="M${x(L).toFixed(1)} ${y(pts[L]).toFixed(1)}L${x(L+1).toFixed(1)} ${y(all[L+1]).toFixed(1)}"/><circle class="nw" cx="${x(L+1).toFixed(1)}" cy="${y(all[L+1]).toFixed(1)}" r="4.500"/>`:''}</svg><p class="tcap"><i>Weigh-ins</i><i>Planned path</i></p>`}
+function ctx(withNew){S.ctxNew=!!withNew;const c=C(),L=S.at<0?{...c.prev,kg:c.hist[3]}:{...c.last,kg:lastKg()},first=S.first&&S.at==0;
+  $('#resT').textContent=first?'Where the goal began':'The check-in before';
+  hero.innerHTML=`<div class="hm"><span class="hl sk">${first?'Goal began · '+c.start:(S.view=='form'?'Last check-in · ':'Before · ')+L.date}</span><p class="hn sk num">${N1.format(wu(first?c.hist[0]:L.kg))}<small> ${S.units.weight}</small></p><p class="hsb sk">${first?'Starting weight. No check-in yet.':ADH[L.adh-1]+' on plan'}</p></div>
+    <dl class="side"><div class="sk"><dt>Goal</dt><dd class="num">${fw(c.goal)}</dd></div><div class="sk"><dt>Plan</dt><dd class="num">${NF.format(c.plan.kcal)} kcal</dd></div></dl>`;
+  foldIn.innerHTML=(first?'':`<div class="sk">${trend(withNew)}</div>`)+(!first&&L.notes?`<h3 class="fh">Notes that week</h3><p class="fn sk">${esc(L.notes)}</p>`:'')+
+    `<h3 class="fh">Targets now · plan v${c.plan.v}</h3><ul class="kv">${[['Calories',NF.format(c.plan.kcal)+' kcal'],['Protein',c.plan.p+' g'],['Fat',c.plan.f+' g'],['Carbs',c.plan.c+' g'],['Planned pace',MINUS+rate(EXPECTED)],['Goal weight',fw(c.goal)]].map(([a,b])=>`<li><span>${a}</span><b class="sk">${b}</b></li>`).join('')}</ul>`}
+
+/* ---- the form ---- */
+const fo=k=>{const o=OPT[k],u=ou(k),l=C().last[k],ph=!S.first&&l!=null?`Last ${of(k,l)}`:'';
+  return `<div class="f" id="f-${k}"><div class="fld"><label class="lb" for="i-${k}">${o[0]}<span class="sr">, in ${UN[u]||o[2]}</span></label><span class="un" aria-hidden="true">${u}</span><input id="i-${k}" data-k="${k}" inputmode="${o[5]?'numeric':'decimal'}" enterkeyhint="next" autocomplete="off" aria-describedby="m-${k}" placeholder="${ph}" value="${esc(S.f[k])}"></div><p class="msg" id="m-${k}"></p></div>`};
+const acc=(k,icn,t,sm,body,cls='')=>`<div class="ai ${cls}${S.accOpen==k?' on':''}" data-k="${k}"><h4><button type="button" class="ah" data-press="in" id="h-${k}" aria-expanded="${S.accOpen==k}" aria-controls="b-${k}"><span><b>${t}</b><small>${sm}</small></span>${ic('down')}</button></h4><div class="ab" id="b-${k}" role="region" aria-labelledby="h-${k}"><div><div class="pad">${body}</div></div></div></div>`;
+function formHTML(){const f=S.f,c=C(),ed=S.view=='edit',u=S.units.weight;
+  return `<div class="x">${ed?`<p class="note" id="edN">${ic('alert')}<span>Re-running replaces this verdict. The plan isn't changed unless you apply again.</span></p>`:''}
+  <section class="well" aria-labelledby="hW"><h3 id="hW">${ic('scale')}Weight</h3>
+    <div class="f" id="f-w"><div class="fld sk"><label class="lb" for="i-w">${ed?'Weight':"Today's weight"}<i class="req" aria-hidden="true">*</i><span class="sr">, in ${UN[u]}</span></label><span class="un" aria-hidden="true">${u}</span><input id="i-w" data-k="w" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-required="true" aria-describedby="m-w" placeholder="e.g. ${u=='kg'?'84.2':'185.6'}" value="${esc(f.w)}"></div><p class="hlp sk" id="m-w">&nbsp;</p></div></section>
+  <section class="well" id="f-adh" aria-labelledby="hA"><h3 id="hA">${ic('target')}Adherence<i class="req" aria-hidden="true">*</i></h3><p class="vl sk" id="adhV">&nbsp;</p>
+    <div class="adh sk${f.adh?'':' unset'}" id="adh" role="radiogroup" aria-labelledby="hA" aria-required="true" aria-describedby="m-adh" style="--v:${f.adh?(f.adh-1)/4:0};--w:${(c.last.adh-1)/4}"><span class="rail"><span class="fill"></span></span>${S.first?'':'<span class="was"></span>'}<span class="knob"></span><div class="stops">${ADH.map((t,i)=>`<button type="button" role="radio" data-press="in" data-v="${i+1}" aria-checked="${f.adh==i+1}" aria-label="${t}" tabindex="${(f.adh||1)==i+1?0:-1}"></button>`).join('')}</div></div>
+    <p class="ends sk"><span>${ADH[0]}</span><span>${ADH[4]}</span></p><p class="hlp sk" id="m-adh">&nbsp;</p></section>
+  <section class="well" aria-labelledby="hN"><h3 id="hN">${ic('note')}Notes</h3><div class="f"><div class="fld ta sk"><label class="lb" for="i-notes">Notes for this week</label><textarea id="i-notes" data-k="notes" rows="3" maxlength="2000" aria-describedby="m-notes" placeholder="Sleep, stress, travel, injuries…">${esc(f.notes)}</textarea></div><p class="hlp" id="m-notes"></p></div></section>
+  <section class="well" aria-labelledby="hM"><h3 id="hM">${ic('plus')}More, if you measured</h3><div class="acc sk" id="acc">
+    ${acc('heart','pulse','Heart and blood pressure','Resting heart rate, blood pressure',`<div class="fg">${fo('rhr')}</div><span class="sub" id="bpL">Blood pressure</span><div class="fg" role="group" aria-labelledby="bpL">${fo('sys')}${fo('dia')}</div><p class="hlp">The engine checks these for red flags.</p>`)}
+    ${acc('body','tape','Body measurements','Body fat, muscle mass, waist, hip, chest',`<div class="fg">${['bf','mm','waist','hip','chest'].map(fo).join('')}</div>`)}
+  </div></section><div id="sErr"></div></div>`}
+function barHTML(){const ed=S.view=='edit';return `<button class="qb sk" data-press="in" data-e="cancel">Cancel</button><button class="act a-go go sk" data-press="in" id="bGo" data-e="submit"><span class="sw"></span><span class="gl"><span class="roll" id="goL"></span></span>${ic('right')}<svg class="i ck" aria-hidden="true"><use href="#i-check"/></svg></button>`}
+const goWord=()=>S.view=='edit'?'Save and re-run':'Get verdict';
+
+const P=x=>{const s=String(x).trim().replace(',','.');return s===''?null:Number(s)};
+function checkW(){const v=P(S.f.w),u=S.units.weight;if(v==null)return "Enter today's weight";if(!Number.isFinite(v)||v<=0)return 'Enter a valid weight';
+  const kg=toKg(v);if(kg<20||kg>400)return `Enter a weight between ${Math.ceil(wu(20))} and ${Math.floor(wu(400))} ${u}`;return ''}
+function checkO(k){const v=P(S.f[k]),o=OPT[k];if(v==null){if(k=='sys'&&P(S.f.dia)!=null||k=='dia'&&P(S.f.sys)!=null)return 'Enter both blood pressure numbers';return ''}
+  if(!Number.isFinite(v))return 'Enter a number';const lo=Math.ceil(oc(k,o[3])),hi=Math.floor(oc(k,o[4]));
+  if(o[5]&&!Number.isInteger(v))return 'Enter a whole number';if(v<lo||v>hi)return `Enter ${lo} to ${hi} ${ou(k)}`;return ''}
+const errHTML=t=>`${ic('warn')}<span>${t}</span>`;
+function wHelp(){const el=$('#m-w');if(!el)return;const c=C(),e=S.err.w,v=P(S.f.w),ok=v!=null&&!checkW();let key,html;
+  const since=S.first?'since the start, '+c.start:'since '+c.last.date;
+  if(e){key='err';html=errHTML(e)}
+  else if(ok){const d=+(v-wu(lastKg())).toFixed(1),odd=Math.abs(d)>wu(lastKg())*.05;key=odd?'odd':'delta';
+    html=odd?`${ic('alert')}<span><b><span class="roll num" id="wD"></span></b> ${since}. Check the number.</span>`:`<b><span class="roll num" id="wD"></span></b> ${since}`}
+  else{key='empty';html=S.first?`Started at <b>${fw(c.hist[0])}</b> on ${c.start}.`:`Last: <b>${fw(lastKg())}</b> on ${c.last.date}.`}
+  if(el.dataset.key!=key||key=='err'||key=='empty'){el.dataset.key=key;el.className=key=='err'?'msg in':key=='odd'?'hlp c k-overdue':'hlp sk';el.innerHTML=html}
+  if(ok&&!e){const d=+(v-wu(lastKg())).toFixed(1);num($('#wD'),d==0?`No change`:`${sg(d)}${NB}${S.units.weight}`)}
+  $('#f-w').classList.toggle('bad',!!e);$('#i-w').setAttribute('aria-invalid',!!e)}
+function aHelp(){const el=$('#m-adh');if(!el)return;const e=S.err.adh,a=$('#adh'),f=S.f;
+  el.className=e?'msg in':'hlp sk';el.innerHTML=e?errHTML(e):S.first?'How closely the client followed the plan this week.':`Last week: <b>${ADH[C().last.adh-1]}</b>.`;
+  $('#f-adh').classList.toggle('bad',!!e);a.classList.toggle('unset',!f.adh);if(f.adh)a.style.setProperty('--v',(f.adh-1)/4);
+  $$('button',a).forEach((b,i)=>{b.setAttribute('aria-checked',f.adh==i+1);b.tabIndex=(f.adh||1)==i+1?0:-1});
+  const v=$('#adhV');if(f.adh){if(!$('.roll',v))v.innerHTML='<span class="roll"></span>';num($('.roll',v),ADH[f.adh-1])}else v.innerHTML=`<span>How closely did ${esc(C().first)} follow the plan this week?</span>`}
+function oHelp(k){const el=$('#m-'+k);if(!el)return;const e=S.err[k];el.innerHTML=e?errHTML(e):'';el.className=e?'msg in':'msg';$('#f-'+k).classList.toggle('bad',!!e);$('#i-'+k).setAttribute('aria-invalid',!!e)}
+function nHelp(){const el=$('#m-notes');if(!el)return;const n=S.f.notes.length;el.textContent=n>=1800?`${NF.format(n)} of 2,000 characters`:''}
+function hydrate(){if(!$('#i-w'))return;wHelp();aHelp();nHelp();Object.keys(OPT).forEach(oHelp);num($('#goL'),goWord(),true)}
+const dirty=()=>JSON.stringify(S.f)!=S.f0;
+
+/* a change to what the pane holds resizes it on the layout spring (shared 9.10) */
+function resize(fn){const h0=main.offsetHeight;fn();const h1=main.offsetHeight;if(h0!=h1&&ready&&!S.rm)anim(main,[{height:h0+'px'},{height:h1+'px'}],SP.layout)}
+/* one form for another in the same pane: the old slides 16 px away and fades in 100 ms, the new arrives from the other side on the layout spring (shared 9.10) */
+function swapMain(html,dir=1){const h0=main.offsetHeight,old=main.firstElementChild;
+  if(S.rm||!ready||!old){main.innerHTML=html;if(ready&&S.rm)anim(main.firstElementChild,[{opacity:0},{opacity:1}]);return}
+  $$('[id]',old).forEach(e=>e.removeAttribute('id'));old.inert=true;old.style.cssText=`position:absolute;left:12px;top:12px;width:${old.offsetWidth}px`;
+  main.insertAdjacentHTML('beforeend',html);const nw=main.lastElementChild,h1=main.offsetHeight;
+  anim(old,[{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-16*dir}px)`}],{dur:100,ease:'linear',fill:'both'}).then(()=>old.remove());
+  anim(nw,[{opacity:0,transform:`translateX(${16*dir}px)`},{opacity:1,transform:'none'}],{...SP.layout,delay:100});
+  anim(main,[{height:h0+'px'},{height:h1+'px'}],SP.layout)}
+function setBar(on){if(on){bar.hidden=false;bar.innerHTML=barHTML();app.classList.add('focus');if(ready&&!S.rm)anim(bar,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],SP.layout)}
+  else{app.classList.remove('focus');if(ready&&!S.rm&&!bar.hidden)anim(bar,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(16px)'}],{dur:180,ease:IN,fill:'both'}).then(()=>{bar.hidden=true;bar.getAnimations().forEach(a=>a.cancel())});else bar.hidden=true}
+  dock.inert=on&&!mqDesk.matches}
+
+/* ---- validation: the shipped rules (weight and adherence required, O9; the API's ranges). A submit is never disabled ---- */
+function validate(){S.err={};const w=checkW();if(w)S.err.w=w;if(!S.f.adh)S.err.adh="Choose the week's adherence";
+  Object.keys(OPT).forEach(k=>{const e=checkO(k);if(e)S.err[k]=e});const ks=Object.keys(S.err);
+  if(ks.length){const o=ks.find(k=>OPT[k]);if(o&&!S.err.w&&!S.err.adh||o&&S.accOpen==null)accSet(['rhr','sys','dia'].includes(o)?'heart':'body')}
+  resize(()=>{wHelp();aHelp();Object.keys(OPT).forEach(oHelp)});
+  if(ks.length){const k=ks[0],t=k=='adh'?$('#adh [tabindex="0"]'):$('#i-'+k);t.focus({preventScroll:true});t.scrollIntoView({block:'center',behavior:S.rm?'auto':'smooth'});
+    $('#alertR').textContent=(ks.length>1?`${ks.length} problems. `:'')+ks.map(k=>S.err[k]).join('. ')+'.'}
+  return !ks.length}
+function accSet(k){S.accOpen=k;$$('.ai',main).forEach(a=>{const on=a.dataset.k==k;a.classList.toggle('on',on);$('.ah',a).setAttribute('aria-expanded',on)});
+  // v2: an opened section is brought clear of the bar; in v1 it opened underneath it and only the chevron showed the change
+  if(k)setTimeout(()=>{const a=$(`.ai[data-k=${k}]`,main);if(a&&S.accOpen==k)a.scrollIntoView({block:'nearest',behavior:S.rm?'auto':'smooth'})},S.rm?0:T(260))}
+
+/* ---- saving ---- */
+let saveT;
+function submit(confirmed){const b=$('#bGo');if(!b||b.classList.contains('busy')||b.classList.contains('ok'))return;if(!validate())return;
+  if(S.review&&!confirmed){reviewSheet();return}
+  clearErr();if(S.offline){saveFail('offline');return}
+  b.classList.add('busy');b.setAttribute('aria-busy','true');num($('#goL'),S.view=='edit'?'Re-running…':'Analyzing…');main.inert=true;say(S.view=='edit'?'Re-running.':'Analyzing.');
+  saveT=setTimeout(()=>{if(S.failnext){const k=S.failnext;S.failnext=null;syncProto();saveFail(k);return}
+    b.classList.remove('busy');b.classList.add('ok');b.removeAttribute('aria-busy');
+    saveT=setTimeout(()=>{main.inert=false;S.saved=snap();S.applied=false;toRead(true)},S.rm?200:T(520))},S.slowsave?3000:T(900))}
+const FAIL={net:["The check-in wasn't saved.",'The connection dropped. Everything you entered is still here.'],server:['Check-in cannot be completed','There is no due check-in or active goal for this client. Everything you entered is still here.'],offline:["You're offline.",'Nothing was lost. Try again when you are back online.']};
+function saveFail(k){const b=$('#bGo');b.classList.remove('busy');b.removeAttribute('aria-busy');main.inert=false;num($('#goL'),'Try again');
+  resize(()=>{$('#sErr').innerHTML=`<p class="alert">${ic('warn')}<span><b>${FAIL[k][0]}</b>${FAIL[k][1]}</span></p>`});if(!S.rm)anim($('#sErr p'),[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{dur:240});
+  $('#alertR').textContent=FAIL[k].join(' ');b.focus({preventScroll:true});
+  // v2: once the pane has grown, the reason is brought clear of the bar (v1 scrolled at once, before the pane had its new height, and left the reason under the bar)
+  setTimeout(()=>{const e=$('#sErr');e&&e.scrollIntoView({block:'nearest',behavior:S.rm?'auto':'smooth'})},S.rm?0:T(300))}
+function clearErr(){const e=$('#sErr');if(e&&e.firstChild)resize(()=>e.innerHTML='')}
+const snap=()=>{const f=S.f,o={kg:toKg(P(f.w)),adh:f.adh,notes:f.notes.trim()};Object.keys(OPT).forEach(k=>{if(P(f[k])!=null)o[k]=P(f[k])});return o};
+
+/* ---- the finished check-in: the verdict and what was entered (the same page at /check-ins/{id}) ---- */
+const KIND={HOLD:['clear','check'],ADJUST_TARGETS:['overdue','target'],ADHERENCE_FOCUS:['overdue','alert'],PLATEAU_PROTOCOL:['overdue','alert'],REFER_REVIEW:['flag','flag'],INSUFFICIENT_DATA:['clear','clock']};
+const goBtn=(e,label,icn='right')=>`<button class="act a-go go sk" data-press="in" data-e="${e}" id="b-${e}"><span class="sw"></span><span class="gl"><span class="roll">${label}</span></span>${ic(icn)}<svg class="i ck" aria-hidden="true"><use href="#i-check"/></svg></button>`;
+const qBtn=(e,label,icn)=>`<button class="qb sk" data-press="in" data-e="${e}" id="q-${e}">${icn?ic(icn):''}<span class="roll">${label}</span></button>`;
+function doneRow(extra=''){const nx=CLIENTS[1];if(S.batch&&S.c==0)return `<div class="s-row">${extra}${goBtn('nextc','Next: '+nx.name)}${qBtn('done','Done')}</div><small class="pg sk">2 of 5 done</small>`;
+  return `<div class="s-row">${extra}${extra?qBtn('done','Done'):goBtn('done','Done','check')}</div>`}
+function plate(){const t=S.at<0?'HOLD':TYPES[S.vt],v=S.at<0?{actual:-.48}:VERDICT[t],c=C(),lose=x=>`${x<0?'Losing':'Gaining'} <b>${rate(x)}</b>`;let title,body='',row;
+  if(S.status=='SKIPPED')return `<section class="vd" aria-labelledby="vT"><h2 class="vt sk" id="vT" tabindex="-1">This check-in was skipped.</h2><p class="vr sk">No weight or adherence was recorded for the week of ${DUE}.</p><div class="s-row">${goBtn('done','Back to '+esc(c.first),'right')}</div></section>`;
+  if(t=='HOLD'){title='Keep the current plan.';body=`<p class="vr sk">${lose(v.actual)} against a planned ${rate(EXPECTED)}.</p>`;row=doneRow()}
+  if(t=='ADJUST_TARGETS'){const dn=v.delta<0;title=`${dn?'Lower':'Raise'} calories by ${NF.format(Math.abs(v.delta))} kcal a day.`;
+    body=`<p class="vr sk">${lose(v.actual)} against a planned ${rate(EXPECTED)}.${v.clamped?' The change was held inside the safe range.':''}</p>
+      <div class="pace2 sk" role="img" aria-label="Planned ${rate(EXPECTED)}, actual ${rate(v.actual)}"><span>Planned</span><i class="pl" style="--w:1"></i><b class="num">${MINUS}${rate(EXPECTED)}</b><span>Actual</span><i style="--w:${Math.min(1,Math.abs(v.actual/EXPECTED)).toFixed(3)}"></i><b class="num">${MINUS}${rate(v.actual)}</b></div>
+      <ul class="kv">${[['Calories',c.plan.kcal,v.targets.kcal,' kcal'],['Protein',c.plan.p,v.targets.p,' g'],['Fat',c.plan.f,v.targets.f,' g'],['Carbs',c.plan.c,v.targets.c,' g']].map(([a,x,y,u])=>`<li><span>${a}</span><b class="num sk">${x!=y?`<s>${NF.format(x)}</s>`:''}${NF.format(y)}${u}</b></li>`).join('')}</ul>`;
+    if(S.applied){body+=`<p class="vr sk"><b>Draft plan v${c.plan.v+1} is ready.</b> It is not published.</p><ul class="diff">${v.diff.map(d=>`<li>${d}</li>`).join('')}</ul>`;row=`<div class="s-row">${goBtn('draft','Open draft v'+(c.plan.v+1))}${qBtn('done','Done')}</div>`}
+    else row=`<div id="aErr"></div><div class="s-row">${goBtn('apply','Apply and draft plan v'+(c.plan.v+1))}${qBtn('done','Keep current plan')}</div>`}
+  if(t=='ADHERENCE_FOCUS'){title='Focus on adherence, not targets.';body=`<p class="vr sk">Off track, but adherence has averaged <b>${N1.format(v.mean)} of 5</b>. Changing targets a client isn't following helps nobody.</p>`;row=doneRow()}
+  if(t=='PLATEAU_PROTOCOL'){title='Consider a diet break.';body=`<p class="vr sk">The trend moved <b>${fw(v.trend)} in ${v.days} days</b> with adherence at ${N1.format(v.mean)} of 5.</p>`;row=doneRow()}
+  if(t=='REFER_REVIEW'){const fl=P(S.saved&&S.saved.sys)>=180||P(S.saved&&S.saved.dia)>=120?['BP_CRISIS']:v.flags;title='Review before continuing.';
+    body=`<ul class="flags">${fl.map(f=>`<li class="sk">${ic('flag')}${FLAGW[f]}</li>`).join('')}</ul><p class="vr sk">Automatic adjustments are paused. Review the client (and involve a physician where appropriate) before changing anything. This is not medical advice.</p>`;row=doneRow()}
+  if(t=='INSUFFICIENT_DATA'){title=`Need ${v.min} weigh-ins over ${v.minSpan} days.`;body=`<p class="vr sk">There are <b>${v.have} over ${v.span} days</b>. Log a weigh-in between check-ins and the verdict will follow.</p>`;row=doneRow(goBtn('vitals','Log vitals'))}
+  return `<section class="vd" aria-labelledby="vT"><h2 class="vt sk" id="vT" tabindex="-1">${title}</h2>${body}${row}</section>`}
+function readHTML(){const t=S.at<0?'HOLD':TYPES[S.vt],c=C(),v=VERDICT[t],k=KIND[t],sk=S.status=='SKIPPED';
+  const s=S.at<0?{kg:lastKg(),adh:c.last.adh,notes:c.last.notes,...Object.fromEntries(Object.keys(OPT).filter(k=>c.last[k]!=null).map(k=>[k,oc(k,c.last[k])]))}:S.saved,base=S.at<0?c.hist[3]:lastKg(),since=S.at<0?c.prev.date:S.first?c.start:c.last.date;
+  const d=+(wu(s.kg)-wu(base)).toFixed(1),rows=[['Weight',`${fw(s.kg)}<small>${d==0?'No change':sg(d)+NB+S.units.weight} since ${since}</small>`],['Adherence',ADH[s.adh-1]]];
+  if(s.rhr!=null)rows.push(['Resting heart rate',s.rhr+' bpm']);if(s.sys!=null)rows.push(['Blood pressure',`${s.sys}/${s.dia} mmHg`]);
+  ['bf','mm','waist','hip','chest'].forEach(k=>{if(s[k]!=null)rows.push([OPT[k][0],`${N1.format(s[k])}${ou(k)=='%'?'':NB}${ou(k)}`])});
+  const msg=v&&v.client&&S.at==0?`<section class="well msgw" aria-labelledby="hMs"><h3 id="hMs">${ic('chat')}A message for ${esc(c.first)}</h3><p class="sk" id="msgT">${v.client}</p><div class="s-row">${qBtn('copy','Copy message','copy')}${qBtn('wa','Open WhatsApp','right')}</div></section>`:'';
+  const aft=S.at<0||sk?'':`<p class="after sk">${ic('clock')}<span>Next check-in <b>${NEXT}</b>.${t=='REFER_REVIEW'?` ${esc(c.first)} is on Today as a red flag, and a notice is in the Inbox.`:t=='ADJUST_TARGETS'||t=='ADHERENCE_FOCUS'?` ${esc(c.first)} is marked off track, and a notice is in the Inbox.`:''}</span></p>`;
+  return `<div class="x"><div class="strip"><span class="kind k-${sk?'clear':k[0]} sk" id="vK">${sk?'':ic(k[1])}${sk?'Skipped':TW[t]}</span></div>${plate()}${msg}${aft}
+    ${sk?'':`<section class="well" aria-labelledby="hI"><div class="hrow"><h3 id="hI">${ic('doc')}What was entered</h3><button class="tb sk" data-press="in" data-e="edit" id="bEdit">Edit inputs</button></div><ul class="kv dl">${rows.map(([a,b])=>`<li><span>${a}</span><b class="num sk">${b}</b></li>`).join('')}<li class="nt"><span>Notes</span><b class="sk">${s.notes?esc(s.notes):'No notes'}</b></li></ul></section>`}</div>`}
+function toRead(fresh,dir=1){S.view='read';S.err={};who();swapMain(readHTML(),dir);setBar(false);ctx(fresh);offT();
+  const t=TYPES[S.vt];
+  if(fresh){if(!S.rm){const l=$('.nwl'),n=$('.nw');if(l){anim(l,[{strokeDashoffset:1},{strokeDashoffset:0}],{dur:420,delay:200});anim(n,[{transform:'scale(0)'},{transform:'scale(1)'}],{...CARD,delay:480})}const k=$('#vK .i');k&&k.classList.add('pop')}
+    if(['REFER_REVIEW','ADJUST_TARGETS','ADHERENCE_FOCUS'].includes(t)){S.unread=5;badge()}
+    say(`${TW[t]}. ${$('#vT').textContent}`)}
+  setTimeout(()=>{const h=$('#vT');h&&h.focus({preventScroll:true});if(!mqDesk.matches)scroll.scrollTo({top:0,behavior:S.rm?'auto':'smooth'})},60);syncProto()}
+function badge(){const b=$('#bdg');b.textContent=S.unread;$('#dock [data-view=Inbox]').setAttribute('aria-label',`Inbox, ${S.unread} unread`);if(ready&&!S.rm)anim(b,[{transform:'scale(1)'},{transform:'scale(1.3)',offset:.35},{transform:'scale(1)'}],{dur:420,ease:SP.ui.ease})}
+function toForm(edit,dir=-1){S.view=edit?'edit':'form';S.err={};if(edit){const s=S.saved;S.f={...blank(),w:String(+wu(s.kg).toFixed(1)),adh:s.adh,notes:s.notes};Object.keys(OPT).forEach(k=>{if(s[k]!=null)S.f[k]=String(s[k])})}
+  S.f0=JSON.stringify(S.f);who();swapMain(formHTML(),dir);setBar(true);hydrate();ctx(false);offT();
+  setTimeout(()=>{if(S.view!='read')$('#i-w').focus({preventScroll:true})},S.rm?0:T(160));syncProto()}
+function apply(){const b=$('#b-apply');if(!b||b.classList.contains('busy'))return;resize(()=>$('#aErr').innerHTML='');
+  b.classList.add('busy');b.setAttribute('aria-busy','true');num($('.roll',b),'Re-solving plan…');say('Re-solving the plan.');
+  setTimeout(()=>{if(S.applyfail){const q=S.applyfail=='quota';S.applyfail=null;syncProto();b.classList.remove('busy');b.removeAttribute('aria-busy');num($('.roll',b),'Try again');
+      const m=q?'Monthly plan generation quota exceeded. The verdict is saved and the plan is unchanged.':'Adjustment generation failed. The verdict is saved and the plan is unchanged.';
+      resize(()=>$('#aErr').innerHTML=`<p class="err">${ic('warn')}<span>${m}</span></p>`);$('#alertR').textContent=m;return}
+    b.classList.remove('busy');b.classList.add('ok');setTimeout(()=>{S.applied=true;resize(()=>{const o=$('.vd',main);o.outerHTML=plate()});if(!S.rm)anim($('.vd',main),[{opacity:.4},{opacity:1}],{dur:240});
+      say(`Draft plan v${C().plan.v+1} is ready.`);const n=$('#b-draft');n&&n.focus({preventScroll:true})},S.rm?200:T(520))},T(1100))}
+
+/* ---- the sheet (shared 9.6): the review step, leaving with unsaved input ---- */
+let shOpener=null,shActs={};
+function openSheet({title,hint,body='',btns,focus}){shOpener=document.activeElement;shActs={};
+  sh.innerHTML=`<h2 id="shT">${title}</h2><p class="hint" id="shH">${hint}</p>${body}<div class="row2">${btns.map(([label,fn,primary],i)=>{shActs['s'+i]=fn;return primary?`<button class="act a-go" data-press="in" data-s="s${i}">${label}</button>`:`<button class="qb" data-press="in" data-s="s${i}">${label}</button>`}).join('')}</div>`;
+  sh.classList.add('on');app.inert=true;body_.classList.add('open');setTimeout(()=>{const f=$(`[data-s=s${focus||0}]`,sh);f&&f.focus({preventScroll:true})},60)}
+function closeSheet(quiet){if(!sh.classList.contains('on'))return;sh.classList.remove('on');body_.classList.remove('open');app.inert=false;if(!quiet&&shOpener&&shOpener.isConnected)shOpener.focus({preventScroll:true})}
+const body_=document.body;
+sh.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){const fn=shActs[b.dataset.s];fn&&fn()}});
+$('#scrim').onclick=()=>closeSheet();
+document.addEventListener('keydown',e=>{if(e.key!='Tab'||!sh.classList.contains('on'))return;const f=$$('button',sh),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()});
+function reviewSheet(){const s=snap(),c=C(),d=+(wu(s.kg)-wu(lastKg())).toFixed(1),rows=[['Weight',`${fw(s.kg)} (${sg(d)}${NB}${S.units.weight})`],['Adherence',ADH[s.adh-1]]];
+  if(s.rhr!=null)rows.push(['Resting heart rate',s.rhr+' bpm']);if(s.sys!=null)rows.push(['Blood pressure',`${s.sys}/${s.dia} mmHg`]);
+  ['bf','mm','waist','hip','chest'].forEach(k=>{if(s[k]!=null)rows.push([OPT[k][0],`${s[k]} ${ou(k)}`])});rows.push(['Notes',s.notes?'Added':'None']);
+  openSheet({title:'Check the numbers',hint:`The engine reads these for <b>${esc(c.name)}</b>. You can edit them afterwards.`,body:`<ul class="kv">${rows.map(([a,b])=>`<li><span>${a}</span><b class="num">${b}</b></li>`).join('')}</ul>`,
+    btns:[['Edit',()=>closeSheet()],[goWord(),()=>{closeSheet(true);$('#bGo').focus({preventScroll:true});submit(true)},1]],focus:1})}
+function leave(dest){if((S.view=='form'||S.view=='edit')&&dirty()){const ed=S.view=='edit';
+    openSheet({title:ed?'Discard your changes?':'Discard this check-in?',hint:ed?'The saved check-in and its verdict stay as they are.':'The weight, adherence and notes you entered have not been saved.',btns:[['Keep editing',()=>closeSheet()],[ed?'Discard changes':'Discard check-in',()=>{closeSheet(true);go(dest)},1]],focus:0});return}
+  go(dest)}
+
+/* ---- stand-ins for everywhere this screen leads ---- */
+const GO={client:n=>[n,'Stand-in for the client page (S04), where a check-in starts and where Done returns.'],today:()=>['Today','Stand-in for Today. A check-in started from Today returns here (O162).'],draft:()=>['Plan editor','Stand-in for the plan editor (S06) with the new draft open.'],vitals:()=>['Log vitals','Stand-in for the vitals form.'],wa:()=>['WhatsApp','Stand-in. The message opens in WhatsApp for the coach to send.']};
+let opener=null;
+function go(k){const [title,text]=(GO[k]||(()=>[k,'Stand-in screen. The dock, the glass and the light carry over to every screen.']))(C().name);opener=document.activeElement;S.stand=title;const s=$('#standin');s.hidden=false;col.classList.add('gone');col.inert=true;app.classList.add('away');
+  s.innerHTML=`<div class="panel glass g2"><h2>${esc(title)}</h2><p>${text}</p><button class="btnq glass g1" data-press="in" id="sBack">Back to the check-in</button></div>`;dockSync();dock.inert=false;app.classList.remove('focus');say(title+'. Stand-in.');setTimeout(()=>{const b=$('#sBack');b&&b.focus({preventScroll:true})},60)}
+function unstand(){if(!S.stand)return;S.stand='';$('#standin').hidden=true;col.classList.remove('gone','away');col.inert=false;app.classList.toggle('focus',S.view!='read');dock.inert=S.view!='read'&&!mqDesk.matches;dockSync();if(opener&&opener.isConnected)opener.focus({preventScroll:true});opener=null}
+function dockSync(){const cur=S.stand&&$(`#dock [data-view="${S.stand}"]`)?S.stand:'Clients';$$('#dock button').forEach(b=>b.dataset.view==cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));thumb(dock)}
+dock.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.stand){S.stand='';$('#standin').hidden=true;col.classList.remove('gone');col.inert=false}leave(b.dataset.view=='Clients'?'client':b.dataset.view)});
+$('#standin').addEventListener('click',e=>{if(e.target.closest('#sBack'))unstand()});
+
+/* ---- events ---- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b||b.getAttribute('aria-disabled')=='true')return;const k=b.dataset.e;
+  if(k=='back')leave(S.from=='today'?'today':'client');
+  if(k=='cancel'){if(S.view=='edit'){if(dirty())leave('client');else toRead(false,1)}else leave(S.from=='today'?'today':'client')}
+  if(k=='submit')submit();
+  if(k=='done')go(S.from=='today'?'today':'client');
+  if(k=='apply')apply();if(k=='draft')go('draft');if(k=='vitals')go('vitals');if(k=='wa')go('wa');
+  if(k=='copy'){const r=$('.roll',b);num(r,'Copied');say('Message copied.');try{navigator.clipboard&&navigator.clipboard.writeText($('#msgT').textContent).catch(()=>{})}catch(_){ }setTimeout(()=>r.isConnected&&num(r,'Copy message'),1600)}
+  if(k=='edit')toForm(true);
+  if(k=='prev'){S.at=-1;toRead(false,-1)}if(k=='next'){S.at=0;toRead(false,1)}
+  if(k=='nextc'){S.c=1;S.first=false;S.f=blank();S.saved=null;S.at=0;toForm(false,1);say('Next: '+C().name)}
+  if(k=='retry')load(T(700))});
+main.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;S.f[k]=e.target.value;if(S.err[k]){delete S.err[k];if((k=='sys'||k=='dia')){delete S.err.sys;delete S.err.dia;resize(()=>{oHelp('sys');oHelp('dia')})}}
+  if(k=='w')resize(wHelp);else if(k=='notes')resize(nHelp);else resize(()=>oHelp(k));const g=$('#goL');if(g&&g.dataset.v=='Try again')num(g,goWord())});
+main.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.matches('input')){e.preventDefault();const all=$$('input,textarea,.adh [tabindex="0"]',main).filter(x=>x.getClientRects().length),i=all.indexOf(e.target);if(all[i+1])all[i+1].focus();else submit()}});
+function setAdh(v,focus){S.f.adh=v;delete S.err.adh;resize(aHelp);if(focus)$(`#adh [data-v="${v}"]`).focus();const g=$('#goL');if(g&&g.dataset.v=='Try again')num(g,goWord())}
+main.addEventListener('click',e=>{const b=e.target.closest('.adh button');if(b)setAdh(+b.dataset.v);const h=e.target.closest('.ah');if(h){const a=h.closest('.ai');accSet(a.classList.contains('on')?null:a.dataset.k)}});
+main.addEventListener('keydown',e=>{const b=e.target.closest('.adh button');if(b){const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key],cur=S.f.adh||(+b.dataset.v);
+    if(d){e.preventDefault();setAdh(Math.min(5,Math.max(1,S.f.adh?cur+d:cur)),true)}if(e.key=='Home'){e.preventDefault();setAdh(1,true)}if(e.key=='End'){e.preventDefault();setAdh(5,true)}if(e.key==' '||e.key=='Enter'){e.preventDefault();e.stopPropagation();setAdh(+b.dataset.v)}return}
+  const h=e.target.closest('.ah');if(h){const all=$$('.ah',main).filter(x=>x.getClientRects().length),i=all.indexOf(h),n={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:all.length-1}[e.key];if(n!=null){e.preventDefault();all[(n+all.length)%all.length].focus()}}},true);
+function setOpen(o){S.open=o;res.classList.toggle('open',o);$('#bMore').setAttribute('aria-expanded',o);$('#bMore').setAttribute('aria-label',o?'Hide the trend, notes and targets':'Show the trend, notes and targets')}
+$('#bMore').onclick=()=>{setOpen(!S.open);syncProto()};
+document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if(sh.classList.contains('on'))closeSheet();else if(!$('#pp').hidden)$('#proto>button').click();else if(S.stand)unstand()});
+addEventListener('beforeunload',e=>{if((S.view=='form'||S.view=='edit')&&dirty()&&!navigator.webdriver){e.preventDefault();e.returnValue=''}});
+const offT=()=>$('#offT').textContent=S.view=='read'?'Offline. This check-in may be out of date.':'Offline. Fill it in now; the verdict needs a connection.';
+
+const unpress=()=>$$('.pressed').forEach(el=>el.classList.remove('pressed'));
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-press]');if(el&&!el.disabled)el.classList.add('pressed')});
+for(const ev of ['pointerup','pointercancel','dragend'])document.addEventListener(ev,unpress);
+document.addEventListener('touchstart',()=>{},{passive:true});
+/* ---- the sky (reference) ---- */
+const KEY=[[5,[255,157,108],[58,167,184]],[13,[255,210,122],[53,201,181]],[20,[255,111,60],[29,111,147]],[22,[255,111,60],[29,111,147]]];
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
+let hour=(()=>{const d=new Date();return Math.min(22,Math.max(5,d.getHours()+d.getMinutes()/60))})();
+function sky(){const w=innerWidth,hh=innerHeight,u=(hour-5)/17;
+  const p0=[-.12*w,.46*hh],p1=[.5*w,.02*hh],p2=[1.12*w,.46*hh],[x,y]=[0,1].map(i=>(1-u)*(1-u)*p0[i]+2*u*(1-u)*p1[i]+u*u*p2[i]);
+  let i=0;while(i<KEY.length-2&&hour>KEY[i+1][0])i++;
+  const t=Math.min(1,Math.max(0,(hour-KEY[i][0])/(KEY[i+1][0]-KEY[i][0])));
+  $('#sun').style.cssText=`left:${x+48}px;top:${y+48}px;--pc:${mix(KEY[i][1],KEY[i+1][1],t)}`;
+  $('#cool').style.cssText=`left:${w-x+48}px;top:${hh*.92+48}px;--pc:${mix(KEY[i][2],KEY[i+1][2],t)}`;
+  $('#time').value=hour;$('#pTime').textContent=`${String(Math.floor(hour)).padStart(2,'0')}:${String(Math.round(hour%1*60)).padStart(2,'0')}`}
+$('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
+
+/* ---- loading (the real layout, breathing), the entrance, and the error with its retry ---- */
+const defSaved=()=>({kg:lastKg()-.6,adh:4,notes:S.text?LONG.notes:'Slept badly Tue and Wed. Gym three times.',rhr:64,sys:122,dia:80});
+const filled=()=>({...blank(),w:String(+wu(lastKg()-.6).toFixed(1)),adh:4,notes:S.text?LONG.notes:'Slept badly Tue and Wed. Gym three times.',rhr:'64',sys:'122',dia:'80'});
+function render(){S.err=S.err||{};if(S.view=='read'&&!S.saved)S.saved=defSaved();who();ctx(S.view=='read'&&S.at==0);main.innerHTML=S.view=='read'?readHTML():formHTML();
+  const f=S.view!='read';bar.hidden=!f;bar.innerHTML=f?barHTML():'';app.classList.toggle('focus',f);dock.inert=f&&!mqDesk.matches;hydrate();setOpen(S.open);offT();badge()}
+function rise(){if(S.rm)return;[res,main,bar].filter(c=>c.getClientRects().length).forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*40}))}
+function load(ms){clearTimeout(load.t);clearTimeout(saveT);S.mode='loading';ready=false;deck.classList.add('loading');deck.classList.remove('failed');deck.setAttribute('aria-busy','true');main.inert=res.inert=bar.inert=true;render();
+  if(ms!=null)load.t=setTimeout(enter,ms);syncProto()}
+function enter(){clearTimeout(load.t);S.mode='ok';deck.classList.remove('loading','failed');deck.removeAttribute('aria-busy');main.inert=res.inert=bar.inert=false;render();ready=true;rise();
+  if(load.dock&&!S.rm){load.dock=0;const d=mqDesk.matches;if(d||S.view=='read')anim(dock,[{transform:d?'translateX(-24px)':'translate(-50%,24px)',opacity:0},{transform:d?'none':'translateX(-50%)',opacity:1}],{...SP.layout,delay:120});
+    if(d)anim($('.brand'),[{transform:'translateX(-24px)',opacity:0},{transform:'none',opacity:1}],{...SP.layout,delay:120})}
+  requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));syncProto()}
+function fail(){clearTimeout(load.t);S.mode='error';ready=false;deck.classList.remove('loading');deck.classList.add('failed');deck.removeAttribute('aria-busy');main.inert=false;bar.hidden=true;
+  main.innerHTML=`<div class="empty flow on" role="alert"><span class="e-ic glass g1">${ic('alert')}</span><h2>Could not load this check-in</h2><p>Check your connection, then try again.</p><button class="btn2" data-press="in" data-e="retry">Try again</button></div>`;syncProto()}
+
+/* ---- prototype controls ---- */
+const theme=()=>{root.dataset.theme=S.pref};
+$('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
+const FW={null:'works',net:'the connection drops',server:'the server says no'},AW={null:'works',quota:'quota exceeded',fail:'fails'},MEAS=[null,'heart','body'];
+function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());body.classList.toggle('offline',S.offline);
+  const on={loading:S.mode=='loading',error:S.mode=='error',offline:S.offline,first:S.first,text:S.text,slowsave:S.slowsave,skipped:S.status=='SKIPPED',batch:S.batch,review:S.review,open:S.open,slow:S.slow,rm:S.rm};
+  for(const k in on)$(`[data-p=${k}]`).setAttribute('aria-pressed',on[k]);
+  $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=units]').textContent=`Units: ${S.units.weight}, ${S.units.length}`;$('[data-p=verdict]').textContent='Verdict the server returns: '+TW[TYPES[S.vt]];
+  $('[data-p=failnext]').textContent='Next save: '+FW[S.failnext];$('[data-p=applyfail]').textContent='Next apply: '+AW[S.applyfail];
+  $('[data-p=meas]').textContent='Open: '+({heart:'body measurements',body:'none'}[S.accOpen]||'heart and blood pressure')}
+const okNow=()=>{if(S.mode!='ok'){clearTimeout(load.t);S.mode='ok';deck.classList.remove('loading','failed');deck.removeAttribute('aria-busy');main.inert=res.inert=bar.inert=false;ready=true}};
+const asForm=f=>{okNow();closeSheet(true);if(S.stand)unstand();clearTimeout(saveT);main.inert=false;S.view='form';S.at=0;S.status='COMPLETED';S.err={};if(f)S.f=f;S.f0=JSON.stringify(blank());render()};
+const asRead=()=>{okNow();closeSheet(true);if(S.stand)unstand();clearTimeout(saveT);main.inert=false;S.view='read';S.saved=S.saved||defSaved();render()};
+$('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{dataset:{}}).dataset.p;if(!p)return;
+  if(p=='theme'){S.pref=S.pref=='dark'?'light':'dark';theme()}
+  if(p=='replay'){load.dock=1;load(T(700))}
+  if(p=='loading'){if(S.mode=='loading')enter();else load(null)}
+  if(p=='error'){if(S.mode=='error')load(T(700));else fail()}
+  if(p=='offline'){S.offline=!S.offline;say(S.offline?$('#offT').textContent:'Back online.')}
+  if(p=='form'){S.c=0;S.saved=null;S.applied=false;S.accOpen=null;asForm(blank());scroll.scrollTop=0}
+  if(p=='fill')asForm(filled());
+  if(p=='invalid'){S.accOpen='heart';asForm({...blank(),w:'0',rhr:'12.5',sys:'190'});validate()}
+  if(p=='odd')asForm({...filled(),w:String(+wu(38.1).toFixed(1))});
+  if(p=='meas'){const n=MEAS[(MEAS.indexOf(S.accOpen)+1)%3];if(S.view=='read'||S.mode!='ok')asForm();accSet(n)}
+  if(p=='first'){S.first=!S.first;if(S.mode=='ok')render()}
+  if(p=='text'){S.text=!S.text;if(S.view=='read')S.saved=defSaved();else if(S.text)S.f={...S.f,w:String(+wu(399.9).toFixed(1)),notes:LONG.notes};if(S.mode=='ok')render()}
+  if(p=='units'){const kg=P(S.f.w)!=null&&!checkW()?toKg(P(S.f.w)):null;S.units=S.units.weight=='kg'?{weight:'lb',length:'in'}:{weight:'kg',length:'cm'};if(kg!=null)S.f.w=String(+wu(kg).toFixed(1));['mm','waist','hip','chest'].forEach(k=>S.f[k]='');if(S.mode=='ok')render()}
+  if(p=='leave'){asForm(filled());leave('client')}
+  if(p=='verdict'){S.vt=(S.vt+1)%TYPES.length;S.applied=false;if(S.view=='read'&&S.mode=='ok'){S.at=0;toRead(false)}}
+  if(p=='failnext')S.failnext={null:'net',net:'server',server:null}[S.failnext];
+  if(p=='slowsave')S.slowsave=!S.slowsave;
+  if(p=='submit'){asForm(filled());submit()}
+  if(p=='read'){S.at=0;S.status='COMPLETED';asRead();scroll.scrollTop=0}
+  if(p=='applyfail')S.applyfail={null:'quota',quota:'fail',fail:null}[S.applyfail];
+  if(p=='edit'){S.at=0;S.status='COMPLETED';asRead();toForm(true)}
+  if(p=='skipped'){S.status=S.status=='SKIPPED'?'COMPLETED':'SKIPPED';S.at=0;asRead()}
+  if(p=='batch'){S.batch=!S.batch;S.from=S.batch?'today':'client';S.c=0;if(S.view=='read'&&S.mode=='ok')render()}
+  if(p=='review')S.review=!S.review;
+  if(p=='open'){okNow();setOpen(!S.open)}
+  if(p=='slow')S.slow=!S.slow;
+  if(p=='rm')S.rm=!S.rm;
+  if(p=='reset'){closeSheet(true);if(S.stand)unstand();S=fresh();theme();scroll.scrollTop=0;load.dock=1;load(T(700))}
+  syncProto()});
+
+const fresh=()=>({stand:'',mode:'loading',view:'form',c:0,at:0,status:'COMPLETED',vt:0,units:{weight:'kg',length:'cm'},f:blank(),f0:JSON.stringify(blank()),err:{},saved:null,applied:false,accOpen:null,unread:4,first:false,text:false,from:'client',batch:false,review:false,open:false,pref:'light',offline:false,failnext:null,applyfail:null,slowsave:false,slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+// keyboard order: on desktop the sidebar comes first; under 1024 the dock stays last. One nav element, moved in the markup (the Today sidebar file's rule)
+function seatDock(){if(mqDesk.matches)$('.brand').after(dock);else app.append(dock);thumb(dock);dock.inert=S.view!='read'&&!mqDesk.matches&&!S.stand}
+mqDesk.addEventListener('change',seatDock);
+S=fresh();theme();seatDock();sky();
+function relayout(){app.classList.add('no-t');$$('.seg').forEach(s=>s.classList.add('no-t'));sky();thumbs();if(S.mode!='error')ctx(S.ctxNew);requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')))}
+addEventListener('resize',relayout);
+// a soft keyboard covers the bottom of the window without resizing it (iOS, Android Chrome): the bar rides above it
+if(window.visualViewport){const kb=()=>root.style.setProperty('--kb',Math.max(0,Math.round(innerHeight-visualViewport.height-visualViewport.offsetTop))+'px');visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(relayout);
+load.dock=1;load(700);
+window.__ci={reset:()=>{closeSheet(true);if(S.stand)unstand();clearTimeout(saveT);clearTimeout(load.t);const o=S;S=fresh();S.pref=o.pref;S.rm=o.rm;S.slow=o.slow;okNow();scroll.scrollTop=0;render();syncProto()},S:()=>S,set:o=>{Object.assign(S,o);syncProto()},render,toRead,toForm,submit,load,enter,fail,validate,accSet,leave,go,unstand,apply,closeSheet,setOpen,defSaved,blank,filled,asForm,asRead,SP};   // for scripted checks only
+})();
+
+</script>
+
+<!-- the defaults here are the owner's app-wide glass: opacity x0.50, blur x0.25, saturation x1.00. "Reset glass" returns to them -->
+<!-- glass tuning: a prototype control, not part of the design. Scales the glass tints' opacity, the blur and the saturation live, and prints the resulting values -->
+<script id="glass-tuner">
+(()=>{const root=document.documentElement,T=['--g1','--g2','--g3','--gd2','--g2f','--thumb','--field'],$=s=>document.querySelector(s);
+const st=document.createElement('style');st.textContent=`
+.gt{position:fixed;z-index:60;right:0;top:52%;font:12px/16px ui-monospace,Menlo,monospace;color:var(--ink,#111)}
+.gt summary{list-style:none;cursor:pointer;writing-mode:vertical-rl;padding:8px 4px;min-height:44px;width:fit-content;margin-left:auto;border:1px dashed currentColor;border-right:0;border-radius:8px 0 0 8px;background:var(--base,#fff);opacity:.85}
+.gt summary::-webkit-details-marker{display:none}
+.gt[open]{right:8px}.gt[open] summary{border-right:1px dashed currentColor;border-radius:8px}
+.gt .gtp{width:244px;margin-top:4px;padding:10px;border:1px dashed currentColor;border-radius:8px;background:var(--base,#fff);display:grid;gap:8px}
+.gt p{margin:0;opacity:.7}
+.gt label{display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.gt input{grid-column:1/-1;width:100%;min-height:28px;margin:0}
+.gt pre{margin:0;white-space:pre-wrap;font:inherit;opacity:.8}
+.gt button{min-height:36px;padding:0 8px;border:1px dashed currentColor;border-radius:6px;font:inherit;background:none;color:inherit;cursor:pointer}
+.g2,.lit .face{-webkit-backdrop-filter:blur(calc(22px*var(--tb,1))) saturate(calc(1 + .6*var(--ts,1)));backdrop-filter:blur(calc(22px*var(--tb,1))) saturate(calc(1 + .6*var(--ts,1)))}
+.g3{-webkit-backdrop-filter:blur(calc(40px*var(--tb,1))) saturate(calc(1 + .7*var(--ts,1)));backdrop-filter:blur(calc(40px*var(--tb,1))) saturate(calc(1 + .7*var(--ts,1)))}
+.card.turn .face{-webkit-backdrop-filter:none;backdrop-filter:none}`;
+document.head.append(st);
+const d=document.createElement('details');d.className='gt';
+d.innerHTML=`<summary aria-label="Glass tuning"><span>glass</span></summary><div class="gtp"><p>GLASS TUNING · not part of the design</p>
+<label>Opacity <output id="gtoO"></output><input type="range" id="gtO" min="40" max="160" step="2" value="50" aria-label="Glass opacity"></label>
+<label>Blur <output id="gtoB"></output><input type="range" id="gtB" min="0" max="250" step="5" value="25" aria-label="Glass blur"></label>
+<label>Saturation <output id="gtoS"></output><input type="range" id="gtS" min="0" max="200" step="5" value="100" aria-label="Glass saturation"></label>
+<pre id="gtV"></pre><button type="button" id="gtR">Reset glass</button></div>`;
+document.body.append(d);
+const O=$('#gtO'),B=$('#gtB'),S=$('#gtS');let base={};
+const read=()=>{T.forEach(t=>root.style.removeProperty(t));const cs=getComputedStyle(root);base={};
+  T.forEach(t=>{const m=cs.getPropertyValue(t).match(/rgba?\(([^)]+)\)/);if(m){const p=m[1].split(/[,\s/]+/).filter(Boolean).map(Number);base[t]=[p[0],p[1],p[2],p[3]==null?1:p[3]]}})};
+const apply=()=>{const k=O.value/100,b=B.value/100,s=S.value/100,out=[];
+  T.forEach(t=>{const v=base[t];if(!v)return;const a=Math.min(1,+(v[3]*k).toFixed(3));root.style.setProperty(t,`rgba(${v[0]},${v[1]},${v[2]},${a})`);if(t=='--g1'||t=='--g2'||t=='--g3')out.push({'--g1':'far','--g2':'near','--g3':'top'}[t]+' '+a)});
+  root.style.setProperty('--tb',b);root.style.setProperty('--ts',s);
+  $('#gtoO').textContent='x'+k.toFixed(2);$('#gtoB').textContent='x'+b.toFixed(2);$('#gtoS').textContent='x'+s.toFixed(2);
+  $('#gtV').textContent=`theme: ${root.dataset.theme||'default'}\nopacity: ${out.join(', ')}\nblur: near ${Math.round(22*b)} px, top ${Math.round(40*b)} px\nsaturate: near ${(1+.6*s).toFixed(2)}, top ${(1+.7*s).toFixed(2)}`;
+  try{localStorage.setItem('glass-tuning-check-in-v2',JSON.stringify([O.value,B.value,S.value]))}catch(e){}};
+try{const v=JSON.parse(localStorage.getItem('glass-tuning-check-in-v2')||'null');if(v){O.value=v[0];B.value=v[1];S.value=v[2]}}catch(e){}
+[O,B,S].forEach(i=>i.addEventListener('input',apply));
+$('#gtR').addEventListener('click',()=>{O.value=50;B.value=25;S.value=100;apply()});
+new MutationObserver(()=>{read();apply()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+read();apply()})();
+</script>
+</body>
+</html>

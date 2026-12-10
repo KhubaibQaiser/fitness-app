@@ -3,7 +3,8 @@
 import { View as RnView, Text, type ViewStyle } from 'react-native';
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
-import { cssBezier, GD_SHEET } from '@gymos/ui';
+import { cssBezier, GD_SHEET, GdIcon } from '@gymos/ui';
+import { GdPressable } from './gd-pressable';
 import type { GdSheetProps } from './gd-sheet-types';
 import { gdWebStyle } from './gd-web-style';
 import { useGdSheet } from './use-gd-sheet';
@@ -24,6 +25,7 @@ export const GdSheet = ({
   onClose,
   title,
   hint,
+  closeName,
   initialFocus,
   returnFocus,
   children,
@@ -93,9 +95,37 @@ export const GdSheet = ({
             padding: phoneLayout ? phone.padding : desktop.padding,
           })}
         >
-          <Text nativeID={s.titleId} style={[s.text.title, { color: s.c.ink }]}>
-            {title}
-          </Text>
+          {closeName === undefined ? (
+            <Text nativeID={s.titleId} style={[s.text.title, { color: s.c.ink }]}>
+              {title}
+            </Text>
+          ) : (
+            // The title and its close button (Tools 5.11, `sh-h`): the button sits 8 into the padding.
+            <RnView
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                marginTop: -8,
+                marginEnd: -8,
+                marginBottom: 8,
+              }}
+            >
+              <Text nativeID={s.titleId} style={[s.text.title, { color: s.c.ink }]}>
+                {title}
+              </Text>
+              <GdPressable
+                role="button"
+                aria-label={closeName}
+                onPress={onClose}
+                style={{ width: 44, height: 44, borderRadius: 22 }}
+                contentStyle={{ alignItems: 'center', justifyContent: 'center', borderRadius: 22 }}
+              >
+                <GdIcon name="x" color={s.c.ink} />
+              </GdPressable>
+            </RnView>
+          )}
           {hint === undefined ? null : (
             <Text
               nativeID={s.hintId}

@@ -1,0 +1,90 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useWindowDimensions, type TextStyle } from 'react-native';
+import { useRouter } from 'solito/navigation';
+import { isWeb, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
+import {
+  gdBreakpoint,
+  gdFontFace,
+  GLASS_DECK_COLORS,
+  glassDeckLook,
+  useGlassDeckMode,
+} from '@gymos/ui';
+import { authType } from '../auth/auth-spec';
+import {
+  notFoundActions,
+  notFoundArea,
+  notFoundSizes,
+  notFoundWordmarkPlace,
+  type NotFoundAction,
+} from './not-found-spec';
+import { useNotFoundEntrance } from './use-not-found-entrance';
+
+/** Weight 650 is a string React Native's `fontWeight` type does not list (see `gdText`). */
+const face = (kind: 'ui' | 'display', weight: 400 | 650, size: number, line: number) =>
+  ({ ...gdFontFace(kind, weight), fontSize: size, lineHeight: line }) as unknown as TextStyle;
+
+const web = (css: object) => (isWeb ? css : {}) as TextStyle;
+
+/**
+ * What the 404 draws from (inbox design.md 5.12, 5.13): the width's sizes and area, the colours, the type,
+ * the ways back and the entrance. The parts mount after the first client frame (the window is unknown on the
+ * server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
+ */
+export const useNotFoundScreen = (signedIn: boolean) => {
+  const mode = useGlassDeckMode();
+  const c = GLASS_DECK_COLORS[mode];
+  const breakpoint = gdBreakpoint(useWindowDimensions().width);
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const entrance = useNotFoundEntrance(signedIn, mounted);
+  const s = notFoundSizes(breakpoint);
+  return {
+    mounted,
+    mode,
+    c,
+    look,
+    sizes: s,
+    area: notFoundArea(breakpoint, signedIn, insets),
+    wordmark: [
+      authType(breakpoint).wordmark,
+      {
+        position: 'absolute',
+        zIndex: 3,
+        color: c.inkSky,
+        ...notFoundWordmarkPlace(breakpoint, insets),
+      },
+    ] as TextStyle[],
+    actions: notFoundActions(signedIn),
+    go: (action: NotFoundAction) => router.push(action.href),
+    text: {
+      figure: {
+        ...face('display', 650, s.figure.size, s.figure.line),
+        letterSpacing: -0.03 * s.figure.size,
+        color: c.inkSky,
+      },
+      title: [
+        face('display', 650, s.title.size, s.title.line),
+        {
+          letterSpacing: -0.02 * s.title.size,
+          color: c.ink,
+          textAlign: 'center',
+          maxWidth: '100%',
+        },
+        web({ overflowWrap: 'anywhere', textWrap: 'balance' }),
+      ] as TextStyle[],
+      line: [
+        face('ui', 400, s.line.size, s.line.line),
+        { color: c.inkSky, textAlign: 'center', marginTop: s.line.above },
+        web({ maxWidth: `${s.line.maxCh}ch`, textWrap: 'pretty' }),
+      ] as TextStyle[],
+    },
+    bind: entrance.bind,
+  };
+};
+
+export type NotFoundScreenModel = ReturnType<typeof useNotFoundScreen>;

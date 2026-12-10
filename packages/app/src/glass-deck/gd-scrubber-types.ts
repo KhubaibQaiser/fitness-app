@@ -5,6 +5,8 @@ export type GdScrubberProps = {
   /** The list column's height and the bottom safe area: the strip is the column less its insets (9.19). */
   columnHeight: number;
   safeBottom: number;
+  /** A list in a box of its own (desktop Clients) gives its own strip, from the column's top, in place of the column's. */
+  strip?: { top: number; height: number };
   /** Only a list longer than 2.5 viewports, showing clients, has one (`gdScrubEnabled`). */
   enabled: boolean;
   /** The list's scroll state, as its scroll view reports it. */

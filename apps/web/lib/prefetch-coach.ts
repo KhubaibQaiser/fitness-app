@@ -1,7 +1,7 @@
 import { dehydrate, QueryClient, type DehydratedState } from '@tanstack/react-query';
 import { qk } from '@gymos/app/api';
 
-export type CoachQuery = 'me' | 'unread' | 'due' | 'clients' | 'notifications';
+export type CoachQuery = 'me' | 'unread' | 'due' | 'notifications';
 
 export const isAuthBlockedStatus = (status: number): boolean => status === 401 || status === 403;
 
@@ -9,7 +9,6 @@ const PATH: Record<CoachQuery, string> = {
   me: '/v1/me',
   unread: '/v1/notifications/unread-count',
   due: '/v1/check-ins',
-  clients: '/v1/clients',
   notifications: '/v1/notifications',
 };
 
@@ -21,8 +20,6 @@ const queryKey = (key: CoachQuery) => {
       return qk.unread;
     case 'due':
       return qk.dueCheckIns;
-    case 'clients':
-      return qk.clients();
     case 'notifications':
       return qk.notifications;
   }

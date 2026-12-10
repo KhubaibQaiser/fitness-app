@@ -23,6 +23,7 @@ import * as dto from '../schemas';
 
 /** Required, so a request without a body is validated too, not passed on as `{}`. */
 const checkInBody = { ...json(dto.completeCheckInBody), required: true };
+const updateBody = { ...json(dto.updateCheckInBody), required: true };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -149,7 +150,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'patch',
       path: '/v1/check-ins/{id}',
       operationId: 'updateCheckIn',
-      request: { params: dto.idParam, body: checkInBody },
+      request: { params: dto.idParam, body: updateBody },
       responses: {
         200: { description: 'Re-run adaptive-engine verdict', ...json(dto.anyObject) },
         ...problemDocs(404, 422),

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { FullViewportFrame } from '@gymos/app/features/shell/full-viewport-frame';
+import { ShellFrame } from '@gymos/app/features/shell/shell-frame';
 import { TodayDeckScreen } from '@gymos/app/features/today-deck/today-deck-screen';
 import { TodayFixtureFrame } from '@gymos/app/features/today-deck/today-fixture-frame';
 
@@ -14,11 +15,13 @@ const Page = async ({
   const { fixture } = await searchParams;
   if (typeof fixture !== 'string') throw new Error('/dev/today needs one ?fixture=<name>');
   return (
-    <FullViewportFrame>
-      <TodayFixtureFrame name={fixture}>
-        <TodayDeckScreen />
-      </TodayFixtureFrame>
-    </FullViewportFrame>
+    <ShellFrame current="/">
+      <FullViewportFrame>
+        <TodayFixtureFrame name={fixture}>
+          <TodayDeckScreen />
+        </TodayFixtureFrame>
+      </FullViewportFrame>
+    </ShellFrame>
   );
 };
 

@@ -14,6 +14,7 @@ import {
   type ClientScope,
   type IntakeDraft,
   type IntakeDraftInput,
+  type Notification,
   type OnboardClientInput,
   type OnboardClientResult,
   type PlanOp,
@@ -21,6 +22,8 @@ import {
   type RosterQuery,
   type SignedClientIntake,
 } from '@gymos/contracts';
+import { markNotices, unmarkNotices } from './notification-marks';
+import type { PulseSnapshot } from './pulse';
 import { qk } from './query-keys';
 
 export { qk };
@@ -75,7 +78,7 @@ export const useClients = (q?: string) =>
  * Roster v2 in keyset pages of 50; shared by the hook and server prefetch. `query.scope` is the
  * Mine / All coaches choice (the server's default when absent); each scope is cached apart.
  */
-export const rosterQueryOptions = (query: Omit<RosterQuery, 'cursor'> = {}) =>
+export const rosterQueryOptions = (query: Omit<RosterQuery, 'cursor' | 'position'> = {}) =>
   infiniteQueryOptions({
     queryKey: qk.roster(query),
     queryFn: ({ pageParam }) =>
@@ -85,7 +88,7 @@ export const rosterQueryOptions = (query: Omit<RosterQuery, 'cursor'> = {}) =>
     placeholderData: keepPreviousData,
   });
 
-export const useRoster = (query: Omit<RosterQuery, 'cursor'> = {}) =>
+export const useRoster = (query: Omit<RosterQuery, 'cursor' | 'position'> = {}) =>
   useInfiniteQuery(rosterQueryOptions(query));
 
 export const useClientDetail = (clientId: string) =>
@@ -107,10 +110,12 @@ export const useClientCheckIns = (clientId: string) =>
 export const useClientProgress = (clientId: string) =>
   useQuery({ queryKey: qk.progress(clientId), queryFn: () => api.clients.progress(clientId) });
 
-export const useCheckIn = (checkInId: string) =>
+/** One check-in; `null` waits (the check-in form has no saved one until its first save). */
+export const useCheckIn = (checkInId: string | null) =>
   useQuery({
-    queryKey: qk.checkIn(checkInId),
-    queryFn: () => api.checkIns.get(checkInId),
+    queryKey: qk.checkIn(checkInId ?? 'none'),
+    queryFn: () => api.checkIns.get(checkInId ?? ''),
+    enabled: checkInId !== null,
   });
 
 export const usePlan = (planId: string | null) =>
@@ -417,6 +422,53 @@ export const useMarkAllRead = () => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.notifications });
       void queryClient.invalidateQueries({ queryKey: qk.unread });
+      void queryClient.invalidateQueries({ queryKey: qk.pulse() });
+    },
+  });
+};
+
+/**
+ * The Inbox's mark read (design.md 7.4, 7.5): one notice by id, or 'all'. The cached list and the pulse's unread
+ * count change at once (`markNotices`), so the row, the chip and the dock change together; a failure puts both
+ * back (only the notices this call turned), logs, tells `onFailed` the corrected unread count, and refetches.
+ */
+export const useMarkNotices = (onFailed?: (unread: number | null) => void) => {
+  const queryClient = useQueryClient();
+  type List = { items: Notification[] };
+  return useMutation({
+    mutationFn: (ids: { id: string } | 'all') =>
+      ids === 'all' ? api.notifications.markAllRead() : api.notifications.markRead(ids.id),
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: qk.notifications, exact: true });
+      const before = {
+        list: queryClient.getQueryData<List>(qk.notifications),
+        pulse: queryClient.getQueryData<PulseSnapshot>(qk.pulse()),
+      };
+      const after = markNotices(before.list, before.pulse, ids, new Date().toISOString());
+      if (after.list !== undefined) queryClient.setQueryData(qk.notifications, after.list);
+      if (after.pulse !== undefined) queryClient.setQueryData(qk.pulse(), after.pulse);
+      return before;
+    },
+    onError: (error, ids, before) => {
+      console.warn('[notifications.markRead] failed; restoring the unread look', {
+        operation: ids === 'all' ? 'notifications.readAll' : 'notifications.read',
+        id: ids === 'all' ? null : ids.id,
+        cause: error.message,
+      });
+      const turned = new Set(
+        before?.list?.items.filter((n) => n.readAt === null).map((n) => n.id) ?? [],
+      );
+      const back = unmarkNotices(
+        queryClient.getQueryData<List>(qk.notifications),
+        queryClient.getQueryData<PulseSnapshot>(qk.pulse()),
+        ids === 'all' ? turned : new Set([ids.id]),
+      );
+      if (back.list !== undefined) queryClient.setQueryData(qk.notifications, back.list);
+      if (back.pulse !== undefined) queryClient.setQueryData(qk.pulse(), back.pulse);
+      onFailed?.(back.pulse?.pulse.unreadCount ?? null);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.notifications });
       void queryClient.invalidateQueries({ queryKey: qk.pulse() });
     },
   });

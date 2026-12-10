@@ -21,4 +21,11 @@ export const skyWebCss = (): string =>
   `background:radial-gradient(closest-side,var(--gd-pool-c),transparent);}` +
   `.gd-vig{position:absolute;inset:0 0 auto;height:260px;background:linear-gradient(var(--gd-vig) 46%,transparent);}` +
   `@media (min-width:1024px){.gd-vig{height:320px;}}` +
+  // Clients (design.md 3.6): the veil stands in for the vignette, whole screen on a phone, the roster side on desktop.
+  `.gd-veil{position:absolute;inset:0;background:var(--gd-veil);}` +
+  `@media (min-width:1024px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 460px,transparent 700px);}}` +
+  `@media (min-width:1280px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 540px,transparent 820px);}}` +
+  // The Inbox (design.md 3.6): 40 px past its column's right edge (248 + 680), then a 180 px fade (280 from 1280).
+  `@media (min-width:1024px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 968px,transparent 1148px);}}` +
+  `@media (min-width:1280px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 968px,transparent 1248px);}}` +
   `.gd-grain{position:absolute;inset:0;opacity:var(--gd-grain-a);background:${GRAIN_DATA_URI};}`;

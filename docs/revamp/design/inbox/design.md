@@ -16,16 +16,16 @@ The Inbox is the coach's list of things that need doing: a red flag, an overdue 
 
 The idea, from the designer's notes and kept by the owner: one far-glass tray of notices, as the Clients roster lies in one tray (shared 9.16), cut into day groups. A notice row says who, what, the one thing to do, and when; an unread notice is louder (a bold name, the state in its colour, a dot) and a read one quiet. The dot is also the way to mark one notice read without opening it. One count, every unread notice, is shown on the "Needs action" chip and on the dock (O259, O262).
 
-The 404 is the deck with its top card missing: two far-glass cards behind an empty, dashed place holding "404", one sentence and the ways back.
+The 404 is the deck with its top card missing: two far-glass cards behind an empty, dashed place holding "404", one sentence and the ways back. Built on web (pull request 399, merged `3a76abaf`); native is not built, and the build log's entry "the 404 on web" lists where the build departs from this text.
 
 ## 2. The real flow today (code on `main`)
 
-Line references are to `main` at 42257a8d.
+Line references are to `main` at 42257a8d. **As built (pull request 398, `7b028299`, O310):** the Inbox is built on web; 2.1 and 2.2 record the code before it, with its changes noted.
 
 ### 2.1 The shipped screens
 
-- **Inbox route:** web `apps/web/app/(coach)/notifications/page.tsx` renders the notifications screen (`packages/app/src/features/notifications/index.tsx`, 105 lines). It reads `useNotifications()` (`index.tsx:33`), shows an `ErrorState` "Could not load alerts." with retry (`:48`), a "Mark all read" ghost button (`:61`), an `EmptyState` "No alerts" (`:68`), and orders rows with HIGH priority first (`:74`); a row with a `deepLink` is a link (`:93`). No groups and no filters.
-- **The bell:** the shell's bell (`packages/app/src/features/shell/app-shell.tsx:51`, `shell-bell`; `native-bell.tsx` on iOS and Android) opens the Inbox. Its count (`use-bell.ts:19-38`, `bell.ts:9-18`) is unread notices beyond those seen when the Inbox was last open, kept per account on the device (O72). O258 replaces the bell with the fifth dock item, and O262 replaces that count rule with every unread notice.
+- **Inbox route:** web `apps/web/app/(coach)/notifications/page.tsx` renders the notifications screen (`packages/app/src/features/notifications/index.tsx`, 105 lines). It reads `useNotifications()` (`index.tsx:33`), shows an `ErrorState` "Could not load alerts." with retry (`:48`), a "Mark all read" ghost button (`:61`), an `EmptyState` "No alerts" (`:68`), and orders rows with HIGH priority first (`:74`); a row with a `deepLink` is a link (`:93`). No groups and no filters. **As built (pull request 398):** web's route renders the Glass Deck Inbox (`packages/app/src/features/inbox/inbox-screen.tsx`) in the sidebar shell; native still renders the old screen, which `apps/mobile` imports.
+- **The bell:** the shell's bell (`packages/app/src/features/shell/app-shell.tsx:51`, `shell-bell`; `native-bell.tsx` on iOS and Android) opens the Inbox. Its count (`use-bell.ts:19-38`, `bell.ts:9-18`) is unread notices beyond those seen when the Inbox was last open, kept per account on the device (O72). O258 replaces the bell with the fifth dock item, and O262 replaces that count rule with every unread notice, narrowed by O309 to every unread notice of a kind the Inbox shows.
 - **404:** web `apps/web/app/not-found.tsx` renders `NotFoundScreen` (`packages/app/src/features/not-found/index.tsx`), with "This screen isn't on the roster" (`:134`) and "View clients" (`:148`); native `apps/mobile/app/+not-found.tsx`. The shipped code draws one 404 for signed in and signed out (the designer's notes).
 
 ### 2.2 The notifications API the design is built on
@@ -37,8 +37,8 @@ Line references are to `main` at 42257a8d.
   - `RED_FLAG`, HIGH, at check-in (`packages/modules/src/coaching/checkins.ts:284-290`): `clientId`, `clientName`, `flags`; link `/clients/{id}`.
   - `OFF_TRACK`, NORMAL, at check-in (`checkins.ts:292-297`): `clientId`, `clientName`, `verdict` (`ADJUST_TARGETS` or `ADHERENCE_FOCUS`); link `/clients/{id}`.
   - `PLAN_NEEDS_REVIEW`, HIGH (`packages/modules/src/nutrition/dietary.ts:214-219`): `clientId`, `planId`, `violation` (`code`, `foodId`, `allergen`, the allergen a code without its `allergen:` prefix, `dietary.ts:257-261`); link `/clients/{id}/plan`. **No client name.**
-  - `CHECKIN_DUE`: in the enum; **nothing writes it** today.
-- **Routes** (`apps/api/src/routes/notifications.ts`): `GET /v1/notifications` (the latest 50 for the user, newest first, `index.ts:33-39`; typed in the contract only as an open object list), `GET /v1/notifications/unread-count` (`{count}`), `POST /v1/notifications/{id}/read`, `POST /v1/notifications/read-all`. The pulse (`GET /v1/pulse`, `apps/api/src/routes/today.ts:70-83`) carries `unreadCount`.
+  - `CHECKIN_DUE`: in the enum; **nothing writes it** today. As built (pull request 398): the daily check-in roll writes it (`checkins-roll.ts`).
+- **Routes** (`apps/api/src/routes/notifications.ts`): `GET /v1/notifications` (the latest 50 for the user, newest first, `index.ts:33-39`; typed in the contract only as an open object list), `GET /v1/notifications/unread-count` (`{count}`), `POST /v1/notifications/{id}/read`, `POST /v1/notifications/read-all`. The pulse (`GET /v1/pulse`, `apps/api/src/routes/today.ts:70-83`) carries `unreadCount`. **As built (pull request 398):** the list is typed in the contract (`Notification`) and each item carries `clientName` (the payload's, or the client row's for a plan-blocked notice) and `overdueDays` (today's count for an overdue check-in, clamped at 0; null for other kinds). The list, the unread count and "Mark all read" cover only the kinds the Inbox shows (`INBOX_NOTIFICATION_TYPES`, O309). No schema change.
 
 ## 3. Layout
 
@@ -83,6 +83,10 @@ A notice row is as tall as what it says: 92 with one status line (`14 + 20 + 20 
 
 ### 3.2 Desktop, designed at 1440x1000
 
+**To be re-laid for the sidebar shell (O281).** The Inbox's desktop layout (3.2 and 3.3) is to be re-laid for the desktop sidebar shell (shared 9.33) under ruling O281, in a later pass; until then the measurements below describe the icon-rail layout.
+
+**As built in the sidebar shell (pull request 398, measured at 1440x1000).** Built as Clients: the column at the shell's content edge, x 248, y 24, `min(680px, 100% - 264px)` wide (`inbox-layout.ts`), under the shell's 76 px page header with the 48/52 title (shared 9.33), so the plate is at y 100 and the tray at 156; the pinned plate stands at y 12. Everything inside the column keeps this section's values (measured: chips 130.6 and 57.1 wide; "Mark all read" 130.3 wide, ending 4 from the plate; rows 664 × 56). The figures below that place the column at 144, the 64 px head and the 32/36 title describe the icon rail.
+
 The dock at the left edge and one column that starts where Clients' column starts (O263): left 144, top 24, as Clients (`docs/revamp/screens/clients.html`, measured by the designer: title at 144, 38 on both).
 
 ```
@@ -115,7 +119,7 @@ Measured at 1440x1000:
 
 ### 3.3 Compact desktop, 1024 to 1279 (measured at 1100x760)
 
-`.col { left: 128px; width: min(680px, 100% - 152px) }`; dock 16 from the left; chips and "Mark all read" 13 px. Everything else as 3.2, moved 16 left.
+`.col { left: 128px; width: min(680px, 100% - 152px) }`; dock 16 from the left; chips and "Mark all read" 13 px. Everything else as 3.2, moved 16 left. **As built (pull request 398):** the column starts at 248 here too, `min(680px, 100% - 264px)` wide; not measured at 1100x760.
 
 | Part            | x     | y   | Width | Height | Notes                  |
 | --------------- | ----- | --- | ----- | ------ | ---------------------- |
@@ -141,7 +145,7 @@ Chips 12 px, padding `0 8px`, gap 4; "Mark all read" 12 px, padding `0 8px 0 6px
 The shared sky (shared 3) with the Clients `veil` layer (Clients doc 3.6), carried to this column:
 
 - Phone: the veil covers the whole screen.
-- Desktop: `linear-gradient(90deg, veil 0, veil 864px, transparent 1144px)` (40 px past the column's right edge, then fading over 280, as Clients does); 1024 to 1279: `veil 848px`, `transparent 1028px` (a 180 px fade, as Clients has there).
+- Desktop: `linear-gradient(90deg, veil 0, veil 864px, transparent 1144px)` (40 px past the column's right edge, then fading over 280, as Clients does); 1024 to 1279: `veil 848px`, `transparent 1028px` (a 180 px fade, as Clients has there). **As built (pull request 398):** the same rule from the column's new edge: the veil runs to 40 px past the column's right edge (968 at 1440x1000), then fades over 280 px, 180 px from 1024 to 1279.
 - On the 404 the page veil fades out (opacity over 240 ms) and the 404's own round veil shows (5.12).
 
 ### 3.7 z-order
@@ -171,7 +175,7 @@ The shared offline pill (shared 9.29), between the head and the plate, with 12 p
 The shared search plate (shared 9.17) without its search well: one row, `display: flex`, `justify-content: space-between`, items centred, gap 4, padding 4, radius 24, height 44 (36 + 8). Far glass at rest with no drop shadow; near glass with `shadow` once rows pass beneath (4). While loading it is `aria-busy="true"` and its counts are hidden.
 
 - **Chips** (shared 9.1, inside the plate with no glass of their own), the group named "Show": **Needs action** {count} and **All** {count}, each count rolling (shared 10.4). Buttons `min-height: 36px`, `min-width: 44px`, padding `0 12px` (desktop ≥ 1024 `0 14px`), 13 px (14 at 1280 and up, 13 from 1024 to 1279, 12 under 360), radius 20, thumb radius 20; a transparent 4 px overhang above and below (44 to touch). "Needs action" is on by default.
-  - Needs action: the unread notices (O259). Its count is the unread count (O259, O262).
+  - Needs action: the unread notices (O259). Its count is the unread count (O259, O262), of the kinds the Inbox shows (O309).
   - All: every notice in the list. Its count is the list's length (at most 50).
 - **"Mark all read"**: a text button at the plate's right end: flex, gap 6, `min-height: 36px`, padding `0 12px 0 8px` (desktop `0 14px 0 10px`; under 360 `0 8px 0 6px`, gap 4), radius 20, 13 px (14 at 1280 and up, 13 from 1024 to 1279, 12 under 360) weight 500 `ink`, line height 1, no wrap; the `check` icon 16 px, stroke 2.2; the same 4 px overhang. It presses like every control. Shown only while there is an unread notice and the list has loaded; otherwise opacity 0 over 240 ms and hidden. Offline: opacity .4, no input. Focus ring offset −2 px.
 
@@ -241,7 +245,7 @@ Measured at 390x844: "Inbox clear" note 16, 64, 358 × 300, disc 167, 106, title
 
 ### 5.11 The dock
 
-The shared five-item dock (shared 9.3, O261), Inbox current (`aria-current="page"`), with the count (shared 9.3, "The Inbox count"): every unread notice (O262), shown on the Inbox too (v3 choice 1, O267), so on the Inbox the same number is on the chip and on the dock. Selecting Inbox from another dock screen slides the thumb and the rows arrive (7.1); selecting it on the Inbox does nothing.
+The shared five-item dock (shared 9.3, O261), Inbox current (`aria-current="page"`), with the count (shared 9.3, "The Inbox count"): every unread notice of a kind the Inbox shows (O262, O309), shown on the Inbox too (v3 choice 1, O267), so on the Inbox the same number is on the chip and on the dock. Selecting Inbox from another dock screen slides the thumb and the rows arrive (7.1); selecting it on the Inbox does nothing.
 
 ### 5.12 The 404, signed in
 
@@ -305,7 +309,7 @@ Opening a notice marks it read and goes to its `deep_link` (5.5), a pushed scree
 
 **Not drawn:**
 
-- Offline with nothing loaded. Not specified in the prototype (open point 3).
+- Offline with nothing loaded. Not specified in the prototype (open point 3). As built (pull request 398): the error note stands, as Clients' (O200).
 - The dock count while the pulse is pending or failing. Not specified in the prototype (open point 5).
 - A notice whose check-in is already done or plan already fixed (a resolved notice). Not drawn; v1 question 15 recommended an API change for it, and O257 approved the file as drawn, without it (open point 9).
 - More than 50 notices: the list ends at 50 with its end line (9).
@@ -447,27 +451,27 @@ Rule (O178): only what the database already holds; an API may change or be added
 
 ### 10.1 Element to column or API field
 
-| Element                                  | Source                                                                                                                                                                                                                                                                          |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The list (latest 50, newest first)       | `GET /v1/notifications`                                                                                                                                                                                                                                                         |
-| Kind: icon, words, colour, action        | `notifications.type` (5.5)                                                                                                                                                                                                                                                      |
-| Client name, initials                    | `payload.clientName` (overdue, red flag, off track). **Plan blocked: API change only**: its payload has `clientId` and no name, so the list joins `clients.name`                                                                                                                |
-| "Check-in {N} days overdue"              | **API change only**: today's count from `check_ins.scheduled_for` through `payload.checkInId`. `payload.overdueDays` is the count on the day the notice was written, and one notice is written per check-in, so it goes stale (v1 question 4, approved by O257)                 |
-| "Check-in due today" rows                | **API change only** (O260): the daily job writes a `CHECKIN_DUE` notification (the type exists; nothing writes it), carrying the client's name as the overdue notice does and the link `/clients/{id}/check-in` that the row's action opens. Without it these rows never appear |
-| "Off track: …"                           | `payload.verdict` (`ADJUST_TARGETS`, `ADHERENCE_FOCUS`)                                                                                                                                                                                                                         |
-| "Plan blocked: {allergen} restriction"   | `payload.violation.allergen` (a code; its words are open point 1)                                                                                                                                                                                                               |
-| Time, full time, groups                  | `notifications.created_at`, grouped on the device in the coach's time zone                                                                                                                                                                                                      |
-| Unread look, mark, "Needs action" filter | `notifications.read_at` is null                                                                                                                                                                                                                                                 |
-| "Needs action" count and the dock count  | `Pulse.unreadCount` (or `GET /v1/notifications/unread-count`); both always the same number (O262)                                                                                                                                                                               |
-| "All" count, "Show all {N}"              | the list's length (at most 50)                                                                                                                                                                                                                                                  |
-| Where a row goes                         | `notifications.deep_link`                                                                                                                                                                                                                                                       |
-| Mark one read (button, swipe, opening)   | `POST /v1/notifications/{id}/read`                                                                                                                                                                                                                                              |
-| "Mark all read"                          | `POST /v1/notifications/read-all`                                                                                                                                                                                                                                               |
-| A new notice arriving                    | the pulse's `unreadCount` changes, then the list is fetched again; no other polling (S12 spec)                                                                                                                                                                                  |
-| A resolved notice                        | not drawn; would be **API change only** (whether its check-in is still due, from `check_ins.status`) (open point 9)                                                                                                                                                             |
-| 404 signed in or out                     | the session; no data                                                                                                                                                                                                                                                            |
+| Element                                  | Source                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The list (latest 50, newest first)       | `GET /v1/notifications`                                                                                                                                                                                                                                                                                                |
+| Kind: icon, words, colour, action        | `notifications.type` (5.5)                                                                                                                                                                                                                                                                                             |
+| Client name, initials                    | `payload.clientName` (overdue, red flag, off track). **Plan blocked: API change only**: its payload has `clientId` and no name, so the list joins `clients.name` (built, pull request 398: `clientName`)                                                                                                               |
+| "Check-in {N} days overdue"              | **API change only**: today's count from `check_ins.scheduled_for` through `payload.checkInId`. `payload.overdueDays` is the count on the day the notice was written, and one notice is written per check-in, so it goes stale (v1 question 4, approved by O257). Built (pull request 398): `overdueDays`, clamped at 0 |
+| "Check-in due today" rows                | **API change only** (O260): the daily job writes a `CHECKIN_DUE` notification (the type exists; nothing writes it), carrying the client's name as the overdue notice does and the link `/clients/{id}/check-in` that the row's action opens. Without it these rows never appear. Built (pull request 398)              |
+| "Off track: …"                           | `payload.verdict` (`ADJUST_TARGETS`, `ADHERENCE_FOCUS`)                                                                                                                                                                                                                                                                |
+| "Plan blocked: {allergen} restriction"   | `payload.violation.allergen` (a code; its words are open point 1)                                                                                                                                                                                                                                                      |
+| Time, full time, groups                  | `notifications.created_at`, grouped on the device in the coach's time zone                                                                                                                                                                                                                                             |
+| Unread look, mark, "Needs action" filter | `notifications.read_at` is null                                                                                                                                                                                                                                                                                        |
+| "Needs action" count and the dock count  | `Pulse.unreadCount` (or `GET /v1/notifications/unread-count`); both always the same number (O262); only the kinds the Inbox shows (O309)                                                                                                                                                                               |
+| "All" count, "Show all {N}"              | the list's length (at most 50)                                                                                                                                                                                                                                                                                         |
+| Where a row goes                         | `notifications.deep_link`                                                                                                                                                                                                                                                                                              |
+| Mark one read (button, swipe, opening)   | `POST /v1/notifications/{id}/read`                                                                                                                                                                                                                                                                                     |
+| "Mark all read"                          | `POST /v1/notifications/read-all`                                                                                                                                                                                                                                                                                      |
+| A new notice arriving                    | the pulse's `unreadCount` changes, then the list is fetched again; no other polling (S12 spec)                                                                                                                                                                                                                         |
+| A resolved notice                        | not drawn; would be **API change only** (whether its check-in is still due, from `check_ins.status`) (open point 9)                                                                                                                                                                                                    |
+| 404 signed in or out                     | the session; no data                                                                                                                                                                                                                                                                                                   |
 
-Unused by this design: `priority` (the order is by time), `payload.flags` (the red flag's codes; the client page shows them), `payload.violation.foodId`, `PLAN_PUBLISHED`, `MILESTONE`, `SYSTEM`.
+Unused by this design: `priority` (the order is by time), `payload.flags` (the red flag's codes; the client page shows them), `payload.violation.foodId`, `PLAN_PUBLISHED`, `MILESTONE`, `SYSTEM`. Since O309 those three kinds are not listed, counted or marked by "Mark all read"; they stay unread in the table.
 
 ### 10.2 Changes needed (no database change)
 
@@ -476,6 +480,8 @@ Unused by this design: `priority` (the order is by time), `payload.flags` (the r
 3. The daily check-in job writes `CHECKIN_DUE` (O260).
 4. The app's bell count rule (`bell.ts`, `use-bell.ts`) is replaced by the plain unread count on the dock (O262); the seen number kept on the device goes.
 5. The list response is typed in the contract (today an open object list), so the rows' fields are checked at the boundary. A contract change for the contracts lane.
+
+**As built (pull request 398):** items 1, 2, 3 and 5 are done. Item 4: on web the bell is gone (pull request 391); native still draws its bell, and its number now leaves out the kinds the Inbox does not show (O309).
 
 ## 11. What was left out, and why
 
@@ -535,8 +541,8 @@ The list: at most 50 rows of varying height, so a plain `ScrollView` or a `FlatL
 For the owner or a designer. Each gives the prototype's current choice.
 
 1. **The allergen's words.** `payload.violation.allergen` is a code (the restriction code without `allergen:`). How a code reads in "Plan blocked: {allergen} restriction" (for example a two-word allergen) is not specified in the prototype; the file shows plain words ("peanut").
-2. **Counts above the list's 50.** The "Needs action" count and the dock count are every unread notice, but the list holds the latest 50, so with older unread notices the count is higher than the rows "Needs action" shows. Not specified in the prototype.
-3. **Offline with nothing loaded.** Not drawn. Clients' ruled answer (O200, Clients doc 6) is the error note; whether the Inbox does the same is not specified in the prototype.
+2. **Counts above the list's 50.** The "Needs action" count and the dock count are every unread notice of a shown kind (O309), but the list holds the latest 50, so with older unread notices the count is higher than the rows "Needs action" shows. Not specified in the prototype.
+3. **Offline with nothing loaded.** Not drawn. Clients' ruled answer (O200, Clients doc 6) is the error note; whether the Inbox does the same is not specified in the prototype. As built (pull request 398): the error note; not ruled.
 4. **Opening a notice offline.** The file opens it and leaves it unread. Whether a read is queued for when the connection returns is not specified in the prototype (v1 choice 14 kept the mark controls off offline).
 5. **The dock count while the pulse is pending or failing.** Not drawn; the shipped bell shows no badge then.
 6. **Focus after coming back from an opened notice.** The file sends focus to the first row; under "Needs action" the opened row has left the list. Not specified for the product.

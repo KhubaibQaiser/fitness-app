@@ -192,6 +192,7 @@ export {
   GD_GLASS_TUNING,
   GLASS_BLUR,
   GLASS_IOS_BLUR_INTENSITY,
+  GLASS_LENS_FILL,
   GLASS_SOLID,
   GLASS_TINTS,
 } from './glass-deck/tuning';
@@ -199,9 +200,14 @@ export { GLASS_DECK_STRENGTH, KIND_LIGHT_PCM } from './glass-deck/kind-lights';
 export type { LightKind } from './glass-deck/kind-lights';
 export type { GlassDeckMode } from './glass-deck/mode';
 export { useGlassDeckMode } from './glass-deck/use-glass-deck-mode';
-export { GD_TYPE_ROLES, GD_TEXT_GROWTH, gdBreakpoint } from './glass-deck/type-roles';
+export {
+  GD_COMPACT_MIN_PX,
+  GD_TYPE_ROLES,
+  GD_TEXT_GROWTH,
+  gdBreakpoint,
+} from './glass-deck/type-roles';
 export type { GdBreakpoint, GdTypeRole } from './glass-deck/type-roles';
-export { gdTextStyle } from './glass-deck/text-style';
+export { gdSegmentLabelStyle, gdTextStyle } from './glass-deck/text-style';
 export { gdFontFace } from './glass-deck/font-family';
 export { GD_SPACE, GD_PHONE_GUTTER, GD_CARD_PADDING, GD_TOUCH_TARGET } from './glass-deck/spacing';
 export { GD_RADIUS, GD_RADIUS_ROUND } from './glass-deck/radii';
@@ -218,6 +224,7 @@ export type { GdIconName } from './glass-deck/gd-icon-shapes';
 export { GD_BEZIER, GD_MS, GD_SPRINGS, cssBezier, scaleMs } from './glass-deck/gd-motion';
 export { gdSpringCurve, gdSpringEasing, sampleSpring } from './glass-deck/gd-spring-curve';
 export { gdAnimate, resolveAnim } from './glass-deck/gd-anim';
+export type { GdKeyframe } from './glass-deck/gd-anim';
 export { GD_ICON_SWAP, GD_ICON_SWAP_POSE, gdIconSwapFrames } from './glass-deck/gd-icon-swap-spec';
 export type { GdIconSwapRole } from './glass-deck/gd-icon-swap-spec';
 export { useGdPress } from './glass-deck/use-gd-press';
@@ -238,8 +245,12 @@ export { gdRingDiameter, gdRingFigureText } from './glass-deck/gd-ring-maths';
 export { insetRing } from './glass-deck/native-styles';
 export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
+export type { GdWeighIn } from './glass-deck/gd-chart-maths';
 export { GdListTray } from './glass-deck/gd-list-tray';
 export { GdListRow } from './glass-deck/gd-list-row';
+// The Inbox's notice row (shared 9.28) is its own part on the same press and parts stylesheet.
+export { useGdRow } from './glass-deck/use-gd-row';
+export { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './glass-deck/gd-parts-web-css';
 export type { GdListRowProps } from './glass-deck/gd-list-row-props';
 export { GdFocusLens } from './glass-deck/gd-focus-lens';
 export { GdWaitingRow } from './glass-deck/gd-waiting-row';
@@ -257,13 +268,25 @@ export type { GdListLayout, GdRowKind } from './glass-deck/gd-list-logic';
 export {
   GD_BUTTON,
   GD_DOCK,
+  GD_DOCK_BADGE,
   GD_EMPTY_NOTE,
   GD_ICON_BUTTON,
   GD_SEGMENTED,
+  GD_SHELL,
   GD_SKELETON,
+  gdDockBadge,
+  gdDockBadgeRose,
+  gdInboxName,
+  gdShellGutter,
 } from './glass-deck/gd-controls-spec';
 export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
-export { GD_SEARCH, gdChipSizing, gdPlateHeight, gdPlatePinned } from './glass-deck/gd-search-spec';
+export {
+  GD_SEARCH,
+  gdChipSizing,
+  gdPlateHeight,
+  gdPlatePinned,
+  gdPlateShadow,
+} from './glass-deck/gd-search-spec';
 export { GD_SEARCH_STYLE_HREF, gdSearchWebCss } from './glass-deck/gd-search-web-css';
 export {
   GD_SCRUB,
@@ -319,6 +342,7 @@ export {
 } from './glass-deck/gd-form-logic';
 export { gdWellShadowCss, gdWellShadowNative } from './glass-deck/gd-form-look';
 export { GD_FORM_STYLE_HREF, gdFormWebCss } from './glass-deck/gd-form-web-css';
+export { GD_GLASS_CLASS, GD_GLASS_STYLE_HREF, glassDeckWebCss } from './glass-deck/glass-web-css';
 export type { GdBox, GdCodeCell, GdGoPhase } from './glass-deck/gd-form-logic';
 export { gdButtonLook } from './glass-deck/gd-button-look';
 export type { GdButtonKind, GdButtonLook } from './glass-deck/gd-button-look';

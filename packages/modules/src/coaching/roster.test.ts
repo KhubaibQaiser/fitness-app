@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { DateTime } from 'luxon';
@@ -125,6 +126,25 @@ describe('listRoster status on the outlet calendar day', () => {
   });
 });
 
+describe('listRoster status order', () => {
+  it('puts the longest overdue first inside the overdue rank, before the name', async () => {
+    const principal = await resolvePrincipal(db, seeded.coachUserId);
+    const scope = resolveClientScope(principal, 'mine');
+    if (!scope.ok) throw new Error(scope.error.code);
+    // Noon UTC on the 12th: Karachi is on the 12th, so the 9th is 3 days overdue and the 10th 2.
+    const page = await listRoster(db, {
+      scope: scope.value,
+      query: { q: 'Ahead', sort: 'status', dir: 'asc' },
+      now: DateTime.fromISO('2026-12-12T12:00:00Z', { zone: 'utc' }),
+    });
+    if (!page.ok) throw new Error(page.error.code);
+    expect(page.value.items.map((row) => [row.name, row.status?.daysOverdue])).toEqual([
+      ['Ahead Previous Day', 3],
+      ['Ahead Current Day', 2],
+    ]);
+  });
+});
+
 describe('latest weight with a replaced reading', () => {
   it('listRoster skips a replaced vitals row', async () => {
     const clientId = await addDueClient('Roster Replaced Weight', seeded.outletId, '2026-12-10');
@@ -154,4 +174,37 @@ describe('latest weight with a replaced reading', () => {
     });
     expect(rows.map((row) => row.latestWeightKg)).toEqual([79]);
   });
+});
+
+describe('listRoster with a status code it does not know', () => {
+  it.each(['status', 'name'] as const)(
+    'sort=%s: throws instead of ranking or counting it as another status',
+    async (sort) => {
+      const [client] = await db
+        .insert(s.clients)
+        .values({ outletId: seeded.outletId, name: 'Mystery Code', sex: 'F', status: 'active' })
+        .returning();
+      if (!client) throw new Error('client insert failed');
+      await db
+        .insert(s.coachAssignments)
+        .values({ coachId: seeded.coachId, clientId: client.id, outletId: seeded.outletId });
+      await db.insert(s.clientAttention).values({
+        clientId: client.id,
+        score: 10,
+        reasons: [{ code: 'MYSTERY', weight: 10, since: '2026-11-01T00:00:00Z' }],
+        computedAt: '2026-11-01T00:00:00Z',
+      });
+      const principal = await resolvePrincipal(db, seeded.coachUserId);
+      const scope = resolveClientScope(principal, 'mine');
+      if (!scope.ok) throw new Error(scope.error.code);
+      try {
+        await expect(
+          listRoster(db, { scope: scope.value, query: { q: 'Mystery Code', sort, dir: 'asc' } }),
+        ).rejects.toThrow('unknown roster status code MYSTERY');
+      } finally {
+        await db.delete(s.clientAttention).where(eq(s.clientAttention.clientId, client.id));
+        await db.update(s.clients).set({ status: 'archived' }).where(eq(s.clients.id, client.id));
+      }
+    },
+  );
 });

@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GymOS · Tools (v2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap">
+<style>
+/* Tools (S10) in the Glass Deck language. Tokens, sky, veil, glass, press, segmented control, rolling counts, the empty note, the dock,
+   the field well, the proto strip and reduced motion are the approved Clients prototype's, copied unchanged through the Account v2 file. */
+:root{
+  color-scheme:light;
+  --base:#e4eceb; --vig:rgba(228,236,235,.5); --veil:rgba(228,236,235,.62);
+  --ink:#0c1f23; --ink-2:#34494c; --ink-sky:#0c1f23;
+  --flag:#a12f18; --over:#774600; --draft:#0a5c55;
+  --g1:rgba(255,255,255,.58); --g2:rgba(255,255,255,.62); --g3:rgba(255,255,255,.78); --gd2:rgba(255,255,255,.5);
+  --edge:rgba(12,31,35,.07); --edge-hi:rgba(255,255,255,.98); --edge-lo:rgba(255,255,255,.5); --sheen:rgba(255,255,255,.4); --rule:rgba(12,31,35,.13);
+  --shadow:0 1px 1px rgba(16,48,56,.05),0 14px 34px -12px rgba(16,48,56,.24);
+  --shadow-near:0 2px 2px rgba(16,48,56,.06),0 30px 70px -18px rgba(16,48,56,.36);
+  --lens:#0c1f23; --on-lens:#f2f7f6;
+  --thumb:rgba(255,255,255,.75); --field:rgba(255,255,255,.55); --hover:rgba(255,255,255,.3);
+  --scrim:rgba(20,44,50,.28); --arc:rgba(12,31,35,.18);
+  --pool-a:.8; --need-a:.55; --grain-a:.035; --lm:65%;
+  --focus:#0c1f23;
+  --well:rgba(12,31,35,.05); --well-sh:rgba(16,48,56,.22); --well-lo:rgba(255,255,255,.85); --well-lip:rgba(255,255,255,.6); --g2f:rgba(255,255,255,.7); --lift-sh:rgba(16,48,56,.34);
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --base:#0a2329; --vig:rgba(10,35,41,.62); --veil:rgba(10,35,41,.62);
+  --ink:#f4f8f7; --ink-2:#cad8d7; --ink-sky:#ffffff;
+  --flag:#ffc7ba; --over:#ffd99f; --draft:#a3ecdf;
+  --g1:rgba(4,24,28,.72); --g2:rgba(4,24,28,.66); --g3:rgba(5,26,31,.8); --gd2:rgba(4,24,28,.6);
+  --edge:rgba(255,255,255,.1); --edge-hi:rgba(255,255,255,.46); --edge-lo:rgba(255,255,255,.14); --sheen:rgba(255,255,255,.06); --rule:rgba(255,255,255,.16);
+  --shadow:0 1px 1px rgba(0,0,0,.22),0 14px 34px -10px rgba(0,0,0,.5);
+  --shadow-near:0 2px 2px rgba(0,0,0,.25),0 30px 70px -16px rgba(0,0,0,.62);
+  --lens:#f4f8f7; --on-lens:#061417;
+  --thumb:rgba(255,255,255,.13); --field:rgba(255,255,255,.07); --hover:rgba(255,255,255,.05);
+  --scrim:rgba(2,10,12,.5); --arc:rgba(255,255,255,.14);
+  --pool-a:.5; --need-a:.34; --grain-a:.06; --lm:100%;
+  --focus:#f4f8f7;
+  --well:rgba(0,0,0,.26); --well-sh:rgba(0,0,0,.55); --well-lo:rgba(255,255,255,.09); --well-lip:rgba(255,255,255,.06); --g2f:rgba(6,28,33,.8); --lift-sh:rgba(0,0,0,.6);
+}
+:root{
+  --k:1;
+  --t-press:calc(80ms*var(--k)); --t-fade:calc(140ms*var(--k)); --t-move:calc(240ms*var(--k)); --t-ui:calc(390ms*var(--k)); --t-rel:calc(420ms*var(--k)); --t-card:calc(440ms*var(--k));
+  --sp-ui:cubic-bezier(.3,1.3,.55,1); --sp-card:cubic-bezier(.3,1.4,.5,1); --out:cubic-bezier(.16,1,.3,1);
+  --f-ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:"Schibsted Grotesk","Onest",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --wellbox:inset 0 2px 4px -1px var(--well-sh),inset 0 -1px 0 var(--well-lo),0 1px 0 var(--well-lip);   /* the auth screens' well, named */
+  --rh:68px;   /* one roster row */
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{overflow:hidden;-webkit-text-size-adjust:100%}
+body{background:var(--base);color:var(--ink);font:400 16px/24px var(--f-ui);overflow:hidden;overflow:clip;position:relative;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+::selection{background:var(--lens);color:var(--on-lens)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+.a-go:focus-visible,.btn2:focus-visible{outline-color:var(--on-lens);outline-offset:-4px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.k-flag{--c:var(--flag);--pc:#ff6a4d}.k-overdue{--c:var(--over);--pc:#ffb347}.k-draft{--c:var(--draft);--pc:#35c9b5}.k-clear{--c:var(--ink-2);--pc:#3fd98a}
+.k-flag,.k-overdue,.k-draft,.k-clear{--pcm:color-mix(in srgb,var(--pc) var(--lm),white)}
+
+/* ---------- the sky (reference, unchanged) ---------- */
+.sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:var(--base)}
+.sky-in{position:absolute;inset:-48px}
+.pool{position:absolute;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;opacity:var(--pool-a);background:radial-gradient(closest-side,color-mix(in srgb,var(--pc) var(--lm),white),transparent)}
+.pool.sun{animation:drift-a calc(46s*var(--k)) ease-in-out infinite alternate}
+.pool.cool{animation:drift-b calc(58s*var(--k)) ease-in-out infinite alternate}
+@keyframes drift-a{to{transform:translate3d(5vmax,3vmax,0) scale(1.06)}}
+@keyframes drift-b{to{transform:translate3d(-6vmax,-4vmax,0) scale(.95)}}
+/* new: the veil. The reference lays --vig over the top 260 px so the title holds its contrast on open sky. Here text runs the whole height,
+   so a veil runs the whole height of the roster: the base colour at 62% in both themes (light needs .62, not --vig's .5, for the red state line to reach 4.5:1).
+   Not glass: no edge, no shadow, no blur. */
+.veil{position:absolute;inset:0;background:var(--veil)}
+.grain{position:absolute;inset:0;opacity:var(--grain-a);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- glass, one recipe per depth (reference, unchanged) ---------- */
+.glass{position:relative;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--tint);box-shadow:inset 0 0 0 1px var(--edge),var(--sh,var(--shadow))}
+.g1{--tint:var(--g1)}
+.g2{--tint:var(--g2);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+.g3{--tint:var(--g3);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(40px) saturate(1.7);backdrop-filter:blur(40px) saturate(1.7)}
+.g2::before,.g3::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,var(--edge-hi),transparent 34%,transparent 66%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g2,.g3{--tint:var(--g3)}}
+
+/* ---------- press (reference) ---------- */
+[data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);-webkit-user-select:none;user-select:none}
+[data-press].pressed,[data-press]:active{transition-duration:var(--t-press);transition-timing-function:ease-out}
+[data-press].pressed,[data-press]:active{transform:scale(.96)}
+
+/* ---------- segmented control and rolling counts (reference) ---------- */
+.seg{position:relative;display:flex;border-radius:22px;padding:4px}
+.seg .thumb{position:absolute;left:0;top:0;border-radius:18px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge);pointer-events:none;transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui)}
+.no-t .thumb,.seg.no-t .thumb{transition:none}
+.seg button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:18px;font-size:14px;line-height:1;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color var(--t-fade) linear,transform var(--t-rel) var(--sp-ui)}
+.seg [aria-pressed=true],.seg [aria-current=page]{color:var(--ink);font-weight:650}
+.seg .n{color:var(--ink-2);font-weight:500}
+.seg button:focus-visible{outline-offset:-2px}
+.roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;font-weight:650}
+.roll>span{display:block}
+.roll>span+span{position:absolute;left:0;top:0}
+
+.act{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+.a-go{flex:1;background:var(--lens);color:var(--on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45)}
+.a-go .i{transition:transform var(--t-move) var(--out)}
+@media (hover:hover){.a-go:hover .i{transform:translateX(3px)}}
+
+:root{--t-lay:calc(492ms*var(--k));--sp-lay:cubic-bezier(.3,1.3,.55,1)}
+@media (hover:hover){.seg button:hover{color:var(--ink)}}
+/* ---------- layout: phone. One column that scrolls ---------- */
+.app{position:relative;z-index:1;height:100%;max-width:520px;margin:0 auto}
+.t{transition:opacity var(--t-move)}
+.gone{opacity:0;pointer-events:none}
+.no-t .t,.no-t .offl{transition:none}
+.col{position:absolute;inset:calc(var(--safe-t) + 12px) 16px 0}
+#scroll{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 0 calc(var(--safe-b) + 96px);border-radius:28px 28px 0 0}
+#scroll::-webkit-scrollbar{display:none}
+.head{display:flex;align-items:center;min-height:52px;padding:0 0 12px}
+h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky)}
+.offl{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.offl>div{min-height:0;overflow:hidden}
+.offl p{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:2px 12px 2px 8px;border-radius:10px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);font-size:13px;line-height:20px;color:var(--ink-2)}
+.offl .i{width:14px;height:14px;stroke-width:2.2}
+.offline .offl{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+
+/* the pane: mid glass, radius 28, 12 px padding, so the 16-radius wells are concentric with it (shared 9.10, the client page's pane) */
+.pane{border-radius:28px;padding:12px;display:grid;gap:8px}
+.pane>*{min-width:0}
+.lnk{display:inline;font:inherit;font-weight:650;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;border-radius:6px;position:relative}
+.lnk::after{content:"";position:absolute;inset:-12px -8px}
+/* wells (shared 4, 9.27) */
+.well{border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox)}
+.well h3{display:flex;align-items:center;gap:6px;min-height:20px;margin-bottom:4px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.well h3 .i{width:14px;height:14px;stroke-width:2.2}
+.sv{margin-left:auto;font-weight:500}
+.sv .roll{font-weight:500}
+.kv{list-style:none;padding:0}
+.kv li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font-size:14px;line-height:20px;border-top:1px solid var(--rule)}
+.kv li:first-child{border-top:0}
+.kv span{color:var(--ink-2);flex:none}
+.kv b{font-weight:500;min-width:0;text-align:right;overflow-wrap:anywhere}
+/* a setting row: its name (and a small line), then its choice. The choice is the section control's quiet track (shared 9.23, phone values) */
+.pr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--rule)}
+h3+.pr{border-top:0}
+.pr>div:first-child{min-width:0}
+.pr b{display:block;font:500 16px/20px var(--f-ui)}
+.pr small,.lr small{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}
+.ch{flex:none;padding:3px;border-radius:17px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:opacity var(--t-move)}
+.ch .thumb{border-radius:14px}
+.ch button{min-height:34px;min-width:44px;padding:0 12px;font-size:13px;border-radius:14px}
+.ch button::after{content:"";position:absolute;inset:-5px 0}
+.ch.off{opacity:.4;pointer-events:none}
+/* a row that goes somewhere (the menu row, shared 9.25) */
+.lr{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:12px;text-align:left}
+.lr span{flex:1;min-width:0}
+.lr b{display:block;font:500 16px/20px var(--f-ui)}
+.lr>.i{color:var(--ink-2)}
+.lr:focus-visible{outline-offset:-2px}
+@media (hover:hover){.lr:hover{background:var(--hover)}}
+/* ---------- the centred note (reference's empty state) ---------- */
+.empty{position:absolute;inset:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transform:scale(.96);pointer-events:none;transition:opacity var(--t-move),transform var(--t-card) var(--sp-card)}
+.empty .e-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px;color:var(--ink)}
+.empty .e-ic .i{width:24px;height:24px}
+.empty p{margin-top:4px;font-size:15px;line-height:22px;color:var(--ink-sky);max-width:30ch;text-wrap:pretty}
+.empty.on{opacity:1;transform:none;pointer-events:auto}
+.empty h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky);max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.btn2{margin-top:20px;min-height:48px;padding:0 24px;border-radius:16px;background:var(--lens);color:var(--on-lens);font-weight:650}
+#none{position:relative;inset:auto;min-height:300px;display:none}
+#none.on{display:flex}
+
+
+.empty.flow{position:relative;inset:auto;display:none;padding:32px 16px 24px}
+.empty.flow.on{display:flex}
+.empty.flow h2,.empty.flow p{color:var(--ink)}
+/* ---------- the dock (reference) ---------- */
+.dock{--tint:var(--g1);position:absolute;z-index:20;left:50%;bottom:calc(var(--safe-b) + 12px);transform:translateX(-50%);width:min(360px,calc(100% - 32px));border-radius:26px}
+.dock .thumb{border-radius:22px}
+.dock button{flex:1 1 0;flex-direction:column;gap:4px;min-height:56px;padding:0;border-radius:22px;font-size:12px}
+.dock .i{width:22px;height:22px}
+.standin{position:absolute;inset:var(--safe-t) 0 0;z-index:5;padding:16px;animation:rise var(--t-move) var(--out)}
+.standin .panel{border-radius:28px;padding:24px}
+.standin h2{font:650 32px/36px var(--f-display);letter-spacing:-.025em}
+.standin p{margin-top:8px;color:var(--ink-2);max-width:44ch}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+
+
+.standin .btnq{margin-top:20px}
+.btnq{min-height:48px;padding:0 24px;border-radius:16px;font-weight:500}
+.ib{position:relative;display:block}
+.bdg{position:absolute;left:13px;top:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--lens);color:var(--on-lens);font:650 11px/18px var(--f-ui);text-align:center}
+.scrim{position:absolute;inset:0;z-index:50;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move)}
+.sheet{position:absolute;z-index:51;left:8px;right:8px;bottom:calc(var(--safe-b) + 8px);max-width:504px;margin:0 auto;max-height:calc(100% - var(--safe-t) - 32px);overflow:auto;border-radius:32px;padding:24px;
+  transform:translateY(56px);opacity:0;visibility:hidden;transition:transform calc(180ms*var(--k)) cubic-bezier(.5,0,.9,.4),opacity calc(180ms*var(--k)),visibility 0s calc(180ms*var(--k))}
+.open .scrim{opacity:1;pointer-events:auto}
+.sheet.on{transform:none;opacity:1;visibility:visible;transition:transform calc(400ms*var(--k)) var(--out),opacity var(--t-move)}
+.sheet h2{font:650 24px/28px var(--f-display);letter-spacing:-.02em}
+.sheet .hint{margin-top:4px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.f{min-width:0;margin-top:16px}
+.fld{position:relative;display:block;height:56px;border-radius:16px;background:var(--well);box-shadow:var(--wellbox);transition:background-color var(--t-move),box-shadow var(--t-move)}
+.lb{position:absolute;left:16px;top:8px;z-index:1;display:flex;gap:3px;font:500 12px/16px var(--f-ui);color:var(--ink-2);pointer-events:none;transition:color var(--t-fade) linear}
+.lb .req{font-style:normal;color:var(--flag);font-weight:600}
+.fld input{position:absolute;inset:0;width:100%;height:100%;padding:26px 16px 6px;border:0;border-radius:inherit;background:none;outline:0;caret-color:var(--ink);font:400 16px/24px var(--f-ui);text-overflow:ellipsis}
+.fld:has(input:focus){background:var(--field);outline:2px solid var(--focus);outline-offset:-2px}
+.fld:has(input:focus) .lb{color:var(--ink)}
+.bad .fld{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent),var(--wellbox)}
+.msg{padding:4px 16px 0;font:500 14px/20px var(--f-ui);color:var(--flag)}
+.msg:empty{display:none}
+.fld ::placeholder{color:color-mix(in srgb,var(--ink-2) 60%,transparent);opacity:1}
+.msg{display:flex;gap:6px;overflow:hidden}
+.msg .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+/* ---------- prototype controls: off-system on purpose (reference) ---------- */
+.proto{position:absolute;z-index:80;right:0;top:calc(var(--safe-t) + 160px);font:500 12px/1.2 ui-monospace,Menlo,monospace;color:#111}
+.proto>button{writing-mode:vertical-rl;padding:8px 2px;min-height:52px;background:#fffd;color:#111;border:1px dashed #111;border-right:0;border-radius:6px 0 0 6px;position:relative}
+.proto>button::after{content:"";position:absolute;inset:-6px 0 -6px -22px}
+.proto .pp{position:absolute;right:26px;top:-60px;width:196px;background:#fff;border:1px dashed #111;border-radius:6px;padding:8px;display:grid;gap:2px}
+.proto .pp b{font-weight:700;padding:2px 4px 4px}
+.proto .pp button{text-align:left;padding:8px;border-radius:4px;color:#111;min-height:32px}
+.proto .pp button:hover{background:#eee}
+.proto .pp button[aria-pressed=true]{background:#111;color:#fff}
+.proto .pp label{display:grid;gap:4px;padding:6px 8px}
+.proto .pp input{width:100%;accent-color:#111}
+.proto :focus-visible{outline-color:#111}
+
+
+.proto .pp{width:208px;max-height:calc(100dvh - 24px);overflow:auto;top:-148px}
+.proto .pp hr{border:0;border-top:1px dashed #111;margin:4px 0}
+/* ---------- reduced motion: fades and cuts only, nothing left hidden (reference) ---------- */
+.rm *,.rm *::before,.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important}
+.rm [data-press].pressed,.rm [data-press]:active{transform:none;opacity:.8}
+@media (max-width:374px){
+  .pr{flex-direction:column;align-items:stretch;gap:8px;padding:10px 0 12px}
+  .ch button{flex:1 1 0;padding:0 6px}
+}
+@media (max-width:359px){.ch button{font-size:12px}}
+
+/* ================= Tools (S10). Everything above is the approved Clients prototype's, copied unchanged (through the Account v2 file). =================
+   New here: the results pane that pins (the pinned bar's fill, shared 9.22, on a pane), the fold inside it, the labelled slider,
+   the unit in a field well's label row, the BMI band scale and the macro bar. The chooser is the Inbox's filter plate holding the
+   segmented control; the choices inside wells are the section control (9.23); the five-item dock and its count are the Inbox's (v3). */
+:root{--bar:rgba(243,247,246,.86)}[data-theme=dark]{--bar:rgba(8,32,38,.88)}   /* shared 2.1: the pinned bar's fill */
+.deck{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.deck>*{min-width:0}
+.plate{--tint:var(--g1);--sh:none;border-radius:24px}
+.plate .thumb,.plate button{border-radius:20px}
+.plate button{flex:1 1 0;padding:0 6px}
+
+/* the results pane. On the phone it stays at the top of the scroller while the inputs pass beneath; once they do it takes the pinned bar's fill and shadow */
+.res{position:sticky;top:0;z-index:6;border-radius:28px;padding:12px 8px 12px 20px;transition:box-shadow var(--t-move)}
+.rbk{position:absolute;inset:1px;border-radius:inherit;background:var(--bar);opacity:0;transition:opacity var(--t-move);pointer-events:none}
+.res>:not(.rbk){position:relative}
+.res.stuck .rbk{opacity:1}
+.res.stuck{--sh:0 1px 0 var(--edge),0 16px 24px -20px var(--lift-sh)}
+.top{display:flex;align-items:center;gap:4px}
+.hero{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:72px}
+.hm{flex:1;min-width:0}
+.hl{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.hn{font:650 28px/32px var(--f-display);letter-spacing:-.02em;overflow-wrap:anywhere}
+.hn small{font:500 14px/20px var(--f-ui);letter-spacing:0;color:var(--ink-2);white-space:nowrap}
+.hn .roll{font-weight:650}
+.hsb{display:flex;gap:6px;min-height:20px;font-size:14px;line-height:20px;color:var(--ink-2);text-wrap:pretty}
+.hsb.c{color:var(--c);font-weight:500}
+.hsb .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.hsb .i.pop{animation:pop var(--t-rel) var(--sp-ui)}
+@keyframes pop{35%{transform:scale(1.16)}}
+.side{flex:none;display:grid;gap:4px;transition:opacity var(--t-move)}
+.side div{display:flex;gap:8px;justify-content:flex-end;align-items:baseline}
+.side dt{font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.side dd{font:650 14px/20px var(--f-ui)}
+.side .roll{font-weight:650}
+.more{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.more .i{transition:transform var(--t-ui) var(--sp-ui)}
+.res.open .more .i{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;padding-right:12px;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.fold>div{min-height:0;overflow:hidden}
+.res.open .fold{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.fold .kv{margin-top:8px;border-top:1px solid var(--rule)}
+.fold .kv span{flex:1 1 auto;min-width:0}
+.fold .kv b{flex:none;white-space:nowrap}
+.fold .kv b .roll{font-weight:500}
+.kv small{display:block;font-size:12px;line-height:16px}
+.kv li.cur span,.kv li.cur b{color:var(--ink);font-weight:650}
+.fold .hlp{padding-bottom:2px}
+/* three numbers side by side (macro split), and the bar that shows their shares */
+.tri{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px}
+.tri .hn{font-size:24px;line-height:28px}
+.tri.long{grid-template-columns:minmax(0,1fr)}
+.tri.long>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.tri.long .hn{margin-left:auto}
+.tri.long .hsb{order:-1;flex:1}
+.tri.long .hl{order:-2}
+.sw{width:8px;height:8px;border-radius:50%;background:var(--lens)}
+.s2{opacity:.55}.s3{opacity:.28}
+.mbar{grid-column:1/-1;display:flex;gap:2px;height:8px;margin-top:6px}
+.mbar i{flex:var(--w) 1 0;min-width:4px;border-radius:4px;background:var(--lens);transition:flex-grow var(--t-lay) var(--sp-lay)}
+/* the BMI band scale: four bands, the WHO cut points under the gaps, a lens marker with a halo */
+.scale{position:relative;height:38px;margin-top:6px}
+.scale .bd{position:absolute;top:8px;height:6px;border-radius:3px;background:var(--bc);opacity:var(--need-a)}
+.scale .mk{position:absolute;top:2px;left:calc(var(--p,0)*100%);width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--lens);box-shadow:0 0 0 4px color-mix(in srgb,var(--lens) 16%,transparent),0 4px 10px -4px rgba(0,0,0,.45);transition:left var(--t-ui) var(--sp-ui),opacity var(--t-move)}
+.scale .mk.no{opacity:0}
+.scale .tk{position:absolute;top:22px;transform:translateX(-50%);font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+
+/* inputs: field wells with the unit in the label row, choices on the section control's quiet track, and the labelled slider */
+.fg{display:flex;flex-wrap:wrap;gap:8px}
+.fg .f{flex:1 1 92px;margin-top:0}
+.fg.n4 .f{flex-basis:40%}
+.fg~.pr{margin-top:8px;border-top:0}
+.un{position:absolute;right:16px;top:8px;z-index:1;font:400 12px/16px var(--f-ui);color:var(--ink-2);pointer-events:none}
+.secs{display:flex}
+.secs button{flex:1 1 0;padding:0 6px}
+.pace .thumb{transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui),opacity var(--t-move)}
+.sub{display:block;margin:14px 0 6px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.vl{margin-top:10px;font:500 16px/20px var(--f-ui);text-wrap:pretty}
+h3+.vl{margin-top:4px}
+.vl span{color:var(--ink-2);font-weight:400}
+#paceV{font-size:14px}
+.sl{position:relative;height:44px;touch-action:pan-y;transition:opacity var(--t-move)}
+.sl .rail{position:absolute;left:14px;right:14px;top:19px;height:6px;border-radius:3px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px var(--rule)}
+.sl .fill{position:absolute;top:0;bottom:0;left:calc(var(--a,0)*100%);right:calc((1 - var(--b,0))*100%);border-radius:3px;background:var(--lens)}
+.sl .tks{position:absolute;left:14px;right:14px;top:0;height:0}
+.sl .tk{position:absolute;top:10px;left:calc(var(--x)*100%);width:2px;height:6px;margin-left:-1px;border-radius:1px;background:var(--ink-2)}
+.sl .tk.fl{top:28px;background:var(--flag)}
+.sl .knob{position:absolute;top:8px;left:calc(var(--v,0)*(100% - 28px));width:28px;height:28px;border-radius:50%;background:var(--lens);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 6px 14px -6px rgba(0,0,0,.45);pointer-events:none;transition:scale var(--t-rel) var(--sp-ui)}
+.sl .knob::after{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--on-lens)}
+.sl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;-webkit-appearance:none;appearance:none;background:none}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:44px}
+.sl input::-moz-range-thumb{width:28px;height:44px;border:0}
+.sl input:active{cursor:grabbing}
+.sl:has(input:active) .knob{scale:1.14}
+.sl:has(input:focus-visible) .knob{outline:2px solid var(--focus);outline-offset:3px}
+.sl.glide .knob{transition:left var(--t-ui) var(--sp-ui),scale var(--t-rel) var(--sp-ui)}
+.sl.glide .fill{transition:left var(--t-ui) var(--sp-ui),right var(--t-ui) var(--sp-ui)}
+.sl.off,.ends.off{opacity:.4;pointer-events:none}
+.ends{display:flex;justify-content:space-between;gap:12px;font:400 12px/16px var(--f-ui);color:var(--ink-2);transition:opacity var(--t-move)}
+.hlp{margin-top:8px;font:400 12px/16px var(--f-ui);color:var(--ink-2);text-wrap:pretty}
+.hlp.c{display:flex;gap:6px;font:500 14px/20px var(--f-ui);color:var(--c)}
+.hlp.c .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.hlp .lnk::after{inset:-14px -8px}
+.lr+.lr{position:relative}
+.lr+.lr::before{content:"";position:absolute;left:8px;right:8px;top:0;border-top:1px solid var(--rule)}
+/* loading: every block keeps its own box and breathes (shared 9.8), so nothing moves when the numbers arrive */
+@keyframes breathe{to{opacity:.35}}
+.loading .sk{color:transparent!important;border-radius:8px;background:var(--field);box-shadow:none;animation:breathe calc(1.3s*var(--k)) ease-in-out infinite alternate}
+.loading .sk>*{visibility:hidden}
+.loading .fld.sk{border-radius:16px}
+.loading .ch.sk{border-radius:17px}
+.loading .plate,.loading .res,.loading #inp{pointer-events:none}
+.loading .plate{opacity:.4}
+.loading .more{opacity:0}
+.failed .plate,.failed .res{display:none}
+@media (max-width:1023px){.res.open .side{opacity:0}}
+@media (max-width:359px){.secs button{padding:0 3px;font-size:12px}.res{padding-left:16px}.side{display:none}.hn{font-size:24px;line-height:28px}.tri .hn{font-size:20px;line-height:24px}}
+
+/* ---- v2: Guides leave the page. Two ways in, behind the proto switch "Guides": a fourth tab (A), or a round help button opening the shared sheet (B) ---- */
+.hb{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);--tint:var(--g1);--sh:none}
+.head .hb{margin:-2px 0 -2px auto}
+[data-guides=tab] #bHelp,[data-guides=panel] .gtab{display:none}
+.deck.g .res{display:none}
+/* the accordion (new part): a header row, a chevron that turns, a body that folds open on the layout spring; one open at a time */
+.ai+.ai{border-top:1px solid var(--rule)}
+.ah{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);min-height:52px;padding:6px 8px;margin:0 -8px;border-radius:12px;text-align:left}
+.ah span{flex:1;min-width:0}
+.ah b{display:block;font:500 16px/20px var(--f-ui)}
+.ah small{display:block;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.ah>.i{color:var(--ink-2);transition:transform var(--t-ui) var(--sp-ui)}
+.ah[aria-expanded=true]>.i{transform:rotate(180deg)}
+.ah:focus-visible{outline-offset:-2px}
+@media (hover:hover){.ah:hover{background:var(--hover)}}
+.ab{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.ab>div{min-height:0;overflow:hidden}
+.ai.on .ab{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.ab p{padding:2px 0 14px;font-size:14px;line-height:20px;max-width:70ch;text-wrap:pretty}
+.acc+.lr,.lr+.lr{position:relative}
+.acc+.lr::before{content:"";position:absolute;left:8px;right:8px;top:0;border-top:1px solid var(--rule)}
+.sh-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px -8px 8px 0}
+.sheet .gh{margin:12px 0 4px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.sheet .empty.flow{padding:32px 0}
+.rm .sheet *{transition:none!important}   /* under reduced motion the sheet fades as one; without this each nested level re-ran a 120 ms visibility fade after its parent's */
+.rm .sheet .ab,.rm .sheet .ah>.i{transition:opacity 120ms!important}
+@media (max-width:359px){[data-guides=tab] .plate button{font-size:13px;padding:0 2px}}
+
+/* the brand the sidebar shows and the line under the title (desktop only) */
+.brand{display:none;font:750 20px/24px var(--f-display);letter-spacing:-.03em;color:var(--ink-sky)}
+.date{display:none;font-size:14px;line-height:20px;color:var(--ink-sky);white-space:nowrap}
+
+/* ---------- desktop: the sidebar shell (owner-approved, app-wide). The sidebar, brand, count and header rules are the Today-in-the-sidebar file's
+   (prototype-today-sidebar-v1), values unchanged. Content starts at 248 and runs left to right; nothing is centred; past its width the sky stays open ---------- */
+@media (min-width:1024px){
+  .dock{left:16px;top:16px;bottom:16px;transform:none;width:216px;flex-direction:column;justify-content:flex-start;gap:4px;border-radius:28px;padding:84px 12px 12px}
+  .dock button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 14px;border-radius:16px;font-size:15px}
+  .dock .thumb{border-radius:16px}
+  .dock button:last-of-type{margin-top:auto}
+  .brand{display:block;position:absolute;z-index:21;left:42px;top:44px}
+  .dock .ib{display:contents}
+  .dock .bdg{position:static;order:3;margin-left:auto}
+  .head{display:grid;grid-template-columns:auto auto 1fr;align-items:center;align-content:start;column-gap:12px;padding:0;min-height:76px}
+  .head .date{grid-column:1/-1;grid-row:2}
+  .head .hb{grid-row:1;grid-column:2;margin:4px 0 0}
+  .sheet{left:auto;right:24px;top:24px;bottom:24px;width:372px;margin:0;max-height:none;padding:32px;transform:translateX(40px)}
+  h1{font-size:48px;line-height:52px;letter-spacing:-.03em}
+  .date{display:block;font-size:16px;line-height:24px}
+  .proto{left:auto;right:0;top:24px}
+  .proto>button{border-left:1px dashed #111;border-right:0;border-radius:6px 0 0 6px}
+  .proto>button::after{inset:-6px 0 -6px -22px}
+  .proto .pp{top:0}
+  /* Tools in the shell: inputs and Guides on the left, results on the right, 960 px at most */
+  .veil{background:linear-gradient(90deg,var(--veil) 0,var(--veil) calc(288px + min(960px,100vw - 264px)),transparent calc(568px + min(960px,100vw - 264px)))}
+  .app{max-width:none}
+  .col{inset:24px 16px 0 248px}
+  #scroll{padding-bottom:24px}
+  .offl p{margin:8px 0 0}
+  .deck{margin-top:16px;max-width:960px;grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"pl pl" "in rs" "gd rs";gap:12px 16px;align-items:start}
+  .plate{grid-area:pl;justify-self:start}
+  .plate button{flex:none;padding:0 18px}
+  .res{grid-area:rs;padding:24px}
+  #inp{grid-area:in}#gd{grid-area:gd}
+  .hero{display:block;min-height:0}
+  .hn{font-size:40px;line-height:44px}
+  .tri .hn{font-size:28px;line-height:32px}
+  .hsb{margin-top:4px}
+  .side,.more{display:none}
+  .fold{grid-template-rows:1fr;opacity:1;visibility:visible;padding-right:0}
+  .fold .kv{margin-top:16px}
+  .scale{margin-top:12px}
+  .well{padding:16px}
+  .ch button{font-size:14px;padding:0 16px}
+  .secs button{padding:0 6px}
+  .fg.n4 .f{flex-basis:20%}
+  #paceV{font-size:16px}
+  .standin{inset:24px 16px 24px 248px;padding:0}
+  .standin .panel{max-width:620px;padding:32px}
+}
+@media (min-width:1024px) and (max-width:1279px){.deck{grid-template-columns:minmax(0,1fr) 320px}}
+</style>
+</head>
+
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="sky-in">
+    <div class="pool sun" id="sun"></div>
+    <div class="pool cool" id="cool"></div>
+  </div>
+  <div class="veil"></div>
+  <div class="grain"></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M4.500 12h15M13.500 6l6 6-6 6"/></symbol>
+<symbol id="i-today" viewBox="0 0 24 24"><path d="M3.500 6.500l1.800 1.800L8.500 5M3.500 13l1.800 1.800L8.500 11.500M12 7h8.500M12 13.500h8.500M4 19.500h16.500"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.500 13.500l2.600-7.900a1.500 1.500 0 011.400-1.100h9a1.500 1.500 0 011.400 1.100l2.600 7.900v4.500a1.500 1.500 0 01-1.500 1.500H5A1.500 1.500 0 013.500 18zM3.500 13.500h5l1 2.500h5l1-2.500h5"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M3.500 7h9M17.500 7h3M3.500 17h3M11.500 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.300 19c1.100-2.300 3.200-3.500 5.700-3.500s4.600 1.200 5.700 3.500"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10.500h10a1.500 1.500 0 011.500 1.500v6a1.500 1.500 0 01-1.500 1.500H7A1.500 1.500 0 015.500 18v-6A1.500 1.500 0 017 10.500zM8.500 10.500V8a3.500 3.500 0 017 0v2.500"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.500h7l4 4V20a.500.500 0 01-.500.500h-10.500a.500.500 0 01-.500-.500V4a.500.500 0 01.500-.500zM14 3.500v4h4M9.500 12.500h5M9.500 16h5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.500 8.500h3l1.500-2.500h6l1.500 2.500h3a1 1 0 011 1v8.500a1 1 0 01-1 1h-15a1 1 0 01-1-1V9.500a1 1 0 011-1z"/><circle cx="12" cy="13.500" r="3.500"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><path d="M5 4.500h14a.500.500 0 01.500.500v14a.500.500 0 01-.500.500H5a.500.500 0 01-.500-.500V5a.500.500 0 01.500-.500zM4.500 16l4.500-4.500 4 4 2.500-2.500 4 4"/><circle cx="15.500" cy="8.500" r="1.500"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.500 7V4.500h5V7M7 7l.800 12.500h8.400L17 7M10 10.500v6M14 10.500v6"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M7 3.500v6.500a2.500 2.500 0 005 0V3.500M9.500 3.500v17M17 20.500v-7c-1.700-.500-2.500-2-2.500-4.500 0-3 1-5 2.500-5.500z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.700a2.500 2.500 0 114 2c-.900.600-1.500 1.100-1.500 2.100M12 16.400v.2"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3.500L5.500 13.500H11l-1 7 7.500-10H12z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 11.900v.2"/></symbol>
+</defs></svg>
+
+<div class="app no-t" id="app">
+  <span class="brand" aria-hidden="true">GymOS</span>
+  <main class="col t" id="col" aria-labelledby="ttl">
+    <div id="scroll">
+      <header class="head"><h1 id="ttl">Tools</h1><p class="date">Calculators and guides</p><button class="hb glass" data-press="in" id="bHelp" aria-haspopup="dialog" aria-label="Guides"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg></button></header>
+      <div class="offl" id="offl" role="status"><div><p><svg class="i" aria-hidden="true"><use href="#i-off"/></svg>Offline. The calculators still work.</p></div></div>
+      <div class="deck loading" id="deck" aria-busy="true">
+        <div class="plate seg glass g1 no-t" role="group" aria-label="Calculator" id="plate"><span class="thumb"></span><button data-press="in" data-c="tdee" aria-pressed="true">TDEE</button><button data-press="in" data-c="bmi" aria-pressed="false">BMI</button><button data-press="in" data-c="macros" aria-pressed="false">Macro split</button><button class="gtab" data-press="in" data-c="guides" aria-pressed="false">Guides</button></div>
+        <section class="res glass g2" id="res" aria-labelledby="resT"><span class="rbk" aria-hidden="true"></span><h2 class="sr" id="resT">Result</h2>
+          <div class="top"><div class="hero" id="hero"></div><button class="more" data-press="in" id="bMore" aria-expanded="false" aria-controls="fold" aria-label="Show the working"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div>
+          <div class="fold" id="fold"><div id="foldIn"></div></div>
+        </section>
+        <div class="pane glass g2" id="inp"></div>
+      </div>
+    </div>
+  </main>
+  <section class="standin" id="standin" hidden></section>
+  <nav class="dock seg glass g2 no-t" aria-label="Main" id="dock">
+    <span class="thumb"></span>
+    <button data-press="in" data-view="Today"><svg class="i" aria-hidden="true"><use href="#i-today"/></svg>Today</button>
+    <button data-press="in" data-view="Clients"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Clients</button>
+    <button data-press="in" data-view="Inbox" aria-label="Inbox, 4 unread"><span class="ib"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="bdg" aria-hidden="true">4</span></span><span aria-hidden="true">Inbox</span></button>
+    <button data-press="in" data-view="Tools" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Tools</button>
+    <button data-press="in" data-view="Account"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Account</button>
+  </nav>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet glass g3" id="shG" role="dialog" aria-modal="true" aria-labelledby="gT"><div class="sh-h"><h2 id="gT">Guides</h2><button class="hb" data-press="in" id="gX" aria-label="Close guides"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><div id="gBody"></div></div>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<div class="proto" id="proto">
+  <button aria-expanded="false" aria-controls="pp" aria-label="Prototype controls">proto</button>
+  <div class="pp" id="pp" hidden>
+    <b>prototype controls</b>
+    <button data-p="theme">Theme: light</button>
+    <button data-p="replay">Replay entrance</button>
+    <button data-p="loading" aria-pressed="false">State: loading</button>
+    <button data-p="error" aria-pressed="false">State: error</button>
+    <button data-p="fail" aria-pressed="false">Next load fails</button>
+    <button data-p="slowload" aria-pressed="false">Loading takes 3 s</button>
+    <button data-p="offline" aria-pressed="false">State: offline</button>
+    <hr>
+    <button data-p="guides">Guides: a fourth tab (A)</button>
+    <button data-p="gopen">Open the guides</button>
+    <button data-p="deep">Deep link: Goal calories</button>
+    <button data-p="calc">Calculator: TDEE</button>
+    <button data-p="empty">Empty: clear the fields</button>
+    <button data-p="invalid">Invalid input</button>
+    <button data-p="text" aria-pressed="false">Long text and large numbers</button>
+    <button data-p="warn">Pace: suggested</button>
+    <button data-p="units">Units: kg, cm</button>
+    <button data-p="open" aria-pressed="false">Phone: the working open</button>
+    <hr>
+    <button data-p="slow" aria-pressed="false">Slow motion (5x)</button>
+    <button data-p="rm" aria-pressed="false">Reduced motion</button>
+    <button data-p="reset">Reset</button>
+    <label>Time of day <span id="pTime"></span><input type="range" id="time" min="5" max="22" step="0.25"></label>
+  </div>
+</div>
+
+<script>
+(()=>{
+
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const root=document.documentElement,body=document.body,app=$('#app'),col=$('#col'),pane=$('#pane');
+const mqDesk=matchMedia('(min-width:1024px)'),mqDark=matchMedia('(prefers-color-scheme: dark)');
+const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;
+/* ---- motion: the reference's springs, sampled into linear() ---- */
+const K=()=>S.slow?5:1,T=ms=>ms*K();
+function spring(k,c){const w0=Math.sqrt(k),z=c/(2*w0),wd=w0*Math.sqrt(1-z*z),f=t=>1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+z*w0/wd*Math.sin(wd*t));
+  let end=0;for(let t=0;t<1.5;t+=.004)if(Math.abs(1-f(t))>.002)end=t;end+=.004;
+  const pts=[];for(let i=0;i<=40;i++)pts.push(+f(end*i/40).toFixed(4));pts[40]=1;
+  return {dur:Math.round(end*1000),ease:CSS.supports('transition-timing-function','linear(0,1)')?`linear(${pts})`:'cubic-bezier(.3,1.3,.55,1)'}}
+const SP={ui:spring(380,32),layout:spring(260,28)},OUT='cubic-bezier(.22,1,.36,1)',IN='cubic-bezier(.5,0,.9,.4)',CARD={dur:440,ease:'cubic-bezier(.3,1.4,.5,1)'};
+root.style.setProperty('--sp-ui',SP.ui.ease);
+function anim(el,kf,o={}){let dur=o.dur||220,ease=o.ease||OUT,delay=o.delay||0;
+  if(S.rm){if(!kf.some(k=>'opacity' in k))return Promise.resolve();kf=kf.map(k=>'opacity' in k?{opacity:k.opacity,offset:k.offset}:{offset:k.offset});dur=120;ease='linear';delay=0}
+  else{dur*=K();delay*=K()}
+  return el.animate(kf,{duration:dur,easing:ease,delay,fill:o.fill||'backwards'}).finished.catch(()=>{})}
+function thumb(seg){const t=$('.thumb',seg),b=$('[aria-pressed=true],[aria-current=page]',seg);
+  if(!b){t.style.opacity=0;return}
+  t.style.opacity=1;t.style.width=b.offsetWidth+'px';t.style.height=b.offsetHeight+'px';t.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}
+const thumbs=()=>$$('.seg').forEach(s=>s.getClientRects().length&&thumb(s));
+const say=t=>$('#live').textContent=t;
+root.style.setProperty('--sp-lay',SP.layout.ease);
+const deck=$('#deck'),scroll=$('#scroll'),res=$('#res'),inp=$('#inp'),hero=$('#hero'),foldIn=$('#foldIn'),plate=$('#plate');
+const NF=new Intl.NumberFormat('en-PK',{maximumFractionDigits:0}),N2=new Intl.NumberFormat('en-PK',{maximumFractionDigits:2}),MINUS='−',NB=' ',DASH='–';
+/* a value that changes rolls: a falling number rolls down, a rising one (or a new word) rolls up. While a slider is dragged it cuts */
+let ready=false;
+function num(el,v,cut){if(!el)return;v=String(v);const old=el.dataset.v;if(old===v)return;el.dataset.v=v;const nx=document.createElement('span');nx.textContent=v;
+  if(old===undefined||!ready||cut){el.replaceChildren(nx);return}
+  const n=s=>parseFloat(s.replace(MINUS,'-').replace(/[^\d.-]/g,'')),prev=el.lastElementChild,dir=n(v)<n(old)?1:-1;
+  $$('span',el).forEach(s=>s!==prev&&s.remove());el.prepend(nx);
+  anim(prev,[{transform:'none',opacity:1},{transform:`translateY(${dir*80}%)`,opacity:0}],{dur:200,ease:IN,fill:'both'}).then(()=>prev.remove());
+  anim(nx,[{transform:`translateY(${-dir*80}%)`,opacity:0},{transform:'none',opacity:1}],{dur:260})}
+const grow=e=>anim(e,[{height:'0px',opacity:0},{height:e.offsetHeight+'px',opacity:1}],SP.layout);
+
+/* ---- what the calculators read. Units: GET /v1/me unitPrefs. The paces: GET /v1/config nutrition.weeklyDeltaKg (none set for this demo workspace,
+        so the engine's own fractions apply). Everything else is worked out on the device by packages/core, as the shipped screen does.
+        ponytail: the engine's safe-band clamp is reduced here to "never under the sex floor"; the build calls the engine, not this file ---- */
+const ACT=[[1.2,'Sedentary'],[1.375,'Light'],[1.55,'Moderate'],[1.725,'Very'],[1.9,'Athlete']];
+const GOALS=[['LOSE','Lose fat'],['RECOMP','Recomp'],['MAINTAIN','Maintain'],['GAIN','Gain']],RATES=['CONSERVATIVE','STANDARD','AGGRESSIVE'],WORD=['Gentle','Standard','Aggressive'];
+const DELTA={LOSE:[-.1,-.2,-.25],RECOMP:[-.05,-.1,-.15],MAINTAIN:[0,0,0],GAIN:[.05,.1,.15]};
+const PRESETS=[['balanced','Balanced',30,30,40],['high-protein','High protein',40,30,30],['low-carb','Low carb',40,40,20]];
+const BANDS=[['Underweight','under 18.5',15,18.5,'over'],['Normal','18.5 to 24.9',18.5,25,'ink-2'],['Overweight','25 to 29.9',25,30,'over'],['Obese','30 and over',30,40,'flag']];
+const NAME={tdee:'TDEE',bmi:'BMI',macros:'Macro split',guides:'Guides'};
+/* v2: the guides. The five steps are the shipped targets guide's own (nutrition-criteria); the figures are the engine's */
+const STEPS=[['vitals','Client vitals','Weight, height, age, sex and activity','Targets start from the client\u2019s weight, height, age, sex and activity level. Records are kept in metric; you see your own units.'],
+  ['bmr','BMR (resting burn)','Mifflin\u2013St Jeor','BMR is 10 \u00d7 weight in kg + 6.25 \u00d7 height in cm \u2212 5 \u00d7 age, then + 5 for men or \u2212 161 for women. With a body fat figure, lean mass is used instead.'],
+  ['tdee','TDEE (daily burn)','BMR \u00d7 activity','TDEE is BMR times the activity level: 1.2 sedentary, 1.375 light, 1.55 moderate, 1.725 very active, 1.9 athlete.'],
+  ['goal','Goal calories','The goal and its pace','Lose fat takes 10%, 20% or 25% off TDEE for Gentle, Standard and Aggressive. Recomp takes 5%, 10% or 15% off. Gain adds 5%, 10% or 15%. Maintain stays at TDEE. No target is suggested under 1,500 kcal for men or 1,200 for women.'],
+  ['macros','Macros & fiber','Protein first','Protein is set per kilo of body weight: 2.2 g to lose fat, 2.0 for recomp, 1.8 to gain, 1.6 to maintain. The full guide covers fat, carbs and fiber.']];
+const FIRST={tdee:'tdee',macros:'macros'};   // the step a calculator's help opens on; BMI has none in this guide
+const accHTML=(pre,open)=>`<div class="acc" id="${pre}acc">${STEPS.map(([k,t,sm,body])=>`<div class="ai${k==open?' on':''}" data-k="${k}"><h4><button type="button" class="ah sk" data-press="in" id="${pre}h-${k}" aria-expanded="${k==open}" aria-controls="${pre}b-${k}"><span><b>${t.replace('&','&amp;')}</b><small>${sm}</small></span>${ic('down')}</button></h4><div class="ab" id="${pre}b-${k}" role="region" aria-labelledby="${pre}h-${k}"><div><p>${body}</p></div></div></div>`).join('')}</div>`;
+const moreRows=`<button class="lr" data-press="in" data-go="targets"><span><b>Open the full guide</b><small>Every formula, with the workspace\u2019s own figures.</small></span>${ic('right')}</button>`;
+const mealsRow=`<button class="lr" data-press="in" data-go="meals"><span><b>How meals are planned</b><small>Opens in the meal planner.</small></span>${ic('right')}</button>`;
+const defaults=u=>({w:u.weight=='kg'?'75':'165',cm:'175',ft:'5',in:'9',age:'30',sex:'M',act:2,goal:'LOSE',rate:'STANDARD',kcalT:null,preset:'balanced',kcal:'2200'});
+const P=x=>{const n=Number(x);return String(x).trim()!==''&&Number.isFinite(n)&&n>0?n:null};
+function vals(){const f=S.f,w=P(f.w),kg=w==null?null:S.units.weight=='kg'?w:w*.45359237;let cm;
+  if(S.units.height=='cm')cm=P(f.cm);else{const ft=P(f.ft),i=String(f.in).trim()===''?0:Number(f.in);cm=ft==null||!Number.isFinite(i)||i<0?null:(ft*12+i)*2.54}
+  return {kg,cm,age:P(f.age),kcal:P(f.kcal)}}
+const uH=()=>S.units.height=='ft_in'?'ft, in':'cm';
+
+/* ---- the parts ---- */
+const UW={yr:'years',ft:'feet',in:'inches'};
+const fld=(k,label,unit,mode)=>`<div class="f" id="f-${k}"><div class="fld sk"><label class="lb" for="i-${k}">${label}<span class="sr">, in ${UW[unit]||unit}</span></label><span class="un" aria-hidden="true">${unit}</span><input id="i-${k}" data-k="${k}" inputmode="${mode||'decimal'}" autocomplete="off" aria-describedby="m-fg" value="${esc(S.f[k])}"></div></div>`;
+const seg=(g,label,opts,cur,cls)=>`<div class="ch seg sk no-t ${cls||''}" role="group" aria-label="${label}" data-g="${g}"><span class="thumb"></span>${opts.map(([v,t])=>`<button type="button" data-press="in" data-v="${v}" aria-pressed="${v==cur}">${t}</button>`).join('')}</div>`;
+const sld=(id,label)=>`<div class="sl sk" id="s-${id}"><span class="rail"><span class="fill"></span></span><span class="tks"></span><span class="knob"></span><input type="range" id="r-${id}" aria-label="${label}"></div>`;
+const kv=rows=>`<ul class="kv">${rows.map(([id,a,sm])=>`<li id="k-${id}"><span>${a}${sm!=null?`<small id="ks-${id}">${sm||'&nbsp;'}</small>`:''}</span><b><span class="roll" id="kn-${id}"></span></b></li>`).join('')}</ul>`;
+function inputs(){const f=S.f,u=S.units,ft=u.height=='ft_in',H=ft?fld('ft','Height','ft','numeric')+fld('in','Height','in'):fld('cm','Height','cm');
+  const unitLine=`<p class="hlp">Units: ${u.weight} and ${uH()}. Change them in <button type="button" class="lnk" data-go="acc">Account</button>.</p>`;
+  if(S.calc=='guides')return `<section class="well" aria-labelledby="hGd"><h3 id="hGd">${ic('doc')}How targets are calculated</h3>${accHTML('t',S.gopen)}${moreRows}</section><section class="well" aria-labelledby="hMl"><h3 id="hMl">${ic('food')}Meal planner</h3>${mealsRow}</section>`;
+  if(S.calc=='tdee')return `<section class="well" aria-labelledby="hB"><h3 id="hB">${ic('user')}Body</h3><div class="fg${ft?' n4':''}">${fld('w','Weight',u.weight)}${fld('age','Age','yr','numeric')}${H}</div><p class="msg" id="m-fg" role="alert"></p>
+      <div class="pr"><div><b>Sex</b></div>${seg('sex','Sex',[['M','Male'],['F','Female']],f.sex)}</div>${unitLine}</section>
+    <section class="well" aria-labelledby="hA"><h3 id="hA">${ic('bolt')}Activity</h3><p class="vl sk" id="actV">&nbsp;</p>${sld('act','Activity level')}<p class="ends sk"><span>Sedentary</span><span>Athlete</span></p></section>
+    <section class="well" aria-labelledby="hG"><h3 id="hG">${ic('target')}Goal</h3>${seg('goal','Goal',GOALS,f.goal,'secs')}
+      <span class="sub">Pace</span>${seg('rate','Pace',RATES.map((r,i)=>[r,WORD[i]]),null,'secs pace')}
+      <p class="vl sk" id="paceV">&nbsp;</p>${sld('pace','Calorie target')}<p class="ends sk" id="paceE"><span id="pMin">&nbsp;</span><span id="pMax"></span></p><p class="hlp sk" id="paceH">&nbsp;</p></section>`;
+  if(S.calc=='bmi')return `<section class="well" aria-labelledby="hB"><h3 id="hB">${ic('user')}Body</h3><div class="fg">${fld('w','Weight',u.weight)}${H}</div><p class="msg" id="m-fg" role="alert"></p>${unitLine}</section>`;
+  return `<section class="well" aria-labelledby="hS"><h3 id="hS">${ic('food')}Split</h3>${seg('preset','Macro split',PRESETS,f.preset,'secs')}<p class="vl sk" id="splV">&nbsp;</p></section>
+    <section class="well" aria-labelledby="hK"><h3 id="hK">${ic('bolt')}Calories</h3><div class="fg">${fld('kcal','Daily calories','kcal','numeric')}</div><p class="msg" id="m-fg" role="alert"></p><p class="hlp">Grams use 4, 9 and 4 kcal per gram for protein, fat and carbs.</p></section>`}
+const big=(id,unit)=>`<p class="hn sk"><span class="roll" id="${id}"></span>${unit?`<small id="${id}-u"> ${unit}</small>`:''}</p>`;
+const U=(id,on)=>{const e=$('#'+id+'-u');if(e)e.hidden=!on};
+function heroT(){if(S.calc=='guides')return '';
+  if(S.calc=='tdee')return `<div class="hm"><span class="hl">Target</span>${big('n-t','kcal a day')}<p class="hsb sk" id="n-sub">&nbsp;</p></div>
+    <dl class="side"><div class="sk"><dt>BMR</dt><dd><span class="roll" id="n-b"></span></dd></div><div class="sk"><dt>TDEE</dt><dd><span class="roll" id="n-d"></span></dd></div></dl>`;
+  if(S.calc=='bmi')return `<div class="hm"><span class="hl">BMI</span>${big('n-t')}<p class="hsb sk" id="n-sub">&nbsp;</p>
+    <div class="scale sk" aria-hidden="true">${BANDS.map(b=>`<i class="bd" style="--bc:var(--${b[4]});left:calc(${(b[2]-15)*4}% + 1px);width:calc(${(b[3]-b[2])*4}% - 2px)"></i>`).join('')}${[18.5,25,30].map(x=>`<span class="tk" style="left:${(x-15)*4}%">${x}</span>`).join('')}<span class="mk no" id="mk"></span></div></div>`;
+  return `<div class="tri">${[['p','Protein',''],['f','Fat',' s2'],['c','Carbs',' s3']].map(([k,t,c])=>`<div><span class="hl"><i class="sw${c}"></i>${t}</span>${big('n-'+k,'g')}<p class="hsb sk" id="n-s${k}">&nbsp;</p></div>`).join('')}
+    <div class="mbar" aria-hidden="true"><i id="mb-p"></i><i class="s2" id="mb-f"></i><i class="s3" id="mb-c"></i></div></div>`}
+function foldT(){if(S.calc=='guides')return '';
+  if(S.calc=='tdee')return kv([['b','BMR','Mifflin–St Jeor'],['d','TDEE',''],['x','Change','']]);
+  if(S.calc=='bmi')return kv(BANDS.map((b,i)=>['w'+i,b[0],null]))+`<p class="hlp">WHO adult categories.</p>`;
+  return kv([['p','Protein',''],['f','Fat',''],['c','Carbs','']])}
+
+function setSl(id,v,a,b,ticks,floor){const s=$('#s-'+id);if(!s)return;s.style.setProperty('--v',v);s.style.setProperty('--a',Math.min(a,b));s.style.setProperty('--b',Math.max(a,b));
+  $('.tks',s).innerHTML=ticks.map(x=>`<i class="tk" style="--x:${x}"></i>`).join('')+(floor!=null?`<i class="tk fl" style="--x:${floor}"></i>`:'')}
+function sub(el,text,kind,icon){if(!el)return;const was=el.dataset.k||'';el.className='hsb sk'+(kind?' c k-'+kind:'');el.dataset.k=kind||'';
+  el.innerHTML=(icon?ic(icon):'')+`<span>${text}</span>`;if(icon&&ready&&!S.rm&&was!=(kind||'')){$('.i',el).classList.add('pop')}}
+const signed=(n,f=NF)=>n==0?'0':(n<0?MINUS:'+')+f.format(Math.abs(n));
+
+/* TDEE: Mifflin-St Jeor, then the activity multiplier, then the goal's pace. The slider's range, stops, floor and warnings are the shipped pace control's */
+function cT(cut){const f=S.f,v=vals(),ok=v.kg!=null&&v.cm!=null&&v.age!=null,a=ACT[f.act],rs=$('[data-g=rate]'),ps=$('#s-pace'),pe=$('#paceE'),ph=$('#paceH');
+  $('#actV').innerHTML=`${a[1]} <span>× ${a[0]}</span>`;const ra=$('#r-act');ra.min=0;ra.max=4;ra.step=1;ra.value=f.act;ra.setAttribute('aria-valuetext',`${a[1]}, times ${a[0]}`);setSl('act',f.act/4,0,f.act/4,[0,.25,.5,.75,1]);
+  $('#ks-d').textContent=`BMR × ${a[0]}, ${a[1].toLowerCase()}`;
+  for(const e of [rs,ps,pe])e.classList.toggle('off',!ok);
+  U('n-t',ok);
+  if(!ok){for(const id of ['n-t','n-b','n-d','kn-b','kn-d','kn-x'])num($('#'+id),DASH,cut);sub($('#n-sub'),'Enter weight, height and age.');$('#ks-x').textContent='';
+    $('#paceV').innerHTML='&nbsp;';ph.className='hlp sk';ph.textContent='Enter weight, height and age to set a calorie target.';$$('button',rs).forEach(b=>b.setAttribute('aria-pressed','false'));thumb(rs);
+    setSl('pace',0,0,0,[]);$('#pMin').innerHTML='&nbsp;';$('#pMax').textContent='';return 'No target yet. Enter weight, height and age.'}
+  const bmr=10*v.kg+6.25*v.cm-5*v.age+(f.sex=='M'?5:-161),td=bmr*a[0],T=Math.max(1,Math.round(td)),fl=f.sex=='M'?1500:1200;
+  let mn=Math.min(800,T-50),mx=T;
+  if(f.goal=='GAIN'){mn=T;mx=Math.max(Math.floor(T*1.3),T+50)}
+  if(f.goal=='MAINTAIN'){const pad=Math.max(80,Math.round(T*.08));mn=Math.max(Math.min(800,T-50),T-pad);mx=T+pad}
+  const recs=[0,1,2].map(i=>Math.min(mx,Math.max(Math.min(fl,T),Math.round(td*(1+DELTA[f.goal][i]))))),ri=RATES.indexOf(f.rate);
+  const tgt=f.kcalT!=null?Math.min(mx,Math.max(mn,Math.round(f.kcalT))):recs[ri];
+  let near=1;
+  if(f.goal!='MAINTAIN'){const g=f.goal=='GAIN';if(g?tgt>recs[2]:tgt<recs[2])near=2;else if(g?tgt<recs[0]:tgt>recs[0])near=0;else near=[0,1,2].reduce((b,i)=>Math.abs(recs[i]-tgt)<Math.abs(recs[b]-tgt)?i:b,0)}
+  const custom=f.kcalT!=null&&Math.abs(tgt-recs[near])>1,below=f.kcalT!=null&&tgt<fl;
+  const beyond=f.kcalT!=null&&(f.goal=='GAIN'?tgt>recs[2]+1:f.goal=='MAINTAIN'?Math.abs(tgt-recs[1])>1:tgt<recs[2]-1);
+  const warn=below?'floor':beyond?'beyond':custom?'custom':'none',label=custom?'Custom':WORD[near];
+  const wk=+(((tgt-td)*7)/7700).toFixed(2),wu=S.units.weight,wa=Math.abs(wk)*(wu=='lb'?2.20462:1),wkT=wk==0?null:`${N2.format(wa)}${NB}${wu} a week`;
+  $('#paceV').textContent=[tgt==fl?null:label,wkT,`${NF.format(tgt)}${NB}kcal a day`].filter(Boolean).join(' · ');
+  const help={none:f.goal=='MAINTAIN'?'Maintain keeps calories at TDEE. Move the slider to set your own.':'Suggested for this goal.',custom:`Custom target · suggested is ${NF.format(recs[1])} kcal.`,
+    beyond:'Beyond the recommended Aggressive pace. This may not be healthy for every client. Review at check-in.',floor:`Below the ${NF.format(fl)} kcal minimum for this client. This may not be healthy. Review at check-in.`}[warn];
+  const hk=warn=='floor'?'flag':warn=='beyond'?'overdue':'',wasK=ph.dataset.k||'';ph.className='hlp sk'+(hk?' c k-'+hk:'');ph.dataset.k=hk;ph.innerHTML=(hk?ic('alert'):'')+`<span>${help}</span>`;
+  if(hk&&!wasK&&ready&&!cut)grow(ph);
+  $$('button',rs).forEach((b,i)=>b.setAttribute('aria-pressed',!custom&&i==near));rs.classList.toggle('off',f.goal=='MAINTAIN');thumb(rs);
+  const span=mx-mn,pos=x=>(x-mn)/span,rp=$('#r-pace');rp.min=mn;rp.max=mx;rp.step=1;rp.value=tgt;rp.setAttribute('aria-valuetext',$('#paceV').textContent+(hk?'. '+help:''));
+  setSl('pace',pos(tgt),pos(T),pos(tgt),[...new Set(recs)].map(pos),fl>mn&&fl<mx?pos(fl):null);
+  $('#pMin').textContent=(f.goal=='GAIN'?'TDEE · ':'')+NF.format(mn);$('#pMax').textContent=NF.format(mx)+(f.goal=='LOSE'||f.goal=='RECOMP'?' · TDEE':'');
+  num($('#n-t'),NF.format(tgt),cut);num($('#n-b'),NF.format(bmr),cut);num($('#n-d'),NF.format(td),cut);
+  num($('#kn-b'),NF.format(bmr)+' kcal',cut);num($('#kn-d'),NF.format(td)+' kcal',cut);num($('#kn-x'),signed(tgt-T)+' kcal a day',cut);$('#ks-x').textContent=tgt==T?'At TDEE':`${label} pace, ${signed(Math.round((tgt-T)/T*100))}% of TDEE`;
+  const wkS=wk==0?'At TDEE':`${wk<0?MINUS:'+'}${N2.format(wa)} ${wu} a week`;
+  sub($('#n-sub'),warn=='floor'?'Below the minimum':warn=='beyond'?'Beyond Aggressive':wkS,hk,hk?'alert':'');
+  return `Target ${NF.format(tgt)} kcal a day. BMR ${NF.format(bmr)}, TDEE ${NF.format(td)}.`+(hk?' '+help:'')}
+/* BMI: the WHO adult bands, as the shipped screen has them */
+function cB(cut){const v=vals(),ok=v.kg!=null&&v.cm!=null,mk=$('#mk');
+  BANDS.forEach((b,i)=>{num($('#kn-w'+i),b[1],true);$('#k-w'+i).classList.remove('cur')});
+  if(!ok){num($('#n-t'),DASH,cut);sub($('#n-sub'),'Enter weight and height.');mk.classList.add('no');return 'No BMI yet. Enter weight and height.'}
+  const m=v.cm/100,bmi=v.kg/(m*m),ci=bmi<18.5?0:bmi<25?1:bmi<30?2:3,b=BANDS[ci];
+  num($('#n-t'),bmi>=1e4?NF.format(bmi):bmi.toFixed(1),cut);sub($('#n-sub'),b[0],ci==1?'clear':ci==3?'flag':'overdue',ci==1?'check':'alert');
+  mk.classList.remove('no');mk.style.setProperty('--p',Math.min(1,Math.max(0,(bmi-15)/25)));$('#k-w'+ci).classList.add('cur');
+  return `BMI ${bmi.toFixed(1)}, ${b[0].toLowerCase()}.`}
+/* macro split: the three shipped presets, grams at 4, 9 and 4 kcal per gram */
+function cM(cut){const f=S.f,p=PRESETS.find(x=>x[0]==f.preset),k=vals().kcal,per={p:4,f:9,c:4},pct={p:p[2],f:p[3],c:p[4]},nm={p:'Protein',f:'Fat',c:'Carbs'};
+  $('#splV').innerHTML=`${p[1]} <span>· protein ${p[2]}%, fat ${p[3]}%, carbs ${p[4]}%</span>`;
+  const out=[];for(const m of ['p','f','c']){const g=k==null?null:Math.round(k*pct[m]/100/per[m]);out.push(g);
+    num($('#n-'+m),g==null?DASH:NF.format(g),cut);U('n-'+m,g!=null);$('#n-s'+m).textContent=pct[m]+'%';$('#mb-'+m).style.setProperty('--w',pct[m]);
+    num($('#kn-'+m),g==null?DASH:NF.format(k*pct[m]/100)+' kcal',cut);$('#ks-'+m).textContent=`${pct[m]}% of the day, at ${per[m]} kcal per gram`}
+  $('.tri').classList.toggle('long',out.some(g=>g!=null&&g>99999));   // numbers too long for three columns go one to a row
+  return k==null?'No grams yet. Enter the daily calories.':`Protein ${out[0]} grams, fat ${out[1]} grams, carbs ${out[2]} grams.`}
+let sayT,swapN=0;
+function calc(cut){if(S.mode!='ok'||S.calc=='guides')return;const h0=res.offsetHeight,t=({tdee:cT,bmi:cB,macros:cM})[S.calc](cut),h1=res.offsetHeight;
+  // a line that wraps or leaves changes the results pane's height: it takes the new height on the layout spring, as on a calculator change
+  if(ready&&!S.rm&&h1!=h0){const n=++swapN;res.style.overflow='hidden';anim(res,[{height:h0+'px'},{height:h1+'px'}],{...SP.layout,fill:'none'}).then(()=>{if(n==swapN)res.style.overflow=''})}
+  clearTimeout(sayT);if(ready)sayT=setTimeout(()=>say(t),700)}
+function render(){$$('button',plate).forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==S.calc));deck.classList.toggle('g',S.calc=='guides');inp.innerHTML=inputs();hero.innerHTML=heroT();foldIn.innerHTML=foldT();
+  const was=ready;ready=false;calc(true);ready=was;thumbs();requestAnimationFrame(()=>$$('.no-t',inp).forEach(s=>s.classList.remove('no-t')));syncProto()}
+
+/* ---- a field: every keystroke works the numbers out again; a value that is not a number above 0 says so under its well once the field is left ---- */
+const FN={w:'Weight',age:'Age',cm:'Height',ft:'Height',in:'Height',kcal:'Daily calories'};
+function check(k){const el=$('#f-'+k);if(!el)return;const raw=String(S.f[k]).trim(),n=Number(raw),bad=raw!==''&&(!Number.isFinite(n)||(k=='in'?n<0:n<=0)),i=$('input',el);
+  el.classList.toggle('bad',bad);if(bad)i.setAttribute('aria-invalid','true');else i.removeAttribute('aria-invalid');
+  // one line for the group, naming the fields: three narrow wells cannot each carry a sentence
+  const m=$('#m-fg'),ks=$$('.f.bad',inp).map(e=>e.id.slice(2)),nm=[...new Set(ks.map(x=>FN[x]))].map((x,i)=>i?x.toLowerCase():x);
+  const t=!ks.length?'':ks.length==1&&ks[0]=='in'?"Height in inches can't be below 0.":`${nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm.at(-1):nm[0]} ${nm.length>1?'need':'needs'} a number above 0.`;
+  if(t==(m.dataset.t||''))return;const was=m.dataset.t;m.dataset.t=t;m.innerHTML=t?ic('alert')+`<span>${t}</span>`:'';if(t&&!was)grow(m)}
+inp.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.k){S.f[t.dataset.k]=t.value;if($('#f-'+t.dataset.k).classList.contains('bad'))check(t.dataset.k);calc()}
+  if(t.id=='r-act'){S.f.act=+t.value;calc()}
+  if(t.id=='r-pace'){S.f.kcalT=+t.value;calc(true)}});
+inp.addEventListener('change',e=>{if(e.target.dataset.k)check(e.target.dataset.k)});
+// the calorie slider moves 10 kcal for an arrow key and 100 for Page Up or Page Down
+inp.addEventListener('keydown',e=>{if(e.target.id!='r-pace')return;const d={ArrowLeft:-10,ArrowDown:-10,ArrowRight:10,ArrowUp:10,PageDown:-100,PageUp:100}[e.key];if(!d)return;e.preventDefault();
+  const r=e.target;S.f.kcalT=Math.min(+r.max,Math.max(+r.min,+r.value+d));calc(true)});
+const glide=()=>{const s=$('#s-pace');if(!s)return;s.classList.add('glide');clearTimeout(glide.t);glide.t=setTimeout(()=>s.classList.remove('glide'),T(440))};
+inp.addEventListener('click',e=>{const b=e.target.closest('.ch button');if(b){const g=b.closest('.ch').dataset.g,v=b.dataset.v,f=S.f;
+    if(g=='sex')f.sex=v;if(g=='goal'){f.goal=v;f.rate='STANDARD';f.kcalT=null;glide()}if(g=='rate'){f.rate=v;f.kcalT=null;glide()}if(g=='preset')f.preset=v;
+    if(g!='rate')$$('button',b.parentNode).forEach(x=>x.setAttribute('aria-pressed',x==b));thumb(b.parentNode);calc();return}
+  const l=e.target.closest('[data-go]');if(l)go(l.dataset.go,l)});
+res.addEventListener('click',e=>{const l=e.target.closest('[data-go]');if(l)go(l.dataset.go,l)});
+$('#bMore').onclick=()=>setOpen(!S.open);
+function setOpen(o){S.open=o;res.classList.toggle('open',o);const b=$('#bMore');b.setAttribute('aria-expanded',o);b.setAttribute('aria-label',o?'Hide the working':'Show the working');syncProto()}
+
+/* ---- changing calculator: the thumb slides, both panes take their new height on the layout spring, the new parts rise in order ---- */
+function swap(c){if(c==S.calc||S.mode!='ok')return;if(c!='guides')S.gopen=null;const h0=inp.offsetHeight,r0=res.offsetHeight,n=++swapN;S.calc=c;render();thumb(plate);
+  for(const [el,a] of [[inp,h0],[res,r0]]){if(S.rm||!a||!el.offsetHeight||a==el.offsetHeight)continue;el.style.overflow='hidden';anim(el,[{height:a+'px'},{height:el.offsetHeight+'px'}],{...SP.layout,fill:'none'}).then(()=>{if(n==swapN)el.style.overflow=''})}
+  [...inp.children].forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*28}));
+  anim(hero,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{dur:240});anim($('#fold'),[{opacity:0},{opacity:1}],{dur:240});onScroll()}
+plate.addEventListener('click',e=>{const b=e.target.closest('button');if(b)swap(b.dataset.c)});
+// the results pane takes the pinned bar's fill once the inputs pass beneath it (phone only; on desktop nothing passes beneath)
+function onScroll(){res.classList.toggle('stuck',!mqDesk.matches&&S.mode!='error'&&scroll.scrollTop>plate.offsetTop+plate.offsetHeight+12)}
+scroll.addEventListener('scroll',onScroll,{passive:true});
+
+/* ---- v2: the accordion. One open at a time: opening one closes the other, so the list never grows past one body. Up, Down, Home and End move between headers ---- */
+function accSet(acc,k,focus){$$('.ai',acc).forEach(a=>{const on=a.dataset.k==k;a.classList.toggle('on',on);$('.ah',a).setAttribute('aria-expanded',on)});if(acc.id=='tacc')S.gopen=k;
+  if(focus&&k){const h=$(`.ai[data-k="${k}"] .ah`,acc);h.focus({preventScroll:true});h.scrollIntoView({block:'nearest'})}}
+document.addEventListener('click',e=>{const h=e.target.closest('.ah');if(!h)return;const a=h.closest('.ai');accSet(h.closest('.acc'),a.classList.contains('on')?null:a.dataset.k)});
+document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.closest('.ah');if(!h)return;const all=$$('.ah',h.closest('.acc')),i=all.indexOf(h),n={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:all.length-1}[e.key];if(n==null)return;e.preventDefault();all[(n+all.length)%all.length].focus()});
+/* ---- v2, option B: the guides in the shared sheet (from the bottom on the phone, from the right on desktop). It opens on the step for the calculator in use ---- */
+const shG=$('#shG');let gOpener=null;
+function gFill(open){const b=$('#gBody');b.className=S.mode=='loading'?'loading':'';
+  b.innerHTML=S.mode=='error'?`<div class="empty flow on" role="alert"><span class="e-ic glass g1">${ic('alert')}</span><h2>Can't load the guides</h2><p>Check your connection, then try again.</p><button class="btn2" data-press="in" data-e="gretry">Try again</button></div>`
+    :`<h3 class="gh">How targets are calculated</h3>${accHTML('p',open)}${moreRows}<h3 class="gh">Meal planner</h3>${mealsRow}`}
+function gOpen(step,from){if(shG.classList.contains('on'))return;gOpener=from||document.activeElement;gFill(step===undefined?FIRST[S.calc]:step);shG.classList.add('on');app.inert=true;body.classList.add('open');$('#bHelp').setAttribute('aria-expanded','true');
+  setTimeout(()=>{const f=$('.ai.on .ah',shG)||$('#gX');f.focus({preventScroll:true})},60)}
+function gClose(quiet){if(!shG.classList.contains('on'))return;shG.classList.remove('on');body.classList.remove('open');app.inert=false;$('#bHelp').setAttribute('aria-expanded','false');if(!quiet&&gOpener&&gOpener.isConnected)gOpener.focus({preventScroll:true})}
+$('#bHelp').onclick=e=>gOpen(undefined,e.currentTarget);$('#gX').onclick=()=>gClose();$('#scrim').onclick=()=>gClose();
+shG.addEventListener('click',e=>{const l=e.target.closest('[data-go]');if(l){const k=l.dataset.go;gClose(true);go(k,$('#bHelp'))}
+  if(e.target.closest('[data-e=gretry]')){$('#gBody').className='loading';S.mode='loading';gFill();load(S.slowload?3000:T(700));setTimeout(()=>{gFill(FIRST[S.calc]);const f=$('.ah',shG)||$('.btn2',shG);f&&f.focus()},(S.slowload?3000:T(700))+40)}});
+document.addEventListener('keydown',e=>{if(e.key!='Tab'||!shG.classList.contains('on'))return;const f=$$('button',shG).filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!='hidden'),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()});
+// a deep link from another screen (the goal form, intake, the plan editor) lands on its step, open, with focus on its header
+function deep(k){if(S.guides=='tab'){if(S.calc!='guides'){S.gopen=k;swap('guides')}accSet($('#tacc'),k,true)}else{gClose(true);gOpen(k,$('#bHelp'))}}
+
+/* ---- stand-ins for everything this screen leads to ---- */
+let opener=null;
+const GO={targets:['How targets are calculated','Stand-in for /tools/targets. The guide is its own screen and is not drawn here.'],meals:['How meals are planned','Stand-in for /tools/meals. The meal planner is being reworked in its own track, so this guide is only linked from here.'],acc:['Account','Stand-in for the Account screen, where the units are chosen.']};
+function go(k,from){opener=from;stand(GO[k][0],GO[k][1]);if(k=='acc')dockSync()}
+function dockSync(){const cur=S.view&&$(`#dock [data-view="${S.view}"]`)?S.view:'Tools';$$('#dock button').forEach(b=>b.dataset.view==cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));thumb($('#dock'))}
+function stand(title,text){const s=$('#standin');S.view=title;s.hidden=false;col.classList.add('gone');col.inert=true;
+  s.innerHTML=`<div class="panel glass g2"><h2>${title}</h2><p>${text}</p><button class="btnq glass g1" data-press="in" id="sBack">Back to Tools</button></div>`;
+  dockSync();say(`${title}. Stand-in.`);setTimeout(()=>{const b=$('#sBack');b&&b.focus({preventScroll:true})},60)}
+function unstand(){if(!S.view)return;S.view='';$('#standin').hidden=true;col.classList.remove('gone');col.inert=false;dockSync();say('Tools.');
+  const o=opener&&opener.isConnected?opener:(opener&&opener.dataset.go&&$(`[data-go="${opener.dataset.go}"]`));opener=null;if(o)o.focus({preventScroll:true})}
+$('#dock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.view;
+  if(v=='Tools'){if(S.view){opener=null;unstand();rise();b.focus({preventScroll:true})}return}
+  if(v!=S.view){opener=null;stand(v,'Stand-in screen. The dock, the glass and the light carry over to every screen.')}});
+$('#standin').addEventListener('click',e=>{if(e.target.closest('#sBack'))unstand()});
+inp.addEventListener('click',e=>{if(e.target.closest('[data-e=retry]'))load(S.slowload?3000:T(700))});
+document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if(shG.classList.contains('on'))gClose();else if(!$('#pp').hidden)$('#proto>button').click();else if(S.view)unstand()});
+
+// press answers on pointer down (reference)
+const unpress=()=>$$('.pressed').forEach(el=>el.classList.remove('pressed'));
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-press]');if(el&&!el.disabled)el.classList.add('pressed')});
+for(const ev of ['pointerup','pointercancel','dragend'])document.addEventListener(ev,unpress);
+document.addEventListener('touchstart',()=>{},{passive:true});
+/* ---- the sky (reference) ---- */
+const KEY=[[5,[255,157,108],[58,167,184]],[13,[255,210,122],[53,201,181]],[20,[255,111,60],[29,111,147]],[22,[255,111,60],[29,111,147]]];
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
+let hour=(()=>{const d=new Date();return Math.min(22,Math.max(5,d.getHours()+d.getMinutes()/60))})();
+function sky(){const w=innerWidth,hh=innerHeight,u=(hour-5)/17;
+  const p0=[-.12*w,.46*hh],p1=[.5*w,.02*hh],p2=[1.12*w,.46*hh],[x,y]=[0,1].map(i=>(1-u)*(1-u)*p0[i]+2*u*(1-u)*p1[i]+u*u*p2[i]);
+  let i=0;while(i<KEY.length-2&&hour>KEY[i+1][0])i++;
+  const t=Math.min(1,Math.max(0,(hour-KEY[i][0])/(KEY[i+1][0]-KEY[i][0])));
+  $('#sun').style.cssText=`left:${x+48}px;top:${y+48}px;--pc:${mix(KEY[i][1],KEY[i+1][1],t)}`;
+  $('#cool').style.cssText=`left:${w-x+48}px;top:${hh*.92+48}px;--pc:${mix(KEY[i][2],KEY[i+1][2],t)}`;
+  $('#time').value=hour;$('#pTime').textContent=`${String(Math.floor(hour)).padStart(2,'0')}:${String(Math.round(hour%1*60)).padStart(2,'0')}`}
+$('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
+
+/* ---- loading (the real layout, breathing), the entrance (a dock switch: the blocks rise in order), and the error with its retry ---- */
+function rise(){if(S.rm)return;[...deck.children].filter(c=>c.getClientRects().length).forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*40}))}
+function load(ms){clearTimeout(load.t);S.mode='loading';ready=false;deck.classList.add('loading');deck.classList.remove('failed');deck.setAttribute('aria-busy','true');plate.inert=inp.inert=true;render();onScroll();
+  if(ms!=null)load.t=setTimeout(()=>{if(S.fail){S.fail=false;fail()}else enter()},ms)}
+function enter(){clearTimeout(load.t);S.mode='ok';deck.classList.remove('loading','failed');deck.removeAttribute('aria-busy');plate.inert=inp.inert=false;render();thumb(plate);ready=true;rise();
+  if(load.dock&&!S.rm){load.dock=0;anim($('#dock'),[{transform:mqDesk.matches?'translateX(-24px)':'translate(-50%,24px)',opacity:0},{transform:mqDesk.matches?'none':'translateX(-50%)',opacity:1}],{...SP.layout,delay:120});
+    if(mqDesk.matches)anim($('.brand'),[{transform:'translateX(-24px)',opacity:0},{transform:'none',opacity:1}],{...SP.layout,delay:120})}
+  requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));syncProto()}
+function fail(){clearTimeout(load.t);S.mode='error';ready=false;deck.classList.remove('loading');deck.classList.add('failed');deck.removeAttribute('aria-busy');inp.inert=false;res.classList.remove('stuck');
+  inp.innerHTML=`<div class="empty flow on" role="alert"><span class="e-ic glass g1">${ic('alert')}</span><h2>Can't load the calculators</h2><p>Your units and pace settings didn't arrive. Check your connection, then try again.</p><button class="btn2" data-press="in" data-e="retry">Try again</button></div>`;syncProto()}
+
+/* ---- prototype controls ---- */
+const theme=()=>{root.dataset.theme=S.pref};
+const WARN=['none','custom','beyond','floor'],WARNW={none:'suggested',custom:'custom',beyond:'beyond Aggressive',floor:'below the floor'};
+$('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
+function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());body.classList.toggle('offline',S.offline);
+  const on={loading:S.mode=='loading',error:S.mode=='error',fail:S.fail,slowload:S.slowload,offline:S.offline,text:S.text,open:S.open,slow:S.slow,rm:S.rm};
+  for(const k in on)$(`[data-p=${k}]`).setAttribute('aria-pressed',on[k]);
+  root.dataset.guides=S.guides;$('[data-p=guides]').textContent='Guides: '+(S.guides=='tab'?'a fourth tab (A)':'a help button and panel (B)');
+  $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=calc]').textContent='Calculator: '+NAME[S.calc];$('[data-p=warn]').textContent='Pace: '+WARNW[S.warn];$('[data-p=units]').textContent=`Units: ${S.units.weight}, ${uH()}`}
+const okNow=()=>{if(S.mode!='ok')enter()};
+$('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{dataset:{}}).dataset.p;if(!p)return;if(S.view&&p!='theme'&&p!='slow'&&p!='rm'){opener=null;unstand()}
+  if(p=='theme'){S.pref=S.pref=='dark'?'light':'dark';theme()}
+  if(p=='replay'){load.dock=1;load(S.slowload?3000:T(700))}
+  if(p=='loading'){if(S.mode=='loading')enter();else load(null)}
+  if(p=='error'){if(S.mode=='error')load(S.slowload?3000:T(700));else fail()}
+  if(p=='fail')S.fail=!S.fail;
+  if(p=='slowload')S.slowload=!S.slowload;
+  if(p=='offline'){S.offline=!S.offline;say(S.offline?'Offline. The calculators still work.':'Back online.')}
+  if(p=='guides'){gClose(true);S.guides=S.guides=='tab'?'panel':'tab';if(S.calc=='guides'){S.calc='tdee';if(S.mode=='ok')render()}root.dataset.guides=S.guides;thumbs()}
+  if(p=='gopen'){if(S.guides=='tab'){okNow();swap('guides')}else gOpen(undefined,$('#bHelp'))}
+  if(p=='deep'){okNow();deep('goal')}
+  if(p=='calc'){okNow();const o=['tdee','bmi','macros'];swap(o[(o.indexOf(S.calc)+1)%3])}
+  if(p=='empty'){okNow();Object.assign(S.f,{w:'',cm:'',ft:'',in:'',age:'',kcal:'',kcalT:null});S.warn='none';S.text=false;render()}
+  if(p=='invalid'){okNow();Object.assign(S.f,{w:'0',cm:'abc',ft:'-5',in:'-1',age:'-4',kcal:'0',kcalT:null});S.warn='none';S.text=false;render();['w','cm','ft','in','age','kcal'].forEach(check)}
+  if(p=='text'){okNow();S.text=!S.text;S.f=defaults(S.units);S.warn='none';if(S.text)Object.assign(S.f,{w:'98765.4',cm:'12345',ft:'405',in:'11',age:'18',act:4,kcal:'123456789',kcalT:800});render()}
+  if(p=='warn'){okNow();if(S.calc!='tdee')swap('tdee');S.text=false;S.warn=WARN[(WARN.indexOf(S.warn)+1)%4];S.f=defaults(S.units);S.f.kcalT={none:null,custom:2046,beyond:1825,floor:1400}[S.warn];glide();calc()}
+  if(p=='units'){S.units=S.units.weight=='kg'?{weight:'lb',height:'ft_in'}:{weight:'kg',height:'cm'};S.f=defaults(S.units);S.warn='none';S.text=false;render()}
+  if(p=='open'){okNow();setOpen(!S.open)}
+  if(p=='slow')S.slow=!S.slow;
+  if(p=='rm')S.rm=!S.rm;
+  if(p=='reset'){gClose(true);S=fresh();S.f=defaults(S.units);theme();setOpen(false);scroll.scrollTop=0;load.dock=1;load(T(700))}
+  syncProto()});
+
+const fresh=()=>({view:'',mode:'loading',calc:'tdee',guides:'tab',gopen:null,units:{weight:'kg',height:'cm'},f:null,warn:'none',open:false,pref:'light',offline:false,fail:false,slowload:false,text:false,slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+// keyboard order: on desktop the sidebar comes first (sidebar, then content); under 1024 the dock stays last. One nav element, moved in the markup (the Today sidebar file's rule)
+function seatDock(){const d=$('#dock');if(mqDesk.matches)$('.brand').after(d);else app.append(d);thumb(d)}
+mqDesk.addEventListener('change',seatDock);
+S=fresh();S.f=defaults(S.units);theme();seatDock();sky();
+function relayout(){app.classList.add('no-t');$$('.seg').forEach(s=>s.classList.add('no-t'));sky();thumbs();onScroll();requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')))}
+addEventListener('resize',relayout);
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(relayout);
+load.dock=1;load(700);
+window.__tools={gOpen,gClose,deep,S:()=>S,load,enter,fail,swap,render,calc,check,setOpen,stand,unstand,go,SP,set:o=>{Object.assign(S,o);syncProto()}};   // for scripted checks only
+})();
+</script>
+
+<!-- the defaults here are the owner's app-wide glass: opacity x0.50, blur x0.25, saturation x1.00. "Reset glass" returns to them -->
+<!-- glass tuning: a prototype control, not part of the design. Scales the glass tints' opacity, the blur and the saturation live, and prints the resulting values -->
+<script id="glass-tuner">
+(()=>{const root=document.documentElement,T=['--g1','--g2','--g3','--gd2','--g2f','--thumb','--field'],$=s=>document.querySelector(s);
+const st=document.createElement('style');st.textContent=`
+.gt{position:fixed;z-index:60;right:0;top:52%;font:12px/16px ui-monospace,Menlo,monospace;color:var(--ink,#111)}
+.gt summary{list-style:none;cursor:pointer;writing-mode:vertical-rl;padding:8px 4px;min-height:44px;width:fit-content;margin-left:auto;border:1px dashed currentColor;border-right:0;border-radius:8px 0 0 8px;background:var(--base,#fff);opacity:.85}
+.gt summary::-webkit-details-marker{display:none}
+.gt[open]{right:8px}.gt[open] summary{border-right:1px dashed currentColor;border-radius:8px}
+.gt .gtp{width:244px;margin-top:4px;padding:10px;border:1px dashed currentColor;border-radius:8px;background:var(--base,#fff);display:grid;gap:8px}
+.gt p{margin:0;opacity:.7}
+.gt label{display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.gt input{grid-column:1/-1;width:100%;min-height:28px;margin:0}
+.gt pre{margin:0;white-space:pre-wrap;font:inherit;opacity:.8}
+.gt button{min-height:36px;padding:0 8px;border:1px dashed currentColor;border-radius:6px;font:inherit;background:none;color:inherit;cursor:pointer}
+.g2,.lit .face{-webkit-backdrop-filter:blur(calc(22px*var(--tb,1))) saturate(calc(1 + .6*var(--ts,1)));backdrop-filter:blur(calc(22px*var(--tb,1))) saturate(calc(1 + .6*var(--ts,1)))}
+.g3{-webkit-backdrop-filter:blur(calc(40px*var(--tb,1))) saturate(calc(1 + .7*var(--ts,1)));backdrop-filter:blur(calc(40px*var(--tb,1))) saturate(calc(1 + .7*var(--ts,1)))}
+.card.turn .face{-webkit-backdrop-filter:none;backdrop-filter:none}`;
+document.head.append(st);
+const d=document.createElement('details');d.className='gt';
+d.innerHTML=`<summary aria-label="Glass tuning"><span>glass</span></summary><div class="gtp"><p>GLASS TUNING · not part of the design</p>
+<label>Opacity <output id="gtoO"></output><input type="range" id="gtO" min="40" max="160" step="2" value="50" aria-label="Glass opacity"></label>
+<label>Blur <output id="gtoB"></output><input type="range" id="gtB" min="0" max="250" step="5" value="25" aria-label="Glass blur"></label>
+<label>Saturation <output id="gtoS"></output><input type="range" id="gtS" min="0" max="200" step="5" value="100" aria-label="Glass saturation"></label>
+<pre id="gtV"></pre><button type="button" id="gtR">Reset glass</button></div>`;
+document.body.append(d);
+const O=$('#gtO'),B=$('#gtB'),S=$('#gtS');let base={};
+const read=()=>{T.forEach(t=>root.style.removeProperty(t));const cs=getComputedStyle(root);base={};
+  T.forEach(t=>{const m=cs.getPropertyValue(t).match(/rgba?\(([^)]+)\)/);if(m){const p=m[1].split(/[,\s/]+/).filter(Boolean).map(Number);base[t]=[p[0],p[1],p[2],p[3]==null?1:p[3]]}})};
+const apply=()=>{const k=O.value/100,b=B.value/100,s=S.value/100,out=[];
+  T.forEach(t=>{const v=base[t];if(!v)return;const a=Math.min(1,+(v[3]*k).toFixed(3));root.style.setProperty(t,`rgba(${v[0]},${v[1]},${v[2]},${a})`);if(t=='--g1'||t=='--g2'||t=='--g3')out.push({'--g1':'far','--g2':'near','--g3':'top'}[t]+' '+a)});
+  root.style.setProperty('--tb',b);root.style.setProperty('--ts',s);
+  $('#gtoO').textContent='x'+k.toFixed(2);$('#gtoB').textContent='x'+b.toFixed(2);$('#gtoS').textContent='x'+s.toFixed(2);
+  $('#gtV').textContent=`theme: ${root.dataset.theme||'default'}\nopacity: ${out.join(', ')}\nblur: near ${Math.round(22*b)} px, top ${Math.round(40*b)} px\nsaturate: near ${(1+.6*s).toFixed(2)}, top ${(1+.7*s).toFixed(2)}`;
+  try{localStorage.setItem('glass-tuning-tools-v2',JSON.stringify([O.value,B.value,S.value]))}catch(e){}};
+try{const v=JSON.parse(localStorage.getItem('glass-tuning-tools-v2')||'null');if(v){O.value=v[0];B.value=v[1];S.value=v[2]}}catch(e){}
+[O,B,S].forEach(i=>i.addEventListener('input',apply));
+$('#gtR').addEventListener('click',()=>{O.value=50;B.value=25;S.value=100;apply()});
+new MutationObserver(()=>{read();apply()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+read();apply()})();
+</script>
+</body>
+</html>

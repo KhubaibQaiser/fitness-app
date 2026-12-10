@@ -42,6 +42,15 @@ describe('sizes match the doc table', () => {
     expect(gdRingStroke('heroPhone', 208)).toBeCloseTo(5.2, 1);
     expect(gdRingStroke('heroDesktop', 224)).toBeCloseTo(5.6, 1);
   });
+  // Today design.md 2.5: "52 px ... stroke 3 in 44 units (computed 3.5 px); figure 20 px display 650, 16 px
+  // with −.02em for three characters, 13 px with −.02em for four".
+  it('the header ring of 1024 to 1167: 52 px, stroke 3 in 44 units, figures 20, 16 and 13', () => {
+    expect(gdRingDiameter('header', 800)).toBe(52);
+    expect(gdRingStroke('header', 52)).toBeCloseTo(3.5, 1);
+    expect(gdRingFigure('header', '42', 52)).toEqual({ fontSize: 20, tracking: 0 });
+    expect(gdRingFigure('header', '123', 52)).toEqual({ fontSize: 16, tracking: -0.02 });
+    expect(gdRingFigure('header', '1.0k', 52)).toEqual({ fontSize: 13, tracking: -0.02 });
+  });
   it('hero diameters are min(max, 26dvh)', () => {
     expect(row('Hero', 0)[2]).toContain('min(208px, 26dvh)');
     expect(row('Hero', 1)[2]).toContain('min(224px, 26dvh)');

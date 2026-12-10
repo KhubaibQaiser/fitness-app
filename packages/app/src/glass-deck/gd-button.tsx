@@ -17,6 +17,7 @@ import {
   type GdButtonKind,
   type GdIconName,
 } from '@gymos/ui';
+import { GdButtonRing } from './gd-button-ring';
 import { GdGoBody } from './gd-go-body';
 import type { GdButtonForm } from './gd-go-types';
 import { GdPressable } from './gd-pressable';
@@ -32,12 +33,18 @@ export type GdButtonProps = {
   todayRow?: boolean;
   /** A leading icon (Today's Skip: `up`), 20 px like every button icon. */
   icon?: GdIconName;
+  /** A trailing right arrow after the label on a kind that has none of its own (Clients' "Open client", 5.9). */
+  arrow?: boolean;
   /** The accessible name when it says more than the label (Today's Skip, 3.10). */
   name?: string;
   /** Icon only: the label is not drawn (Today's compact Skip, 2.3); `name` or the label still names it. */
   iconOnly?: boolean;
   /** `aria-keyshortcuts` on the web. */
   shortcuts?: string;
+  /** `link` for a button that goes to another screen ("New client"); default `button`. */
+  role?: 'button' | 'link';
+  /** Extra touch height above and below (the 40 px header button keeps a 44 px target through it). */
+  hitSlopY?: number;
   /**
    * The primary of a form (9.14): full width, 4 px more above it than the panel's gap, clipping. While
    * `phase` is `waiting` the label rolls to `waitingLabel`, a band of light crosses and the button says
@@ -45,6 +52,13 @@ export type GdButtonProps = {
    * it is idle again. Primary only.
    */
   form?: GdButtonForm;
+  /**
+   * A box the screen sizes itself (the check-in's action bar: 48 or 56 tall, radius 18): its height, radius and
+   * side padding. A form primary with a box fills its own container and takes no extra space above it.
+   */
+  box?: { height: number; radius: number; padX?: number; type?: { size: number; line: number } };
+  /** An icon in place of the primary's trailing arrow (the check-in's "Done" carries `check`, 5.14). */
+  end?: GdIconName;
 };
 
 /** A press while the form's button waits or has succeeded does nothing (9.14). */
@@ -58,8 +72,9 @@ const arrowStyle = (hover: boolean, reduced: boolean) =>
   }) as unknown as ViewStyle;
 
 /**
- * A button (shared design.md 9.2): action, primary, quiet (far glass), `btn2` (the empty note's) or cancel
- * (the field well with the `rule` ring). Pressing scales it .96 on the control spring.
+ * A button (shared design.md 9.2): action, primary, quiet (far glass), `btn2` (the empty note's), cancel
+ * (the field well with the `rule` ring) or `header` (a screen's primary in its header, the primary's lens in
+ * a 40 px box). Pressing scales it .96 on the control spring.
  */
 export const GdButton = ({
   kind,
@@ -68,29 +83,58 @@ export const GdButton = ({
   disabled = false,
   todayRow = false,
   icon,
+  arrow: trailing = false,
   name,
   iconOnly = false,
   shortcuts,
+  role = 'button',
+  hitSlopY = 0,
   form,
+  box,
+  end,
 }: GdButtonProps) => {
   if (form !== undefined && kind !== 'primary')
     throw new Error(`GdButton: form is for the primary, not ${kind}`);
-  const { look, lens, color, text, reduced } = useGdButton(kind, todayRow);
+  const {
+    look: kindLook,
+    lens,
+    color,
+    text: kindText,
+    reduced,
+    mode,
+  } = useGdButton(kind, todayRow);
+  const text =
+    box?.type === undefined
+      ? kindText
+      : { ...kindText, fontSize: box.type.size, lineHeight: box.type.line };
+  const look =
+    box === undefined
+      ? kindLook
+      : {
+          ...kindLook,
+          height: box.height,
+          heightIsMin: false,
+          radius: box.radius,
+          padX: box.padX ?? kindLook.padX,
+        };
+  // The header size draws its own focus ring (`GdButtonRing`), on whatever screen it stands.
+  const ringed = kind === 'header';
   const [hover, setHover] = useState(false);
   const onLens = look.ground === 'lens';
   const arrow = (
     // Only the primary's arrow moves on hover (today.html `.a-go:hover .i`).
     <View style={arrowStyle(hover && onLens, reduced)}>
-      <GdIcon name="rightArrow" color={color} />
+      <GdIcon name={end ?? 'rightArrow'} color={color} />
     </View>
   );
   const go = form === undefined ? undefined : gdGoState(form.phase, reduced);
   const body =
     form === undefined ? (
       <>
-        {icon === undefined ? null : <GdIcon name={icon} color={color} />}
+        {icon === undefined ? null : <GdIcon name={icon} use={look.iconUse} color={color} />}
         {iconOnly ? null : <Text style={[text, { color }]}>{label}</Text>}
-        {look.arrow ? arrow : null}
+        {look.arrow || trailing ? arrow : null}
+        {ringed ? <GdButtonRing /> : null}
       </>
     ) : (
       <GdGoBody label={label} form={form} textStyle={text} color={color} arrow={arrow} />
@@ -101,7 +145,9 @@ export const GdButton = ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: look.gap,
-    paddingHorizontal: look.padX,
+    ...(look.padStart === undefined
+      ? { paddingHorizontal: look.padX }
+      : { paddingStart: look.padStart, paddingEnd: look.padX }),
     borderRadius: look.radius,
     ...(onLens ? { backgroundColor: lens } : {}),
     ...(form === undefined ? {} : { overflow: 'hidden' as const }),
@@ -109,8 +155,10 @@ export const GdButton = ({
   };
   return (
     <GdPressable
-      role="button"
+      role={role}
+      hitSlopY={hitSlopY}
       aria-label={form === undefined ? (name ?? label) : gdGoWords(label, form)}
+      {...(ringed ? { dataSet: { gdButtonRing: mode } } : {})}
       {...(shortcuts === undefined ? {} : { 'aria-keyshortcuts': shortcuts })}
       disabled={disabled}
       onPress={form === undefined || gdGoCanPress(form.phase) ? onPress : ignorePress}
@@ -121,7 +169,9 @@ export const GdButton = ({
         ...(look.heightIsMin ? { minHeight: look.height } : { height: look.height }),
         borderRadius: look.radius,
         ...(disabled ? { opacity: GD_BUTTON.disabledOpacity } : {}),
-        ...(form === undefined ? {} : { width: '100%', marginTop: GD_FORM.go.extraTop }),
+        ...(form === undefined
+          ? {}
+          : { width: '100%', ...(box === undefined ? { marginTop: GD_FORM.go.extraTop } : {}) }),
         ...(go === undefined || go.opacity === 1 ? {} : { opacity: go.opacity }),
       }}
       contentStyle={look.ground === 'far' || look.ground === 'field' ? undefined : row}

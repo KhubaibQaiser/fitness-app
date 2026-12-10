@@ -1,7 +1,7 @@
 import { segmentDurations } from './gd-keyframes';
 
 /** The week ring (shared design.md section 9.5). `gd-ring-maths.test.ts` compares every number with the doc. */
-export type GdRingSize = 'small' | 'medium' | 'large' | 'heroPhone' | 'heroDesktop';
+export type GdRingSize = 'small' | 'header' | 'medium' | 'large' | 'heroPhone' | 'heroDesktop';
 
 /** The circle: `r = 19` in a `0 0 44 44` box, so the circle's circumference in box units. */
 export const GD_RING_BOX = 44;
@@ -27,6 +27,8 @@ type Hero = {
 export const GD_RING_SIZES: Record<Exclude<GdRingSize, 'heroPhone' | 'heroDesktop'>, Fixed> &
   Record<'heroPhone' | 'heroDesktop', Hero> = {
   small: { kind: 'fixed', diameter: 44, stroke: 3, figure: [16, 13, 11], tracking: 0 },
+  /** Beside the desktop title while Today has two panes (1024 to 1167; Today design.md 2.5). */
+  header: { kind: 'fixed', diameter: 52, stroke: 3, figure: [20, 16, 13], tracking: 0 },
   medium: { kind: 'fixed', diameter: 88, stroke: 3, figure: [40, 32, 28], tracking: -0.03 },
   large: { kind: 'fixed', diameter: 120, stroke: 3, figure: [56, 45, 38], tracking: -0.03 },
   heroPhone: { kind: 'hero', maxDiameter: 208, stroke: 1.1, figureRatio: 0.365, tracking: -0.03 },
@@ -66,10 +68,10 @@ export const gdRingFigure = (size: GdRingSize, text: string, diameter: number) =
   const s = GD_RING_SIZES[size];
   const tier = gdFigureTier(text);
   if (s.kind === 'fixed')
-    // Only the phone ring's smaller figures tighten to -.02em (O181); the others keep their own tracking.
+    // Only the phone ring's smaller figures, and the header ring's, tighten to -.02em (O181, Today 2.5).
     return {
       fontSize: s.figure[tier],
-      tracking: size === 'small' && tier > 0 ? -0.02 : s.tracking,
+      tracking: (size === 'small' || size === 'header') && tier > 0 ? -0.02 : s.tracking,
     };
   const full = diameter * s.figureRatio;
   return {

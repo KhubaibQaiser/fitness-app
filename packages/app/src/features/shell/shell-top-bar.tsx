@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { GlassSurface } from '@gymos/platform';
 import { Text, XStack, YStack, type GlassOverlay } from '@gymos/ui';
 import { ClientName } from './client-name';
@@ -22,8 +21,9 @@ const titleText = (task: boolean) =>
   }) as const;
 
 /**
- * The glass top bar (F6 requirements 1 and 2). From 744 px: breadcrumbs, the search field and the bell.
- * Below: the screen's title, Close on a task screen, and the bell on Today only.
+ * The glass top bar of a screen that is not Glass Deck yet (F6 requirements 1 and 2), at the top of its
+ * panel. From 744 px: breadcrumbs and the search field. Below: the screen's title and Close on a task
+ * screen. The bell is gone: the navigation's Inbox item carries the count (shared 9.3).
  */
 export const ShellTopBar = ({
   overlay,
@@ -33,7 +33,6 @@ export const ShellTopBar = ({
   task,
   shortcut,
   onSearch,
-  bell,
 }: {
   overlay: GlassOverlay;
   clientId: string;
@@ -43,7 +42,6 @@ export const ShellTopBar = ({
   task: boolean;
   shortcut: string;
   onSearch: () => void;
-  bell: ReactNode;
 }) => (
   // Over the content, which scrolls under it (AppScreen's top spacer).
   <GlassSurface
@@ -87,7 +85,6 @@ export const ShellTopBar = ({
         <ShellBreadcrumbs crumbs={crumbs} clientId={clientId} />
       </XStack>
       <PaletteSearchField shortcut={shortcut} onPress={onSearch} />
-      {bell}
     </XStack>
   </GlassSurface>
 );

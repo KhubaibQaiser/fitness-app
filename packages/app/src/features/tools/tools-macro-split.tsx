@@ -1,25 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { KCAL_PER_G } from '@gymos/core/nutrition';
 import { Body, Card, FormField, Muted, Stat, useFocusChain, XStack, YStack } from '@gymos/ui';
+import { MACRO_PRESETS, macroSplit } from '../../lib/macro-split';
 
-type MacroPreset = {
-  id: string;
-  label: string;
-  proteinPct: number;
-  fatPct: number;
-  carbPct: number;
-};
-
-const PRESETS = [
-  { id: 'balanced', label: 'Balanced', proteinPct: 30, fatPct: 30, carbPct: 40 },
-  { id: 'high-protein', label: 'High protein', proteinPct: 40, fatPct: 30, carbPct: 30 },
-  { id: 'low-carb', label: 'Low carb', proteinPct: 40, fatPct: 40, carbPct: 20 },
-] as const satisfies readonly MacroPreset[];
-
-const DEFAULT_PRESET = PRESETS[0];
-
-const KCAL_PER_G = { protein: 4, fat: 9, carb: 4 } as const;
+const DEFAULT_PRESET = MACRO_PRESETS[0];
 
 const parsePositive = (raw: string): number | null => {
   const n = Number(raw);
@@ -31,17 +17,12 @@ export const ToolsMacroSplit = () => {
   const [presetId, setPresetId] = useState<string>(DEFAULT_PRESET.id);
   const [kcal, setKcal] = useState('2200');
 
-  const preset = PRESETS.find((p) => p.id === presetId) ?? DEFAULT_PRESET;
+  const preset = MACRO_PRESETS.find((p) => p.id === presetId) ?? DEFAULT_PRESET;
   const calories = parsePositive(kcal);
-
-  const proteinG =
-    calories !== null
-      ? Math.round((calories * (preset.proteinPct / 100)) / KCAL_PER_G.protein)
-      : null;
-  const fatG =
-    calories !== null ? Math.round((calories * (preset.fatPct / 100)) / KCAL_PER_G.fat) : null;
-  const carbG =
-    calories !== null ? Math.round((calories * (preset.carbPct / 100)) / KCAL_PER_G.carb) : null;
+  const split = calories !== null ? macroSplit(calories, preset) : null;
+  const proteinG = split?.protein.grams ?? null;
+  const fatG = split?.fat.grams ?? null;
+  const carbG = split?.carbs.grams ?? null;
 
   const chain = useFocusChain(['kcal']);
 
@@ -49,7 +30,7 @@ export const ToolsMacroSplit = () => {
     <YStack gap="4">
       {chain.toolbar}
       <YStack gap="2">
-        {PRESETS.map((p) => {
+        {MACRO_PRESETS.map((p) => {
           const selected = p.id === preset.id;
           return (
             <Card
@@ -81,7 +62,7 @@ export const ToolsMacroSplit = () => {
         onChangeText={setKcal}
         inputMode="numeric"
         unit="kcal"
-        hint="Grams use 4 / 9 / 4 kcal per gram for P / F / C"
+        hint={`Grams use ${KCAL_PER_G.protein} / ${KCAL_PER_G.fat} / ${KCAL_PER_G.carbs} kcal per gram for P / F / C`}
         {...chain.bind('kcal')}
       />
 

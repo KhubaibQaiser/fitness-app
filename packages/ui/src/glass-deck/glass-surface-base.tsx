@@ -15,11 +15,12 @@ export const GlassSurfaceBase = ({
   look,
   tint,
   radius,
+  className,
   children,
   style,
 }: GlassSurfaceBaseProps) => (
   <View
-    className={GD_GLASS_CLASS}
+    className={className === undefined ? GD_GLASS_CLASS : `${GD_GLASS_CLASS} ${className}`}
     data-gd-mode={useGlassDeckMode()}
     data-gd-depth={depth}
     data-gd-look={look}

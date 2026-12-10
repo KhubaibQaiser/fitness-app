@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_SEARCH, GdFarPlate, gdPlateHeight } from '@gymos/ui';
 import type { GdSearchPlateProps } from './gd-search-plate-types';
@@ -10,11 +10,14 @@ import { useGdSearchPlate } from './use-gd-search-plate';
 
 const { plate } = GD_SEARCH;
 const fill = { position: 'absolute', inset: 0 } as const;
+// Web: the near glass keeps its edge and gives up its own (near) drop shadow; the plate's is the far one, below.
+const NO_DROP = { '--gd-shadow-now': '0 0 #0000' } as unknown as ViewStyle;
 
 /**
  * The search plate (shared design.md 9.17): one plate holding the search well over a row of chips, pinned by the
  * screen to the top of its scroller (sticky, z-index 5). At rest it is far glass with no shadow; pinned, near
- * glass with its shadow (a cut). The glass sits under the content in a layer of its own, so the input is never
+ * glass (a cut) with the far shadow, which fades over 240 ms on a layer of its own that outlives the swap. The
+ * glass sits under the content in a layer of its own, so the input is never
  * remounted when the plate pins and keeps its focus.
  */
 export const GdSearchPlate = ({
@@ -27,7 +30,7 @@ export const GdSearchPlate = ({
   busy = false,
   ...well
 }: GdSearchPlateProps) => {
-  const { sizing, items } = useGdSearchPlate(chips);
+  const { sizing, items, shadow } = useGdSearchPlate(chips, pinned);
   return (
     <View
       aria-busy={busy}
@@ -35,10 +38,11 @@ export const GdSearchPlate = ({
     >
       <View pointerEvents="none" style={fill}>
         {pinned ? (
-          <GlassDeckSurface depth="near" radius={plate.radius} style={fill} />
+          <GlassDeckSurface depth="near" radius={plate.radius} style={{ ...fill, ...NO_DROP }} />
         ) : (
           <GdFarPlate look={look} radius={plate.radius} style={fill} />
         )}
+        <View style={[fill, { borderRadius: plate.radius }, shadow]} />
       </View>
       <View style={{ padding: plate.padding, gap: plate.gap }}>
         <GdSearchWell {...well} />

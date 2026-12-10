@@ -197,6 +197,65 @@
         },
         "required": ["type", "title", "status", "code"]
       },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CHECKIN_DUE",
+              "CHECKIN_OVERDUE",
+              "OFF_TRACK",
+              "RED_FLAG",
+              "PLAN_NEEDS_REVIEW",
+              "PLAN_PUBLISHED",
+              "MILESTONE",
+              "SYSTEM"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["HIGH", "NORMAL"]
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "deepLink": {
+            "type": ["string", "null"]
+          },
+          "readAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "clientName": {
+            "type": ["string", "null"],
+            "description": "The client's name: the payload's, or the client row's for a plan-blocked notice (its payload has none)."
+          },
+          "overdueDays": {
+            "type": ["integer", "null"],
+            "description": "An overdue check-in's calendar days overdue today in its outlet's zone; null for other kinds."
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "priority",
+          "payload",
+          "deepLink",
+          "readAt",
+          "createdAt",
+          "clientName",
+          "overdueDays"
+        ]
+      },
       "RosterPage": {
         "type": "object",
         "properties": {
@@ -337,7 +396,7 @@
           }
         },
         "required": ["all", "attention", "redFlag", "overdue", "new", "onTrack"],
-        "description": "Rows per status chip for the scope and the search, whatever the status filter. redFlag equals Today's redFlags for the same scope."
+        "description": "Rows per status chip for the scope and the search, whatever the status filter. attention is every row that needs the coach plus a check-in due today; onTrack is the rest that is not new. redFlag equals Today's redFlags for the same scope."
       },
       "ClientIntake": {
         "type": "object",
@@ -2249,7 +2308,7 @@
         "operationId": "listNotifications",
         "responses": {
           "200": {
-            "description": "Notifications (desc)",
+            "description": "The latest 50 notices, newest first",
             "content": {
               "application/json": {
                 "schema": {
@@ -2258,8 +2317,7 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "additionalProperties": {}
+                        "$ref": "#/components/schemas/Notification"
                       }
                     }
                   },
@@ -2547,9 +2605,11 @@
                 "weightChange",
                 "adherence"
               ],
-              "default": "status"
+              "default": "status",
+              "description": "status is most urgent first: red flag, overdue (longest first), off track, due today, new, on track, then name."
             },
             "required": false,
+            "description": "status is most urgent first: red flag, overdue (longest first), off track, due today, new, on track, then name.",
             "name": "sort",
             "in": "query"
           },
@@ -2583,6 +2643,17 @@
             "required": false,
             "description": "The previous page's nextCursor, issued for the same sort and dir. 422 INVALID_CURSOR when its row has left the list: reload from the first page.",
             "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "A 0-based place in the sorted, filtered list. The answer is the page of 50 that holds it (no rows past the end), so a jump need not walk the pages before it. Not with cursor."
+            },
+            "required": false,
+            "description": "A 0-based place in the sorted, filtered list. The answer is the page of 50 that holds it (no rows past the end), so a jump need not walk the pages before it. Not with cursor.",
+            "name": "position",
             "in": "query"
           }
         ],
@@ -4514,77 +4585,77 @@
                         "maximum": 400
                       },
                       "bodyFatPct": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 2,
                         "maximum": 70
                       },
                       "muscleMassKg": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 5,
                         "maximum": 120
                       },
                       "chestCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 30,
                         "maximum": 220
                       },
                       "waistCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 30,
                         "maximum": 220
                       },
                       "hipCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 30,
                         "maximum": 220
                       },
                       "armCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 10,
                         "maximum": 90
                       },
                       "armLeftCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 10,
                         "maximum": 90
                       },
                       "armRightCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 10,
                         "maximum": 90
                       },
                       "thighCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 20,
                         "maximum": 120
                       },
                       "thighLeftCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 20,
                         "maximum": 120
                       },
                       "thighRightCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 20,
                         "maximum": 120
                       },
                       "restingHr": {
-                        "type": "integer",
+                        "type": ["integer", "null"],
                         "minimum": 25,
                         "maximum": 220
                       },
                       "bpSystolic": {
-                        "type": "integer",
+                        "type": ["integer", "null"],
                         "minimum": 60,
                         "maximum": 260
                       },
                       "bpDiastolic": {
-                        "type": "integer",
+                        "type": ["integer", "null"],
                         "minimum": 30,
                         "maximum": 180
                       },
                       "notes": {
-                        "type": "string",
+                        "type": ["string", "null"],
                         "maxLength": 2000
                       }
                     },
@@ -4615,7 +4686,7 @@
                     ]
                   },
                   "coachNotes": {
-                    "type": "string",
+                    "type": ["string", "null"],
                     "maxLength": 2000
                   }
                 },

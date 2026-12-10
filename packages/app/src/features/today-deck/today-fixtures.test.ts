@@ -52,7 +52,9 @@ describe("Today's dev fixtures", () => {
     ]);
     expect(r.data.week).toEqual({ done: 3, total: 9 });
     expect(r.data.clients[0]?.figure).toEqual({ num: '−3.1', unit: 'kg', caption: 'in 7 days' });
-    expect(r.data.clients[0]?.weights).toEqual([84.2, 84, 83.9, 83.6, 83.8, 83.4, 83.1, 80]);
+    expect(r.data.clients[0]?.weights.map((w) => w.kg)).toEqual([
+      84.2, 84, 83.9, 83.6, 83.8, 83.4, 83.1, 80,
+    ]);
   });
 
   it('bad data fails the parser (the designed error, never a crash)', () => {

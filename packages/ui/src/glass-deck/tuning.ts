@@ -114,6 +114,17 @@ export const tuneGlassBlur = (
 /** The tints every surface reads: the approved ones times the owner's opacity. */
 export const GLASS_TINTS: PerMode<GlassTints> = tuneGlassTints(GLASS_TINTS_BASE, GD_GLASS_TUNING);
 
+/**
+ * The list's focus lens (shared design.md 9.16; owner, 2026-12-10: "focused/selected row highlight bg needs
+ * to be slightly more noticable"): the approved `thumb` at this share of its alpha, not at the owner's
+ * `opacity`, whose half was too faint under a row. Every other thumb keeps `GLASS_TINTS.thumb`.
+ */
+export const GD_LENS_OPACITY = 0.8;
+export const GLASS_LENS_FILL: PerMode<string> = {
+  light: scaleAlpha(GLASS_TINTS_BASE.light.thumb, GD_LENS_OPACITY),
+  dark: scaleAlpha(GLASS_TINTS_BASE.dark.thumb, GD_LENS_OPACITY),
+};
+
 /** The blur and saturation every surface reads: the approved ones times the owner's blur and saturation. */
 export const GLASS_BLUR = tuneGlassBlur(GLASS_BLUR_BASE, GD_GLASS_TUNING);
 

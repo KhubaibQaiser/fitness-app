@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { and, eq, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { DateTime } from 'luxon';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { schema as s, type Db } from '@gymos/db';
 import { rollCheckIns } from './checkins-roll';
@@ -318,5 +319,40 @@ describe('rollCheckIns with nobody to notify', () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe('rollCheckIns due-today notices (Inbox design 10.2, O260)', () => {
+  it("a check-in due today reaches the assigned coach once, with the client's name and its link; a later one does not", async () => {
+    const db = await freshDb();
+    const org = await addOrg(db, 'Due');
+    const coach = await addCoach(db, org, 'Due coach');
+    const today = await addOverdueClient(db, org.outletId, 'Due today', coach.coachId);
+    const later = await addOverdueClient(db, org.outletId, 'Due later', coach.coachId);
+    const day = DateTime.now().setZone(ZONE);
+    await db
+      .update(s.checkIns)
+      .set({ scheduledFor: day.toISODate() ?? '' })
+      .where(eq(s.checkIns.id, today.checkInId));
+    await db
+      .update(s.checkIns)
+      .set({ scheduledFor: day.plus({ days: 2 }).toISODate() ?? '' })
+      .where(eq(s.checkIns.id, later.checkInId));
+    await rollCheckIns(db, ZONE);
+    await rollCheckIns(db, ZONE);
+    const due = await db
+      .select()
+      .from(s.notifications)
+      .where(eq(s.notifications.type, 'CHECKIN_DUE'));
+    expect(due).toHaveLength(1);
+    expect(due[0]).toMatchObject({
+      recipientUserId: coach.userId,
+      priority: 'NORMAL',
+      deepLink: `/clients/${today.clientId}/check-in`,
+      payload: { checkInId: today.checkInId, clientId: today.clientId, clientName: 'Due today' },
+    });
+    expect(
+      await db.select().from(s.notifications).where(eq(s.notifications.type, 'CHECKIN_OVERDUE')),
+    ).toEqual([]);
   });
 });

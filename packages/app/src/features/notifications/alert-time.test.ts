@@ -22,6 +22,8 @@ const alert = (
   deepLink: null,
   readAt: null,
   createdAt,
+  clientName: null,
+  overdueDays: null,
 });
 
 describe('sortAlerts', () => {

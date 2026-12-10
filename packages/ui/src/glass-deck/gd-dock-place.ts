@@ -1,14 +1,14 @@
 import { GD_DOCK } from './gd-controls-spec';
-import { GD_COMPACT_MIN_PX, GD_DESKTOP_MIN_PX } from './type-roles';
+import { GD_COMPACT_MIN_PX } from './type-roles';
 
 export type GdDockPlace =
   | { layout: 'phone'; width: number; height: number; bottom: number }
-  | { layout: 'desktop'; width: number; height: number; start: number };
+  | { layout: 'sidebar'; width: number; inset: number };
 
 /**
  * The dock's place (9.3) from the window width and the bottom safe area. Phone (under 1024): centred,
- * `min(360, width - 32)` wide, 12 above the safe area. Desktop: 84 wide, 28 from the left edge (16 from
- * 1024 to 1279), centred vertically by the caller.
+ * `min(360, width - 32)` wide, 12 above the safe area. From 1024 it is the sidebar (9.33): 216 wide, 16
+ * from the window's left, top and bottom. The switch follows the width only.
  */
 export const gdDockPlace = (windowWidth: number, safeBottom: number): GdDockPlace => {
   if (windowWidth < GD_COMPACT_MIN_PX) {
@@ -20,16 +20,11 @@ export const gdDockPlace = (windowWidth: number, safeBottom: number): GdDockPlac
       bottom: safeBottom + aboveSafeArea,
     };
   }
-  const { width, edge, edgeCompact, height } = GD_DOCK.desktop;
-  return {
-    layout: 'desktop',
-    width,
-    height,
-    start: windowWidth < GD_DESKTOP_MIN_PX ? edgeCompact : edge,
-  };
+  const { width, inset } = GD_DOCK.sidebar;
+  return { layout: 'sidebar', width, inset };
 };
 
-/** The offset the dock enters from (9.3): up 24 on the phone, left 24 on desktop. */
+/** The offset the dock enters from (9.3, 9.33): up 24 on the phone, left 24 as the sidebar. */
 export const gdDockEntranceFrom = (layout: GdDockPlace['layout']) =>
   layout === 'phone'
     ? { x: 0, y: GD_DOCK.entranceOffsetPx }

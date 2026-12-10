@@ -19,9 +19,10 @@ const pool = (x: number, y: number, color: string) =>
 
 /**
  * Web: the Glass Deck sky, behind everything, hidden from assistive technology. CSS only (shared
- * design.md section 3). Native: `sky.native.tsx`. The stylesheet is hoisted once by React through `href`.
+ * design.md section 3). `veil`: the Clients veil in place of the top vignette (clients design.md 3.6); `'inbox'`
+ * carries it to the Inbox's wider column (inbox design.md 3.6). Native: `sky.native.tsx`. The stylesheet is hoisted once by React through `href`.
  */
-export const GlassDeckSky = () => {
+export const GlassDeckSky = ({ veil = false }: { veil?: boolean | 'inbox' }) => {
   const mode = useGlassDeckMode();
   const hour = useSkyHour();
   // Fractions of the screen, so the CSS needs no pixel size and the server render matches.
@@ -36,7 +37,7 @@ export const GlassDeckSky = () => {
         <div className="gd-pool" data-pool="sun" style={pool(sun.x, sun.y, colors.sun)} />
         <div className="gd-pool" data-pool="cool" style={pool(cool.x, cool.y, colors.cool)} />
       </div>
-      <div className="gd-vig" />
+      <div className={veil === 'inbox' ? 'gd-veil gd-veil-inbox' : veil ? 'gd-veil' : 'gd-vig'} />
       <div className="gd-grain" />
     </div>
   );

@@ -318,7 +318,9 @@ export const api = {
         `/v1/clients${q ? `?q=${encodeURIComponent(q)}` : ''}`,
       ),
     roster: (query: T.RosterQuery = {}) => {
-      const search = new URLSearchParams(query).toString();
+      const search = new URLSearchParams(
+        Object.entries(query).map(([key, value]) => [key, String(value)]),
+      ).toString();
       return request<T.RosterPage>('GET', `/v1/roster${search ? `?${search}` : ''}`);
     },
     create: (input: {
@@ -415,12 +417,13 @@ export const api = {
         input,
         { idempotent: true },
       ),
+    // A reading left out keeps its stored value; `null` clears it (S07 fix round 1).
     update: (
       checkInId: string,
       input: {
-        vitals?: Record<string, number | string | undefined>;
+        vitals?: Record<string, number | string | null | undefined>;
         adherenceRating?: 1 | 2 | 3 | 4 | 5;
-        coachNotes?: string;
+        coachNotes?: string | null;
       },
     ) =>
       request<{ checkInId: string; verdict: T.Verdict; vitalsId: string | null }>(

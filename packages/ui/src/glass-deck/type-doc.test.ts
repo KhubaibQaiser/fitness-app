@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { docTypeRows } from './doc-tables';
+import { designDoc, docTypeRows } from './doc-tables';
 import { GD_TYPE_ROLES, type GdBreakpoint, type GdMetric, type GdTypeRole } from './type-roles';
 
 /** Doc table columns after the role name: face, weight, phone, desktop, 1024 to 1279, tracking. */
@@ -12,11 +12,25 @@ type Check = {
   says?: Partial<Record<GdBreakpoint, (m: GdMetric) => RegExp>>;
   /** Where the face, weight or tracking of this role are written in the doc, when not in the row's columns. */
   skip?: ('face' | 'weight' | 'tracking')[];
+  /**
+   * From 1024 the role is the page header's (9.33, O282), which wins over section 5's desktop columns: the
+   * first cell of its row in 9.33's page header table.
+   */
+  header?: 'Title' | 'Date';
+};
+
+/** A row of 9.33's page header table: its "Rule" cell. */
+const headerRule = (part: string): string => {
+  const line = designDoc()
+    .split('\n')
+    .find((l) => l.startsWith(`| ${part} `) && l.includes('`f-'));
+  if (line === undefined) throw new Error(`doc 9.33 page header table has no "${part}" row`);
+  return line.split('|')[2]?.trim() ?? '';
 };
 
 const ROWS: Record<GdTypeRole, Check> = {
-  screenTitle: { row: 'Screen title' },
-  date: { row: 'Date under the title' },
+  screenTitle: { row: 'Screen title', header: 'Title' },
+  date: { row: 'Date under the title', header: 'Date' },
   cardName: { row: 'Card name' },
   cardNameShort: {
     row: 'Card name',
@@ -120,6 +134,10 @@ describe('Today type roles against the doc table of section 5 (phone, 1024 to 12
 
     it.each(BREAKPOINTS)('size and line height at %s', (bp) => {
       const metric: GdMetric | null = spec.metric[bp];
+      if (check.header !== undefined && bp !== 'phone') {
+        expect(headerRule(check.header)).toMatch(new RegExp(`^${metric?.size}/${metric?.line} `));
+        return;
+      }
       const cell = cellAt(cells, bp);
       if (metric === null) {
         // A variant the doc names inside another role's cell (a short card) is drawn at one width only.
@@ -154,7 +172,13 @@ describe('Today type roles against the doc table of section 5 (phone, 1024 to 12
       if (skip.includes('tracking')) return;
       for (const bp of BREAKPOINTS) {
         if (spec.metric[bp] === null) continue;
-        const doc = (cells[COL.tracking] ?? '').replace(/\u2212/g, '-');
+        const doc = (
+          check.header !== undefined && bp !== 'phone'
+            ? headerRule(check.header)
+                .replace(/^.*weight \d+,? ?/, '')
+                .replace(/^`.*$/, '0')
+            : (cells[COL.tracking] ?? '')
+        ).replace(/\u2212/g, '-');
         const t = spec.tracking[bp];
         if (t === 0) expect(doc, bp).toMatch(/^0/);
         else expect(doc, bp).toContain(em(t));

@@ -14,7 +14,8 @@ export type RouteEntry = {
   webOnly?: true;
   /**
    * A Glass Deck screen owns the whole viewport: no top bar, sidebar or tab bar from the old shell, and it
-   * draws its own dock (ruling O210). A screen opts in here: Today (Glass Deck PR 8).
+   * draws its own dock (ruling O210). A screen opts in here: Today (Glass Deck PR 8), Clients (S03), Inbox (S12),
+   * Tools (S10).
    */
   fullViewport?: true;
 };
@@ -22,20 +23,28 @@ export type RouteEntry = {
 /** The mock's section 7 table (O71): every pre-revamp URL inside the coach shell, and its tab. */
 export const ROUTE_MAP: readonly RouteEntry[] = [
   { pattern: '/', label: 'Today', tab: '/', task: false, fullViewport: true },
-  // O72: the bell's screen is called Inbox everywhere; the URL stays.
-  { pattern: '/notifications', label: 'Inbox', tab: '/', task: false },
-  { pattern: '/clients', label: 'Clients', tab: '/clients', task: false },
+  // O72: the bell's screen is called Inbox everywhere; the URL stays. Glass Deck Inbox (S12), web only for now.
+  { pattern: '/notifications', label: 'Inbox', tab: '/', task: false, fullViewport: true },
+  // Glass Deck Clients (S03). Web only for now: the native layout keeps its tab bar until the native screen lands.
+  { pattern: '/clients', label: 'Clients', tab: '/clients', task: false, fullViewport: true },
   { pattern: '/clients/new', label: 'New client', tab: '/clients', task: true },
   { pattern: '/clients/[clientId]', label: null, tab: '/clients', task: false },
   { pattern: '/clients/[clientId]/journey', label: 'Journey', tab: '/clients', task: false },
   { pattern: '/clients/[clientId]/history', label: 'History', tab: '/clients', task: false },
   { pattern: '/clients/[clientId]/meal-plan', label: 'Meal plan', tab: '/clients', task: false },
-  { pattern: '/clients/[clientId]/check-in', label: 'Check-in', tab: '/clients', task: true },
+  {
+    pattern: '/clients/[clientId]/check-in',
+    label: 'Check-in',
+    tab: '/clients',
+    task: true,
+    fullViewport: true,
+  },
   {
     pattern: '/clients/[clientId]/check-ins/[checkInId]',
     label: 'Check-in',
     tab: '/clients',
     task: true,
+    fullViewport: true,
   },
   { pattern: '/clients/[clientId]/vitals/new', label: 'Vitals', tab: '/clients', task: true },
   { pattern: '/clients/[clientId]/goal/new', label: 'Goal', tab: '/clients', task: true },
@@ -47,7 +56,8 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
     task: true,
     pushes: true,
   },
-  { pattern: '/tools', label: 'Tools', tab: '/tools', task: false },
+  // Glass Deck Tools (S10). Web only for now: the native screen keeps the old calculators until its unit lands.
+  { pattern: '/tools', label: 'Tools', tab: '/tools', task: false, fullViewport: true },
   { pattern: '/tools/meals', label: 'How meals are planned', tab: '/tools', task: false },
   { pattern: '/tools/targets', label: 'How targets work', tab: '/tools', task: false },
   { pattern: '/settings', label: 'Account', tab: '/settings', task: false },

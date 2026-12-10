@@ -2,15 +2,20 @@ import { GD_RADIUS } from './radii';
 import { GD_PRIMARY_SHADOW } from './shadows';
 
 /**
- * The numbers of the shared controls (shared design.md sections 9.1, 9.2, 9.3, 9.7 and 9.8), as data, so
+ * The numbers of the shared controls (shared design.md sections 9.1, 9.2, 9.3, 9.7, 9.8 and 9.33), as data, so
  * the components hold none of their own and `gd-controls-spec.test.ts` can compare each with the doc.
  */
 
-export type GdSegmentedVariant = 'full' | 'phoneQuiet' | 'dockPhone' | 'dockDesktop' | 'chips';
+export type GdSegmentedVariant =
+  'full' | 'phoneQuiet' | 'dockPhone' | 'sidebar' | 'chips' | 'plate' | 'section';
 
 export type GdSegmentedSpec = {
   /** The container's padding, all sides. */
   padding: number;
+  /** A larger top padding (the sidebar keeps 84 for the brand, 9.33); else `padding`. */
+  padTop?: number;
+  /** Gap between buttons. */
+  trackGap: number;
   trackRadius: number;
   thumbRadius: number;
   buttonMinHeight: number;
@@ -20,6 +25,12 @@ export type GdSegmentedSpec = {
   /** Gap inside a button: between icon and label, or label and count. */
   gap: number;
   direction: 'row' | 'column';
+  /** Inside a button: centred in a row, an icon stacked over its label (the phone dock), or a row from its start (the sidebar). */
+  buttonAlign: 'center' | 'stacked' | 'row';
+  /** The last button sits at the container's foot (`margin-top: auto`): the sidebar's Account. */
+  lastAtFoot: boolean;
+  /** The variant's own label size, line height 1, where it is not the role's (the sidebar's 15). */
+  labelSize?: number;
   /** The type role of the label (`gdTextStyle`). */
   role: 'segmentedLabel' | 'filterTabLabel' | 'dockLabel' | 'chipLabel';
   /** Extra touch height above and below a button (the quiet tabs keep 44 px through it). */
@@ -31,6 +42,8 @@ export type GdSegmentedSpec = {
   tint: 'g1' | undefined;
   /** The phone's quiet tabs have only the inset edge, no outer shadow (today.html line 164). */
   flat: boolean;
+  /** With no glass, the control track's own fill: `field` with the `rule` ring (9.23). */
+  fill?: 'field';
 };
 
 export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
@@ -43,6 +56,9 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     buttonPadX: 14,
     gap: 6,
     direction: 'row',
+    buttonAlign: 'center',
+    lastAtFoot: false,
+    trackGap: 0,
     role: 'segmentedLabel',
     hitSlopY: 0,
     depth: 'far',
@@ -59,6 +75,9 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     buttonPadX: 6,
     gap: 6,
     direction: 'row',
+    buttonAlign: 'center',
+    lastAtFoot: false,
+    trackGap: 0,
     role: 'filterTabLabel',
     hitSlopY: 6,
     depth: 'far',
@@ -75,6 +94,9 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     buttonPadX: 0,
     gap: 4,
     direction: 'row',
+    buttonAlign: 'stacked',
+    lastAtFoot: false,
+    trackGap: 0,
     role: 'dockLabel',
     hitSlopY: 0,
     depth: 'mid',
@@ -82,15 +104,21 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     flat: false,
     grow: false,
   },
-  dockDesktop: {
-    padding: 4,
-    trackRadius: GD_RADIUS.dockDesktop.track,
-    thumbRadius: GD_RADIUS.dockDesktop.thumb,
-    buttonMinHeight: 72,
-    buttonRadius: 24,
-    buttonPadX: 0,
-    gap: 4,
+  /** The desktop sidebar (9.33): the dock's own element as a column of rows with words. */
+  sidebar: {
+    padding: 12,
+    padTop: 84,
+    trackGap: 4,
+    trackRadius: GD_RADIUS.sidebar.track,
+    thumbRadius: GD_RADIUS.sidebar.thumb,
+    buttonMinHeight: 48,
+    buttonRadius: GD_RADIUS.sidebar.thumb,
+    buttonPadX: 14,
+    gap: 12,
     direction: 'column',
+    buttonAlign: 'row',
+    lastAtFoot: true,
+    labelSize: 15,
     role: 'dockLabel',
     hitSlopY: 0,
     depth: 'mid',
@@ -108,6 +136,9 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     buttonPadX: 6,
     gap: 6,
     direction: 'row',
+    buttonAlign: 'center',
+    lastAtFoot: false,
+    trackGap: 0,
     role: 'chipLabel',
     hitSlopY: 4,
     depth: 'none',
@@ -115,12 +146,55 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     flat: false,
     grow: true,
   },
+  /** The filter plate holding the control (Tools 5.2, the Inbox's): far glass `g1` with no drop shadow, radius 24. */
+  plate: {
+    padding: 4,
+    trackRadius: 24,
+    thumbRadius: 20,
+    buttonMinHeight: 44,
+    buttonRadius: 20,
+    buttonPadX: 6,
+    gap: 6,
+    direction: 'row',
+    buttonAlign: 'center',
+    lastAtFoot: false,
+    trackGap: 0,
+    role: 'segmentedLabel',
+    hitSlopY: 0,
+    depth: 'far',
+    tint: undefined,
+    flat: true,
+    grow: false,
+  },
+  /** The section control inside a pane (9.23, Tools' choices): the `field` track, 34 tall, a 44 px touch area. */
+  section: {
+    padding: 3,
+    trackRadius: GD_RADIUS.filterTabs.track,
+    thumbRadius: GD_RADIUS.filterTabs.thumb,
+    buttonMinHeight: 34,
+    buttonRadius: GD_RADIUS.filterTabs.thumb,
+    buttonPadX: 12,
+    gap: 6,
+    direction: 'row',
+    buttonAlign: 'center',
+    lastAtFoot: false,
+    trackGap: 0,
+    // Drawn at every width: Tools passes 13 on the phone and 14 from 1024 (9.23).
+    role: 'segmentedLabel',
+    hitSlopY: 5,
+    depth: 'none',
+    tint: undefined,
+    flat: false,
+    grow: false,
+    fill: 'field',
+  },
 };
 
-/** The dock's place and size (9.3). */
+/** The dock's place and size (9.3), and the sidebar it becomes from 1024 (9.33). */
 export const GD_DOCK = {
   phone: { maxWidth: 360, sideMargin: 16, aboveSafeArea: 12, height: 64 },
-  desktop: { width: 84, edge: 28, edgeCompact: 16, height: 296 },
+  /** 216 wide, 16 from the window's left, top and bottom; the brand over its top padding. */
+  sidebar: { width: 216, inset: 16, brand: { start: 42, top: 44, zIndex: 21 } },
   zIndex: 20,
   /** The phone screen keeps this much clear under its content, plus the bottom safe area. */
   clearBelowPhone: 84,
@@ -128,6 +202,53 @@ export const GD_DOCK = {
   entranceDelayMs: 120,
   entranceOffsetPx: 24,
 } as const;
+
+/** The desktop shell's content edges (9.33): the page padding, the header block, the gutter between columns. */
+export const GD_SHELL = {
+  pad: { top: 24, end: 16, bottom: 24, start: 248 },
+  headerHeight: 76,
+  gutter: 16,
+  gutterWide: 24,
+  wideMinPx: 1440,
+} as const;
+
+export const gdShellGutter = (windowWidth: number): number =>
+  windowWidth >= GD_SHELL.wideMinPx ? GD_SHELL.gutterWide : GD_SHELL.gutter;
+
+/** The Inbox count on the dock (9.3): the token badge's lens holding a number. */
+export const GD_DOCK_BADGE = {
+  height: 18,
+  minWidth: 18,
+  padX: 5,
+  radius: 9,
+  fontSize: 11,
+  lineHeight: 18,
+  weight: 650,
+  /** On the phone dock: from the 22 px icon's top left. In the sidebar it sits at the row's end. */
+  onIcon: { start: 13, top: -6 },
+  /** It arrives from this scale, and pops to `pop.scale` at `pop.at` of `pop.ms` when the number rises. */
+  scaleFrom: 0.4,
+  pop: { scale: 1.16, at: 0.35, ms: 420 },
+} as const;
+
+/** The count's words (9.3): the number, "99+" above 99; none at 0 or while the pulse has not answered. */
+export const gdDockBadge = (unread: number | undefined): string | null =>
+  unread === undefined || unread <= 0 ? null : unread > 99 ? '99+' : String(unread);
+
+/** Whether the count's words went up (9.3: it pops then); "99+" stands above every number. */
+export const gdDockBadgeRose = (before: string | null, after: string | null): boolean => {
+  if (before === null || after === null) return false;
+  const n = (words: string) => (words === '99+' ? 100 : Number(words));
+  return n(after) > n(before);
+};
+
+/** The Inbox item's accessible name (9.3). */
+export const gdInboxName = (unread: number | undefined): string =>
+  unread === undefined || unread <= 0
+    ? 'Inbox'
+    : unread > 99
+      ? 'Inbox, more than 99 unread'
+      : `Inbox, ${unread} unread`;
 
 /** Buttons (9.2). */
 export const GD_BUTTON = {
@@ -139,8 +260,20 @@ export const GD_BUTTON = {
   todayRowRadius: GD_RADIUS.phoneAction,
   disabledOpacity: 0.4,
   btn2: { minHeight: 48, padX: 24, radius: GD_RADIUS.well },
-  /** Today's cleared-day "Open Clients": 48 tall, `0 20px` (today.html `.hero-go`). */
-  hero: { height: 48, padX: 20 },
+  /**
+   * Today's cleared-day "Open Clients": `0 20px` (today.html `.hero-go`), 56 tall as both drawings draw it
+   * (their `.act` height comes after `.hero-go`'s 48 and wins).
+   */
+  hero: { height: 56, padX: 20 },
+  /** A screen's primary in its header ("New client"): 40 tall (a 44 px touch area through the caller's overhang). */
+  header: {
+    height: 40,
+    radius: 14,
+    padStart: 10,
+    padEnd: 14,
+    gap: 6,
+    type: { size: 14, line: 20 },
+  },
   /** The primary's two shadow layers (`shadows.ts`: literal colours live in the token files). */
   primaryShadow: GD_PRIMARY_SHADOW,
   /** The primary's arrow moves this far on hover (pointer devices), over 240 ms on `out`. */

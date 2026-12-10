@@ -61,12 +61,7 @@ export const GdScrubber = (props: GdScrubberProps) => {
       />
       <View
         pointerEvents="none"
-        style={gdWebStyle({
-          position: 'absolute',
-          top: bubble.top,
-          end: bubble.end,
-          transform: travel,
-        })}
+        style={gdWebStyle({ position: 'absolute', top: bubble.top, end: bubble.end })}
       >
         <View
           className={`gd-scrub-bubble${rm}`}
@@ -76,7 +71,10 @@ export const GdScrubber = (props: GdScrubberProps) => {
             transformOrigin: '100% 50%',
           })}
         >
-          <GdScrubBubble word={s.word} />
+          {/* The travel is inside the scale, as in the prototype: the bubble grows out to the thumb from 80% of the way. */}
+          <View style={gdWebStyle({ transform: travel })}>
+            <GdScrubBubble word={s.word} />
+          </View>
         </View>
       </View>
     </View>

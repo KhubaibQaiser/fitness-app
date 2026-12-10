@@ -1,5 +1,7 @@
 # S07: Check-in workspace, verdict and detail
 
+**Design:** the approved Glass Deck design is [`../design/check-in/design.md`](../design/check-in/design.md) (prototype v2, O295 to O298). It wins where this spec disagrees (design README section 6): the verdict's sentence is split into the state in words above the plate and the instruction as its title; on desktop the form is on the left and the last check-in on the right, in the sidebar shell (O281); the check-in is a pushed page on the web, not a sheet; on the phone the dock is hidden while the form is open and an action bar takes its place (O295); photos are left out (O295); there is no review step (O298). Every energy and macro figure, the verdict, its reason numbers and the client message are the server's, printed as sent. Three API changes are owed and not built (design doc, rule 3). The routes, owned paths, batch rules, where Done goes, tests and screenshots below stay the record.
+
 - **Routes:** web `apps/web/app/(coach)/clients/[clientId]/check-in/page.tsx` and `.../check-ins/[checkInId]/page.tsx`; native equivalents (form sheet, medium detent, from F10).
 - **Owned paths:** `packages/app/src/features/check-in/**` (including `detail.tsx` and `adherence.ts`) and the two route files.
 - **Depends on:** F10; F9 (mini trend); F7.8 (validation and structured reasons).

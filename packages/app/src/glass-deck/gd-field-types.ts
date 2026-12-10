@@ -21,6 +21,15 @@ export type GdFieldProps = {
   password?: boolean;
   /** The well shakes once each time this goes up (a wrong password, 9.15). */
   shakeTrigger?: number;
+  /** The unit at the right end of the label row, and its spoken words for the label (", in kg"; 9.36). */
+  unit?: { shown: string; spoken: string } | undefined;
+  /**
+   * One error line for a group of narrow wells (9.37): the well takes the red edge and `aria-invalid`, and is
+   * described by the group's line (its id), with no message of its own.
+   */
+  group?: { invalid: boolean; lineId: string } | undefined;
+  /** The field was left (a group checks its fields then, 9.37). */
+  onBlur?: (() => void) | undefined;
   /** For the screen to focus the first failing input (9.11). */
   inputRef?: Ref<GdInputInstance>;
   /** Keyboard and autofill hints the screen knows; nothing else is passed through. */

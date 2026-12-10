@@ -36,6 +36,18 @@ export const GD_ICON_SHAPES = {
   lock: '<path d="M7 10.500h10a1.500 1.500 0 011.500 1.500v6a1.500 1.500 0 01-1.500 1.500H7A1.500 1.500 0 015.500 18v-6A1.500 1.500 0 017 10.500zM8.500 10.500V8a3.500 3.500 0 017 0v2.500"/>',
   search: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  /** Tools: the help button, the accordion's chevron, the Activity and Calories wells (section 8). */
+  help: '<circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.700a2.500 2.500 0 114 2c-.900.600-1.500 1.100-1.500 2.100M12 16.400v.2"/>',
+  down: '<path d="M6 9.500l6 6 6-6"/>',
+  bolt: '<path d="M13 3.500L5.500 13.500H11l-1 7 7.500-10H12z"/>',
+  /** Tools' `target` (section 8's note, open point 50) and the client page's `food` (9.27), outside the table. */
+  target:
+    '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 11.900v.2"/>',
+  food: '<path d="M7 3.500v6.500a2.500 2.500 0 005 0V3.500M9.500 3.500v17M17 20.500v-7c-1.700-.500-2.500-2-2.500-4.500 0-3 1-5 2.500-5.500z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  inbox:
+    '<path d="M3.500 13.500l2.600-7.900a1.500 1.500 0 011.400-1.100h9a1.500 1.500 0 011.400 1.100l2.600 7.900v4.500a1.500 1.500 0 01-1.500 1.500H5A1.500 1.500 0 013.500 18zM3.500 13.500h5l1 2.500h5l1-2.500h5"/>',
+  sort: '<path d="M8 4.500v15M4 8.500l4-4 4 4M16 19.500v-15M12 15.500l4 4 4-4"/>',
   /**
    * `sun` and `moon` are drawn for the theme toggle (PR A5). The doc's icon table gained their path data
    * (Inbox, 2026-12-09); the test checks them against it and keeps them off the box edge for the round caps.

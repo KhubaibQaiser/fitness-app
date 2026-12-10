@@ -5,11 +5,13 @@ import { notify } from '../notifications';
 import { purgeStaleAiArtifacts } from '../nutrition';
 
 type Overdue = { checkInId: string; clientId: string; overdueDays: number };
+type DueToday = { checkInId: string; clientId: string };
 
 /**
  * Nightly roll: every ACTIVE goal must always have exactly one upcoming DUE
  * check-in (the partial unique index enforces "at most one"; this job
- * guarantees "at least one"), and overdue check-ins escalate once at +3 days.
+ * guarantees "at least one"), overdue check-ins escalate once at +3 days, and a
+ * check-in due today is noticed once (Inbox design 10.2, O260).
  */
 export const rollCheckIns = async (db: Db, zone: string): Promise<void> => {
   const activeGoals = await db
@@ -23,6 +25,8 @@ export const rollCheckIns = async (db: Db, zone: string): Promise<void> => {
     .where(eq(s.clientGoals.status, 'ACTIVE'));
 
   const overdue: Overdue[] = [];
+  const dueToday: DueToday[] = [];
+  const today = DateTime.now().setZone(zone).toISODate();
   for (const goal of activeGoals) {
     const [due] = await db
       .select({ id: s.checkIns.id, scheduledFor: s.checkIns.scheduledFor })
@@ -48,17 +52,23 @@ export const rollCheckIns = async (db: Db, zone: string): Promise<void> => {
       DateTime.now().setZone(zone).diff(DateTime.fromISO(due.scheduledFor), 'days').days,
     );
     if (overdueDays >= 3) overdue.push({ checkInId: due.id, clientId: goal.clientId, overdueDays });
+    if (due.scheduledFor === today) dueToday.push({ checkInId: due.id, clientId: goal.clientId });
   }
-  await notifyOverdue(db, overdue);
+  await notifyCheckIns(db, 'CHECKIN_OVERDUE', overdue);
+  await notifyCheckIns(db, 'CHECKIN_DUE', dueToday);
 };
 
 /**
- * Each overdue check-in goes to the client's active assigned coach, if that coach
+ * Each overdue (or due today) check-in goes to the client's active assigned coach, if that coach
  * still belongs to the client's organization, or else to the org-wide admins of
  * the client's own organization.
  * Sent once per check-in and recipient, so re-runs and new recipients are safe.
  */
-const notifyOverdue = async (db: Db, overdue: Overdue[]): Promise<void> => {
+const notifyCheckIns = async (
+  db: Db,
+  type: 'CHECKIN_OVERDUE' | 'CHECKIN_DUE',
+  overdue: (Overdue | DueToday)[],
+): Promise<void> => {
   if (overdue.length === 0) return;
   // ponytail: one IN list per query; past ~65k overdue check-ins a night this needs chunking.
   const clients = await db
@@ -130,7 +140,7 @@ const notifyOverdue = async (db: Db, overdue: Overdue[]): Promise<void> => {
     .from(s.notifications)
     .where(
       and(
-        eq(s.notifications.type, 'CHECKIN_OVERDUE'),
+        eq(s.notifications.type, type),
         inArray(
           checkInIdOf,
           overdue.map((o) => o.checkInId),
@@ -148,7 +158,7 @@ const notifyOverdue = async (db: Db, overdue: Overdue[]): Promise<void> => {
         : [client.coachUserId];
     if (recipients.length === 0) {
       console.warn(
-        `checkins-roll: overdue check-in ${o.checkInId} not notified: no eligible assigned coach and no org-wide admin`,
+        `checkins-roll: ${type} check-in ${o.checkInId} not notified: no eligible assigned coach and no org-wide admin`,
       );
       continue;
     }
@@ -156,13 +166,13 @@ const notifyOverdue = async (db: Db, overdue: Overdue[]): Promise<void> => {
       if (alreadySent.has(`${o.checkInId}:${recipientUserId}`)) continue;
       await notify(db, {
         recipientUserId,
-        type: 'CHECKIN_OVERDUE',
-        priority: 'HIGH',
+        type,
+        priority: type === 'CHECKIN_OVERDUE' ? 'HIGH' : 'NORMAL',
         payload: {
           checkInId: o.checkInId,
           clientId: o.clientId,
           clientName: client.name,
-          overdueDays: o.overdueDays,
+          ...('overdueDays' in o ? { overdueDays: o.overdueDays } : {}),
         },
         deepLink: `/clients/${o.clientId}/check-in`,
       });

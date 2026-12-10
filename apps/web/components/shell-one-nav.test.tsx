@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as UiKit from '@gymos/ui';
+import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
+
+// The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
+const dims = vi.hoisted(() => ({ width: 1440, height: 1000, scale: 1, fontScale: 1 }));
+vi.mock('react-native', async () => ({
+  ...(await vi.importActual<object>('react-native-web')),
+  useWindowDimensions: () => dims,
+}));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+
+/**
+ * PR 391 fix round 1 (S1): the coach shell mounts the Glass Deck navigation once, above every signed-in
+ * route, with the current item from the route. The old side navigation, tab bar and bell are gone.
+ */
+
+const route = vi.hoisted(() => ({ pathname: '/notifications' }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('solito/navigation', () => ({
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => route.pathname,
+}));
+vi.mock('solito/link', () => ({ Link: ({ children }: { children: ReactNode }) => children }));
+vi.mock('../../../packages/app/src/api', () => ({
+  useMe: () => ({ data: { userId: 'coach-a', name: 'Coach' } }),
+  usePulse: () => ({ isError: false, data: { pulse: { unreadCount: 3 } } }),
+  useRoster: () => ({ data: undefined, isPending: false, isError: false }),
+  useClientDetail: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
+}));
+vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
+  GestureRoot: ({ children }: { children: unknown }) => children,
+}));
+
+let ui: typeof UiKit;
+let shell: typeof AppShellModule;
+beforeAll(async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom has no media queries.
+  window.matchMedia = (query: string) => {
+    const mql = {
+      media: query,
+      matches: false,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    };
+    return mql;
+  };
+  // jsdom has no Web Animations; the entrance is not what these cases read.
+  Element.prototype.animate = () =>
+    ({ finished: Promise.resolve(), cancel: () => undefined }) as unknown as Animation;
+  ui = await import('@gymos/ui');
+  shell = await import('../../../packages/app/src/features/shell/app-shell');
+}, 60_000);
+
+let root: Root | undefined;
+const draw = async (pathname: string) => {
+  route.pathname = pathname;
+  if (root === undefined) {
+    const host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+  }
+  const r = root;
+  await act(async () => {
+    r.render(
+      <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+        <shell.AppShell>
+          <span data-testid="screen">{pathname}</span>
+        </shell.AppShell>
+      </ui.TamaguiProvider>,
+    );
+    await Promise.resolve();
+  });
+};
+afterEach(async () => {
+  await act(async () => {
+    root?.unmount();
+    await Promise.resolve();
+  });
+  root = undefined;
+  document.body.innerHTML = '';
+});
+
+// The old top bar's breadcrumbs are a navigation landmark of their own, kept.
+const navs = () =>
+  [...document.querySelectorAll('[role=navigation]')].filter(
+    (n) => n.getAttribute('aria-label') !== 'Breadcrumbs',
+  );
+const current = () => document.querySelector('[aria-current=page]')?.textContent;
+
+describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
+  it.each([
+    ['/', 'Today'],
+    ['/notifications', 'Inbox'],
+    ['/tools', 'Tools'],
+    ['/tools/meals', 'Tools'],
+    ['/settings', 'Account'],
+    ['/settings/meal-planner', 'Account'],
+    ['/clients', 'Clients'],
+    ['/clients/new', 'Clients'],
+    ['/clients/c1/journey', 'Clients'],
+  ])('%s draws the one navigation, named Main, with %s current', async (pathname, item) => {
+    await draw(pathname);
+    expect(navs().map((n) => n.getAttribute('aria-label'))).toEqual(['Main']);
+    expect(current()).toContain(item);
+  });
+
+  it('keeps the same navigation element from an old screen to a Glass Deck screen and back', async () => {
+    await draw('/notifications');
+    const nav = navs()[0];
+    await draw('/');
+    expect(navs()[0]).toBe(nav);
+    await draw('/tools');
+    expect(navs()[0]).toBe(nav);
+    expect(current()).toContain('Tools');
+  });
+
+  it('has the five places in order; Inbox carries the count in its name, opens the Inbox, and no bell is drawn', async () => {
+    await draw('/tools');
+    const names = [...(navs()[0]?.querySelectorAll('[role="button"]') ?? [])].map(
+      (b) => b.getAttribute('aria-label') ?? b.textContent,
+    );
+    expect(names).toEqual(['Today', 'Clients', 'Inbox, 3 unread', 'Tools', 'Account']);
+    const inbox = document.querySelector<HTMLElement>('[aria-label="Inbox, 3 unread"]');
+    await act(async () => {
+      inbox?.click();
+      await Promise.resolve();
+    });
+    expect(push).toHaveBeenCalledWith('/notifications');
+    expect(document.querySelector('[role=banner] [aria-label^="Inbox"]')).toBeNull();
+  });
+
+  it('keeps the old top bar on an old screen (its title) and draws none on a Glass Deck screen', async () => {
+    // Account is still an old screen; Tools joined the Glass Deck screens (S10).
+    await draw('/settings');
+    expect(document.querySelector('[role=banner]')?.textContent).toContain('Account');
+    expect(document.querySelector('[role=main] [data-testid=screen]')).not.toBeNull();
+    await draw('/tools');
+    expect(document.querySelector('[role=banner]')).toBeNull();
+    await draw('/clients');
+    expect(document.querySelector('[role=banner]')).toBeNull();
+    expect(document.querySelector('[role=main] [data-testid=screen]')).not.toBeNull();
+  });
+});

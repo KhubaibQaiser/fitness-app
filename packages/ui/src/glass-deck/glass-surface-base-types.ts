@@ -13,6 +13,8 @@ export type GlassSurfaceBaseProps = {
   /** Native only: the live blur, drawn behind the tint. The web blurs in CSS and ignores it. */
   behind?: ReactNode;
   children?: ReactNode;
+  /** Web: a screen's own classes beside `gd-glass` (Tools' panes take their layout from its stylesheet). */
+  className?: string | undefined;
   /** Layout: size, position, margin. The surface owns its radius, fill and shadow. */
   style?: ViewStyle;
 };
