@@ -85,3 +85,17 @@ describe('clientsReflow', () => {
     ]);
   });
 });
+
+describe('CLIENTS_STAGE (design.md 7.1 step 5, 7.6, 5.9)', () => {
+  it('pins the documented values', async () => {
+    const { CLIENTS_STAGE } = await import('./clients-motion');
+    expect(CLIENTS_STAGE).toEqual({
+      deal: { dy: '46%', scale: 0.94, ms: 440 },
+      open: { fadeMs: 240, afterMs: 200 },
+      swap: { fadeMs: 240, atMs: 120 },
+      dip: { scale: 0.985, at: 0.3, ms: 416 },
+      heightMs: 390,
+      lightMs: 500,
+    });
+  });
+});

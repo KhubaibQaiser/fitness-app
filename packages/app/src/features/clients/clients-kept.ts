@@ -2,7 +2,13 @@ import type { RosterCounts } from '@gymos/contracts';
 import type { ClientsShow } from './clients-copy';
 
 /** The list as it was when a client was opened: where it was scrolled, the search text, the cursor. */
-export type ClientsKept = { top: number; typed: string; cursor: number | null };
+export type ClientsKept = {
+  top: number;
+  typed: string;
+  cursor: number | null;
+  /** The client whose page was opened: the back move returns to its row. */
+  openId: string;
+};
 
 // In memory only: the search is usually a client's name, which does not belong in an address or in storage (8.3).
 let kept: ClientsKept | null = null;
@@ -10,7 +16,19 @@ let kept: ClientsKept | null = null;
 /** Called as a client's page opens, so coming back finds the list exactly where it was (section 4). */
 export const clientsKeep = (now: ClientsKept): void => {
   kept = now;
+  popped = false;
 };
+
+// Whether the last history step (the browser's Back or Forward) landed on the list since a client was opened.
+let popped = false;
+
+/** Called on every `popstate` with the path it landed on. */
+export const clientsNotePop = (pathname: string): void => {
+  popped = pathname === '/clients';
+};
+
+/** True when the list was reached by the browser's Back: the back move plays (7.8). By any other way it cuts. */
+export const clientsCameBack = (): boolean => popped;
 
 /** The kept list, for the mount that comes back to start from. */
 export const clientsKept = (): ClientsKept | null => kept;

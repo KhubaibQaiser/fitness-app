@@ -24,13 +24,21 @@ export type GdWeighInChartProps = {
   plotHeight?: number;
   /** True once the card is on top: starts the draw-in. */
   drawn: boolean;
+  /** "latest X kg" at the caption's right. Clients leaves it out where the card's figure already says the weight (Clients 5.6). */
+  latest?: boolean;
 };
 
 /**
  * The weigh-in chart, Today's subset (shared design.md 9.18): caption row, then the plot, or the no-data strip.
  * The accessible name sits on the trend block only. Time axis, goal line and range control are the client page's (later).
  */
-export const GdWeighInChart = ({ weights, kind, plotHeight, drawn }: GdWeighInChartProps) => {
+export const GdWeighInChart = ({
+  weights,
+  kind,
+  plotHeight,
+  drawn,
+  latest: showLatest = true,
+}: GdWeighInChartProps) => {
   const c = GLASS_DECK_COLORS[useGlassDeckMode()];
   const mode = gdChartMode(weights.length);
   const { size, onLayout, plotRef, plotStyle, parts } = useGdChartDraw(weights, drawn);
@@ -47,7 +55,7 @@ export const GdWeighInChart = ({ weights, kind, plotHeight, drawn }: GdWeighInCh
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text {...gdTextProps(label, c.ink2)}>{gdChartCaption(weights.length)}</Text>
-        {mode === 'trend' && latest !== null ? (
+        {showLatest && mode === 'trend' && latest !== null ? (
           <Text {...gdTextProps(label, c.ink2)}>
             {'latest '}
             <Text {...gdTextProps({ ...label, ...gdFontFace('ui', 650) }, c.ink)}>{latest}</Text>
@@ -64,7 +72,10 @@ export const GdWeighInChart = ({ weights, kind, plotHeight, drawn }: GdWeighInCh
               minHeight: 48,
               marginTop: GD_CHART.plotMarginTop,
               marginEnd: GD_CHART.plotMarginRight,
-              ...(plotHeight === undefined ? null : { flex: 0, height: plotHeight }),
+              // A fixed plot: `flex: 0` would give a zero basis and the plot would fall to its minimum.
+              ...(plotHeight === undefined
+                ? null
+                : { flexGrow: 0, flexShrink: 0, flexBasis: plotHeight }),
             },
             plotStyle,
           ]}
