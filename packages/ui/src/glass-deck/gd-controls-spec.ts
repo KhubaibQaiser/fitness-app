@@ -215,8 +215,11 @@ export const GD_BUTTON = {
   todayRowRadius: GD_RADIUS.phoneAction,
   disabledOpacity: 0.4,
   btn2: { minHeight: 48, padX: 24, radius: GD_RADIUS.well },
-  /** Today's cleared-day "Open Clients": 48 tall, `0 20px` (today.html `.hero-go`). */
-  hero: { height: 48, padX: 20 },
+  /**
+   * Today's cleared-day "Open Clients": `0 20px` (today.html `.hero-go`), 56 tall as both drawings draw it
+   * (their `.act` height comes after `.hero-go`'s 48 and wins).
+   */
+  hero: { height: 56, padX: 20 },
   /** A screen's primary in its header ("New client"): 40 tall (a 44 px touch area through the caller's overhang). */
   header: {
     height: 40,

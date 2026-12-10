@@ -71,9 +71,11 @@ describe('the header primary (the built "New client", build log 2026-12-10 fix r
 });
 
 describe("Today's hero button (today.html .hero-go)", () => {
-  it('is 48 high, padded 20, on far glass, with the arrow', () => {
+  // Both drawings write `.hero-go{height:48px}` before `.act{height:56px}`, which has the same weight and
+  // so wins: the button they draw is 56 tall (measured 165.3 x 56), and the hero is centred with it.
+  it('is 56 high as drawn, padded 20, on far glass, with the arrow', () => {
     expect(gdButtonLook('hero')).toMatchObject({
-      height: 48,
+      height: 56,
       padX: 20,
       ground: 'far',
       arrow: true,
