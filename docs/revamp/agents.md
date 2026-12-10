@@ -72,8 +72,8 @@ Revert the stray change, and route the need through the right lane.
 
 ## Matching the mock
 
-- **Screenshots at true size.** 390 × 844 and 1440 × 1000, at full pixel width and never scaled, with the mock's own data. A screen's screenshots are mock-and-build pairs with a diff.
-- **A mock-conformance pass comes before any screen's screenshots go to the owner.** A fresh UI reviewer, with `khubaib:fe-quality-bar` loaded, compares the built screen with the mock's HTML and CSS, element by element, at 390 and 1440, in light and dark, in every approved state. Its output is a table: element, mock value, built value, verdict.
+- **Screenshots at true size.** 390 × 844 and 1440 × 1000, at full pixel width and never scaled, with the mock's own data. A screen's screenshots are mock-and-build pairs with a diff. Suspended by O304 (2026-12-10) until the owner writes "revert extensive pictures": one Playwright run on desktop and phone and a reasonable number of pictures; the pixel-match bar stays.
+- **A mock-conformance pass comes before any screen's screenshots go to the owner.** A fresh UI reviewer, with `khubaib:fe-quality-bar` loaded, compares the built screen with the mock's HTML and CSS, element by element, at 390 and 1440, in light and dark, in every approved state. Its output is a table: element, mock value, built value, verdict. For screen pull requests O306 drops the UI review: one Sonnet code review, and the owner judges the look on localhost.
 - **The two-mock test.** When the shell's or kit's approved mock and the screen's approved mock agree, the build is wrong and is fixed to them. When they disagree, the choice is the owner's.
 - **An approved sentence beats both mocks.** When both mocks agree but an approved spec sentence says otherwise, the sentence wins, and the difference is listed for the owner.
 - **Small differences.** This rule is the coordinator's, and the owner may overrule it:
