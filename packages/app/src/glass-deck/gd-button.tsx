@@ -140,7 +140,8 @@ export const GdButton = ({
       <GdGoBody label={label} form={form} textStyle={text} color={color} arrow={arrow} />
     );
   const row: ViewStyle = {
-    flex: 1,
+    // A form primary keeps its own height: `flex: 1`'s zero basis beat it in a column of unset height.
+    ...(form === undefined ? { flex: 1 } : { flexGrow: 1 }),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
