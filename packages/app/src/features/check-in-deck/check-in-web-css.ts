@@ -183,7 +183,6 @@ export const checkInWebCss = (): string => {
     `${T} .vd .kv s::after{content:" →";}` +
     `${T} .s-row{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;padding-top:16px;margin-top:auto;}` +
     `${T} .s-row>.go{flex:1 1 150px;min-width:0;flex-direction:row;}` +
-    `${T} .s-row>.qb{flex-direction:row;}` +
     `${T} .s-row>.qb{flex:1 1 auto;}` +
     `${T} .pg{display:block;margin-top:8px;font:500 12px/16px var(--f-ui);text-align:center;}` +
     `${T} .vd .err{display:flex;flex-direction:row;gap:6px;margin-top:10px;font:500 14px/20px var(--f-ui);color:var(--gd-flag);}` +

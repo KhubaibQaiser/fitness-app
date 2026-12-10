@@ -130,6 +130,18 @@ describe('the six verdicts in words (design 5.14)', () => {
     const v = checkInVerdictView({ ...base, type: 'HOLD', reasons: ['Trend within band.'] }, plan);
     expect(v.body.map(text)).toEqual(['Trend within band.']);
   });
+  it('prints an average with one decimal, also when it is whole', () => {
+    const v = checkInVerdictView(
+      {
+        ...base,
+        type: 'ADHERENCE_FOCUS',
+        reasonData: [{ code: 'LOW_ADHERENCE', meanAdherence: 3, minAdherence: 3.5 }],
+      },
+      plan,
+    );
+    expect(bold(v.body[0] ?? [])).toEqual(['3.0 of 5']);
+  });
+
   it('prints the span in whole days and the trend to one decimal, as the engine sends fractions', () => {
     const v = checkInVerdictView(
       {

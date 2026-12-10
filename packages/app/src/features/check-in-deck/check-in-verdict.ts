@@ -33,7 +33,7 @@ const MINUS = '−';
 const whole = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 const rate = (kg: number) => `${Math.abs(kg).toFixed(2)} kg a week`;
 const signedRate = (kg: number) => `${kg < 0 ? MINUS : ''}${rate(kg)}`;
-const outOf5 = (n: number) => `${Math.round(n * 10) / 10} of 5`;
+const outOf5 = (n: number) => `${n.toFixed(1)} of 5`;
 
 const reason = <C extends VerdictReason['code']>(v: Verdict, code: C) =>
   v.reasonData?.find((r): r is Extract<VerdictReason, { code: C }> => r.code === code);
