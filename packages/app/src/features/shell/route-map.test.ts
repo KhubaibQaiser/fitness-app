@@ -303,7 +303,7 @@ describe('the bell', () => {
 });
 
 describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', () => {
-  it('only Today, the Inbox, Clients, the client page, the check-in and Tools own it, so every old screen keeps its bars', () => {
+  it('only Today, the Inbox, Clients, the client page, the check-in, Tools and Account own it, so every old screen keeps its bars', () => {
     const own = [
       '/',
       '/notifications',
@@ -315,6 +315,7 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
       '/clients/[clientId]/check-in',
       '/clients/[clientId]/check-ins/[checkInId]',
       '/tools',
+      '/settings',
     ];
     expect(ROUTE_MAP.filter((entry) => entry.fullViewport).map((e) => e.pattern)).toEqual(own);
     for (const path of own)
@@ -330,11 +331,11 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
   });
   it('a route that opts in owns it; one that does not, or an unknown path, does not', () => {
     const today = ROUTE_MAP.find((e) => e.pattern === '/');
-    // Account is still an old screen (Tools owns the viewport since S10).
-    const account = ROUTE_MAP.find((e) => e.pattern === '/settings');
-    if (today === undefined || account === undefined) throw new Error('no routes');
+    // The meal naming editor is still an old screen (Account owns the viewport since S11).
+    const editor = ROUTE_MAP.find((e) => e.pattern === '/settings/meal-planner');
+    if (today === undefined || editor === undefined) throw new Error('no routes');
     expect(ownsViewport(today)).toBe(true);
-    expect(ownsViewport(account)).toBe(false);
+    expect(ownsViewport(editor)).toBe(false);
     expect(ownsViewport(undefined)).toBe(false);
   });
 });

@@ -1,0 +1,46 @@
+'use client';
+
+import { useRef } from 'react';
+import { View } from 'tamagui';
+import { GD_BUTTON } from '@gymos/ui';
+import { GdButton } from '../../glass-deck/gd-button';
+import { GdSheet } from '../../glass-deck/gd-sheet';
+import { AccountErrorLine } from './account-error-line';
+import type { AccountModel } from './use-account-screen';
+
+/**
+ * The sign-out-all sheet (Account 5.18): the shared sheet, its two buttons stacked and full width, "Stay
+ * signed in" first and focused on opening, then "Sign out everywhere", whose words roll to "Signing out…". On
+ * desktop the full-height sheet holds the buttons at its foot.
+ */
+export const AccountSignOutSheet = ({ m }: { m: AccountModel }) => {
+  const buttons = useRef<HTMLElement>(null);
+  // Focus goes to the sheet's first button, "Stay signed in" (5.18), which is drawn by the shared button.
+  const stay = useRef({
+    focus: () => buttons.current?.querySelector<HTMLElement>('[role=button]')?.focus(),
+  });
+  return (
+    <GdSheet
+      open={m.sheetOpen}
+      onClose={m.closeSheet}
+      title="Sign out of all devices?"
+      hint="Every session ends at once, on this device too. You will sign in again here."
+      initialFocus={stay}
+    >
+      <View className="serr">
+        <AccountErrorLine text={m.sheetOpen ? m.signOutError || undefined : undefined} />
+      </View>
+      {/* 8 apart (5.18); the box takes no extra 4 above the form primary. */}
+      <View ref={buttons as never} marginTop="auto" paddingTop={24} gap={8}>
+        <GdButton kind="cancel" label="Stay signed in" onPress={m.closeSheet} />
+        <GdButton
+          kind="primary"
+          label="Sign out everywhere"
+          onPress={m.signOutAll}
+          form={{ phase: m.signingOut ? 'waiting' : 'idle', waitingLabel: 'Signing out…' }}
+          box={{ height: GD_BUTTON.actHeight, radius: GD_BUTTON.actRadius }}
+        />
+      </View>
+    </GdSheet>
+  );
+};

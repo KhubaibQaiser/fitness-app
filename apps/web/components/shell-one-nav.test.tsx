@@ -139,10 +139,12 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
   });
 
   it('keeps the old top bar on an old screen (its title) and draws none on a Glass Deck screen', async () => {
-    // Account is still an old screen; Tools joined the Glass Deck screens (S10).
-    await draw('/settings');
-    expect(document.querySelector('[role=banner]')?.textContent).toContain('Account');
+    // The meal naming editor is still an old screen; Tools (S10) and Account (S11) joined the Glass Deck screens.
+    await draw('/settings/meal-planner');
+    expect(document.querySelector('[role=banner]')?.textContent).toContain('Meal planner');
     expect(document.querySelector('[role=main] [data-testid=screen]')).not.toBeNull();
+    await draw('/settings');
+    expect(document.querySelector('[role=banner]')).toBeNull();
     await draw('/tools');
     expect(document.querySelector('[role=banner]')).toBeNull();
     await draw('/clients');

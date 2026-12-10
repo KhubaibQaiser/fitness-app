@@ -13,6 +13,7 @@ export const GdWellSection = ({
   icon,
   title,
   className,
+  status,
   required = false,
   action,
   children,
@@ -20,6 +21,8 @@ export const GdWellSection = ({
   icon: GdIconName;
   title: string;
   className?: string | undefined;
+  /** Words at the heading's right (Account's Units status word, 5.10). */
+  status?: ReactNode;
   /** A required answer: shared 9.11's red asterisk 3 px after the heading's word (check-in 5.5). */
   required?: boolean;
   /** A text button at the heading row's end ("Edit inputs", check-in 5.19); the row then spaces the two apart. */
@@ -36,6 +39,7 @@ export const GdWellSection = ({
           *
         </Text>
       ) : null}
+      {status}
     </Text>
   );
   return (

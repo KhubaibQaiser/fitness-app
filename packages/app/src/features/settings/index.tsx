@@ -21,6 +21,7 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useMe, usePublicConfig, useUpdateMe } from '../../api';
+import { GUIDANCE_COPY, PRIVACY_COPY } from '../account/privacy-copy';
 import { useLogout } from '../auth/use-logout';
 import { AppScreen } from '../shell/app-screen';
 
@@ -235,14 +236,8 @@ export const SettingsScreen = () => {
         <Text fontFamily="heading" fontSize={14} fontWeight="500" color="color">
           Privacy & safety
         </Text>
-        <Body fontSize={14}>
-          Client health data never leaves this platform. Optional AI meal naming runs on our own
-          infrastructure; every number is computed by verified formulas, and every AI generation is
-          audit-logged.
-        </Body>
-        <Muted fontSize={12}>
-          GymOS provides general fitness nutrition guidance, not medical advice.
-        </Muted>
+        <Body fontSize={14}>{PRIVACY_COPY}</Body>
+        <Muted fontSize={12}>{GUIDANCE_COPY}</Muted>
       </Card>
     </AppScreen>
   );
