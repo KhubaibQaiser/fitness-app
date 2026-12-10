@@ -1439,6 +1439,53 @@ Introduced by the check-in (check-in doc 5.1, 5.2). On desktop, the way back fro
 - Desktop only; on the phone the way back is the round button at the head's start (the help button's look, 9.41, with `left`).
 - Measured (check-in): 248, 80, 130 × 44 at 1440x1000.
 
+### 9.52 The amount stepper
+
+Introduced by the Plan screen (Plan doc 5.8). An amount in a food's own unit with a step down and a step up. Source: `.stp`.
+
+- Group: inline flex, items centred, radius 14, `field` fill, `inset 0 0 0 1px rule`; `role="group"` named "Amount of {food}".
+- Buttons: 44 × 44, radius 14, a 16 px `minus` or `plus` (stroke 2.2), pressable (9.2), named "Less {food}" and "More {food}". At the smallest amount (one step) or the largest (the food's most for one meal) the button is `aria-disabled="true"` at opacity .35 and does nothing.
+- Amount: an `output`, `min-width: 76px`, centred, 14/20 weight 500, tabular, no wrap: "{1} cup", "{50} g", "{2}" (a piece food shows the bare count).
+- A step changes the amount at once; figures that depend on it count to their new value over 150 ms (Plan doc 7.4).
+- Measured (Plan): 229.2 × 44 at 390x844 (Lunch A, rice), 239.2 × 44 at 1440x1000.
+
+### 9.53 The check row
+
+Introduced by the Plan screen's review (Plan doc 5.9). A real check box inside its label. Source: `.ck`.
+
+- Row: a `label`, flex, gap 12, items at the top, `min-height: 44px`, padding `10px 0`, 15/22, the pointer cursor.
+- Input: a native `checkbox`, 24 × 24, transparent, laid over the box.
+- Box: 24 × 24, radius 8, `field` fill, `inset 0 0 0 1.5px ink-2`. Checked: `lens` fill, no edge, a 14 px `check` (stroke 3, `on-lens`) drawn by `stroke-dasharray: 22`. Fill and edge over 140 ms; the check draws (`stroke-dashoffset` 22 → 0) over 240 ms `cubic-bezier(.16,1,.3,1)`. Reduced motion: the check at once.
+- Focus: the ring (2 px `focus`) on the box, offset 2.
+- A required mark after the words: "required", 12 px `ink-2`, not italic, 6 to the left.
+
+### 9.54 The confirm dialog and the danger button
+
+Introduced by the Plan screen (Plan doc 5.12), for anything that removes. Source: `.dlg`, `.scrim2`, `.danger`, `.a-no`, `confirmDlg()`.
+
+- Dialog: `role="alertdialog"`, `aria-modal`, labelled by its title, described by its line; top glass `g3`; centred in the window (`left: 50%; top: 50%`); width `min(360px, 100% - 32px)`; radius 28; padding 24; z-index 61 over its own scrim (`scrim`, z-index 60, opacity over 240 ms).
+- Title 22/28 display 650 `−.02em`, balanced; line 15/22 `ink-2`, 6 below, `text-wrap: pretty`.
+- Two buttons, 8 apart, 20 below, sharing the width, 48 tall, radius 14, 15 px: first the way back ("Keep …", the Cancel recipe of 9.2), then the act ("Remove …", "Discard …"): `flag` fill, `base` text, weight 650.
+- Waits at `translate(-50%, -46%) scale(.96)`, opacity 0, hidden. In: `transform` 440 ms on the card spring curve (`cubic-bezier(.3,1.4,.5,1)`), opacity 240 ms. Out: `transform` 180 ms `cubic-bezier(.5,0,.9,.4)`, opacity 180 ms on the default `ease`, then hidden. Reduced motion: opacity only, 120 ms.
+- Focus moves to the way-back button 60 ms after opening; Tab and Shift+Tab cycle the two buttons; Escape or the scrim takes the way back; focus returns to the opener unless the act removed it.
+- Measured (Plan): 358 × 194 at 390x844, 360 × 194 at 1440x1000.
+- **The danger button** (`.danger`), the act that opens the dialog from a sheet's footer ("Remove option"): the action button (9.2) on `field`, `flag` text, `inset 0 0 0 1px` `flag` at 50%. It is not the screen's main action (9.2, O292).
+
+### 9.55 The change mark in a row
+
+Introduced by the Plan screen for a draft made from a check-in (Plan doc 5.5). What changed sits in the row itself. Source: `.f .ch`, `.f s`.
+
+- A changed or new food: the food's words on a plate: padding `1px 6px`, radius 7, `draft` mixed at 16% with transparent, `inset 0 0 0 1px` `draft` at 30%, cloned across line breaks (`box-decoration-break: clone`); after the words, 4 apart, 12/16 weight 500 `ink-2`: "was {1 cup}" or "new".
+- A removed food: struck through, `ink-2`, line 1.5 px, followed by a visually hidden " removed".
+
+### 9.56 The stage line
+
+Introduced by the Plan screen while a draft is built (Plan doc 6, 7.8). Source: `.stage-l`, `.roll`.
+
+- A line, `role="status"`, flex, items centred, gap 8, 16 below its place's top, weight 500: an 8 px `ink` dot breathing (opacity to .35 and back, 600 ms `ease-in-out`, alternating) and the step's words in a 24 px tall clipped box.
+- A new step: the old words move up by their height and fade (`transform` 390 ms `cubic-bezier(.16,1,.3,1)`, opacity 240 ms) while the new ones come from one height below; the old ones are removed at 400 ms. The Plan file's steps: "Checking restrictions", "Fitting portions", "Naming meals", 900 ms apart.
+- Reduced motion: the words change at once; the dot does not breathe.
+
 ## 10. Motion system
 
 Two spring families: the **control spring** for controls and layout, and the **card spring** for the card stack. One slow-motion factor `k` multiplies every duration (1 normally; the prototype's 5x control sets 5). Reduced motion follows section 10.6.
@@ -1654,6 +1701,24 @@ Introduced by the check-in. The parts are in 9.43 to 9.51; the order of each mom
 
 Reduced motion (10.6): no rise, glide, grow, pop, draw, roll, slide or fold; the content exchange is a cut with a 120 ms fade; the waiting button sits at .8 with no band; scrolling into view is instant; inside the sheet every transition is off.
 
+### 10.16 Plan motion
+
+Introduced by the Plan screen. The parts are in 9.52 to 9.56; the order of each moment is in the Plan doc, section 7. At `k = 1`.
+
+| Moment          | Values                                                                                                                                                                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arrival         | each top-level block from opacity 0 and `translateY(14px)` over 440 ms `cubic-bezier(.16,1,.3,1)`, `n × 45` ms apart, filled backwards                                                                                                                                                       |
+| Light behind    | the state's light, opacity over 500 ms `linear`                                                                                                                                                                                                                                              |
+| Bar pins        | at `scrollTop` over 56: `bar` fill and the shadow over 240 ms, blur as a cut, no crossfade                                                                                                                                                                                                   |
+| Count           | from the shown value to the new over 150 ms, `1 − (1 − x)³`                                                                                                                                                                                                                                  |
+| Changed option  | scale 1 → 1.06 at 35% → 1 over 420 ms, the curve `cubic-bezier(.3,1.3,.55,1)` on each keyframe segment (10.10); the letter disc turns `lens` at once                                                                                                                                         |
+| Publish         | the stamp (72 px) to opacity 1 over 240 ms and from `scale(.3)` over 300 ms on the card spring curve, its check drawn over 240 ms `out` after 60 ms; the sweep at opacity .9 across from `translateX(-110%)` to `290%` over 520 ms `cubic-bezier(.4,0,.2,1)`; the content to .35 over 240 ms |
+| Dialog          | 9.54                                                                                                                                                                                                                                                                                         |
+| Stage line      | 9.56                                                                                                                                                                                                                                                                                         |
+| Sheets and menu | 9.6, 9.25                                                                                                                                                                                                                                                                                    |
+
+Reduced motion (10.6): no arrival, bump, roll, scale or sweep; colour and opacity changes take 120 ms; checks are drawn at once; counts jump.
+
 ## 11. Breakpoints and safe areas
 
 | Width           | Layout                                                                                                                                                                                       |
@@ -1839,3 +1904,5 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 53. The Goal part's Maintain sentence: "Maintain keeps calories at TDEE. Move the slider to set your own." is the Tools file's; the shipped pace control has no Maintain sentence (`lib/pace-control.ts`). Keep it (a new sentence) or show the shipped helper.
 54. Four icon names with new shapes on the check-in: `warn` (a triangle, where section 8's is auth's circle), `flag`, `scale` and `note` (a three-line note, where Today's is a speech bubble); the paths are in the check-in doc, open point 17. Which shape each name keeps, or whether the new shapes take new names, as open points 36 and 50.
 55. The action bar on a real phone (9.44): the `--kb` keyboard rule was only simulated, and the bar's place was checked only in Chromium; Safari and an embedded web view are the build's check (check-in doc 4.2).
+56. The sheet's width on desktop: the Plan file draws it 400 wide with padding 32 (Plan doc 5.8); 9.6 gives 372 (300 from 1024 to 1279).
+57. Two arrivals: the Plan file's blocks rise 14 px over 440 ms on the `out` curve, 45 ms apart (10.16); the client page's rise 12 px on the layout spring (10.11).

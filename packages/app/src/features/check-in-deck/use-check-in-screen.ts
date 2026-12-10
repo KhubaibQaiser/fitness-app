@@ -1,0 +1,478 @@
+'use client';
+
+import { onlineManager, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useWindowDimensions } from 'react-native';
+import { useRouter, useSearchParams } from 'solito/navigation';
+import { api, ApiError, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
+import { useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import {
+  qk,
+  useApplyAdjustment,
+  useCheckIn,
+  useClientCheckIns,
+  useClientDetail,
+  useCompleteCheckIn,
+  useDueCheckIns,
+  useMe,
+  usePublicConfig,
+  useUpdateCheckIn,
+} from '../../api';
+import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { parseStoredVerdict } from '../check-in/stored-verdict';
+import { useCheckInDone } from '../check-in/use-check-in-done';
+import { checkInAround, publishedPlan } from './check-in-context';
+import {
+  checkInEditPayload,
+  checkInEditValues,
+  checkInPayload,
+  type CheckInFieldId,
+  type CheckInValues,
+} from './check-in-fields';
+import {
+  alreadySavedFailure,
+  applyFailure,
+  savedBefore,
+  saveFailure,
+  settleApply,
+} from './check-in-outcomes';
+import { checkInVerdictView } from './check-in-verdict';
+import { useCheckInForm } from './use-check-in-form';
+
+export type CheckInMode = 'loading' | 'failed' | 'form' | 'done' | 'edit';
+
+/** The check draws, then the verdict replaces the form this long after the answer (design 7.4, 7.5). */
+const AFTER_ANSWER_MS = 520;
+
+const subscribeOnline = (cb: () => void) => onlineManager.subscribe(cb);
+const isOnline = () => onlineManager.isOnline();
+const onServer = () => true;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * The check-in screen's model (docs/revamp/design/check-in/design.md): the load, which mode is on screen (the
+ * form, the finished check-in, Edit inputs), the client's context, the verdict in words, and every action: get
+ * verdict, save and re-run, Apply, earlier and later, leaving (asking first with unsaved input), and the words
+ * the live and alert regions say. Every figure is the server's; see `check-in-verdict.ts`.
+ */
+export const useCheckInScreen = ({
+  clientId,
+  checkInId,
+}: {
+  clientId: string;
+  checkInId: string | null;
+}) => {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const leave = useCheckInDone(clientId);
+  const params = useSearchParams<{ from: string; next: string }>();
+  const { width } = useWindowDimensions();
+  const desktop = width >= 1024;
+  const theme = useGlassDeckMode();
+  const reduced = useReducedMotion();
+  const offline = !useSyncExternalStore(subscribeOnline, isOnline, onServer);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const me = useMe();
+  const config = usePublicConfig();
+  const detail = useClientDetail(clientId);
+  const list = useClientCheckIns(clientId);
+  const due = useDueCheckIns();
+  const [savedId, setSavedId] = useState(checkInId);
+  // The check-in on screen right now, for answers that arrive after a move (an Apply, item 3).
+  const shownRef = useRef(checkInId);
+  const setShown = (id: string) => {
+    shownRef.current = id;
+    setSavedId(id);
+  };
+  const saved = useCheckIn(savedId);
+  const complete = useCompleteCheckIn(clientId);
+  const update = useUpdateCheckIn(clientId);
+  const apply = useApplyAdjustment(clientId);
+  const prefs = unitPrefsFrom(me.data, config.data);
+  const units = { weight: prefs.weight, length: prefs.length };
+  const form = useCheckInForm(units, reduced);
+
+  const [editing, setEditing] = useState(false);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const [open, setOpen] = useState(false);
+  const [say, setSay] = useState('');
+  const [alert, setAlert] = useState('');
+  const [sheet, setSheet] = useState<{ go: () => void } | null>(null);
+  // The answers just sent, for "What was entered" (the API returns only the weight on a later visit, rule 3).
+  const [sent, setSent] = useState<CheckInValues | null>(null);
+  const [applied, setApplied] = useState<ApplyResult | null>(null);
+  const [applyPhase, setApplyPhase] = useState<'idle' | 'waiting' | 'success'>('idle');
+  const [applyError, setApplyError] = useState<string | null>(null);
+  const titleRef = useRef<{ focus: () => void } | null>(null);
+  const primaryRef = useRef<{ focus: () => void } | null>(null);
+  const scrollRef = useRef<HTMLElement | null>(null);
+  const keepRef = useRef<{ focus: () => void } | null>(null);
+  // GdButton keeps its element to itself: the box around it finds the button to focus.
+  const boxFocus =
+    (target: { current: { focus: () => void } | null }) => (el: HTMLElement | null) => {
+      target.current =
+        el === null
+          ? null
+          : { focus: () => el.querySelector<HTMLElement>('[role=button]')?.focus() };
+    };
+
+  const row: CheckIn | undefined = saved.data;
+  const stored = useMemo(
+    () => (row === undefined ? undefined : parseStoredVerdict(row.engineOutput)),
+    [row],
+  );
+  useEffect(() => {
+    if (stored?.ok !== false) return;
+    console.error('[checkIn.screen] verdict does not match the Verdict contract', {
+      operation: 'checkIn.screen.verdict',
+      checkInId: savedId,
+      issues: stored.issues,
+    });
+  }, [savedId, stored]);
+
+  const loading =
+    me.isPending ||
+    config.isPending ||
+    detail.isPending ||
+    list.isPending ||
+    (savedId !== null && saved.isPending);
+  const failed =
+    !loading &&
+    (me.isError ||
+      config.isError ||
+      detail.isError ||
+      list.isError ||
+      saved.isError ||
+      stored?.ok === false);
+  const mode: CheckInMode = loading
+    ? 'loading'
+    : failed
+      ? 'failed'
+      : savedId === null
+        ? 'form'
+        : editing
+          ? 'edit'
+          : 'done';
+
+  const items = list.data?.items ?? [];
+  const around = checkInAround(items, row ?? null);
+  const plan = publishedPlan(detail.data);
+  const goal = detail.data?.goal ?? null;
+  const name = detail.data?.client.name ?? '';
+  const first = name.split(' ')[0] ?? name;
+  const verdict: Verdict | null = stored?.ok === true ? stored.verdict : null;
+  const view = verdict === null ? null : checkInVerdictView(verdict, plan);
+  const fromToday = params?.getAll('from').length === 1 && params.get('from') === 'today';
+
+  // Today's batch (S07 spec, Batch): only ids Today listed as due are kept; any other is dropped and logged.
+  const nextIds = (params?.get('next') ?? '')
+    .split(',')
+    .filter((id) => id !== '' && id !== clientId);
+  const dueById = new Map((due.data?.items ?? []).map((d) => [d.clientId, d]));
+  const nextUp = fromToday ? nextIds.filter((id) => dueById.has(id)) : [];
+  useEffect(() => {
+    const dropped = nextIds.filter((id) => !dueById.has(id));
+    if (fromToday && due.isSuccess && dropped.length > 0)
+      console.warn('[checkIn.batch] dropped next ids that are not due', {
+        operation: 'checkIn.batch',
+        count: dropped.length,
+      });
+    // The ids are read from the address; logging once per address is enough.
+  }, [params, due.isSuccess]);
+  const nextClient = nextUp[0] === undefined ? null : (dueById.get(nextUp[0]) ?? null);
+
+  // The phone dock is away and a press asks first while a form holds input (5.22, 5.23).
+  const formOpen = mode === 'form' || mode === 'edit' || (mode === 'loading' && savedId === null);
+  const dirty = (mode === 'form' || mode === 'edit') && form.dirty;
+  const ask = (go: () => void) => (dirty ? (setSheet({ go }), true) : (go(), false));
+
+  useEffect(() => {
+    setGdDockHold({ away: formOpen, guard: dirty ? (go) => (setSheet({ go }), true) : null });
+  }, [formOpen, dirty]);
+  useEffect(() => releaseGdDockHold, []);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  /** The verdict has arrived: focus its title, and on the phone scroll back to the top (4.1, 7.4 step 8). */
+  const arrive = (spoken: string) => {
+    setSay(spoken);
+    setTimeout(() => {
+      titleRef.current?.focus();
+      if (!desktop) scrollRef.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    }, 60);
+  };
+
+  /** Enter in a field moves to the next visible one (from the weight: the stops); in the last one it submits (4.3). */
+  const enterFrom = (id: CheckInFieldId) => () => {
+    const next: Partial<Record<CheckInFieldId, CheckInFieldId | 'adherence'>> = {
+      weight: 'adherence',
+      rhr: 'sys',
+      sys: 'dia',
+      fat: 'muscle',
+      muscle: 'waist',
+      waist: 'hip',
+      hip: 'chest',
+    };
+    const to = next[id];
+    if (to === undefined) save();
+    else form.focus(to);
+  };
+
+  const sayVerdict = (v: Verdict) => {
+    const words = checkInVerdictView(v, plan);
+    arrive(`${words.state.label}. ${words.title.map((p) => p.t).join('')}`);
+  };
+
+  const save = () => {
+    if (form.phase !== 'idle') return;
+    const p = form.check();
+    if (p.alert !== '') {
+      setAlert(p.alert);
+      return;
+    }
+    const isEdit = mode === 'edit';
+    if (offline) {
+      form.setFailure(saveFailure(null, isEdit ? 'edit' : 'form', true));
+      setTimeout(() => primaryRef.current?.focus(), 0);
+      return;
+    }
+    // Edit inputs sends only what changed; the server keeps every reading left out (fix round 1).
+    const body = isEdit ? checkInEditPayload(form.values, units, form.initial) : null;
+    const newBody = isEdit ? null : checkInPayload(form.values, units);
+    const dueId = around.due?.id ?? null;
+    form.setPhase('waiting');
+    setSay(isEdit ? 'Re-running.' : 'Analyzing.');
+    const onError = (error: unknown) => {
+      console.error('[checkIn.save] failed', {
+        operation: isEdit ? 'checkIn.update' : 'checkIn.complete',
+        clientId,
+        error,
+      });
+      form.setPhase('idle');
+      const f = saveFailure(error, isEdit ? 'edit' : 'form', !onlineManager.isOnline());
+      form.setFailure(f);
+      setAlert(`${f.title} ${f.sentence}`);
+      setTimeout(() => primaryRef.current?.focus(), 0);
+      // A 422 on a retry can mean the first try was saved and its answer lost: a fresh list says so.
+      if (!isEdit && error instanceof ApiError && error.status === 422)
+        void list.refetch().then((fresh) => {
+          if (fresh.isError) {
+            console.error('[checkIn.save] could not refetch the check-ins after a 422', {
+              operation: 'checkIn.list',
+              clientId,
+              error: fresh.error,
+            });
+            return;
+          }
+          const id = savedBefore(dueId, fresh.data?.items ?? []);
+          if (id === null) return;
+          const again = alreadySavedFailure(id);
+          form.setFailure(again);
+          setAlert(`${again.title} ${again.sentence}`);
+        });
+      // The alert comes to rest clear of the bar once the pane has its new height (4.1).
+      setTimeout(
+        () =>
+          document
+            .getElementById('check-in-alert')
+            ?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }),
+        300,
+      );
+    };
+    const onAnswer = (data: { checkInId: string; verdict: Verdict }) => {
+      form.setPhase('success');
+      const id = data.checkInId;
+      // The address becomes the finished check-in's, so a reload keeps it (S07 bug 23); `from` stays.
+      const moveAddress = () => {
+        if (!isEdit)
+          window.history.replaceState(
+            null,
+            '',
+            `/clients/${clientId}/check-ins/${id}${window.location.search}`,
+          );
+      };
+      void Promise.all([
+        wait(AFTER_ANSWER_MS),
+        queryClient.query({ queryKey: qk.checkIn(id), queryFn: () => api.checkIns.get(id) }),
+      ]).then(
+        () => {
+          setSent(form.values);
+          setApplied(null);
+          setDirection(1);
+          setEditing(false);
+          setShown(id);
+          moveAddress();
+          sayVerdict(data.verdict);
+        },
+        // Saved, but the finished check-in did not load: the cannot-load note offers a retry (state 20).
+        (error: unknown) => {
+          console.error('[checkIn.save] saved, but the check-in did not load', {
+            operation: 'checkIn.get',
+            checkInId: id,
+            error,
+          });
+          setShown(id);
+          moveAddress();
+        },
+      );
+    };
+    if (body !== null && savedId !== null)
+      update.mutate({ checkInId: savedId, input: body }, { onSuccess: onAnswer, onError });
+    else if (newBody !== null) complete.mutate(newBody, { onSuccess: onAnswer, onError });
+    else throw new Error('checkIn.save: an edit with no check-in on screen');
+  };
+
+  const applying = applyPhase !== 'idle';
+
+  const startEdit = () => {
+    if (row === undefined || applying) return;
+    // Every reading from the stored check-in, so a reload pre-fills the same as right after a save.
+    form.reset(checkInEditValues(row, units));
+    setDirection(-1);
+    setEditing(true);
+  };
+
+  const endEdit = () =>
+    ask(() => {
+      setSheet(null);
+      setDirection(1);
+      setEditing(false);
+    });
+
+  const runApply = () => {
+    if (savedId === null || applying) return;
+    const askedFor = savedId;
+    setApplyError(null);
+    setApplyPhase('waiting');
+    setSay('Re-solving the plan.');
+    apply.mutate(askedFor, {
+      onSuccess: (result) => {
+        setApplyPhase('success');
+        void settleApply(askedFor, result, () => shownRef.current, wait(AFTER_ANSWER_MS)).then(
+          (landed) => {
+            setApplyPhase('idle');
+            if (landed === null) return;
+            setApplied(landed);
+            setSay(`Draft plan v${landed.plan.version} is ready.`);
+          },
+        );
+      },
+      onError: (error) => {
+        console.error('[checkIn.apply] failed', {
+          operation: 'checkIn.apply',
+          checkInId: askedFor,
+          error,
+        });
+        setApplyPhase('idle');
+        if (shownRef.current !== askedFor) return;
+        const words = applyFailure(error);
+        setApplyError(words);
+        setAlert(words);
+      },
+    });
+  };
+
+  const show = (id: string, dir: 1 | -1) => {
+    // Earlier, Later and Edit inputs wait for an Apply in flight (item 3).
+    if (applying) return;
+    setDirection(dir);
+    setApplied(null);
+    setSent(null);
+    setShown(id);
+    window.history.replaceState(
+      null,
+      '',
+      `/clients/${clientId}/check-ins/${id}${window.location.search}`,
+    );
+  };
+
+  return {
+    mounted,
+    desktop,
+    theme,
+    reduced,
+    offline,
+    mode,
+    clientId,
+    name,
+    first,
+    units,
+    goal,
+    plan,
+    around,
+    row,
+    verdict,
+    view,
+    form,
+    direction,
+    open,
+    toggleOpen: () => setOpen((o) => !o),
+    formOpen,
+    dirty,
+    ask,
+    say,
+    alert,
+    sheet,
+    keepEditing: () => setSheet(null),
+    discard: () => {
+      const go = sheet?.go;
+      setSheet(null);
+      go?.();
+    },
+    titleRef,
+    primaryRef,
+    primaryBox: boxFocus(primaryRef),
+    keepRef,
+    keepBox: boxFocus(keepRef),
+    scrollRef,
+    enterFrom,
+    announce: setSay,
+    phone: detail.data?.client.phone ?? null,
+    save,
+    startEdit,
+    endEdit,
+    leaveDone: () => ask(leave.done),
+    applyPhase,
+    applying,
+    applyError,
+    applied,
+    runApply,
+    sent: savedId !== null && sent !== null ? sent : null,
+    fromToday,
+    nextClient,
+    nextBatch: () => {
+      if (nextClient === null) return;
+      const rest = nextUp.slice(1).join(',');
+      setSay(`Next: ${nextClient.clientName}`);
+      router.push(
+        `/clients/${nextClient.clientId}/check-in?from=today${rest === '' ? '' : `&next=${rest}`}`,
+      );
+    },
+    earlier: around.earlier === null ? null : () => show(around.earlier?.id ?? '', -1),
+    later: around.later === null ? null : () => show(around.later?.id ?? '', 1),
+    /** The check-in a lost answer may already have saved (item 4). */
+    openSaved: (id: string) => {
+      form.setFailure(null);
+      show(id, 1);
+    },
+    logVitals: () => router.push(`/clients/${clientId}/vitals/new`),
+    openDraft: () => router.push(`/clients/${clientId}/plan`),
+    retry: () => {
+      void me.refetch();
+      void config.refetch();
+      void detail.refetch();
+      void list.refetch();
+      if (savedId !== null) void saved.refetch();
+    },
+  };
+};
+
+export type CheckInModel = ReturnType<typeof useCheckInScreen>;

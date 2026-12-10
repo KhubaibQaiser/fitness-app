@@ -4585,77 +4585,77 @@
                         "maximum": 400
                       },
                       "bodyFatPct": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 2,
                         "maximum": 70
                       },
                       "muscleMassKg": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 5,
                         "maximum": 120
                       },
                       "chestCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 30,
                         "maximum": 220
                       },
                       "waistCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 30,
                         "maximum": 220
                       },
                       "hipCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 30,
                         "maximum": 220
                       },
                       "armCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 10,
                         "maximum": 90
                       },
                       "armLeftCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 10,
                         "maximum": 90
                       },
                       "armRightCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 10,
                         "maximum": 90
                       },
                       "thighCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 20,
                         "maximum": 120
                       },
                       "thighLeftCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 20,
                         "maximum": 120
                       },
                       "thighRightCm": {
-                        "type": "number",
+                        "type": ["number", "null"],
                         "minimum": 20,
                         "maximum": 120
                       },
                       "restingHr": {
-                        "type": "integer",
+                        "type": ["integer", "null"],
                         "minimum": 25,
                         "maximum": 220
                       },
                       "bpSystolic": {
-                        "type": "integer",
+                        "type": ["integer", "null"],
                         "minimum": 60,
                         "maximum": 260
                       },
                       "bpDiastolic": {
-                        "type": "integer",
+                        "type": ["integer", "null"],
                         "minimum": 30,
                         "maximum": 180
                       },
                       "notes": {
-                        "type": "string",
+                        "type": ["string", "null"],
                         "maxLength": 2000
                       }
                     },
@@ -4686,7 +4686,7 @@
                     ]
                   },
                   "coachNotes": {
-                    "type": "string",
+                    "type": ["string", "null"],
                     "maxLength": 2000
                   }
                 },

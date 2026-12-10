@@ -450,6 +450,15 @@ export type CheckIn = {
   status: 'DUE' | 'COMPLETED' | 'SKIPPED';
   /** Linked vitals weight when present on list or GET /v1/check-ins/{id}. */
   weightKg?: number | null;
+  /** The linked readings the edit form pre-fills; GET /v1/check-ins/{id} only. */
+  restingHr?: number | null;
+  bpSystolic?: number | null;
+  bpDiastolic?: number | null;
+  bodyFatPct?: number | null;
+  muscleMassKg?: number | null;
+  waistCm?: number | null;
+  hipCm?: number | null;
+  chestCm?: number | null;
 };
 
 /** A check-in on the progress axis. `date` is its own day (`scheduledFor`), not the submit day. */

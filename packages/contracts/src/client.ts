@@ -417,12 +417,13 @@ export const api = {
         input,
         { idempotent: true },
       ),
+    // A reading left out keeps its stored value; `null` clears it (S07 fix round 1).
     update: (
       checkInId: string,
       input: {
-        vitals?: Record<string, number | string | undefined>;
+        vitals?: Record<string, number | string | null | undefined>;
         adherenceRating?: 1 | 2 | 3 | 4 | 5;
-        coachNotes?: string;
+        coachNotes?: string | null;
       },
     ) =>
       request<{ checkInId: string; verdict: T.Verdict; vitalsId: string | null }>(

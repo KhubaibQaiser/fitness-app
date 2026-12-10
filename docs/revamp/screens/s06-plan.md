@@ -15,6 +15,21 @@
 
 The product's signature, safety-critical workflow. The coach always knows which plan the client is on, sees why a draft looks the way it does, and signs off knowingly.
 
+## Design (approved 2026-12-09, O315)
+
+The editor's look is [`../design/plan/design.md`](../design/plan/design.md), from the approved prototype v3 ([`plan.html`](plan.html)). Where it conflicts with the sections below, the design doc wins; this spec's routes, owned paths, dependencies, performance budget and safety rules stay the record. Superseded by the design:
+
+- **No seven-day week.** One day: the meals in order, each with one to three options at matching energy. The week column, day chips, drift dots, "5/7 days within ±5%", "Customized", "Apply this day to all days" and its Undo toast go.
+- **No meals-per-day choice.** A draft starts at three meals and a snack; snacks are added and removed in the draft (up to two), with a confirm.
+- **The plan is the page.** The client's name sits in the pinned bar with "Meal plan"; the heading is the plan's name or "Version n". The status is one chip. Actions: live, "Start a new draft" and the PDF; draft, "Review and publish"; needs review, "Review plan". A three-dot menu on a draft only: rename, new meals for the whole draft, discard.
+- **Tuning in a sheet.** An option opens a sheet with an amount stepper per food in its household unit, swap and remove, the option's total against its meal's share, "Add a food", "New meal for this option" and a danger "Remove option" with a confirm.
+- **A draft from a check-in** shows its changes inside the rows (amount was, new, removed), not in a side panel.
+- **Versions** are rows with how each went, signed against the goal's own pace for every goal type, opening a panel with the weight against the goal's pace, adherence per check-in and what the client ate; "Use this plan again" makes a new draft.
+- **Review & publish** lists options in range, the allergy check and the changes, with "Publish with N options outside the range" only when needed and "I reviewed this plan".
+- **Waits on ADR-0024** (proposed, pull request 385), not built from this spec: AI tuning, its trial and lock, saved client rules and meal feedback.
+
+The owed API and engine work (options per meal, household units, resize, snacks, version results) is listed in the design doc, section 10.2; none needs a migration.
+
 ## Plan tab
 
 1. **Status first:**
@@ -86,7 +101,7 @@ INP 200 ms or less for a grams step and a day switch at 4× CPU. Totals update w
 
 ## Mock
 
-Plan tab (each status), editor desktop and phone, the Review & publish sheet, needs review, empty and generating; light and dark; iOS.
+Plan tab (each status), editor desktop and phone, the Review & publish sheet, needs review, empty and generating; light and dark; iOS. Approved as the Plan prototype v3 (O315), [`plan.html`](plan.html); the Plan tab on the client page is the client page's design (5.9).
 
 ## Done when
 

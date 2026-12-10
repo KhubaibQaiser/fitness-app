@@ -303,7 +303,7 @@ describe('the bell', () => {
 });
 
 describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', () => {
-  it('only Today, the Inbox, Clients, the client page and Tools own it, so every old screen keeps its bars', () => {
+  it('only Today, the Inbox, Clients, the client page, the check-in and Tools own it, so every old screen keeps its bars', () => {
     const own = [
       '/',
       '/notifications',
@@ -312,6 +312,8 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
       '/clients/[clientId]/journey',
       '/clients/[clientId]/history',
       '/clients/[clientId]/meal-plan',
+      '/clients/[clientId]/check-in',
+      '/clients/[clientId]/check-ins/[checkInId]',
       '/tools',
     ];
     expect(ROUTE_MAP.filter((entry) => entry.fullViewport).map((e) => e.pattern)).toEqual(own);

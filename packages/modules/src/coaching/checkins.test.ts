@@ -327,19 +327,16 @@ describe("a re-run replaces the check-in's weigh-in", () => {
     expect(rows.find((row) => row.id === linkedBefore)).toEqual(oldRow);
   });
 
-  it('keeps the check-in on the new row when a later step fails', async () => {
+  it('leaves the check-in on its old row, with no new row, when a later step fails (one transaction)', async () => {
     const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Later Failure');
     const linkedBefore = await linkedVitalsId(lastId);
-    const oldRow = (await vitalsOf(clientId)).find((row) => row.id === linkedBefore);
+    const rowsBefore = await vitalsOf(clientId);
 
     engineFailure.next = true;
     await expect(rerun(lastId)).rejects.toThrow('engine failure (test)');
 
-    const rows = await vitalsOf(clientId);
-    const replacement = rows.find((row) => row.replacesId === linkedBefore);
-    expect(replacement?.weightKg).toBe(89.2);
-    expect(await linkedVitalsId(lastId)).toBe(replacement?.id);
-    expect(rows.find((row) => row.id === linkedBefore)).toEqual(oldRow);
+    expect(await linkedVitalsId(lastId)).toBe(linkedBefore);
+    expect(await vitalsOf(clientId)).toEqual(rowsBefore);
   });
 
   it('lists the week once, with the new weight', async () => {
