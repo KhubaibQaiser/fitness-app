@@ -1,7 +1,7 @@
-import { gdBreakpoint, type GdBreakpoint } from '@gymos/ui';
+import { GD_SHELL, gdBreakpoint, gdShellGutter, type GdBreakpoint } from '@gymos/ui';
 
 /**
- * Today's boxes per width (design.md 2.1 to 2.4), from the prototype's grid. The screen lays out with
+ * Today's boxes per width (design.md 2.1, 2.4 and, from 1024, 2.5 in the sidebar shell), from the prototype's grid. The screen lays out with
  * these numbers instead of CSS grid, so the same maths serves the native build.
  */
 
@@ -22,21 +22,32 @@ export const STACK = {
 export const depthTransform = (d: number): string =>
   `translateY(${-STACK.peek * d}px) scale(${1 - STACK.shrink * d})`;
 
+/** The width bands a turned card does not survive a move between (2.5): under 1024, the two panes to 1167, three panes. */
+export type DeckBand = 'phone' | 'two' | 'three';
+
 export type DeckLayout = {
+  /** The type band: the phone; from 1024 `compact` only while the card is under 440 wide (1168 to 1263), else `desktop`. */
   bp: GdBreakpoint;
   phone: boolean;
+  /** The card turns over to show the detail: the phone, and the two panes of 1024 to 1167 (2.5). */
+  turns: boolean;
+  band: DeckBand;
+  /** The week group: the phone's; `header` 52 px beside the title (1024 to 1167); `compact` 88; `desktop` 120. */
+  week: 'phone' | 'header' | 'compact' | 'desktop';
+  /** The filter tabs are under 340 wide and take the compact form (2.5). */
+  tabsCompact: boolean;
   /** Phone: the column, at most 520 wide and centred. Desktop: the whole window. */
   width: number;
   height: number;
   pad: { top: number; end: number; bottom: number; start: number };
-  /** Desktop columns: start, end, gap. */
+  /** Desktop columns: the queue (start), the detail (end; 0 with two panes), the gutter. */
   cols: { start: number; end: number; gap: number };
   /** Desktop: the ring's diameter; phone 44. */
   ring: number;
   /** Desktop: where the deck starts below the stage's top; the card's height (`--ch`). */
   top: number;
   ch: number;
-  /** The card's width on desktop (`min(440, column - 48)`), the stage column's width. */
+  /** The card's width; on desktop the stage is the card's own column, so they are one number. */
   cardWidth: number;
   stageWidth: number;
   /** Padding inside the card's front. */
@@ -50,6 +61,10 @@ export type DeckLayout = {
 };
 
 const PHONE_MAX = 520;
+/** From here the detail has its own pane; under it the card turns over (2.5). */
+const THREE_PANES_MIN = 1168;
+const CARD_MAX = 440;
+const DETAIL_MAX = 400;
 
 export const deckLayout = (
   windowWidth: number,
@@ -62,6 +77,10 @@ export const deckLayout = (
     return {
       bp,
       phone: true,
+      turns: true,
+      band: 'phone',
+      week: 'phone',
+      tabsCompact: false,
       width,
       height: windowHeight,
       pad: { top: 0, end: 0, bottom: safeBottom + 84, start: 0 },
@@ -79,25 +98,40 @@ export const deckLayout = (
       tiny: windowWidth < 375,
     };
   }
-  const compact = bp === 'compact';
-  const pad = compact
-    ? { top: 24, end: 24, bottom: 24, start: 120 }
-    : { top: 24, end: 32, bottom: 24, start: 136 };
-  const cols = compact ? { start: 272, end: 256, gap: 16 } : { start: 372, end: 356, gap: 24 };
-  const top = compact ? 196 : 136;
-  const stageWidth = windowWidth - pad.start - pad.end - cols.start - cols.end - cols.gap * 2;
+  // 2.5's grid, as numbers. `--gap`, `--top` (the 76 px header + 16, the tabs' 52, 12), `--ch`.
+  const gap = gdShellGutter(windowWidth);
+  const { pad } = GD_SHELL;
+  const top = GD_SHELL.headerHeight + 80;
+  const clamp = (lo: number, v: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  const twoPanes = windowWidth < THREE_PANES_MIN;
+  // `--cw`: what the three panes share. The card takes what is left after the narrowest queue (272) and
+  // detail (256) until it is 440; then those two grow together until the queue is 372; then the detail
+  // alone, which stops at 400 (O283: the rest is open sky).
+  const cw = windowWidth - 264 - 2 * gap;
+  const cardWidth = twoPanes ? CARD_MAX : clamp(344, cw - 528, CARD_MAX);
+  const queue = twoPanes
+    ? clamp(272, windowWidth - 704 - gap, 372)
+    : clamp(272, (cw - 968) / 2 + 272, 372);
+  const detail = twoPanes
+    ? 0
+    : Math.min(DETAIL_MAX, windowWidth - pad.start - pad.end - queue - cardWidth - 2 * gap);
+  const compact = cardWidth < CARD_MAX;
   return {
-    bp,
+    bp: compact ? 'compact' : 'desktop',
     phone: false,
+    turns: twoPanes,
+    band: twoPanes ? 'two' : 'three',
+    week: twoPanes ? 'header' : windowWidth < GD_SHELL.wideMinPx ? 'compact' : 'desktop',
+    tabsCompact: queue < 340,
     width: windowWidth,
     height: windowHeight,
     pad,
-    cols,
-    ring: compact ? 88 : 120,
+    cols: { start: queue, end: detail, gap },
+    ring: twoPanes ? 52 : windowWidth < GD_SHELL.wideMinPx ? 88 : 120,
     top,
     ch: Math.min(620, windowHeight - top - 128),
-    cardWidth: Math.min(440, stageWidth - 48),
-    stageWidth,
+    cardWidth,
+    stageWidth: cardWidth,
     cardPad: compact ? 24 : 32,
     skipWidth: compact ? 56 : 96,
     skipIconOnly: compact,
@@ -106,6 +140,18 @@ export const deckLayout = (
     tiny: false,
   };
 };
+
+/**
+ * Desktop: the error note's box (2.5, the drawing's stage on `grid-column: 1/-1`). It spans every column from
+ * the page's top padding to the card's foot, over the title and date, so the note is centred in the content
+ * area and not in the window.
+ */
+export const errorStageBox = (l: DeckLayout) => ({
+  top: l.pad.top,
+  start: l.pad.start,
+  width: l.cols.start + l.cardWidth + l.cols.end + (l.cols.end > 0 ? 2 : 1) * l.cols.gap,
+  height: l.top + l.ch,
+});
 
 /** Short cards drop lines by the card's own height (design.md 3.6, 3.7; container queries on the web file). */
 export const shortCard = (h: number) => ({

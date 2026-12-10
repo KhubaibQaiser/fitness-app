@@ -27,14 +27,20 @@ export const GdSegmented = ({
   labelSize,
 }: GdSegmentedProps) => {
   const spec = GD_SEGMENTED[variant];
-  const { place, jump, onTrackLayout, onItemLayout } = useGdSegmented(
+  const {
+    place,
+    jump,
+    track: trackRef,
+    onTrackLayout,
+    onItemLayout,
+  } = useGdSegmented(
     items.map((item) => item.id),
     value,
   );
   const parts = (
     <>
       <GdThumb place={place} radius={spec.thumbRadius} jump={jump} />
-      {items.map((item) => (
+      {items.map((item, i) => (
         <GdSegment
           key={item.id}
           variant={variant}
@@ -42,13 +48,15 @@ export const GdSegmented = ({
           {...(item.count === undefined ? {} : { count: item.count })}
           {...(item.icon === undefined ? {} : { icon: item.icon })}
           {...(item.name === undefined ? {} : { name: item.name })}
+          {...(item.badge === undefined ? {} : { badge: item.badge })}
+          foot={spec.lastAtFoot && i === items.length - 1}
           active={item.id === value}
           semantics={semantics}
           equal={equal}
           padX={buttonPadX ?? spec.buttonPadX}
           gap={gap ?? spec.gap}
           grow={spec.grow}
-          labelSize={labelSize}
+          labelSize={labelSize ?? spec.labelSize}
           countHidden={countsHidden}
           onPress={() => onChange(item.id)}
           onLayout={onItemLayout(item.id)}
@@ -58,7 +66,13 @@ export const GdSegmented = ({
   );
   // `flexGrow`, not `flex: 1`: on native `flex: 1` sets a zero basis, and in a parent with no set height
   // the track collapses to its padding while the buttons spill out of it.
-  const trackStyle = { flexDirection: spec.direction, padding: spec.padding, flexGrow: 1 } as const;
+  const trackStyle = {
+    flexDirection: spec.direction,
+    padding: spec.padding,
+    paddingTop: spec.padTop ?? spec.padding,
+    gap: spec.trackGap,
+    flexGrow: 1,
+  } as const;
   const track =
     spec.depth === 'none' ? (
       // The chips (9.17) lie on the search plate, which is their glass.
@@ -74,7 +88,14 @@ export const GdSegmented = ({
       </GlassDeckSurface>
     );
   return (
-    <View role="group" aria-label={label} onLayout={onTrackLayout}>
+    // The sidebar's track runs the window's height, so its group fills the navigation's box.
+    <View
+      ref={trackRef}
+      role="group"
+      aria-label={label}
+      onLayout={onTrackLayout}
+      style={spec.lastAtFoot ? { flex: 1 } : undefined}
+    >
       {spec.flat ? (
         // The quiet tabs keep the inset edge and lose the outer shadow. It falls outside the track, so a clip removes it.
         <View style={{ overflow: 'hidden', borderRadius: spec.trackRadius }}>{track}</View>

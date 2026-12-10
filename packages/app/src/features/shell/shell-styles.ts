@@ -1,4 +1,8 @@
-import { BAR_MEDIA, BELOW_TABLET, PALETTE_MEDIA } from './shell-layout';
+import { GD_COMPACT_MIN_PX, GD_SHELL } from '@gymos/ui';
+import { BELOW_TABLET, PALETTE_MEDIA } from './shell-layout';
+
+/** The plain panel an older screen sits on, in the shell's content area (`OldScreenFrame`). */
+export const OLD_PANEL_CLASS = 'gymos-old-panel';
 
 /** React hoists and dedupes the shell's `<style>` by this href, so it is in the server HTML. */
 export const SHELL_STYLE_HREF = 'gymos-shell';
@@ -38,23 +42,30 @@ const travel = (sign: '' | '-') =>
 // A deeper route's timing (motion.md §4.2): the old page leaves fast, the new one starts once it has left.
 const ROUTE_EXIT = 'var(--motion-duration-fast) var(--motion-easing-exit) both';
 const ROUTE_ENTER = 'var(--motion-easing-standard) var(--motion-duration-fast) both';
-// The shell's own view-transition groups. The top bar is on every route; the others come and go.
-const COMES_AND_GOES = ['shell-tab-bar', 'shell-pinned', 'shell-pinned-glass'];
+// The shell's own view-transition groups. The top bar is on every older route; the others come and go.
+const COMES_AND_GOES = ['shell-pinned', 'shell-pinned-glass'];
 const HELD = ['shell-top-bar', ...COMES_AND_GOES];
-const GLASS_COMES_AND_GOES = ['shell-tab-bar', 'shell-pinned-glass'];
+const GLASS_COMES_AND_GOES = ['shell-pinned-glass'];
 const images = (part: 'group' | 'old' | 'new', names: string[], tail = '') =>
   names.map((name) => `::view-transition-${part}(${name})${tail}`).join(',');
 // `:only-child` is the image of a group that is on one side of the transition only.
 const oneSide = (part: 'old' | 'new') => images(part, COMES_AND_GOES, ':only-child');
 
 /**
- * The web shell's CSS. The shell picks its navigation by media query (F6 requirement 6), so SSR and
- * hydration draw the same structure; `BAR_MEDIA` is `webShellNav` as CSS. Route transitions are F4's
+ * The web shell's CSS. An older screen's panel takes the content area by media query (shared 9.33: from
+ * x 248 from 1024; under it, above the dock's 84 px and the safe area, 9.3), so SSR and hydration draw the
+ * same structure. Route transitions are F4's
  * motion (motion.md §4.2): peers crossfade, deeper routes slide, reduced motion is a 120 ms fade.
  */
 export const SHELL_CSS = [
-  '.gymos-when-bar,.gymos-from-tablet{display:none!important}',
-  `@media ${BAR_MEDIA}{.gymos-when-bar{display:flex!important}.gymos-when-sidebar{display:none!important}}`,
+  '.gymos-from-tablet{display:none!important}',
+  // Important beats Tamagui's own position class.
+  `.${OLD_PANEL_CLASS}{position:absolute!important;top:0;inset-inline:0;bottom:calc(84px + env(safe-area-inset-bottom))}`,
+  `@media (min-width:${GD_COMPACT_MIN_PX}px){.${OLD_PANEL_CLASS}{inset-inline-start:${GD_SHELL.pad.start}px;bottom:0}}`,
+  // The navigation is in the root's picture and is on both sides of every transition: the old picture is
+  // dropped and the new one drawn live at once, so its thumb slides without a ghost fading where it was.
+  '::view-transition-old(root){display:none}',
+  '::view-transition-new(root){animation:none}',
   `@media ${PALETTE_MEDIA}{.gymos-from-tablet{display:flex!important}.gymos-below-tablet{display:none!important}}`,
   // Installed to the home screen, both bars pad by the safe-area insets (viewport-fit=cover).
   '.gymos-safe-top{padding-top:env(safe-area-inset-top)}',
@@ -66,7 +77,6 @@ export const SHELL_CSS = [
   // and the new one drawn at once, so it never fades out with the root or sits under a moving row.
   // Each name is on the glass surface itself (see PINNED_PHONE_CSS).
   '[data-top-bar]{view-transition-name:shell-top-bar}',
-  '[data-tab-bar]{view-transition-name:shell-tab-bar}',
   `${images('group', HELD)}{animation:none}`,
   // A group takes its element's `backdrop-filter` and lives for the whole transition, so a glass that had
   // left kept blurring the new page after its image had faded to 0. The glasses that come and go don't blur
@@ -81,7 +91,7 @@ export const SHELL_CSS = [
   // the old image stayed drawn and reduced motion's `(*)` fade won.
   `${images('old', HELD)}{display:none}`,
   `${images('new', HELD)}{animation:none}`,
-  // On one side only (a task route has no tab bar, most routes no strip), it fades with the route's timing.
+  // On one side only (most routes have no strip), it fades with the route's timing.
   // It can't slide with its page: a named element is out of the page's group, and CSS alone can't tell it
   // the direction.
   `${oneSide('old')}{display:block;animation:${ROUTE_EXIT} gymos-vt-out}`,

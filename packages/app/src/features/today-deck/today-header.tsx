@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View } from 'react-native';
-import type { GdBreakpoint, GlassDeckColors } from '@gymos/ui';
+import { GD_SHELL, type GdBreakpoint, type GlassDeckColors } from '@gymos/ui';
 import { gdText } from '../../glass-deck/gd-text';
 import { ERROR_COPY } from './today-deck-copy';
 
@@ -13,8 +13,9 @@ export type TodayHeaderProps = {
 };
 
 /**
- * The title (design.md 3.1): "Today", the date under it on both layouts (O254), and the offline line when the
- * screen shows its last answer (4.7).
+ * The title (design.md 3.1): "Today" and the date under it on both layouts (O254). From 1024 it is the
+ * shell's page header (shared 9.33): 48/52 over 16/24 in a 76 px block, from its top. On the phone the
+ * offline line sits beside it when the screen shows its last answer (4.7); desktop places its own (2.5).
  */
 export const TodayHeader = ({ bp, c, offline, date }: TodayHeaderProps) => {
   const phone = bp === 'phone';
@@ -23,12 +24,12 @@ export const TodayHeader = ({ bp, c, offline, date }: TodayHeaderProps) => {
       style={{
         flexShrink: 1,
         minWidth: 0,
-        minHeight: 56,
+        minHeight: phone ? 56 : GD_SHELL.headerHeight,
         paddingStart: phone ? 16 : 0,
         // The title over the date, one block (today.html `.ttl`), so no gap between them.
         flexDirection: phone ? 'row' : 'column',
         alignItems: phone ? 'center' : 'flex-start',
-        justifyContent: phone ? 'flex-start' : 'center',
+        justifyContent: 'flex-start',
         gap: phone ? 12 : 0,
       }}
     >
@@ -44,7 +45,7 @@ export const TodayHeader = ({ bp, c, offline, date }: TodayHeaderProps) => {
           {date}
         </Text>
       </View>
-      {offline ? (
+      {offline && phone ? (
         // flexShrink: in a native row text overflows its box unless it may shrink, and the ellipsis never shows.
         <Text
           role="status"

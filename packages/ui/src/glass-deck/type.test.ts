@@ -53,7 +53,8 @@ describe('text styles', () => {
   it('refuses a role at a width where the doc hides it', () => {
     expect(() => gdTextStyle('weekTotal', 'phone')).toThrow(/not drawn/);
     expect(gdTextStyle('date', 'phone').fontSize).toBe(12);
-    expect(gdTextStyle('date', 'desktop').fontSize).toBe(14);
+    // The page header's date from 1024 (9.33, O282).
+    expect(gdTextStyle('date', 'desktop').fontSize).toBe(16);
   });
   it('caps system text growth: reading 1.3, controls 1.15, big figures none', () => {
     expect(gdTextStyle('body', 'phone').maxFontSizeMultiplier).toBe(1.3);

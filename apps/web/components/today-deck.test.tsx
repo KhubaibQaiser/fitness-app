@@ -56,7 +56,9 @@ type Query = {
   refetch: () => Promise<unknown>;
 };
 const api = vi.hoisted((): { today: unknown } => ({ today: undefined }));
-vi.mock('../../../packages/app/src/api', () => ({ useToday: () => api.today }));
+vi.mock('../../../packages/app/src/api', () => ({
+  useToday: () => api.today,
+}));
 
 const query = (data: Today | undefined, over: Partial<Query> = {}): Query => ({
   data,
@@ -186,6 +188,14 @@ const button = (host: HTMLElement, name: string) => {
 };
 
 describe('Glass Deck Today', () => {
+  it('draws no navigation of its own: the shell mounts the one navigation above the screens', () => {
+    vi.useFakeTimers();
+    api.today = query(THREE);
+    const host = mount();
+    tick(1000);
+    expect(host.querySelector('[role="navigation"][aria-label="Main"]')).toBeNull();
+  });
+
   it('deals the queue: the first client on top, its action under the stack', () => {
     vi.useFakeTimers();
     api.today = query(THREE);

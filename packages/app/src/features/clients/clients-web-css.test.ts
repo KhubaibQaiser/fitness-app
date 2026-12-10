@@ -13,10 +13,10 @@ describe("the roster's focus rings (shared 12; clients prototype lines 63, 64, 1
   const css = clientsWebCss();
   it('default: 2 px `focus`, 3 px inside the control, in each theme', () => {
     expect(css).toContain(
-      '.gd-clients-light [role=button]:focus-visible,.gd-clients-light [role=link]:focus-visible{outline:2px solid #0c1f23;outline-offset:-3px;}',
+      '.gd-clients-light [role=button]:not([data-gd-button-ring]):focus-visible,.gd-clients-light [role=link]:not([data-gd-button-ring]):focus-visible{outline:2px solid #0c1f23;outline-offset:-3px;}',
     );
     expect(css).toContain(
-      '.gd-clients-dark [role=button]:focus-visible,.gd-clients-dark [role=link]:focus-visible{outline:2px solid #f4f8f7;outline-offset:-3px;}',
+      '.gd-clients-dark [role=button]:not([data-gd-button-ring]):focus-visible,.gd-clients-dark [role=link]:not([data-gd-button-ring]):focus-visible{outline:2px solid #f4f8f7;outline-offset:-3px;}',
     );
   });
   it('a chip: 2 px inside', () => {
@@ -44,12 +44,11 @@ describe("the roster's focus rings (shared 12; clients prototype lines 63, 64, 1
       '.gd-clients-light [role=status] [role=button]:focus-visible{outline-color:#ffffff;outline-offset:-4px;}',
     );
   });
-  it('"New client", the lens button after the title: `on-lens`, 4 px inside, in each theme', () => {
+  it('leaves a button that rings itself alone ("New client", the shared header button)', () => {
+    expect(css).not.toContain('[role=heading]');
+    expect(css).toContain('.gd-clients-light [role=link]:not([data-gd-button-ring]):focus-visible');
     expect(css).toContain(
-      '.gd-clients-light [role=heading]+[role=link]:focus-visible{outline-color:#ffffff;outline-offset:-4px;}',
-    );
-    expect(css).toContain(
-      '.gd-clients-dark [role=heading]+[role=link]:focus-visible{outline-color:#0c1f23;outline-offset:-4px;}',
+      '.gd-clients-dark [role=button]:not([data-gd-button-ring]):focus-visible',
     );
   });
   it('the special rings come after the default, which has the same weight as the sort rule', () => {

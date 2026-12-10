@@ -11,7 +11,8 @@ export const GD_RADIUS = {
   /** Phone filter tabs container and its thumb and buttons. */
   filterTabs: { track: 17, thumb: 14 },
   dockPhone: { track: 26, thumb: 22 },
-  dockDesktop: { track: 28, thumb: 24 },
+  /** The sidebar and its thumb and rows (9.33). */
+  sidebar: { track: 28, thumb: 16 },
   /** Desktop rail row and its cursor; list row and the focus lens. */
   row: 20,
   /** The phone token's outer shape. */

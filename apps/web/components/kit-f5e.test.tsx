@@ -451,7 +451,6 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
             task={false}
             shortcut="Ctrl K"
             onSearch={vi.fn()}
-            bell={null}
           />
           <app.AppScreen pinnedHeader={pinnedHeader}>
             <p>Queue</p>
@@ -632,7 +631,6 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
       task={false}
       shortcut="Ctrl K"
       onSearch={vi.fn()}
-      bell={null}
     />
   );
 
@@ -711,15 +709,13 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     m.unmount();
   });
 
-  it('row 22: the bars and the pinned strip are their own view-transition groups; on both sides they hold still, on one side they fade with the route', async () => {
-    const tabs = await import('../../../packages/app/src/features/shell/shell-tab-bar');
+  it('row 22: the bars and the pinned strip are their own view-transition groups; on both sides they hold still, on one side they fade with the route', () => {
     const sheet = css.SHELL_CSS;
     expect(sheet).toContain('[data-top-bar]{view-transition-name:shell-top-bar}');
-    expect(sheet).toContain('[data-tab-bar]{view-transition-name:shell-tab-bar}');
     expect(sheet).toContain('.gymos-pinned-content{view-transition-name:shell-pinned}');
     expect(sheet).toContain('.gymos-pinned-glass>*{view-transition-name:shell-pinned-glass}');
     // A name on two drawn elements cancels the whole transition: one rule and one selector per name.
-    const names = ['shell-top-bar', 'shell-tab-bar', 'shell-pinned', 'shell-pinned-glass'];
+    const names = ['shell-top-bar', 'shell-pinned', 'shell-pinned-glass'];
     for (const name of names)
       expect(sheet.split(new RegExp(`view-transition-name:${name}[;}]`))).toHaveLength(2);
     const images = (part: string, from: number, tail = '') =>
@@ -730,16 +726,13 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     expect(sheet).toContain(`${images('group', 0)}{animation:none}`);
     // A group carries its element's `backdrop-filter` for the whole transition: the glasses that come and go
     // drop it there, or a blurred band stays after the image has faded (round 5). The top bar keeps its own.
-    expect(sheet).toContain(
-      '::view-transition-group(shell-tab-bar),::view-transition-group(shell-pinned-glass){backdrop-filter:none}',
-    );
+    expect(sheet).toContain('::view-transition-group(shell-pinned-glass){backdrop-filter:none}');
     expect(sheet).not.toMatch(/group\(shell-(top-bar|pinned)\)[^{]*\{backdrop-filter/);
     // With no blur, a row behind them would read through the tint (#274): their images, old and new, take
     // the glass's solid fallback, which fades with a bar that leaves. Never the group, which outlives the
     // fade and left a slab over the new page; never the top bar or the chips.
     expect(sheet).toContain(
-      '::view-transition-old(shell-tab-bar),::view-transition-old(shell-pinned-glass),' +
-        '::view-transition-new(shell-tab-bar),::view-transition-new(shell-pinned-glass){background-color:var(--glassFallback)}',
+      '::view-transition-old(shell-pinned-glass),::view-transition-new(shell-pinned-glass){background-color:var(--glassFallback)}',
     );
     expect(sheet.match(/\{background-color:var\(--glassFallback\)\}/g)).toHaveLength(1);
     expect(sheet).not.toMatch(/group\([a-z-]+\)[^{]*\{background/);
@@ -748,7 +741,7 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     expect(sheet).toContain(`${images('old', 0)}{display:none}`);
     expect(sheet).toContain(`${images('new', 0)}{animation:none}`);
     expect(sheet).not.toContain(':not(:only-child)');
-    // The tab bar (gone on a task route) and the strip (on few routes), on one side only, fade on the
+    // The strip (on few routes), on one side only, fades on the
     // route's own timing: the same values as the route's rules. The old image is drawn again to fade.
     const exit = 'var(--motion-duration-fast) var(--motion-easing-exit) both gymos-vt-out';
     const enter =
@@ -789,10 +782,9 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
         <app.AppScreen pinnedHeader={<p>Chips</p>}>
           <p>Queue</p>
         </app.AppScreen>
-        <tabs.MobileTabBar activeHref="/settings" overlay="none" />
       </>,
     );
-    const namedBy = ['[data-top-bar]', '[data-tab-bar]', '.gymos-pinned-glass>*'];
+    const namedBy = ['[data-top-bar]', '.gymos-pinned-glass>*'];
     for (const named of [...namedBy, '.gymos-pinned-content'])
       expect(m.host.querySelectorAll(named)).toHaveLength(1);
     // Each glass is named on the surface that blurs, never on a wrapper: a named ancestor would cut its
@@ -807,109 +799,18 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
     // No element with a glass inside it is named.
     for (const el of m.host.querySelectorAll('.gymos-glass'))
       expect(el.parentElement?.closest(`${namedBy.join(',')},.gymos-pinned-content`)).toBeNull();
-    expect(
-      m.host.querySelector('.gymos-when-bar [data-tab-bar] [role="navigation"]'),
-    ).not.toBeNull();
+    // The navigation is in the root's picture: the old one is dropped and the new one drawn live, so the
+    // thumb slides with no ghost of itself fading where it was (PR 391 fix round 1).
+    expect(sheet).toContain('::view-transition-old(root){display:none}');
+    expect(sheet).toContain('::view-transition-new(root){animation:none}');
     m.unmount();
   });
 
-  it('row 25: the tab bar is 64 px above the home indicator, with a 52 px tab on a 16 px pill and a 24 px icon', async () => {
-    const tabs = await import('../../../packages/app/src/features/shell/shell-tab-bar');
-    const m = mount(<tabs.MobileTabBar activeHref="/settings" overlay="none" />);
-    const nav = m.host.querySelector('[role="navigation"]');
-    expect(has(nav, 'padding-top: 8px')).toBe(true);
-    expect(has(nav, 'padding-bottom: 4px')).toBe(true);
-    const pill = nav?.querySelector('a > *');
-    expect(has(pill, 'min-height: 52px')).toBe(true);
-    // The mocks' `.tab { min-width: 72px }`: a short label ("Today") keeps a full-width pill.
-    expect(has(pill, 'min-width: 72px')).toBe(true);
-    expect(has(pill, 'border-radius', '16px')).toBe(true);
-    expect(has(pill, 'border-radius', '999px')).toBe(false);
-    expect(pill?.querySelector('svg')?.getAttribute('width')).toBe('24');
-    // 4 + a 24 px icon + 2 + a 16 px label line + 4 is 50, under the 52 px floor: the label's line height
-    // is the mock's, in px (Text's own made the tab 58 and the bar 71).
-    expect(has(pill, 'padding-block: 4px') || has(pill, 'padding-top: 4px')).toBe(true);
-    expect(has(pill, 'gap: 2px')).toBe(true);
-    expect(has(pill?.lastElementChild, 'line-height: 16px')).toBe(true);
-    m.unmount();
-  });
-
-  it('rows 27, 28: the sidebar draws the mark and brand row with a hairline above the account block; the search field is 380 px', async () => {
-    const side = await import('../../../packages/app/src/features/shell/shell-sidebar');
+  it('row 28: the search field is 380 px', async () => {
     const search = await import('../../../packages/app/src/features/shell/palette-search-field');
-    const m = mount(
-      <>
-        <side.SideNav activeHref="/settings" name="Demo coach" />
-        <search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />
-      </>,
-    );
-    const brand = [...m.host.querySelectorAll('*')].find((el) => el.textContent === 'GGymOS');
-    expect(has(brand, 'min-height: 52px')).toBe(true);
-    expect(brand?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
-    const mark = brand?.firstElementChild;
-    expect(has(mark, 'var(--actionBg)')).toBe(true);
-    // The mock's `.mark`: a 32 px box with its 1 px ring outside (a box-shadow, so no border eats the box).
-    expect(has(mark, 'width: 32px')).toBe(true);
-    expect(has(mark, 'box-shadow', '1px var(--actionBorder)')).toBe(true);
-    expect(rulesFor(mark, 'outline')).toEqual([]);
-    expect(rulesFor(mark, 'border-top-width')).toEqual([]);
-    // The mocks' `.mark` takes the desktop body size, 14 on 20 px (S02 round 3: it was 15 on 22).
-    expect(has(mark?.firstElementChild, 'font-size: 14px')).toBe(true);
-    // Line heights in px: a bare number is a multiplier on web, and made the row 328 px high.
-    expect(has(mark?.firstElementChild, 'line-height: 20px')).toBe(true);
-    expect(has(brand?.lastElementChild, 'line-height: 20px')).toBe(true);
-    for (const text of [mark?.firstElementChild, brand?.lastElementChild])
-      expect(rulesFor(text, 'line-height').every((rule) => /line-height: \d+px/.test(rule))).toBe(
-        true,
-      );
-    // The mock's `.sn`: gap 12, padding 0 12, in a 4 px column.
-    const item = m.host.querySelector('a.gymos-nav-link > *');
-    expect(has(item, 'gap: 12px')).toBe(true);
-    expect(has(item, 'padding-inline: 12px')).toBe(true);
-    expect(has(item?.parentElement?.parentElement, 'gap: 4px')).toBe(true);
-    const foot = m.host.querySelector('.gymos-side-foot');
-    expect(has(foot, 'border-top-width: 1px')).toBe(true);
-    expect(has(foot, 'padding-top: 8px')).toBe(true);
-    expect(foot?.querySelector('[href="/settings"]')).not.toBeNull();
-    // The mock's `.sn.acct`: 56 px, padding-inline 8 / 12.
-    const account = foot?.querySelector('[href="/settings"] > *');
-    expect(has(account, 'min-height: 56px')).toBe(true);
-    const accountPad = rulesFor(account, 'padding').join('\n');
-    expect(accountPad).toContain('padding-inline-start: 8px');
-    expect(accountPad).toContain('padding-inline-end: 12px');
+    const m = mount(<search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />);
     expect(has(m.host.querySelector('[role="button"]'), 'width: 380px')).toBe(true);
     m.unmount();
-  });
-
-  it('S02 re-shoot, item 9: the ring round the account avatar takes no room; the name is 600 on a 20 px line, the caption on a 16 px line', async () => {
-    const side = await import('../../../packages/app/src/features/shell/shell-sidebar');
-    const block = (activeHref: '/' | '/settings') => {
-      const m = mount(<side.SideNav activeHref={activeHref} name="Demo coach" />);
-      const account = m.host.querySelector('.gymos-side-foot [href="/settings"] > *');
-      const [ring, text] = [...(account?.children ?? [])];
-      return { m, ring, name: text?.firstElementChild, caption: text?.lastElementChild };
-    };
-    // The mocks' `.sn.acct.on .av`: an outline 2 px off the avatar. A border or padding would move the
-    // avatar 3 px and the name 6 px to the right of the mock's 20 and 64.
-    const on = block('/settings');
-    expect(has(on.ring, 'outline-style: solid')).toBe(true);
-    expect(has(on.ring, 'outline-width: 2px')).toBe(true);
-    expect(has(on.ring, 'outline-offset: 2px')).toBe(true);
-    expect(has(on.ring, 'outline-color', 'var(--actionText)')).toBe(true);
-    const off = block('/');
-    for (const state of [on, off]) {
-      expect(rulesFor(state.ring, 'border-top-width')).toEqual([]);
-      expect(rulesFor(state.ring, 'padding')).toEqual([]);
-      // The mocks' `.sn.acct b`: 600 whether or not the row is selected.
-      expect(has(state.name, 'font-weight: 600')).toBe(true);
-      expect(has(state.name, 'line-height: 20px')).toBe(true);
-      expect(has(state.caption, 'line-height: 16px')).toBe(true);
-      expect(state.caption?.textContent).toBe('Account');
-    }
-    expect(rulesFor(off.ring, 'outline')).toEqual([]);
-    // Every root is unmounted: one left mounted still has work scheduled when jsdom is torn down (#279).
-    on.m.unmount();
-    off.m.unmount();
   });
 
   it("S02 re-shoot, item 11: the top bar's hairline is glass.edge, the glass's outer hairline, not border.subtle", () => {
@@ -1079,21 +980,6 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
   const has = (el: Element | null | undefined, ...needles: string[]) =>
     rulesFor(el, ...needles).length > 0;
 
-  it('draws the sidebar\'s "Account" line at 500, and at 600 on Account, the mocks\' `.sn` and `.sn.on`', async () => {
-    const side = await import('../../../packages/app/src/features/shell/shell-sidebar');
-    for (const [activeHref, weight] of [
-      ['/', 500],
-      ['/settings', 600],
-    ] as const) {
-      const m = mount(<side.SideNav activeHref={activeHref} name="Demo coach" />);
-      const caption = [...m.host.querySelectorAll('.gymos-side-foot span')].find(
-        (el) => el.textContent === 'Account',
-      );
-      expect(has(caption, `font-weight: ${weight}`)).toBe(true);
-      m.unmount();
-    }
-  });
-
   it("draws the search field's key hints at 600 in a box at least 22 px square, the mocks' `.kbd`", async () => {
     const search = await import('../../../packages/app/src/features/shell/palette-search-field');
     const m = mount(<search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />);
@@ -1111,17 +997,6 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
       expect(has(hint, 'border', 'var(--borderControl)')).toBe(true);
       expect(has(hint, 'background-color: var(--bgSurface)')).toBe(true);
     }
-    m.unmount();
-  });
-
-  it("draws the bell's count at 600, 12 on 16 px, the mocks' `.cnt`", async () => {
-    const bell = await import('../../../packages/app/src/features/shell/shell-bell');
-    const m = mount(<bell.ShellBell onToday badge="3" label="Notifications, 3 unread" />);
-    // The innermost span: the theme's wrapper is a span with the same text.
-    const count = [...m.host.querySelectorAll('span')].findLast((el) => el.textContent === '3');
-    expect(has(count, 'font-size: 12px')).toBe(true);
-    expect(has(count, 'font-weight: 600')).toBe(true);
-    expect(has(count, 'line-height: 16px')).toBe(true);
     m.unmount();
   });
 

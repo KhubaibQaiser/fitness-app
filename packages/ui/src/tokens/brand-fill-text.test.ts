@@ -158,7 +158,6 @@ const CHIP_BEFORE = 'coachAccentText color danger';
 const SWITCH = `${UI}ios-switch.tsx`;
 const BADGE = `${UI}badge.tsx`;
 const NODE = `${APP}client-journey/client-journey-node.tsx`;
-const SHELL = `${APP}shell/shell-sidebar.tsx`;
 const HERO = `${UI}metric-hero.tsx`;
 const HERO_BEFORE = 'actionText color danger success warning';
 const HERO_AFTER = 'actionText color danger statusWarningText success';
@@ -203,7 +202,6 @@ const MOVED: Place[] = [
   [CHIPS, 'color', CHIP_BEFORE, 'actionWashText color danger', 'actionWash', 4.5],
   [NODE, 'borderColor', 'danger primary', 'actionBorder danger', 'bgCanvas', 3],
   // F6 moved the sidebar out of app-shell.tsx; its selected label keeps the wash text tone on the wash.
-  [SHELL, 'color', 'coachAccentText fgPrimary', 'actionWashText fgPrimary', 'actionWash', 4.5],
   [`${UI}alert-banner.tsx`, 'fg', 'warning', 'statusWarningWashText', WARN_WASH, 4.5],
   [BADGE, 'warning', 'warning', 'statusWarningWashText', WARN_WASH, 4.5],
   [BADGE, 'success', 'success', 'statusSuccessWashText', 'statusSuccessWash', 4.5],

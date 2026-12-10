@@ -17,6 +17,7 @@ import {
   type GdButtonKind,
   type GdIconName,
 } from '@gymos/ui';
+import { GdButtonRing } from './gd-button-ring';
 import { GdGoBody } from './gd-go-body';
 import type { GdButtonForm } from './gd-go-types';
 import { GdPressable } from './gd-pressable';
@@ -38,6 +39,10 @@ export type GdButtonProps = {
   iconOnly?: boolean;
   /** `aria-keyshortcuts` on the web. */
   shortcuts?: string;
+  /** `link` for a button that goes to another screen ("New client"); default `button`. */
+  role?: 'button' | 'link';
+  /** Extra touch height above and below (the 40 px header button keeps a 44 px target through it). */
+  hitSlopY?: number;
   /**
    * The primary of a form (9.14): full width, 4 px more above it than the panel's gap, clipping. While
    * `phase` is `waiting` the label rolls to `waitingLabel`, a band of light crosses and the button says
@@ -58,8 +63,9 @@ const arrowStyle = (hover: boolean, reduced: boolean) =>
   }) as unknown as ViewStyle;
 
 /**
- * A button (shared design.md 9.2): action, primary, quiet (far glass), `btn2` (the empty note's) or cancel
- * (the field well with the `rule` ring). Pressing scales it .96 on the control spring.
+ * A button (shared design.md 9.2): action, primary, quiet (far glass), `btn2` (the empty note's), cancel
+ * (the field well with the `rule` ring) or `header` (a screen's primary in its header, the primary's lens in
+ * a 40 px box). Pressing scales it .96 on the control spring.
  */
 export const GdButton = ({
   kind,
@@ -71,11 +77,15 @@ export const GdButton = ({
   name,
   iconOnly = false,
   shortcuts,
+  role = 'button',
+  hitSlopY = 0,
   form,
 }: GdButtonProps) => {
   if (form !== undefined && kind !== 'primary')
     throw new Error(`GdButton: form is for the primary, not ${kind}`);
-  const { look, lens, color, text, reduced } = useGdButton(kind, todayRow);
+  const { look, lens, color, text, reduced, mode } = useGdButton(kind, todayRow);
+  // The header size draws its own focus ring (`GdButtonRing`), on whatever screen it stands.
+  const ringed = kind === 'header';
   const [hover, setHover] = useState(false);
   const onLens = look.ground === 'lens';
   const arrow = (
@@ -88,9 +98,10 @@ export const GdButton = ({
   const body =
     form === undefined ? (
       <>
-        {icon === undefined ? null : <GdIcon name={icon} color={color} />}
+        {icon === undefined ? null : <GdIcon name={icon} use={look.iconUse} color={color} />}
         {iconOnly ? null : <Text style={[text, { color }]}>{label}</Text>}
         {look.arrow ? arrow : null}
+        {ringed ? <GdButtonRing /> : null}
       </>
     ) : (
       <GdGoBody label={label} form={form} textStyle={text} color={color} arrow={arrow} />
@@ -101,7 +112,9 @@ export const GdButton = ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: look.gap,
-    paddingHorizontal: look.padX,
+    ...(look.padStart === undefined
+      ? { paddingHorizontal: look.padX }
+      : { paddingStart: look.padStart, paddingEnd: look.padX }),
     borderRadius: look.radius,
     ...(onLens ? { backgroundColor: lens } : {}),
     ...(form === undefined ? {} : { overflow: 'hidden' as const }),
@@ -109,8 +122,10 @@ export const GdButton = ({
   };
   return (
     <GdPressable
-      role="button"
+      role={role}
+      hitSlopY={hitSlopY}
       aria-label={form === undefined ? (name ?? label) : gdGoWords(label, form)}
+      {...(ringed ? { dataSet: { gdButtonRing: mode } } : {})}
       {...(shortcuts === undefined ? {} : { 'aria-keyshortcuts': shortcuts })}
       disabled={disabled}
       onPress={form === undefined || gdGoCanPress(form.phase) ? onPress : ignorePress}

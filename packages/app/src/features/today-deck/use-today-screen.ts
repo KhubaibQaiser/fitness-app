@@ -25,13 +25,8 @@ export const useTodayScreen = () => {
   const m = useTodayDeck();
   const router = useRouter();
   const flying = useHandoff().phase !== 'idle';
-  // The dock enters once per entrance, but not again for an entrance that starts under the panel arriving
-  // from sign-in: the hand-off has already brought the dock in (auth design.md 7.9).
-  const dock = useRef({ seen: m.entrance, skipped: 0 });
-  if (dock.current.seen !== m.entrance) {
-    if (flying) dock.current.skipped += m.entrance - dock.current.seen;
-    dock.current.seen = m.entrance;
-  }
+  // The entrance whose top card was last nudged (5.6): held here, above the stack, which mounts again at 1024.
+  const nudged = useRef(0);
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const theme = useGlassDeckMode();
   // The server does not know the window: the screen draws after the first client frame.
@@ -71,7 +66,7 @@ export const useTodayScreen = () => {
     look,
     theme,
     mounted,
-    dockKey: m.entrance - dock.current.skipped,
+    nudged,
     visible: visible ?? [],
     waiting,
     heroVeil,

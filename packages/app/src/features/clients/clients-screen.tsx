@@ -3,7 +3,6 @@
 import { Text, View } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GlassDeckSky } from '@gymos/ui';
-import { GdDock } from '../../glass-deck/gd-dock';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { ClientsColumn } from './clients-column';
 import { CLIENTS_NOTE } from './clients-copy';
@@ -20,7 +19,7 @@ const HIDDEN = {
 
 /**
  * Glass Deck Clients (docs/revamp/design/clients/design.md), the roster column: the veiled sky, the column, the
- * full-screen note of a first run or a failed load, the dock, and one live region. Full viewport. The desktop
+ * full-screen note of a first run or a failed load, and one live region. The navigation is the shell's (`ShellFrame`). Full viewport. The desktop
  * stage beside the column is left as sky: the client's card and the open-client move are later pull requests.
  */
 export const ClientsScreen = () => {
@@ -50,11 +49,12 @@ export const ClientsScreen = () => {
               />
             </Box>
           )}
-          <GdDock active="/clients" onNavigate={m.navigate} />
-          <View aria-live="polite" style={HIDDEN}>
-            <Text>{m.say}</Text>
-          </View>
         </>
+      ) : null}
+      {m.mounted ? (
+        <View aria-live="polite" style={HIDDEN}>
+          <Text>{m.say}</Text>
+        </View>
       ) : null}
     </View>
   );

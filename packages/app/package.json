@@ -33,6 +33,7 @@
     "./features/today-deck/today-native-screen": "./src/features/today-deck/today-native-screen.tsx",
     "./features/today-deck/today-fixture-frame": "./src/features/today-deck/today-fixture-frame.tsx",
     "./features/shell/full-viewport-frame": "./src/features/shell/full-viewport-frame.tsx",
+    "./features/shell/shell-frame": "./src/features/shell/shell-frame.tsx",
     "./features/home": "./src/features/home/index.tsx",
     "./features/roster": "./src/features/roster/index.tsx",
     "./features/client-onboarding": "./src/features/client-onboarding/index.tsx",

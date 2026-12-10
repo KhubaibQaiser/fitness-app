@@ -44,10 +44,38 @@ describe('gdButtonLook against doc 9.2', () => {
   });
 });
 
+describe('the header primary (the built "New client", build log 2026-12-10 fix round 4)', () => {
+  it('is the lens primary in a 40 px box: radius 14, 10 before the icon, 14 after the words, gap 6', () => {
+    expect(gdButtonLook('header')).toEqual({
+      height: 40,
+      heightIsMin: false,
+      radius: 14,
+      padX: 14,
+      padStart: 10,
+      gap: 6,
+      role: 'button',
+      type: { size: 14, line: 20 },
+      heavy: false,
+      ground: 'lens',
+      arrow: false,
+      shadow: undefined,
+      iconUse: 'headerPlus',
+    });
+  });
+  it("every other kind keeps the 20 px icon, even side padding and its role's type", () => {
+    for (const kind of ['action', 'quiet', 'cancel', 'primary', 'btn2', 'hero'] as const) {
+      expect(gdButtonLook(kind)).toMatchObject({ iconUse: 'default', type: undefined });
+      expect(gdButtonLook(kind).padStart).toBeUndefined();
+    }
+  });
+});
+
 describe("Today's hero button (today.html .hero-go)", () => {
-  it('is 48 high, padded 20, on far glass, with the arrow', () => {
+  // Both drawings write `.hero-go{height:48px}` before `.act{height:56px}`, which has the same weight and
+  // so wins: the button they draw is 56 tall (measured 165.3 x 56), and the hero is centred with it.
+  it('is 56 high as drawn, padded 20, on far glass, with the arrow', () => {
     expect(gdButtonLook('hero')).toMatchObject({
-      height: 48,
+      height: 56,
       padX: 20,
       ground: 'far',
       arrow: true,
@@ -62,14 +90,14 @@ describe('gdDockPlace against doc 9.3', () => {
   it('phone: never wider than 360', () => {
     expect(gdDockPlace(700, 0)).toMatchObject({ width: 360 });
   });
-  it('desktop: 84 by 296, 28 from the edge, 16 from 1024 to 1279', () => {
-    expect(gdDockPlace(1440, 0)).toEqual({ layout: 'desktop', width: 84, height: 296, start: 28 });
-    expect(gdDockPlace(1024, 0)).toMatchObject({ start: 16 });
-    expect(gdDockPlace(1279, 0)).toMatchObject({ start: 16 });
-    expect(gdDockPlace(1280, 0)).toMatchObject({ start: 28 });
+  it('from 1024 it is the sidebar (9.33): 216 wide, 16 from the left, top and bottom', () => {
+    expect(designDoc()).toContain('`position: absolute; left: 16px; top: 16px; bottom: 16px`');
+    expect(gdDockPlace(1024, 0)).toEqual({ layout: 'sidebar', width: 216, inset: 16 });
+    expect(gdDockPlace(1920, 34)).toEqual({ layout: 'sidebar', width: 216, inset: 16 });
+    expect(gdDockPlace(1023, 0).layout).toBe('phone');
   });
-  it('enters from 24 below on the phone, 24 to the left on desktop', () => {
+  it('enters from 24 below on the phone, 24 to the left as the sidebar', () => {
     expect(gdDockEntranceFrom('phone')).toEqual({ x: 0, y: 24 });
-    expect(gdDockEntranceFrom('desktop')).toEqual({ x: -24, y: 0 });
+    expect(gdDockEntranceFrom('sidebar')).toEqual({ x: -24, y: 0 });
   });
 });

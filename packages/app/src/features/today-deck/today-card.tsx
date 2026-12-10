@@ -29,7 +29,7 @@ export type TodayCardProps = {
   layout: DeckLayout;
   /** The done moment's stamp is on the card. */
   stamped: boolean;
-  /** Showing its back at rest (phone). */
+  /** Showing its back at rest (where the card turns: the phone, and desktop's two panes). */
   flipped: boolean;
   /** Turning: both sides draw on frozen glass; the live blur is off (5.6). */
   turning: boolean;
@@ -60,7 +60,7 @@ export const TodayCard = (p: TodayCardProps) => {
   const fade = tr('fade', reduced);
   const dim = { opacity: p.stamped ? 0.25 : 1 };
   const turn = (back: boolean) =>
-    layout.phone ? (
+    layout.turns ? (
       <TodayTurnSeat inset={back ? 12 : 0}>
         <TodayTurnButton
           ref={back ? p.turnRefs?.b : p.turnRefs?.a}
@@ -176,7 +176,7 @@ export const TodayCard = (p: TodayCardProps) => {
           style={[
             side,
             {
-              display: layout.phone ? 'flex' : 'none',
+              display: layout.turns ? 'flex' : 'none',
               paddingHorizontal: 12,
               paddingBottom: 12,
               opacity: p.flipped || p.turning ? 1 : 0,
@@ -190,7 +190,7 @@ export const TodayCard = (p: TodayCardProps) => {
           ]}
         >
           {p.turning ? <GlassDeckSurface depth="mid" tint="g2f" radius={28} style={FILL} /> : null}
-          {layout.phone && (p.flipped || p.turning) ? (
+          {layout.turns && (p.flipped || p.turning) ? (
             <View style={[{ flex: 1, minHeight: 0 }, dim, tr('fade', reduced)]}>
               <TodayCardBack client={client} c={c} short={card.short} />
               {turn(true)}

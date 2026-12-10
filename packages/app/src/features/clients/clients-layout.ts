@@ -1,5 +1,6 @@
 import {
   GD_LIST,
+  GD_SHELL,
   gdBreakpoint,
   gdPlateHeight,
   gdRowHeight,
@@ -26,10 +27,8 @@ export type ClientsLayout = {
 
 const PHONE_MAX = 520;
 const GUTTER = 16;
-const COLUMN = {
-  compact: { start: 128, width: 304 },
-  desktop: { start: 144, width: 356 },
-} as const;
+/** Desktop, in the sidebar shell (shared 9.33): the column starts at the content's left edge, 248. */
+const COLUMN_WIDTH = { compact: 304, desktop: 356 } as const;
 
 export const clientsLayout = (
   windowWidth: number,
@@ -56,11 +55,13 @@ export const clientsLayout = (
   return {
     bp,
     list: 'desktop',
-    top: 24,
-    ...COLUMN[bp],
-    height: Math.max(0, windowHeight - 24),
-    titleHeight: 64,
-    padBottom: 24,
+    top: GD_SHELL.pad.top,
+    start: GD_SHELL.pad.start,
+    width: COLUMN_WIDTH[bp],
+    height: Math.max(0, windowHeight - GD_SHELL.pad.top),
+    // The page header's block (9.33): the 48/52 title at its top, as Today's.
+    titleHeight: GD_SHELL.headerHeight,
+    padBottom: GD_SHELL.pad.bottom,
     loadingRows: 12,
   };
 };

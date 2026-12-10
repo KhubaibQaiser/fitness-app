@@ -19,7 +19,7 @@ export type TodayActionsProps = {
   onGo: () => void;
 };
 
-/** Skip's width (3.10): 84 on the phone, 96 on desktop, 56 and icon only at 1024 to 1279. */
+/** Skip's width (3.10, 2.5): 84 on the phone, 96 on desktop, 56 and icon only while the card is under 440 (1168 to 1263). */
 const SKIP_WIDTH = { phone: 84, compact: 56, desktop: 96 } as const;
 
 /**

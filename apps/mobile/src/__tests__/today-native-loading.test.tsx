@@ -29,6 +29,8 @@ const mockApi: { today: unknown } = { today: undefined };
 jest.mock('@gymos/app/api', () => ({
   ...jest.requireActual<object>('@gymos/app/api'),
   useToday: () => mockApi.today,
+  // The dock reads the Inbox count from the pulse; pending here, so it shows none.
+  usePulse: () => ({ isError: false, data: undefined }),
 }));
 
 const answer = (data: Today | undefined) => ({

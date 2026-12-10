@@ -1,9 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { deckLayout, depthTransform, shortCard } from './today-deck-layout';
+import { deckLayout, depthTransform, errorStageBox, shortCard } from './today-deck-layout';
 
 // The real breakpoints (shared design.md 2), without the kit's React Native parts.
 vi.mock('@gymos/ui', () => ({
   gdBreakpoint: (w: number) => (w >= 1280 ? 'desktop' : w >= 1024 ? 'compact' : 'phone'),
+  GD_SHELL: {
+    pad: { top: 24, end: 16, bottom: 24, start: 248 },
+    headerHeight: 76,
+    wideMinPx: 1440,
+  },
+  gdShellGutter: (w: number) => (w >= 1440 ? 24 : 16),
 }));
 
 describe('deckLayout (design.md 2.1 to 2.4)', () => {
@@ -14,18 +20,93 @@ describe('deckLayout (design.md 2.1 to 2.4)', () => {
     expect(deckLayout(700, 900, 0).width).toBe(520);
     expect(deckLayout(360, 640, 0)).toMatchObject({ narrow: true, tiny: true });
   });
+});
 
-  it('compact desktop: 272 and 256 columns, the 88 ring, the deck 196 down', () => {
-    const l = deckLayout(1100, 800, 0);
-    expect(l).toMatchObject({ bp: 'compact', ring: 88, top: 196, skipIconOnly: true });
-    expect(l.cols).toEqual({ start: 272, end: 256, gap: 16 });
-    expect(l.ch).toBe(Math.min(620, 800 - 196 - 128));
+// Today design.md 2.5 (O281 to O283): the measured boxes and the width bands, in the sidebar shell.
+describe('deckLayout in the sidebar shell (design.md 2.5)', () => {
+  // window, queue, card, detail, gutter, ring, card height
+  it.each([
+    [1024, 768, 304, 440, 0, 16, 52, 484],
+    [1100, 760, 372, 440, 0, 16, 52, 476],
+    [1167, 800, 372, 440, 0, 16, 52, 516],
+    [1168, 800, 272, 344, 256, 16, 88, 516],
+    [1264, 800, 272, 440, 256, 16, 88, 516],
+    [1280, 800, 280, 440, 264, 16, 88, 516],
+    [1440, 1000, 352, 440, 336, 24, 120, 620],
+    [1440, 760, 352, 440, 336, 24, 120, 476],
+    [1524, 900, 372, 440, 400, 24, 120, 616],
+    [1920, 1080, 372, 440, 400, 24, 120, 620],
+    [2560, 1300, 372, 440, 400, 24, 120, 620],
+  ])('%i x %i: queue %i, card %i, detail %i, gutter %i, ring %i, card %i tall', (...row) => {
+    const [w, h, queue, card, detail, gap, ring, ch] = row;
+    const l = deckLayout(w, h, 0);
+    expect(l.cols).toEqual({ start: queue, end: detail, gap });
+    expect([l.cardWidth, l.stageWidth, l.ring, l.ch]).toEqual([card, card, ring, ch]);
+    expect(l.pad).toEqual({ top: 24, end: 16, bottom: 24, start: 248 });
+    expect(l.top).toBe(156);
   });
 
-  it('desktop: 372 and 356 columns, a card of at most 440 by 620', () => {
-    const l = deckLayout(1600, 1000, 0);
-    expect(l).toMatchObject({ bp: 'desktop', ring: 120, top: 136, ch: 620, cardWidth: 440 });
-    expect(l.hero).toBe(224);
+  it('1024 to 1167: two panes, and the card turns over for the detail as on the phone', () => {
+    expect(deckLayout(1024, 768, 0)).toMatchObject({ phone: false, turns: true, week: 'header' });
+    expect(deckLayout(1167, 768, 0).turns).toBe(true);
+    expect(deckLayout(1168, 768, 0)).toMatchObject({ turns: false, week: 'compact' });
+    expect(deckLayout(1440, 768, 0)).toMatchObject({ turns: false, week: 'desktop' });
+    expect(deckLayout(390, 844, 0).turns).toBe(true);
+  });
+
+  it('the compact card (padding 24, icon-only Skip 56) only while the card is under 440: 1168 to 1263', () => {
+    expect(deckLayout(1168, 800, 0)).toMatchObject({
+      bp: 'compact',
+      cardPad: 24,
+      skipWidth: 56,
+      skipIconOnly: true,
+    });
+    expect(deckLayout(1263, 800, 0)).toMatchObject({ bp: 'compact', cardPad: 24 });
+    for (const w of [1024, 1100, 1264, 1280, 1440])
+      expect(deckLayout(w, 800, 0)).toMatchObject({
+        bp: 'desktop',
+        cardPad: 32,
+        skipWidth: 96,
+        skipIconOnly: false,
+      });
+  });
+
+  it("the compact tabs follow the tabs' own width: under 340, which is 1024 to 1059 and 1168 to 1399", () => {
+    const compact = (w: number) => deckLayout(w, 800, 0).tabsCompact;
+    expect([1024, 1059, 1168, 1399].map(compact)).toEqual([true, true, true, true]);
+    expect([1060, 1167, 1400, 1440].map(compact)).toEqual([false, false, false, false]);
+  });
+
+  it('the content ends at 1508 from 1524 wide: the rest is open sky (O283)', () => {
+    const end = (w: number) => {
+      const l = deckLayout(w, 900, 0);
+      return l.pad.start + l.cols.start + l.cardWidth + l.cols.end + 2 * l.cols.gap;
+    };
+    expect(end(1524)).toBe(1508);
+    expect(end(1920)).toBe(1508);
+    expect(end(1440)).toBe(1424);
+  });
+
+  it('the hero ring is at most 224', () => {
+    expect(deckLayout(1600, 1000, 0).hero).toBe(224);
+  });
+});
+
+describe("the error note on desktop (2.5: it spans every column, as the drawing's stage does)", () => {
+  it("is centred in the content area, from the page top to the card's foot, not in the window", () => {
+    // The drawing's stage with an error: 248, 24, 1176 x 776 at 1440x1000 and 248, 24, 828 x 632 at 1100x760.
+    expect(errorStageBox(deckLayout(1440, 1000, 0))).toEqual({
+      top: 24,
+      start: 248,
+      width: 1176,
+      height: 776,
+    });
+    expect(errorStageBox(deckLayout(1100, 760, 0))).toEqual({
+      top: 24,
+      start: 248,
+      width: 828,
+      height: 632,
+    });
   });
 });
 
