@@ -44,6 +44,14 @@ describe("the roster's focus rings (shared 12; clients prototype lines 63, 64, 1
       '.gd-clients-light [role=status] [role=button]:focus-visible{outline-color:#ffffff;outline-offset:-4px;}',
     );
   });
+  it('"New client", the lens button after the title: `on-lens`, 4 px inside, in each theme', () => {
+    expect(css).toContain(
+      '.gd-clients-light [role=heading]+[role=link]:focus-visible{outline-color:#ffffff;outline-offset:-4px;}',
+    );
+    expect(css).toContain(
+      '.gd-clients-dark [role=heading]+[role=link]:focus-visible{outline-color:#0c1f23;outline-offset:-4px;}',
+    );
+  });
   it('the special rings come after the default, which has the same weight as the sort rule', () => {
     expect(css.indexOf('[aria-label^="Order:"]')).toBeGreaterThan(
       css.indexOf('outline-offset:-3px'),

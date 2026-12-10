@@ -33,7 +33,7 @@ export const ClientsTitleRow = ({ m }: { m: ClientsScreenModel }) => {
       >
         {CLIENTS_WORDS.title}
       </Text>
-      {m.firstRun ? null : <ClientsNewButton look={m.look} theme={m.theme} onPress={m.onNew} />}
+      {m.firstRun ? null : <ClientsNewButton theme={m.theme} phone={phone} onPress={m.onNew} />}
     </View>
   );
 };
