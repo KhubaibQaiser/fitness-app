@@ -291,6 +291,34 @@ export const completeCheckInBody = z.object({
   coachNotes: z.string().max(2000).optional(),
 });
 
+/**
+ * PATCH /v1/check-ins/{id} (S07 fix round 1): a reading left out keeps the check-in's stored value, a
+ * reading sent as `null` is cleared, and `coachNotes: null` clears the notes. Weight stays required.
+ */
+const vitalsShape = recordVitalsBody.shape;
+export const updateCheckInBody = completeCheckInBody.extend({
+  vitals: recordVitalsBody
+    .extend({
+      bodyFatPct: vitalsShape.bodyFatPct.nullable(),
+      muscleMassKg: vitalsShape.muscleMassKg.nullable(),
+      chestCm: vitalsShape.chestCm.nullable(),
+      waistCm: vitalsShape.waistCm.nullable(),
+      hipCm: vitalsShape.hipCm.nullable(),
+      armCm: vitalsShape.armCm.nullable(),
+      armLeftCm: vitalsShape.armLeftCm.nullable(),
+      armRightCm: vitalsShape.armRightCm.nullable(),
+      thighCm: vitalsShape.thighCm.nullable(),
+      thighLeftCm: vitalsShape.thighLeftCm.nullable(),
+      thighRightCm: vitalsShape.thighRightCm.nullable(),
+      restingHr: vitalsShape.restingHr.nullable(),
+      bpSystolic: vitalsShape.bpSystolic.nullable(),
+      bpDiastolic: vitalsShape.bpDiastolic.nullable(),
+      notes: vitalsShape.notes.nullable(),
+    })
+    .required({ weightKg: true }),
+  coachNotes: z.string().max(2000).nullable().optional(),
+});
+
 export const generateBody = z.object({
   override: z.object({ reason: z.string().min(5).max(500) }).optional(),
   mealCount: z.union([z.literal(3), z.literal(4), z.literal(5)]).default(3),

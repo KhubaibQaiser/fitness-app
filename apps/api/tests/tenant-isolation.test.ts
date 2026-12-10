@@ -265,6 +265,36 @@ describe('tenant isolation', () => {
     }
   });
 
+  it('another organization cannot read or re-run a check-in, and its readings stay unchanged', async () => {
+    const [checkIn] = await db
+      .select({ id: schema.checkIns.id, vitalsId: schema.checkIns.vitalsId })
+      .from(schema.checkIns)
+      .where(eq(schema.checkIns.clientId, demoClientId))
+      .limit(1);
+    if (!checkIn) throw new Error('seed missing a check-in');
+    const url = `/v1/check-ins/${checkIn.id}`;
+    const absent = `/v1/check-ins/${crypto.randomUUID()}`;
+    for (const bearer of [otherOrgAdminToken, otherCoachToken]) {
+      const auth = { authorization: `Bearer ${bearer}` };
+      const read = await app.request(url, { headers: auth });
+      expect(read.status).toBe(404);
+      expect(await problemOf(read)).toEqual(
+        await problemOf(await app.request(absent, { headers: auth })),
+      );
+      const patch = await app.request(url, {
+        method: 'PATCH',
+        headers: { ...auth, 'content-type': 'application/json' },
+        body: JSON.stringify({ vitals: { weightKg: 99, bpSystolic: null }, adherenceRating: 1 }),
+      });
+      expect(patch.status).toBe(404);
+    }
+    const [after] = await db
+      .select({ vitalsId: schema.checkIns.vitalsId })
+      .from(schema.checkIns)
+      .where(eq(schema.checkIns.id, checkIn.id));
+    expect(after?.vitalsId).toBe(checkIn.vitalsId);
+  });
+
   it('public config resolves by slug from the registry', async () => {
     const res = await app.request('/v1/config/public?slug=pilot');
     expect(res.status).toBe(200);

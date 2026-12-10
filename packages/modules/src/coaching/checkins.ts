@@ -29,6 +29,32 @@ export type CompleteCheckInInput = {
   coachNotes?: string | undefined;
 };
 
+/** The readings a check-in edit carries over when the request leaves them out (S07 fix round 1). */
+const READINGS = [
+  'bodyFatPct',
+  'muscleMassKg',
+  'chestCm',
+  'waistCm',
+  'hipCm',
+  'armCm',
+  'armLeftCm',
+  'armRightCm',
+  'thighCm',
+  'thighLeftCm',
+  'thighRightCm',
+  'restingHr',
+  'bpSystolic',
+  'bpDiastolic',
+  'notes',
+] as const satisfies readonly (keyof RecordVitalsInput)[];
+
+/** An edit: a reading left out keeps its stored value, `null` clears it; the same for `coachNotes`. */
+export type UpdateCheckInInput = {
+  vitals: { [K in keyof RecordVitalsInput]?: RecordVitalsInput[K] | null } & { weightKg: number };
+  adherenceRating: 1 | 2 | 3 | 4 | 5;
+  coachNotes?: string | null | undefined;
+};
+
 export type CheckInError =
   | { code: 'NO_DUE_CHECKIN' }
   | { code: 'NO_ACTIVE_GOAL' }
@@ -305,7 +331,7 @@ export const updateAndRerunCheckIn = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
   checkInId: string,
-  input: CompleteCheckInInput,
+  input: UpdateCheckInInput,
 ): Promise<Result<CompletedCheckIn, CheckInError>> => {
   const [checkIn] = await db.select().from(s.checkIns).where(eq(s.checkIns.id, checkInId)).limit(1);
   if (!checkIn) return err({ code: 'NOT_FOUND' });
@@ -325,7 +351,20 @@ export const updateAndRerunCheckIn = async (
   const asOf = checkInAsOf(checkIn.scheduledFor);
   const asOfMs = asOf.toMillis();
 
-  const vitals = { ...input.vitals, recordedAt: input.vitals.recordedAt ?? iso(asOf) };
+  // A reading the edit leaves out keeps the linked row's value, so a re-run never drops it.
+  const [linked] = checkIn.vitalsId
+    ? await db.select().from(s.vitals).where(eq(s.vitals.id, checkIn.vitalsId)).limit(1)
+    : [];
+  const vitals = {
+    ...(Object.fromEntries(
+      READINGS.map((key) => [
+        key,
+        (input.vitals[key] === undefined ? linked?.[key] : input.vitals[key]) ?? undefined,
+      ]),
+    ) as RecordVitalsInput),
+    weightKg: input.vitals.weightKg,
+    recordedAt: input.vitals.recordedAt ?? iso(asOf),
+  };
   // The new row replaces the linked one, which stays as it was. Linking in the same
   // transaction keeps the check-in on a row that nothing replaces.
   const vitalsId = await db.transaction(async (tx) => {
@@ -351,7 +390,7 @@ export const updateAndRerunCheckIn = async (
       return dbTimestampToMillis(v.recordedAt) <= asOfMs;
     })?.restingHr ?? undefined;
 
-  const coachNotes = input.coachNotes ?? checkIn.coachNotes ?? undefined;
+  const coachNotes = input.coachNotes === undefined ? checkIn.coachNotes : input.coachNotes;
 
   const pastRatings = await db
     .select({ rating: s.checkIns.adherenceRating })
@@ -392,16 +431,12 @@ export const updateAndRerunCheckIn = async (
     weighIns,
     adherenceRatings,
     hasMedicalFlags: hasMedicalFlags(client.medicalFlags),
-    ...(input.vitals.bpSystolic !== undefined || input.vitals.restingHr !== undefined
+    ...(vitals.bpSystolic !== undefined || vitals.restingHr !== undefined
       ? {
           vitals: {
-            ...(input.vitals.bpSystolic !== undefined
-              ? { bpSystolic: input.vitals.bpSystolic }
-              : {}),
-            ...(input.vitals.bpDiastolic !== undefined
-              ? { bpDiastolic: input.vitals.bpDiastolic }
-              : {}),
-            ...(input.vitals.restingHr !== undefined ? { restingHr: input.vitals.restingHr } : {}),
+            ...(vitals.bpSystolic !== undefined ? { bpSystolic: vitals.bpSystolic } : {}),
+            ...(vitals.bpDiastolic !== undefined ? { bpDiastolic: vitals.bpDiastolic } : {}),
+            ...(vitals.restingHr !== undefined ? { restingHr: vitals.restingHr } : {}),
             ...(baselineRestingHr !== undefined ? { baselineRestingHr } : {}),
           },
         }
@@ -418,7 +453,7 @@ export const updateAndRerunCheckIn = async (
       .set({
         vitalsId,
         adherenceRating: input.adherenceRating,
-        coachNotes: coachNotes ?? null,
+        coachNotes,
         engineOutput,
       })
       .where(eq(s.checkIns.id, checkIn.id));
@@ -467,10 +502,20 @@ export const getCheckIn = async (db: Db, checkInId: string) => {
   return row ?? null;
 };
 
-/** Check-in row plus linked weight for detail/edit prefills. */
+/** Check-in row plus the linked readings the edit form pre-fills (S07 fix round 1). */
 export const getCheckInDetail = async (db: Db, checkInId: string) => {
   const [row] = await db
-    .select(checkInWithWeightSelect)
+    .select({
+      ...checkInWithWeightSelect,
+      restingHr: s.vitals.restingHr,
+      bpSystolic: s.vitals.bpSystolic,
+      bpDiastolic: s.vitals.bpDiastolic,
+      bodyFatPct: s.vitals.bodyFatPct,
+      muscleMassKg: s.vitals.muscleMassKg,
+      waistCm: s.vitals.waistCm,
+      hipCm: s.vitals.hipCm,
+      chestCm: s.vitals.chestCm,
+    })
     .from(s.checkIns)
     .leftJoin(s.vitals, eq(s.checkIns.vitalsId, s.vitals.id))
     .where(eq(s.checkIns.id, checkInId))
