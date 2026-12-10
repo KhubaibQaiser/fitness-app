@@ -1,9 +1,17 @@
+import { GLASS_DECK_COLORS } from './colors';
 import { GD_SKELETON } from './gd-controls-spec';
+import { GD_LIST } from './gd-list-logic';
 import { cssBezier, GD_BEZIER, GD_MS } from './gd-motion';
 import { GD_RING_MOTION } from './gd-ring-maths';
 import { gdSpringEasing } from './gd-spring-curve';
+import { GLASS_DECK_MODES, type GlassDeckMode } from './mode';
 
 export const GD_PARTS_STYLE_HREF = 'gd-parts';
+
+// The list row's focus ring (9.16, section 12): 2 px `focus`, 2 px inside, on the row's radius. On the row
+// itself, so every list that uses it draws the same ring; it outweighs the app's global ring.
+const rowRing = (mode: GlassDeckMode): string =>
+  `[role=listitem] [data-gd-row=${mode}]:focus-visible{outline:2px solid ${GLASS_DECK_COLORS[mode].focus};outline-offset:-2px;border-radius:${GD_LIST.row.radius}px}`;
 
 /**
  * The web transitions of the Today shared parts (avatar token, focus lens, week ring arc). Components set the end value
@@ -29,5 +37,6 @@ export const gdPartsWebCss = (): string => {
     `@keyframes gd-breathe{to{opacity:${GD_SKELETON.breathOpacity}}}`,
     `.gd-breathe{animation:gd-breathe ${GD_SKELETON.breathMs}ms ease-in-out infinite alternate}`,
     `.gd-rm.gd-breathe{animation:none}`,
+    ...GLASS_DECK_MODES.map(rowRing),
   ].join('');
 };
