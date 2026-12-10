@@ -494,7 +494,11 @@ describe('GET /v1/pulse', () => {
 
   it('changes the ETag when the unread count changes', async () => {
     const before = pulseResponse.parse(await (await get('/v1/pulse', tokenA)).json());
+    // A kind the Inbox does not show leaves the count (and so the ETag) alone.
     await notify(db, { recipientUserId: seeded.coachUserId, type: 'SYSTEM', payload: {} });
+    const hidden = pulseResponse.parse(await (await get('/v1/pulse', tokenA)).json());
+    expect(hidden.unreadCount).toBe(before.unreadCount);
+    await notify(db, { recipientUserId: seeded.coachUserId, type: 'RED_FLAG', payload: {} });
 
     const res = await get('/v1/pulse', tokenA, { 'if-none-match': before.etag });
     expect(res.status).toBe(200);

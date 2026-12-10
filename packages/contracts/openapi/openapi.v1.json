@@ -197,6 +197,65 @@
         },
         "required": ["type", "title", "status", "code"]
       },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CHECKIN_DUE",
+              "CHECKIN_OVERDUE",
+              "OFF_TRACK",
+              "RED_FLAG",
+              "PLAN_NEEDS_REVIEW",
+              "PLAN_PUBLISHED",
+              "MILESTONE",
+              "SYSTEM"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["HIGH", "NORMAL"]
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "deepLink": {
+            "type": ["string", "null"]
+          },
+          "readAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "clientName": {
+            "type": ["string", "null"],
+            "description": "The client's name: the payload's, or the client row's for a plan-blocked notice (its payload has none)."
+          },
+          "overdueDays": {
+            "type": ["integer", "null"],
+            "description": "An overdue check-in's calendar days overdue today in its outlet's zone; null for other kinds."
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "priority",
+          "payload",
+          "deepLink",
+          "readAt",
+          "createdAt",
+          "clientName",
+          "overdueDays"
+        ]
+      },
       "RosterPage": {
         "type": "object",
         "properties": {
@@ -2249,7 +2308,7 @@
         "operationId": "listNotifications",
         "responses": {
           "200": {
-            "description": "Notifications (desc)",
+            "description": "The latest 50 notices, newest first",
             "content": {
               "application/json": {
                 "schema": {
@@ -2258,8 +2317,7 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "additionalProperties": {}
+                        "$ref": "#/components/schemas/Notification"
                       }
                     }
                   },
