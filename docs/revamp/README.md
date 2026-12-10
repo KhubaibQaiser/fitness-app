@@ -189,7 +189,7 @@ Builder and reviewer briefs follow [`agents.md`](agents.md). The diagram shows R
 
 - Meets every done condition in its own section.
 - A test that fails before the change; `pnpm lint`, `pnpm typecheck`, `pnpm test` (scoped; full workspace when contracts or shared types change), `pnpm format:check`, `pnpm --filter @gymos/web build`, and `npx expo export --platform ios` when mobile or shared UI changes. Until U1 merges, `next build` refuses to run under an agent (`SecurityFatalError` on 16.4.3), so Phase 1 tasks take the web build result from CI.
-- Screenshots in the PR body for every changed state (web 1440 and 390, iOS, iPad in portrait and landscape; light and dark), linked by `raw.githubusercontent.com` URLs from the `screenshots` branch. Web screenshots are at true size, 390 × 844 and 1440 × 1000, with the mock's own data, and a screen's are mock-and-build pairs with a diff ([`agents.md`](agents.md), Matching the mock).
+- Screenshots in the PR body for every changed state (web 1440 and 390, iOS, iPad in portrait and landscape; light and dark), linked by `raw.githubusercontent.com` URLs from the `screenshots` branch. Web screenshots are at true size, 390 × 844 and 1440 × 1000, with the mock's own data, and a screen's are mock-and-build pairs with a diff ([`agents.md`](agents.md), Matching the mock). Suspended by O304 (2026-12-10) until the owner writes "revert extensive pictures": one Playwright run on desktop and phone and a reasonable number of pictures.
 - Accessibility:
   - WCAG 2.2 AA contrast from tokens.
   - 44 pt targets.

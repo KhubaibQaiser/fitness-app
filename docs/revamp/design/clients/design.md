@@ -45,9 +45,9 @@ Since pull request 386 the web route renders the Glass Deck roster instead (`app
 
 Where the prototype's chips and order differ from this API, see 10.3.
 
-### 2.3 What is built, and what is not yet (`main` at `da20f62a`)
+### 2.3 What is built, and what is not yet (`main` at `7b028299`)
 
-Clients is built in three pull requests (O268). **Built (pull request 386, web only):** the roster column: the veiled sky, the title row and "New client", the search plate, the order line, the tray of rows with the lens, the waiting rows, "End of the list", the notes (states 6 to 10), the scrubber, the keys of 8.2 that act on the list, and its motion (7.1 steps 1 to 4, 7.2 to 7.5, 7.9, 7.11). **Not built yet:** the stage, the client's card, the stage light and "Open client" (5.5 to 5.9, 7.1 step 5, 7.6), and the open and back moves (7.7, 7.8): pull request 2 of 3. The whole native screen: pull request 3 of 3. Also owed: the offline pill (section 6), the address on native, a native lens with the stronger fill (shared 9.16), and the row as slots (the row still takes a prop per case; Today's rail and the roster already draw the same `GdListRow`, `GdListTray`, `GdFocusLens` and `GdWaitingRow` from `packages/ui`). Until pull request 2, the selection goes back to the first client on every new search, chip or order (the file keeps it if it is still in the list, 7.4); pull request 2 owns that.
+Clients is built in three pull requests (O268). **Built (pull request 386, web only):** the roster column: the veiled sky, the title row and "New client", the search plate, the order line, the tray of rows with the lens, the waiting rows, "End of the list", the notes (states 6 to 10), the scrubber, the keys of 8.2 that act on the list, and its motion (7.1 steps 1 to 4, 7.2 to 7.5, 7.9, 7.11). **Built (pull request 397, `380df2e9`, web only, O307):** the stage, the client's card, the stage light and "Open client" (5.5 to 5.9, 7.1 step 5, 7.6), and the open and back moves (7.7, 7.8), in the sidebar shell (3.2, 3.3). **Not built yet:** the whole native screen: pull request 3 of 3, held on the shared doc's native open points. Also owed: the offline pill (section 6), the address on native, a native lens with the stronger fill (shared 9.16), and the row as slots (the row still takes a prop per case; Today's rail and the roster already draw the same `GdListRow`, `GdListTray`, `GdFocusLens` and `GdWaitingRow` from `packages/ui`). As built (pull request 397), the selection is kept across a new search, chip or order while the client is in the pages that have arrived, as the file keeps it (7.4); else it falls to the first client.
 
 ## 3. Layout
 
@@ -90,6 +90,8 @@ The page, opened (measured, red flag client): card 16, 8, 358 × 744 (`inset: sa
 ### 3.2 Desktop, designed at 1440x1000
 
 **To be re-laid for the sidebar shell (O281).** Clients's desktop layout (3.2 and 3.3) is to be re-laid for the desktop sidebar shell (shared 9.33) under ruling O281, in a later pass; until then the measurements below describe the icon-rail layout.
+
+**As built in the sidebar shell (pull request 397, measured at 1440x1000).** The stage keeps the file's 32 px gaps from the column's new place (`clientsStage`, `clients-layout.ts`): from 32 past the column's right edge to 32 before the window's, 636 to 1408 (772 wide). The card is 440 wide, centred in the stage at x 802; its top is level with the plate, y 100 (the column's 24 plus the shell's 76 px page header), where the file has 88 under a 64 px title row. Its height is its content's, capped at the stage's height less its top and 128 (`clientsCardHeight`). Card heights by kind, each 4 less than the file's below (the built chart caption, 5.6): due 552, on track with five rows 588, new client with one weigh-in 476, new client with none 404. "Open client" is 24 below the card, at the card's x and width (y 676 under the due card). The opened page's box is 636, 100, 772 × 876 (the stage, 24 clear of the window's bottom). The stage, card and "Open client" rows of the table below are the file's icon-rail values.
 
 Three parts, as Today: the dock on the left edge, the roster column, and the stage with the client in focus.
 
@@ -137,6 +139,8 @@ The page, opened (measured): card 532, 88, 876 × 888 (`left: 0; right: max(0px,
 
 `--cw: 400px`; column `left: 128px; width: 304px`; stage `inset: 0 24px 0 456px`; veil to 460 px then nothing at 700 px; dock 16 from the left; sheet 300 wide; chips 13 px, padding `0 4px`, gap 4; card padding `0 24px 24px`, name 32/36, figure 48/48; the stand-in page note is hidden.
 
+**As built (pull request 397, measured at 1024x768):** the stage runs from 24 past the column (248 + 304) to 24 before the window, 576 to 1000 (424 wide); the card is 400 wide at x 588, y 100; the opened page is 576, 100, 424 × 644. Not measured at 1100x760.
+
 | Part          | x   | y   | Width | Height | Notes                                                                                   |
 | ------------- | --- | --- | ----- | ------ | --------------------------------------------------------------------------------------- |
 | Column        | 128 | 24  | 304   | 736    |                                                                                         |
@@ -168,7 +172,7 @@ Why: the designer's contrast run (9.4) found rows on the bare sky at 1.85:1 (dar
 
 ### 3.7 z-order
 
-Back to front: sky (0); the app (1), inside it the column (title row, then the plate at `z-index: 5` within the scroller, the scrubber at 6), the full-screen note (`#note`, 3), the stage (8: the stage light at −1 inside it, the card, "Open client"); the dock (20); the scrim (50); the sheet (51). The stand-in screen for other dock items is 5 (not the design). The same stack holds on the phone: the column sets no z-index of its own, so the plate (5) and the scrubber (6) stack in the app's layer with the note (3), the stage (8) and the dock (20). The card that grows into the client's page lives in the stage, so on the phone it passes over the plate, the scrubber and the rows, and under the dock. **As built on desktop (O290):** the title row, the plate and the order line sit above the tray's box, not in a scroller, so nothing passes under the plate; the scrubber (6) stands over the box's right edge. The stage and the card are not built yet (2.3).
+Back to front: sky (0); the app (1), inside it the column (title row, then the plate at `z-index: 5` within the scroller, the scrubber at 6), the full-screen note (`#note`, 3), the stage (8: the stage light at −1 inside it, the card, "Open client"); the dock (20); the scrim (50); the sheet (51). The stand-in screen for other dock items is 5 (not the design). The same stack holds on the phone: the column sets no z-index of its own, so the plate (5) and the scrubber (6) stack in the app's layer with the note (3), the stage (8) and the dock (20). The card that grows into the client's page lives in the stage, so on the phone it passes over the plate, the scrubber and the rows, and under the dock. **As built on desktop (O290):** the title row, the plate and the order line sit above the tray's box, not in a scroller, so nothing passes under the plate; the scrubber (6) stands over the box's right edge. The stage and the card are built (pull request 397, 2.3); their stacking was not measured separately.
 
 ## 4. Scrolling and pinning
 
@@ -271,8 +275,9 @@ The shared weigh-in chart (shared 9.18). The Clients file draws its own column (
 - Caption left "Last 8 weigh-ins". Caption right, only for an overdue client, "latest **{X} kg**": an overdue card's figure is days, so the chart says the weight. For every other status the figure row already says the weight, so the caption's right side is empty.
 - When the chart is drawn, the details well's "Weight" row is dropped, so the weight is said once.
 - Named `role="img"` "Weight over the last 8 weigh-ins, latest {X} kilograms" in the file; as built (O200), the shared name "Weight over the last N weigh-ins, from X to Y kilograms" (shared 9.18). With 2 to 7 weigh-ins the caption reads "Last N weigh-ins" (shared 9.18).
-- Where the series comes from (ruled, O200): the card asks for its one client from the existing per-client progress endpoint and takes the last 8 weights, fetched as soon as a row is selected or hovered; until it arrives the chart's place shows one skeleton bar of the chart's exact height, so nothing shifts (proposed default, O200; no approved file draws it).
-- It draws in each time the card's content is drawn (selecting, opening): 520 ms after 120 ms (shared 9.18).
+- Where the series comes from (ruled, O200): the card asks for its one client from the existing per-client progress endpoint and takes the last 8 weights, fetched as soon as a row is selected or hovered (as built, pull request 397: on selection only, not on hover; the weights of vitals and of check-ins in the API's order, nulls skipped, the last 8); until it arrives the chart's place shows one skeleton bar of the chart's exact height, so nothing shifts (proposed default, O200; no approved file draws it).
+- It draws in each time the card's content is drawn (selecting, opening): 520 ms after 120 ms (shared 9.18). As built (pull request 397): not when the card comes back from a client's page, where it is drawn at rest until the selection moves.
+- A failed series (ruled, O307): the chart's place says "Couldn't load weigh-ins." with "Try again", which asks for the series again.
 - Too few weigh-ins: the shared no-data state, caption "Weigh-ins", "One weigh-in so far" with its dot at the line's start, or "No weigh-ins yet". Measured: one weigh-in, plot 72 tall (phone 40, 256, 310 × 72), pill 144 × 24, dot at x 36; none, pill 128 × 24 ("No weigh-ins yet", desktop, client 28 in the many-clients set).
 
 ### 5.7 The details well
@@ -290,12 +295,12 @@ One recessed well (shared 4): radius 16, padding `4px 16px`, `well` fill and the
 
 ### 5.8 The back button (opened page only)
 
-Today's turn-button seat with a cross: absolutely placed at the strip's right, `right: -12px`, 44 × 44, `ink-2`; a 28 px round seat on `field` with `inset 0 1px 0 edge-lo, inset 0 0 0 1px edge`; the `x` icon 16 px, stroke 2.2. Named "Back to clients". Focus ring offset −6 px, round. Escape does the same.
+Today's turn-button seat with a cross: absolutely placed at the strip's right, `right: -12px`, 44 × 44, `ink-2`; a 28 px round seat on `field` with `inset 0 1px 0 edge-lo, inset 0 0 0 1px edge`; the `x` icon 16 px, stroke 2.2. Named "Back to clients". Focus ring offset −6 px, round. Escape does the same. Not built (pull request 397): opening lands on the real client page (7.7), so there is no stand-in page and no back button.
 
 ### 5.9 Desktop: the stage light and "Open client"
 
 - **Stage light:** behind the card (`z-index: −1`), a box from the stage's top, `top + ch` tall, holding one radial pool per family (`inset: 10% 0 -10%`, round, `radial-gradient(closest-side, pcm, transparent)`). The selected client's family shows at `need-a` (the clear light at `need-a × .7`); the others at 0. Colour changes crossfade over 500 ms `linear`. Family per status: red flag → flag light; overdue and off track → overdue light; due and new → draft light; on track → clear light (shared 2.4).
-- **"Open client":** the shared primary button (shared 9.2), 56 tall, the card's width, 24 px below the card (`top: top + ch + 24px`), "Open client" and a `right` arrow; `aria-keyshortcuts="Enter"`, `title="Enter"`. Its `top` moves with the card's height over 390 ms on the control spring curve. Hidden (opacity 0 over 240 ms, no input) while loading, while a page is open, and when there is no client to show.
+- **"Open client":** the shared primary button (shared 9.2) in the file; as built and ruled (O307), the quiet far-glass button with a trailing right arrow, since O292 keeps "New client" as the screen's one solid primary. 56 tall, the card's width, 24 px below the card (`top: top + ch + 24px`), "Open client" and a `right` arrow; `aria-keyshortcuts="Enter"`, `title="Enter"` (as built there is no `title`: the shared button has no such prop). Its `top` moves with the card's height over 390 ms on the control spring curve. Hidden (opacity 0 over 240 ms, no input) while loading, while a page is open, and when there is no client to show. As built: it fades in 200 ms after the card's deal (`CLIENTS_STAGE.open`).
 
 ### 5.10 The scrubber
 
@@ -398,11 +403,13 @@ Reduced motion: the content is replaced at once; the card's height cuts (reduced
 
 ### 7.7 Opening a client
 
-The shared open-client move (shared 9.20). Phone: from the tapped row (radius 20) to the page (radius 28), 492 ms on the layout spring, the content in by 35%; the list fades out (240 ms) and goes inert. Desktop: from the card on the stage to the widened page, 492 ms, the content still. Then focus goes to the back button and the live region says "{name}. Client page, stand-in." (the real page, S04, will say its own).
+The shared open-client move (shared 9.20). Phone: from the tapped row (radius 20) to the page (radius 28), 492 ms on the layout spring, the content in by 35%; the list fades out (240 ms) and goes inert. Desktop: from the card on the stage to the widened page, 492 ms, the content still. Then focus goes to the back button and the live region says "{name}. Client page, stand-in." (the real page, S04, will say its own). **As built (pull request 397, O270):** the move lands on today's client page at `/clients/{id}`, which takes focus and says its own words; the stand-in's back button, words and Escape are not built. A second open while one runs is ignored. Reduced motion: the column and the card fade out over 120 ms, then the route changes.
 
 ### 7.8 Back to the list
 
 The reverse (shared 9.20). Phone: content out by 45%, the card fades over its last 25% onto the lens, which waits under the row for 492 + 700 ms. Desktop: back to the resting card. The list fades back in (240 ms). Focus returns to the row. Live region: "Back to clients."
+
+**As built (pull request 397):** only the browser's Back plays it (the list's history entry carries the opened client); reaching the list any other way is a cut. The rows are drawn at rest, with no row entrance, and the column fades in over 240 ms; "Open client" fades in as the move starts; the row is scrolled into view, then focused. If the client page has not landed within 5 s, the list comes back. Reduced motion: a cut, with the focus, the words and, on the phone, the lens for 900 ms.
 
 ### 7.9 Scrubbing
 
@@ -455,7 +462,7 @@ The file's 5x control multiplies every duration and delay. A judging tool only.
 
 Keys other than Escape are ignored while the sheet or a page is open, on another screen, or with Command, Control or Alt held.
 
-**As built:** the screen listens in the capture phase, because react-native-web's text input stops a keydown from bubbling; so Down, Up and Escape work with focus in the search. Enter in the search is left to the field's own submit, so a client opens once. An arrow pressed on a focused row steps from that row, not from the selection. Until pull request 2 (2.3), opening (Enter, a click on the selected row, a tap on the phone) is plain navigation to `/clients/{id}`, today's client page (O270), with no move.
+**As built:** the screen listens in the capture phase, because react-native-web's text input stops a keydown from bubbling; so Down, Up and Escape work with focus in the search. Enter in the search is left to the field's own submit, so a client opens once. An arrow pressed on a focused row steps from that row, not from the selection. Until pull request 2 (2.3), opening (Enter, a click on the selected row, a tap on the phone) is plain navigation to `/clients/{id}`, today's client page (O270), with no move. Since pull request 397, opening plays 7.7's move first, and Escape does not go back from an open page (the open page is the real client page).
 
 ### 8.3 The page address
 
@@ -465,27 +472,27 @@ Search, chip and order live in the address fragment: `#q={query}&show={attention
 
 ### 9.1 Names
 
-| Element     | Name or role                                                                                   |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| Search      | `role="searchbox"`, label "Search clients by name", `aria-keyshortcuts="/"`, controls the list |
-| Clear       | "Clear search"                                                                                 |
-| Chips       | group "Show", buttons with `aria-pressed`                                                      |
-| Sort        | "Order: {current}. Change to {other}"                                                          |
-| List        | `role="list"`, "Clients, {N} shown"; rows `aria-posinset`, `aria-setsize`                      |
-| Row         | 5.4; `aria-current="true"` on the selected row (desktop); waiting rows hidden and disabled     |
-| Stage       | `main`, `aria-live="off"`                                                                      |
-| Card        | `article`, named by the client's name                                                          |
-| Chart       | `role="img"`, 5.6 (the no-data note is read as text)                                           |
-| Details     | `section` "Details"                                                                            |
-| Back        | "Back to clients"                                                                              |
-| Open client | its words, `aria-keyshortcuts="Enter"`                                                         |
-| Scrubber    | hidden (keys move through the list instead)                                                    |
-| Dock        | navigation "Main"                                                                              |
-| Sheet       | dialog, modal, labelled by "New client"                                                        |
+| Element     | Name or role                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------- |
+| Search      | `role="searchbox"`, label "Search clients by name", `aria-keyshortcuts="/"`, controls the list            |
+| Clear       | "Clear search"                                                                                            |
+| Chips       | group "Show", buttons with `aria-pressed`                                                                 |
+| Sort        | "Order: {current}. Change to {other}"                                                                     |
+| List        | `role="list"`, "Clients, {N} shown"; rows `aria-posinset`, `aria-setsize`                                 |
+| Row         | 5.4; `aria-current="true"` on the selected row (desktop); waiting rows hidden and disabled                |
+| Stage       | `main`, `aria-live="off"`; as built not `main` (the shell's frame is the page's `main`, pull request 397) |
+| Card        | `article`, named by the client's name                                                                     |
+| Chart       | `role="img"`, 5.6 (the no-data note is read as text)                                                      |
+| Details     | `section` "Details"                                                                                       |
+| Back        | "Back to clients"                                                                                         |
+| Open client | its words, `aria-keyshortcuts="Enter"`                                                                    |
+| Scrubber    | hidden (keys move through the list instead)                                                               |
+| Dock        | navigation "Main"                                                                                         |
+| Sheet       | dialog, modal, labelled by "New client"                                                                   |
 
 ### 9.2 Announcements (polite)
 
-"{N} clients." / "{N} client." or "{N} matches for {query}." / "{N} match for {query}." (600 ms after typing, and on a chip or clear); "Order: {label}"; "{name}. {status line}." (selection, arrow keys); "{name}. Client page, stand-in." (open; the real page's words are S04's); "Back to clients."; "Stand-in: the intake flow would start here."
+"{N} clients." / "{N} client." or "{N} matches for {query}." / "{N} match for {query}." (600 ms after typing, and on a chip or clear); "Order: {label}"; "{name}. {status line}." (selection, arrow keys); "{name}. Client page, stand-in." (open; the real page's words are S04's); "Back to clients."; "Stand-in: the intake flow would start here." As built (pull request 397), opening says nothing of its own: the client page takes over (7.7).
 
 ### 9.3 Focus order
 
