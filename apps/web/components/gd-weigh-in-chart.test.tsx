@@ -58,7 +58,11 @@ const draw = (props: Partial<Chart.GdWeighInChartProps> = {}) => {
         ui.TamaguiProvider,
         { config: ui.tamaguiConfig, defaultTheme: 'light' },
         createElement(GdWeighInChart, {
-          weights: [82, 81.4, 80.9],
+          weighIns: [
+            { kg: 82, date: '26 Nov' },
+            { kg: 81.4, date: '3 Dec' },
+            { kg: 80.9, date: '10 Dec' },
+          ],
           kind: 'ink',
           drawn: true,
           ...props,
@@ -81,7 +85,9 @@ describe('GdWeighInChart name (9.18: one element, named by the trend)', () => {
     expect(errors).not.toHaveBeenCalled();
     const named = host.querySelectorAll('[role="img"][aria-label]');
     expect(named).toHaveLength(1);
-    expect(named[0]?.getAttribute('aria-label')).toMatch(/^Weight over the last 3 weigh-ins/);
+    expect(named[0]?.getAttribute('aria-label')).toBe(
+      'Weight over the last 3 weigh-ins, 26 Nov to 10 Dec: 82.0 to 80.9 kilograms',
+    );
   });
   it('carries the native accessibility props, so a screen reader on iOS and Android reads it as one element', () => {
     draw();
@@ -92,7 +98,7 @@ describe('GdWeighInChart name (9.18: one element, named by the trend)', () => {
     );
   });
   it('has no name and is not one element with fewer than two weigh-ins', () => {
-    draw({ weights: [80] });
+    draw({ weighIns: [{ kg: 80, date: '10 Dec' }] });
     expect(host.querySelector('[role="img"]')).toBeNull();
     expect(views.some((p) => p.accessible === true)).toBe(false);
   });

@@ -11,28 +11,36 @@ import Animated, {
 import { Path } from 'react-native-svg';
 import { useReducedMotion } from '../motion/use-reduced-motion';
 import type { GdChartParts } from './gd-chart-layers';
-import { GD_CHART, gdChartPixels, gdChartPoints, gdPolylineLength } from './gd-chart-maths';
+import {
+  GD_CHART,
+  gdChartPixels,
+  gdChartPoints,
+  gdPolylineLength,
+  type GdWeighIn,
+} from './gd-chart-maths';
 import { GD_BEZIER } from './gd-motion';
 import { useBoxSize } from './use-box-size';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /**
- * Native draw-in (9.18, designers' notes): the line's `strokeDashoffset` runs from its length to 0 over 520 ms on
+ * Native draw-in (9.18, designers' notes) of the data layer only (the axes stay at rest, O313): the line's `strokeDashoffset` runs from its length to 0 over 520 ms on
  * `out` after 120 ms; the area and the end dot fade with it (the doc leaves their native values open, point 30).
  * Reduced motion, and an `instant` chart, show the finished chart at once.
  */
-export const useGdChartDraw = (weights: readonly number[], drawn: boolean, instant = false) => {
+export const useGdChartDraw = (weighIns: readonly GdWeighIn[], drawn: boolean, instant = false) => {
   const { size, onLayout } = useBoxSize();
   const reduced = useReducedMotion();
   const still = reduced || instant;
   const progress = useSharedValue(still ? 1 : 0);
   const length = useMemo(
     () =>
-      size === null || weights.length < GD_CHART.minPoints
+      size === null || weighIns.length < GD_CHART.minPoints
         ? 0
-        : gdPolylineLength(gdChartPixels(gdChartPoints(weights), size.width, size.height)),
-    [weights, size],
+        : gdPolylineLength(
+            gdChartPixels(gdChartPoints(weighIns.map((w) => w.kg)), size.width, size.height),
+          ),
+    [weighIns, size],
   );
   useEffect(() => {
     if (still) {

@@ -41,8 +41,8 @@ vi.mock('@gymos/ui', async (importOriginal) => {
   return {
     ...actual,
     GdWeighInChart: (props: Parameters<typeof Chart>[0]) => {
-      const [first] = props.weights;
-      if (first !== undefined) chartRenders.push(first);
+      const [first] = props.weighIns;
+      if (first !== undefined) chartRenders.push(first.kg);
       return createElement(Chart, props);
     },
   };

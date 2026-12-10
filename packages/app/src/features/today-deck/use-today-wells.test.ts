@@ -19,7 +19,7 @@ const bare: DeckClient = {
   peek: 'Flagged',
   href: '/clients/a',
   startsCheckIn: false,
-  weights: [82.4],
+  weights: [{ kg: 82.4, date: '1 Dec' }],
   lastNote: null,
   earlierNotes: [],
   weighIns: [],
@@ -28,7 +28,7 @@ const bare: DeckClient = {
 
 const full: DeckClient = {
   ...bare,
-  weights: [82.4, 81.9, 81.2, 80.8, 80.1],
+  weights: [82.4, 81.9, 81.2, 80.8, 80.1].map((kg, i) => ({ kg, date: `${i + 1} Dec` })),
   lastNote: { date: '12 Dec', body: 'Latest.' },
   earlierNotes: [
     { date: '5 Dec', body: 'Sleep is better.' },

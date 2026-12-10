@@ -23,6 +23,24 @@ export const GD_CHART = {
   /** The clip reaches this far past the plot so the end dot's halo stays inside. */
   clipPad: 12,
   noData: { height: 72, dashOpacity: 0.45, pillPadding: [2, 12], pillHeight: 24 },
+  /** Full axes (ruled O313): kg ticks on the left, a date per weigh-in below, inside the old plot box. */
+  axes: {
+    /** The y label column on the plot box's left: labels right-aligned in the first 32 px, then 8 to the axis. */
+    gutter: 40,
+    labelWidth: 32,
+    /** Under the data plot: tick 4 + gap 2 + label line 16. */
+    xAxis: 22,
+    tick: 4,
+    labelTop: 6,
+    labelLine: 16,
+    /** Two dates fit when they are at least this far apart. */
+    labelGap: 6,
+    /** A step is skipped when its ticks would sit closer than this (one 16 px label line + 2). */
+    minTickGap: 18,
+    steps: [0.1, 0.2, 0.5, 1, 2, 5, 10, 20],
+    minTicks: 2,
+    maxTicks: 4,
+  },
 } as const;
 
 export type GdChartMode = 'none' | 'one' | 'trend';
@@ -39,20 +57,103 @@ export const gdChartWeights = (weights: readonly number[]): number[] =>
 
 export type GdChartPoint = { x: number; y: number };
 
-/** Percent coordinates in the 100 x 100 plot: `x = i / (n - 1) x 100`, `y = 8 + (1 - (w - lo) / span) x 84`. */
-export const gdChartPoints = (weights: readonly number[]): GdChartPoint[] => {
+/** The drawn weights' low end and span (`span = max(hi - lo, .8)`); throws on too few or a bad weight. */
+export const gdChartScale = (weights: readonly number[]): { lo: number; span: number } => {
   const w = gdChartWeights(weights);
   if (w.length < GD_CHART.minPoints)
-    throw new Error(`gdChartPoints: needs ${GD_CHART.minPoints} weights, got ${w.length}`);
-  if (w.some((v) => !Number.isFinite(v)))
-    throw new Error('gdChartPoints: a weight is not a number');
+    throw new Error(`gdChartScale: needs ${GD_CHART.minPoints} weights, got ${w.length}`);
+  if (w.some((v) => !Number.isFinite(v))) throw new Error('gdChartScale: a weight is not a number');
   const lo = Math.min(...w);
-  const hi = Math.max(...w);
-  const span = Math.max(hi - lo, GD_CHART.minSpanKg);
-  return w.map((v, i) => ({
-    x: (i / (w.length - 1)) * 100,
-    y: GD_CHART.marginPct + (1 - (v - lo) / span) * GD_CHART.usedPct,
-  }));
+  return { lo, span: Math.max(Math.max(...w) - lo, GD_CHART.minSpanKg) };
+};
+
+/** A weight's `y` in percent of the plot: `8 + (1 - (w - lo) / span) x 84`. */
+export const gdChartY = (v: number, lo: number, span: number): number =>
+  GD_CHART.marginPct + (1 - (v - lo) / span) * GD_CHART.usedPct;
+
+/** Percent coordinates in the 100 x 100 plot: `x = i / (n - 1) x 100`, `y = 8 + (1 - (w - lo) / span) x 84`. */
+export const gdChartPoints = (weights: readonly number[]): GdChartPoint[] => {
+  const { lo, span } = gdChartScale(weights);
+  const w = gdChartWeights(weights);
+  return w.map((v, i) => ({ x: (i / (w.length - 1)) * 100, y: gdChartY(v, lo, span) }));
+};
+
+/**
+ * The kg ticks for a data plot `height` px tall (ruled O313, shared 9.18): the smallest step from
+ * `GD_CHART.axes.steps` whose ticks sit 18 px or more apart and give 2 to 4 multiples of the step between
+ * 8 px from the top and 8 px from the bottom. None fits (plots under about 40 px): the lowest and highest weight.
+ * One decimal under a 1 kg step, none from 1 kg up.
+ */
+export const gdChartTicks = (
+  weights: readonly number[],
+  height: number,
+): { values: number[]; decimals: number } => {
+  if (!(height > 0)) throw new Error(`gdChartTicks: bad height ${height}`);
+  const { lo, span } = gdChartScale(weights);
+  const { steps, minTickGap, minTicks, maxTicks } = GD_CHART.axes;
+  const at = (yPct: number) => lo + (1 - (yPct - GD_CHART.marginPct) / GD_CHART.usedPct) * span;
+  const edge = (GD_CHART.marginPct / height) * 100;
+  const top = at(edge);
+  const bottom = at(100 - edge);
+  for (const step of steps) {
+    if ((step / span) * (GD_CHART.usedPct / 100) * height < minTickGap) continue;
+    const values: number[] = [];
+    // The epsilon keeps a tick that lands on the edge after float error.
+    for (let k = Math.ceil(bottom / step - 1e-9); k * step <= top + 1e-9; k += 1)
+      values.push(+(k * step).toFixed(2));
+    if (values.length >= minTicks && values.length <= maxTicks)
+      return { values, decimals: step < 1 ? 1 : 0 };
+  }
+  const w = gdChartWeights(weights);
+  return { values: [Math.min(...w), Math.max(...w)], decimals: 1 };
+};
+
+/**
+ * Which date labels show (ruled O313): of two weigh-ins in a row on one date only the later is labelled; then the
+ * most labels, spread evenly from the first to the last, whose neighbours are at least `labelGap` px apart. The
+ * first and the last always show, even on a plot too narrow for both. `xs` are the points' centres and `widths`
+ * the labels' measured widths, in px.
+ */
+export const gdDateShown = (
+  labels: readonly string[],
+  xs: readonly number[],
+  widths: readonly number[],
+): boolean[] => {
+  if (labels.length !== xs.length || labels.length !== widths.length)
+    throw new Error('gdDateShown: labels, xs and widths differ in length');
+  const base = labels.flatMap((l, i) =>
+    i === labels.length - 1 || l !== labels[i + 1] ? [i] : [],
+  );
+  const m = base.length;
+  const fits = (keep: readonly number[]) =>
+    keep.every((b, k) => {
+      const a = keep[k - 1];
+      if (a === undefined) return true;
+      const right = (xs[a] ?? 0) + (widths[a] ?? 0) / 2;
+      const left = (xs[b] ?? 0) - (widths[b] ?? 0) / 2;
+      return left - right >= GD_CHART.axes.labelGap;
+    });
+  const spread = (c: number): number[] =>
+    c === 1
+      ? base.slice(-1)
+      : [
+          ...new Set(
+            Array.from({ length: c }, (_, j) => {
+              const b = base[Math.round((j * (m - 1)) / (c - 1))];
+              if (b === undefined) throw new Error('gdDateShown: spread out of range');
+              return b;
+            }),
+          ),
+        ];
+  let keep = spread(Math.min(m, 2));
+  for (let c = m; c > 2; c -= 1) {
+    const tryKeep = spread(c);
+    if (fits(tryKeep)) {
+      keep = tryKeep;
+      break;
+    }
+  }
+  return labels.map((_, i) => keep.includes(i));
 };
 
 /** Percent points to pixels in a measured plot. */
@@ -82,20 +183,26 @@ export const gdChartCaption = (count: number): string => {
 
 const kg = (v: number): string => v.toFixed(1);
 
-/** One accessible name on both screens; the no-data states carry none (their note is read as text). */
-export const gdChartName = (weights: readonly number[]): string | null => {
-  if (gdChartMode(weights.length) !== 'trend') return null;
-  const w = gdChartWeights(weights);
-  return `Weight over the last ${w.length} weigh-ins, from ${kg(w[0] ?? 0)} to ${kg(w[w.length - 1] ?? 0)} kilograms`;
+/** A weigh-in for the chart: its weight and its date as the axis prints it ("4 Nov", the caller formats it). */
+export type GdWeighIn = { kg: number; date: string };
+
+/** One accessible name on both screens, with the first and last dates; the no-data states carry none. */
+export const gdChartName = (weighIns: readonly GdWeighIn[]): string | null => {
+  if (gdChartMode(weighIns.length) !== 'trend') return null;
+  const w = weighIns.slice(-GD_CHART.maxPoints);
+  const first = w[0];
+  const last = w[w.length - 1];
+  if (first === undefined || last === undefined) throw new Error('gdChartName: no weigh-ins');
+  return `Weight over the last ${w.length} weigh-ins, ${first.date} to ${last.date}: ${kg(first.kg)} to ${kg(last.kg)} kilograms`;
 };
 
 export const gdChartNote = (mode: Exclude<GdChartMode, 'trend'>): string =>
   mode === 'none' ? 'No weigh-ins yet' : 'One weigh-in so far';
 
 /** The "latest X kg" half of the caption. */
-export const gdChartLatest = (weights: readonly number[]): string | null => {
-  const last = weights[weights.length - 1];
-  return last === undefined ? null : `${kg(last)} kg`;
+export const gdChartLatest = (weighIns: readonly GdWeighIn[]): string | null => {
+  const last = weighIns[weighIns.length - 1];
+  return last === undefined ? null : `${kg(last.kg)} kg`;
 };
 
 /** The end dot's halo is its colour at this opacity (`--c` mixed 20% with transparent), drawn as a separate disc. */

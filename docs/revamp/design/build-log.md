@@ -922,3 +922,16 @@ Measured in a production build of this branch on its own port, with a throwaway 
 ### 2026-12-10, docs pass after pull requests 397 and 398 (O304 to O311)
 
 The sentences the four entries above list as made untrue are folded into the docs: Clients design 2.3, 3.2, 3.3, 3.7, 5.6, 5.8, 5.9, 7.7, 7.8, 8.2, 9.1 and 9.2; Inbox design 2, 3.2, 3.3, 3.6, 5.3, 5.11, 6, 10.1, 10.2 and open points 2 and 3; shared 9.3's count, 9.20 and 9.33. The earlier items the fix rounds corrected are marked superseded in place. Prototype v3's comment on the dock count is not edited (a prototype file).
+
+### 2026-12-10, weigh-in chart axes (shared 9.18, Clients 5.6, Today 3.6; ruled O313)
+
+Measured in a production build of this branch on its own port against the in-memory API (`dev:pglite`, the seed's demo client), one Playwright run reading boxes and computed styles at 390x844 and 1440x1000, light and dark.
+
+1. **Boxes.** Clients card at 1440: plot box 372 × 112 (unchanged), data layer 332 × 90, as the prototype. Today's card at 390: box 306 × 202, data layer 266 × 180; at 1440: box 372 × 356, data 332 × 334. Neither card changed height: the axes come out of the same box.
+2. **Type and colour.** Tick and date labels 12/16 weight 500 `tabular-nums` in `ink-2` (light rgb(52, 73, 76), dark rgb(202, 216, 215)); y labels end 8 px left of the axis (x 72 for a box at 40); dates 6 px under the baseline. Grid in `edge`, axis and ticks in `rule`, both themes.
+3. **Ticks.** Seed series 84.5 to 86.2 kg: Clients (H 90) 85.0 / 85.5 / 86.0; Today phone (H 180) and desktop (H 334) 84.5 / 85.0 / 85.5 / 86.0. The tick rule and the prototype's five cases are unit tests.
+4. **Dates: the prototype's widths were not Onest's.** The prototype measured all 8 dates fitting at 332 px; with the shipped face a two-digit date is 42.1 px, and 8 weigh-ins 47.4 px apart need 48.1, so four show on the Clients card at 1440 as on Today's phone card (first, last and two spread between: "12 Nov", "19 Nov", "30 Nov", "7 Dec"). With 7 or fewer weigh-ins all fit at 332.
+5. **Thinning** follows O313, not the prototype: the first and the last always show, the rest spread evenly (`round(k × (m - 1) / (c - 1))`), the largest count whose neighbours keep 6 px. Same-date pairs label only the later one.
+6. **The Clients card is desktop only.** At 390 a row opens the client page (its own chart, not this one), so there is no phone Clients card to measure.
+7. **Native** draws the same axes (react-native-svg and `Text`, widths from `onLayout`); not run on a device or simulator here, only the mobile unit tests and typecheck.
+8. **Not built:** RTL mirroring of the axes (the SVG coordinates are left to right, as the existing data layer's are); the Today trend's minimum stays 48, so on the shortest cards the data layer can fall to 26 px and the ticks fall back to the lowest and highest weight.

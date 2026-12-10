@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatShortDate } from '../../lib/format';
 
 /**
  * Today's data at the screen's boundary (Glass Deck Today, design.md 3.6, 3.7, 8, 12.2). `GET /v1/today`
@@ -31,8 +32,8 @@ export type DeckClient = {
   /** Where the primary action goes (Today 8.5). "Start check-in" gets `from` and `next` from the queue. */
   href: string;
   startsCheckIn: boolean;
-  /** Weigh-ins in kg, oldest first, at most 8. */
-  weights: number[];
+  /** Weigh-ins oldest first, at most 8: the weight in kg and the date as the chart's axis prints it (O313). */
+  weights: { kg: number; date: string }[];
   lastNote: DeckNote | null;
   earlierNotes: DeckNote[];
   weighIns: DeckWeighIn[];
@@ -217,7 +218,7 @@ const toClient = (it: Item, today: string): DeckClient => {
   const base = {
     id: it.clientId,
     name: it.clientName,
-    weights: it.weights.slice(-8).map((w) => w.kg),
+    weights: it.weights.slice(-8).map((w) => ({ kg: w.kg, date: formatShortDate(w.at, today) })),
     lastNote: notes[0] ?? null,
     earlierNotes: notes.slice(1, 3),
     weighIns: weighIns(it.weights.slice(-8)),

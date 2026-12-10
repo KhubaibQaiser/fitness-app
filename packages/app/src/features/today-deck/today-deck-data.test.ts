@@ -62,6 +62,24 @@ describe('parseTodayDeck', () => {
     expect(r.data.week).toEqual({ done: 3, total: 8 });
   });
 
+  it('keeps each weigh-in with its date for the chart axis, oldest first, the last eight (O313)', () => {
+    const r = parseTodayDeck(today(), NOW);
+    if (!r.ok) throw r.error;
+    expect(r.data.clients[0]?.weights).toEqual([
+      { kg: 82.4, date: '8 Nov' },
+      { kg: 81.9, date: '15 Nov' },
+      { kg: 81.2, date: '22 Nov' },
+    ]);
+    const many = today();
+    const first = many.groups.redFlags[0] as { weights: { kg: number; at: string }[] };
+    first.weights = Array.from({ length: 10 }, (_, i) => ({ kg: 80 + i, at: `2025-12-${10 + i}` }));
+    const m = parseTodayDeck(many, NOW);
+    if (!m.ok) throw m.error;
+    expect(m.data.clients[0]?.weights.map((w) => w.date)).toEqual(
+      Array.from({ length: 8 }, (_, i) => `${12 + i} Dec 2025`),
+    );
+  });
+
   it('sends a check-in to the check-in screen and a draft to the plan', () => {
     const r = parseTodayDeck(today(), NOW);
     if (!r.ok) throw r.error;
