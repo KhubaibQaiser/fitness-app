@@ -70,6 +70,21 @@ describe('the header primary (the built "New client", build log 2026-12-10 fix r
   });
 });
 
+describe("the 404's quiet button (inbox design.md 5.12, the prototype's .btnq)", () => {
+  it("is btn2's box on far glass at weight 500: 48 min high, padding 24, radius 16, no arrow", () => {
+    expect(gdButtonLook('btnq')).toMatchObject({
+      ground: 'far',
+      height: 48,
+      heightIsMin: true,
+      padX: 24,
+      radius: 16,
+      heavy: false,
+      arrow: false,
+      role: 'button',
+    });
+  });
+});
+
 describe("Today's hero button (today.html .hero-go)", () => {
   // Both drawings write `.hero-go{height:48px}` before `.act{height:56px}`, which has the same weight and
   // so wins: the button they draw is 56 tall (measured 165.3 x 56), and the hero is centred with it.

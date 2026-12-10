@@ -16,7 +16,7 @@ The Inbox is the coach's list of things that need doing: a red flag, an overdue 
 
 The idea, from the designer's notes and kept by the owner: one far-glass tray of notices, as the Clients roster lies in one tray (shared 9.16), cut into day groups. A notice row says who, what, the one thing to do, and when; an unread notice is louder (a bold name, the state in its colour, a dot) and a read one quiet. The dot is also the way to mark one notice read without opening it. One count, every unread notice, is shown on the "Needs action" chip and on the dock (O259, O262).
 
-The 404 is the deck with its top card missing: two far-glass cards behind an empty, dashed place holding "404", one sentence and the ways back.
+The 404 is the deck with its top card missing: two far-glass cards behind an empty, dashed place holding "404", one sentence and the ways back. Built on web (pull request 399, merged `3a76abaf`); native is not built, and the build log's entry "the 404 on web" lists where the build departs from this text.
 
 ## 2. The real flow today (code on `main`)
 

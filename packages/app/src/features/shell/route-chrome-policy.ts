@@ -19,5 +19,6 @@ export const getAppRouteChromePolicy = (pathname: string): AppRouteChromePolicy 
   pathname,
   activeHref: activeNavHref(pathname),
   allowMobileTabBar: !(matchRoute(pathname)?.task ?? false),
-  fullViewport: ownsViewport(matchRoute(pathname)),
+  // No route at all is the Glass Deck 404 (inbox design.md 5.12), which owns the viewport too.
+  fullViewport: matchRoute(pathname) === undefined || ownsViewport(matchRoute(pathname)),
 });

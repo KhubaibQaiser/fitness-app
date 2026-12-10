@@ -3,7 +3,7 @@ import { View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { GlassLook } from '../glass/rules';
 import { colorAndOpacity } from './color-mix';
-import { glassDeckSpec } from './glass-spec';
+import { glassDeckSpec, type GlassTintKey } from './glass-spec';
 import { useGlassDeckMode } from './use-glass-deck-mode';
 
 /**
@@ -18,13 +18,16 @@ export const GdFarPlate = ({
   radius,
   children,
   style,
+  tint = 'g1',
 }: {
   look: GlassLook;
   radius: number;
+  /** `gd2` for the 404's back card (inbox design.md 5.12); every other plate is `g1`. */
+  tint?: Extract<GlassTintKey, 'g1' | 'gd2'>;
   children?: ReactNode;
   style?: ViewStyle;
 }) => {
-  const spec = glassDeckSpec('far', useGlassDeckMode(), look, 'g1');
+  const spec = glassDeckSpec('far', useGlassDeckMode(), look, tint);
   const id = useId();
   const sheen = colorAndOpacity(spec.sheen);
   return (

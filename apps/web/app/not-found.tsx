@@ -1,6 +1,7 @@
-'use client';
+import { NotFoundDeckScreen } from '@gymos/app/features/not-found/not-found-deck-screen';
 
-import { NotFoundScreen } from '@gymos/app/features/not-found';
+// The root 404, outside the coach group (a production `/dev/today`): the public layout (inbox design.md 5.13).
+// A missing coach address answers the coach group's 404 (`(coach)/not-found.tsx`).
+const NotFound = () => <NotFoundDeckScreen signedIn={false} />;
 
-const NotFound = () => <NotFoundScreen />;
 export default NotFound;
