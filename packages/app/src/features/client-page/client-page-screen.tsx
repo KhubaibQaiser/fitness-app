@@ -40,7 +40,7 @@ export const ClientPageScreen = ({
   return (
     <View
       ref={m.refs.root as never}
-      className={m.reduced ? 'gd-cp rm' : 'gd-cp'}
+      className={`gd-cp${m.reduced ? ' rm' : ''}${m.switched ? ' sw' : ''}`}
       data-gd-mode={m.theme}
     >
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
@@ -50,15 +50,11 @@ export const ClientPageScreen = ({
         {clientPageWebCss()}
       </style>
       <GlassDeckSky veil />
-      <GlassDeckSurface
-        depth="mid"
-        radius={28}
-        className={m.ph === null || m.loading || m.failed ? 'card2' : 'card2 fit'}
-      >
+      <GlassDeckSurface depth="mid" radius={28} className={m.fit ? 'card2 fit' : 'card2'}>
         <View ref={m.refs.scroller as never} className="c-in">
           <View
             ref={m.refs.content as never}
-            className={m.stuck ? 'cw stuck' : 'cw'}
+            className={`cw${m.stuck ? ' stuck' : ''}${m.leaving ? ' out' : ''}`}
             role="article"
             aria-label={d?.client.name ?? 'Client'}
           >

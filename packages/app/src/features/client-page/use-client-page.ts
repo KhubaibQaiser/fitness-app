@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { downloadBlob } from '@gymos/platform';
@@ -14,6 +14,15 @@ import {
 } from '../../api';
 import { clientHubPath, type ClientHubTabId } from '../client-detail/client-hub-tabs';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
+import { CLIENTS_STAGE } from '../clients/clients-motion';
+import {
+  clientsPaneHeight,
+  clientsPaneHeightSet,
+  clientsSwitchNow,
+  clientsSwitchSet,
+  clientsSwitchSubscribe,
+} from '../clients/clients-switch';
+import { clientsInColumn } from '../clients/use-clients-keys';
 import { clientPageMenu, clientPageView, escapeGoesBack, type MenuItem } from './client-page-view';
 
 export const CLIENT_PAGE_SECTIONS = [
@@ -39,6 +48,17 @@ const overlayOpen = (): boolean =>
 /** The arrival's last block (a well at 200 + 60 n) has risen by then. */
 const ENTRANCE_MS = 1200;
 
+/** The glass dips as another client's page replaces this one (7.4): to .985 at 30% of 416 ms and back. */
+const dip = (glass: Element | null | undefined, from: number) => {
+  if (glass == null) return;
+  const { scale, at, ms } = CLIENTS_STAGE.dip;
+  const run = glass.animate([{ scale: 1 }, { scale, offset: at }, { scale: 1 }], {
+    duration: ms,
+    easing: 'ease-out',
+  });
+  run.currentTime = from;
+};
+
 const typing = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement &&
   (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
@@ -63,7 +83,14 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   const [stuck, setStuck] = useState(false);
   const [say, setSay] = useState('');
   const [menu, setMenu] = useState<{ top: number; end: number } | null>(null);
-  const [ph, setPh] = useState<number | null>(null);
+  // Desktop, this page replaced another in place (7.4): it starts at that pane's height and keeps focus in the list.
+  const [switched] = useState(() => clientsSwitchNow()?.to === clientId);
+  const leaving = useSyncExternalStore(
+    clientsSwitchSubscribe,
+    () => clientsSwitchNow()?.from === clientId,
+    () => false,
+  );
+  const [ph, setPh] = useState<number | null>(() => (switched ? clientsPaneHeight() : null));
   const root = useRef<HTMLElement | null>(null);
   const scroller = useRef<HTMLElement | null>(null);
   const name = useRef<HTMLElement | null>(null);
@@ -85,7 +112,7 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   useEffect(() => {
     if (view === null || arrived.current || detail.data === undefined) return;
     arrived.current = true;
-    back.current?.focus({ preventScroll: true });
+    if (!switched) back.current?.focus({ preventScroll: true });
     setSay(`${detail.data.client.name}. ${view.state.label}.`);
   });
 
@@ -94,6 +121,18 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     if (clientsLanded(clientId, window.history.state))
       window.history.replaceState(clientsMark(window.history.state, clientId), '');
   }, [clientId]);
+
+  // Arrived in place: the switch is over, the pane starts at the last one's height and finishes its dip (7.4).
+  useLayoutEffect(() => {
+    if (!switched) return;
+    clientsSwitchSet(null);
+    if (ph !== null) root.current?.style.setProperty('--ph', `${ph}px`);
+    if (!reduced) dip(root.current?.querySelector('.card2'), CLIENTS_STAGE.swap.atMs);
+  }, []);
+  // Leaving for another client: the content fades and the glass starts its dip (7.4).
+  useEffect(() => {
+    if (leaving && !reduced) dip(root.current?.querySelector('.card2'), 0);
+  }, [leaving]);
 
   // The arrival's rises and deal play once (7.1); a later return to Overview does not replay them.
   const [entrance, setEntrance] = useState(true);
@@ -106,11 +145,13 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   // Desktop: the pane hugs its content (3.2), measured after each change.
   useEffect(() => {
     const el = content.current;
-    if (el === null) return undefined;
+    // Arrived in place, the pane keeps the last one's height until this client's content is there (7.4).
+    if (el === null || (switched && !ready && !failed)) return undefined;
     const ro = new ResizeObserver(() => {
       const next = el.offsetHeight + FIT_PAD;
       root.current?.style.setProperty('--ph', `${next}px`);
       setPh(next);
+      if (desktop) clientsPaneHeightSet(next);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -181,7 +222,8 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   // Keys (8.2): Escape closes the menu, else goes back; 1 to 4 and the arrows change section; Enter runs the step.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
+      // Focus in the roster beside the page (desktop): the list's keys win, the page's are ignored (8.2).
+      if (e.defaultPrevented || clientsInColumn(e.target)) return;
       if (e.key === 'Escape') {
         if (menu !== null) {
           e.preventDefault();
@@ -228,6 +270,10 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     desktop,
     entrance,
     loading: !ready && !failed,
+    leaving,
+    switched,
+    /** The pane hugs its content once measured; arrived in place it holds the last pane's height while it loads. */
+    fit: ph !== null && !failed && (ready || switched),
     failed,
     retry: () => {
       void detail.refetch();

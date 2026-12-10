@@ -21,10 +21,11 @@ const HIDDEN = {
 /**
  * Glass Deck Clients (docs/revamp/design/clients/design.md), the roster column: the veiled sky, the column, the
  * stage with the client's card, the full-screen note of a first run or a failed load, and one live region. The
- * navigation is the shell's (`ShellFrame`). Full viewport.
+ * navigation is the shell's (`ShellFrame`). Full viewport. On desktop a client's page can be open beside the
+ * column (`openId`); the stage then holds only its light, and the page draws the glass.
  */
-export const ClientsScreen = () => {
-  const m = useClientsScreen();
+export const ClientsScreen = ({ openId = null }: { openId?: string | null }) => {
+  const m = useClientsScreen(openId);
   const note = m.roster.failed ? CLIENTS_NOTE.error : m.firstRun ? CLIENTS_NOTE.first : null;
   return (
     <View style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>

@@ -253,6 +253,9 @@ export const useClientsStage = (m: ClientsScreenModel) => {
     /** Desktop, back by the browser: the card is in the page's box until the move takes it back to rest. */
     cardBox: m.returning || move?.dir === 'back' ? page : rest,
     cardHeight,
+    /** The light runs from the stage's top to the card's bottom, and down the whole stage behind an open page (3.6). */
+    lightHeight: stage === null ? 0 : m.paged ? height : stage.top + cardHeight,
+    lightGrows: !reduced && (m.paged || m.returning),
     heightEase:
       eased && !reduced && move === null
         ? `height ${CLIENTS_STAGE.heightMs}ms ${gdSpringEasing('control')},top ${CLIENTS_STAGE.heightMs}ms ${gdSpringEasing('control')}`

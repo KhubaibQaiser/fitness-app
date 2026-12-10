@@ -43,19 +43,17 @@ import {
   clientsMarked,
 } from './clients-kept';
 import { clientsLayout, clientsResetTop, clientsScrollFor } from './clients-layout';
-import { CLIENTS_MOTION } from './clients-motion';
+import { CLIENTS_MOTION, CLIENTS_STAGE } from './clients-motion';
 import { clientsRowAt } from './clients-pages';
 import { createClientsScrollStore } from './clients-scroll-store';
+import { clientsSwitchSet } from './clients-switch';
 import { useClientsChipCounts } from './use-clients-chip-counts';
-import { clientsRowDomId, useClientsKeys } from './use-clients-keys';
+import { CLIENTS_COLUMN_ID, clientsRowDomId, useClientsKeys } from './use-clients-keys';
 import { useClientsRoster } from './use-clients-roster';
 import { useClientsWheel } from './use-clients-wheel';
 
 /** The open-client move in flight (shared 9.20): which way, and the client's row and place. */
 export type ClientsMove = { dir: 'open' | 'back'; index: number; row: RosterRow };
-
-/** The column's DOM id: it is made inert while a client is open. */
-export const CLIENTS_COLUMN_ID = 'clients-column';
 
 // Two frames: the first lets a scroll move the drawn window, the second finds the row it drew.
 const focusRow = (index: number) =>
@@ -81,8 +79,11 @@ const localDay = (): string => {
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 };
 
-/** The Clients roster's whole model (design.md 3 to 9): what is asked for, what is drawn, the keys, the words said. */
-export const useClientsScreen = () => {
+/**
+ * The Clients roster's whole model (design.md 3 to 9): what is asked for, what is drawn, the keys, the words said.
+ * `openId` is the client whose page is open beside the list (desktop, client page design.md 3.2, 7.4), else null.
+ */
+export const useClientsScreen = (openId: string | null = null) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const layout = clientsLayout(width, height, insets.top, insets.bottom);
@@ -108,7 +109,7 @@ export const useClientsScreen = () => {
   const [cursor, setCursor] = useState<number | null>(back?.cursor ?? null);
   const backTo = useRef<number | null>(back?.top ?? null);
   // Reached by the browser's Back from a client's page: that client's back move is owed (7.8, open point 17).
-  const owed = useRef<string | null>(null);
+  const [owed, setOwed] = useState<string | null>(null);
   const [returning, setReturning] = useState(false);
   // The column is faded out and inert while a client is open (shared 9.20).
   const [away, setAway] = useState(false);
@@ -124,19 +125,35 @@ export const useClientsScreen = () => {
     },
     [],
   );
+  // Desktop: a page open beside the list (client page design.md 3.2); the client chosen in place, until its route lands (7.4).
+  const paged = desktop && openId !== null;
+  const [goingTo, setGoingTo] = useState<string | null>(null);
+  const switchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (switchTimer.current !== null) clearTimeout(switchTimer.current);
+    },
+    [],
+  );
   useEffect(() => {
     const column = document.getElementById(CLIENTS_COLUMN_ID);
-    if (column !== null) column.inert = away;
-  }, [away, mounted]);
+    // Desktop: the roster stays visible and usable while a client is open (O207 item 8).
+    if (column !== null) column.inert = away && !desktop;
+  }, [away, mounted, desktop]);
   useEffect(() => {
     setView(clientsAddressRead(window.location.hash));
     setToday(localDay());
     setLastCounts(clientsCountsRead(storage.getItem(CLIENTS_COUNTS_KEY)));
+    // Mounted beside a client's page (an address on desktop): that page's entry and keep are its own.
+    if (openId !== null) {
+      setMounted(true);
+      return;
+    }
     // The browser's Back landed on the entry a client was opened from: the back move is owed.
     const marked = clientsMarked(window.history.state);
     if (marked !== null) window.history.replaceState(clientsMark(window.history.state, null), '');
     if (back !== null && marked === back.openId) {
-      owed.current = marked;
+      setOwed(marked);
       setBackId(marked);
       setReturning(true);
       setAway(true);
@@ -145,14 +162,15 @@ export const useClientsScreen = () => {
     setMounted(true);
   }, []);
   useEffect(() => {
-    if (!mounted) return;
+    // A client's page owns the address while it is open; the list writes its own when the page closes.
+    if (!mounted || openId !== null) return;
     // Replaced in place: the chip and the order add no Back steps (8.3).
     window.history.replaceState(
       window.history.state,
       '',
       `${window.location.pathname}${window.location.search}${clientsAddressWrite(view)}`,
     );
-  }, [mounted, view]);
+  }, [mounted, view, openId]);
 
   // The search runs 250 ms after the last key, at once on Enter or a clear (7.3).
   useEffect(() => {
@@ -268,7 +286,41 @@ export const useClientsScreen = () => {
   useEffect(() => release, []);
 
   const rowAt = (index: number) => clientsRowAt(roster.pages, index);
-  const selected = roster.count === 0 ? null : desktop ? (cursor ?? 0) : null;
+  // With a page open the selection is that client (or the one chosen in place), or none when it is not loaded.
+  const selected =
+    roster.count === 0
+      ? null
+      : paged
+        ? clientsIndexOf(roster.pages, goingTo ?? openId)
+        : desktop
+          ? (cursor ?? 0)
+          : null;
+
+  // The address moved (client page design.md 7.2 to 7.4): a page landed beside the list, another client's page
+  // replaced it, or the page closed. Adjusted while rendering, so the closing frame already holds the card in the
+  // page's box.
+  const [openWas, setOpenWas] = useState(openId);
+  if (openWas !== openId) {
+    setOpenWas(openId);
+    if (openId !== null) {
+      setGoingTo(null);
+      setMove(null);
+      setAway(false);
+    } else if (desktop) {
+      const at = clientsIndexOf(roster.pages, openWas);
+      if (at !== null) setCursor(at);
+      setOwed(openWas);
+      setBackId(openWas);
+      setReturning(true);
+    }
+  }
+  useEffect(() => {
+    if (openId === null) return;
+    // The open landed: the fallback for a route that never lands is off, and a later open may run.
+    if (landTimer.current !== null) clearTimeout(landTimer.current);
+    landTimer.current = null;
+    opening.current = false;
+  }, [openId]);
   // Declared after the effect that reads it on a new result set, so that effect still sees the last set's client.
   useEffect(() => {
     if (settled && selected !== null) selectedId.current = rowAt(selected)?.id ?? null;
@@ -300,8 +352,40 @@ export const useClientsScreen = () => {
       setAway(false);
     }, LAND_WAIT_MS);
   };
+  /**
+   * Desktop, a page open: another client's page replaces it in place (client page design.md 7.4). The lens moves
+   * at once, the open page's content fades, and the route is replaced 120 ms in (at once under reduced motion), so
+   * Back still closes the page (8.3) and only the last of quick changes is navigated to.
+   */
+  const switchTo = (index: number) => {
+    const row = rowAt(index);
+    if (row === null || openId === null || row.id === (goingTo ?? openId)) return;
+    if (switchTimer.current !== null) clearTimeout(switchTimer.current);
+    switchTimer.current = null;
+    setCursor(index);
+    if (row.id === openId) {
+      // Back to the page still open before its replacement was navigated to: nothing leaves.
+      setGoingTo(null);
+      clientsSwitchSet(null);
+      return;
+    }
+    setGoingTo(row.id);
+    clientsSwitchSet({ from: openId, to: row.id });
+    // The coming page marks its own entry from this keep, so its Back button can use the history (7.3).
+    clientsKeep({ top: store.get().top, typed, cursor: index, openId: row.id });
+    const replace = () => {
+      switchTimer.current = null;
+      router.replace(`/clients/${row.id}`);
+    };
+    if (reduced) replace();
+    else switchTimer.current = setTimeout(replace, CLIENTS_STAGE.swap.atMs);
+  };
   /** Opens a client (7.7): the card flies to the page's box, then the route goes to today's client page (O270). */
   const open = (index: number) => {
+    if (paged) {
+      switchTo(index);
+      return;
+    }
     const row = rowAt(index);
     if (row === null || move !== null || away || opening.current) return;
     opening.current = true;
@@ -325,9 +409,14 @@ export const useClientsScreen = () => {
   };
   // Back by the browser, once the list is as it was left: the card flies back to its place (7.8).
   useEffect(() => {
-    const id = owed.current;
+    const id = owed;
     if (!mounted || id === null || !(settled || roster.failed)) return;
-    owed.current = null;
+    setOwed(null);
+    if (desktop) {
+      // Closed beside the list: the list's entry and keep are done with.
+      window.history.replaceState(clientsMark(window.history.state, null), '');
+      clientsForget();
+    }
     setReturning(false);
     setAway(false);
     // The roster could not be read: the list shows its own error, with no move.
@@ -338,7 +427,7 @@ export const useClientsScreen = () => {
     // Reduced motion: a cut (7.11).
     if (reduced) land(index);
     else setMove({ dir: 'back', index, row });
-  }, [mounted, settled, roster.failed]);
+  }, [mounted, settled, roster.failed, owed]);
   const select = (index: number) => {
     setCursor(index);
     setBackId(null);
@@ -350,7 +439,9 @@ export const useClientsScreen = () => {
     const from =
       fromRow ?? (desktop ? (cursor ?? 0) : held && cursor !== null ? cursor : by === 1 ? -1 : 0);
     const to = Math.min(roster.count - 1, Math.max(0, from + by));
-    select(to);
+    // With a page open, an arrow in the list changes the client in place (client page design.md 7.4, 8.2).
+    if (paged) switchTo(to);
+    else select(to);
     setHeld(true);
     const { top, client } = store.get();
     const target = clientsScrollFor(to, layout, top, client === 0 ? layout.height : client);
@@ -366,6 +457,8 @@ export const useClientsScreen = () => {
 
   useClientsKeys({
     enabled: mounted && !roster.failed && move === null && !away,
+    // With a page open the list's keys act only while focus is in the list; elsewhere the page's keys do.
+    inColumnOnly: paged,
     search,
     onSearch: () => search.current?.focus(),
     onStep: step,
@@ -404,6 +497,8 @@ export const useClientsScreen = () => {
     lens,
     move,
     away,
+    /** Desktop: a client's page is open beside the list. */
+    paged,
     backId,
     returning,
     onMoved,
@@ -452,7 +547,7 @@ export const useClientsScreen = () => {
       setSay(`Order: ${CLIENTS_SORT[sort]}`);
     },
     onRow: (index: number) => {
-      if (!desktop || index === selected) open(index);
+      if (!desktop || paged || index === selected) open(index);
       else select(index);
     },
     // Phone: a pressed row brings the lens under it, 70 ms in under a finger (7.2).

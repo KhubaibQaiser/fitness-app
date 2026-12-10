@@ -11,7 +11,8 @@ import { ClientsSortLine } from './clients-sort-line';
 import { ClientsTitleRow } from './clients-title-row';
 import { ClientsTray } from './clients-tray';
 import { CLIENTS_STYLE_HREF, clientsRingClass, clientsWebCss } from './clients-web-css';
-import { CLIENTS_COLUMN_ID, type ClientsScreenModel } from './use-clients-screen';
+import { CLIENTS_COLUMN_ID } from './use-clients-keys';
+import type { ClientsScreenModel } from './use-clients-screen';
 
 // Web: the list does not chain its overscroll to the page (design.md 3.1); not a React Native style.
 const CONTAIN = { overscrollBehavior: 'contain' } as unknown as ViewStyle;
@@ -43,7 +44,8 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
   return (
     <Box
       className={clientsRingClass(m.theme)}
-      // While a client is open the column is faded out, and the screen's model holds it inert (shared 9.20).
+      // Phone: while a client is open the column is faded out and held inert (shared 9.20). Desktop: it stays
+      // as it is beside the page (client page design.md 3.2, 7.2).
       id={CLIENTS_COLUMN_ID}
       style={{
         position: 'absolute',
@@ -51,7 +53,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
         start: layout.start,
         width: layout.width,
         bottom: 0,
-        opacity: m.away ? 0 : 1,
+        opacity: m.away && !m.desktop ? 0 : 1,
         transition: `opacity ${m.reduced ? GD_MS.reduced : GD_OPEN_MOVE.listFadeMs}ms ${m.reduced ? 'linear' : 'ease'}`,
       }}
     >

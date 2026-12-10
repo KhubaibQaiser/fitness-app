@@ -43,12 +43,13 @@ export const ClientsStage = ({ m }: { m: ClientsScreenModel }) => {
       {stage === null ? null : (
         <ClientsStageLight
           family={s.family}
-          height={stage.top + s.cardHeight}
+          height={s.lightHeight}
+          grows={s.lightGrows}
           mode={m.theme}
           reduced={m.reduced}
         />
       )}
-      {s.carded ? (
+      {s.carded && !m.paged ? (
         <View
           ref={s.refs.wrap}
           style={[
@@ -97,7 +98,7 @@ export const ClientsStage = ({ m }: { m: ClientsScreenModel }) => {
           </GlassDeckSurface>
         </View>
       ) : null}
-      {stage === null ? null : (
+      {stage === null || m.paged ? null : (
         <View
           pointerEvents={s.openShown ? 'auto' : 'none'}
           aria-hidden={!s.openShown}

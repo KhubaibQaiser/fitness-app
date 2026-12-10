@@ -1,7 +1,5 @@
-import { ClientsScreen } from '@gymos/app/features/clients/clients-screen';
-
-// The Glass Deck roster (S03) owns the viewport and draws after its first client frame (it needs the window
-// and the day), so nothing is prefetched here: it reads its pages by position on the client.
-const Page = () => <ClientsScreen />;
+// The Glass Deck roster (S03) is drawn by this segment's layout, so it stays mounted while a client's page opens
+// beside it on desktop (client page design.md 3.2). It reads its pages by position on the client.
+const Page = () => null;
 
 export default Page;

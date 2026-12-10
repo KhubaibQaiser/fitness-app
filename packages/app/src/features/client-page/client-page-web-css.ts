@@ -1,4 +1,4 @@
-import { cssBezier, GD_BEZIER, GD_MS, gdFontFace, gdSpringCurve } from '@gymos/ui';
+import { cssBezier, GD_BEZIER, GD_MS, GD_SKY_CLASS, gdFontFace, gdSpringCurve } from '@gymos/ui';
 
 export const CLIENT_PAGE_STYLE_HREF = 'gd-client-page';
 
@@ -45,6 +45,8 @@ export const clientPageWebCss = (): string => {
     `${T} .c-in{flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 12px 12px;}` +
     `${T} .c-in::-webkit-scrollbar{display:none;}` +
     `${T} .in{margin-left:var(--in);margin-right:var(--in);}` +
+    // Another client's page replaces this one in place (7.4): the content fades toward 0, the new one is placed 120 ms in.
+    `${T} .cw.out{opacity:0;transition:opacity 240ms ease;}${T}.rm .cw.out{transition:none;}` +
     // The strip (5.1, shared 9.22) and the round header buttons (9.21).
     `${T} .strip{position:sticky;top:0;z-index:6;height:44px;display:flex;flex-direction:row;align-items:center;margin:0 -12px;padding:0 16px;font-size:14px;line-height:20px;transition:background-color var(--t-move);}` +
     `${T} .rnd{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--gd-ink);border-radius:50%;}` +
@@ -117,6 +119,8 @@ export const clientPageWebCss = (): string => {
     `${T} .rise{animation:gdcp-rise 492ms var(--sp-lay) var(--dl,0ms) both;}` +
     `@keyframes gdcp-fade{from{opacity:0;}}` +
     `${T}.rm .card2{animation:gdcp-fade 120ms linear both;}` +
+    // Reduced motion, another client in place: the content is replaced at once (7.4).
+    `${T}.rm.sw .card2{animation:none;}` +
     `${T}.rm .rise,${T}.rm .step.deal{animation:none;}${T}.rm .step,${T}.rm .strip,${T}.rm .secw,${T}.rm .kind,${T}.rm .peek{transition-duration:120ms;}` +
     `@media (prefers-reduced-motion:reduce){${T} .rise,${T} .step.deal{animation:none;}}` +
     // The menu (5.11, shared 9.25): the sheet's place on the phone.
@@ -135,6 +139,10 @@ export const clientPageWebCss = (): string => {
     // From 1024 (3.2, 3.3).
     `@media (min-width:1024px){` +
     `${T}{--in:20px;}` +
+    // The roster beside the pane stays usable (3.2): only the pane, the open menu and its scrim take the pointer.
+    `${T}{pointer-events:none;}${T} .card2,${T} .menu.on,${T} .scrim.on{pointer-events:auto;}` +
+    // The roster screen under the page draws the sky there; the page's own would hide the list (3.2).
+    `${T}>.${GD_SKY_CLASS}{display:none;}` +
     `${T} .card2{inset:${d.top}px ${d.compactEnd}px 24px ${d.compactStart}px;}` +
     // The pane hugs its content once measured (3.2); loading, the error and the move's landing keep the full box.
     `${T} .card2.fit{bottom:max(24px,calc(100% - ${d.top}px - var(--ph,9999px)));transition:bottom var(--t-lay) var(--sp-lay);}` +

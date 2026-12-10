@@ -1,7 +1,14 @@
 'use client';
 
 import { View, type ViewStyle } from 'react-native';
-import { GD_MS, GLASS_DECK_STRENGTH, KIND_LIGHT_PCM, type GlassDeckMode } from '@gymos/ui';
+import {
+  GD_MS,
+  GD_OPEN_MOVE,
+  gdSpringEasing,
+  GLASS_DECK_STRENGTH,
+  KIND_LIGHT_PCM,
+  type GlassDeckMode,
+} from '@gymos/ui';
 import { CLIENTS_STAGE } from './clients-motion';
 
 type Family = 'flag' | 'overdue' | 'draft' | 'clear';
@@ -16,11 +23,14 @@ const FAMILIES = Object.keys(LIGHT) as Family[];
 export const ClientsStageLight = ({
   family,
   height,
+  grows,
   mode,
   reduced,
 }: {
   family: Family | null;
   height: number;
+  /** A page opens or closes over it (client page design.md 3.6): the height moves on the layout spring. */
+  grows: boolean;
   mode: GlassDeckMode;
   reduced: boolean;
 }) => {
@@ -29,7 +39,14 @@ export const ClientsStageLight = ({
     <View
       aria-hidden
       pointerEvents="none"
-      style={{ position: 'absolute', top: 0, start: 0, end: 0, height }}
+      style={[
+        { position: 'absolute', top: 0, start: 0, end: 0, height },
+        grows
+          ? ({
+              transition: `height ${GD_OPEN_MOVE.moveMs}ms ${gdSpringEasing('layout')}`,
+            } as unknown as ViewStyle)
+          : null,
+      ]}
     >
       {FAMILIES.map((f) => (
         <View

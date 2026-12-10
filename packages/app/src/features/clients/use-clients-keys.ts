@@ -10,6 +10,13 @@ export const clientsRowDomId = (index: number): string => `clients-row-${index}`
 /** The DOM id of the list of rows. */
 export const CLIENTS_LIST_ID = 'clients-list';
 
+/** The column's DOM id: inert while a client is open on the phone; the bound of the list's keys beside a page. */
+export const CLIENTS_COLUMN_ID = 'clients-column';
+
+/** Whether a key was pressed inside the roster column. */
+export const clientsInColumn = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest(`#${CLIENTS_COLUMN_ID}`) !== null;
+
 const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 const placeOf = (target: EventTarget | null, search: unknown): ClientsKeyEvent['on'] => {
@@ -21,6 +28,8 @@ const placeOf = (target: EventTarget | null, search: unknown): ClientsKeyEvent['
 
 type Keys = {
   enabled: boolean;
+  /** Act only on keys pressed inside the column (a client's page is open beside it). */
+  inColumnOnly: boolean;
   search: RefObject<GdInputInstance | null>;
   onSearch: () => void;
   /** Moves to the next or previous client, from the focused row when focus is on one; answers the row moved to, or null with no rows. */
@@ -42,6 +51,7 @@ export const useClientsKeys = (keys: Keys) => {
     if (!enabled) return undefined;
     const onKey = (e: KeyboardEvent) => {
       const k = live.current;
+      if (k.inColumnOnly && !clientsInColumn(e.target)) return;
       const input = k.search.current as unknown as HTMLInputElement | null;
       const on = placeOf(e.target, input);
       const action = clientsKey({
