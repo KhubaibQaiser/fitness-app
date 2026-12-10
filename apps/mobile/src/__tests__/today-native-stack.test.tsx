@@ -25,7 +25,10 @@ const client = (id: string, name: string): DeckClient => ({
   peek: 'Due',
   href: `/clients/${id}`,
   startsCheckIn: true,
-  weights: [80, 79.6],
+  weights: [
+    { kg: 80, date: '1 May' },
+    { kg: 79.6, date: '8 May' },
+  ],
   lastNote: null,
   earlierNotes: [{ date: '1 May', body: 'Felt strong' }],
   weighIns: [{ date: '1 May', kg: 79.6, dir: 'down', move: 1 }],

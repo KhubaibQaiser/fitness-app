@@ -102,7 +102,7 @@ export const ClientsCard = ({
       <View style={{ marginTop: 16 }}>
         {weights !== undefined ? (
           <GdWeighInChart
-            weights={weights}
+            weighIns={weights}
             kind={strip?.color ?? 'ink'}
             plotHeight={112}
             drawn
