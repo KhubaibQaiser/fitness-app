@@ -36,6 +36,7 @@ export type GdSegmentProps = {
   grow: boolean;
   labelSize: number | undefined;
   countHidden: boolean;
+  iconOnly: boolean;
   onPress: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
 };
@@ -57,6 +58,7 @@ export const GdSegment = ({
   grow,
   labelSize,
   countHidden,
+  iconOnly,
   onPress,
   onLayout,
 }: GdSegmentProps) => {
@@ -68,7 +70,7 @@ export const GdSegment = ({
     label: labelStyle,
     count: countStyle,
   } = useGdSegment(variant, active, hover);
-  const stacked = spec.buttonAlign === 'stacked';
+  const stacked = spec.buttonAlign === 'stacked' || iconOnly;
   const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
   return (
     <GdPressable
@@ -80,7 +82,9 @@ export const GdSegment = ({
         : active
           ? { 'aria-current': 'page' }
           : {})}
-      {...(name === undefined ? {} : { 'aria-label': name })}
+      // The label is not drawn when icon-only, so the name carries it; the tooltip reads it off `data-gd-tip`.
+      {...(name === undefined && !iconOnly ? {} : { 'aria-label': name ?? label })}
+      {...(iconOnly ? ({ dataSet: { gdTip: label } } as object) : {})}
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}
@@ -90,10 +94,10 @@ export const GdSegment = ({
         // puts its count after its label. The track's own direction does not decide it.
         flexDirection: stacked ? 'column' : 'row',
         alignItems: 'center',
-        justifyContent: spec.buttonAlign === 'row' ? 'flex-start' : 'center',
+        justifyContent: spec.buttonAlign === 'row' && !iconOnly ? 'flex-start' : 'center',
         gap,
         minHeight: spec.buttonMinHeight,
-        paddingHorizontal: padX,
+        paddingHorizontal: iconOnly ? 0 : padX,
         borderRadius: spec.buttonRadius,
       }}
     >
@@ -103,10 +107,12 @@ export const GdSegment = ({
           {badge === undefined || !stacked ? null : <GdDockBadge badge={badge} onIcon />}
         </View>
       )}
-      <Text style={[labelStyle, { color }, size, FADE]} numberOfLines={1}>
-        {label}
-      </Text>
-      {count === undefined ? null : (
+      {iconOnly ? null : (
+        <Text style={[labelStyle, { color }, size, FADE]} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
+      {count === undefined || iconOnly ? null : (
         <GdSegmentCount
           count={count}
           rolls={variant === 'chips'}

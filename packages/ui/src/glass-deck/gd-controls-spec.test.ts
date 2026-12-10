@@ -9,6 +9,7 @@ import {
   GD_SEGMENTED,
   GD_SHELL,
   GD_SKELETON,
+  gdContentStart,
   gdDockBadge,
   gdDockBadgeRose,
   gdInboxName,
@@ -79,7 +80,12 @@ describe('segmented control against doc 9.1 and 9.3', () => {
     has('each come in from `translateX(-24px)` and opacity 0 to rest');
     expect(GD_DOCK).toEqual({
       phone: { maxWidth: 360, sideMargin: 16, aboveSafeArea: 12, height: 64 },
-      sidebar: { width: 216, inset: 16, brand: { start: 42, top: 44, zIndex: 21 } },
+      sidebar: {
+        width: 216,
+        compactWidth: 64,
+        inset: 16,
+        brand: { start: 42, top: 44, zIndex: 21 },
+      },
       zIndex: 20,
       clearBelowPhone: 84,
       entranceDelayMs: 120,
@@ -258,5 +264,11 @@ describe('segmented glass', () => {
 describe('the round icon button', () => {
   it('has a touch target of 44, never smaller', () => {
     expect(GD_ICON_BUTTON.target).toBe(44);
+  });
+});
+
+describe('the content start beside the sidebar (9.33)', () => {
+  it('is 248 beside the full sidebar and 96 beside the compact one', () => {
+    expect([gdContentStart(false), gdContentStart(true)]).toEqual([248, 96]);
   });
 });

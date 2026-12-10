@@ -277,8 +277,16 @@ export {
   gdDockBadge,
   gdDockBadgeRose,
   gdInboxName,
+  gdContentStart,
   gdShellGutter,
 } from './glass-deck/gd-controls-spec';
+export {
+  GD_SIDE_CLEAR,
+  GD_SIDE_EASE,
+  GD_SIDE_START,
+  GD_SIDE_VAR_CSS,
+  gdSideMoveCss,
+} from './glass-deck/gd-side-css';
 export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
 export {
   GD_SEARCH,

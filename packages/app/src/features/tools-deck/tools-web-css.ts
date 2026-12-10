@@ -1,4 +1,12 @@
-import { cssBezier, GD_BEZIER, GD_MS, gdFontFace, gdSpringCurve } from '@gymos/ui';
+import {
+  cssBezier,
+  GD_BEZIER,
+  GD_MS,
+  GD_SIDE_START,
+  gdFontFace,
+  gdSideMoveCss,
+  gdSpringCurve,
+} from '@gymos/ui';
 
 export const TOOLS_STYLE_HREF = 'gd-tools';
 
@@ -157,7 +165,7 @@ export const toolsWebCss = (): string => {
     // Desktop: the sidebar shell (3.2, 3.3).
     `@media (min-width:1024px){` +
     `${T} .app{max-width:none;}` +
-    `${T} .col{inset:24px 16px 0 248px;}` +
+    `${T} .col{inset:24px 16px 0 ${GD_SIDE_START};}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .scroll{padding-bottom:24px;}` +
     `${T} .head{display:grid;grid-template-columns:auto auto 1fr;align-items:center;align-content:start;column-gap:12px;padding:0;min-height:76px;}` +
     `${T} .h1{font-size:48px;line-height:52px;letter-spacing:-.03em;}` +

@@ -1,4 +1,13 @@
-import { cssBezier, GD_BEZIER, GD_MS, gdFontFace, gdSpringCurve } from '@gymos/ui';
+import {
+  cssBezier,
+  GD_BEZIER,
+  GD_MS,
+  GD_SIDE_CLEAR,
+  GD_SIDE_START,
+  gdFontFace,
+  gdSideMoveCss,
+  gdSpringCurve,
+} from '@gymos/ui';
 
 export const ACCOUNT_STYLE_HREF = 'gd-account';
 
@@ -102,7 +111,7 @@ export const accountWebCss = (): string => {
     `@media (min-width:1024px){` +
     `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(288px + min(680px,100vw - 264px)),transparent calc(568px + min(680px,100vw - 264px)));}` +
     `${T} .app{max-width:none;}` +
-    `${T} .col{inset:24px auto 0 248px;width:min(680px,calc(100% - 264px));}` +
+    `${T} .col{inset:24px auto 0 ${GD_SIDE_START};width:min(680px,calc(100% - ${GD_SIDE_CLEAR}));}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .scroll{padding-bottom:24px;}` +
     `${T} .head{align-items:flex-start;min-height:76px;padding:0;}` +
     `${T} .h1{font-size:48px;line-height:52px;letter-spacing:-.03em;white-space:nowrap;}` +

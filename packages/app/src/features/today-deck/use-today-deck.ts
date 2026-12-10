@@ -5,6 +5,7 @@ import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { useSafeAreaInsets } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
+import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { useHandoffDataHold } from '../handoff/use-handoff-data-hold';
 import { isNetworkFailure } from '../home/today-queue';
 import { parseTodayDeck } from './today-deck-data';
@@ -24,7 +25,7 @@ export const useTodayDeck = () => {
   const router = useRouter();
   const today = useTodaySource();
   const { width, height } = useWindowDimensions();
-  const layout = deckLayout(width, height, useSafeAreaInsets().bottom);
+  const layout = deckLayout(width, height, useSafeAreaInsets().bottom, useGdContentStart());
   const reduced = useReducedMotion();
   const [attempt, setAttempt] = useState(0);
 

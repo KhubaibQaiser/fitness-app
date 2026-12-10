@@ -15,12 +15,15 @@ export const GdIconButton = ({
   onPress,
   seat,
   popup,
+  expanded,
   disabled,
   children,
 }: {
   name: string;
   /** It opens a dialog (the help button, 9.41): `aria-haspopup`, and `aria-expanded` while it is open. */
   popup?: { open: boolean } | undefined;
+  /** It shows or hides a region (the sidebar toggle): `aria-expanded`, with no popup. */
+  expanded?: boolean | undefined;
   onPress: () => void;
   /** It does not press while true (a pending action elsewhere holds it). */
   disabled?: boolean | undefined;
@@ -34,6 +37,7 @@ export const GdIconButton = ({
       role="button"
       aria-label={name}
       {...(popup === undefined ? {} : { 'aria-haspopup': 'dialog', 'aria-expanded': popup.open })}
+      {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
       onPress={onPress}
       {...(disabled === true ? { disabled } : {})}
       style={{ width: target, height: target, borderRadius: target / 2 }}
