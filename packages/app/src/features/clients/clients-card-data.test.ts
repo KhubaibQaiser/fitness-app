@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgressSeries, RosterRow } from '@gymos/contracts';
-import { clientsIndexOf, clientsWeights } from './clients-card-data';
+import { clientsFocusAfterClose, clientsIndexOf, clientsWeights } from './clients-card-data';
 
 const vitals = (weightKg: number | null, date: string) =>
   ({ kind: 'VITALS', id: date, date, weightKg }) as unknown as ProgressSeries['events'][number];
@@ -57,5 +57,17 @@ describe('clientsIndexOf (design.md 7.4: the selection is kept while the client 
   it('is null when the client left the list, and with nobody selected', () => {
     expect(clientsIndexOf(pages, 'gone')).toBeNull();
     expect(clientsIndexOf(pages, null)).toBeNull();
+  });
+});
+
+describe('clientsFocusAfterClose', () => {
+  const pages = new Map([[0, [{ id: 'a' }, { id: 'b' }]]]) as unknown as Parameters<
+    typeof clientsIndexOf
+  >[0];
+  it('goes to the row of the client that was open', () => {
+    expect(clientsFocusAfterClose(pages, 'b')).toEqual({ row: 1 });
+  });
+  it('goes to the search field when the row is gone from the list', () => {
+    expect(clientsFocusAfterClose(pages, 'gone')).toBe('search');
   });
 });

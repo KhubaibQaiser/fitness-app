@@ -18,6 +18,8 @@ export const GD_ICON_USES = {
   headerPlus: { size: 18, stroke: 2 },
   /** Kind icon in the card strip, the turn glyph. */
   kind: { size: 16, stroke: 2.2 },
+  /** The client page's `dots` in its round header button: the doc sets stroke 3 on the path (9.27). */
+  dots: { size: 16, stroke: 3 },
   /** Well headings. */
   wellHeading: { size: 14, stroke: 2.2 },
   /** List row status icons (`flag`, `clock`, `se`), the sort line's `sort`. */

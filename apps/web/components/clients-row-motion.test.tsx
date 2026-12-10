@@ -8,10 +8,7 @@ import type * as MotionModule from '../../../packages/app/src/features/clients/u
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 
-/**
- * The roster rows' first entrance (Clients 7.1) and the list coming back from a client's page (7.8, shared
- * 9.20): back, the rows are at rest from their first frame and only the column fades in.
- */
+/** The roster rows' first entrance (Clients 7.1). */
 let motion: typeof MotionModule;
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -26,11 +23,11 @@ afterEach(() => {
 });
 
 const drawn = [0, 1, 2].map((index) => ({ id: `c${index}`, index }));
-const rows = (back: boolean) => {
+const rows = () => {
   const animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: vi.fn() }));
   Element.prototype.animate = animate as unknown as Element['animate'];
   const Harness = ({ listKey }: { listKey: string | null }) => {
-    const m = motion.useClientsRowMotion(listKey, drawn, 3, 'desktop', false, back);
+    const m = motion.useClientsRowMotion(listKey, drawn, 3, 'desktop', false);
     return createElement(
       'div',
       null,
@@ -43,11 +40,8 @@ const rows = (back: boolean) => {
   return animate;
 };
 
-describe('the rows when the first answer lands (7.1, 7.8)', () => {
+describe('the rows when the first answer lands (7.1)', () => {
   it('enter in list order on a normal arrival', () => {
-    expect(rows(false)).toHaveBeenCalledTimes(3);
-  });
-  it("do not enter when the list comes back from a client's page: they are at rest from their first frame", () => {
-    expect(rows(true)).not.toHaveBeenCalled();
+    expect(rows()).toHaveBeenCalledTimes(3);
   });
 });

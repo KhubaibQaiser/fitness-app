@@ -54,6 +54,17 @@ export const GD_ICON_SHAPES = {
    */
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>',
   moon: '<path d="M20.100 12.700A8.100 8.100 0 1 1 11.300 3.900 6.300 6.300 0 0 0 20.100 12.700z"/>',
+  /**
+   * The client page's own symbols (shared 9.27's table, outside section 8's): its chevron `left` (named
+   * `chevronLeft`: the doc's `left` here is auth's arrow), `dots` (its stroke 3 is on the path; drawn with
+   * the `dots` use), and the menu's `edit`, `phone` and `dl`.
+   */
+  chevronLeft: '<path d="M14.500 5.500L8 12l6.500 6.500"/>',
+  dots: '<path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="3"/>',
+  edit: '<path d="M4.500 19.500l1-4L16 5a2.100 2.100 0 013 3L8.500 18.500zM14.500 6.500l3 3"/>',
+  phone:
+    '<path d="M8.300 4.500H6.500a2 2 0 00-2 2.200c.600 6.700 6.100 12.200 12.800 12.800a2 2 0 002.200-2v-1.800a1 1 0 00-.700-.950l-3.200-1a1 1 0 00-1 .250l-1.300 1.300a9.500 9.500 0 01-4.600-4.600l1.300-1.300a1 1 0 00.250-1l-1-3.200a1 1 0 00-.950-.700z"/>',
+  dl: '<path d="M12 4.500v11M7 11l5 5 5-5M5 19.500h14"/>',
 } as const;
 
 export type GdIconName = keyof typeof GD_ICON_SHAPES;

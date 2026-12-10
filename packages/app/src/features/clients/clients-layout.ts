@@ -133,47 +133,27 @@ export const clientsScrollFor = (
 };
 
 /**
- * Desktop: the stage beside the column (3.2, 3.3), measured from the window, with the client's card centred in
- * it. The file's gaps (32, compact 24) are kept from the column's new place in the sidebar shell; the card
- * starts level with the plate. Null under 1024.
+ * Desktop: the box beside the column that the client's page takes (client page design.md 3.2, its stylesheet's
+ * `DESKTOP`), in window coordinates: after the column and a gap (32, compact 24), level with the plate, at most
+ * 900 wide, 24 clear of the bottom. With no page open, "No client selected" is centred in it. Null under 1024.
  */
-export type ClientsStage = {
-  start: number;
-  end: number;
-  width: number;
-  /** The card's top in the stage. */
-  top: number;
-  cardWidth: number;
-  /** The card's start edge in the stage. */
-  cardStart: number;
-  /** The card's side and bottom padding (5.5). */
-  pad: number;
-};
+export type ClientsPaneBox = { top: number; start: number; width: number; height: number };
 
-const STAGE = {
-  compact: { gap: 24, card: 400, pad: 24 },
-  desktop: { gap: 32, card: 440, pad: 32 },
-};
-/** The stage keeps this much under the card: 24, "Open client" (56), 48 (3.2: `100% - top - 128px`). */
-const UNDER_CARD = 128;
+const PANE = { gap: { compact: 24, desktop: 32 }, maxWidth: 900, bottom: 24 } as const;
 
-export const clientsStage = (l: ClientsLayout, windowWidth: number): ClientsStage | null => {
+export const clientsPaneBox = (
+  l: ClientsLayout,
+  windowWidth: number,
+  windowHeight: number,
+): ClientsPaneBox | null => {
   if (l.bp === 'phone') return null;
-  const s = STAGE[l.bp];
-  const start = l.start + l.width + s.gap;
-  const width = Math.max(0, windowWidth - start - s.gap);
-  const cardWidth = Math.min(s.card, width);
+  const gap = PANE.gap[l.bp];
+  const start = l.start + l.width + gap;
+  const top = l.top + l.titleHeight;
   return {
+    top,
     start,
-    end: s.gap,
-    width,
-    top: l.top + l.titleHeight,
-    cardWidth,
-    cardStart: (width - cardWidth) / 2,
-    pad: s.pad,
+    width: Math.max(0, Math.min(PANE.maxWidth, windowWidth - start - gap)),
+    height: Math.max(0, windowHeight - top - PANE.bottom),
   };
 };
-
-/** The resting card: as tall as its content, capped so "Open client" stays in the window (3.2, `--ch`). */
-export const clientsCardHeight = (content: number, stageHeight: number, top: number): number =>
-  Math.max(0, Math.min(content, stageHeight - top - UNDER_CARD));

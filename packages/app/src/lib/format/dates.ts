@@ -34,15 +34,22 @@ const time = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit
 
 type Parsed = { date: Date; dateOnly: boolean };
 
-const parseDateOnly = (value: string): Date | null => {
+/** A real `YYYY-MM-DD` calendar date as UTC midnight; null for any other value, "2026-02-30" included. */
+export const calendarDateOf = (value: string): Date | null => {
   const match = DATE_ONLY.exec(value);
   if (match === null) return null;
   const [, y, m, d] = match.map(Number) as [number, number, number, number];
   const date = new Date(Date.UTC(y, m - 1, d));
   // Date.UTC rolls 2026-02-30 into March; a real calendar date round-trips.
-  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) {
-    throw new Error(`Not a calendar date: "${value}"`);
-  }
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
+    ? date
+    : null;
+};
+
+const parseDateOnly = (value: string): Date | null => {
+  if (!DATE_ONLY.test(value)) return null;
+  const date = calendarDateOf(value);
+  if (date === null) throw new Error(`Not a calendar date: "${value}"`);
   return date;
 };
 

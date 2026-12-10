@@ -21,13 +21,6 @@ export const useClientsTray = (m: ClientsScreenModel) => {
     places.push({ index, row, arrive, ...clientsFailedAt(index, m.roster.failedPages) });
   }
   const drawn = places.flatMap((p) => (p.row === null ? [] : [{ id: p.row.id, index: p.index }]));
-  const motion = useClientsRowMotion(
-    m.listKey,
-    drawn,
-    m.roster.count,
-    m.layout.list,
-    m.reduced,
-    m.returning,
-  );
+  const motion = useClientsRowMotion(m.listKey, drawn, m.roster.count, m.layout.list, m.reduced);
   return { places, ...motion };
 };
