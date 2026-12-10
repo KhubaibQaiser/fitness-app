@@ -7,6 +7,9 @@ import { clientsKey, type ClientsKeyEvent } from './clients-keys';
 /** The DOM id of row `index`'s wrapper, so an arrow key can move focus from row to row. */
 export const clientsRowDomId = (index: number): string => `clients-row-${index}`;
 
+/** The DOM id of the list of rows. */
+export const CLIENTS_LIST_ID = 'clients-list';
+
 const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 const placeOf = (target: EventTarget | null, search: unknown): ClientsKeyEvent['on'] => {

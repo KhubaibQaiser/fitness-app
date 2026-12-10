@@ -72,7 +72,11 @@ export const ClientsStage = ({ m }: { m: ClientsScreenModel }) => {
                 <View
                   ref={s.refs.content}
                   onLayout={s.onContentLayout}
-                  style={[{ opacity: s.faded ? 0 : 1 }, web({ transition: s.contentFade })]}
+                  // Desktop: the content keeps the resting card's column while the card grows into the page (shared 9.20).
+                  style={[
+                    { opacity: s.faded ? 0 : 1, width: stage?.cardWidth },
+                    web({ transition: s.contentFade }),
+                  ]}
                 >
                   <ClientsCard
                     key={s.shown.id}

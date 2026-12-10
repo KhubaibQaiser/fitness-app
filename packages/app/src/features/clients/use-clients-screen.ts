@@ -33,13 +33,13 @@ import {
 } from './clients-copy';
 import {
   CLIENTS_COUNTS_KEY,
-  clientsCameBack,
   clientsCountsRead,
   clientsCountsWrite,
   clientsForget,
   clientsKeep,
   clientsKept,
-  clientsNotePop,
+  clientsMark,
+  clientsMarked,
 } from './clients-kept';
 import { clientsLayout, clientsResetTop, clientsScrollFor } from './clients-layout';
 import { CLIENTS_MOTION } from './clients-motion';
@@ -52,15 +52,6 @@ import { useClientsWheel } from './use-clients-wheel';
 
 /** The open-client move in flight (shared 9.20): which way, and the client's row and place. */
 export type ClientsMove = { dir: 'open' | 'back'; index: number; row: RosterRow };
-
-// One listener for the page's life, never removed: the Back that returns to the list fires while a client's
-// page, not this screen, is mounted.
-let listening = false;
-const listenForBack = () => {
-  if (listening) return;
-  listening = true;
-  window.addEventListener('popstate', () => clientsNotePop(window.location.pathname));
-};
 
 /** The column's DOM id: it is made inert while a client is open. */
 export const CLIENTS_COLUMN_ID = 'clients-column';
@@ -106,11 +97,10 @@ export const useClientsScreen = () => {
   const [cursor, setCursor] = useState<number | null>(back?.cursor ?? null);
   const backTo = useRef<number | null>(back?.top ?? null);
   // Reached by the browser's Back from a client's page: that client's back move is owed (7.8, open point 17).
-  const [cameBack] = useState(() => (back !== null && clientsCameBack() ? back.openId : null));
-  const owed = useRef(cameBack);
-  const [returning, setReturning] = useState(cameBack !== null);
+  const owed = useRef<string | null>(null);
+  const [returning, setReturning] = useState(false);
   // The column is faded out and inert while a client is open (shared 9.20).
-  const [away, setAway] = useState(cameBack !== null);
+  const [away, setAway] = useState(false);
   const [move, setMove] = useState<ClientsMove | null>(null);
   useEffect(() => {
     const column = document.getElementById(CLIENTS_COLUMN_ID);
@@ -120,6 +110,14 @@ export const useClientsScreen = () => {
     setView(clientsAddressRead(window.location.hash));
     setToday(localDay());
     setLastCounts(clientsCountsRead(storage.getItem(CLIENTS_COUNTS_KEY)));
+    // The browser's Back landed on the entry a client was opened from: the back move is owed.
+    const marked = clientsMarked(window.history.state);
+    if (marked !== null) window.history.replaceState(clientsMark(window.history.state, null), '');
+    if (back !== null && marked === back.openId) {
+      owed.current = marked;
+      setReturning(true);
+      setAway(true);
+    }
     clientsForget();
     setMounted(true);
   }, []);
@@ -270,7 +268,7 @@ export const useClientsScreen = () => {
   const open = (index: number) => {
     const row = rowAt(index);
     if (row === null || move !== null || away) return;
-    listenForBack();
+    window.history.replaceState(clientsMark(window.history.state, row.id), '');
     clientsKeep({ top: store.get().top, typed, cursor: desktop ? index : cursor, openId: row.id });
     // Reduced motion: no move; the page is the route's to bring in (7.11).
     if (reduced) {

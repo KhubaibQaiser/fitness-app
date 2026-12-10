@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  clientsCameBack,
   clientsCountsRead,
   clientsCountsWrite,
   clientsForget,
   clientsKeep,
   clientsKept,
-  clientsNotePop,
+  clientsMark,
+  clientsMarked,
 } from './clients-kept';
 
 describe('the list as it was left for a client page (section 4)', () => {
@@ -47,15 +47,17 @@ describe("the chips' last counts, so the hidden counts of a loading plate take t
 });
 
 describe("the browser's Back plays the back move; any other way to the list cuts (open point 17)", () => {
-  it('came back only when the last history step landed on the list after a client was opened', () => {
-    clientsKeep({ top: 0, typed: '', cursor: null, openId: 'c1' });
-    expect(clientsCameBack()).toBe(false);
-    clientsNotePop('/clients/c1');
-    expect(clientsCameBack()).toBe(false);
-    clientsNotePop('/clients');
-    expect(clientsCameBack()).toBe(true);
-    clientsKeep({ top: 0, typed: '', cursor: null, openId: 'c2' });
-    expect(clientsCameBack()).toBe(false);
-    clientsForget();
+  it("marks the list's history entry with the opened client, keeping what the router stored there", () => {
+    expect(clientsMark({ tree: 1 }, 'c1')).toEqual({ tree: 1, gymosOpenClient: 'c1' });
+    expect(clientsMark(null, 'c1')).toEqual({ gymosOpenClient: 'c1' });
+  });
+  it('reads the mark back, and nothing from an entry without one', () => {
+    expect(clientsMarked({ tree: 1, gymosOpenClient: 'c1' })).toBe('c1');
+    expect(clientsMarked({ tree: 1 })).toBeNull();
+    expect(clientsMarked(null)).toBeNull();
+    expect(clientsMarked('text')).toBeNull();
+  });
+  it('takes the mark off again', () => {
+    expect(clientsMark({ tree: 1, gymosOpenClient: 'c1' }, null)).toEqual({ tree: 1 });
   });
 });

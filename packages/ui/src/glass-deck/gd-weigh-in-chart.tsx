@@ -48,9 +48,8 @@ export const GdWeighInChart = ({
   const dotColor = c[kind];
   return (
     <View
-      accessible={name !== null}
-      accessibilityRole={name === null ? undefined : 'image'}
-      accessibilityLabel={name ?? undefined}
+      role={name === null ? undefined : 'img'}
+      aria-label={name ?? undefined}
       style={{ flex: 1 }}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

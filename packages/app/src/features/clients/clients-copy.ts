@@ -45,7 +45,6 @@ export const CLIENTS_WORDS = {
   retry: 'Try again',
   openClient: 'Open client',
   backToClients: 'Back to clients.',
-  weighInsFailed: "Couldn't load the weigh-ins.",
 } as const;
 
 const STATUS: Readonly<Record<GdRowKind, { line: string; scrub: string }>> = {

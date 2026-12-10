@@ -110,7 +110,7 @@ export const ClientsCard = ({
             style={{ height: CHART_HEIGHT, justifyContent: 'center', alignItems: 'center', gap: 4 }}
           >
             <Text style={[clientsText(13, 400), { color: c.ink2 }]}>
-              {CLIENTS_WORDS.weighInsFailed}
+              {CLIENTS_WORDS.moreFailed}
             </Text>
             <GdPressable
               role="button"

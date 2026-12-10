@@ -18,6 +18,7 @@ import {
   gdMoveBoxToInsets,
   gdMoveFrames,
   gdMovePageBox,
+  gdRowHeight,
   gdSpringEasing,
   type GdInsets,
   type GdStage,
@@ -25,7 +26,7 @@ import {
 import { clientsFamily } from './clients-card-copy';
 import { clientsCardHeight, clientsStage } from './clients-layout';
 import { CLIENTS_STAGE } from './clients-motion';
-import { clientsRowDomId } from './use-clients-keys';
+import { CLIENTS_LIST_ID, clientsRowDomId } from './use-clients-keys';
 import type { ClientsScreenModel } from './use-clients-screen';
 
 type Box = { top: number; start: number; width: number; height: number };
@@ -150,21 +151,34 @@ export const useClientsStage = (m: ClientsScreenModel) => {
     const glass = glassEl();
     if (move === null || flown.current === move || shownId !== move.row.id) return;
     if (el === null || glass === null) return;
+    // Desktop: the resting box is known once the client's content has been measured.
+    if (rest !== null && contentHeight === null) return;
     flown.current = move;
     const list = m.layout.list;
     let from = rest;
     if (from === null) {
-      // Phone: the tapped row's box, measured in the stage. A row no longer in the page is a cut.
-      const rowEl = document.getElementById(clientsRowDomId(move.index));
+      // Phone: the tapped row's box in the stage. Its place comes from the list's own box, because a row that
+      // is still entering is drawn at .96 and would measure small. A row no longer in the page is a cut.
+      const listEl = document.getElementById(CLIENTS_LIST_ID);
       const host = el.parentElement;
-      if (rowEl === null || host === null) {
+      if (
+        document.getElementById(clientsRowDomId(move.index)) === null ||
+        listEl === null ||
+        host === null
+      ) {
         m.onMoved();
         return;
       }
-      const r = rowEl.getBoundingClientRect();
+      const l = listEl.getBoundingClientRect();
       const h = host.getBoundingClientRect();
       const rtl = getComputedStyle(host).direction === 'rtl';
-      const box = { x: r.left - h.left, y: r.top - h.top, width: r.width, height: r.height };
+      const rowHeight = gdRowHeight(list);
+      const box = {
+        x: l.left - h.left,
+        y: l.top - h.top + move.index * rowHeight,
+        width: l.width,
+        height: rowHeight,
+      };
       from = toBox(gdMoveBoxToInsets(box, stageSize, rtl), stageSize);
     }
     const open = move.dir === 'open';
@@ -204,7 +218,7 @@ export const useClientsStage = (m: ClientsScreenModel) => {
       // Cancelled when the screen leaves mid-move: nothing more to do.
       if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
     });
-  }, [move, shownId]);
+  }, [move, shownId, contentHeight]);
 
   const idle = move === null && !m.away;
   return {
@@ -217,8 +231,8 @@ export const useClientsStage = (m: ClientsScreenModel) => {
       ? m.roster.loading || m.roster.count > 0
       : move !== null && shownId === move.row.id,
     loading: m.roster.loading,
-    /** Desktop, back by the browser: the card waits in the page's box until the list is ready for the move. */
-    cardBox: m.returning && move === null ? page : rest,
+    /** Desktop, back by the browser: the card is in the page's box until the move takes it back to rest. */
+    cardBox: m.returning || move?.dir === 'back' ? page : rest,
     cardHeight,
     heightEase:
       eased && !reduced && move === null
