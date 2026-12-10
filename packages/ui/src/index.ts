@@ -192,6 +192,7 @@ export {
   GD_GLASS_TUNING,
   GLASS_BLUR,
   GLASS_IOS_BLUR_INTENSITY,
+  GLASS_LENS_FILL,
   GLASS_SOLID,
   GLASS_TINTS,
 } from './glass-deck/tuning';
@@ -246,6 +247,9 @@ export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export { GdListTray } from './glass-deck/gd-list-tray';
 export { GdListRow } from './glass-deck/gd-list-row';
+// The Inbox's notice row (shared 9.28) is its own part on the same press and parts stylesheet.
+export { useGdRow } from './glass-deck/use-gd-row';
+export { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './glass-deck/gd-parts-web-css';
 export type { GdListRowProps } from './glass-deck/gd-list-row-props';
 export { GdFocusLens } from './glass-deck/gd-focus-lens';
 export { GdWaitingRow } from './glass-deck/gd-waiting-row';
