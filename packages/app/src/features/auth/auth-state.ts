@@ -4,6 +4,7 @@ import {
   AUTH_FIELDS,
   AUTH_NEW_CODE,
   AUTH_SENTENCE,
+  AUTH_SIGNED_OUT_UNCONFIRMED,
   AUTH_SUCCESS,
   authDirection,
   authProblems,
@@ -69,24 +70,28 @@ export type AuthAction =
 
 const EMPTY: AuthValues = { name: '', email: '', phone: '', password: '', joinCode: '', code: '' };
 
-export const initialAuthState = (view: AuthView): AuthState => ({
-  view,
-  direction: 1,
-  values: EMPTY,
-  errors: {},
-  notice: null,
-  phase: 'idle',
-  retry: false,
-  email: '',
-  details: null,
-  shake: { field: null, n: 0 },
-  resending: false,
-  codeHelper: undefined,
-  done: false,
-  focus: { target: null, n: 0 },
-  live: { text: '', n: 0 },
-  alert: { text: '', n: 0 },
-});
+/** `unconfirmedSignOut`: sign in opens with the notice that the server's session may not have ended. */
+export const initialAuthState = (view: AuthView, unconfirmedSignOut = false): AuthState => {
+  const said = unconfirmedSignOut && view === 'signin';
+  return {
+    view,
+    direction: 1,
+    values: EMPTY,
+    errors: {},
+    notice: said ? { icon: 'warn', text: AUTH_SIGNED_OUT_UNCONFIRMED } : null,
+    phase: 'idle',
+    retry: false,
+    email: '',
+    details: null,
+    shake: { field: null, n: 0 },
+    resending: false,
+    codeHelper: undefined,
+    done: false,
+    focus: { target: null, n: 0 },
+    live: { text: '', n: 0 },
+    alert: said ? { text: AUTH_SIGNED_OUT_UNCONFIRMED, n: 1 } : { text: '', n: 0 },
+  };
+};
 
 const say = (s: AuthState, text: string) => ({ text, n: s.live.n + 1 });
 const shout = (s: AuthState, text: string) => ({ text, n: s.alert.n + 1 });

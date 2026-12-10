@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { accountRoleWords, accountSave, accountUnitError, type AccountSave } from './account-copy';
+import {
+  accountRoleWords,
+  accountSave,
+  accountSignOutError,
+  accountUnitError,
+  type AccountSave,
+} from './account-copy';
 
 describe('accountRoleWords (Account 5.11)', () => {
   it('says the roles in words, joined by ", "', () => {
@@ -47,5 +53,14 @@ describe('accountSave: the Units status word (Account 5.13)', () => {
   it('rolls "Saved" away, but never while another save runs', () => {
     expect(accountSave({ inFlight: 0, word: 'Saved' }, 'clear').word).toBe('');
     expect(accountSave({ inFlight: 1, word: 'Saving…' }, 'clear').word).toBe('Saving…');
+  });
+});
+
+describe('accountSignOutError: the failure line in the sign-out-everywhere sheet', () => {
+  it('is empty until a sign-out fails, then says to check the connection and try again', () => {
+    expect(accountSignOutError(null)).toBe('');
+    expect(accountSignOutError(new Error('x'))).toBe(
+      "Couldn't sign out. Check your connection, then try again.",
+    );
   });
 });

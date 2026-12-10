@@ -5,6 +5,7 @@ import {
   AUTH_FOOTER,
   AUTH_ORDER,
   AUTH_SENTENCE,
+  AUTH_SIGNED_OUT_UNCONFIRMED,
   authDirection,
   authFieldSpec,
   authProblems,
@@ -125,5 +126,13 @@ describe('the footer row (doc 5.6)', () => {
       (w) => w !== undefined,
     );
     for (const word of words) expect(`${row?.[1]} ${row?.[2]}`).toContain(`"${word}"`);
+  });
+});
+
+describe('the notice after a sign-out the server did not confirm', () => {
+  it('says this device is out and the server session may stay active', () => {
+    expect(AUTH_SIGNED_OUT_UNCONFIRMED).toBe(
+      "You're signed out on this device. We couldn't confirm it with the server, so the session may stay active until it expires.",
+    );
   });
 });

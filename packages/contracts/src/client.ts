@@ -288,10 +288,17 @@ export const api = {
   logoutAll: async (): Promise<void> => {
     try {
       await request<{ ok: boolean; revoked: number }>('POST', '/v1/auth/logout-all', {});
-    } finally {
-      await config.setAccessToken(null);
-      await config.setRefreshToken?.(null);
+    } catch (e) {
+      // Any other failure keeps the tokens: nothing is confirmed, and a retry needs them. A 401 means this
+      // session is already gone, so there is nothing left to retry.
+      if (e instanceof ApiError && e.status === 401) {
+        await config.setAccessToken(null);
+        await config.setRefreshToken?.(null);
+      }
+      throw e;
     }
+    await config.setAccessToken(null);
+    await config.setRefreshToken?.(null);
   },
   publicConfig: () =>
     request<T.PublicConfig>('GET', '/v1/config/public', undefined, { skipAuth: true }),

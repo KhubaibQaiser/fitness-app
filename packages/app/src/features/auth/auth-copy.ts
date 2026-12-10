@@ -28,6 +28,10 @@ export const AUTH_SENTENCE: Record<AuthView, string> = {
 };
 export const AUTH_RESET_DONE = 'Password updated. Signing you in.';
 export const AUTH_NEW_CODE = 'A new code is on its way.';
+
+/** Sign in, after a sign-out whose server call failed: this device is out, the server's session may not be. */
+export const AUTH_SIGNED_OUT_UNCONFIRMED =
+  "You're signed out on this device. We couldn't confirm it with the server, so the session may stay active until it expires.";
 export const AUTH_RETRY = 'Try again';
 
 /** The primary's words (5.7). */

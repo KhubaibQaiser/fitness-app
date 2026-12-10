@@ -7,6 +7,8 @@ import { qk } from '../../api/query-keys';
 import { clearAccountStorage } from '../shell/account-storage';
 import { setSessionPresence } from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
+import { signOut } from './sign-out';
+import { noteUnconfirmedSignOut } from './sign-out-notice';
 
 type UseLogoutResult = {
   logout: () => Promise<void>;
@@ -21,27 +23,31 @@ export const useLogout = (): UseLogoutResult => {
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const run = async (action: () => Promise<void>): Promise<void> => {
+  const run = async (action: () => Promise<void>, everywhere: boolean): Promise<void> => {
     if (isPending) return;
     setIsPending(true);
     setError(null);
     // Read before signing out: this device forgets the account's recent clients and inbox baseline.
     const userId = queryClient.getQueryData<Me>(qk.me)?.userId;
     try {
-      await action();
-    } catch (e) {
-      setError(e instanceof Error ? e : new Error('Sign out failed'));
+      setError(
+        await signOut(action, everywhere, {
+          clearLocal: () => {
+            if (userId !== undefined) clearAccountStorage(userId);
+            setSessionPresence(false);
+          },
+          navigate: afterSessionChange,
+          noteUnconfirmed: noteUnconfirmedSignOut,
+        }),
+      );
     } finally {
-      if (userId !== undefined) clearAccountStorage(userId);
-      setSessionPresence(false);
-      afterSessionChange('/login');
       setIsPending(false);
     }
   };
 
   return {
-    logout: () => run(() => api.logout()),
-    logoutAll: () => run(() => api.logoutAll()),
+    logout: () => run(() => api.logout(), false),
+    logoutAll: () => run(() => api.logoutAll(), true),
     isPending,
     error,
   };
