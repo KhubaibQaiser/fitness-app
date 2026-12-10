@@ -100,3 +100,53 @@ describe('GdButton form (doc 9.14)', () => {
     expect(press).not.toHaveBeenCalled();
   });
 });
+
+// The built "New client" (Clients build log 2026-12-10, fix round 4), now a size of the one primary button.
+describe('GdButton header: a screen primary in its header', () => {
+  const header = () =>
+    render({
+      kind: 'header',
+      label: 'New client',
+      icon: 'plus',
+      role: 'link',
+      hitSlopY: 2,
+      onPress: press,
+    });
+  it('keeps the built box: 40 tall, radius 14, 10 before the plus, 14 after the words, 6 between, the lens fill', async () => {
+    const el = await header();
+    expect(el.props.style).toMatchObject({ height: 40, borderRadius: 14 });
+    expect(el.props.contentStyle).toMatchObject({
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingStart: 10,
+      paddingEnd: 14,
+      borderRadius: 14,
+      backgroundColor: 'lens',
+    });
+  });
+  it("has no shadow (a column's edge would cut it) and no arrow", async () => {
+    const el = await header();
+    expect(el.props.contentStyle).not.toHaveProperty('boxShadow');
+    const kids = ((el.props.children as El).props.children as (El | null)[]).filter(Boolean);
+    expect(kids.map((k) => k?.type)).toEqual(['Icon', 'Text']);
+  });
+  it('draws the plus at the header size, and the words', async () => {
+    const el = await header();
+    const [icon, words] = (el.props.children as El).props.children as El[];
+    expect(icon?.props).toMatchObject({ name: 'plus', use: 'headerPlus', color: 'c' });
+    expect(words?.props.children).toBe('New client');
+  });
+  it('is a link with the touch overhang its screen gives it (44 px with the 40 px box)', async () => {
+    expect((await header()).props).toMatchObject({ role: 'link', hitSlopY: 2 });
+    const phone = await render({ kind: 'header', label: 'x', hitSlopY: 4, onPress: press });
+    expect(phone.props).toMatchObject({ role: 'button', hitSlopY: 4 });
+  });
+  it('every other kind keeps even side padding and the 20 px icon', async () => {
+    const el = await render({ kind: 'primary', label: 'Go', icon: 'up', onPress: press });
+    expect(el.props.contentStyle).toMatchObject({ paddingHorizontal: 0 });
+    expect(el.props.contentStyle).not.toHaveProperty('paddingStart');
+    const [icon] = (el.props.children as El).props.children as El[];
+    expect(icon?.props).toMatchObject({ name: 'up', use: 'default' });
+  });
+});

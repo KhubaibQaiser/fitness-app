@@ -14,6 +14,7 @@ vi.mock('@gymos/ui', () => ({
   GD_LIST: { tray: { padY: 8 } },
   gdPlateHeight: () => 92,
   gdRowHeight: (l: string) => (l === 'phone' ? 68 : 56),
+  GD_SHELL: { pad: { top: 24, end: 16, bottom: 24, start: 248 }, headerHeight: 76 },
   gdBreakpoint: (w: number) => (w >= 1280 ? 'desktop' : w >= 1024 ? 'compact' : 'phone'),
 }));
 
@@ -34,22 +35,22 @@ describe('clientsLayout (design.md 3.1 to 3.5)', () => {
   it('768 to 1023: the phone layout, centred at 520 wide', () => {
     expect(clientsLayout(800, 900, 0, 0)).toMatchObject({ list: 'phone', start: 156, width: 488 });
   });
-  it('desktop 1440x1000: column 144, 24, 356 x 976; title row 64; 24 under the list', () => {
+  it('desktop 1440x1000, in the sidebar shell (shared 9.33): column 248, 24, 356 x 976; the 76 px header; 24 under the list', () => {
     const l = clientsLayout(1440, 1000, 0, 0);
-    expect(l).toMatchObject({ bp: 'desktop', list: 'desktop', top: 24, start: 144, width: 356 });
+    expect(l).toMatchObject({ bp: 'desktop', list: 'desktop', top: 24, start: 248, width: 356 });
     expect(l.height).toBe(976);
-    expect(l.titleHeight).toBe(64);
+    expect(l.titleHeight).toBe(76);
     expect(l.padBottom).toBe(24);
     expect(l.loadingRows).toBe(12);
   });
   it('the server has no window (0 x 0): the column is never a negative height', () => {
     expect(clientsLayout(0, 0, 0, 0).height).toBe(0);
   });
-  it('compact 1100x760: column 128, 24, 304 x 736', () => {
+  it('compact 1100x760: column 248, 24, 304 x 736', () => {
     expect(clientsLayout(1100, 760, 0, 0)).toMatchObject({
       bp: 'compact',
       list: 'desktop',
-      start: 128,
+      start: 248,
       width: 304,
       height: 736,
     });
@@ -90,23 +91,23 @@ describe('where the rows start and how an arrow key scrolls (design.md 3.1, 4)',
 });
 
 describe("the tray's own box on desktop (ruled: as Today's rail, the title, plate and order line stay)", () => {
-  it('1440x1000: 208 down the column (64 + 92 + 52), 744 tall, 24 clear of the window bottom', () => {
-    expect(clientsTrayBox(clientsLayout(1440, 1000, 0, 0))).toEqual({ top: 208, height: 744 });
+  it('1440x1000: 220 down the column (76 + 92 + 52), 732 tall, 24 clear of the window bottom', () => {
+    expect(clientsTrayBox(clientsLayout(1440, 1000, 0, 0))).toEqual({ top: 220, height: 732 });
   });
   it('1920x1080, 1280x800 and compact 1024x768', () => {
-    expect(clientsTrayBox(clientsLayout(1920, 1080, 0, 0))).toEqual({ top: 208, height: 824 });
-    expect(clientsTrayBox(clientsLayout(1280, 800, 0, 0))).toEqual({ top: 208, height: 544 });
-    expect(clientsTrayBox(clientsLayout(1024, 768, 0, 0))).toEqual({ top: 208, height: 512 });
+    expect(clientsTrayBox(clientsLayout(1920, 1080, 0, 0))).toEqual({ top: 220, height: 812 });
+    expect(clientsTrayBox(clientsLayout(1280, 800, 0, 0))).toEqual({ top: 220, height: 532 });
+    expect(clientsTrayBox(clientsLayout(1024, 768, 0, 0))).toEqual({ top: 220, height: 500 });
   });
   it('a very short window never gives a negative box', () => {
-    expect(clientsTrayBox(clientsLayout(1440, 200, 0, 0))).toEqual({ top: 208, height: 0 });
+    expect(clientsTrayBox(clientsLayout(1440, 200, 0, 0))).toEqual({ top: 220, height: 0 });
   });
   it('under 1024 there is no box: the column scrolls', () => {
     expect(clientsTrayBox(clientsLayout(390, 844, 0, 0))).toBeNull();
     expect(clientsTrayBox(clientsLayout(1023, 900, 0, 0))).toBeNull();
   });
   it("the scrubber's strip is the box less 16 at each end; the phone keeps the shared strip", () => {
-    expect(clientsScrubStrip(clientsLayout(1440, 1000, 0, 0))).toEqual({ top: 224, height: 712 });
+    expect(clientsScrubStrip(clientsLayout(1440, 1000, 0, 0))).toEqual({ top: 236, height: 700 });
     expect(clientsScrubStrip(clientsLayout(390, 844, 0, 0))).toBeNull();
   });
   it('a new result set starts at the top of the tray on desktop, under the pinned plate on the phone', () => {
@@ -121,9 +122,9 @@ describe("clientsTitleHeight (5.1; the prototype's `.head`: min-height 48, 12 un
     expect(clientsTitleHeight(l, true)).toBe(52);
     expect(clientsTitleHeight(l, false)).toBe(48);
   });
-  it('desktop: 64 either way', () => {
+  it('desktop: the 76 px header either way', () => {
     const l = clientsLayout(1440, 1000, 0, 0);
-    expect(clientsTitleHeight(l, true)).toBe(64);
-    expect(clientsTitleHeight(l, false)).toBe(64);
+    expect(clientsTitleHeight(l, true)).toBe(76);
+    expect(clientsTitleHeight(l, false)).toBe(76);
   });
 });

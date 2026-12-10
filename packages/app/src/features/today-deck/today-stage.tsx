@@ -32,8 +32,9 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
         position: 'absolute',
         top: layout.top,
         height: layout.ch,
+        // The stage is the card's own column from 1024: the card starts at its left edge (2.5).
         width: layout.cardWidth,
-        alignSelf: 'center',
+        start: 0,
       };
   const openClients = () => m.navigate('/clients');
   const filter = m.deck?.filter ?? 'all';
@@ -98,7 +99,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
               pad={layout.cardPad}
               fading={m.skeletonFading}
               reduced={reduced}
-              backs={layout.phone}
+              backs={layout.turns}
             />
           ) : null}
           {m.deck === null ? null : (
@@ -109,7 +110,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
                 move: m.move,
                 moment: m.moment,
                 entrance: m.entrance,
-                phone: layout.phone,
+                turns: layout.turns,
                 reduced,
                 busy: m.busy,
                 ring: m.dom.ringEl,

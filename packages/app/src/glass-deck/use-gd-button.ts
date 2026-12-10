@@ -1,9 +1,10 @@
 'use client';
 
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, type TextStyle } from 'react-native';
 import {
   gdBreakpoint,
   gdButtonLook,
+  gdFontFace,
   GLASS_DECK_COLORS,
   useGlassDeckMode,
   useReducedMotion,
@@ -22,7 +23,14 @@ export const useGdButton = (kind: GdButtonKind, todayRow: boolean) => {
     look,
     lens: c.lens,
     color,
-    text: gdText(look.role, breakpoint, look.heavy),
+    text:
+      look.type === undefined
+        ? gdText(look.role, breakpoint, look.heavy)
+        : ({
+            ...gdFontFace('ui', 500),
+            fontSize: look.type.size,
+            lineHeight: look.type.line,
+          } as unknown as TextStyle),
     reduced: useReducedMotion(),
   };
 };

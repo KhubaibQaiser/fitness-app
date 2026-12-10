@@ -2,16 +2,11 @@
 
 import type { RefObject } from 'react';
 import { Text, View } from 'react-native';
-import {
-  GdRoll,
-  GdWeekRing,
-  type GdBreakpoint,
-  type GlassDeckColors,
-  type GlassLook,
-} from '@gymos/ui';
+import { GdRoll, GdWeekRing, type GlassDeckColors, type GlassLook } from '@gymos/ui';
 import { gdText } from '../../glass-deck/gd-text';
 import { countText } from './today-deck-copy';
 import type { DeckWeek } from './today-deck-data';
+import type { DeckLayout } from './today-deck-layout';
 import type { ViewHandle } from './today-view-handle';
 
 export type TodayWeekProps = {
@@ -20,7 +15,11 @@ export type TodayWeekProps = {
   done: number;
   bump: number;
   ready: boolean;
-  bp: GdBreakpoint;
+  /**
+   * The group's form (3.2, 2.5): the phone's; `header`, the phone's one step up beside the desktop title
+   * (52 px ring, 1024 to 1167); `compact` (88) and `desktop` (120) at the head of the detail column.
+   */
+  form: DeckLayout['week'];
   /** Under 375 px the phone drops "this week" (2.1). */
   tiny: boolean;
   /** Under 400 px the phone group tightens: gap 6, 4 px in on the left (today.html max-width 399px). */
@@ -33,7 +32,7 @@ export type TodayWeekProps = {
   textRef: RefObject<ViewHandle | null>;
 };
 
-const SIZE = { phone: 'small', compact: 'medium', desktop: 'large' } as const;
+const SIZE = { phone: 'small', header: 'header', compact: 'medium', desktop: 'large' } as const;
 
 /**
  * The week in the header (design.md 3.2): the ring with this week's done count, and "of N this week"
@@ -44,7 +43,7 @@ export const TodayWeek = ({
   done,
   bump,
   ready,
-  bp,
+  form,
   tiny,
   narrow,
   look,
@@ -52,16 +51,19 @@ export const TodayWeek = ({
   ringRef,
   textRef,
 }: TodayWeekProps) => {
-  const phone = bp === 'phone';
+  const phone = form === 'phone';
+  // The short words at the phone's sizes; from 1168 the long ones at the band's.
+  const short = phone || form === 'header';
+  const bp = short ? 'phone' : form;
   const total = week?.total ?? 0;
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        // Desktop: the group spans the header and tab rows (56 + 16 + 52), the ring centred in them (2.2).
-        minHeight: phone ? 56 : 124,
-        gap: phone ? (narrow ? 6 : 8) : bp === 'compact' ? 16 : 24,
+        // Phone: the title row's 56. Desktop: the ring's own height, the words centred on it (2.5).
+        ...(phone ? { minHeight: 56 } : {}),
+        gap: phone ? (narrow ? 6 : 8) : form === 'header' ? 8 : form === 'compact' ? 16 : 24,
         paddingStart: phone ? (narrow ? 4 : 8) : 0,
         paddingEnd: phone ? 16 : 0,
       }}
@@ -71,7 +73,7 @@ export const TodayWeek = ({
           done={week === null ? 0 : done}
           // A placeholder total while loading: the arc is not drawn (`empty`).
           total={week === null ? 1 : total}
-          size={SIZE[bp]}
+          size={SIZE[form]}
           bump={bump}
           ready={ready}
           empty={week === null}
@@ -85,10 +87,10 @@ export const TodayWeek = ({
         >
           {'of '}
           {/* The phone has no weekTotal size: the total is the line's own size at 650 (prototype `.roll`). */}
-          <Text style={phone ? { fontWeight: '650' as never } : gdText('weekTotal', bp)}>
+          <Text style={short ? { fontWeight: '650' as never } : gdText('weekTotal', bp)}>
             <GdRoll value={countText(total)} ready={ready} />
           </Text>
-          {phone ? (tiny ? '' : '\nthis week') : '\ncheck-ins done this week'}
+          {short ? (tiny ? '' : '\nthis week') : '\ncheck-ins done this week'}
         </Text>
       </View>
     </View>

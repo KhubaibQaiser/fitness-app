@@ -27,7 +27,8 @@ export type StackEnv = {
   move: DeckMove;
   moment: Moment | null;
   entrance: number;
-  phone: boolean;
+  /** The top card turns over for its back: the phone, and desktop's two panes (2.5). */
+  turns: boolean;
   reduced: boolean;
   busy: boolean;
   /** The week ring, where a done card flies (5.7). */
@@ -93,7 +94,7 @@ export const useTodayStack = (env: StackEnv) => {
     registry,
     keyOf,
     env.queue[0] ?? null,
-    env.phone,
+    env.turns,
     env.reduced,
     env.say,
     env.entrance,
@@ -185,7 +186,7 @@ export const useTodayStack = (env: StackEnv) => {
     front: top === undefined ? null : keyOf(top.id),
     blocked: env.busy,
     reduced: env.reduced,
-    canTurn: env.phone,
+    canTurn: env.turns,
     canSkip: env.queue.length > 1,
     light: env.light.current,
     skipButton: env.skipButton.current,
