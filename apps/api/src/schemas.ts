@@ -441,6 +441,37 @@ export const okResponse = z.object({ ok: z.boolean() });
 
 const isoInstant = z.iso.datetime({ offset: true });
 
+/** One notice in the Inbox list (Inbox design 10.1, 10.2). */
+export const notificationItem = z
+  .object({
+    id: z.string(),
+    type: z.enum([
+      'CHECKIN_DUE',
+      'CHECKIN_OVERDUE',
+      'OFF_TRACK',
+      'RED_FLAG',
+      'PLAN_NEEDS_REVIEW',
+      'PLAN_PUBLISHED',
+      'MILESTONE',
+      'SYSTEM',
+    ]),
+    priority: z.enum(['HIGH', 'NORMAL']),
+    payload: anyObject,
+    deepLink: z.string().nullable(),
+    readAt: isoInstant.nullable(),
+    createdAt: isoInstant,
+    clientName: z.string().nullable().openapi({
+      description:
+        "The client's name: the payload's, or the client row's for a plan-blocked notice (its payload has none).",
+    }),
+    overdueDays: z.number().int().nullable().openapi({
+      description:
+        "An overdue check-in's calendar days overdue today in its outlet's zone; null for other kinds.",
+    }),
+  })
+  .openapi('Notification');
+export const notificationList = z.object({ items: z.array(notificationItem) });
+
 const clientScopeChoice = z.enum(['mine', 'all']).openapi('ClientScope', {
   description:
     "mine: the signed-in coach's assigned clients. all: every client the principal's roles may list (a COACH-only principal still gets only their own).",

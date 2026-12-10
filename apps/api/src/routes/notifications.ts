@@ -17,7 +17,9 @@ export const registerNotificationRoutes = (app: GymosApp, bind: RouteBind): void
       method: 'get',
       path: '/v1/notifications',
       operationId: 'listNotifications',
-      responses: { 200: { description: 'Notifications (desc)', ...json(dto.objectList) } },
+      responses: {
+        200: { description: 'The latest 50 notices, newest first', ...json(dto.notificationList) },
+      },
     }),
     async (c) => {
       authorize(c, 'notification.read', { ownerUserId: c.get('principal').userId });
@@ -28,7 +30,7 @@ export const registerNotificationRoutes = (app: GymosApp, bind: RouteBind): void
         createdAt: toStrictIso(n.createdAt),
         readAt: n.readAt === null ? null : toStrictIso(n.readAt),
       }));
-      return c.json({ items });
+      return c.json({ items }, 200);
     },
   );
 
