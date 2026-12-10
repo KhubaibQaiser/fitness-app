@@ -1,36 +1,110 @@
 import { describe, expect, it } from 'vitest';
-import { toolsBadFields, toolsGroupError } from './tools-fields';
+import type { UnitPrefs } from '@gymos/core/units';
+import { toolsBadFields, toolsBody, toolsGroupError, type ToolsFieldValues } from './tools-fields';
+
+const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
+const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
+const OK: ToolsFieldValues = {
+  weight: '75',
+  age: '30',
+  heightCm: '175',
+  heightFt: '5',
+  heightIn: '9',
+  kcal: '2200',
+};
+const ALL = ['weight', 'age', 'heightCm', 'heightFt', 'heightIn', 'kcal'] as const;
+const bad = (over: Partial<ToolsFieldValues>, units = METRIC, ids: readonly string[] = ALL) =>
+  toolsBadFields({ ...OK, ...over }, units, ids as typeof ALL);
 
 describe('field checks (Tools 5.5)', () => {
-  it('marks a value that is not a number above 0; inches may be 0', () => {
-    expect(
-      toolsBadFields({ weight: '0', age: 'abc', heightCm: '', heightIn: '0', kcal: '2200' }),
-    ).toEqual(['weight', 'age', 'heightCm']);
-    expect(toolsBadFields({ heightIn: '-1', heightFt: '5' })).toEqual(['heightIn']);
-    expect(toolsBadFields({ weight: '75.5', age: '30' })).toEqual([]);
+  it('marks a value that is not a number, in the wells’ order', () => {
+    expect(bad({ weight: '0', age: 'abc', heightCm: '', kcal: '2200' })).toEqual([
+      'weight',
+      'age',
+      'heightCm',
+    ]);
+    expect(bad({})).toEqual([]);
+  });
+
+  it('checks only the fields asked for', () => {
+    expect(bad({ weight: '0', age: '0' }, METRIC, ['age'])).toEqual(['age']);
+  });
+
+  it('rejects Infinity and values past what a number can hold', () => {
+    expect(bad({ weight: 'Infinity', kcal: '1e400' })).toEqual(['weight', 'kcal']);
+  });
+
+  it.each([
+    ['age', '9', '10', '120', '121'],
+    ['weight', '19.9', '20', '400', '400.1'],
+    ['heightCm', '99.9', '100', '305', '305.1'],
+  ] as const)('holds %s to its range', (id, below, low, high, above) => {
+    expect(bad({ [id]: below })).toEqual([id]);
+    expect(bad({ [id]: low })).toEqual([]);
+    expect(bad({ [id]: high })).toEqual([]);
+    expect(bad({ [id]: above })).toEqual([id]);
+  });
+
+  it('holds lb and ft and in to the same range', () => {
+    expect(bad({ weight: '44' }, IMPERIAL)).toEqual(['weight']);
+    expect(bad({ weight: '45' }, IMPERIAL)).toEqual([]);
+    expect(bad({ weight: '882' }, IMPERIAL)).toEqual(['weight']);
+    expect(bad({ heightFt: '3', heightIn: '3' }, IMPERIAL)).toEqual(['heightFt']);
+    expect(bad({ heightFt: '3', heightIn: '4' }, IMPERIAL)).toEqual([]);
+    expect(bad({ heightFt: '10', heightIn: '1' }, IMPERIAL)).toEqual(['heightFt']);
+  });
+
+  it('takes empty inches as 0, and marks inches only when they are not a number of 0 or more', () => {
+    expect(bad({ heightFt: '6', heightIn: '' }, IMPERIAL)).toEqual([]);
+    expect(bad({ heightIn: '0' }, IMPERIAL)).toEqual([]);
+    expect(bad({ heightIn: '-1' }, IMPERIAL)).toEqual(['heightIn']);
+    expect(bad({ heightIn: 'x' }, IMPERIAL)).toEqual(['heightIn']);
+  });
+});
+
+describe('the body the calculators work from', () => {
+  it('converts to kg and cm when every value is in range', () => {
+    expect(toolsBody(OK, METRIC)).toEqual({ weightKg: 75, heightCm: 175, ageYears: 30 });
+    const imperial = toolsBody({ ...OK, weight: '165', heightIn: '' }, IMPERIAL);
+    expect(imperial.weightKg).toBeCloseTo(74.84, 2);
+    expect(imperial.heightCm).toBe(152.4);
+  });
+
+  it('gives null for a value out of range, so no calculator works from it', () => {
+    expect(toolsBody({ ...OK, weight: '1e300', age: '500', heightCm: '20' }, METRIC)).toEqual({
+      weightKg: null,
+      heightCm: null,
+      ageYears: null,
+    });
   });
 });
 
 describe('the group error line (shared 9.37, Tools 5.5)', () => {
-  it('names one field', () => {
-    expect(toolsGroupError(['weight'])).toBe('Weight needs a number above 0.');
-    expect(toolsGroupError(['kcal'])).toBe('Daily calories needs a number above 0.');
+  it('names one field and what to enter, in the coach’s unit', () => {
+    expect(toolsGroupError(['weight'], METRIC)).toBe('Weight needs a number from 20 to 400 kg.');
+    expect(toolsGroupError(['weight'], IMPERIAL)).toBe('Weight needs a number from 45 to 881 lb.');
+    expect(toolsGroupError(['heightFt'], IMPERIAL)).toBe(
+      'Height needs a number from 3 ft 4 in to 10 ft.',
+    );
+    expect(toolsGroupError(['kcal'], METRIC)).toBe('Daily calories needs a number above 0.');
   });
 
   it('names several in the well order, height once', () => {
-    expect(toolsGroupError(['weight', 'age', 'heightCm'])).toBe(
-      'Weight, age and height need a number above 0.',
+    expect(toolsGroupError(['weight', 'age', 'heightCm'], METRIC)).toBe(
+      'Weight needs a number from 20 to 400 kg, age from 10 to 120 and height from 100 to 305 cm.',
     );
-    expect(toolsGroupError(['heightFt', 'heightIn', 'weight'])).toBe(
-      'Weight and height need a number above 0.',
+    expect(toolsGroupError(['heightFt', 'heightIn', 'weight'], IMPERIAL)).toBe(
+      'Weight needs a number from 45 to 881 lb and height from 3 ft 4 in to 10 ft.',
     );
   });
 
-  it('has its own sentence for inches below 0 alone', () => {
-    expect(toolsGroupError(['heightIn'])).toBe("Height in inches can't be below 0.");
+  it('has its own sentence for the inches alone', () => {
+    expect(toolsGroupError(['heightIn'], IMPERIAL)).toBe(
+      'Height in inches needs a number, 0 or more.',
+    );
   });
 
   it('is empty when nothing is bad', () => {
-    expect(toolsGroupError([])).toBeUndefined();
+    expect(toolsGroupError([], METRIC)).toBeUndefined();
   });
 });

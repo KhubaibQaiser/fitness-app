@@ -1,22 +1,25 @@
 import {
   bmr as calcBmr,
   tdee as calcTdee,
+  calorieChange,
+  KCAL_PER_G,
   type ActivityLevel,
   type GoalPreset,
   type GoalRate,
+  type MacroPart,
   type Sex,
 } from '@gymos/core/nutrition';
-import { formatWeight, parseWeight, type UnitPrefs } from '@gymos/core/units';
+import { formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
 import { bmiCategory, bmiOf, type BmiCategory } from '../../lib/bmi';
-import { parsePositive, resolveHeightCmInput } from '../../lib/height-units';
-import { macroGrams, macroPreset } from '../../lib/macro-split';
+import { parsePositive } from '../../lib/height-units';
+import { macroPreset, macroSplit } from '../../lib/macro-split';
 import { buildPaceControlView, type PaceControlView } from '../../lib/pace-control';
+import { toolsBody } from './tools-fields';
 
 /**
  * What each calculator shows (Tools 5.3), worked out from the inputs as text. Every number is the engine's
- * (`packages/core` through `buildPaceControlView`) or the shipped calculator's (`lib/bmi.ts`,
- * `lib/macro-split.ts`); this file only words and formats them.
+ * (`packages/core`, directly or through `buildPaceControlView`); this file only words and formats them.
  */
 
 export const TOOLS_DASH = '–';
@@ -72,14 +75,8 @@ const weeklyWords = (kgPerWeek: number, unit: UnitPrefs['weight']): string | nul
 };
 
 export const toolsTdeeView = (input: ToolsTdeeInput): ToolsTdeeView => {
-  const w = parsePositive(input.weight);
-  const weightKg = w !== null ? parseWeight(w, input.units.weight) : null;
-  const heightCm = resolveHeightCmInput(input.units.height, {
-    cm: input.heightCm,
-    ft: input.heightFt,
-    inches: input.heightIn,
-  });
-  const ageYears = parsePositive(input.age);
+  // Only values inside the fields' ranges reach the engine (Tools 5.5).
+  const { weightKg, heightCm, ageYears } = toolsBody(input, input.units);
   const multiplier = `BMR × ${input.activity}, ${activityName(input.activity).toLowerCase()}`;
   if (weightKg === null || heightCm === null || ageYears === null)
     return {
@@ -111,9 +108,8 @@ export const toolsTdeeView = (input: ToolsTdeeInput): ToolsTdeeView => {
   let line: ToolsLine = { tone: null, text: weekly ?? 'At TDEE' };
   if (pace.warning === 'floor') line = { tone: 'flag', text: 'Below the minimum' };
   else if (pace.warning === 'beyond') line = { tone: 'over', text: 'Beyond Aggressive' };
-  // ponytail: the change is the engine's target less its TDEE, both already the engine's; no formula here.
-  const change = pace.value - tdeeKcal;
-  const pct = Math.round((change / tdeeKcal) * 100);
+  const change = calorieChange(tdeeKcal, pace.value);
+  const pctWords = change.pct === null ? '' : `, ${signed(change.pct)}% of TDEE`;
   return {
     target: kcal(pace.value),
     line,
@@ -126,8 +122,8 @@ export const toolsTdeeView = (input: ToolsTdeeInput): ToolsTdeeView => {
       { name: 'TDEE', small: multiplier, value: `${kcal(tdeeKcal)} kcal` },
       {
         name: 'Change',
-        small: change === 0 ? 'At TDEE' : `${pace.label} pace, ${signed(pct)}% of TDEE`,
-        value: `${signed(change)} kcal a day`,
+        small: change.kcal === 0 ? 'At TDEE' : `${pace.label} pace${pctWords}`,
+        value: `${signed(change.kcal)} kcal a day`,
       },
     ],
     pace,
@@ -169,13 +165,7 @@ export const toolsBmiView = (
   input: { weight: string; heightCm: string; heightFt: string; heightIn: string },
   units: UnitPrefs,
 ): ToolsBmiView => {
-  const w = parsePositive(input.weight);
-  const weightKg = w !== null ? parseWeight(w, units.weight) : null;
-  const heightCm = resolveHeightCmInput(units.height, {
-    cm: input.heightCm,
-    ft: input.heightFt,
-    inches: input.heightIn,
-  });
+  const { weightKg, heightCm } = toolsBody({ ...input, age: '' }, units);
   const bmi = bmiOf(weightKg, heightCm);
   if (bmi === null)
     return {
@@ -206,27 +196,27 @@ export type ToolsMacroPart = {
 export const toolsMacroView = (presetId: string, kcalRaw: string) => {
   const preset = macroPreset(presetId);
   const calories = parsePositive(kcalRaw);
-  const grams = calories !== null ? macroGrams(calories, preset) : null;
+  const split = calories !== null ? macroSplit(calories, preset) : null;
   const part = (
     name: ToolsMacroPart['name'],
-    g: number | undefined,
+    m: MacroPart | undefined,
     share: number,
     perGram: number,
   ): ToolsMacroPart => ({
     name,
-    grams: g === undefined ? TOOLS_DASH : kcal(g),
+    grams: m === undefined ? TOOLS_DASH : kcal(m.grams),
     share,
-    kcal: calories === null ? TOOLS_DASH : `${kcal(Math.round((calories * share) / 100))} kcal`,
+    kcal: m === undefined ? TOOLS_DASH : `${kcal(m.kcal)} kcal`,
     kcalLine: `${share}% of the day, at ${perGram} kcal per gram`,
   });
   return {
     label: preset.label,
     detail: `protein ${preset.proteinPct}%, fat ${preset.fatPct}%, carbs ${preset.carbPct}%`,
-    empty: grams === null,
+    empty: split === null,
     parts: [
-      part('Protein', grams?.protein, preset.proteinPct, 4),
-      part('Fat', grams?.fat, preset.fatPct, 9),
-      part('Carbs', grams?.carb, preset.carbPct, 4),
+      part('Protein', split?.protein, preset.proteinPct, KCAL_PER_G.protein),
+      part('Fat', split?.fat, preset.fatPct, KCAL_PER_G.fat),
+      part('Carbs', split?.carbs, preset.carbPct, KCAL_PER_G.carbs),
     ],
   };
 };

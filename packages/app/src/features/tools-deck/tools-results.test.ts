@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bmr, tdee } from '@gymos/core/nutrition';
+import { bmr, calorieChange, tdee } from '@gymos/core/nutrition';
 import { buildPaceControlView } from '../../lib/pace-control';
 import {
   toolsBmiView,
@@ -53,9 +53,43 @@ describe('TDEE (Tools 5.3): every number from packages/core', () => {
   it('flags a target below the floor and beyond Aggressive in the hero', () => {
     const floor = toolsTdeeView({ ...START, targetKcal: 900 });
     expect(floor.line).toEqual({ tone: 'flag', text: 'Below the minimum' });
-    const lowWeight = toolsTdeeView({ ...START, weight: '120', targetKcal: 2000 });
-    if (lowWeight.pace?.warning === 'beyond')
-      expect(lowWeight.line).toEqual({ tone: 'over', text: 'Beyond Aggressive' });
+    // 1,800 kcal for this 75 kg man is past the Aggressive pace and above his 1,500 kcal floor.
+    const beyond = toolsTdeeView({ ...START, targetKcal: 1800 });
+    expect(beyond.pace?.warning).toBe('beyond');
+    expect(beyond.line).toEqual({ tone: 'over', text: 'Beyond Aggressive' });
+  });
+
+  it('shows the Change row from the engine’s calorieChange', () => {
+    const body = { sex: 'M', ageYears: 30, heightCm: 175, weightKg: 75, activity: 1.55 } as const;
+    const v = toolsTdeeView({ ...START, targetKcal: 1800 });
+    const change = calorieChange(tdee(body), 1800);
+    expect(change).toEqual({ kcal: -833, pct: -32 });
+    expect(v.rows[2]).toEqual({
+      name: 'Change',
+      small: 'Custom pace, −32% of TDEE',
+      value: '−833 kcal a day',
+    });
+    const up = toolsTdeeView({ ...START, preset: 'GAIN' });
+    const upChange = calorieChange(tdee(body), up.pace?.value ?? Number.NaN);
+    expect(up.rows[2]?.value).toBe(`+${upChange.kcal} kcal a day`);
+    expect(up.rows[2]?.small).toBe(`Standard pace, +${upChange.pct}% of TDEE`);
+  });
+
+  it('works from no value out of range, so no NaN or Infinity reaches the screen', () => {
+    for (const over of [
+      { weight: '1e308' },
+      { age: '500' },
+      { heightCm: '20' },
+      { weight: 'Infinity' },
+    ]) {
+      const v = toolsTdeeView({ ...START, ...over });
+      expect(v.target).toBe('–');
+      expect(v.pace).toBeNull();
+    }
+    const units = { weight: 'kg', height: 'cm', length: 'cm' } as const;
+    expect(
+      toolsBmiView({ weight: '1e308', heightCm: '175', heightFt: '', heightIn: '' }, units).value,
+    ).toBe('–');
   });
 
   it('reads Maintain at TDEE', () => {
@@ -89,6 +123,15 @@ describe('BMI (Tools 5.3): the shipped calculation and cut points', () => {
     expect(v.marker).toBeCloseTo((75 / 1.75 ** 2 - 15) / 25, 5);
   });
 
+  it('reads lb and ft and in', () => {
+    const v = toolsBmiView(
+      { weight: '165', heightCm: '', heightFt: '5', heightIn: '9' },
+      { weight: 'lb', height: 'ft_in', length: 'in' },
+    );
+    expect(v.value).toBe('24.4');
+    expect(v.category).toBe('Normal');
+  });
+
   it('places the marker inside the scale, and hides it with no BMI', () => {
     const units = { weight: 'kg', height: 'cm', length: 'cm' } as const;
     expect(
@@ -113,7 +156,13 @@ describe('Macro split (Tools 5.3): the shipped presets and grams', () => {
       ['Carbs', '220', 40],
     ]);
     expect(v.parts[0]?.kcalLine).toBe('30% of the day, at 4 kcal per gram');
-    expect(v.parts[0]?.kcal).toBe('660 kcal');
+    expect(v.parts[1]?.kcalLine).toBe('30% of the day, at 9 kcal per gram');
+    expect(v.parts.map((p) => p.kcal)).toEqual(['660 kcal', '657 kcal', '880 kcal']);
+  });
+
+  it('gives each macro’s kcal from its rounded grams (67 g of fat is 603 kcal)', () => {
+    const v = toolsMacroView('balanced', '2000');
+    expect(v.parts[1]).toMatchObject({ grams: '67', kcal: '603 kcal' });
   });
 
   it('keeps the shares with dashes when the calories are empty', () => {

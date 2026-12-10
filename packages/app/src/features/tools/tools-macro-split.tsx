@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Body, Card, FormField, Muted, Stat, useFocusChain, XStack, YStack } from '@gymos/ui';
-import { MACRO_PRESETS, macroGrams } from '../../lib/macro-split';
+import { MACRO_PRESETS, macroSplit } from '../../lib/macro-split';
 
 const DEFAULT_PRESET = MACRO_PRESETS[0];
 
@@ -18,10 +18,10 @@ export const ToolsMacroSplit = () => {
 
   const preset = MACRO_PRESETS.find((p) => p.id === presetId) ?? DEFAULT_PRESET;
   const calories = parsePositive(kcal);
-  const grams = calories !== null ? macroGrams(calories, preset) : null;
-  const proteinG = grams?.protein ?? null;
-  const fatG = grams?.fat ?? null;
-  const carbG = grams?.carb ?? null;
+  const split = calories !== null ? macroSplit(calories, preset) : null;
+  const proteinG = split?.protein.grams ?? null;
+  const fatG = split?.fat.grams ?? null;
+  const carbG = split?.carbs.grams ?? null;
 
   const chain = useFocusChain(['kcal']);
 

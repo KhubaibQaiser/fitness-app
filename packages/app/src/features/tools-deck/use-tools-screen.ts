@@ -64,13 +64,13 @@ export const useToolsScreen = () => {
   const setValue = (id: ToolsFieldId, next: string) => {
     if (id === 'weight') setWeight(next);
     else setText((t) => ({ ...t, [id]: next }));
-    // A marked field is checked again on each keystroke (shared 9.37).
-    if (marked.includes(id) && toolsBadFields({ [id]: next }).length === 0)
-      setMarked((m) => m.filter((x) => x !== id));
+    // Marked fields are checked again on each keystroke (shared 9.37); feet and inches check each other.
+    const nextValues = { ...values, [id]: next };
+    setMarked((m) => toolsBadFields(nextValues, units, m));
   };
   // A field is checked when it is left.
   const check = (id: ToolsFieldId) => {
-    const bad = toolsBadFields({ [id]: values[id] }).length > 0;
+    const bad = toolsBadFields(values, units, [id]).length > 0;
     setMarked((m) => (bad ? (m.includes(id) ? m : [...m, id]) : m.filter((x) => x !== id)));
   };
 
@@ -134,7 +134,7 @@ export const useToolsScreen = () => {
     setValue,
     check,
     bad,
-    groupError: toolsGroupError(bad),
+    groupError: toolsGroupError(bad, units),
     sex,
     setSex,
     activity,
