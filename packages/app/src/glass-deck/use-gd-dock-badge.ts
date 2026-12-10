@@ -16,13 +16,14 @@ import {
  * Web: the Inbox count's motion (9.3). It arrives and leaves by opacity over 240 ms and scale .4 to 1 over
  * 390 ms on the control spring; when the number rises it pops to 1.16 at 35% of 420 ms, each segment on the
  * control spring (10.10). Reduced motion: a 120 ms fade, no scale, no pop. `shown` keeps the last words
- * while the badge leaves. Native: `use-gd-dock-badge.native.ts`.
+ * while the badge leaves; it is null until the first count, which is then drawn still (the figure rolls only
+ * from one count to the next). Native: `use-gd-dock-badge.native.ts`.
  */
 export const useGdDockBadge = (badge: string | null) => {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const reduced = useReducedMotion();
   const mode = useGlassDeckMode();
-  const [shown, setShown] = useState(badge ?? '');
+  const [shown, setShown] = useState(badge);
   if (badge !== null && badge !== shown) setShown(badge);
   const before = useRef(badge);
   useEffect(() => {

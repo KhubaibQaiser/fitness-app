@@ -35,18 +35,21 @@ export const GdDockBadge = ({ badge, onIcon }: { badge: string | null; onIcon: b
         style,
       ]}
     >
-      <GdSegmentCount
-        count={shown}
-        rolls
-        style={
-          {
-            ...gdFontFace('ui', B.weight),
-            fontSize: B.fontSize,
-            lineHeight: B.lineHeight,
-            color: c.onLens,
-          } as unknown as TextStyle
-        }
-      />
+      {shown === null ? null : (
+        // Mounted with the first count: a roll starts only when a count replaces another.
+        <GdSegmentCount
+          count={shown}
+          rolls
+          style={
+            {
+              ...gdFontFace('ui', B.weight),
+              fontSize: B.fontSize,
+              lineHeight: B.lineHeight,
+              color: c.onLens,
+            } as unknown as TextStyle
+          }
+        />
+      )}
     </View>
   );
 };
