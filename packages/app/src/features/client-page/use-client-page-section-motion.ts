@@ -3,11 +3,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssBezier, GD_BEZIER, gdSpringCurve, gdSpringEasing } from '@gymos/ui';
 import type { ClientHubTabId } from '../client-detail/client-hub-tabs';
+import { leave } from './client-page-section-leave';
 
 const ORDER: readonly ClientHubTabId[] = ['overview', 'journey', 'plan', 'history'];
-/** The old section's blocks leave first (shared 10.11): 90 ms, 12 px toward the side they leave by. */
-const LEAVE_MS = 90;
-const LEAVE_PX = 12;
 /** The new blocks arrive from 24 px on the side they lie on, on the control spring at its settle time. */
 const ARRIVE_PX = 24;
 const BLOCKS = '.pg>.r-main,.pg>.r-side,.pg>.old';
@@ -96,20 +94,17 @@ export const useClientPageSectionMotion = (
       );
       setShown(to);
     };
-    if (reduced) {
-      place();
-      return;
-    }
-    dir.current = ORDER.indexOf(to) > ORDER.indexOf(from) ? 1 : -1;
-    for (const el of all(BLOCKS))
-      el.animate(
-        [
-          { opacity: 1, transform: 'none' },
-          { opacity: 0, transform: `translateX(${-dir.current * LEAVE_PX}px)` },
-        ],
-        { duration: LEAVE_MS, easing: cssBezier(GD_BEZIER.scriptIn), fill: 'forwards' },
-      );
-    timer.current = setTimeout(place, LEAVE_MS);
+    if (!reduced) dir.current = ORDER.indexOf(to) > ORDER.indexOf(from) ? 1 : -1;
+    leave({
+      timer,
+      dir: dir.current,
+      easing: cssBezier(GD_BEZIER.scriptIn),
+      blocks: () => all(BLOCKS),
+      reduced,
+      to,
+      shown,
+      place,
+    });
   };
 
   useLayoutEffect(() => {

@@ -8,7 +8,9 @@ import {
   chartLegend,
   chartRanges,
   clientPageChart,
+  GOAL_RANGE_MIN,
   weighInsOf,
+  weighInsSinceGoal,
   type ChartRange,
   type ChartSection,
 } from './client-page-chart';
@@ -34,7 +36,9 @@ export const useClientPageChart = (
   say: (words: string) => void,
 ) => {
   const [picked, setRange] = useState<ChartRange>('recent');
-  const range: ChartRange = picked === 'goal' && series.goal === null ? 'recent' : picked;
+  const sinceGoal = weighInsSinceGoal(series);
+  // Goal is drawn from two weigh-ins since the goal began: before that the page is on Recent, caption and name too.
+  const range: ChartRange = picked === 'goal' && sinceGoal < GOAL_RANGE_MIN ? 'recent' : picked;
   const target = clientPageChart(series, section, range);
   const key = target === null ? '' : JSON.stringify(target);
   const [shown, setShown] = useState<GdChartModel | null>(target);
@@ -64,7 +68,7 @@ export const useClientPageChart = (
   return {
     model: target === null ? null : (shown ?? target),
     caption,
-    ranges: chartRanges(section, weighIns, series.goal !== null),
+    ranges: chartRanges(section, weighIns, sinceGoal),
     range,
     legend: chartLegend(series, section),
     onRange: (id: string) => {

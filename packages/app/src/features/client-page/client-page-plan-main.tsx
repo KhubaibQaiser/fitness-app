@@ -48,7 +48,7 @@ export const ClientPagePlanMain = ({
       </View>
       <View className="in mbar" role="img" aria-label={b.barName}>
         {b.macros.map((m) => (
-          <i key={m.id} style={{ flexGrow: m.share, '--a': SHADE[m.id] } as never} />
+          <i key={m.id} style={{ flexGrow: m.kcal, '--a': SHADE[m.id] } as never} />
         ))}
       </View>
       <p className="in mac">

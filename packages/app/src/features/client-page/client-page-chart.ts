@@ -92,6 +92,7 @@ export const clientPageChart = (
   let t1 = z.d;
   let lo = Math.min(...pts.map((p) => p.w));
   let hi = Math.max(...pts.map((p) => p.w));
+  const weighedSince = v.some((p) => p.d >= d0);
   const dataLo = lo;
   const dataHi = hi;
   let goalShown = false;
@@ -155,8 +156,16 @@ export const clientPageChart = (
             : {}),
       }));
   const words = (d: number, inSentence = false) => dateWords(isoOf(d), s.today, inSentence);
+  // The path is a projection: it says so, and names the goal as reached or held instead of a date when it is.
+  const est = jr ? journeyEstimate(g, z.w, s.today) : null;
+  const goalEnd =
+    est?.hold === true
+      ? `The goal of ${target === null ? '' : kg(target)} is held.`
+      : est?.reached === true
+        ? `The goal of ${target === null ? '' : kg(target)} is reached.`
+        : `The estimated path reaches the goal of ${target === null ? '' : kg(target)} about ${words(dProj)}.`;
   const name = jr
-    ? `Weight from ${kg(g.startWeightKg)} on ${words(d0)} to ${kg(z.w)} now, and the path to the goal of ${kg(target)}, about ${words(dProj)}.`
+    ? `Weight from ${kg(g.startWeightKg)} on ${words(d0)}${weighedSince ? ` to ${kg(z.w)} now` : ', with no weigh-in since the goal began'}. ${goalEnd}`
     : `${pts.length} weigh-ins from ${words(a.d)} to ${words(z.d, true)}: ${kg(a.w)} to ${kg(z.w)}, lowest ${kg(dataLo)}, highest ${kg(dataHi)}.${target === null || g === null ? '' : ` The goal is ${kg(target)}.`}`;
   return {
     scale: { lo, span, low: lo, high: hi },
@@ -188,9 +197,20 @@ export const chartCaption = (section: ChartSection, range: ChartRange, weighIns:
         ? 'All weigh-ins'
         : `Last ${Math.min(RECENT, weighIns)} weigh-ins`;
 
-/** The range control's options for this client: hidden under 3 weigh-ins and on Journey; Goal only with a goal. */
-export const chartRanges = (section: ChartSection, weighIns: number, goal: boolean) =>
-  section === 'journey' || weighIns < 3 ? [] : CHART_RANGES.filter((r) => r.id !== 'goal' || goal);
+/** Weigh-ins on or after the day the goal began: 0 without a goal. */
+export const weighInsSinceGoal = (s: ProgressSeries): number => {
+  const d0 = s.goal === null ? null : dayNo(s.goal.startDate);
+  return d0 === null ? 0 : weighInsOf(s).filter((p) => p.d >= d0).length;
+};
+
+/** The range "Goal" draws a line from two weigh-ins since the goal began; before that the option is not offered. */
+export const GOAL_RANGE_MIN = 2;
+
+/** The range control's options for this client: hidden under 3 weigh-ins and on Journey; Goal from two weigh-ins since the goal began. */
+export const chartRanges = (section: ChartSection, weighIns: number, sinceGoal: number) =>
+  section === 'journey' || weighIns < 3
+    ? []
+    : CHART_RANGES.filter((r) => r.id !== 'goal' || sinceGoal >= GOAL_RANGE_MIN);
 
 /** Journey's legend (shared 9.18): only with a weekly pace; the first two items only from two weigh-ins. */
 export const chartLegend = (s: ProgressSeries, section: ChartSection) => {

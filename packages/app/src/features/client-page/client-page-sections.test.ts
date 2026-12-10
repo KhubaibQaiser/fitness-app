@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientDetail, Goal, ProgressEvent, ProgressSeries } from '@gymos/contracts';
-import { chartCaption, chartLegend, chartRanges, clientPageChart } from './client-page-chart';
+import {
+  chartCaption,
+  chartLegend,
+  chartRanges,
+  clientPageChart,
+  weighInsSinceGoal,
+} from './client-page-chart';
 import { journeyRail } from './client-page-journey';
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
 import { sentenceText } from './client-page-view';
@@ -129,8 +135,35 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
     expect(m.marks[1][0]).toBeCloseTo(50);
     expect(m.goalOpacity).toBe(1);
     expect(m.name).toBe(
-      'Weight from 88.0 kg on Thu 1 Oct to 83.0 kg now, and the path to the goal of 78.0 kg, about Thu 18 Feb 2027.',
+      'Weight from 88.0 kg on Thu 1 Oct to 83.0 kg now. The estimated path reaches the goal of 78.0 kg about Thu 18 Feb 2027.',
     );
+  });
+  it('names Journey with no weigh-in since the goal began without a "now" weight', () => {
+    const m = clientPageChart(series([vitals('2026-09-20', 90)]), 'journey', 'recent');
+    expect(m?.name).toMatch(
+      /^Weight from 88\.0 kg on Thu 1 Oct, with no weigh-in since the goal began\. /,
+    );
+    expect(m?.name).not.toContain('now');
+    expect(m?.name).toContain('estimated');
+  });
+  it('names Journey as reached, not a date, once the goal weight is passed', () => {
+    const m = clientPageChart(series([vitals('2026-12-10', 77.5)]), 'journey', 'recent');
+    expect(m?.name).toBe(
+      'Weight from 88.0 kg on Thu 1 Oct to 77.5 kg now. The goal of 78.0 kg is reached.',
+    );
+  });
+  it('counts weigh-ins since the goal began, and offers Goal only from two', () => {
+    const before = [vitals('2026-09-20', 90), vitals('2026-09-25', 89), vitals('2026-09-28', 89)];
+    const s1 = series([...before, vitals('2026-10-05', 87)]);
+    expect(weighInsSinceGoal(s1)).toBe(1);
+    expect(chartRanges('overview', 4, weighInsSinceGoal(s1)).map((r) => r.id)).toEqual([
+      'recent',
+      'all',
+    ]);
+    const s2 = series([...before, vitals('2026-10-05', 87), vitals('2026-10-12', 86)]);
+    expect(weighInsSinceGoal(s2)).toBe(2);
+    expect(chartRanges('overview', 5, weighInsSinceGoal(s2)).map((r) => r.id)).toContain('goal');
+    expect(weighInsSinceGoal(series(before, null))).toBe(0);
   });
   it('names the Overview plot with its range, lows and highs and the goal', () => {
     const m = clientPageChart(series(onPath), 'overview', 'recent');
@@ -143,10 +176,10 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
     expect(chartCaption('overview', 'recent', 20)).toBe('Last 8 weigh-ins');
     expect(chartCaption('overview', 'goal', 20)).toBe('Since the goal began');
     expect(chartCaption('journey', 'all', 20)).toBe('The path to the goal');
-    expect(chartRanges('overview', 3, true).map((r) => r.id)).toEqual(['recent', 'goal', 'all']);
-    expect(chartRanges('overview', 3, false).map((r) => r.id)).toEqual(['recent', 'all']);
-    expect(chartRanges('overview', 2, true)).toEqual([]);
-    expect(chartRanges('journey', 9, true)).toEqual([]);
+    expect(chartRanges('overview', 3, 2).map((r) => r.id)).toEqual(['recent', 'goal', 'all']);
+    expect(chartRanges('overview', 3, 1).map((r) => r.id)).toEqual(['recent', 'all']);
+    expect(chartRanges('overview', 2, 5)).toEqual([]);
+    expect(chartRanges('journey', 9, 5)).toEqual([]);
     expect(chartLegend(series(onPath), 'journey').map((l) => l.label)).toEqual([
       'Weigh-ins',
       'From here',
@@ -220,7 +253,7 @@ describe('Plan (design 5.9)', () => {
     });
     expect(b.macros.map((m) => m.grams)).toEqual([150, 210, 70]);
     expect(b.barName).toBe(
-      "Share of the day's energy: protein 29 percent, carbohydrate 41 percent, fat 30 percent",
+      "Split of the macros' energy: protein 29 percent, carbohydrate 41 percent, fat 30 percent",
     );
   });
   it('a draft says the live version stays; needs review warns', () => {

@@ -1,5 +1,5 @@
 import type { ClientDetail, ProgressSeries } from '@gymos/contracts';
-import { formatRestrictionLabel, KCAL_PER_G } from '@gymos/core/nutrition';
+import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
 import { formatShortDate } from '../../lib/format/dates';
 import { CLIENTS_GOAL } from '../clients/clients-copy';
@@ -25,8 +25,8 @@ export type PlanBlock =
       chip: { label: string; dot: 'filled' | 'hollow' };
       since: string | null;
       kcal: string;
-      /** Each macro's grams as the API returned them, with its share of the energy for the bar's widths. */
-      macros: readonly { id: 'protein' | 'carbs' | 'fat'; grams: number; share: number }[];
+      /** Each macro's grams as the API returned them, with its energy in kcal, which sets the bar's widths. */
+      macros: readonly { id: 'protein' | 'carbs' | 'fat'; grams: number; kcal: number }[];
       fibreG: number;
       barName: string;
       line: { text: string; warn: boolean } | null;
@@ -70,14 +70,7 @@ export const planBlock = (d: ClientDetail, s: ProgressSeries): PlanBlock => {
           href: `${base}/plan`,
         };
   const t = p.targets;
-  const energy = [
-    t.proteinG * KCAL_PER_G.protein,
-    t.carbsG * KCAL_PER_G.carbs,
-    t.fatG * KCAL_PER_G.fat,
-  ] as const;
-  const total = energy[0] + energy[1] + energy[2];
-  const share = (e: number) => (total > 0 ? e / total : 0);
-  const pct = (e: number) => Math.round(share(e) * 100);
+  const e = macroEnergyShares(t);
   const live = d.plans.find((x) => x.status === 'PUBLISHED' && x.id !== p.id);
   if (!(p.status in CHIP)) throw new Error(`planBlock: current plan has status ${p.status}`);
   const chip = CHIP[p.status as keyof typeof CHIP];
@@ -93,12 +86,12 @@ export const planBlock = (d: ClientDetail, s: ProgressSeries): PlanBlock => {
         : null,
     kcal: thousands.format(t.kcal),
     macros: [
-      { id: 'protein', grams: t.proteinG, share: share(energy[0]) },
-      { id: 'carbs', grams: t.carbsG, share: share(energy[1]) },
-      { id: 'fat', grams: t.fatG, share: share(energy[2]) },
+      { id: 'protein', grams: t.proteinG, kcal: e.protein.kcal },
+      { id: 'carbs', grams: t.carbsG, kcal: e.carbs.kcal },
+      { id: 'fat', grams: t.fatG, kcal: e.fat.kcal },
     ],
     fibreG: t.fiberG,
-    barName: `Share of the day's energy: protein ${pct(energy[0])} percent, carbohydrate ${pct(energy[1])} percent, fat ${pct(energy[2])} percent`,
+    barName: `Split of the macros' energy: protein ${e.protein.pct} percent, carbohydrate ${e.carbs.pct} percent, fat ${e.fat.pct} percent`,
     line:
       p.status === 'NEEDS_REVIEW'
         ? {

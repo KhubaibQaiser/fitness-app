@@ -1110,6 +1110,14 @@ Built on main after pull request 410. Measured in a dev build of this branch on 
 
 Doc sentences this makes untrue (a docs pass follows): shared 9.18 "Time labels (`.xl`) under the plot ... ('Today' when it is today)" (the axis's labelled ticks serve, and the last is a date); shared 9.18 "Draw-in ... afterwards changes tween (10.11) and the time labels fade in over 240 ms after 120 ms" (the labels change at once).
 
+### 2026-12-11, the client page (S04) part 2: fix round 1
+
+1. **A to B to A inside the 90 ms leave left the page invisible.** The leave animations fill forwards and only the layout effect keyed on the shown section cancelled them; a change back to the section already shown made React bail out. `leave` (new `client-page-section-leave.ts`) now cancels them itself when the change returns to the shown section. Test: fake timers, A to B to A at 40 ms, no animation pending and nothing placed.
+2. **The macro bar's energy and percents moved into the engine** (the owner's pick, as for Tools): `macroEnergyShares` in `packages/core/src/nutrition/calculators.ts` (own commit) returns each macro's kcal and a largest-remainder whole percent that always adds to 100 (all 0 for 0 g). The page only displays them. The plan's kcal stays as the API returns it; the bar's spoken name says "Split of the macros' energy", since the macros' sum can differ from that total.
+3. **The chart's name says "estimated"** for Journey's projection, names the goal as reached instead of a date once passed (a held goal cannot reach Journey: it needs a weekly pace), and with no weigh-in since the goal began it no longer says "<start weight> now".
+4. **Goal range:** the option is hidden until two weigh-ins since the goal began (the simpler correct choice); a stale pick falls back to Recent, so the caption and name always describe the window drawn.
+5. **`indexDates`** divides by `length - 1` only in trend mode (two or more weigh-ins); `gdChartMode(1)` is "one" (tested in `gd-chart-maths.test.ts`), so no NaN. Comment added, no code change.
+
 ### 2026-12-11, docs pass after pull requests 403, 410, 411 and 412 (O324 to O333)
 
 The sentences the entries above list as made untrue are folded into the docs as "As built" notes beside the file's values: Clients design 5.5 to 5.9, states 1, 12 and 16, 7.1, 7.4, 7.6 to 7.8, 7.11, 8.1, 8.2, 9.1 to 9.3; client page design 3.2 to 3.4, 5.4 to 5.6, 5.11, 5.14, state 1, 7.2 to 7.4, 7.7, 8.1 to 8.3, 9.1, 9.2 and the pace sentence; Account design's header, 3.1, 3.2, 5.11, 5.16, 5.19, 9.1, 9.3; check-in design's header, rule 3, 5.6, 5.14, 5.14.1, 5.19, 5.22's buttons and open points 1, 4 and 15; shared 9.7, 9.18 and 9.20; one "as built" line in ADR-0002. The client page fix round 2's item 7 ("Pace sentence left as is") is superseded by O328.

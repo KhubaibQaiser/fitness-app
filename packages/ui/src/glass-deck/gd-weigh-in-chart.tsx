@@ -27,7 +27,7 @@ const indexScale = (weighIns: readonly GdWeighIn[]) => {
   return { ...gdChartScale(w), low: Math.min(...w), high: Math.max(...w) };
 };
 
-/** Today's and Clients' dates: one per drawn weigh-in, one step apart (O313). */
+/** Today's and Clients' dates: one per drawn weigh-in, one step apart (O313). Drawn only in trend mode (two or more), so `w.length - 1` is never 0 (gd-chart-maths.test.ts: one weigh-in is mode "one"). */
 const indexDates = (weighIns: readonly GdWeighIn[]) => {
   const w = weighIns.slice(-GD_CHART.maxPoints);
   return w.map((x, i) => ({ x: (i / (w.length - 1)) * 100, text: x.date }));
