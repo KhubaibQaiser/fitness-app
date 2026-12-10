@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  clientsCardHeight,
   clientsLayout,
   clientsListTop,
+  clientsPaneBox,
   clientsResetTop,
   clientsScrollFor,
   clientsScrubStrip,
-  clientsStage,
   clientsTitleHeight,
   clientsTrayBox,
 } from './clients-layout';
@@ -131,36 +130,27 @@ describe("clientsTitleHeight (5.1; the prototype's `.head`: min-height 48, 12 un
   });
 });
 
-describe('clientsStage (design.md 3.2, 3.3, in the sidebar shell)', () => {
-  it('1440x1000: 32 right of the column, 32 from the window; a 440 card centred, level with the plate', () => {
-    const stage = clientsStage(clientsLayout(1440, 1000, 0, 0), 1440);
-    expect(stage).toEqual({
-      start: 636,
-      end: 32,
-      width: 772,
+describe("clientsPaneBox (the client page's box beside the column, its stylesheet's DESKTOP)", () => {
+  it('1440x1000: 636 from the start, 100 down, 772 wide (32 from the window), 24 clear of the bottom', () => {
+    expect(clientsPaneBox(clientsLayout(1440, 1000, 0, 0), 1440, 1000)).toEqual({
       top: 100,
-      cardWidth: 440,
-      cardStart: 166,
-      pad: 32,
+      start: 636,
+      width: 772,
+      height: 876,
     });
   });
-  it('1024x768: 24 gaps, a 400 card with 24 padding', () => {
-    const stage = clientsStage(clientsLayout(1024, 768, 0, 0), 1024);
-    expect(stage).toMatchObject({
+  it('1920x1080: at most 900 wide', () => {
+    expect(clientsPaneBox(clientsLayout(1920, 1080, 0, 0), 1920, 1080)?.width).toBe(900);
+  });
+  it('1100x760 (compact): 576 from the start, 24 gaps', () => {
+    expect(clientsPaneBox(clientsLayout(1100, 760, 0, 0), 1100, 760)).toEqual({
+      top: 100,
       start: 576,
-      end: 24,
-      width: 424,
-      cardWidth: 400,
-      cardStart: 12,
-      pad: 24,
+      width: 500,
+      height: 636,
     });
   });
-  it('the phone has no stage beside the column', () => {
-    expect(clientsStage(clientsLayout(390, 844, 0, 0), 390)).toBeNull();
-  });
-  it('the card is as tall as its content, capped 128 above the stage bottom', () => {
-    expect(clientsCardHeight(616, 1000, 100)).toBe(616);
-    expect(clientsCardHeight(616, 768, 100)).toBe(540);
-    expect(clientsCardHeight(616, 200, 100)).toBe(0);
+  it('the phone has no box beside the column', () => {
+    expect(clientsPaneBox(clientsLayout(390, 844, 0, 0), 390, 844)).toBeNull();
   });
 });

@@ -5,15 +5,12 @@ import { useRouter } from 'solito/navigation';
 import { useDebouncedValue } from '@gymos/platform';
 import { useMe, useRoster } from '../../api';
 import { trapTab } from './focus-trap';
+import { paletteKeyAction } from './palette-key';
 import { paletteOptions, type PaletteOption } from './palette-options';
 import { readRecentClients, rememberClient } from './recent-clients';
 import { PALETTE_MEDIA } from './shell-layout';
 
 export type PaletteStatus = 'recent' | 'loading' | 'ready' | 'empty' | 'error';
-
-const isEditable = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 /**
  * `⌘K` (`Ctrl K` off Apple platforms) and `/` open the palette from 744 px; below it there's none (O71).
@@ -39,14 +36,13 @@ export const usePaletteShortcut = () => {
     const onKey = (e: KeyboardEvent) => {
       if (!window.matchMedia(PALETTE_MEDIA).matches) return;
       const { show: openIt, hide: closeIt, open: isOpen } = toggle.current;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
+      const action = paletteKeyAction(e);
+      if (action === null) return;
+      e.preventDefault();
+      if (action === 'toggle') {
         if (isOpen) closeIt();
         else openIt();
-      } else if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isEditable(e.target)) {
-        e.preventDefault();
-        if (!isOpen) openIt();
-      }
+      } else if (!isOpen) openIt();
     };
     window.addEventListener('keydown', onKey);
     return () => {

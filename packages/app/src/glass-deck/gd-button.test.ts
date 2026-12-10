@@ -161,7 +161,7 @@ describe('GdButton header: a screen primary in its header', () => {
   });
 });
 
-// Clients 5.9: "Open client" is the quiet far-glass button with a right arrow after its words.
+// The check-in's "Open WhatsApp" is a quiet button with a right arrow after its words.
 describe('GdButton arrow: a trailing right arrow on a kind that has none of its own', () => {
   // Down through the far glass (quiet) and the fragment to the body's parts.
   const kids = (el: El): El[] => {
@@ -169,9 +169,9 @@ describe('GdButton arrow: a trailing right arrow on a kind that has none of its 
     return Array.isArray(inner) ? (inner.filter(Boolean) as El[]) : kids(inner);
   };
   it('draws the arrow after the words when asked', async () => {
-    const el = await render({ kind: 'quiet', label: 'Open client', arrow: true, onPress: press });
+    const el = await render({ kind: 'quiet', label: 'Open WhatsApp', arrow: true, onPress: press });
     const [words, arrow] = kids(el);
-    expect(words?.props.children).toBe('Open client');
+    expect(words?.props.children).toBe('Open WhatsApp');
     expect((arrow?.props.children as El).props).toMatchObject({ name: 'rightArrow' });
   });
   it('leaves every kind as it was without the prop', async () => {

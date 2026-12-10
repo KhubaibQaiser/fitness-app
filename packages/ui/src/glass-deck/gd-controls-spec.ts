@@ -7,7 +7,7 @@ import { GD_PRIMARY_SHADOW } from './shadows';
  */
 
 export type GdSegmentedVariant =
-  'full' | 'phoneQuiet' | 'dockPhone' | 'sidebar' | 'chips' | 'plate' | 'section';
+  'full' | 'phoneQuiet' | 'dockPhone' | 'sidebar' | 'chips' | 'plate' | 'section' | 'sectionWide';
 
 export type GdSegmentedSpec = {
   /** The container's padding, all sides. */
@@ -182,6 +182,28 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     // Drawn at every width: Tools passes 13 on the phone and 14 from 1024 (9.23).
     role: 'segmentedLabel',
     hitSlopY: 5,
+    depth: 'none',
+    tint: undefined,
+    flat: false,
+    grow: false,
+    fill: 'field',
+  },
+  /** The section control inside a pane from 1024 (9.23, the client page): as wide as its labels, 40 tall, 44 to touch. */
+  sectionWide: {
+    padding: 4,
+    trackRadius: GD_RADIUS.segmented.track,
+    thumbRadius: GD_RADIUS.segmented.thumb,
+    buttonMinHeight: 40,
+    buttonRadius: GD_RADIUS.segmented.thumb,
+    buttonPadX: 18,
+    gap: 6,
+    direction: 'row',
+    buttonAlign: 'center',
+    lastAtFoot: false,
+    trackGap: 0,
+    role: 'segmentedLabel',
+    labelSize: 14,
+    hitSlopY: 2,
     depth: 'none',
     tint: undefined,
     flat: false,

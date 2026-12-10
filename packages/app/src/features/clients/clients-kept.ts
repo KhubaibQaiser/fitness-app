@@ -8,6 +8,8 @@ export type ClientsKept = {
   cursor: number | null;
   /** The client whose page was opened: the back move returns to its row. */
   openId: string;
+  /** Set once a client page has landed from this keep, so a later link to the same client is not taken for it. */
+  landed?: boolean;
 };
 
 // In memory only: the search is usually a client's name, which does not belong in an address or in storage (8.3).
@@ -36,6 +38,18 @@ export const clientsMarked = (state: unknown): string | null => {
   const id =
     typeof state === 'object' && state !== null ? (state as Record<string, unknown>)[MARK] : null;
   return typeof id === 'string' ? id : null;
+};
+
+/**
+ * Whether the client page mounting for `id` was opened from the list: its entry carries the mark, or this is the
+ * first landing after the list kept `id`. A later arrival by a link (the keep is stale) is not, so its Back goes
+ * to /clients instead of the browser's Back.
+ */
+export const clientsLanded = (id: string, state: unknown): boolean => {
+  if (clientsMarked(state) === id) return true;
+  if (kept?.openId !== id || kept.landed === true) return false;
+  kept.landed = true;
+  return true;
 };
 
 /** The kept list, for the mount that comes back to start from. */

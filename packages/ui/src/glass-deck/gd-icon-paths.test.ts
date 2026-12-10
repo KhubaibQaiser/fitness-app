@@ -17,7 +17,15 @@ const DOC_NAME: Partial<Record<GdIconName, string>> = { rightArrow: 'right', lef
 const THEME_ICONS = ['sun', 'moon'] as const;
 
 /** Tools' shapes that the doc writes outside section 8's table (its note on `target`; 9.27's `food`). */
-const OUTSIDE_TABLE = ['target', 'food'] as const satisfies readonly GdIconName[];
+const OUTSIDE_TABLE = [
+  'target',
+  'food',
+  'chevronLeft',
+  'dots',
+  'edit',
+  'phone',
+  'dl',
+] as const satisfies readonly GdIconName[];
 
 describe('Glass Deck icons', () => {
   const rows = docRows('## 8.', '## 9.');
@@ -34,7 +42,7 @@ describe('Glass Deck icons', () => {
   });
   it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort inbox help down bolt target food'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort inbox help down bolt target food chevronLeft dots edit phone dl'
         .split(' ')
         .sort(),
     );

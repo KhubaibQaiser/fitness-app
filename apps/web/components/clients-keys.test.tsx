@@ -27,7 +27,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const mount = () => {
+const mount = (inColumnOnly = false, focusRows = false) => {
   const on = {
     onSearch: vi.fn(),
     onStep: vi.fn(() => 0),
@@ -37,7 +37,7 @@ const mount = () => {
   };
   const Harness = () => {
     const search = useRef(null);
-    keys.useClientsKeys({ enabled: true, search, ...on });
+    keys.useClientsKeys({ enabled: true, inColumnOnly, focusRows, search, ...on });
     return createElement(rn.TextInput as never, { ref: search, onSubmitEditing: on.onSubmit });
   };
   const host = document.body.appendChild(document.createElement('div'));
@@ -72,6 +72,29 @@ describe('the roster keys with focus in the search (design 8.2)', () => {
     press('ArrowDown', button);
     expect(on.onStep).toHaveBeenLastCalledWith(1, 5);
   });
+  it('desktop: Down from the search takes focus to the row it moves to, and opens nothing (owner, 2026-12-10)', async () => {
+    const { on, press } = mount(false, true);
+    const row = document.body.appendChild(document.createElement('div'));
+    row.id = 'clients-row-0';
+    const button = row.appendChild(document.createElement('div'));
+    button.setAttribute('role', 'button');
+    button.tabIndex = 0;
+    press('ArrowDown');
+    await new Promise((done) => requestAnimationFrame(() => done(null)));
+    expect(document.activeElement).toBe(button);
+    expect(on.onOpen).not.toHaveBeenCalled();
+  });
+  it('phone: Down from the search leaves focus in the search', async () => {
+    const { press } = mount();
+    const row = document.body.appendChild(document.createElement('div'));
+    row.id = 'clients-row-0';
+    const button = row.appendChild(document.createElement('div'));
+    button.setAttribute('role', 'button');
+    button.tabIndex = 0;
+    press('ArrowDown');
+    await new Promise((done) => requestAnimationFrame(() => done(null)));
+    expect(document.activeElement?.tagName).toBe('INPUT');
+  });
   it('Escape in the search reaches the screen', () => {
     const { on, press } = mount();
     press('Escape');
@@ -94,5 +117,25 @@ describe('the roster keys with focus in the search (design 8.2)', () => {
     expect(on.onOpen).toHaveBeenCalledTimes(1);
     press('/', document.body);
     expect(on.onSearch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the roster keys beside an open client page (client page design 8.2)', () => {
+  it('act only while focus is in the column: elsewhere the page takes the arrows, Enter and Escape', () => {
+    const { on, press } = mount(true);
+    const page = document.body.appendChild(document.createElement('div'));
+    page.tabIndex = 0;
+    expect(press('ArrowDown', page).defaultPrevented).toBe(false);
+    expect(press('Enter', page).defaultPrevented).toBe(false);
+    expect(on.onStep).not.toHaveBeenCalled();
+    expect(on.onOpen).not.toHaveBeenCalled();
+    const column = document.body.appendChild(document.createElement('div'));
+    column.id = keys.CLIENTS_COLUMN_ID;
+    const row = column.appendChild(document.createElement('div'));
+    row.id = 'clients-row-2';
+    const button = row.appendChild(document.createElement('div'));
+    button.setAttribute('role', 'button');
+    expect(press('ArrowDown', button).defaultPrevented).toBe(true);
+    expect(on.onStep).toHaveBeenLastCalledWith(1, 2);
   });
 });

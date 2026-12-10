@@ -1,6 +1,7 @@
 import { usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { Platform } from 'react-native';
+import { isClientHubPath } from '@gymos/app/features/client-detail/client-hub-tabs';
 import { GateGuard } from '@gymos/app/features/shell/gate-guard';
 import { PRIMARY_NAV } from '@gymos/app/features/shell/primary-nav';
 import { getAppRouteChromePolicy } from '@gymos/app/features/shell/route-chrome-policy';
@@ -45,15 +46,17 @@ export default function CoachLayout() {
       <GateGuard>
         <NativeTabs
           // A Glass Deck screen (Today) owns the viewport and draws its own dock (O210).
-          // ponytail: Clients, the Inbox, Tools and Account are Glass Deck on the web only; their native screens are
-          // later pull requests (S03, S12, S10, S11), and until then they keep this tab bar. Drop each exception with its screen.
+          // ponytail: Clients, the client page, the Inbox, Tools and Account are Glass Deck on the web only; their
+          // native screens are later pull requests (S03, S04, S12, S10, S11), and until then they keep this tab bar.
+          // Drop each exception with its screen.
           hidden={
             !policy.allowMobileTabBar ||
             (policy.fullViewport &&
               pathname !== '/clients' &&
               pathname !== '/notifications' &&
               pathname !== '/tools' &&
-              pathname !== '/settings')
+              pathname !== '/settings' &&
+              !isClientHubPath(pathname))
           }
           // The bar hides only once the path has changed; animated, it stood beside Today's dock for the
           // length of the slide and Today was laid out above it, then jumped.

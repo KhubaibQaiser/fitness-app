@@ -11,8 +11,8 @@ export type GdEmptyNoteProps = {
   icon: GdIconName;
   title: string;
   line: string;
-  /** The one way back: a `btn2`. */
-  action: { label: string; onPress: () => void };
+  /** The one way back: a `btn2`. Left out where the way on is beside the note (desktop Clients, no client open). */
+  action?: { label: string; onPress: () => void };
 };
 
 /**
@@ -42,9 +42,11 @@ export const GdEmptyNote = ({ icon, title, line, action }: GdEmptyNoteProps) => 
         </GlassDeckSurface>
         <Text style={note.title}>{title}</Text>
         <Text style={[note.line, { marginTop: GD_EMPTY_NOTE.titleToLine }]}>{line}</Text>
-        <View style={{ marginTop: GD_EMPTY_NOTE.lineToButton }}>
-          <GdButton kind="btn2" label={action.label} onPress={action.onPress} />
-        </View>
+        {action === undefined ? null : (
+          <View style={{ marginTop: GD_EMPTY_NOTE.lineToButton }}>
+            <GdButton kind="btn2" label={action.label} onPress={action.onPress} />
+          </View>
+        )}
       </View>
     </GdEmptyEnter>
   );

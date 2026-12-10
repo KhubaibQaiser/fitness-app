@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { clientsDeckHold, clientsDeckRoute } from './clients-deck-route';
+
+describe('the roster beside an open client page (client page design.md 3.2)', () => {
+  it('is the roster on /clients, with no client open', () => {
+    expect(clientsDeckRoute('/clients')).toEqual({ deck: true, openId: null, section: 'overview' });
+  });
+  it('holds the open client on its page and its sections', () => {
+    expect(clientsDeckRoute('/clients/c1')).toEqual({
+      deck: true,
+      openId: 'c1',
+      section: 'overview',
+    });
+    for (const [segment, section] of [
+      ['journey', 'journey'],
+      ['meal-plan', 'plan'],
+      ['history', 'history'],
+    ])
+      expect(clientsDeckRoute(`/clients/c1/${segment}`)).toEqual({
+        deck: true,
+        openId: 'c1',
+        section,
+      });
+  });
+  it('leaves the intake and the editors their whole viewport', () => {
+    for (const path of [
+      '/clients/new',
+      '/clients/c1/goal/new',
+      '/clients/c1/vitals/new',
+      '/clients/c1/check-in',
+      '/clients/c1/dietary',
+      '/clients/c1/plan',
+      '/clients/c1/check-ins/k1',
+    ])
+      expect(clientsDeckRoute(path)).toEqual({ deck: false, openId: null, section: 'overview' });
+  });
+});
+
+describe('the page held for its back move after the address left it (phone, owner 2026-12-11)', () => {
+  const shown = { id: 'c1', section: 'overview' } as const;
+  it("holds the page the browser's Back left, so it shrinks back to its row", () => {
+    expect(clientsDeckHold(shown, null, { phone: true, closing: null })).toEqual(shown);
+  });
+  it('holds nothing when the page already played its back move (its back button or Escape)', () => {
+    expect(clientsDeckHold(shown, null, { phone: true, closing: 'c1' })).toBeNull();
+  });
+  it('holds nothing on desktop, nor while a page is open, nor with no page before', () => {
+    expect(clientsDeckHold(shown, null, { phone: false, closing: null })).toBeNull();
+    expect(clientsDeckHold(shown, 'c2', { phone: true, closing: null })).toBeNull();
+    expect(clientsDeckHold(null, null, { phone: true, closing: null })).toBeNull();
+  });
+});
