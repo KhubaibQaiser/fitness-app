@@ -29,11 +29,16 @@ const WELL_RISE_MS = 200;
 export const ClientPageScreen = ({
   clientId,
   section,
+  gone,
+  onGone,
 }: {
   clientId: string;
   section: ClientHubTabId;
+  /** The address left this page; the deck holds it for its move back to the row (phone). */
+  gone: boolean;
+  onGone: () => void;
 }) => {
-  const m = useClientPage(clientId, section);
+  const m = useClientPage(clientId, section, gone, onGone);
   const v = m.view;
   const d = m.data;
   const overview = m.section === 'overview';
@@ -50,7 +55,7 @@ export const ClientPageScreen = ({
         {clientPageWebCss()}
       </style>
       <GlassDeckSky veil />
-      <GlassDeckSurface depth="mid" radius={28} className={m.fit ? 'card2 fit' : 'card2'}>
+      <GlassDeckSurface depth="mid" radius={28} className="card2">
         <View ref={m.refs.scroller as never} className="c-in">
           <View
             ref={m.refs.content as never}

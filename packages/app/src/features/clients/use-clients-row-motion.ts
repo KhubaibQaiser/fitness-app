@@ -53,8 +53,7 @@ const leave = (row: HTMLElement, list: HTMLElement, index: number, h: number) =>
  * order lands (`listKey` changes), rows that left fade out at their old place, and 70 ms in the rows that
  * stayed slide from where they are (also from the middle of a slide still running) and new ones fade in; the
  * end line comes last. Scrolling moves nothing. Reduced motion: nothing travels; new rows and the end line fade. `register(id)` is the ref of a
- * row's box, `list` the rows' container, `end` the end line's. `back`: the list is coming back from a client's
- * page (7.8), so its rows are at rest from their first frame and the column's fade brings them in.
+ * row's box, `list` the rows' container, `end` the end line's.
  */
 export const useClientsRowMotion = (
   listKey: string | null,
@@ -62,7 +61,6 @@ export const useClientsRowMotion = (
   count: number,
   layout: GdListLayout,
   reduced: boolean,
-  back: boolean,
 ) => {
   const els = useRef(new Map<string, HTMLElement>());
   const list = useRef<HTMLElement | null>(null);
@@ -82,7 +80,6 @@ export const useClientsRowMotion = (
       rows: new Map(els.current),
     };
     if (listKey === null || listKey === before.key) return;
-    if (back && before.key === null) return;
     const fade = (el: Element, frames: Keyframe[], timing: KeyframeAnimationOptions) =>
       el.animate(frames, { fill: 'backwards', ...timing });
     if (reduced) {

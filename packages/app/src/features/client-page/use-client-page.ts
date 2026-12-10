@@ -18,13 +18,14 @@ import { CLIENTS_STAGE } from '../clients/clients-motion';
 import {
   clientsClosingNow,
   clientsClosingSet,
-  clientsPaneHeight,
-  clientsPaneHeightSet,
+  clientsOpeningTake,
+  clientsRowBox,
   clientsSwitchLand,
   clientsSwitchNow,
   clientsSwitchSubscribe,
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
+import { clientPageMove } from './client-page-move';
 import { clientPageMenu, clientPageView, escapeGoesBack, type MenuItem } from './client-page-view';
 
 export const CLIENT_PAGE_SECTIONS = [
@@ -40,8 +41,6 @@ const ORDER = CLIENT_PAGE_SECTIONS.map((s) => s.id);
 const PIN_ABOVE = 48;
 /** A section change while pinned leaves the new section right under the bar (4). */
 const KEEP_ABOVE = 44;
-/** The desktop pane is its content's height plus this (3.2, `ph`). */
-const FIT_PAD = 12;
 const MENU_FOCUS_MS = 60;
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 /** Another overlay (the command palette, a sheet, a dialog) is open: its own Escape wins. */
@@ -65,11 +64,22 @@ const typing = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement &&
   (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
 
+/** The move was cut short because the page left first: nothing more to do. */
+const leftFirst = (error: unknown) => {
+  if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+};
+
 /**
  * The client page's model (design 3 to 9): its data, the derived words, the section, the pinned bar, the
- * desktop fit, the menu, the keys and what the live region says.
+ * phone's open and back moves, the menu, the keys and what the live region says. `gone`: the browser's Back
+ * took the address and the deck holds the page for its move back to the row (phone), then calls `onGone`.
  */
-export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
+export const useClientPage = (
+  clientId: string,
+  initial: ClientHubTabId,
+  gone = false,
+  onGone: () => void = () => undefined,
+) => {
   const router = useRouter();
   const reduced = useReducedMotion();
   const theme = useGlassDeckMode();
@@ -88,14 +98,13 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   const [stuck, setStuck] = useState(false);
   const [say, setSay] = useState('');
   const [menu, setMenu] = useState<{ top: number; end: number } | null>(null);
-  // Desktop, this page replaced another in place (7.4): it starts at that pane's height and keeps focus in the list.
+  // Desktop, this page replaced another in place (7.4): it keeps focus in the list.
   const [switched] = useState(() => clientsSwitchNow()?.to === clientId);
   const leaving = useSyncExternalStore(
     clientsSwitchSubscribe,
     () => clientsSwitchNow()?.from === clientId,
     () => false,
   );
-  const [ph, setPh] = useState<number | null>(() => (switched ? clientsPaneHeight() : null));
   const root = useRef<HTMLElement | null>(null);
   const scroller = useRef<HTMLElement | null>(null);
   const name = useRef<HTMLElement | null>(null);
@@ -127,12 +136,20 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
       window.history.replaceState(clientsMark(window.history.state, clientId), '');
   }, [clientId]);
 
-  // Arrived in place: the switch is over, the pane starts at the last one's height and finishes its dip (7.4).
+  const pane = () => root.current?.querySelector<HTMLElement>('.card2') ?? null;
+  // Arrived in place: the switch is over and the glass finishes its dip (7.4).
+  // Phone, opened by a tap on its row: the page itself grows out of the row (owner, 2026-12-11).
   useLayoutEffect(() => {
-    if (!switched) return;
-    clientsSwitchLand(clientId);
-    if (ph !== null) root.current?.style.setProperty('--ph', `${ph}px`);
-    if (!reduced) dip(root.current?.querySelector('.card2'), CLIENTS_STAGE.swap.atMs);
+    if (switched) {
+      clientsSwitchLand(clientId);
+      if (!reduced) dip(pane(), CLIENTS_STAGE.swap.atMs);
+      return;
+    }
+    const row = clientsOpeningTake(clientId) ? clientsRowBox(clientId) : null;
+    const el = pane();
+    // Reduced motion: no move, the pane's own 120 ms fade (7.11).
+    if (desktop || reduced || row === null || el === null) return;
+    clientPageMove(el, scroller.current, row, 'open').catch(leftFirst);
   }, []);
   // Leaving for another client: the content fades and the glass starts its dip (7.4).
   useEffect(() => {
@@ -146,21 +163,6 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     const t = setTimeout(() => setEntrance(false), ENTRANCE_MS);
     return () => clearTimeout(t);
   }, [ready]);
-
-  // Desktop: the pane hugs its content (3.2), measured after each change.
-  useEffect(() => {
-    const el = content.current;
-    // Arrived in place, the pane keeps the last one's height until this client's content is there (7.4).
-    if (el === null || (switched && !ready && !failed)) return undefined;
-    const ro = new ResizeObserver(() => {
-      const next = el.offsetHeight + FIT_PAD;
-      root.current?.style.setProperty('--ph', `${next}px`);
-      setPh(next);
-      if (desktop) clientsPaneHeightSet(next);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ready, failed]);
 
   // The pinned bar (4): stuck once the scroller passes the name's bottom less 48.
   useEffect(() => {
@@ -196,16 +198,38 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     },
     [],
   );
-  const goBack = () => {
-    if (!desktop) {
-      close();
+  /**
+   * Phone (owner, 2026-12-11): the page shrinks back into its row (shared 9.20 in reverse), then `then` runs.
+   * Reduced motion: a 120 ms fade. A row the list no longer draws is a cut.
+   */
+  const shrink = (then: () => void) => {
+    const el = pane();
+    const row = clientsRowBox(clientId);
+    if (el === null || row === null) {
+      then();
       return;
     }
-    if (closing) return;
-    setClosing(true);
-    clientsClosingSet(clientId);
-    closeTimer.current = setTimeout(close, reduced ? GD_MS.reduced : GD_MS.move);
+    const run = reduced
+      ? el.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: GD_MS.reduced,
+          easing: 'linear',
+          fill: 'forwards',
+        }).finished
+      : clientPageMove(el, scroller.current, row, 'back');
+    run.then(then, leftFirst);
   };
+  const goBack = () => {
+    if (closing || gone) return;
+    setClosing(true);
+    // The list fades back in with the closing page: the note on desktop, the column on the phone.
+    clientsClosingSet(clientId);
+    if (desktop) closeTimer.current = setTimeout(close, reduced ? GD_MS.reduced : GD_MS.move);
+    else shrink(close);
+  };
+  // The browser's Back took the address (phone): the held page shrinks into its row, then goes.
+  useEffect(() => {
+    if (gone) shrink(onGone);
+  }, [gone]);
   const choose = (id: ClientHubTabId) => {
     if (id === section) return;
     setSection(id);
@@ -249,7 +273,7 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Focus in the roster beside the page (desktop): the list's keys win, the page's are ignored (8.2).
-      if (e.defaultPrevented || clientsInColumn(e.target)) return;
+      if (e.defaultPrevented || gone || clientsInColumn(e.target)) return;
       if (e.key === 'Escape') {
         if (menu !== null) {
           e.preventDefault();
@@ -300,8 +324,6 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     leaving,
     switched,
     closing,
-    /** The pane hugs its content once measured; arrived in place it holds the last pane's height while it loads. */
-    fit: ph !== null && !failed && (ready || switched),
     failed,
     retry: () => {
       void detail.refetch();
@@ -312,7 +334,6 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     section,
     stuck,
     say,
-    ph,
     items,
     menu,
     vitals: vitals.data?.items ?? [],

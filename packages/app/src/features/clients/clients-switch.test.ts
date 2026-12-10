@@ -2,6 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   clientsClosingNow,
   clientsClosingSet,
+  clientsOpeningSet,
+  clientsOpeningTake,
+  clientsRowBox,
+  clientsRowBoxSet,
   clientsSwitchLand,
   clientsSwitchNow,
   clientsSwitchSet,
@@ -46,5 +50,22 @@ describe('the closing page (desktop: "No client selected" fades back in with it)
     expect(clientsClosingNow()).toBeNull();
     expect(heard).toBe(2);
     stop();
+  });
+});
+
+describe('the phone open move (owner 2026-12-11: the row grows straight into the page)', () => {
+  it('the list says which client it opened, once: a reload of the page does not fly in', () => {
+    clientsOpeningSet('c1');
+    expect(clientsOpeningTake('c2')).toBe(false);
+    expect(clientsOpeningTake('c1')).toBe(true);
+    expect(clientsOpeningTake('c1')).toBe(false);
+  });
+  it("the page asks the mounted list for a row's box, and gets none once the list is gone", () => {
+    const box = { x: 16, y: 200, width: 358, height: 72 };
+    const stop = clientsRowBoxSet((id) => (id === 'c1' ? box : null));
+    expect(clientsRowBox('c1')).toEqual(box);
+    expect(clientsRowBox('c2')).toBeNull();
+    stop();
+    expect(clientsRowBox('c1')).toBeNull();
   });
 });

@@ -8,8 +8,11 @@ export type ClientsSwitch = { from: string; to: string };
 let now: ClientsSwitch | null = null;
 // Desktop: the client whose page is closing (fading out), so the list's "No client selected" fades back in with it.
 let closing: string | null = null;
-// The open pane's last measured height on desktop, so the next client's pane grows or shrinks from it.
-let paneHeight: number | null = null;
+// Phone: the client the list just opened by a tap, so its page grows out of the row (once).
+let opening: string | null = null;
+type RowBox = { x: number; y: number; width: number; height: number };
+// Phone: the mounted list's answer to "where is this client's row", in window coordinates.
+let rowBox: ((id: string) => RowBox | null) | null = null;
 const listeners = new Set<() => void>();
 
 export const clientsSwitchNow = (): ClientsSwitch | null => now;
@@ -43,8 +46,24 @@ export const clientsSwitchSubscribe = (listener: () => void): (() => void) => {
   };
 };
 
-export const clientsPaneHeight = (): number | null => paneHeight;
-
-export const clientsPaneHeightSet = (height: number): void => {
-  paneHeight = height;
+export const clientsOpeningSet = (clientId: string | null): void => {
+  opening = clientId;
 };
+
+/** True once for the client the list opened; the page's move starts from its row. */
+export const clientsOpeningTake = (clientId: string): boolean => {
+  if (opening !== clientId) return false;
+  opening = null;
+  return true;
+};
+
+/** The list registers how to find a row's box while it is mounted; the returned function unregisters it. */
+export const clientsRowBoxSet = (find: (id: string) => RowBox | null): (() => void) => {
+  rowBox = find;
+  return () => {
+    if (rowBox === find) rowBox = null;
+  };
+};
+
+/** The client's row in window coordinates, or null when the list or the row is not drawn. */
+export const clientsRowBox = (clientId: string): RowBox | null => rowBox?.(clientId) ?? null;

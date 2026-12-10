@@ -8,7 +8,8 @@ const FALLBACK = cssBezier(GD_BEZIER.controlFallback);
 /**
  * Where the pane sits on desktop: the open-client move's landing box (shared 9.20, `gdMovePageBox` on the
  * Clients stage), so the page takes over the flown card with no cut. The stage starts after the roster column
- * (248 + 356 + 32, compact 248 + 304 + 24), 100 from the top (24 + the 76 header block), at most 900 wide.
+ * (248 + 356 + 32, compact 248 + 304 + 24), 100 from the top (24 + the 76 header block), at most 900 wide, and
+ * runs to 24 above the bottom whatever its content (owner, 2026-12-11); the content scrolls inside it.
  */
 const DESKTOP = {
   top: 100,
@@ -44,6 +45,10 @@ export const clientPageWebCss = (): string => {
     `${T} .card2{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 8px) 16px calc(env(safe-area-inset-bottom,0px) + 92px);overflow:hidden;display:flex;flex-direction:column;}` +
     `${T} .c-in{flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 12px 12px;}` +
     `${T} .c-in::-webkit-scrollbar{display:none;}` +
+    // The roster screen under the page draws the sky: beside it from 1024 (3.2), and under it on the phone, where
+    // the page grows out of a row and shrinks back into it. Only once the roster is mounted (`gd-cl`), so a
+    // direct load keeps the page's own sky on its first paint.
+    `body:has(.gd-cl) ${T}>.${GD_SKY_CLASS}{display:none;}` +
     `${T} .in{margin-left:var(--in);margin-right:var(--in);}` +
     // Another client's page replaces this one in place (7.4): the content fades toward 0, the new one is placed 120 ms in.
     `${T} .cw.out{opacity:0;transition:opacity 240ms ease;}${T}.rm .cw.out{transition:none;}` +
@@ -141,12 +146,7 @@ export const clientPageWebCss = (): string => {
     `${T}{--in:20px;}` +
     // The roster beside the pane stays usable (3.2): only the pane, the open menu and its scrim take the pointer.
     `${T}{pointer-events:none;}${T} .card2,${T} .menu.on,${T} .scrim.on{pointer-events:auto;}` +
-    // The roster screen under the page draws the sky there; the page's own would hide the list (3.2). Only once the
-    // roster is mounted (`gd-cl`), so a direct load keeps the page's own sky on its first paint.
-    `body:has(.gd-cl) ${T}>.${GD_SKY_CLASS}{display:none;}` +
     `${T} .card2{inset:${d.top}px ${d.compactEnd}px 24px ${d.compactStart}px;}` +
-    // The pane hugs its content once measured (3.2); loading, the error and the move's landing keep the full box.
-    `${T} .card2.fit{bottom:max(24px,calc(100% - ${d.top}px - var(--ph,9999px)));transition:bottom var(--t-lay) var(--sp-lay);}` +
     `${T} .strip{padding:0 24px;}` +
     `${T} .secw{margin-top:12px;padding:4px 32px 12px;}` +
     `${T} .well{padding:16px;}${T} .well.flat{padding:4px 16px;}` +

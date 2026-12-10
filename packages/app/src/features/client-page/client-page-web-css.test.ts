@@ -20,6 +20,18 @@ describe('the client page web CSS', () => {
     expect(css.split(rule)).toHaveLength(2);
   });
 
+  it('hides it at every width, so the list stays under the phone page for the move back to its row', () => {
+    const css = clientPageWebCss();
+    expect(css.indexOf('body:has(.gd-cl)')).toBeLessThan(css.indexOf('@media (min-width:1024px){'));
+  });
+
+  it('the desktop pane fills the stage to its bottom margin whatever its content (owner, 2026-12-11)', () => {
+    const css = clientPageWebCss();
+    expect(css).not.toContain('.fit');
+    expect(css).not.toContain('--ph');
+    expect(css).toContain('.gd-cp .card2{inset:100px 24px 24px 576px;}');
+  });
+
   it('desktop: the pane fades in (not on an in-place switch or reduced motion) and fades out while closing', () => {
     const css = clientPageWebCss();
     const desktop = css.slice(css.indexOf('@media (min-width:1024px){'));
