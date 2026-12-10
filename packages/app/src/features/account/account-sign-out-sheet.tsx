@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 import { View } from 'tamagui';
-import { GD_BUTTON, GD_FORM } from '@gymos/ui';
+import { GD_BUTTON } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
 import { GdSheet } from '../../glass-deck/gd-sheet';
 import { AccountErrorLine } from './account-error-line';
@@ -30,19 +30,16 @@ export const AccountSignOutSheet = ({ m }: { m: AccountModel }) => {
       <View className="serr">
         <AccountErrorLine text={m.sheetOpen ? m.signOutError || undefined : undefined} />
       </View>
-      {/* 4 apart, plus the form primary's own 4 above it: the doc's 8 (5.18). */}
-      <View ref={buttons as never} marginTop="auto" paddingTop={24} gap={4}>
+      {/* 8 apart (5.18); the box takes no extra 4 above the form primary. */}
+      <View ref={buttons as never} marginTop="auto" paddingTop={24} gap={8}>
         <GdButton kind="cancel" label="Stay signed in" onPress={m.closeSheet} />
-        {/* The shared button's fault the auth form works round too: in a column of unset height its row
-            collapses to the label, so its box gets the height. */}
-        <View height={GD_FORM.go.extraTop + GD_BUTTON.actHeight}>
-          <GdButton
-            kind="primary"
-            label="Sign out everywhere"
-            onPress={m.signOutAll}
-            form={{ phase: m.signingOut ? 'waiting' : 'idle', waitingLabel: 'Signing out…' }}
-          />
-        </View>
+        <GdButton
+          kind="primary"
+          label="Sign out everywhere"
+          onPress={m.signOutAll}
+          form={{ phase: m.signingOut ? 'waiting' : 'idle', waitingLabel: 'Signing out…' }}
+          box={{ height: GD_BUTTON.actHeight, radius: GD_BUTTON.actRadius }}
+        />
       </View>
     </GdSheet>
   );

@@ -38,7 +38,12 @@ export const AccountSettingRow = ({
         <Text render="b">{name}</Text>
         {small === undefined ? null : <Text render="small">{small}</Text>}
       </View>
-      <View className={off ? 'ch off' : 'ch'} aria-disabled={off || undefined}>
+      {/* `inert` takes the choices out of the tab order and the pointer's reach, so no pick can be queued offline. */}
+      <View
+        className={off ? 'ch off' : 'ch'}
+        aria-disabled={off || undefined}
+        {...(off ? ({ inert: true } as object) : {})}
+      >
         <GdSegmented
           variant="section"
           label={name}

@@ -1,15 +1,16 @@
 'use client';
 
-import { onlineManager } from '@tanstack/react-query';
+import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
-import type { UnitPrefs } from '@gymos/contracts';
+import type { Me, UnitPrefs } from '@gymos/contracts';
 import { setSolidBars, useSolidBars, useThemeMode } from '@gymos/platform';
 import { gdInitials, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
-import { useMe, useUpdateMe } from '../../api';
+import { qk, useMe, useUpdateMe } from '../../api';
 import { useLogout } from '../auth/use-logout';
 import { accountRoleWords, accountSave, accountUnitError, type AccountUnit } from './account-copy';
+import { createUnitSaveQueue } from './unit-save-queue';
 
 /** "Saved" rolls away this long after the last save lands (5.13). */
 const SAVED_MS = 1600;
@@ -31,7 +32,8 @@ export const useAccountScreen = () => {
   const theme = useGlassDeckMode();
   const reduced = useReducedMotion();
   const me = useMe();
-  const updateMe = useUpdateMe();
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useUpdateMe();
   const themeMode = useThemeMode();
   const solid = useSolidBars();
   const { logout, logoutAll, isPending: signingOut, error: signOutError } = useLogout();
@@ -72,23 +74,34 @@ export const useAccountScreen = () => {
           length: shown.length ?? data.unitPrefs.length,
         };
 
-  const choose = async <K extends AccountUnit>(unit: K, value: UnitPrefs[K]) => {
+  // One queue for every unit save: in order, each carrying only its own unit (unit-save-queue.ts).
+  const [queue] = useState(() =>
+    createUnitSaveQueue({
+      read: () => queryClient.getQueryData<Me>(qk.me)?.unitPrefs,
+      send: (unitPrefs) => mutateAsync({ unitPrefs }),
+      onStart: () => dispatch('start'),
+      onOk: (unit) => {
+        dispatch('ok');
+        setErrors((x) => ({ ...x, [unit]: undefined }));
+        setSay('Saved.');
+      },
+      onFail: (unit, e) => {
+        // Handled on purpose: the thumb goes back and the row says what to do (5.13); the cause goes to the console.
+        console.error('Account: unit save failed', { unit, cause: e });
+        dispatch('fail');
+        setErrors((x) => ({ ...x, [unit]: accountUnitError(unit) }));
+        setSay(accountUnitError(unit));
+      },
+      onIdle: (unit) => setShown((s) => ({ ...s, [unit]: undefined })),
+    }),
+  );
+  const unitsOff = loading || failed || !isOnline;
+
+  const choose = (unit: AccountUnit, value: string) => {
     if (units === undefined || units[unit] === value) return;
+    if (queue.pick(unit, value as UnitPrefs[typeof unit], unitsOff) === null) return;
     setErrors((e) => ({ ...e, [unit]: undefined }));
-    setShown((s) => ({ ...s, [unit]: value }));
-    dispatch('start');
-    try {
-      await updateMe.mutateAsync({ unitPrefs: { ...units, [unit]: value } });
-      dispatch('ok');
-      setSay('Saved.');
-    } catch (e) {
-      // Handled on purpose: the thumb goes back and the row says what to do (5.13); the cause goes to the console.
-      console.error('Account: unit save failed', { unit, cause: e });
-      dispatch('fail');
-      setErrors((x) => ({ ...x, [unit]: accountUnitError(unit) }));
-    } finally {
-      setShown((s) => ({ ...s, [unit]: undefined }));
-    }
+    setShown((s) => ({ ...s, [unit]: value as UnitPrefs[typeof unit] }));
   };
 
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -114,9 +127,8 @@ export const useAccountScreen = () => {
             roles: accountRoleWords(data.roles),
           },
     units,
-    unitsOff: loading || failed || !isOnline,
-    choose: (unit: AccountUnit, value: string) =>
-      void choose(unit, value as UnitPrefs[typeof unit]),
+    unitsOff,
+    choose,
     errors,
     saveWord: save.word,
     appearance: themeMode.preference,
