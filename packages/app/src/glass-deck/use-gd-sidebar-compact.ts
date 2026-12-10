@@ -2,6 +2,7 @@
 
 import { setSidebarCompact, useSidebarCompactPreference } from '@gymos/platform';
 import { gdContentStart } from '@gymos/ui';
+import { markSidebarMoved, useGdSidebarMoved } from './gd-sidebar-moved';
 import { gdSidebarToggle } from './gd-sidebar-toggle-name';
 import { useGdSidebar } from './use-gd-sidebar';
 
@@ -13,7 +14,12 @@ export const useGdSidebarCompact = () => {
   const sidebar = useGdSidebar();
   const stored = useSidebarCompactPreference();
   const compact = sidebar && stored;
-  return { compact, toggle: () => setSidebarCompact(!stored), ...gdSidebarToggle(compact) };
+  const moved = useGdSidebarMoved();
+  const toggle = () => {
+    markSidebarMoved();
+    setSidebarCompact(!stored);
+  };
+  return { compact, moved, toggle, ...gdSidebarToggle(compact) };
 };
 
 /** Where the content starts: 248, or 96 beside the compact sidebar. Every desktop layout reads this. */

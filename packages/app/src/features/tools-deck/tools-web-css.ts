@@ -2,6 +2,7 @@ import {
   cssBezier,
   GD_BEZIER,
   GD_MS,
+  GD_SIDE_CLEAR,
   GD_SIDE_START,
   gdFontFace,
   gdSideMoveCss,
@@ -39,7 +40,7 @@ export const toolsWebCss = (): string => {
     `${T} .plate .gd-glass,${T} .hb .gd-glass{box-shadow:none;}` +
     `${T} .hb{color:var(--gd-ink);}` +
     // The veil (3.6): the whole phone; on desktop it ends 40 px past the content and fades over 280.
-    `@media (min-width:1024px){${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(288px + min(960px,100vw - 264px)),transparent calc(568px + min(960px,100vw - 264px)));}}` +
+    `@media (min-width:1024px){${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(960px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(960px,100vw - ${GD_SIDE_CLEAR})));}}` +
     // The column (3.1, 3.2) and its scroller.
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;}` +

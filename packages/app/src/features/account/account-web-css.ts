@@ -109,7 +109,7 @@ export const accountWebCss = (): string => {
     `@media (max-width:374px){${T} .pr{flex-direction:column;align-items:stretch;gap:8px;padding:10px 0 12px;}}` +
     // Desktop: the column in the sidebar shell (shared 9.33), the doc's 680 column and sizes inside it (3.2).
     `@media (min-width:1024px){` +
-    `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(288px + min(680px,100vw - 264px)),transparent calc(568px + min(680px,100vw - 264px)));}` +
+    `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(680px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(680px,100vw - ${GD_SIDE_CLEAR})));}` +
     `${T} .app{max-width:none;}` +
     `${T} .col{inset:24px auto 0 ${GD_SIDE_START};width:min(680px,calc(100% - ${GD_SIDE_CLEAR}));}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .scroll{padding-bottom:24px;}` +

@@ -1099,3 +1099,13 @@ Doc sentences this makes untrue (a docs pass follows): Client page design 5.6 (t
 ### 2026-12-11, docs pass after pull requests 403, 410, 411 and 412 (O324 to O333)
 
 The sentences the entries above list as made untrue are folded into the docs as "As built" notes beside the file's values: Clients design 5.5 to 5.9, states 1, 12 and 16, 7.1, 7.4, 7.6 to 7.8, 7.11, 8.1, 8.2, 9.1 to 9.3; client page design 3.2 to 3.4, 5.4 to 5.6, 5.11, 5.14, state 1, 7.2 to 7.4, 7.7, 8.1 to 8.3, 9.1, 9.2 and the pace sentence; Account design's header, 3.1, 3.2, 5.11, 5.16, 5.19, 9.1, 9.3; check-in design's header, rule 3, 5.6, 5.14, 5.14.1, 5.19, 5.22's buttons and open points 1, 4 and 15; shared 9.7, 9.18 and 9.20; one "as built" line in ADR-0002. The client page fix round 2's item 7 ("Pace sentence left as is") is superseded by O328.
+
+### 2026-12-11, compact sidebar, fix round 1 (PR 413)
+
+Shared 9.33 gains a compact sidebar. What the doc should say, and what the review's five findings changed:
+
+1. **Compact sidebar (new in 9.33).** 64 px wide (216 full), icons only, brand hidden, Inbox count badge on the icon, item names kept, label in a tooltip on hover and keyboard focus. Content starts at 96 (248 full): `gdContentStart(compact)` for the JS layouts, `--gd-side-start` for the CSS screens. A round toggle (28 px disc) sits centred on the sidebar's right edge, 56 from the top. The choice is kept on this device only (`gymos.sidebarCompact`), read after mount, so the server render is always the full sidebar.
+2. **No slide on load.** A saved compact state snaps into place on the first hydrated frame. The width move (240 ms, `out`) is enabled only after the person's first toggle in that page (`data-gd-moving` on the navigation), for the nav, the toggle and the CSS columns. Measured at 1440 on reload with compact saved: the nav is 64 px in every frame and no width or inset transition runs; a real toggle then animates (11 widths in 700 ms).
+3. **Veils follow the start.** The Clients, Inbox, Tools, Account and check-in veils derive their edges from `--gd-side-start` (the old 460/540/968 and `288px + ...` values were 248-based).
+4. **Toggle target.** The target is 32 px, not 44: in compact it ends at x 96 where the content starts, so it never covers content. The disc stays 28 px.
+5. **Limit:** a second open tab follows the choice only after a reload (no cross-tab event).

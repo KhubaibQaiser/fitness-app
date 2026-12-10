@@ -7,6 +7,7 @@ import { GD_MS, GdIcon, type GdIconName, type GdSegmentedVariant } from '@gymos/
 import { GdDockBadge } from './gd-dock-badge';
 import { GdPressable } from './gd-pressable';
 import { GdSegmentCount } from './gd-segment-count';
+import { gdSegmentNames, gdSegmentStacked } from './gd-segment-names';
 import { useGdSegment } from './use-gd-segment';
 
 // The label colour fades over 140 ms `linear` on web; `transition` is not a React Native style, native ignores it.
@@ -70,7 +71,8 @@ export const GdSegment = ({
     label: labelStyle,
     count: countStyle,
   } = useGdSegment(variant, active, hover);
-  const stacked = spec.buttonAlign === 'stacked' || iconOnly;
+  const stacked = gdSegmentStacked(spec.buttonAlign, iconOnly);
+  const names = gdSegmentNames(label, name, iconOnly);
   const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
   return (
     <GdPressable
@@ -82,9 +84,8 @@ export const GdSegment = ({
         : active
           ? { 'aria-current': 'page' }
           : {})}
-      // The label is not drawn when icon-only, so the name carries it; the tooltip reads it off `data-gd-tip`.
-      {...(name === undefined && !iconOnly ? {} : { 'aria-label': name ?? label })}
-      {...(iconOnly ? ({ dataSet: { gdTip: label } } as object) : {})}
+      {...(names.ariaLabel === undefined ? {} : { 'aria-label': names.ariaLabel })}
+      {...(names.tip === undefined ? {} : ({ dataSet: { gdTip: names.tip } } as object))}
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}

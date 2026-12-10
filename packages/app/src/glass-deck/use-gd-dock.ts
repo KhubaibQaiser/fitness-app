@@ -30,7 +30,7 @@ export const useGdDock = () => {
     useGdSidebar() ? width : Math.min(width, GD_COMPACT_MIN_PX - 1),
     useSafeAreaInsets().bottom,
   );
-  const { compact } = useGdSidebarCompact();
+  const { compact, moved } = useGdSidebarCompact();
   const reduced = useReducedMotion();
   const variant: GdSegmentedVariant = place.layout === 'phone' ? 'dockPhone' : 'sidebar';
   const mode = useGlassDeckMode();
@@ -41,7 +41,7 @@ export const useGdDock = () => {
   return {
     away,
     compact,
-    reduced,
+    moved: moved && !reduced,
     place:
       place.layout === 'sidebar' && compact
         ? { ...place, width: GD_DOCK.sidebar.compactWidth }

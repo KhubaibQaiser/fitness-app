@@ -14,6 +14,7 @@ export const GdIconButton = ({
   name,
   onPress,
   seat,
+  target = GD_ICON_BUTTON.target,
   popup,
   expanded,
   disabled,
@@ -29,9 +30,10 @@ export const GdIconButton = ({
   disabled?: boolean | undefined;
   /** The disc's diameter: 44 for the auth theme toggle; shared 9.21's header button has a 28 px seat. */
   seat: number;
+  /** The touch target's size: 44 unless a button sits beside content it must not cover (the sidebar toggle). */
+  target?: number;
   children: ReactNode;
 }) => {
-  const target = GD_ICON_BUTTON.target;
   return (
     <GdPressable
       role="button"
