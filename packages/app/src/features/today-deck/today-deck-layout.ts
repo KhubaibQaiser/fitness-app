@@ -141,6 +141,18 @@ export const deckLayout = (
   };
 };
 
+/**
+ * Desktop: the error note's box (2.5, the drawing's stage on `grid-column: 1/-1`). It spans every column from
+ * the page's top padding to the card's foot, over the title and date, so the note is centred in the content
+ * area and not in the window.
+ */
+export const errorStageBox = (l: DeckLayout) => ({
+  top: l.pad.top,
+  start: l.pad.start,
+  width: l.cols.start + l.cardWidth + l.cols.end + (l.cols.end > 0 ? 2 : 1) * l.cols.gap,
+  height: l.top + l.ch,
+});
+
 /** Short cards drop lines by the card's own height (design.md 3.6, 3.7; container queries on the web file). */
 export const shortCard = (h: number) => ({
   noNote: h <= 340,

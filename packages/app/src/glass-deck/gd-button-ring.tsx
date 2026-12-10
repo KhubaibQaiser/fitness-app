@@ -6,7 +6,7 @@ import { GLASS_DECK_COLORS } from '@gymos/ui';
 export const GD_BUTTON_RING_CSS = (['light', 'dark'] as const)
   .map(
     (mode) =>
-      `[data-gd-ring=${mode}]:focus-visible{outline:2px solid ${GLASS_DECK_COLORS[mode].onLens};outline-offset:-4px}`,
+      `[data-gd-button-ring=${mode}]:focus-visible{outline:2px solid ${GLASS_DECK_COLORS[mode].onLens};outline-offset:-4px}`,
   )
   .join('');
 

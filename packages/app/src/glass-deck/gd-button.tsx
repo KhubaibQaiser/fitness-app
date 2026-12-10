@@ -125,7 +125,7 @@ export const GdButton = ({
       role={role}
       hitSlopY={hitSlopY}
       aria-label={form === undefined ? (name ?? label) : gdGoWords(label, form)}
-      {...(ringed ? { dataSet: { gdRing: mode } } : {})}
+      {...(ringed ? { dataSet: { gdButtonRing: mode } } : {})}
       {...(shortcuts === undefined ? {} : { 'aria-keyshortcuts': shortcuts })}
       disabled={disabled}
       onPress={form === undefined || gdGoCanPress(form.phase) ? onPress : ignorePress}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { deckLayout, depthTransform, shortCard } from './today-deck-layout';
+import { deckLayout, depthTransform, errorStageBox, shortCard } from './today-deck-layout';
 
 // The real breakpoints (shared design.md 2), without the kit's React Native parts.
 vi.mock('@gymos/ui', () => ({
@@ -89,6 +89,24 @@ describe('deckLayout in the sidebar shell (design.md 2.5)', () => {
 
   it('the hero ring is at most 224', () => {
     expect(deckLayout(1600, 1000, 0).hero).toBe(224);
+  });
+});
+
+describe("the error note on desktop (2.5: it spans every column, as the drawing's stage does)", () => {
+  it("is centred in the content area, from the page top to the card's foot, not in the window", () => {
+    // The drawing's stage with an error: 248, 24, 1176 x 776 at 1440x1000 and 248, 24, 828 x 632 at 1100x760.
+    expect(errorStageBox(deckLayout(1440, 1000, 0))).toEqual({
+      top: 24,
+      start: 248,
+      width: 1176,
+      height: 776,
+    });
+    expect(errorStageBox(deckLayout(1100, 760, 0))).toEqual({
+      top: 24,
+      start: 248,
+      width: 828,
+      height: 632,
+    });
   });
 });
 

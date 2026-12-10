@@ -9,10 +9,10 @@ const { GD_BUTTON_RING_CSS } = await import('./gd-button-ring');
 describe("the header button's focus ring (shared 9.2), written by the button and not by a screen", () => {
   it('is `on-lens`, 2 px, 4 px inside, in each theme', () => {
     expect(GD_BUTTON_RING_CSS).toContain(
-      '[data-gd-ring=light]:focus-visible{outline:2px solid #ffffff;outline-offset:-4px}',
+      '[data-gd-button-ring=light]:focus-visible{outline:2px solid #ffffff;outline-offset:-4px}',
     );
     expect(GD_BUTTON_RING_CSS).toContain(
-      '[data-gd-ring=dark]:focus-visible{outline:2px solid #0c1f23;outline-offset:-4px}',
+      '[data-gd-button-ring=dark]:focus-visible{outline:2px solid #0c1f23;outline-offset:-4px}',
     );
   });
 });

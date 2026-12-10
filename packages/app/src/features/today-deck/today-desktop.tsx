@@ -1,11 +1,12 @@
 'use client';
 
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { GLASS_DECK_COLORS } from '@gymos/ui';
-import { gdText } from '../../glass-deck/gd-text';
+import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
 import { TodayActions } from './today-actions';
 import { ERROR_COPY, KIND_COPY } from './today-deck-copy';
 import type { DeckClient } from './today-deck-data';
+import { errorStageBox } from './today-deck-layout';
 import { TodayDetail } from './today-detail';
 import { TodayFilters } from './today-filters';
 import { TodayHeader } from './today-header';
@@ -63,12 +64,13 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
     paddingStart: pad.start,
     paddingEnd: pad.end,
   } as const;
-  // An error spans the whole content under the title and date (2.5).
+  // An error spans every column, from the page's top: the note is centred in the content area, with the
+  // title and date at its top left (2.5).
   if (m.failed)
     return (
       <View style={page}>
         {header}
-        <View style={{ flex: 1, minHeight: 0 }}>
+        <View style={{ position: 'absolute', ...errorStageBox(layout) }}>
           <TodayStage m={m} />
         </View>
       </View>
@@ -132,22 +134,15 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
       )}
       {m.offline ? (
         // Level with the title, over the card's column, so going offline moves nothing (2.5).
-        <Text
-          role="status"
-          numberOfLines={1}
-          style={[
-            gdText('caption', layout.bp),
-            {
-              color: c.inkSky,
-              position: 'absolute',
-              top: pad.top,
-              start: pad.start + cols.start + cols.gap,
-              maxWidth: layout.cardWidth,
-            },
-          ]}
-        >
-          {ERROR_COPY.offline}
-        </Text>
+        <GdOfflinePill
+          words={ERROR_COPY.offline}
+          style={{
+            position: 'absolute',
+            top: pad.top,
+            start: pad.start + cols.start + cols.gap,
+            maxWidth: layout.cardWidth,
+          }}
+        />
       ) : null}
     </View>
   );

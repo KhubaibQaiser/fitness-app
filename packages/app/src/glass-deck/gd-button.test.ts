@@ -135,7 +135,7 @@ describe('GdButton header: a screen primary in its header', () => {
   });
   it('carries its own focus ring on any screen: the mark the shared ring rule reads, and the rule', async () => {
     const el = await header();
-    expect(el.props.dataSet).toEqual({ gdRing: 'light' });
+    expect(el.props.dataSet).toEqual({ gdButtonRing: 'light' });
     const kids = (el.props.children as El).props.children as (El | null)[];
     expect(kids.some((k) => k?.type === 'Ring')).toBe(true);
     const primary = await render({ kind: 'primary', label: 'Go', onPress: press });

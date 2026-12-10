@@ -11,7 +11,7 @@ const rings = (mode: GlassDeckMode): string => {
   return (
     // The default ring: 2 px `focus`, 3 px inside the control (shared 12).
     // Not a button that rings itself (the shared header button, "New client").
-    `${at} [role=button]:not([data-gd-ring]):focus-visible,${at} [role=link]:not([data-gd-ring]):focus-visible{outline:2px solid ${c.focus};outline-offset:-3px;}` +
+    `${at} [role=button]:not([data-gd-button-ring]):focus-visible,${at} [role=link]:not([data-gd-button-ring]):focus-visible{outline:2px solid ${c.focus};outline-offset:-3px;}` +
     // A chip (shared 9.1) and a row (9.16, on the row's radius): 2 px inside.
     `${at} [role=group] [role=button]:focus-visible{outline-offset:-2px;}` +
     `${at} [role=listitem] [role=button]:focus-visible{outline-offset:-2px;border-radius:20px;}` +
