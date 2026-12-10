@@ -83,6 +83,15 @@ export const formatDateWithYear = (value: string): string => {
   return tidy(set.dayMonthYear.format(date));
 };
 
+/** "6 Aug", or "6 Aug 2025" when its year is not the year of `today` (YYYY-MM-DD): the chart's date axis. */
+export const formatShortDate = (value: string, today: string): string => {
+  const now = parseDateOnly(today);
+  if (now === null) throw new Error(`formatShortDate: today must be YYYY-MM-DD, got "${today}"`);
+  const { date, dateOnly } = parse(value);
+  const year = dateOnly ? date.getUTCFullYear() : date.getFullYear();
+  return year === now.getUTCFullYear() ? formatDate(value) : formatDateWithYear(value);
+};
+
 /** "Thu 30 Jul" */
 export const formatWeekdayDate = (value: string): string => {
   const { date, set } = pick(parse(value));

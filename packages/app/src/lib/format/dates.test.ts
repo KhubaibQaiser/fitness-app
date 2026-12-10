@@ -29,6 +29,13 @@ describe.each(['Asia/Karachi', 'UTC'])('date formatters under TZ=%s', (tz) => {
     expect(f.formatDateWithYear('2027-01-24')).toBe('24 Jan 2027');
   });
 
+  it("adds the year only when it is not today's year (the chart axis, O313)", () => {
+    expect(f.formatShortDate('2026-11-04', '2026-12-10')).toBe('4 Nov');
+    expect(f.formatShortDate('2025-11-04', '2026-12-10')).toBe('4 Nov 2025');
+    expect(f.formatShortDate('2026-12-31', '2027-01-02')).toBe('31 Dec 2026');
+    expect(() => f.formatShortDate('2026-11-04', 'today')).toThrow();
+  });
+
   it('prints three-letter September, not ICU\'s "Sept"', () => {
     expect(f.formatDate('2026-09-16')).toBe('16 Sep');
     expect(f.formatWeekdayDate('2026-09-16')).toBe('Wed 16 Sep');

@@ -946,3 +946,25 @@ One code review's blockers and four smaller faults, fixed tests first. Verified 
 4. **Numbers are plain decimals** (digits, an optional `.` or `,` fraction; "5e1", "0x32", "+80" are refused). **A lost answer:** a 422 on the form refetches the client's check-ins, and when the due one now shows completed the alert says it may already be saved with "Open the check-in". A saved check-in that fails to load still moves the address to `/check-ins/{id}`.
 5. **Not built:** a guard on the browser's own Back with unsaved input (Next's router gives no clean hook; `beforeunload` still covers a reload or a closed tab). Left for the tracking issue: the `dirty` JSON compare, and the pounds round-trip of about 0.02 kg on a re-sent weight.
 6. **Docs this makes untrue** (not edited here): check-in rule 3's "since `GET /v1/check-ins/{id}` returns only `weightKg` today", and 5.19's "until then only weight, adherence and notes return" (the API now returns the readings; "What was entered" still shows the optional rows only right after a save); the comments saying the same in `check-in-entered.tsx` and `use-check-in-screen.ts`; this log's S07 item 5 on "0.0 kg in 21 days".
+
+### 2026-12-10, weigh-in chart axes (shared 9.18, Clients 5.6, Today 3.6; ruled O313)
+
+Measured in a production build of this branch on its own port against the in-memory API (`dev:pglite`, the seed's demo client), one Playwright run reading boxes and computed styles at 390x844 and 1440x1000, light and dark.
+
+1. **Boxes.** Clients card at 1440: plot box 372 × 112 (unchanged), data layer 332 × 90, as the prototype. Today's card at 390: box 306 × 202, data layer 266 × 180; at 1440: box 372 × 356, data 332 × 334. Neither card changed height: the axes come out of the same box.
+2. **Type and colour.** Tick and date labels 12/16 weight 500 `tabular-nums` in `ink-2` (light rgb(52, 73, 76), dark rgb(202, 216, 215)); y labels end 8 px left of the axis (x 72 for a box at 40); dates 6 px under the baseline. Grid in `edge`, axis and ticks in `rule`, both themes.
+3. **Ticks.** Seed series 84.5 to 86.2 kg: Clients (H 90) 85.0 / 85.5 / 86.0; Today phone (H 180) and desktop (H 334) 84.5 / 85.0 / 85.5 / 86.0. The tick rule and the prototype's five cases are unit tests.
+4. **Dates: the prototype's widths were not Onest's.** The prototype measured all 8 dates fitting at 332 px; with the shipped face a two-digit date is 42.1 px, and 8 weigh-ins 47.4 px apart need 48.1, so four show on the Clients card at 1440 as on Today's phone card (first, last and two spread between: "12 Nov", "19 Nov", "30 Nov", "7 Dec"). With 7 or fewer weigh-ins all fit at 332.
+5. **Thinning** follows O313, not the prototype: the first and the last always show, the rest spread evenly (`round(k × (m - 1) / (c - 1))`), the largest count whose neighbours keep 6 px. Same-date pairs label only the later one.
+6. **The Clients card is desktop only.** At 390 a row opens the client page (its own chart, not this one), so there is no phone Clients card to measure.
+7. **Native** draws the same axes (react-native-svg and `Text`, widths from `onLayout`); not run on a device or simulator here, only the mobile unit tests and typecheck.
+8. **Not built:** RTL mirroring of the axes (the SVG coordinates are left to right, as the existing data layer's are); the Today trend's minimum stays 48, so on the shortest cards the data layer can fall to 26 px and the ticks fall back to the lowest and highest weight.
+
+### 2026-12-10, weigh-in chart axes, fix round 1 (PR 402)
+
+Four review items, each with a test that failed first. No pictures, no browser run: logic and docs only.
+
+1. **Today's chart dates** came from the weigh-in's UTC instant, formatted in the device's time zone, while the rows slice the first 10 characters. `2026-08-18T23:30:00Z` printed "19 Aug" under the chart on a UTC+5 device and "18 Aug" in the rows. Today now passes the date part, so label and year test both follow the outlet's day. Test: a `T23:30:00Z` weigh-in, chart date equals row date.
+2. **Equal tick labels.** `gdChartTicks` fell back to two identical labels for flat or near-flat weights (`[70,70,70]`, `[70,70.01]`). The fallback is now one value when both would print the same text, and the labels are keyed by index.
+3. **`gdDateShown` property test:** 2 to 8 points, 60 to 400 px: the first and last always show, and neighbouring shown dates between the ends keep the 6 px gap.
+4. **Docs.** Shared 9.18's table row for the accessible name now matches the paragraph below it; the first and last dates always show even on a plot too narrow for both, so the no-overlap rule covers the dates between them. Both sentences are pinned in `gd-chart-maths.test.ts`.

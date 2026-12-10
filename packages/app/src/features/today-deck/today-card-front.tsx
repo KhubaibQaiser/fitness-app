@@ -128,7 +128,7 @@ export const TodayCardFront = memo(function TodayCardFront({
           </View>
         )}
         <View style={{ flex: 1, minHeight: 48, marginTop: 16 }}>
-          <GdWeighInChart weights={client.weights} kind={k.dot} drawn={drawn} />
+          <GdWeighInChart weighIns={client.weights} kind={k.dot} drawn={drawn} />
         </View>
         {short.noNote || client.lastNote === null ? null : (
           <Text numberOfLines={2} style={[gdText('caption', bp), { color: c.ink, marginTop: 12 }]}>

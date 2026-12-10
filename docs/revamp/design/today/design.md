@@ -307,7 +307,7 @@ Every word, colour and light in these two rows is (proposed default, O200; no ap
 
 Dates read as day and short month ("18 Aug").
 
-**The chart:** the shared weigh-in chart (shared 9.18), built with the values in the Today column of its table (area, baseline, plot height, caption, accessible name). The end dot takes the card's kind colour. It draws in when the card becomes the top card (5.4). A client with fewer than two weigh-ins shows the chart's no-data state, filling the trend's space (shared 9.18, ruled O200).
+**The chart:** the shared weigh-in chart (shared 9.18), built with the values in the Today column of its table (area, baseline, plot height, caption, accessible name). The end dot takes the card's kind colour. It draws in when the card becomes the top card (5.4). Full axes with ticks (ruled, O313; shared 9.18): kg ticks on the left and a date under every weigh-in, taken out of the trend's own space, so the card keeps its height; on the phone card not every date fits, and the first and the last always show with the rest thinned evenly. Each weigh-in keeps its date from `GET /v1/today` (the `at` of each weight). The axes do not draw in; the line draws into them. A client with fewer than two weigh-ins shows the chart's no-data state, filling the trend's space (shared 9.18, ruled O200).
 
 **Short cards** (container queries on the card's height):
 

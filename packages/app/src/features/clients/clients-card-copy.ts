@@ -58,7 +58,7 @@ const sentenceOf = (kind: GdRowKind, row: RosterRow, today: string): string => {
 };
 
 /** The weight figure's caption follows the weigh-in series (ruled, O200); null while the series loads. */
-const weightCaption = (row: RosterRow, weights: readonly number[] | undefined): string | null => {
+const weightCaption = (row: RosterRow, weights: readonly unknown[] | undefined): string | null => {
   if (weights === undefined) return null;
   if (weights.length === 1) return 'first weigh-in';
   if (row.weightChangeKg === null) return 'latest weigh-in';
@@ -84,12 +84,12 @@ export type ClientsCardView = {
 
 /**
  * The card's words for one client. `weights` is the client's last weigh-ins, oldest first (at most 8),
- * or undefined while they load; the chart is drawn from two points up (shared 9.18).
+ * or undefined while they load; only their count is read. The chart is drawn from two points up (shared 9.18).
  */
 export const clientsCardView = (
   row: RosterRow,
   today: string,
-  weights: readonly number[] | undefined,
+  weights: readonly unknown[] | undefined,
 ): ClientsCardView => {
   const kind = row.status === null ? null : clientsKind(row.status);
   const days = row.status?.daysOverdue ?? null;

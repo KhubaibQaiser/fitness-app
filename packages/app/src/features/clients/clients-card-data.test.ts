@@ -28,7 +28,16 @@ describe('clientsWeights (design.md 5.6: the last 8 weights of the progress seri
       { kind: 'PLAN_PUBLISHED', date: '2026-11-27' } as unknown as ProgressSeries['events'][number],
       checkIn(95, '2026-11-28'),
     ];
-    expect(clientsWeights(series(events))).toEqual([83, 84, 85, 86, 87, 88, 89, 95]);
+    expect(clientsWeights(series(events))).toEqual([
+      ...[83, 84, 85, 86, 87, 88, 89].map((kg, i) => ({ kg, date: `${13 + i} Nov` })),
+      { kg: 95, date: '28 Nov' },
+    ]);
+  });
+  it("dates each weigh-in for the chart axis, the year only outside the series' year (O313)", () => {
+    expect(clientsWeights(series([vitals(81, '2025-12-20'), vitals(80.5, '2026-01-03')]))).toEqual([
+      { kg: 81, date: '20 Dec 2025' },
+      { kg: 80.5, date: '3 Jan' },
+    ]);
   });
   it('is empty with no weigh-ins', () => {
     expect(clientsWeights(series([]))).toEqual([]);
