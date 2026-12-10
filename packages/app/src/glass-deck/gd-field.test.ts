@@ -113,3 +113,21 @@ describe('GdField marks its secret input for the leaving copy of the panel (web,
     expect(style).toMatchObject({ position: 'absolute', width: '100%', height: '100%' });
   });
 });
+
+describe('GdField with a unit and a group error line (web, doc 9.36, 9.37)', () => {
+  const render = async (extra?: Record<string, unknown>) => {
+    const { GdField } = await import('./gd-field');
+    fakeReact.useRef(null);
+    return GdField(props(extra)) as unknown as El;
+  };
+  it('shows the unit at the label row, hidden from assistive technology, and speaks it in the name', async () => {
+    const tree = await render({ label: 'Weight', unit: { shown: 'kg', spoken: ', in kg' } });
+    const unit = findAll(tree, 'Text').find((t) => t.props.children === 'kg');
+    expect(unit?.props['aria-hidden']).toBe(true);
+    expect(findAll(tree, 'TextInput')[0]?.props['aria-label']).toBe('Weight, in kg');
+  });
+  it('draws no message of its own in a group: the group has one line', async () => {
+    const tree = await render({ group: { invalid: true, lineId: 'body-m' } });
+    expect(findAll(tree, 'Message')).toHaveLength(0);
+  });
+});

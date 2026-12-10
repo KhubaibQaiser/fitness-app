@@ -14,9 +14,12 @@ export const GdIconButton = ({
   name,
   onPress,
   seat,
+  popup,
   children,
 }: {
   name: string;
+  /** It opens a dialog (the help button, 9.41): `aria-haspopup`, and `aria-expanded` while it is open. */
+  popup?: { open: boolean } | undefined;
   onPress: () => void;
   /** The disc's diameter: 44 for the auth theme toggle; shared 9.21's header button has a 28 px seat. */
   seat: number;
@@ -27,6 +30,7 @@ export const GdIconButton = ({
     <GdPressable
       role="button"
       aria-label={name}
+      {...(popup === undefined ? {} : { 'aria-haspopup': 'dialog', 'aria-expanded': popup.open })}
       onPress={onPress}
       style={{ width: target, height: target, borderRadius: target / 2 }}
       contentStyle={{

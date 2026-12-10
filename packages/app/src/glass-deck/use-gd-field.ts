@@ -15,13 +15,20 @@ export const useGdField = ({
   required = false,
   helper: helperProp,
   error: errorProp,
-}: Pick<GdFieldProps, 'id' | 'required' | 'helper' | 'error'>) => {
+  group,
+}: Pick<GdFieldProps, 'id' | 'required' | 'helper' | 'error' | 'group'>) => {
   const { mode, c, fieldFill, reduced } = useGdFormColors();
   const [focused, setFocused] = useState(false);
   const helper = gdLine(helperProp);
   const error = gdLine(errorProp);
-  const invalid = error !== undefined;
+  const invalid = error !== undefined || group?.invalid === true;
   const messageId = `${id}-m`;
+  const describedBy =
+    group !== undefined
+      ? group.lineId
+      : error !== undefined || helper !== undefined
+        ? messageId
+        : undefined;
   return {
     mode,
     c,
@@ -37,13 +44,14 @@ export const useGdField = ({
     a11y: gdFieldA11y({
       required,
       invalid,
-      describedBy: invalid || helper !== undefined ? messageId : undefined,
+      describedBy,
     }),
     edge: invalid ? gdErrorEdge(c.flag) : undefined,
     text: {
       label: gdText('fieldLabel', 'phone'),
       value: gdText('fieldValue', 'phone'),
       helper: gdText('fieldHelper', 'phone'),
+      unit: gdText('fieldHelper', 'phone'),
       error: gdText('fieldError', 'phone'),
     },
   };

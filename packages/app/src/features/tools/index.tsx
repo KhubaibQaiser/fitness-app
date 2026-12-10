@@ -4,19 +4,7 @@ import { Body, Card, ChevronRight, Muted, PageHeader, XStack, YStack } from '@gy
 import { Link } from '../../lib/link';
 import { AppScreen } from '../shell/app-screen';
 import { ToolsCalculators } from './tools-calculators';
-
-const TOOLS = [
-  {
-    href: '/tools/targets' as const,
-    title: 'How targets are calculated',
-    subtitle: 'BMR, TDEE, goals, macros, fiber, and safety floors, live from the engine.',
-  },
-  {
-    href: '/tools/meals' as const,
-    title: 'How meals are planned',
-    subtitle: 'Breakfast allowlist, lunch/dinner patterns, snacks, and prep defaults.',
-  },
-] as const;
+import { TOOLS_GUIDE_LINKS as TOOLS } from './tools-guide-links';
 
 /** Coach tools hub — calculators plus nutrition explainers. */
 export const ToolsScreen = () => (

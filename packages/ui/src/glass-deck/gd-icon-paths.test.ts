@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { docRows } from './doc-tables';
 import { parseGdShapes } from './gd-icon-shape-parts';
 import { GD_ICON_SHAPES, type GdIconName } from './gd-icon-shapes';
 import { GD_ICON_USES } from './gd-icon-strokes';
+
+const SHARED_DOC = readFileSync(
+  new URL('../../../../docs/revamp/design/shared/design.md', import.meta.url),
+  'utf8',
+);
 
 /** The doc's `right` and `left`, renamed in code because the repo bans physical direction names as keys. */
 const DOC_NAME: Partial<Record<GdIconName, string>> = { rightArrow: 'right', leftArrow: 'left' };
@@ -10,18 +16,25 @@ const DOC_NAME: Partial<Record<GdIconName, string>> = { rightArrow: 'right', lef
 /** The theme toggle's icons: the doc's table now has their path data (Inbox, 2026-12-09), so they are also kept off the box edge for the round caps. */
 const THEME_ICONS = ['sun', 'moon'] as const;
 
+/** Tools' shapes that the doc writes outside section 8's table (its note on `target`; 9.27's `food`). */
+const OUTSIDE_TABLE = ['target', 'food'] as const satisfies readonly GdIconName[];
+
 describe('Glass Deck icons', () => {
   const rows = docRows('## 8.', '## 9.');
-  it.each(Object.keys(GD_ICON_SHAPES) as GdIconName[])(
-    '%s is the doc string, character for character',
-    (name) => {
-      // The cell's backticked string; the `inbox` row carries a note after it in the same cell.
-      expect(GD_ICON_SHAPES[name]).toBe(rows.get(DOC_NAME[name] ?? name)?.[1]?.split('`')[0]);
-    },
-  );
+  it.each(OUTSIDE_TABLE)('%s is written in the shared doc, character for character', (name) => {
+    expect(SHARED_DOC).toContain(`\`${GD_ICON_SHAPES[name]}\``);
+  });
+  it.each(
+    (Object.keys(GD_ICON_SHAPES) as GdIconName[]).filter(
+      (name) => !(OUTSIDE_TABLE as readonly string[]).includes(name),
+    ),
+  )('%s is the doc string, character for character', (name) => {
+    // The cell's backticked string; the `inbox` row carries a note after it in the same cell.
+    expect(GD_ICON_SHAPES[name]).toBe(rows.get(DOC_NAME[name] ?? name)?.[1]?.split('`')[0]);
+  });
   it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort inbox'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort inbox help down bolt target food'
         .split(' ')
         .sort(),
     );

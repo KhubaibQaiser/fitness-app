@@ -1,33 +1,9 @@
 'use client';
 
 import { Body, Card, Muted, YStack } from '@gymos/ui';
+import { OVERVIEW_STEPS as STEPS } from './overview-steps';
 import { PanelHeading } from './panel-heading';
 import { PipelineStep } from './pipeline-step';
-
-const STEPS = [
-  {
-    title: 'Client vitals',
-    detail: 'Sex, age, height, weight, activity, and optional body-fat %.',
-  },
-  {
-    title: 'BMR (resting burn)',
-    detail:
-      'Calories the body uses at rest. Mifflin–St Jeor, or Katch–McArdle if body fat is known.',
-  },
-  {
-    title: 'TDEE (daily burn)',
-    detail: 'BMR multiplied by how active the client is each week.',
-  },
-  {
-    title: 'Goal calories',
-    detail:
-      'TDEE nudged by goal + named pace (clamped), or a coach calorie override (warns, hard min 800).',
-  },
-  {
-    title: 'Macros & fiber',
-    detail: 'Protein and fat from body weight; carbs fill the rest; fiber from the calorie target.',
-  },
-] as const;
 
 /** High-level flow — start here. */
 export const OverviewPanel = () => (
