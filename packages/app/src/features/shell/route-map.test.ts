@@ -318,10 +318,11 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
   });
   it('a route that opts in owns it; one that does not, or an unknown path, does not', () => {
     const today = ROUTE_MAP.find((e) => e.pattern === '/');
-    const tools = ROUTE_MAP.find((e) => e.pattern === '/tools');
-    if (today === undefined || tools === undefined) throw new Error('no routes');
+    // Account is still an old screen (Tools owns the viewport since S10).
+    const account = ROUTE_MAP.find((e) => e.pattern === '/settings');
+    if (today === undefined || account === undefined) throw new Error('no routes');
     expect(ownsViewport(today)).toBe(true);
-    expect(ownsViewport(tools)).toBe(false);
+    expect(ownsViewport(account)).toBe(false);
     expect(ownsViewport(undefined)).toBe(false);
   });
 });
