@@ -1,11 +1,11 @@
 'use client';
 
-import { Text, View } from 'react-native';
+import { Text, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
-import { GlassDeckSky } from '@gymos/ui';
+import { GD_MS, GlassDeckSky } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { ClientsColumn } from './clients-column';
-import { CLIENTS_NOTE } from './clients-copy';
+import { CLIENTS_NOTE, CLIENTS_PICK } from './clients-copy';
 import { ClientsStage } from './clients-stage';
 import { clientsRingClass } from './clients-web-css';
 import { useClientsScreen } from './use-clients-screen';
@@ -17,12 +17,13 @@ const HIDDEN = {
   overflow: 'hidden',
   opacity: 0,
 } as const;
+const web = (css: Record<string, string | number>): ViewStyle => css;
 
 /**
  * Glass Deck Clients (docs/revamp/design/clients/design.md), the roster column: the veiled sky, the column, the
- * stage with the client's card, the full-screen note of a first run or a failed load, and one live region. The
- * navigation is the shell's (`ShellFrame`). Full viewport. On desktop a client's page can be open beside the
- * column (`openId`); the stage then holds only its light, and the page draws the glass.
+ * full-screen note of a first run or a failed load, and one live region. The navigation is the shell's
+ * (`ShellFrame`). Full viewport. Desktop: a client's page opens beside the column (`openId`); with none open,
+ * "No client selected" sits in the page's box (owner, 2026-12-10). Phone: the stage carries the open-client move.
  */
 export const ClientsScreen = ({ openId = null }: { openId?: string | null }) => {
   const m = useClientsScreen(openId);
@@ -33,7 +34,31 @@ export const ClientsScreen = ({ openId = null }: { openId?: string | null }) => 
       {m.mounted ? (
         <>
           <ClientsColumn m={m} bare={note !== null} />
-          {note === null ? <ClientsStage m={m} /> : null}
+          {note === null && !m.desktop ? <ClientsStage m={m} /> : null}
+          {m.pane === null || note !== null ? null : (
+            // On the sky, centred in the page's box; it fades out as a page comes in and back as it leaves.
+            <View
+              role="region"
+              aria-label="Client details"
+              aria-hidden={!m.pick}
+              pointerEvents="none"
+              style={[
+                {
+                  position: 'absolute',
+                  top: m.pane.top,
+                  start: m.pane.start,
+                  width: m.pane.width,
+                  height: m.pane.height,
+                  opacity: m.pick ? 1 : 0,
+                },
+                web({
+                  transition: `opacity ${m.reduced ? GD_MS.reduced : GD_MS.move}ms linear`,
+                }),
+              ]}
+            >
+              <GdEmptyNote icon="users" title={CLIENTS_PICK.title} line={CLIENTS_PICK.line} />
+            </View>
+          )}
           {note === null ? null : (
             // Lifted off the bottom at every width, as the prototype's `#note` (measured title at 361 and 439).
             <Box

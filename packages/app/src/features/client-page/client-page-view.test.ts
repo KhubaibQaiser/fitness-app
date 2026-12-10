@@ -165,6 +165,17 @@ describe('clientPageView: the figure (design 5.5)', () => {
     expect(sentenceText(must(v.pace))).toMatch(/^5\.1 kg to go\. On pace for /);
   });
 
+  it.each([
+    [81.6, '1.4 kg ahead of the planned pace.'],
+    [84.4, '1.4 kg behind the planned pace.'],
+  ])('off the planned pace (83.0 kg) at %s kg: "%s" (owner, 2026-12-10)', (kg, words) => {
+    const v = clientPageView(
+      detail({ latestWeightKg: kg }),
+      series([...WEIGHED.slice(0, 2), vitals('2026-12-08', kg)]),
+    );
+    expect(sentenceText(must(v.pace)).endsWith(` ${words}`)).toBe(true);
+  });
+
   it('one weigh-in: the first weigh-in caption and the distance to the goal', () => {
     const v = clientPageView(
       detail({

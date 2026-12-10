@@ -19,4 +19,14 @@ describe('the client page web CSS', () => {
     expect(css).toContain(`body:has(.gd-cl) ${rule}`);
     expect(css.split(rule)).toHaveLength(2);
   });
+
+  it('desktop: the pane fades in (not on an in-place switch or reduced motion) and fades out while closing', () => {
+    const css = clientPageWebCss();
+    const desktop = css.slice(css.indexOf('@media (min-width:1024px){'));
+    expect(desktop).toContain(
+      '.gd-cp:not(.rm):not(.sw) .card2{animation:gdcp-fade 100ms linear both;}',
+    );
+    expect(desktop).toContain('.gd-cp.gd-cp.cl .card2{animation:gdcp-out 100ms linear both;}');
+    expect(css).toContain('@keyframes gdcp-out{to{opacity:0;}}');
+  });
 });

@@ -6,6 +6,8 @@
 export type ClientsSwitch = { from: string; to: string };
 
 let now: ClientsSwitch | null = null;
+// Desktop: the client whose page is closing (fading out), so the list's "No client selected" fades back in with it.
+let closing: string | null = null;
 // The open pane's last measured height on desktop, so the next client's pane grows or shrinks from it.
 let paneHeight: number | null = null;
 const listeners = new Set<() => void>();
@@ -25,6 +27,13 @@ export const clientsSwitchLand = (clientId: string): void => {
 /** The open client changed (or the page closed): a switch that is neither landing nor still pending is stale. */
 export const clientsSwitchSettle = (open: string | null, pending: string | null): void => {
   if (now !== null && now.to !== open && now.to !== pending) clientsSwitchSet(null);
+};
+
+export const clientsClosingNow = (): string | null => closing;
+
+export const clientsClosingSet = (clientId: string | null): void => {
+  closing = clientId;
+  listeners.forEach((listener) => listener());
 };
 
 export const clientsSwitchSubscribe = (listener: () => void): (() => void) => {

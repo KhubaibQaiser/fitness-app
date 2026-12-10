@@ -313,7 +313,7 @@ const paceOf = (d: ClientDetail, weighIns: number, today: string): Sentence | nu
   return [
     ...head,
     { text: `${Math.abs(diff).toFixed(1)} kg`, bold: true },
-    { text: ` ${diff > 0 ? 'ahead' : 'behind'} the planned pace.` },
+    { text: ` ${diff > 0 ? 'ahead of' : 'behind'} the planned pace.` },
   ];
 };
 

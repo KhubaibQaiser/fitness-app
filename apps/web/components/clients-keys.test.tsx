@@ -27,7 +27,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const mount = (inColumnOnly = false) => {
+const mount = (inColumnOnly = false, focusRows = false) => {
   const on = {
     onSearch: vi.fn(),
     onStep: vi.fn(() => 0),
@@ -37,7 +37,7 @@ const mount = (inColumnOnly = false) => {
   };
   const Harness = () => {
     const search = useRef(null);
-    keys.useClientsKeys({ enabled: true, inColumnOnly, search, ...on });
+    keys.useClientsKeys({ enabled: true, inColumnOnly, focusRows, search, ...on });
     return createElement(rn.TextInput as never, { ref: search, onSubmitEditing: on.onSubmit });
   };
   const host = document.body.appendChild(document.createElement('div'));
@@ -71,6 +71,29 @@ describe('the roster keys with focus in the search (design 8.2)', () => {
     button.setAttribute('role', 'button');
     press('ArrowDown', button);
     expect(on.onStep).toHaveBeenLastCalledWith(1, 5);
+  });
+  it('desktop: Down from the search takes focus to the row it moves to, and opens nothing (owner, 2026-12-10)', async () => {
+    const { on, press } = mount(false, true);
+    const row = document.body.appendChild(document.createElement('div'));
+    row.id = 'clients-row-0';
+    const button = row.appendChild(document.createElement('div'));
+    button.setAttribute('role', 'button');
+    button.tabIndex = 0;
+    press('ArrowDown');
+    await new Promise((done) => requestAnimationFrame(() => done(null)));
+    expect(document.activeElement).toBe(button);
+    expect(on.onOpen).not.toHaveBeenCalled();
+  });
+  it('phone: Down from the search leaves focus in the search', async () => {
+    const { press } = mount();
+    const row = document.body.appendChild(document.createElement('div'));
+    row.id = 'clients-row-0';
+    const button = row.appendChild(document.createElement('div'));
+    button.setAttribute('role', 'button');
+    button.tabIndex = 0;
+    press('ArrowDown');
+    await new Promise((done) => requestAnimationFrame(() => done(null)));
+    expect(document.activeElement?.tagName).toBe('INPUT');
   });
   it('Escape in the search reaches the screen', () => {
     const { on, press } = mount();

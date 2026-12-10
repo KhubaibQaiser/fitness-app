@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
 import type {
   LayoutChangeEvent,
   NativeScrollEvent,
@@ -25,6 +25,7 @@ import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { clientsAddressRead, clientsAddressWrite } from './clients-address';
 import { clientsIndexOf } from './clients-card-data';
 import {
+  CLIENTS_PICK,
   CLIENTS_SORT,
   CLIENTS_WORDS,
   clientsCountLine,
@@ -42,11 +43,16 @@ import {
   clientsMark,
   clientsMarked,
 } from './clients-kept';
-import { clientsLayout, clientsResetTop, clientsScrollFor } from './clients-layout';
+import { clientsLayout, clientsPaneBox, clientsResetTop, clientsScrollFor } from './clients-layout';
 import { CLIENTS_MOTION, CLIENTS_STAGE } from './clients-motion';
 import { clientsRowAt } from './clients-pages';
 import { createClientsScrollStore } from './clients-scroll-store';
-import { clientsSwitchSet, clientsSwitchSettle } from './clients-switch';
+import {
+  clientsClosingNow,
+  clientsSwitchSet,
+  clientsSwitchSettle,
+  clientsSwitchSubscribe,
+} from './clients-switch';
 import { useClientsChipCounts } from './use-clients-chip-counts';
 import { CLIENTS_COLUMN_ID, clientsRowDomId, useClientsKeys } from './use-clients-keys';
 import { useClientsRoster } from './use-clients-roster';
@@ -72,6 +78,8 @@ const focusRow = (index: number) =>
  * can outlast it and show the list again before the page lands.
  */
 const LAND_WAIT_MS = 5000;
+
+const PICK_WORDS = `${CLIENTS_PICK.title}. ${CLIENTS_PICK.line}`;
 
 const localDay = (): string => {
   const d = new Date();
@@ -226,15 +234,13 @@ export const useClientsScreen = (openId: string | null = null) => {
   }, [desktop]);
   // A new result set starts at its top (on the phone the plate still pinned, section 4); the selection starts over.
   const reset = useRef<string | null>(null);
-  const selectedId = useRef<string | null>(null);
   useEffect(() => {
     const first = reset.current === null;
     reset.current = listKey;
     if (first || listKey === null) return;
     const top = clientsResetTop(layout);
     if (store.get().top > top) scrollTo(top);
-    // Desktop: the selected client stays selected while it is still in the list (7.4); else the first is.
-    setCursor(desktop ? clientsIndexOf(roster.pages, selectedId.current) : null);
+    setCursor(null);
     setHeld(false);
     // Only when the answer for a new result set lands.
   }, [listKey]);
@@ -288,20 +294,14 @@ export const useClientsScreen = (openId: string | null = null) => {
   useEffect(() => release, []);
 
   const rowAt = (index: number) => clientsRowAt(roster.pages, index);
-  // With a page open the selection is that client (or the one chosen in place), or none when it is not loaded.
+  // Desktop: the selection is the open client (or the one being opened); on arrival nothing is selected.
   const selected =
-    roster.count === 0
-      ? null
-      : paged
-        ? clientsIndexOf(roster.pages, goingTo ?? openId)
-        : desktop
-          ? (cursor ?? 0)
-          : null;
+    roster.count === 0 || !desktop ? null : clientsIndexOf(roster.pages, goingTo ?? openId);
 
   // The address moved (client page design.md 7.2 to 7.4): a page landed beside the list, another client's page
-  // replaced it, or the page closed. Adjusted while rendering, so the closing frame already holds the card in the
-  // page's box.
+  // replaced it, or the page closed. Adjusted while rendering, so the frame the page lands in already has its lens.
   const [openWas, setOpenWas] = useState(openId);
+  const [closed, setClosed] = useState<string | null>(null);
   if (openWas !== openId) {
     setOpenWas(openId);
     if (openId !== null) {
@@ -314,11 +314,7 @@ export const useClientsScreen = (openId: string | null = null) => {
       if (switchTimer.current !== null) clearTimeout(switchTimer.current);
       switchTimer.current = null;
       setGoingTo(null);
-      const at = clientsIndexOf(roster.pages, openWas);
-      if (at !== null) setCursor(at);
-      setOwed(openWas);
-      setBackId(openWas);
-      setReturning(true);
+      setClosed(openWas);
     }
   }
   useEffect(() => {
@@ -329,19 +325,28 @@ export const useClientsScreen = (openId: string | null = null) => {
     landTimer.current = null;
     opening.current = false;
   }, [openId]);
-  // Declared after the effect that reads it on a new result set, so that effect still sees the last set's client.
+  // Desktop with no page open (owner, 2026-12-10): the stage says to pick a client. It fades out as a page is
+  // chosen, and back in as the open page starts to close.
+  const closing = useSyncExternalStore(clientsSwitchSubscribe, clientsClosingNow, () => null);
+  // With no rows (an empty list, no result) the list's own note says it all, and the stage stays empty.
+  const listed = !roster.loading && !roster.failed && roster.count > 0;
+  const pick = desktop && listed && ((!paged && goingTo === null) || (paged && closing === openId));
+  // Said once when it first shows, and again when a page closes (below); not after each search.
+  const pickSaid = useRef(false);
   useEffect(() => {
-    if (settled && selected !== null) selectedId.current = rowAt(selected)?.id ?? null;
-  });
+    if (!pick || pickSaid.current) return;
+    pickSaid.current = true;
+    setSay(PICK_WORDS);
+  }, [pick]);
   const lens = roster.count === 0 ? null : desktop ? selected : (pressed ?? (held ? cursor : null));
 
-  /** Back on the list: the row is brought into view, focus returns to it, and the words are said (7.8). */
-  const land = (index: number) => {
+  /** Back on the list: the row is brought into view and focus returns to it; the phone says so (7.8). */
+  const land = (index: number, words = true) => {
     const { top, client } = store.get();
     const into = clientsScrollFor(index, layout, top, client === 0 ? layout.height : client);
     if (into !== null) scrollTo(into);
     focusRow(index);
-    setSay(CLIENTS_WORDS.backToClients);
+    if (words) setSay(CLIENTS_WORDS.backToClients);
   };
   /** Phone: the lens waits under the row the card lands on (shared 9.20). */
   const holdLens = (index: number) => {
@@ -358,6 +363,7 @@ export const useClientsScreen = (openId: string | null = null) => {
       window.history.replaceState(clientsMark(window.history.state, null), '');
       setMove(null);
       setAway(false);
+      setGoingTo(null);
     }, LAND_WAIT_MS);
   };
   /**
@@ -388,7 +394,10 @@ export const useClientsScreen = (openId: string | null = null) => {
     if (reduced) replace();
     else switchTimer.current = setTimeout(replace, CLIENTS_STAGE.swap.atMs);
   };
-  /** Opens a client (7.7): the card flies to the page's box, then the route goes to today's client page (O270). */
+  /**
+   * Opens a client: on desktop (owner, 2026-12-10) the page comes in beside the list at once, with its own
+   * arrival; on the phone the card flies from the row to the page's box first (7.7), then the route changes.
+   */
   const open = (index: number) => {
     if (paged) {
       switchTo(index);
@@ -399,6 +408,11 @@ export const useClientsScreen = (openId: string | null = null) => {
     opening.current = true;
     window.history.replaceState(clientsMark(window.history.state, row.id), '');
     clientsKeep({ top: store.get().top, typed, cursor: desktop ? index : cursor, openId: row.id });
+    if (desktop) {
+      setGoingTo(row.id);
+      go(row.id);
+      return;
+    }
     release();
     setAway(true);
     // Reduced motion: no move; the list and the stage fade out over 120 ms, then the route (7.11).
@@ -420,11 +434,6 @@ export const useClientsScreen = (openId: string | null = null) => {
     const id = owed;
     if (!mounted || id === null || !(settled || roster.failed)) return;
     setOwed(null);
-    if (desktop) {
-      // Closed beside the list: the list's entry and keep are done with.
-      window.history.replaceState(clientsMark(window.history.state, null), '');
-      clientsForget();
-    }
     setReturning(false);
     setAway(false);
     // The roster could not be read: the list shows its own error, with no move.
@@ -436,6 +445,17 @@ export const useClientsScreen = (openId: string | null = null) => {
     if (reduced) land(index);
     else setMove({ dir: 'back', index, row });
   }, [mounted, settled, roster.failed, owed]);
+  // Desktop, the page closed: the list's entry and keep are done with, and focus returns to the row that was open.
+  useEffect(() => {
+    if (closed === null) return;
+    setClosed(null);
+    window.history.replaceState(clientsMark(window.history.state, null), '');
+    clientsForget();
+    const index = clientsIndexOf(roster.pages, closed);
+    if (index !== null) land(index, false);
+    pickSaid.current = true;
+    setSay(PICK_WORDS);
+  }, [closed]);
   const select = (index: number) => {
     setCursor(index);
     setBackId(null);
@@ -445,12 +465,20 @@ export const useClientsScreen = (openId: string | null = null) => {
   const step = (by: 1 | -1, fromRow: number | null) => {
     if (roster.count === 0) return null;
     const from =
-      fromRow ?? (desktop ? (cursor ?? 0) : held && cursor !== null ? cursor : by === 1 ? -1 : 0);
+      fromRow ??
+      (desktop
+        ? (selected ?? (by === 1 ? -1 : 0))
+        : held && cursor !== null
+          ? cursor
+          : by === 1
+            ? -1
+            : 0);
     const to = Math.min(roster.count - 1, Math.max(0, from + by));
-    // With a page open, an arrow in the list changes the client in place (client page design.md 7.4, 8.2).
-    if (paged) switchTo(to);
-    else select(to);
-    setHeld(true);
+    // Desktop (owner, 2026-12-10): an arrow moves focus only; Enter, Space or a click opens the focused row.
+    if (!desktop) {
+      select(to);
+      setHeld(true);
+    }
     const { top, client } = store.get();
     const target = clientsScrollFor(to, layout, top, client === 0 ? layout.height : client);
     if (target !== null) scrollTo(target);
@@ -467,12 +495,14 @@ export const useClientsScreen = (openId: string | null = null) => {
     enabled: mounted && !roster.failed && move === null && !away,
     // With a page open the list's keys act only while focus is in the list; elsewhere the page's keys do.
     inColumnOnly: paged,
+    focusRows: desktop,
     search,
     onSearch: () => search.current?.focus(),
     onStep: step,
     onOpen: () => {
-      if (roster.count === 0) return;
-      open(desktop ? (cursor ?? 0) : held && cursor !== null ? cursor : 0);
+      // Desktop: nothing is selected to open; a row opens by its own Enter, Space or click.
+      if (roster.count === 0 || desktop) return;
+      open(held && cursor !== null ? cursor : 0);
     },
     onEscape: () => {
       if (typed === '') search.current?.blur();
@@ -507,6 +537,10 @@ export const useClientsScreen = (openId: string | null = null) => {
     away,
     /** Desktop: a client's page is open beside the list. */
     paged,
+    /** Desktop: no page open, so the stage shows "No client selected". */
+    pick,
+    /** Desktop: the box the client's page takes beside the column. */
+    pane: clientsPaneBox(layout, width, height),
     backId,
     returning,
     onMoved,
@@ -541,8 +575,7 @@ export const useClientsScreen = (openId: string | null = null) => {
     },
     onSubmit: () => {
       if (typed.trim() !== q) applySearch(typed);
-      else if (roster.count > 0)
-        open(desktop ? (cursor ?? 0) : held && cursor !== null ? cursor : 0);
+      else if (roster.count > 0 && !desktop) open(held && cursor !== null ? cursor : 0);
     },
     onChip: (id: string) => {
       const show = id as ClientsShow;
@@ -554,10 +587,7 @@ export const useClientsScreen = (openId: string | null = null) => {
       setView((v) => ({ ...v, sort }));
       setSay(`Order: ${CLIENTS_SORT[sort]}`);
     },
-    onRow: (index: number) => {
-      if (!desktop || paged || index === selected) open(index);
-      else select(index);
-    },
+    onRow: open,
     // Phone: a pressed row brings the lens under it, 70 ms in under a finger (7.2).
     onRowDown: (index: number) => {
       if (desktop) return;

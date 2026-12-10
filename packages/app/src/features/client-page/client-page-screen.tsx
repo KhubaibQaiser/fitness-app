@@ -40,7 +40,7 @@ export const ClientPageScreen = ({
   return (
     <View
       ref={m.refs.root as never}
-      className={`gd-cp${m.reduced ? ' rm' : ''}${m.switched ? ' sw' : ''}`}
+      className={`gd-cp${m.reduced ? ' rm' : ''}${m.switched ? ' sw' : ''}${m.closing ? ' cl' : ''}`}
       data-gd-mode={m.theme}
     >
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
@@ -79,12 +79,12 @@ export const ClientPageScreen = ({
                   {d.client.name}
                 </Text>
                 {v.safety === null ? null : (
-                  <p className="care in">
+                  <View className="care in">
                     <View>
                       <GdIcon name="alert" use="kind" color="currentColor" />
                     </View>
                     <span>{v.safety}</span>
-                  </p>
+                  </View>
                 )}
                 <View
                   className="secw rise"

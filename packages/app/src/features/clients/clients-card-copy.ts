@@ -9,17 +9,15 @@ type Strip = {
   label: string;
   /** The strip's text colour token. */
   color: 'flag' | 'over' | 'draft' | 'ink2';
-  /** The stage light and the chart's end dot (5.9, 5.6). */
-  family: 'flag' | 'overdue' | 'draft' | 'clear';
 };
 
 const STRIP: Readonly<Record<GdRowKind, Strip>> = {
-  flag: { icon: 'flag', label: 'Red flag', color: 'flag', family: 'flag' },
-  overdue: { icon: 'clock', label: 'Check-in overdue', color: 'over', family: 'overdue' },
-  off: { icon: 'se', label: 'Off track', color: 'over', family: 'overdue' },
-  due: { icon: 'clock', label: 'Check-in due', color: 'draft', family: 'draft' },
-  new: { icon: null, label: 'New client', color: 'draft', family: 'draft' },
-  ok: { icon: 'check', label: 'On track', color: 'ink2', family: 'clear' },
+  flag: { icon: 'flag', label: 'Red flag', color: 'flag' },
+  overdue: { icon: 'clock', label: 'Check-in overdue', color: 'over' },
+  off: { icon: 'se', label: 'Off track', color: 'over' },
+  due: { icon: 'clock', label: 'Check-in due', color: 'draft' },
+  new: { icon: null, label: 'New client', color: 'draft' },
+  ok: { icon: 'check', label: 'On track', color: 'ink2' },
 };
 
 const PLAN: Readonly<
@@ -152,10 +150,6 @@ export const clientsCardView = (
     details,
   };
 };
-
-/** The stage light's family for a client (5.9); null when the role may not read the status. */
-export const clientsFamily = (row: RosterRow): Strip['family'] | null =>
-  row.status === null ? null : STRIP[clientsKind(row.status)].family;
 
 /**
  * The card's weigh-in series could not be read (5.6): said in the chart's place, at its height, with "Try

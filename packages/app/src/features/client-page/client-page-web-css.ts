@@ -152,6 +152,12 @@ export const clientPageWebCss = (): string => {
     `${T} .well{padding:16px;}${T} .well.flat{padding:4px 16px;}` +
     `${T} .menu{left:auto;right:var(--end);top:var(--top);bottom:auto;width:280px;margin:0;transform:scale(.94);transform-origin:100% 0;}` +
     `${T} .scrim{background:transparent;}` +
+    // Opened from "No client selected" (owner, 2026-12-10): the pane fades in over 240 ms as the note fades out,
+    // the rises and the deal inside it as on any arrival; closing is the reverse. Reduced motion: 120 ms.
+    `${T}:not(.rm):not(.sw) .card2{animation:gdcp-fade ${GD_MS.move}ms linear both;}` +
+    `@keyframes gdcp-out{to{opacity:0;}}` +
+    `${T}${T}.cl .card2{animation:gdcp-out ${GD_MS.move}ms linear both;}` +
+    `${T}${T}.rm.cl .card2{animation-duration:${GD_MS.reduced}ms;}` +
     `${T} .mi{min-height:44px;border-radius:16px;}` +
     `}` +
     `@media (min-width:1024px) and (max-width:1279px){${T} .card2{right:max(${d.compactEnd}px,calc(100% - ${d.compactStart + d.maxWidth}px));}}` +

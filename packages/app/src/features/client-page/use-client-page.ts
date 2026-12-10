@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { downloadBlob } from '@gymos/platform';
-import { GD_COMPACT_MIN_PX, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import { GD_COMPACT_MIN_PX, GD_MS, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
 import {
   useClientCheckIns,
   useClientDetail,
@@ -16,6 +16,8 @@ import { clientHubPath, type ClientHubTabId } from '../client-detail/client-hub-
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
 import { CLIENTS_STAGE } from '../clients/clients-motion';
 import {
+  clientsClosingNow,
+  clientsClosingSet,
   clientsPaneHeight,
   clientsPaneHeightSet,
   clientsSwitchLand,
@@ -175,10 +177,31 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     const n = name.current;
     return n === null ? 0 : n.offsetTop + n.offsetHeight;
   };
-  const goBack = () => {
+  const close = () => {
     // From the list: the browser's Back lands on the marked entry and Clients plays the back move (7.3).
     if (clientsMarked(window.history.state) === clientId) router.back();
     else router.push('/clients');
+  };
+  // Desktop (owner, 2026-12-10): the pane fades out as the list's "No client selected" fades back in, then the
+  // page closes. The browser's own Back cannot wait, so it is a cut with the note fading in.
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) clearTimeout(closeTimer.current);
+      if (clientsClosingNow() === clientId) clientsClosingSet(null);
+    },
+    [],
+  );
+  const goBack = () => {
+    if (!desktop) {
+      close();
+      return;
+    }
+    if (closing) return;
+    setClosing(true);
+    clientsClosingSet(clientId);
+    closeTimer.current = setTimeout(close, reduced ? GD_MS.reduced : GD_MS.move);
   };
   const choose = (id: ClientHubTabId) => {
     if (id === section) return;
@@ -272,6 +295,7 @@ export const useClientPage = (clientId: string, initial: ClientHubTabId) => {
     loading: !ready && !failed,
     leaving,
     switched,
+    closing,
     /** The pane hugs its content once measured; arrived in place it holds the last pane's height while it loads. */
     fit: ph !== null && !failed && (ready || switched),
     failed,

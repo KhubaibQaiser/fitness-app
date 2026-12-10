@@ -30,31 +30,16 @@ describe('clientsCardView: strip and sentence per status (design 5.5)', () => {
       'flag',
       'Red flag',
       'flag',
-      'flag',
       'A check-in raised a red flag. Open the client to review it.',
     ],
-    [
-      'CHECKIN_OVERDUE',
-      'clock',
-      'Check-in overdue',
-      'over',
-      'overdue',
-      'The check-in has not been started.',
-    ],
-    ['OFF_TRACK', 'se', 'Off track', 'over', 'overdue', 'Progress is off track for the goal.'],
-    ['CHECKIN_DUE', 'clock', 'Check-in due', 'draft', 'draft', 'A check-in is due today.'],
-    [
-      'NEW_CLIENT',
-      null,
-      'New client',
-      'draft',
-      'draft',
-      'No check-in yet. The first is due Sun 13 Dec.',
-    ],
-    [null, 'check', 'On track', 'ink2', 'clear', 'Nothing is waiting.'],
-  ] as const)('%s', (code, icon, label, color, family, sentence) => {
+    ['CHECKIN_OVERDUE', 'clock', 'Check-in overdue', 'over', 'The check-in has not been started.'],
+    ['OFF_TRACK', 'se', 'Off track', 'over', 'Progress is off track for the goal.'],
+    ['CHECKIN_DUE', 'clock', 'Check-in due', 'draft', 'A check-in is due today.'],
+    ['NEW_CLIENT', null, 'New client', 'draft', 'No check-in yet. The first is due Sun 13 Dec.'],
+    [null, 'check', 'On track', 'ink2', 'Nothing is waiting.'],
+  ] as const)('%s', (code, icon, label, color, sentence) => {
     const view = clientsCardView(row(code), TODAY, EIGHT);
-    expect(view.strip).toEqual({ icon, label, color, family });
+    expect(view.strip).toEqual({ icon, label, color });
     expect(view.sentence).toBe(sentence);
   });
 

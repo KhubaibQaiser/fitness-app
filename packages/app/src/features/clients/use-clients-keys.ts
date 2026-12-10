@@ -30,6 +30,8 @@ type Keys = {
   enabled: boolean;
   /** Act only on keys pressed inside the column (a client's page is open beside it). */
   inColumnOnly: boolean;
+  /** Desktop: an arrow always takes focus to the row it moves to, from the search or the page too. */
+  focusRows: boolean;
   search: RefObject<GdInputInstance | null>;
   onSearch: () => void;
   /** Moves to the next or previous client, from the focused row when focus is on one; answers the row moved to, or null with no rows. */
@@ -41,7 +43,7 @@ type Keys = {
 /**
  * Web: the roster's keys (design.md 8.2), bound on the document with the guards of `clientsKey`. A key is
  * taken (`preventDefault`) only when it acts. "/" focuses the search and selects its text; an arrow key pressed
- * on a row takes focus to the row it moves to.
+ * on a row (on desktop, anywhere) takes focus to the row it moves to.
  */
 export const useClientsKeys = (keys: Keys) => {
   const live = useRef(keys);
@@ -74,7 +76,7 @@ export const useClientsKeys = (keys: Keys) => {
           e.target instanceof HTMLElement ? e.target.closest('[id^="clients-row-"]') : null;
         const fromRow = row === null ? null : Number(row.id.slice('clients-row-'.length));
         const to = k.onStep(action === 'next' ? 1 : -1, fromRow);
-        if (fromRow !== null && to !== null) {
+        if ((fromRow !== null || k.focusRows) && to !== null) {
           // After the list has drawn the row it moved to.
           requestAnimationFrame(() =>
             document

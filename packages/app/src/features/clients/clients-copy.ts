@@ -43,7 +43,6 @@ export const CLIENTS_WORDS = {
   end: 'End of the list',
   moreFailed: "Couldn't load more.",
   retry: 'Try again',
-  openClient: 'Open client',
   backToClients: 'Back to clients.',
 } as const;
 
@@ -176,6 +175,12 @@ export type ClientsNote = {
 };
 
 /** The full-screen notes of states 6 and 7. */
+/** Desktop, no page open (owner, 2026-12-10): the stage's note. */
+export const CLIENTS_PICK = {
+  title: 'No client selected',
+  line: 'Pick a client from the list to see their details.',
+} as const;
+
 export const CLIENTS_NOTE: Readonly<Record<'first' | 'error', ClientsNote>> = {
   first: {
     icon: 'users',

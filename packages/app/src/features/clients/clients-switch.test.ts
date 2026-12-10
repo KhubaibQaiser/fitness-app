@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  clientsClosingNow,
+  clientsClosingSet,
   clientsSwitchLand,
   clientsSwitchNow,
   clientsSwitchSet,
   clientsSwitchSettle,
+  clientsSwitchSubscribe,
 } from './clients-switch';
 
 afterEach(() => clientsSwitchSet(null));
@@ -30,5 +33,18 @@ describe('the in-place switch store', () => {
     clientsSwitchSet({ from: 'a', to: 'c' });
     clientsSwitchSettle('b', 'c');
     expect(clientsSwitchNow()).toEqual({ from: 'a', to: 'c' });
+  });
+});
+
+describe('the closing page (desktop: "No client selected" fades back in with it)', () => {
+  it('says which page is closing and tells the listeners', () => {
+    let heard = 0;
+    const stop = clientsSwitchSubscribe(() => (heard += 1));
+    clientsClosingSet('c1');
+    expect(clientsClosingNow()).toBe('c1');
+    clientsClosingSet(null);
+    expect(clientsClosingNow()).toBeNull();
+    expect(heard).toBe(2);
+    stop();
   });
 });
