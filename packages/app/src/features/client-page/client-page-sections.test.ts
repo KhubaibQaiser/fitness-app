@@ -100,6 +100,8 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
     const far = clientPageChart(series(events), 'overview', 'recent');
     expect(far?.goalOpacity).toBe(0);
     expect(far?.scale.lo).toBe(83);
+    // Not drawn, the goal line is parked on the end dot so it never reaches outside the plot.
+    expect(far?.goalY).toBe(far?.dot[1]);
   });
   it('keeps the last 8 on Recent, every weigh-in on All, and those since the goal on Goal', () => {
     const early = [vitals('2026-09-01', 90), vitals('2026-09-15', 89)];
@@ -120,6 +122,8 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
     if (m === null) throw new Error('expected a chart');
     // 10 kg at 0.5 a week: 140 days from 1 Oct is 18 Feb.
     expect(m.dates.map((d) => d.text)).toEqual(['1 Oct', 'Today', '18 Feb 2027']);
+    // The first label starts at the left edge and the last ends at the right, so neither leaves the pane.
+    expect(m.dates.map((d) => d.align)).toEqual(['start', undefined, 'end']);
     expect(m.planned[0][0]).toBe(0);
     expect(m.planned[1][0]).toBe(100);
     expect(m.marks[1][0]).toBeCloseTo(50);

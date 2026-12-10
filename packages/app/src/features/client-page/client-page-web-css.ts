@@ -104,7 +104,9 @@ export const clientPageWebCss = (): string => {
     `${T} .pace{margin-top:12px;text-wrap:pretty;}${T} .pace b{font-weight:650;}` +
     // The page's chart additions (shared 9.18): the 13/20 caption that rolls (10.4), the range control in its line,
     // Journey's legend 10 under the axis, and "Log weigh-in" 12 under the no-data plot.
-    `${T} .plotcap{display:block;min-height:20px;margin-inline-end:12px;font-size:13px;line-height:20px;color:var(--gd-ink2);}` +
+    `${T} .plotcap{display:block;min-height:20px;margin-inline-end:12px;font-size:13px;line-height:20px;font-weight:400;color:var(--gd-ink2);}` +
+    // The plot's height moves on the layout spring (shared 9.18): the shared chart's plot box is its second child.
+    `${T} .r-fig .plotwrap>div>div:nth-child(2){transition:flex-basis var(--t-lay) var(--sp-lay);}${T}.rm .r-fig .plotwrap>div>div:nth-child(2){transition:none;}` +
     `${T} .roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;}` +
     `${T} .roll>span{display:inline-block;white-space:nowrap;}` +
     `${T} .roll .r-in{animation:gdcp-rin ${GD_MS.rollIn}ms ${cssBezier(GD_BEZIER.scriptOut)} both;}` +
@@ -141,7 +143,7 @@ export const clientPageWebCss = (): string => {
     `${T} .pl-w{margin-top:16px;color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
     `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
     `${T} .pl-w.al>svg,${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
-    `${T} .pl-a{display:flex;flex-direction:row;margin-top:16px;}${T} .pl-a>*{flex:1;}` +
+    `${T} .pl-a{display:flex;flex-direction:row;margin-top:16px;}${T} .pl-b{flex:1;display:flex;flex-direction:row;}` +
     `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:4px;}${T} .gd-well .hrow .wh{margin:0;}` +
     `${T} .lnk{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;margin-left:auto;padding:0 2px;font:500 13px/20px var(--f-ui);color:var(--gd-ink);border-radius:8px;}` +
     `${T} .lnk::after{content:"";position:absolute;inset:-8px;}${T} .lnk:focus-visible{outline-offset:3px;}` +
@@ -212,7 +214,7 @@ export const clientPageWebCss = (): string => {
     `${T}${T}.cl .card2{animation:gdcp-out ${GD_MS.move}ms linear both;}` +
     `${T}${T}.rm.cl .card2{animation-duration:${GD_MS.reduced}ms;}` +
     `${T} .mi{min-height:44px;border-radius:16px;}` +
-    `${T} .pl-a>*{flex:0 1 280px;}` +
+    `${T} .pl-b{flex:0 1 280px;}` +
     `}` +
     `@media (min-width:1024px) and (max-width:1279px){${T} .card2{right:max(${d.compactEnd}px,calc(100% - ${d.compactStart + d.maxWidth}px));}}` +
     `@media (min-width:1280px){` +

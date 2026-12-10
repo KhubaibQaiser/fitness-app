@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { gdChartTicksFor, gdChartY, gdDateShown, type GdChartScale } from './gd-chart-maths';
+import type { GdChartDate } from './gd-chart-model';
 
 /**
  * The axes of a measured data layer (shared 9.18, ruled O313): the kg ticks at their `y` in px, and a date label
@@ -9,7 +10,7 @@ import { gdChartTicksFor, gdChartY, gdDateShown, type GdChartScale } from './gd-
  */
 export const useGdChartAxes = (
   scale: GdChartScale,
-  dates: readonly { x: number; text: string }[],
+  dates: readonly GdChartDate[],
   width: number,
   height: number,
 ) => {
@@ -24,7 +25,13 @@ export const useGdChartAxes = (
   const xs = dates.map((d) => (d.x / 100) * width);
   const known = widths.slice(0, n);
   const measured = known.length === n && known.every((w) => w !== undefined);
-  const shown = measured ? gdDateShown(labels, xs, known) : labels.map(() => false);
+  // The thinning compares the labels' centres: a label that starts or ends at its tick is centred off it.
+  const centres = xs.map((x, i) => {
+    const half = (known[i] ?? 0) / 2;
+    const align = dates[i]?.align;
+    return align === 'start' ? x + half : align === 'end' ? x - half : x;
+  });
+  const shown = measured ? gdDateShown(labels, centres, known) : labels.map(() => false);
   const onDateLayout =
     (i: number) =>
     ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
@@ -36,7 +43,12 @@ export const useGdChartAxes = (
       });
   return {
     ticks,
-    dates: labels.map((text, i) => ({ text, x: xs[i] ?? 0, shown: shown[i] === true })),
+    dates: labels.map((text, i) => ({
+      text,
+      x: xs[i] ?? 0,
+      align: dates[i]?.align,
+      shown: shown[i] === true,
+    })),
     onDateLayout,
   };
 };

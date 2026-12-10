@@ -11,7 +11,7 @@ export const ClientPageRoll = ({ text }: { text: string }) => {
         {r.text}
       </span>
       {r.old === null ? null : (
-        <span key={`o${r.n}`} className="r-out" aria-hidden>
+        <span key={`o${r.n}`} className="r-out" aria-hidden onAnimationEnd={r.gone}>
           {r.old}
         </span>
       )}

@@ -1,5 +1,5 @@
 import type { Goal, ProgressSeries } from '@gymos/contracts';
-import type { GdChartModel, GdPct } from '@gymos/ui';
+import type { GdChartDate, GdChartModel, GdPct } from '@gymos/ui';
 import { formatShortDate } from '../../lib/format/dates';
 import { dateWords, dayNo, isoOf } from './client-page-view';
 
@@ -138,13 +138,22 @@ export const clientPageChart = (
     return [X(d0 + (dEnd - d0) * r), Y(goal.startWeightKg + (t - goal.startWeightKg) * r)];
   };
   const iso = (d: number) => formatShortDate(isoOf(d), s.today);
-  const dates = jr
+  // The first time label starts at the left edge and the last ends at the right (shared 9.18's time labels).
+  const dates: GdChartDate[] = jr
     ? [
-        { x: 0, text: iso(t0) },
+        { x: 0, text: iso(t0), align: 'start' },
         ...(X(today) > TODAY_FROM && X(today) < TODAY_TO ? [{ x: X(today), text: 'Today' }] : []),
-        { x: 100, text: iso(t1) },
+        { x: 100, text: iso(t1), align: 'end' },
       ]
-    : pts.map((p) => ({ x: X(p.d), text: iso(p.d) }));
+    : pts.map((p, i) => ({
+        x: X(p.d),
+        text: iso(p.d),
+        ...(i === 0
+          ? { align: 'start' as const }
+          : i === pts.length - 1
+            ? { align: 'end' as const }
+            : {}),
+      }));
   const words = (d: number, inSentence = false) => dateWords(isoOf(d), s.today, inSentence);
   const name = jr
     ? `Weight from ${kg(g.startWeightKg)} on ${words(d0)} to ${kg(z.w)} now, and the path to the goal of ${kg(target)}, about ${words(dProj)}.`
@@ -153,7 +162,8 @@ export const clientPageChart = (
     scale: { lo, span, low: lo, high: hi },
     line,
     dot,
-    goalY: target === null ? 0 : Y(target),
+    // Not drawn: parked on the end dot, so a far target never reaches outside the plot.
+    goalY: goalShown && target !== null ? Y(target) : dot[1],
     goalOpacity: goalShown ? 1 : 0,
     goalLabel: target === null ? '' : `Goal ${kg(target)}`,
     planned: [start, end],

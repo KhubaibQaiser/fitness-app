@@ -247,7 +247,12 @@ export { insetRing } from './glass-deck/native-styles';
 export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighIn, GdChartScale } from './glass-deck/gd-chart-maths';
-export { gdChartModelMix, type GdChartModel, type GdPct } from './glass-deck/gd-chart-model';
+export {
+  gdChartModelMix,
+  type GdChartDate,
+  type GdChartModel,
+  type GdPct,
+} from './glass-deck/gd-chart-model';
 export { GdListTray } from './glass-deck/gd-list-tray';
 export { GdListRow } from './glass-deck/gd-list-row';
 // The Inbox's notice row (shared 9.28) is its own part on the same press and parts stylesheet.

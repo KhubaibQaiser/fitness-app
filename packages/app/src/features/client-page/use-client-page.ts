@@ -33,6 +33,7 @@ import { journeyRail } from './client-page-journey';
 import { clientPageMove } from './client-page-move';
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
 import { clientPageMenu, clientPageView, escapeGoesBack, type MenuItem } from './client-page-view';
+import { sectionRegions, useClientPageSectionMotion } from './use-client-page-section-motion';
 
 export const CLIENT_PAGE_SECTIONS = [
   { id: 'overview', label: 'Overview' },
@@ -138,11 +139,27 @@ export const useClientPage = (
         )
       : [];
   // Journey and Plan (design 5.8, 5.9), from the same detail and progress series.
+  // The control moves at once; the content follows after the old section's blocks leave (7.5).
+  const motion = useClientPageSectionMotion(
+    root,
+    initial,
+    reduced,
+    progress.data?.goal != null,
+    () => {
+      const s = scroller.current;
+      if (s !== null && s.scrollTop > nameBottom() - KEEP_ABOVE)
+        s.scrollTop = nameBottom() - KEEP_ABOVE;
+    },
+  );
+  const shown = motion.shown;
+  const regions = sectionRegions(shown, progress.data?.goal != null);
   const sections =
     ready && view !== null
       ? {
           series: progress.data,
-          figure: section === 'overview' || (section === 'journey' && progress.data.goal !== null),
+          steps: regions.step || motion.folding.step,
+          figure: regions.fig || motion.folding.fig,
+          figSection: motion.figSection,
           rail: journeyRail(progress.data),
           plan: planBlock(detail.data, progress.data),
           planGoal: planGoalRows(detail.data, progress.data.today),
@@ -270,9 +287,7 @@ export const useClientPage = (
     setSection(id);
     // The address follows without a new entry or a remount (8.3: the section replaces the route).
     window.history.replaceState(window.history.state, '', clientHubPath(clientId, id));
-    const s = scroller.current;
-    if (s !== null && s.scrollTop > nameBottom() - KEEP_ABOVE)
-      s.scrollTop = nameBottom() - KEEP_ABOVE;
+    motion.go(section, id);
     setSay(`${CLIENT_PAGE_SECTIONS.find((x) => x.id === id)?.label ?? ''}.`);
   };
   const openMenu = () => {
@@ -292,7 +307,7 @@ export const useClientPage = (
   };
   const runStep = () => {
     const front = view?.steps[0];
-    if (section === 'overview' && front?.href != null) router.push(front.href);
+    if (shown === 'overview' && front?.href != null) router.push(front.href);
   };
 
   useEffect(() => {
@@ -370,6 +385,7 @@ export const useClientPage = (
     facts,
     sections,
     section,
+    shown,
     stuck,
     say,
     items,

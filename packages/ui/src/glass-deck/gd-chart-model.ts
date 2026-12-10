@@ -3,6 +3,9 @@ import type { GdChartScale } from './gd-chart-maths';
 /** A point in the plot's 100 x 100 percent space: `[x, y]`. */
 export type GdPct = readonly [number, number];
 
+/** A labelled tick on the x axis: its place in percent, its words, and whether the label starts or ends there. */
+export type GdChartDate = { x: number; text: string; align?: 'start' | 'end' };
+
 /**
  * The client page's chart, drawn by the shared weigh-in chart (shared 9.18, "On the client page"): every value in
  * percent of the data layer, so it can be tweened as one set of numbers (10.11). The caller (the page) works it out;
@@ -26,7 +29,7 @@ export type GdChartModel = {
   /** The Journey layers' opacity. */
   journey: number;
   /** The x axis's date labels at their `x` (O313's labelled ticks, placed in time on this page). */
-  dates: readonly { x: number; text: string }[];
+  dates: readonly GdChartDate[];
   /** The plot's accessible name. */
   name: string;
 };

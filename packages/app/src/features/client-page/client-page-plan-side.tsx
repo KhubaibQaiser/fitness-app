@@ -52,10 +52,10 @@ export const ClientPagePlanSide = ({
         {diet.length === 0 ? <p className="none">No restrictions recorded.</p> : null}
         {diet.map((g) => (
           <View key={g.id}>
-            <p className={g.severe ? 'tg sev' : 'tg'}>
+            <View className={g.severe ? 'tg sev' : 'tg'}>
               {g.severe ? <GdIcon name="alert" use="wellHeading" color="currentColor" /> : null}
-              {g.label}
-            </p>
+              <span>{g.label}</span>
+            </View>
             <View className="tags">
               {g.tags.map((t) => (
                 <i key={t} className="chip pl">

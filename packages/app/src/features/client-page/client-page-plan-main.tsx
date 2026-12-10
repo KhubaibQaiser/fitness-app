@@ -63,22 +63,24 @@ export const ClientPagePlanMain = ({
         </span>
       </p>
       {b.line === null ? null : b.line.warn ? (
-        <p className="in pl-w al">
+        <View className="in pl-w al">
           <GdIcon name="alert" use="kind" color="currentColor" />
           <span>{b.line.text}</span>
-        </p>
+        </View>
       ) : (
         <p className="in pl-w">{b.line.text}</p>
       )}
       <View className="in pl-a">
-        <GdButton
-          kind={b.action.primary ? 'primary' : 'quiet'}
-          label={b.action.label}
-          arrow={!b.action.primary}
-          role="link"
-          todayRow={!desktop}
-          onPress={() => onGo(b.href)}
-        />
+        <View className="pl-b">
+          <GdButton
+            kind={b.action.primary ? 'primary' : 'quiet'}
+            label={b.action.label}
+            arrow={!b.action.primary}
+            role="link"
+            todayRow={!desktop}
+            onPress={() => onGo(b.href)}
+          />
+        </View>
       </View>
     </>
   );

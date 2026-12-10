@@ -44,7 +44,7 @@ export const ClientPageScreen = ({
   const m = useClientPage(clientId, section, gone, onGone);
   const v = m.view;
   const d = m.data;
-  const overview = m.section === 'overview';
+  const overview = m.shown === 'overview';
   const s = m.sections;
   return (
     <View
@@ -117,10 +117,10 @@ export const ClientPageScreen = ({
                 </View>
                 <View
                   className={
-                    m.section === 'history' ? 'pg wide' : m.section === 'plan' ? 'pg pl' : 'pg'
+                    m.shown === 'history' ? 'pg wide' : m.shown === 'plan' ? 'pg pl' : 'pg'
                   }
                 >
-                  {overview ? (
+                  {s?.steps === true ? (
                     <section className="r-step" aria-label="Next step">
                       <ClientPageSteps
                         steps={v.steps}
@@ -135,7 +135,7 @@ export const ClientPageScreen = ({
                     <ClientPageFigure
                       v={v}
                       series={s.series}
-                      section={overview ? 'overview' : 'journey'}
+                      section={s.figSection}
                       desktop={m.desktop}
                       rise={m.entrance}
                       reduced={m.reduced}
@@ -143,7 +143,7 @@ export const ClientPageScreen = ({
                       onLogWeighIn={m.onLogWeighIn}
                     />
                   )}
-                  {s === null ? null : m.section === 'journey' && !s.figure ? (
+                  {s === null ? null : m.shown === 'journey' && !s.figure ? (
                     <View className="r-main">
                       <GdEmptyNote
                         inFlow
@@ -153,7 +153,7 @@ export const ClientPageScreen = ({
                         action={{ label: 'Set goal', onPress: () => m.go(s.goalHref) }}
                       />
                     </View>
-                  ) : m.section === 'plan' ? (
+                  ) : m.shown === 'plan' ? (
                     <View className="r-main">
                       <ClientPagePlanMain block={s.plan} desktop={m.desktop} onGo={m.go} />
                     </View>
@@ -165,11 +165,11 @@ export const ClientPageScreen = ({
                         delay={m.entrance ? WELL_RISE_MS : null}
                       />
                     </aside>
-                  ) : m.section === 'journey' && s.rail.length > 0 ? (
+                  ) : m.shown === 'journey' && s.rail.length > 0 ? (
                     <aside className="r-side" aria-label="The path">
                       <ClientPageRail rows={s.rail} />
                     </aside>
-                  ) : m.section === 'plan' ? (
+                  ) : m.shown === 'plan' ? (
                     <aside className="r-side" aria-label="Goal and dietary profile">
                       <ClientPagePlanSide
                         goal={s.planGoal}

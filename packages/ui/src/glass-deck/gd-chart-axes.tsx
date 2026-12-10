@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { GD_CHART, type GdChartScale } from './gd-chart-maths';
+import type { GdChartDate } from './gd-chart-model';
 import { gdTextProps } from './gd-text-props';
 import { gdTextStyle } from './text-style';
 import { useGdChartAxes } from './use-gd-chart-axes';
@@ -24,8 +25,11 @@ export const GdChartAxes = ({
   edge,
 }: {
   scale: GdChartScale;
-  /** A labelled tick at each `x`, in percent of the data layer's width. */
-  dateLabels: readonly { x: number; text: string }[];
+  /**
+   * A labelled tick at each `x`, in percent of the data layer's width; the label centred on it, or starting or
+   * ending there (the client page's first and last time labels, shared 9.18).
+   */
+  dateLabels: readonly GdChartDate[];
   width: number;
   height: number;
   ink2: string;
@@ -84,10 +88,14 @@ export const GdChartAxes = ({
           key={i}
           style={{
             position: 'absolute',
-            start: gutter + d.x - DATE_SLOT / 2,
+            start:
+              gutter +
+              d.x -
+              (d.align === 'start' ? 0 : d.align === 'end' ? DATE_SLOT : DATE_SLOT / 2),
             width: DATE_SLOT,
             top: height + labelTop,
-            alignItems: 'center',
+            alignItems:
+              d.align === 'start' ? 'flex-start' : d.align === 'end' ? 'flex-end' : 'center',
             opacity: d.shown ? 1 : 0,
           }}
         >
