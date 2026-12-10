@@ -14,7 +14,7 @@ export type RouteEntry = {
   webOnly?: true;
   /**
    * A Glass Deck screen owns the whole viewport: no top bar, sidebar or tab bar from the old shell, and it
-   * draws its own dock (ruling O210). A screen opts in here: Today (Glass Deck PR 8), Clients (S03).
+   * draws its own dock (ruling O210). A screen opts in here: Today (Glass Deck PR 8), Clients (S03), Inbox (S12).
    */
   fullViewport?: true;
 };
@@ -22,8 +22,8 @@ export type RouteEntry = {
 /** The mock's section 7 table (O71): every pre-revamp URL inside the coach shell, and its tab. */
 export const ROUTE_MAP: readonly RouteEntry[] = [
   { pattern: '/', label: 'Today', tab: '/', task: false, fullViewport: true },
-  // O72: the bell's screen is called Inbox everywhere; the URL stays.
-  { pattern: '/notifications', label: 'Inbox', tab: '/', task: false },
+  // O72: the bell's screen is called Inbox everywhere; the URL stays. Glass Deck Inbox (S12), web only for now.
+  { pattern: '/notifications', label: 'Inbox', tab: '/', task: false, fullViewport: true },
   // Glass Deck Clients (S03). Web only for now: the native layout keeps its tab bar until the native screen lands.
   { pattern: '/clients', label: 'Clients', tab: '/clients', task: false, fullViewport: true },
   { pattern: '/clients/new', label: 'New client', tab: '/clients', task: true },
