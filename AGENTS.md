@@ -32,7 +32,7 @@ Non-negotiable behaviors, all carried forward from v4 and still binding here:
 
 - One logical unit per PR. Name the alignment phase (from `docs/alignment-initiative.md`), this AI-native track, or the UI revamp task id (from `docs/revamp/`) in the PR body.
 - Domain logic in `packages/core` or `packages/modules` public barrels only.
-- Nutrition numbers: Layers 1–2 (`packages/core` solver / physiology) only. Layer-3 (`packages/ai`) names meals and writes prep notes. Never emit kcal or macros from an LLM. Layer-3 payloads pass `assertDeidentified` (no PII) and fail closed to `fallbackNarrative`. Plans stay DRAFT until a coach publishes.
+- Nutrition numbers on a plan: Layers 1–2 (`packages/core` solver / physiology) only. Layer-3 (`packages/ai`) names meals and writes prep notes, and under [ADR-0024](docs/adr/0024-coach-kitchen-and-ai-plan-tuning.md) may (a) propose foods and amounts that code clamps, computes and checks, and (b) draft a new food's per-100 g values as an unconfirmed draft that only a coach's confirmation turns into data. A model's number is never stored as nutrition on a plan item. Layer-3 payloads pass `assertDeidentified` (no PII), hosted models get structured requests only, and everything fails closed (naming to `fallbackNarrative`). Plans stay DRAFT until a coach publishes.
 - Restyle presentational UI without changing fetch, routing, or business conditionals (alignment P1 rule). Inside the UI revamp track, a PR may change routing, navigation and presentation logic when its `docs/revamp/` task spec says so (ADR-0018); nutrition safety rules don't change.
 
 ## Denied

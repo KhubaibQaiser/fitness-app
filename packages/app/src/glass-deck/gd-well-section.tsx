@@ -14,16 +14,34 @@ export const GdWellSection = ({
   title,
   className,
   status,
+  required = false,
+  action,
   children,
 }: {
   icon: GdIconName;
   title: string;
-  className?: string;
+  className?: string | undefined;
   /** Words at the heading's right (Account's Units status word, 5.10). */
   status?: ReactNode;
+  /** A required answer: shared 9.11's red asterisk 3 px after the heading's word (check-in 5.5). */
+  required?: boolean;
+  /** A text button at the heading row's end ("Edit inputs", check-in 5.19); the row then spaces the two apart. */
+  action?: ReactNode | undefined;
   children: ReactNode;
 }) => {
   const id = useId();
+  const heading = (
+    <Text render="h3" id={id} className="wh">
+      <GdIcon name={icon} use="wellHeading" color="currentColor" />
+      {title}
+      {required ? (
+        <Text aria-hidden className="req">
+          *
+        </Text>
+      ) : null}
+      {status}
+    </Text>
+  );
   return (
     <View
       render="section"
@@ -33,11 +51,14 @@ export const GdWellSection = ({
       <style href={GD_WELL_STYLE_HREF} precedence="default">
         {gdWellWebCss()}
       </style>
-      <Text render="h3" id={id} className="wh">
-        <GdIcon name={icon} use="wellHeading" color="currentColor" />
-        {title}
-        {status}
-      </Text>
+      {action === undefined ? (
+        heading
+      ) : (
+        <View className="hrow">
+          {heading}
+          {action}
+        </View>
+      )}
       {children}
     </View>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useOptimistic, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'solito/navigation';
 import { useReducedMotion } from '@gymos/ui';
+import { gdDockHeld } from '../../glass-deck/gd-dock-hold';
 import type { GdDockHref } from '../../glass-deck/gd-dock-items';
 import { handoffTodayDraws } from '../handoff/handoff-spec';
 import { useHandoff } from '../handoff/use-handoff';
@@ -26,10 +27,14 @@ export const useShellNav = (fixed?: GdDockHref) => {
   return {
     active,
     ready: mounted && draws,
-    go: (href: GdDockHref) =>
-      startTransition(() => {
-        setActive(href);
-        router.push(href);
-      }),
+    go: (href: GdDockHref) => {
+      const leave = () =>
+        startTransition(() => {
+          setActive(href);
+          router.push(href);
+        });
+      // A screen with unsaved input asks first (check-in 5.22); it calls `leave` if the coach discards.
+      if (!gdDockHeld(leave)) leave();
+    },
   };
 };
