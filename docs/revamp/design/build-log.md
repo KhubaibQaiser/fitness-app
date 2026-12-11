@@ -1193,6 +1193,13 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 4. **Known limit.** The day solver balances the day, not each meal, so most generated options land outside their meal's range and publish usually asks for the acknowledgement. Per-meal solving is a separate follow-up PR in `packages/core` (owner: engine fix in core, his read).
 5. **Side effect.** The check-in deck's diff rows read "in N options" (was "on N days").
 
+### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
+
+1. **What.** The coach shell (`useDockPrefetch`, `apps/web/app/(coach)/`) calls `router.prefetch` for the five dock routes and again on every route change, and again when Next says a prefetch went stale (`onInvalidate`). The dock sends a tap through `router.push`, not a link, so nothing prefetched before.
+2. **Why it is safe on cookie-reading routes.** Every route is dynamic: Next prefetches a dynamic route only up to its `loading.js` boundary and never runs its server render (prefetching guide), so prefetching makes no API call. A route with no `loading.tsx` is skipped, so this PR does nothing on its own; it pays off with the route skeletons (Today and Clients in PR 439; Inbox, Tools, Account next).
+3. **Why on every route change.** A visit replaces that route's prefetched entry with its loaded one, which expires at once, so a tab just left had no boundary next time (seen: Today's skeleton did not show on the way back until this).
+4. **Cost.** Idle on Today: 2 API calls a minute and no route fetches, the same as before. Per tap: 1 route fetch, 0.1 prefetch fetches, 0.4 API calls (before: 1, 0.2, 0.4). `scripts/perf/idle-requests.mjs`.
+
 ### 2026-12-12, instant tab switches, part 1: route skeletons, then every dock route from the cache (PR D, stacked on PR 439)
 
 1. **Cause.** No coach route had a `loading.tsx`, so Next held the old screen until the new page's server render finished; Today awaited `GET /v1/today` on every visit, so it showed `loading.tsx` every time (the owner's test of PR 439 and the dock prefetch).
