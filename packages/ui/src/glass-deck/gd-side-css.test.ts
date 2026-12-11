@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   GD_SIDE_CLEAR,
+  GD_SIDE_EASE,
   GD_SIDE_START,
   GD_SIDE_VAR_CSS,
   gdSideAt,
   gdSideMoveCss,
+  gdSideTransition,
 } from './gd-side-css';
 
 describe('the content start as CSS (9.33)', () => {
@@ -24,5 +26,19 @@ describe('the content start as CSS (9.33)', () => {
     const css = gdSideMoveCss('.col');
     expect(css.startsWith('@media (prefers-reduced-motion:no-preference){')).toBe(true);
     expect(css).toContain(':root:has([data-gd-moving]) .col{transition:inset-inline-start 240ms');
+  });
+});
+
+describe('the sidebar toggle motion (9.33)', () => {
+  it('transitions the chevron and the brand on the width move curve once the sidebar has moved', () => {
+    expect(gdSideTransition('transform', true)).toEqual({
+      transition: `transform ${GD_SIDE_EASE}`,
+    });
+    expect(gdSideTransition('opacity', true)).toEqual({ transition: `opacity ${GD_SIDE_EASE}` });
+  });
+
+  it('has none under reduced motion or on load with a saved compact state', () => {
+    expect(gdSideTransition('transform', false)).toEqual({});
+    expect(gdSideTransition('opacity', false)).toEqual({});
   });
 });
