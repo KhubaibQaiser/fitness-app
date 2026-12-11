@@ -78,7 +78,7 @@ describe('segmented control against doc 9.1 and 9.3', () => {
     has("20 (the dock's); the brand 21");
     has('The phone screen keeps `84px` plus the bottom safe area clear');
     has('120 ms after the screen');
-    has('`translate(-50%, 24px)`');
+    has('it fades and scales in where it rests, from scale `.96` (`GD_PRESS_SCALE`, 10.3)');
     has('each come in from `translateX(-24px)` and opacity 0 to rest');
     expect(GD_DOCK).toEqual({
       phone: { maxWidth: 360, sideMargin: 16, aboveSafeArea: 12, height: 64 },

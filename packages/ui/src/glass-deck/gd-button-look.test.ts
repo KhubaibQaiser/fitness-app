@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { designDoc } from './doc-tables';
 import { gdButtonLook } from './gd-button-look';
 import { gdDockEntranceFrom, gdDockPlace } from './gd-dock-place';
+import { GD_PRESS_SCALE } from './gd-motion';
 
 describe('gdButtonLook against doc 9.2', () => {
   it('the primary shadow is the doc string', () => {
@@ -111,8 +112,14 @@ describe('gdDockPlace against doc 9.3', () => {
     expect(gdDockPlace(1920, 34)).toEqual({ layout: 'sidebar', width: 216, inset: 16 });
     expect(gdDockPlace(1023, 0).layout).toBe('phone');
   });
-  it('enters from 24 below on the phone, 24 to the left as the sidebar', () => {
-    expect(gdDockEntranceFrom('phone')).toEqual({ x: 0, y: 24 });
-    expect(gdDockEntranceFrom('sidebar')).toEqual({ x: -24, y: 0 });
+  it('fades and scales in where it rests on the phone, slides from 24 to the left as the sidebar', () => {
+    expect(gdDockEntranceFrom('phone')).toEqual({ x: 0, y: 0, scale: GD_PRESS_SCALE });
+    expect(gdDockEntranceFrom('sidebar')).toEqual({ x: -24, y: 0, scale: 1 });
+  });
+  it('the phone dock never starts below its rest, so it never enters the strip Safari samples (ADR-0025 ruling 8)', () => {
+    const { y, scale } = gdDockEntranceFrom('phone');
+    const { height } = gdDockPlace(390, 34) as { height: number };
+    // The lowest its bottom edge reaches: the offset plus half the height a scale above 1 would add.
+    expect(y + (height * Math.max(0, scale - 1)) / 2).toBeLessThanOrEqual(0);
   });
 });

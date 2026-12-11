@@ -11,9 +11,12 @@ import { GD_MS, GD_SPRINGS, useReducedMotion } from '@gymos/ui';
 
 /**
  * Native: the entrance on the layout spring (`withSpring({stiffness: 260, damping: 28})`, after `delayMs`),
- * opacity and offset together (9.3, 10.5). Reduced motion: a 120 ms linear fade, no delay, no move.
+ * opacity, offset and scale together (9.3, 10.5). Reduced motion: a 120 ms linear fade, no delay, no move.
  */
-export const useGdSpringEnter = (from: { x: number; y: number }, delayMs: number) => {
+export const useGdSpringEnter = (
+  from: { x: number; y: number; scale: number },
+  delayMs: number,
+) => {
   const reduced = useReducedMotion();
   const progress = useSharedValue(0);
   useEffect(() => {
@@ -26,6 +29,7 @@ export const useGdSpringEnter = (from: { x: number; y: number }, delayMs: number
     transform: [
       { translateX: reduced ? 0 : from.x * (1 - progress.value) },
       { translateY: reduced ? 0 : from.y * (1 - progress.value) },
+      { scale: reduced ? 1 : from.scale + (1 - from.scale) * progress.value },
     ],
   }));
 };
