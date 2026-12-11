@@ -1,6 +1,6 @@
 # ADR-0026: Each meal has its own target, every meal pattern can reach it (S06 part 8)
 
-- **Status**: Proposed
+- **Status**: Accepted (owner, 2026-12-11)
 - **Date**: 2026-12-11
 - **Relates to**: ADR-0001 (numbers only from the engine, fail closed), ADR-0015 (per-food ceilings, slot-aware ranking), ADR-0024 (coach kitchen, later phase)
 
