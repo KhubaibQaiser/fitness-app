@@ -195,8 +195,8 @@ jobs:
             echo "build=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          files=$(git diff --name-only "$BASE"...HEAD)
-          if printf '%s\n' "$files" | grep -Eq '(^|/)(package\.json|Dockerfile|\.dockerignore|\.npmrc)$|^pnpm-(lock|workspace)\.yaml$|^patches/|^\.github/workflows/ci\.yml$'; then
+          files=$(git diff --name-only --no-renames "$BASE"...HEAD)
+          if printf '%s\n' "$files" | grep -Eq '(^|/)(package\.json|Dockerfile|\.dockerignore|\.npmrc)$|^pnpm-(lock|workspace)\.yaml$|^patches/|^tsconfig\.base\.json$|^infra/tenants/|^\.github/workflows/ci\.yml$'; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           else
             echo "build=false" >> "$GITHUB_OUTPUT"
