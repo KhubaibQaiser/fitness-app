@@ -164,13 +164,17 @@ describe('usePlanDeck: generate requests', () => {
   it('Try again after a failure sends the reason given at the safety gate again', () => {
     hook().gate.set('Cleared by a physician letter');
     hook().onOverride();
-    expect(m.generate.mutate).toHaveBeenLastCalledWith({ reason: 'Cleared by a physician letter' });
+    expect(m.generate.mutate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reason: 'Cleared by a physician letter' }),
+    );
     m.generate.error = new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed');
     const failed = hook();
     expect(failed.state.kind).toBe('failed');
     failed.onRetryGenerate();
     expect(m.generate.mutate).toHaveBeenCalledTimes(2);
-    expect(m.generate.mutate).toHaveBeenLastCalledWith({ reason: 'Cleared by a physician letter' });
+    expect(m.generate.mutate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reason: 'Cleared by a physician letter' }),
+    );
   });
   it('a second submit while a generate is out sends nothing', () => {
     m.generate.isPending = true;
@@ -227,5 +231,48 @@ describe('usePlanDeck: failures are logged with their context', () => {
       clientId: 'c1',
     });
     log.mockRestore();
+  });
+});
+
+describe('usePlanDeck: a retried generate never makes a second draft (owner, PR 440)', () => {
+  beforeEach(() => {
+    m.detail = q({ ...detail, plans: [] });
+  });
+  const keyOf = (call: number) =>
+    (m.generate.mutate.mock.calls[call]?.[0] as { idempotencyKey?: string }).idempotencyKey;
+  it('Try again after a lost answer sends the same key; a new name is a new request', () => {
+    hook().onGenerate();
+    m.generate.error = new TypeError('Failed to fetch');
+    hook().onRetryGenerate();
+    expect(keyOf(0)).toEqual(expect.any(String));
+    expect(keyOf(1)).toBe(keyOf(0));
+    m.generate.error = null;
+    hook().planName.set('Ramadan plan');
+    hook().onGenerate();
+    expect(keyOf(2)).not.toBe(keyOf(0));
+  });
+  it('a new override reason is a new request too, and its Try again keeps that key', () => {
+    hook().onGenerate();
+    m.generate.error = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'Safety gate');
+    hook().gate.set('Cleared by a physician letter');
+    hook().onOverride();
+    expect(keyOf(1)).not.toBe(keyOf(0));
+    m.generate.error = new TypeError('Failed to fetch');
+    hook().onRetryGenerate();
+    expect(keyOf(2)).toBe(keyOf(1));
+  });
+  it('after a generate succeeds, the next one is a new request', () => {
+    hook().onGenerate();
+    // The draft arrived and was read: the finished request is let go.
+    m.generate.isSuccess = true;
+    m.detail = q(detail);
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    hook();
+    commit();
+    m.generate.isSuccess = false;
+    m.detail = q({ ...detail, plans: [] });
+    hook().onGenerate();
+    expect(keyOf(1)).not.toBe(keyOf(0));
   });
 });

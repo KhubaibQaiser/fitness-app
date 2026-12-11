@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'solito/navigation';
-import { ApiError } from '@gymos/contracts';
+import { ApiError, uuid } from '@gymos/contracts';
 import { downloadBlob } from '@gymos/platform';
 import { useGlassDeckMode, useReducedMotion } from '@gymos/ui';
 import {
@@ -67,6 +67,9 @@ export const usePlanDeck = (clientId: string) => {
   const reasonRef = useRef<HTMLTextAreaElement | null>(null);
   // The reason the coach gave at the safety gate: Try again after a failure sends it again, so the gate stays passed.
   const override = useRef<string | undefined>(undefined);
+  // The key of the generate the coach asked for: its retries reuse it, so the server replays a draft it already made
+  // (a lost answer) instead of making a second version. A new name or reason is a new request with a new key.
+  const attempt = useRef<{ key: string; title: string; reason: string | undefined } | null>(null);
 
   const holding = generateHolds({
     pending: generate.isPending,
@@ -95,6 +98,8 @@ export const usePlanDeck = (clientId: string) => {
   useEffect(() => {
     if (!generate.isSuccess || holding) return;
     generate.reset();
+    // That request is done: the next generate is a new one.
+    attempt.current = null;
     if (planId === null)
       // The server answered with a draft that the client's plans do not list: the screen falls back to "No plan"
       // with Generate, and the mismatch is logged rather than held forever.
@@ -159,9 +164,13 @@ export const usePlanDeck = (clientId: string) => {
     if (holding) return;
     const title = name.trim();
     const reason = override.current;
+    const last = attempt.current;
+    const key = last !== null && last.title === title && last.reason === reason ? last.key : uuid();
+    attempt.current = { key, title, reason };
     generate.mutate({
       ...(title === '' ? {} : { title }),
       ...(reason === undefined ? {} : { reason }),
+      idempotencyKey: key,
     });
   };
 
