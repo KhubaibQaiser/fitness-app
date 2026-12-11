@@ -10,7 +10,12 @@ type Box = { x: number; y: number; width: number; height: number };
 
 /** A window box as the pane's logical insets inside its host (shared 9.20's maths). */
 const insets = (b: Box, host: DOMRect, rtl: boolean) => {
-  const i = gdMoveBoxToInsets({ ...b, x: b.x - host.left, y: b.y - host.top }, host, rtl);
+  // Named fields, not `...b`: a DOMRect's fields are prototype getters, so a spread of one drops width and height.
+  const i = gdMoveBoxToInsets(
+    { x: b.x - host.left, y: b.y - host.top, width: b.width, height: b.height },
+    host,
+    rtl,
+  );
   return {
     top: `${i.top}px`,
     insetInlineStart: `${i.start}px`,
