@@ -51,12 +51,12 @@ describe('clonesForApplyDayToWeek', () => {
     position: 0,
   });
 
-  it('clones source day onto the other six days only', () => {
+  it('clones the source option onto the other two options only', () => {
     const source = [item(1, 'food-a'), item(1, 'food-b')];
     const clones = clonesForApplyDayToWeek('plan-1', 1, source);
-    expect(clones).toHaveLength(12);
+    expect(clones).toHaveLength(4);
     expect(clones.every((c) => c.day !== 1)).toBe(true);
-    expect(new Set(clones.map((c) => c.day))).toEqual(new Set([2, 3, 4, 5, 6, 7]));
+    expect(new Set(clones.map((c) => c.day))).toEqual(new Set([2, 3]));
     expect(clones.filter((c) => c.day === 2).map((c) => c.foodId)).toEqual(['food-a', 'food-b']);
   });
 

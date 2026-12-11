@@ -40,7 +40,7 @@ const bodies: Record<string, unknown> = {
   [`/v1/clients/${ID}/progress`]: { today: '2026-11-30', goal: null, events: [] },
   [`/v1/clients/${ID}/meal-plans`]: { items: plans },
   [`/v1/meal-plans/${REVIEW_PLAN}`]: { plan: { id: REVIEW_PLAN }, items: [] },
-  [`/v1/meal-plans/${REVIEW_PLAN}/drift`]: { planId: REVIEW_PLAN, days: [], daysInBand: 0 },
+  [`/v1/meal-plans/${REVIEW_PLAN}/drift`]: { planId: REVIEW_PLAN, options: [], optionsInRange: 0 },
   [`/v1/meal-plans/${REVIEW_PLAN}/diff`]: { planId: REVIEW_PLAN, live: null, entries: [] },
 };
 

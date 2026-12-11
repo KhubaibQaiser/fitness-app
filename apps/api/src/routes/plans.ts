@@ -9,7 +9,7 @@ import {
   listPlans,
   patchPlan,
   planDrift,
-  planFiberByDay,
+  planFiberByOption,
   planRestrictionCheck,
   publishPlan,
   regenerateMeal,
@@ -88,7 +88,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.idParam },
       responses: {
         200: {
-          description: "Each day's totals against the targets",
+          description: "Each meal's options against the meal's share of the plan's energy",
           ...json(dto.planDriftResponse),
         },
         ...problemDocs(404),
@@ -99,12 +99,12 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const result = await getPlanWithItems(db, id);
       if (!result) throw notFound();
       await authorizeClient(c, 'plan.read', result.plan.clientId);
-      const [{ aiConfig }, fiberByDay, allergens] = await Promise.all([
+      const [{ aiConfig }, fiberByOption, allergens] = await Promise.all([
         resolveTenantManifest(c.get('principal')),
-        planFiberByDay(db, id),
+        planFiberByOption(db, id),
         planRestrictionCheck(db, result.plan, result.items),
       ]);
-      const drift = planDrift(result.plan.targets, result.items, aiConfig, fiberByDay);
+      const drift = planDrift(result.plan, result.items, aiConfig, fiberByOption);
       return c.json({ planId: id, ...drift, allergens }, 200);
     },
   );
@@ -152,6 +152,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         kind: existing.length > 0 ? 'ADJUSTMENT' : 'INITIAL',
         ai: resolveAiConfig(tenant),
         mealCount: body.mealCount,
+        ...(body.title !== undefined ? { title: body.title } : {}),
         ...(body.override !== undefined ? { override: body.override } : {}),
         ...(body.idempotencyKey !== undefined ? { idempotencyKey: body.idempotencyKey } : {}),
       });
@@ -193,7 +194,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       operationId: 'downloadDietPlanPdf',
       request: { params: dto.idParam },
       responses: {
-        200: { description: 'Diet plan PDF (Day-1 template)' },
+        200: { description: 'Diet plan PDF (every option of every meal)' },
         ...problemDocs(404),
       },
     }),
@@ -230,7 +231,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(404),
         422: {
           description:
-            'Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.',
+            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
           ...json(dto.problem),
         },
       },
@@ -239,11 +240,13 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const planBefore = await getPlanWithItems(db, c.req.valid('param').id);
       if (!planBefore) throw notFound();
       await authorizeClient(c, 'plan.edit', planBefore.plan.clientId);
+      const tenant = await resolveTenantManifest(c.get('principal'));
       const result = await patchPlan(
         db,
         asCoach(c.get('principal')),
         c.req.valid('param').id,
         c.req.valid('json').ops,
+        { manifest: tenant, ai: resolveAiConfig(tenant) },
       );
       if (!result.ok) {
         if (result.error.code === 'PLAN_NOT_FOUND') {
@@ -324,7 +327,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(404),
         422: {
           description:
-            "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when a day is out of band or has no items; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
+            "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
           ...json(dto.problem),
         },
       },
@@ -343,10 +346,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           reviewed: true,
           ...(body.acknowledgeDrift === true ? { acknowledgeDrift: true } : {}),
         },
-        {
-          kcalTolerancePct: tenant.aiConfig.kcalTolerancePct,
-          macroTolerancePct: tenant.aiConfig.macroTolerancePct,
-        },
+        { kcalTolerancePct: tenant.aiConfig.kcalTolerancePct },
       );
       if (!result.ok) {
         if (result.error.code === 'PLAN_NOT_FOUND') {
@@ -358,7 +358,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
             'ALLERGEN_CONFLICT',
             "This plan has a food with an allergen in the client's dietary profile",
             result.error.conflicts
-              .map((i) => `${i.foodName} (${i.allergen}, day ${i.day}, item ${i.itemId})`)
+              .map((i) => `${i.foodName} (${i.allergen}, option ${i.day}, item ${i.itemId})`)
               .join('; '),
           );
         }
@@ -366,8 +366,8 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           throw new ProblemError(
             422,
             'DRIFT_ACK_REQUIRED',
-            'Day totals are outside tolerance. Acknowledge drift to publish',
-            `days=${result.error.days.join(',')}`,
+            'Options are outside tolerance. Acknowledge drift to publish',
+            `options=${result.error.options.map((o) => `${o.mealIndex}:${o.option}`).join(',')}`,
           );
         }
         if (result.error.code === 'PLAN_EMPTY') {

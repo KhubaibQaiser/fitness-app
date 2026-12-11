@@ -4,6 +4,9 @@ import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { getActiveProfile, restrictedAllergenCodes } from './dietary';
 import { foodsById } from './foods';
 
+/** A meal holds one to three options; option n is stored in the item's `day` (ADR-0018, Plan 5.4). */
+export const MAX_OPTIONS = 3;
+
 export type PlanOp =
   | { op: 'set-portion'; itemId: string; portionGrams: number }
   | { op: 'swap'; itemId: string; foodId: string }
@@ -23,13 +26,27 @@ export type PlanOp =
       reason?: string | undefined;
     }
   | { op: 'apply-day-to-week'; day: number }
-  | { op: 'set-title'; title: string };
+  | { op: 'set-title'; title: string }
+  /** The solver fills the new option through the regenerate-meal path; it must be the only op. */
+  | { op: 'add-option'; mealIndex: number }
+  | { op: 'remove-option'; mealIndex: number; option: number };
 
 export type PlanItemRow = typeof s.mealPlanItems.$inferSelect & { foodName?: string };
 
 export class PatchFoodMissing extends Error {
   constructor(readonly foodId: string) {
     super(`food not found: ${foodId}`);
+  }
+}
+
+/** A refused option edit: the batch is rolled back and the route answers 422 with this code. */
+export class PatchOptionRefused extends Error {
+  constructor(
+    readonly code: 'LAST_OPTION' | 'OPTION_NOT_FOUND',
+    readonly mealIndex: number,
+    readonly option: number,
+  ) {
+    super(`${code}: meal ${mealIndex}, option ${option}`);
   }
 }
 
@@ -57,14 +74,14 @@ export const normalizePlanTitle = (title: string, maxLen = 50): string | null =>
   return trimmed.slice(0, maxLen);
 };
 
-/** Pure: clone source-day items onto the other six days. */
+/** Pure: clone source-option items onto the other options (1 to 3). */
 export const clonesForApplyDayToWeek = (
   planId: string,
   sourceDay: number,
   source: readonly PlanItemRow[],
 ): (typeof s.mealPlanItems.$inferInsert)[] => {
   const clones: (typeof s.mealPlanItems.$inferInsert)[] = [];
-  for (let day = 1; day <= 7; day += 1) {
+  for (let day = 1; day <= MAX_OPTIONS; day += 1) {
     if (day === sourceDay) continue;
     for (const item of source) {
       clones.push({
@@ -199,6 +216,31 @@ const applyDayToWeek = async (
   }
 };
 
+const applyRemoveOption = async (
+  ctx: ApplyCtx,
+  op: Extract<PlanOp, { op: 'remove-option' }>,
+): Promise<void> => {
+  const ofMeal = ctx.working.items.filter((i) => i.mealIndex === op.mealIndex);
+  const options = [...new Set(ofMeal.map((i) => i.day))];
+  if (!options.includes(op.option)) {
+    throw new PatchOptionRefused('OPTION_NOT_FOUND', op.mealIndex, op.option);
+  }
+  if (options.length === 1) throw new PatchOptionRefused('LAST_OPTION', op.mealIndex, op.option);
+  const meal = and(
+    eq(s.mealPlanItems.planId, ctx.planId),
+    eq(s.mealPlanItems.mealIndex, op.mealIndex),
+  );
+  await ctx.tx.delete(s.mealPlanItems).where(and(meal, eq(s.mealPlanItems.day, op.option)));
+  // Later options move up, so a meal's options stay 1..k.
+  await ctx.tx
+    .update(s.mealPlanItems)
+    .set({ day: sql`${s.mealPlanItems.day} - 1` })
+    .where(and(meal, sql`${s.mealPlanItems.day} > ${op.option}`));
+  ctx.working.items = ctx.working.items
+    .filter((i) => !(i.mealIndex === op.mealIndex && i.day === op.option))
+    .map((i) => (i.mealIndex === op.mealIndex && i.day > op.option ? { ...i, day: i.day - 1 } : i));
+};
+
 const applySetTitle = async (
   ctx: ApplyCtx,
   op: Extract<PlanOp, { op: 'set-title' }>,
@@ -245,6 +287,11 @@ export const applyPlanOp = async (ctx: ApplyCtx, op: PlanOp): Promise<void> => {
       return applySetTitle(ctx, op);
     case 'add':
       return applyAdd(ctx, op);
+    case 'remove-option':
+      return applyRemoveOption(ctx, op);
+    case 'add-option':
+      // Needs the solver and a model call, which can't run inside this transaction (patchPlan).
+      throw new Error('add-option is applied by addOption, not in a batch');
     default: {
       const _exhaustive: never = op;
       throw new Error('unreachable plan op');

@@ -756,7 +756,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 7
+                  "maximum": 3
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -934,7 +934,8 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 7
+                  "maximum": 3,
+                  "description": "The option's number (1 to 3) within its meal."
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1001,10 +1002,35 @@
                 "position"
               ]
             }
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "mealSlot": {
+                  "type": "string",
+                  "enum": ["breakfast", "lunch", "dinner", "snack"]
+                },
+                "share": {
+                  "type": "number",
+                  "description": "The meal's share of the day's energy."
+                },
+                "aboutKcal": {
+                  "type": "integer",
+                  "description": "share × the plan targets kcal."
+                }
+              },
+              "required": ["mealIndex", "mealSlot", "share", "aboutKcal"]
+            },
+            "description": "The plan's meal pattern in order, from its generation; empty for a plan without one."
           }
         },
-        "required": ["plan", "items"],
-        "description": "Items ordered by day, meal and position."
+        "required": ["plan", "items", "meals"],
+        "description": "Items ordered by option, meal and position; each meal has one to three options."
       },
       "PlanDrift": {
         "type": "object",
@@ -1016,10 +1042,7 @@
           "kcalTolerancePct": {
             "type": "number"
           },
-          "macroTolerancePct": {
-            "type": "number"
-          },
-          "days": {
+          "options": {
             "type": "array",
             "items": {
               "type": "object",
@@ -1036,45 +1059,65 @@
                 "carbsG": {
                   "type": "number"
                 },
-                "day": {
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "mealSlot": {
+                  "type": "string",
+                  "enum": ["breakfast", "lunch", "dinner", "snack"]
+                },
+                "option": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 7
+                  "maximum": 3
+                },
+                "aboutKcal": {
+                  "type": ["integer", "null"],
+                  "description": "The meal's share × the plan's kcal; null for a plan without a generation."
                 },
                 "fiberG": {
                   "type": "number",
-                  "description": "From the catalog's fiber per 100 g; shown against the target, not banded."
+                  "description": "From the catalog's fiber per 100 g; shown, not banded."
                 },
                 "empty": {
                   "type": "boolean",
-                  "description": "The day has no items."
+                  "description": "The meal has no option; one empty option 1 stands for it."
                 },
-                "inBand": {
+                "offPct": {
+                  "type": ["integer", "null"],
+                  "description": "Signed whole percent off aboutKcal (+ over, - under); null when empty or unchecked."
+                },
+                "inRange": {
                   "type": "boolean",
-                  "description": "kcal within kcalTolerancePct of the target and each targeted macro within macroTolerancePct. An empty day is never in band."
+                  "description": "kcal within kcalTolerancePct of the meal's share. An empty option, or one of a plan without a generation, is never in range."
                 }
               },
-              "required": ["kcal", "proteinG", "fatG", "carbsG", "day", "fiberG", "empty", "inBand"]
+              "required": [
+                "kcal",
+                "proteinG",
+                "fatG",
+                "carbsG",
+                "mealIndex",
+                "mealSlot",
+                "option",
+                "aboutKcal",
+                "fiberG",
+                "empty",
+                "offPct",
+                "inRange"
+              ]
             }
           },
-          "daysInBand": {
+          "optionsInRange": {
             "type": "integer",
-            "minimum": 0,
-            "maximum": 7
+            "minimum": 0
           },
           "allergens": {
             "$ref": "#/components/schemas/PlanAllergenCheck"
           }
         },
-        "required": [
-          "planId",
-          "kcalTolerancePct",
-          "macroTolerancePct",
-          "days",
-          "daysInBand",
-          "allergens"
-        ],
-        "description": "Each day's totals against the plan's targets, days 1–7. Publish needs acknowledgeDrift while any day is out of band."
+        "required": ["planId", "kcalTolerancePct", "options", "optionsInRange", "allergens"],
+        "description": "Each option of each meal against its meal's share of the plan's energy. Publish needs acknowledgeDrift while any option is out of range."
       },
       "PlanAllergenCheck": {
         "type": "object",
@@ -1112,7 +1155,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 7
+                  "maximum": 3
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1154,10 +1197,13 @@
             "items": {
               "type": "object",
               "properties": {
-                "day": {
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "option": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 7
+                  "maximum": 3
                 },
                 "slot": {
                   "type": "string"
@@ -1183,9 +1229,9 @@
                   "type": "number"
                 }
               },
-              "required": ["day", "slot", "foodId", "foodName", "kind", "kcalDelta"]
+              "required": ["mealIndex", "option", "slot", "foodId", "foodName", "kind", "kcalDelta"]
             },
-            "description": "Changes from the live version to this one, by day and meal slot. Empty when live is null, and for the live version itself."
+            "description": "Changes from the live version to this one, by meal and option. Empty when live is null, and for the live version itself."
           }
         },
         "required": ["planId", "live", "entries"]
@@ -4993,7 +5039,8 @@
                             "day": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 7
+                              "maximum": 3,
+                              "description": "The option's number, 1 to 3."
                             },
                             "mealIndex": {
                               "type": "integer",
@@ -5078,7 +5125,8 @@
                             "day": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 7
+                              "maximum": 3,
+                              "description": "Copies this option onto the other options (1 to 3) of every meal."
                             }
                           },
                           "required": ["op", "day"]
@@ -5096,6 +5144,43 @@
                             }
                           },
                           "required": ["op", "title"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["add-option"]
+                            },
+                            "mealIndex": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 4
+                            }
+                          },
+                          "required": ["op", "mealIndex"],
+                          "description": "Adds the next option to a meal; the solver fills it like regenerate-meal. Must be the only op of its request. Refused with OPTION_LIMIT when the meal has three."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["remove-option"]
+                            },
+                            "mealIndex": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 4
+                            },
+                            "option": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 3
+                            }
+                          },
+                          "required": ["op", "mealIndex", "option"],
+                          "description": "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number."
                         }
                       ]
                     },
@@ -5131,7 +5216,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5208,7 +5293,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Each day's totals against the targets",
+            "description": "Each meal's options against the meal's share of the plan's energy",
             "content": {
               "application/json": {
                 "schema": {
@@ -5314,7 +5399,12 @@
                         "enum": [5]
                       }
                     ],
-                    "default": 3
+                    "default": 4
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "description": "The plan's name, set before the first look; blank is no name."
                   },
                   "idempotencyKey": {
                     "type": "string",
@@ -5397,7 +5487,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Diet plan PDF (Day-1 template)"
+            "description": "Diet plan PDF (every option of every meal)"
           },
           "404": {
             "description": "Problem details",
@@ -5429,9 +5519,11 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 7
+              "maximum": 3,
+              "description": "The option's number (1 to 3); the name is kept from when a plan had seven days."
             },
             "required": true,
+            "description": "The option's number (1 to 3); the name is kept from when a plan had seven days.",
             "name": "day",
             "in": "path"
           },
@@ -5537,7 +5629,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when a day is out of band or has no items; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {

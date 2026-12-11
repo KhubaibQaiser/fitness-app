@@ -321,9 +321,15 @@ export const updateCheckInBody = completeCheckInBody.extend({
 
 export const generateBody = z.object({
   override: z.object({ reason: z.string().min(5).max(500) }).optional(),
-  mealCount: z.union([z.literal(3), z.literal(4), z.literal(5)]).default(3),
+  mealCount: z.union([z.literal(3), z.literal(4), z.literal(5)]).default(4),
+  title: z.string().max(50).optional().openapi({
+    description: "The plan's name, set before the first look; blank is no name.",
+  }),
   idempotencyKey: z.string().min(8).max(128).optional(),
 });
+
+/** A meal holds one to three options; option n is stored in the item's `day` (Plan design 5.4). */
+const optionNumber = z.number().int().min(1).max(3);
 
 export const planOpSchema = z.discriminatedUnion('op', [
   z.object({
@@ -335,7 +341,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('remove'), itemId: z.uuid() }),
   z.object({
     op: z.literal('add'),
-    day: z.number().int().min(1).max(7),
+    day: optionNumber.openapi({ description: "The option's number, 1 to 3." }),
     mealIndex: z.number().int().min(0).max(6),
     mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
     foodId: z.uuid(),
@@ -354,12 +360,33 @@ export const planOpSchema = z.discriminatedUnion('op', [
   }),
   z.object({
     op: z.literal('apply-day-to-week'),
-    day: z.number().int().min(1).max(7),
+    day: optionNumber.openapi({
+      description: 'Copies this option onto the other options (1 to 3) of every meal.',
+    }),
   }),
   z.object({
     op: z.literal('set-title'),
     title: z.string().max(50),
   }),
+  z
+    .object({
+      op: z.literal('add-option'),
+      mealIndex: z.number().int().min(0).max(4),
+    })
+    .openapi({
+      description:
+        'Adds the next option to a meal; the solver fills it like regenerate-meal. Must be the only op of its request. Refused with OPTION_LIMIT when the meal has three.',
+    }),
+  z
+    .object({
+      op: z.literal('remove-option'),
+      mealIndex: z.number().int().min(0).max(4),
+      option: optionNumber,
+    })
+    .openapi({
+      description:
+        "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number.",
+    }),
 ]);
 
 export const patchPlanBody = z.object({ ops: z.array(planOpSchema).min(1).max(50) });
@@ -375,7 +402,9 @@ export const putMealInstructionsBody = z.object({
 
 export const regenerateMealParam = z.object({
   id: z.uuid(),
-  day: z.coerce.number().int().min(1).max(7),
+  day: z.coerce.number().int().min(1).max(3).openapi({
+    description: "The option's number (1 to 3); the name is kept from when a plan had seven days.",
+  }),
   mealIndex: z.coerce.number().int().min(0).max(4),
 });
 
@@ -1015,7 +1044,7 @@ export const planWithItems = z
       z.object({
         id: z.uuid(),
         planId: z.uuid(),
-        day: z.number().int().min(1).max(7),
+        day: optionNumber.openapi({ description: "The option's number (1 to 3) within its meal." }),
         mealIndex: z.number().int(),
         mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
         mealName: z.string(),
@@ -1028,14 +1057,29 @@ export const planWithItems = z
         position: z.number().int(),
       }),
     ),
+    meals: z
+      .array(
+        z.object({
+          mealIndex: z.number().int(),
+          mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+          share: z.number().openapi({ description: "The meal's share of the day's energy." }),
+          aboutKcal: z.number().int().openapi({ description: 'share × the plan targets kcal.' }),
+        }),
+      )
+      .openapi({
+        description:
+          "The plan's meal pattern in order, from its generation; empty for a plan without one.",
+      }),
   })
-  .openapi('PlanWithItems', { description: 'Items ordered by day, meal and position.' });
+  .openapi('PlanWithItems', {
+    description: 'Items ordered by option, meal and position; each meal has one to three options.',
+  });
 
 const restrictionConflict = z.object({
   itemId: z.uuid(),
   foodId: z.uuid(),
   foodName: z.string(),
-  day: z.number().int().min(1).max(7),
+  day: optionNumber,
   mealIndex: z.number().int(),
   allergen: z.string(),
 });
@@ -1044,21 +1088,31 @@ export const planDriftResponse = z
   .object({
     planId: z.uuid(),
     kcalTolerancePct: z.number(),
-    macroTolerancePct: z.number(),
-    days: z.array(
+    options: z.array(
       itemMacros.extend({
-        day: z.number().int().min(1).max(7),
-        fiberG: z.number().openapi({
-          description: "From the catalog's fiber per 100 g; shown against the target, not banded.",
+        mealIndex: z.number().int(),
+        mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+        option: optionNumber,
+        aboutKcal: z.number().int().nullable().openapi({
+          description: "The meal's share × the plan's kcal; null for a plan without a generation.",
         }),
-        empty: z.boolean().openapi({ description: 'The day has no items.' }),
-        inBand: z.boolean().openapi({
+        fiberG: z.number().openapi({
+          description: "From the catalog's fiber per 100 g; shown, not banded.",
+        }),
+        empty: z
+          .boolean()
+          .openapi({ description: 'The meal has no option; one empty option 1 stands for it.' }),
+        offPct: z.number().int().nullable().openapi({
           description:
-            'kcal within kcalTolerancePct of the target and each targeted macro within macroTolerancePct. An empty day is never in band.',
+            'Signed whole percent off aboutKcal (+ over, - under); null when empty or unchecked.',
+        }),
+        inRange: z.boolean().openapi({
+          description:
+            "kcal within kcalTolerancePct of the meal's share. An empty option, or one of a plan without a generation, is never in range.",
         }),
       }),
     ),
-    daysInBand: z.number().int().min(0).max(7),
+    optionsInRange: z.number().int().min(0),
     allergens: z
       .object({
         solvedWith: z.array(z.string()).nullable().openapi({
@@ -1077,7 +1131,7 @@ export const planDriftResponse = z
   })
   .openapi('PlanDrift', {
     description:
-      "Each day's totals against the plan's targets, days 1–7. Publish needs acknowledgeDrift while any day is out of band.",
+      "Each option of each meal against its meal's share of the plan's energy. Publish needs acknowledgeDrift while any option is out of range.",
   });
 
 /** Matches the contracts' `DietaryPreview`. */
@@ -1111,7 +1165,8 @@ export const planDiffResponse = z
     entries: z
       .array(
         z.object({
-          day: z.number().int().min(1).max(7),
+          mealIndex: z.number().int(),
+          option: optionNumber,
           slot: z.string(),
           foodId: z.uuid(),
           foodName: z.string(),
@@ -1123,7 +1178,7 @@ export const planDiffResponse = z
       )
       .openapi({
         description:
-          'Changes from the live version to this one, by day and meal slot. Empty when live is null, and for the live version itself.',
+          'Changes from the live version to this one, by meal and option. Empty when live is null, and for the live version itself.',
       }),
   })
   .openapi('PlanDiff');

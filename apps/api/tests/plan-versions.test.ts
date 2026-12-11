@@ -5,6 +5,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { MEAL_TEMPLATES } from '@gymos/core/nutrition';
 import type * as Rbac from '@gymos/core/rbac';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
@@ -34,7 +35,7 @@ vi.mock('@gymos/core/rbac', async (importOriginal) => {
 const JWT_SECRET = 'a-test-jwt-access-secret-that-is-long-enough';
 const PASSWORD = 'plan-versions-test-password';
 const TARGETS = { kcal: 2000, proteinG: 150, fatG: 60, carbsG: 200, fiberG: 30 };
-/** Exactly the targets, so a day of one such item is in band. */
+/** Exactly the targets: the fixture's single item of a plan without a generation. */
 const ON_TARGET = { kcal: 2000, proteinG: 150, fatG: 60, carbsG: 200 };
 
 const manifest = tenantManifestSchema.parse(
@@ -85,12 +86,17 @@ const addAssignedClient = async (name: string, outletId: string, coachId: string
 
 type PlanRow = Partial<typeof s.mealPlans.$inferInsert> & { clientId: string; version: number };
 
-/** A plan row, its generation (when `mealCount` is given) and one on-target item per `days`. */
+/**
+ * A plan row, its generation (when `mealCount` is given) and items. Each of `days` (an option's
+ * number) gets one item per meal of the pattern at that meal's share of the kcal target, so it is in
+ * range; without a `mealCount` it gets one on-target item. `rows` are explicit items instead.
+ */
 const addPlan = async (
   row: PlanRow,
   opts: {
     days?: number[];
-    mealCount?: number;
+    rows?: { day: number; mealIndex: number; kcal: number }[];
+    mealCount?: 3 | 4 | 5;
     checkInId?: string;
     restrictionCodes?: string[];
   } = {},
@@ -133,17 +139,29 @@ const addPlan = async (
     .returning();
   if (!plan) throw new Error('plan insert failed');
   const days = opts.days ?? [];
-  if (days.length > 0) {
+  const pattern = opts.mealCount === undefined ? undefined : MEAL_TEMPLATES[opts.mealCount];
+  const rows =
+    opts.rows ??
+    days.flatMap((day) =>
+      pattern === undefined
+        ? [{ day, mealIndex: 0, kcal: ON_TARGET.kcal }]
+        : pattern.map((meal, mealIndex) => ({
+            day,
+            mealIndex,
+            kcal: Math.round(TARGETS.kcal * meal.share),
+          })),
+    );
+  if (rows.length > 0) {
     await db.insert(s.mealPlanItems).values(
-      days.map((day) => ({
+      rows.map(({ day, mealIndex, kcal }) => ({
         planId: plan.id,
         day,
-        mealIndex: 0,
-        mealSlot: 'lunch' as const,
-        mealName: 'Lunch',
+        mealIndex,
+        mealSlot: pattern?.[mealIndex]?.slot ?? ('lunch' as const),
+        mealName: 'Meal',
         foodId,
         portionGrams: 100,
-        macros: ON_TARGET,
+        macros: { ...ON_TARGET, kcal },
       })),
     );
   }
@@ -339,15 +357,17 @@ describe('GET /v1/meal-plans/{id}', () => {
 
 describe('GET /v1/meal-plans/{id}/drift', () => {
   let planId = '';
+  // A 3-meal plan at 2000 kcal: breakfast 560, lunch 940, dinner 500.
+  const ROWS = [
+    { day: 1, mealIndex: 0, kcal: 560 },
+    { day: 2, mealIndex: 0, kcal: 600 }, // +7%, out of the pilot's 5
+    { day: 1, mealIndex: 1, kcal: 940 },
+    { day: 1, mealIndex: 1, kcal: 0 }, // a second item of the same option
+  ];
 
   beforeAll(async () => {
     const clientId = await addAssignedClient('Drift client', seeded.outletId, seeded.coachId);
-    planId = await addPlan({ clientId, version: 1 }, { days: [1, 2, 3, 4, 5, 6] });
-    // Day 6 runs 25% over on kcal; day 7 has no items.
-    await db
-      .update(s.mealPlanItems)
-      .set({ macros: { ...ON_TARGET, kcal: 2500 } })
-      .where(and(eq(s.mealPlanItems.planId, planId), eq(s.mealPlanItems.day, 6)));
+    planId = await addPlan({ clientId, version: 1 }, { mealCount: 3, rows: ROWS });
   });
 
   it('answers 200 with exactly the documented shape', async () => {
@@ -355,46 +375,44 @@ describe('GET /v1/meal-plans/{id}/drift', () => {
     expect(planDriftResponse.parse(body)).toEqual(body);
   });
 
-  it('bands each day, counts the week, and counts an empty day as off target (O17)', async () => {
+  it("checks each option against its meal's share with the tenant's tolerance, and a meal with none is off (O17)", async () => {
     const drift = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
     expect(drift).toMatchObject({
       planId,
       kcalTolerancePct: manifest.aiConfig.kcalTolerancePct,
-      macroTolerancePct: manifest.aiConfig.macroTolerancePct,
-      daysInBand: 5,
+      optionsInRange: 2,
     });
-    expect(drift.days.map((d) => [d.day, d.inBand, d.empty])).toEqual([
-      [1, true, false],
-      [2, true, false],
-      [3, true, false],
-      [4, true, false],
-      [5, true, false],
-      [6, false, false],
-      [7, false, true],
+    expect(
+      drift.options.map((o) => [o.mealIndex, o.option, o.aboutKcal, o.offPct, o.inRange, o.empty]),
+    ).toEqual([
+      [0, 1, 560, 0, true, false],
+      [0, 2, 560, 7, false, false],
+      [1, 1, 940, 0, true, false],
+      [2, 1, 500, null, false, true],
     ]);
-    expect(drift.days[5]).toMatchObject({ kcal: 2500, proteinG: 150 });
-    expect(drift.days[6]).toMatchObject({ kcal: 0, proteinG: 0, fatG: 0, carbsG: 0, fiberG: 0 });
+    expect(drift.options[1]).toMatchObject({ kcal: 600, proteinG: 150 });
+    expect(drift.options[3]).toMatchObject({ kcal: 0, proteinG: 0, fatG: 0, carbsG: 0, fiberG: 0 });
   });
 
-  it("sums each day's fiber from the catalog by grams", async () => {
+  it("sums each option's fiber from the catalog by grams", async () => {
     const drift = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
-    for (const day of drift.days.slice(0, 6)) expect(day.fiberG).toBeCloseTo(foodFiberG, 6);
-    // Two more items on day 1 add their fiber to that day only.
+    expect(drift.options[0]?.fiberG).toBeCloseTo(foodFiberG, 6);
+    // Two more items on meal 0's option 1 add their fiber to that option only.
     await db.insert(s.mealPlanItems).values(
       [50, 250].map((portionGrams) => ({
         planId,
         day: 1,
-        mealIndex: 1,
-        mealSlot: 'dinner' as const,
-        mealName: 'Dinner',
+        mealIndex: 0,
+        mealSlot: 'breakfast' as const,
+        mealName: 'Breakfast',
         foodId,
         portionGrams,
         macros: { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 },
       })),
     );
     const after = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
-    expect(after.days[0]?.fiberG).toBeCloseTo(foodFiberG * 4, 6);
-    expect(after.days[1]?.fiberG).toBeCloseTo(foodFiberG, 6);
+    expect(after.options[0]?.fiberG).toBeCloseTo(foodFiberG * 4, 6);
+    expect(after.options[1]?.fiberG).toBeCloseTo(foodFiberG, 6);
   });
 
   it('answers 404 for a plan that does not exist', async () => {
@@ -441,7 +459,8 @@ describe('GET /v1/meal-plans/{id}/diff', () => {
       live: { id: live, version: 1 },
       entries: [
         {
-          day: 1,
+          mealIndex: 0,
+          option: 1,
           slot: 'lunch',
           foodId,
           kind: 'portion',
@@ -449,7 +468,15 @@ describe('GET /v1/meal-plans/{id}/diff', () => {
           toGrams: 150,
           kcalDelta: 1000,
         },
-        { day: 2, slot: 'lunch', foodId, kind: 'added', toGrams: 100, kcalDelta: 2000 },
+        {
+          mealIndex: 0,
+          option: 2,
+          slot: 'lunch',
+          foodId,
+          kind: 'added',
+          toGrams: 100,
+          kcalDelta: 2000,
+        },
       ],
     });
     expect(await diffOf(live)).toEqual({
@@ -477,14 +504,27 @@ describe('GET /v1/meal-plans/{id}/diff', () => {
   });
 });
 
-describe('POST /v1/meal-plans/{id}/publish with an empty day (O17)', () => {
-  it('refuses without the drift acknowledgement and publishes with it', async () => {
-    const clientId = await addAssignedClient('Empty day client', seeded.outletId, seeded.coachId);
-    const planId = await addPlan({ clientId, version: 1 }, { days: [1, 2, 3, 4, 5, 6] });
+describe('POST /v1/meal-plans/{id}/publish checks each option (O17)', () => {
+  it('refuses a meal with no option without the drift acknowledgement and publishes with it', async () => {
+    const clientId = await addAssignedClient('Empty meal client', seeded.outletId, seeded.coachId);
+    // Breakfast and lunch hold an in-range option; dinner (meal 2) holds none.
+    const planId = await addPlan(
+      { clientId, version: 1 },
+      {
+        mealCount: 3,
+        rows: [
+          { day: 1, mealIndex: 0, kcal: 560 },
+          { day: 1, mealIndex: 1, kcal: 940 },
+        ],
+      },
+    );
 
     const refused = await call(tokenCoach, `/v1/meal-plans/${planId}/publish`, { reviewed: true });
     expect(refused.status).toBe(422);
-    expect(await refused.json()).toMatchObject({ code: 'DRIFT_ACK_REQUIRED', detail: 'days=7' });
+    expect(await refused.json()).toMatchObject({
+      code: 'DRIFT_ACK_REQUIRED',
+      detail: 'options=2:1',
+    });
     expect((await versionsOf(clientId))[0]?.status).toBe('DRAFT');
 
     const published = await call(tokenCoach, `/v1/meal-plans/${planId}/publish`, {
@@ -495,9 +535,30 @@ describe('POST /v1/meal-plans/{id}/publish with an empty day (O17)', () => {
     expect((await versionsOf(clientId))[0]?.status).toBe('PUBLISHED');
   });
 
-  it('publishes a full week in band without the acknowledgement', async () => {
-    const clientId = await addAssignedClient('Full week client', seeded.outletId, seeded.coachId);
-    const planId = await addPlan({ clientId, version: 1 }, { days: [1, 2, 3, 4, 5, 6, 7] });
+  it('names an option that is out of range, and publishes an all-in-range plan without the acknowledgement', async () => {
+    const clientId = await addAssignedClient('Off option client', seeded.outletId, seeded.coachId);
+    const off = await addPlan(
+      { clientId, version: 1 },
+      {
+        mealCount: 3,
+        rows: [
+          ...[1, 2].flatMap((day) => [
+            { day, mealIndex: 0, kcal: 560 },
+            { day, mealIndex: 1, kcal: 940 },
+            { day, mealIndex: 2, kcal: day === 2 ? 700 : 500 },
+          ]),
+        ],
+      },
+    );
+    const refused = await call(tokenCoach, `/v1/meal-plans/${off}/publish`, { reviewed: true });
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({
+      code: 'DRIFT_ACK_REQUIRED',
+      detail: 'options=2:2',
+    });
+
+    const full = await addAssignedClient('Full plan client', seeded.outletId, seeded.coachId);
+    const planId = await addPlan({ clientId: full, version: 1 }, { days: [1, 2, 3], mealCount: 3 });
     const res = await call(tokenCoach, `/v1/meal-plans/${planId}/publish`, { reviewed: true });
     expect(res.status).toBe(200);
   });
@@ -806,7 +867,7 @@ describe("publish checks the plan against the client's current dietary profile",
         .from(s.mealPlans)
         .where(eq(s.mealPlans.id, planId))
     )[0]?.status;
-  const WEEK = [1, 2, 3, 4, 5, 6, 7];
+  const OPTIONS = [1, 2, 3];
 
   it('refuses to publish a draft generated before a dietary profile change', async () => {
     const clientId = await addAssignedClient(
@@ -814,7 +875,7 @@ describe("publish checks the plan against the client's current dietary profile",
       seeded.outletId,
       seeded.coachId,
     );
-    const planId = await addPlan({ clientId, version: 1 }, { days: WEEK, mealCount: 3 });
+    const planId = await addPlan({ clientId, version: 1 }, { days: OPTIONS, mealCount: 3 });
     const items = [await addEggItem(planId, 1), await addEggItem(planId, 3)];
     await setAllergies(clientId, ['allergen:egg']);
 
@@ -827,7 +888,7 @@ describe("publish checks the plan against the client's current dietary profile",
       [items[0], 1],
       [items[1], 3],
     ] as const) {
-      expect(problem.detail).toContain(`${egg.name} (egg, day ${day}, item ${i})`);
+      expect(problem.detail).toContain(`${egg.name} (egg, option ${day}, item ${i})`);
     }
     expect(await statusOf(planId)).toBe('DRAFT');
   });
@@ -838,7 +899,7 @@ describe("publish checks the plan against the client's current dietary profile",
       seeded.outletId,
       seeded.coachId,
     );
-    const planId = await addPlan({ clientId, version: 1 }, { days: WEEK, mealCount: 3 });
+    const planId = await addPlan({ clientId, version: 1 }, { days: OPTIONS, mealCount: 3 });
     const itemId = await addEggItem(planId, 2);
     expect((await publish(planId)).status).toBe(200);
     expect((await setAllergies(clientId, ['allergen:egg'])).planFlagged).toBe(true);
@@ -867,7 +928,7 @@ describe("publish checks the plan against the client's current dietary profile",
     );
     const planId = await addPlan(
       { clientId, version: 1 },
-      { days: WEEK, mealCount: 3, restrictionCodes: ['religious:halal'] },
+      { days: OPTIONS, mealCount: 3, restrictionCodes: ['religious:halal'] },
     );
     const before = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
     expect(before.allergens).toEqual({
@@ -876,14 +937,14 @@ describe("publish checks the plan against the client's current dietary profile",
       conflicts: [],
     });
 
-    const itemId = await addEggItem(planId, 4);
+    const itemId = await addEggItem(planId, 3);
     await setAllergies(clientId, ['allergen:egg', 'allergen:peanut']);
     const after = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
     expect(after.allergens).toEqual({
       solvedWith: ['religious:halal'],
       checkedAgainst: ['egg', 'peanut'],
       conflicts: [
-        { itemId, foodId: egg.id, foodName: egg.name, day: 4, mealIndex: 1, allergen: 'egg' },
+        { itemId, foodId: egg.id, foodName: egg.name, day: 3, mealIndex: 1, allergen: 'egg' },
       ],
     });
   });
@@ -891,14 +952,17 @@ describe("publish checks the plan against the client's current dietary profile",
 
 describe('publish and older versions waiting for review', () => {
   it("supersedes the needs-review version, and only that client's", async () => {
-    const week = [1, 2, 3, 4, 5, 6, 7];
+    const week = [1, 2];
     const clientId = await addAssignedClient(
       'Older review client',
       seeded.outletId,
       seeded.coachId,
     );
-    const older = await addPlan({ clientId, version: 1, status: 'NEEDS_REVIEW' }, { days: week });
-    const draft = await addPlan({ clientId, version: 2 }, { days: week });
+    const older = await addPlan(
+      { clientId, version: 1, status: 'NEEDS_REVIEW' },
+      { days: week, mealCount: 3 },
+    );
+    const draft = await addPlan({ clientId, version: 2 }, { days: week, mealCount: 3 });
     const otherClient = await addAssignedClient(
       'Untouched client',
       seeded.outletId,
@@ -906,7 +970,7 @@ describe('publish and older versions waiting for review', () => {
     );
     const untouched = await addPlan(
       { clientId: otherClient, version: 1, status: 'NEEDS_REVIEW' },
-      { days: week },
+      { days: week, mealCount: 3 },
     );
 
     const res = await call(tokenCoach, `/v1/meal-plans/${draft}/publish`, { reviewed: true });
@@ -923,5 +987,138 @@ describe('publish and older versions waiting for review', () => {
     const blocked = today.groups.plansBlocked.map((i) => i.reason.planId);
     expect(blocked).not.toContain(older);
     expect(blocked).toContain(untouched);
+  });
+});
+
+describe('plan options through the API', () => {
+  let clientId = '';
+  let planId = '';
+  const patch = (token: string, id: string, ops: unknown[]) =>
+    app.request(`/v1/meal-plans/${id}`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ ops }),
+    });
+  const optionsOf = (items: { day: number; mealIndex: number }[], mealIndex: number) =>
+    [...new Set(items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day))].sort();
+  const read = async (id: string) =>
+    planWithItems.parse(await okJson(await call(tokenCoach, `/v1/meal-plans/${id}`)));
+
+  beforeAll(async () => {
+    const [client] = await db
+      .insert(s.clients)
+      .values({
+        outletId: seeded.outletId,
+        name: 'Options client',
+        sex: 'M',
+        dob: '1990-01-01',
+        heightCm: 178,
+        activityLevel: 1.55,
+      })
+      .returning();
+    if (!client) throw new Error('client insert failed');
+    clientId = client.id;
+    await db
+      .insert(s.coachAssignments)
+      .values({ coachId: seeded.coachId, clientId, outletId: seeded.outletId });
+    await db.insert(s.clientGoals).values({
+      clientId,
+      outletId: seeded.outletId,
+      preset: 'MAINTAIN',
+      rate: 'STANDARD',
+      startDate: '2026-10-01',
+      startWeightKg: 80,
+      expectedWeeklyDeltaKg: 0,
+    });
+  });
+
+  it('generates four meals of two options each by default, named, with each meal share', async () => {
+    const generated = planWithItems.parse(
+      await okJson(
+        await call(tokenCoach, `/v1/clients/${clientId}/meal-plans/generate`, {
+          title: '  Phase one ',
+        }),
+      ),
+    );
+    planId = generated.plan.id;
+    expect(generated.plan).toMatchObject({ title: 'Phase one', mealCount: 4 });
+    expect(generated.meals.map((m) => [m.mealIndex, m.mealSlot, m.share])).toEqual([
+      [0, 'breakfast', 0.25],
+      [1, 'lunch', 0.35],
+      [2, 'snack', 0.12],
+      [3, 'dinner', 0.28],
+    ]);
+    expect(generated.meals[1]?.aboutKcal).toBe(Math.round(generated.plan.targets.kcal * 0.35));
+    for (const meal of generated.meals)
+      expect(optionsOf(generated.items, meal.mealIndex)).toEqual([1, 2]);
+    // The read answers the same meals, and the PDF prints without error.
+    expect((await read(planId)).meals).toEqual(generated.meals);
+    expect((await call(tokenCoach, `/v1/meal-plans/${planId}/diet-plan.pdf`)).status).toBe(200);
+  });
+
+  it('refuses a generate title over 50 characters', async () => {
+    const res = await call(tokenCoach, `/v1/clients/${clientId}/meal-plans/generate`, {
+      title: 'x'.repeat(51),
+    });
+    expect(res.status).toBe(422);
+  });
+
+  it('adds a third option, and refuses a fourth', async () => {
+    const added = await patch(tokenCoach, planId, [{ op: 'add-option', mealIndex: 1 }]);
+    const body = planWithItems.parse(await okJson(added));
+    expect(optionsOf(body.items, 1)).toEqual([1, 2, 3]);
+    expect(optionsOf(body.items, 0)).toEqual([1, 2]);
+
+    const refused = await patch(tokenCoach, planId, [{ op: 'add-option', mealIndex: 1 }]);
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ code: 'OPTION_LIMIT' });
+    expect(optionsOf((await read(planId)).items, 1)).toEqual([1, 2, 3]);
+  });
+
+  it("removes an option, and refuses to remove a meal's last one", async () => {
+    const removed = planWithItems.parse(
+      await okJson(
+        await patch(tokenCoach, planId, [{ op: 'remove-option', mealIndex: 1, option: 3 }]),
+      ),
+    );
+    expect(optionsOf(removed.items, 1)).toEqual([1, 2]);
+
+    const last = await patch(tokenCoach, planId, [
+      { op: 'remove-option', mealIndex: 1, option: 1 },
+      { op: 'remove-option', mealIndex: 1, option: 1 },
+    ]);
+    expect(last.status).toBe(422);
+    expect(await last.json()).toMatchObject({ code: 'LAST_OPTION' });
+    expect(optionsOf((await read(planId)).items, 1)).toEqual([1, 2]);
+  });
+
+  it('limits an option number to 1 to 3 in every body and parameter', async () => {
+    const [item] = (await read(planId)).items;
+    if (!item) throw new Error('no item');
+    for (const op of [
+      { op: 'add', day: 4, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 },
+      { op: 'apply-day-to-week', day: 4 },
+      { op: 'remove-option', mealIndex: 0, option: 4 },
+      { op: 'add-option', mealIndex: 9 },
+    ]) {
+      expect((await patch(tokenCoach, planId, [op])).status, JSON.stringify(op)).toBe(422);
+    }
+    const regen = await call(tokenCoach, `/v1/meal-plans/${planId}/days/4/meals/0/regenerate`, {});
+    expect(regen.status).toBe(422);
+  });
+
+  it("answers another coach's and another organization's plan 404 to add-option and remove-option, as a missing one", async () => {
+    const missing = crypto.randomUUID();
+    for (const ops of [
+      [{ op: 'add-option', mealIndex: 0 }],
+      [{ op: 'remove-option', mealIndex: 0, option: 1 }],
+    ]) {
+      for (const token of [tokenOtherCoach, tokenOtherOrg]) {
+        const res = await patch(token, planId, ops);
+        expect(res.status).toBe(404);
+        expect(await problemOf(res)).toEqual(await problemOf(await patch(token, missing, ops)));
+      }
+    }
+    expect(optionsOf((await read(planId)).items, 0)).toEqual([1, 2]);
   });
 });

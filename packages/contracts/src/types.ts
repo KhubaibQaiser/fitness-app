@@ -373,6 +373,7 @@ export type PlanSummary = {
 
 export type PlanItem = {
   id: string;
+  /** The item's option within its meal, 1 to 3 (stored in `day`; Plan design 5.4). */
   day: number;
   mealIndex: number;
   mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
@@ -397,28 +398,47 @@ export type PlanVersion = PlanSummary & {
   checkIn: { id: string; scheduledFor: string } | null;
 };
 
-export type PlanWithItems = { plan: PlanVersion; items: PlanItem[] };
+/** One meal of a plan's pattern: its share of the day's energy and "about N kcal". */
+export type PlanMeal = {
+  mealIndex: number;
+  mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  share: number;
+  aboutKcal: number;
+};
 
-/** A day's totals against the plan's targets. A day with no items is never in band (O17). */
-export type PlanDayDrift = {
-  day: number;
+/** `meals` is the plan's pattern in order, from its generation; empty for a plan without one. */
+export type PlanWithItems = { plan: PlanVersion; items: PlanItem[]; meals: PlanMeal[] };
+
+/**
+ * An option's totals against its meal's share of the plan's energy. A meal with no option is one
+ * empty option 1, never in range (O17).
+ */
+export type PlanOptionDrift = {
+  mealIndex: number;
+  mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  /** The option's number, 1 to 3. */
+  option: number;
+  /** The meal's share × the plan's kcal; null for a plan without a generation. */
+  aboutKcal: number | null;
   kcal: number;
   proteinG: number;
   fatG: number;
   carbsG: number;
-  /** From the catalog's fiber per 100 g; shown against the target, not part of the band. */
+  /** From the catalog's fiber per 100 g; shown, not part of the range. */
   fiberG: number;
   empty: boolean;
-  inBand: boolean;
+  /** Signed whole percent off `aboutKcal` (+ over, - under); null when empty or unchecked. */
+  offPct: number | null;
+  /** kcal within `kcalTolerancePct` of the meal's share. */
+  inRange: boolean;
 };
 
-/** Days 1–7 of a version against its targets; publish needs acknowledgeDrift while any is off. */
+/** Every option of every meal; publish needs acknowledgeDrift while any is out of range. */
 export type PlanDrift = {
   planId: string;
   kcalTolerancePct: number;
-  macroTolerancePct: number;
-  days: PlanDayDrift[];
-  daysInBand: number;
+  options: PlanOptionDrift[];
+  optionsInRange: number;
   /** The check publish runs against the client's current dietary profile. */
   allergens: {
     /** Codes the generation filtered the catalog on before solving; null without a generation. */
@@ -724,7 +744,9 @@ export type Notification = {
 };
 
 export type PlanDiffEntry = {
-  day: number;
+  mealIndex: number;
+  /** The option's number, 1 to 3. */
+  option: number;
   slot: string;
   foodId: string;
   foodName: string;
@@ -779,7 +801,11 @@ export type PlanOp =
       reason?: string | undefined;
     }
   | { op: 'apply-day-to-week'; day: number }
-  | { op: 'set-title'; title: string };
+  | { op: 'set-title'; title: string }
+  /** The solver fills the next option of the meal; the only op of its request; at most 3 options. */
+  | { op: 'add-option'; mealIndex: number }
+  /** The later options move up; refused for the meal's last one. */
+  | { op: 'remove-option'; mealIndex: number; option: number };
 
 export type PublishPlanBody = {
   reviewed: true;

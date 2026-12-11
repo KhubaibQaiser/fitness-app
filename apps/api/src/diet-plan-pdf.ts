@@ -119,10 +119,10 @@ export const renderDietPlanPdf = (data: DietPlanPdfData): Promise<Buffer> =>
     });
     sp.after(14);
 
-    // 4–6. Sections
-    writeOptionSection(doc, sp, 'Breakfast', data.breakfast, left, width);
-    writeOptionSection(doc, sp, 'Lunch', data.lunch, left, width);
-    writeFlatSection(doc, sp, 'Dinner', data.dinner, left, width);
+    // 4–6. Every meal, with every one of its options
+    for (const meal of data.meals) {
+      writeOptionSection(doc, sp, meal.name, meal.options, left, width);
+    }
 
     // 7. Note (optional)
     const notes = data.notes ?? [];
@@ -227,33 +227,6 @@ const writeOptionSection = (
     for (const item of option.items) {
       writeBulletItem(doc, sp, item, left, width);
     }
-  }
-};
-
-const writeFlatSection = (
-  doc: PdfDoc,
-  sp: Spacer,
-  heading: string,
-  items: readonly string[],
-  left: number,
-  width: number,
-): void => {
-  if (items.length === 0) return;
-
-  sp.before(12);
-  writeLine(doc, heading, {
-    font: 'Helvetica-Bold',
-    size: 12.5,
-    color: PRIMARY,
-    width,
-    align: 'left',
-    leading: 15,
-    x: left,
-  });
-  sp.after(5);
-
-  for (const item of items) {
-    writeBulletItem(doc, sp, item, left, width);
   }
 };
 
