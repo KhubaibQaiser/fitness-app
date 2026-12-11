@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { LayoutChangeEvent, TextStyle } from 'react-native';
 import { StyleSheet, Text, View } from 'react-native';
-import { GD_MS, GdIcon, type GdIconName, type GdSegmentedVariant } from '@gymos/ui';
+import { GD_MS, GdIcon, GdTooltip, type GdIconName, type GdSegmentedVariant } from '@gymos/ui';
 import { GdDockBadge } from './gd-dock-badge';
 import { GdPressable } from './gd-pressable';
 import { GdSegmentCount } from './gd-segment-count';
@@ -74,7 +74,7 @@ export const GdSegment = ({
   const stacked = gdSegmentStacked(spec.buttonAlign, iconOnly);
   const names = gdSegmentNames(label, name, iconOnly);
   const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
-  return (
+  const button = (
     <GdPressable
       role="button"
       onHoverIn={() => setHover(true)}
@@ -85,7 +85,6 @@ export const GdSegment = ({
           ? { 'aria-current': 'page' }
           : {})}
       {...(names.ariaLabel === undefined ? {} : { 'aria-label': names.ariaLabel })}
-      {...(names.tip === undefined ? {} : ({ dataSet: { gdTip: names.tip } } as object))}
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}
@@ -129,4 +128,6 @@ export const GdSegment = ({
       {badge === undefined || stacked ? null : <GdDockBadge badge={badge} onIcon={false} />}
     </GdPressable>
   );
+  // The compact sidebar's item label (9.33) shows in a tooltip on hover and keyboard focus.
+  return names.tip === undefined ? button : <GdTooltip label={names.tip}>{button}</GdTooltip>;
 };

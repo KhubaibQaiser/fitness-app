@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { GlassDeckSurface } from '@gymos/platform';
-import { GD_ICON_BUTTON } from '@gymos/ui';
+import { GD_ICON_BUTTON, GdTooltip } from '@gymos/ui';
 import { GdPressable } from './gd-pressable';
 
 /**
@@ -35,13 +35,12 @@ export const GdIconButton = ({
   children: ReactNode;
 }) => {
   const target = GD_ICON_BUTTON.target;
-  return (
+  const button = (
     <GdPressable
       role="button"
       aria-label={name}
       {...(popup === undefined ? {} : { 'aria-haspopup': 'dialog', 'aria-expanded': popup.open })}
       {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
-      {...(tip === undefined ? {} : ({ dataSet: { gdTip: tip } } as object))}
       onPress={onPress}
       {...(disabled === true ? { disabled } : {})}
       style={{ width: target, height: target, borderRadius: target / 2 }}
@@ -60,4 +59,5 @@ export const GdIconButton = ({
       </GlassDeckSurface>
     </GdPressable>
   );
+  return tip === undefined ? button : <GdTooltip label={tip}>{button}</GdTooltip>;
 };

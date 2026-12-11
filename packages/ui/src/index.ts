@@ -254,6 +254,8 @@ export { useGdRow } from './glass-deck/use-gd-row';
 export { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './glass-deck/gd-parts-web-css';
 export type { GdListRowProps } from './glass-deck/gd-list-row-props';
 export { GdFocusLens } from './glass-deck/gd-focus-lens';
+export { GdTooltip } from './glass-deck/gd-tooltip';
+export { GD_TOOLTIP, type GdTooltipProps } from './glass-deck/gd-tooltip-props';
 export { GdWaitingRow } from './glass-deck/gd-waiting-row';
 export {
   GD_LENS_OFF,
