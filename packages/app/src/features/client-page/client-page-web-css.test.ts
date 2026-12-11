@@ -41,4 +41,9 @@ describe('the client page web CSS', () => {
     expect(desktop).toContain('.gd-cp.gd-cp.cl .card2{animation:gdcp-out 100ms linear both;}');
     expect(css).toContain('@keyframes gdcp-out{to{opacity:0;}}');
   });
+
+  it('desktop: the main and side columns of a section stand 48 px apart (owner, 2026-12-11)', () => {
+    const css = clientPageWebCss();
+    expect(css).toContain('grid-template-columns:minmax(0,1fr) 336px;column-gap:48px;');
+  });
 });

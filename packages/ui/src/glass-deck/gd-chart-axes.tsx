@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { GD_CHART, type GdWeighIn } from './gd-chart-maths';
+import { GD_CHART, type GdChartScale } from './gd-chart-maths';
+import type { GdChartDate } from './gd-chart-model';
 import { gdTextProps } from './gd-text-props';
 import { gdTextStyle } from './text-style';
 import { useGdChartAxes } from './use-gd-chart-axes';
@@ -11,25 +12,31 @@ const DATE_SLOT = 120;
 /**
  * The chart's axes (shared 9.18, ruled O313), drawn over the whole plot box around a `width` x `height` data
  * layer: the y axis line, a `rule` tick, `edge` grid line and bare kg label per tick value, and a `rule` tick and
- * date label per weigh-in under the baseline. Static: the draw-in clips only the data layer. Hidden from screen
+ * date label at each given place under the baseline (a weigh-in each on Today and Clients). Static: the draw-in clips only the data layer. Hidden from screen
  * readers; the chart block's name says the trend and its dates.
  */
 export const GdChartAxes = ({
-  weighIns,
+  scale,
+  dateLabels,
   width,
   height,
   ink2,
   rule,
   edge,
 }: {
-  weighIns: readonly GdWeighIn[];
+  scale: GdChartScale;
+  /**
+   * A labelled tick at each `x`, in percent of the data layer's width; the label centred on it, or starting or
+   * ending there (the client page's first and last time labels, shared 9.18).
+   */
+  dateLabels: readonly GdChartDate[];
   width: number;
   height: number;
   ink2: string;
   rule: string;
   edge: string;
 }) => {
-  const { ticks, dates, onDateLayout } = useGdChartAxes(weighIns, width, height);
+  const { ticks, dates, onDateLayout } = useGdChartAxes(scale, dateLabels, width, height);
   const { gutter, labelWidth, xAxis, tick, labelTop, labelLine } = GD_CHART.axes;
   const label = gdTextProps(gdTextStyle('smallLabel', 'phone'), ink2);
   const style = [label.style, { fontVariant: ['tabular-nums' as const] }];
@@ -81,10 +88,14 @@ export const GdChartAxes = ({
           key={i}
           style={{
             position: 'absolute',
-            start: gutter + d.x - DATE_SLOT / 2,
+            start:
+              gutter +
+              d.x -
+              (d.align === 'start' ? 0 : d.align === 'end' ? DATE_SLOT : DATE_SLOT / 2),
             width: DATE_SLOT,
             top: height + labelTop,
-            alignItems: 'center',
+            alignItems:
+              d.align === 'start' ? 'flex-start' : d.align === 'end' ? 'flex-end' : 'center',
             opacity: d.shown ? 1 : 0,
           }}
         >

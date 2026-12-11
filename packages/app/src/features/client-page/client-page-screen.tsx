@@ -10,6 +10,9 @@ import { ClientPageDetails } from './client-page-details';
 import { ClientPageFigure } from './client-page-figure';
 import { ClientPageMenu } from './client-page-menu';
 import { ClientPageOldSection } from './client-page-old-section';
+import { ClientPagePlanMain } from './client-page-plan-main';
+import { ClientPagePlanSide } from './client-page-plan-side';
+import { ClientPageRail } from './client-page-rail';
 import { ClientPageSkeleton } from './client-page-skeleton';
 import { ClientPageSteps } from './client-page-steps';
 import { ClientPageStrip } from './client-page-strip';
@@ -23,7 +26,7 @@ const WELL_RISE_MS = 200;
 /**
  * Glass Deck client page (docs/revamp/design/client-page/design.md), web: the veiled sky and one pane of mid
  * glass where the open-client move lands; inside it the pinned strip, the name, the safety line, the sections
- * row and the section. Overview is built; Journey, Plan and History show the shipped sections for now.
+ * row and the section. Overview, Journey and Plan are built; History shows the shipped section for now.
  * The navigation is the shell's.
  */
 export const ClientPageScreen = ({
@@ -41,7 +44,8 @@ export const ClientPageScreen = ({
   const m = useClientPage(clientId, section, gone, onGone);
   const v = m.view;
   const d = m.data;
-  const overview = m.section === 'overview';
+  const overview = m.shown === 'overview';
+  const s = m.sections;
   return (
     <View
       ref={m.refs.root as never}
@@ -111,26 +115,70 @@ export const ClientPageScreen = ({
                     />
                   </View>
                 </View>
-                <View className={overview ? 'pg' : 'pg wide'}>
-                  {overview ? (
-                    <>
-                      <section className="r-step" aria-label="Next step">
-                        <ClientPageSteps
-                          steps={v.steps}
-                          calmNext={v.calmNext}
-                          deal
-                          desktop={m.desktop}
-                          onGo={m.go}
-                        />
-                      </section>
-                      <ClientPageFigure v={v} desktop={m.desktop} rise={m.entrance} />
-                      <aside className="r-side" aria-label="Details">
-                        <ClientPageDetails
-                          groups={m.facts}
-                          delay={m.entrance ? WELL_RISE_MS : null}
-                        />
-                      </aside>
-                    </>
+                <View
+                  className={
+                    m.shown === 'history' ? 'pg wide' : m.shown === 'plan' ? 'pg pl' : 'pg'
+                  }
+                >
+                  {s?.steps === true ? (
+                    <section className="r-step" aria-label="Next step">
+                      <ClientPageSteps
+                        steps={v.steps}
+                        calmNext={v.calmNext}
+                        deal
+                        desktop={m.desktop}
+                        onGo={m.go}
+                      />
+                    </section>
+                  ) : null}
+                  {!s?.figure ? null : (
+                    <ClientPageFigure
+                      v={v}
+                      series={s.series}
+                      section={s.figSection}
+                      desktop={m.desktop}
+                      rise={m.entrance}
+                      reduced={m.reduced}
+                      onSay={m.onSay}
+                      onLogWeighIn={m.onLogWeighIn}
+                    />
+                  )}
+                  {s === null ? null : m.shown === 'journey' && !s.figure ? (
+                    <View className="r-main">
+                      <GdEmptyNote
+                        inFlow
+                        icon="path"
+                        title="The journey starts with a goal"
+                        line="Set a target weight and a pace to see the path ahead."
+                        action={{ label: 'Set goal', onPress: () => m.go(s.goalHref) }}
+                      />
+                    </View>
+                  ) : m.shown === 'plan' ? (
+                    <View className="r-main">
+                      <ClientPagePlanMain block={s.plan} desktop={m.desktop} onGo={m.go} />
+                    </View>
+                  ) : null}
+                  {s === null ? null : overview ? (
+                    <aside className="r-side" aria-label="Details">
+                      <ClientPageDetails
+                        groups={m.facts}
+                        delay={m.entrance ? WELL_RISE_MS : null}
+                      />
+                    </aside>
+                  ) : m.shown === 'journey' && s.rail.length > 0 ? (
+                    <aside className="r-side" aria-label="The path">
+                      <ClientPageRail rows={s.rail} />
+                    </aside>
+                  ) : m.shown === 'plan' ? (
+                    <aside className="r-side" aria-label="Goal and dietary profile">
+                      <ClientPagePlanSide
+                        goal={s.planGoal}
+                        diet={s.planDiet}
+                        goalHref={s.goalHref}
+                        dietHref={s.dietHref}
+                        onGo={m.go}
+                      />
+                    </aside>
                   ) : (
                     <ClientPageOldSection m={m} />
                   )}

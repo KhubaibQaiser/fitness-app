@@ -29,8 +29,11 @@ import {
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
 import { clientPageFacts } from './client-page-facts';
+import { journeyRail } from './client-page-journey';
 import { clientPageMove } from './client-page-move';
+import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
 import { clientPageMenu, clientPageView, escapeGoesBack, type MenuItem } from './client-page-view';
+import { sectionRegions, useClientPageSectionMotion } from './use-client-page-section-motion';
 
 export const CLIENT_PAGE_SECTIONS = [
   { id: 'overview', label: 'Overview' },
@@ -90,7 +93,7 @@ export const useClientPage = (
   const desktop = useWindowDimensions().width >= GD_COMPACT_MIN_PX;
   const detail = useClientDetail(clientId);
   const progress = useClientProgress(clientId);
-  // The details well's measurements (owner, 2026-12-11); the old Journey section reads them too (PR 3).
+  // The details well's measurements (owner, 2026-12-11).
   const vitals = useVitals(clientId);
   const me = useMe();
   const config = usePublicConfig();
@@ -135,6 +138,36 @@ export const useClientPage = (
           view.steps.length > 0,
         )
       : [];
+  // Journey and Plan (design 5.8, 5.9), from the same detail and progress series.
+  // The control moves at once; the content follows after the old section's blocks leave (7.5).
+  const motion = useClientPageSectionMotion(
+    root,
+    initial,
+    reduced,
+    progress.data?.goal != null,
+    () => {
+      const s = scroller.current;
+      if (s !== null && s.scrollTop > nameBottom() - KEEP_ABOVE)
+        s.scrollTop = nameBottom() - KEEP_ABOVE;
+    },
+  );
+  const shown = motion.shown;
+  const regions = sectionRegions(shown, progress.data?.goal != null);
+  const sections =
+    ready && view !== null
+      ? {
+          series: progress.data,
+          steps: regions.step || motion.folding.step,
+          figure: regions.fig || motion.folding.fig,
+          figSection: motion.figSection,
+          rail: journeyRail(progress.data),
+          plan: planBlock(detail.data, progress.data),
+          planGoal: planGoalRows(detail.data, progress.data.today),
+          planDiet: planDietGroups(detail.data),
+          goalHref: `/clients/${clientId}/goal/new`,
+          dietHref: `/clients/${clientId}/dietary`,
+        }
+      : null;
   const items: MenuItem[] =
     detail.data === undefined
       ? []
@@ -254,9 +287,7 @@ export const useClientPage = (
     setSection(id);
     // The address follows without a new entry or a remount (8.3: the section replaces the route).
     window.history.replaceState(window.history.state, '', clientHubPath(clientId, id));
-    const s = scroller.current;
-    if (s !== null && s.scrollTop > nameBottom() - KEEP_ABOVE)
-      s.scrollTop = nameBottom() - KEEP_ABOVE;
+    motion.go(section, id);
     setSay(`${CLIENT_PAGE_SECTIONS.find((x) => x.id === id)?.label ?? ''}.`);
   };
   const openMenu = () => {
@@ -276,7 +307,7 @@ export const useClientPage = (
   };
   const runStep = () => {
     const front = view?.steps[0];
-    if (section === 'overview' && front?.href != null) router.push(front.href);
+    if (shown === 'overview' && front?.href != null) router.push(front.href);
   };
 
   useEffect(() => {
@@ -352,12 +383,13 @@ export const useClientPage = (
     data: detail.data,
     view,
     facts,
+    sections,
     section,
+    shown,
     stuck,
     say,
     items,
     menu,
-    vitals: vitals.data?.items ?? [],
     checkIns: {
       items: checkIns.data?.items ?? [],
       pending: checkIns.isPending,
@@ -370,6 +402,8 @@ export const useClientPage = (
     onMore: () => (menu === null ? openMenu() : closeMenu()),
     onCloseMenu: closeMenu,
     go: (href: string) => router.push(href),
+    onSay: setSay,
+    onLogWeighIn: () => router.push(`/clients/${clientId}/vitals/new`),
     onItem: (item: MenuItem) => {
       if (item.disabled === true) return;
       closeMenu();

@@ -7,7 +7,15 @@ import { GD_PRIMARY_SHADOW } from './shadows';
  */
 
 export type GdSegmentedVariant =
-  'full' | 'phoneQuiet' | 'dockPhone' | 'sidebar' | 'chips' | 'plate' | 'section' | 'sectionWide';
+  | 'full'
+  | 'phoneQuiet'
+  | 'dockPhone'
+  | 'sidebar'
+  | 'chips'
+  | 'plate'
+  | 'section'
+  | 'sectionWide'
+  | 'range';
 
 export type GdSegmentedSpec = {
   /** The container's padding, all sides. */
@@ -210,6 +218,28 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
     grow: false,
     fill: 'field',
   },
+  /** The client page chart's range control (shared 9.18): 24 tall to look at, a 10 px overhang to 44 to touch, 12 px. */
+  range: {
+    padding: 2,
+    trackRadius: 12,
+    thumbRadius: 10,
+    buttonMinHeight: 24,
+    buttonRadius: 10,
+    buttonPadX: 10,
+    gap: 0,
+    direction: 'row',
+    buttonAlign: 'center',
+    lastAtFoot: false,
+    trackGap: 0,
+    role: 'segmentedLabel',
+    labelSize: 12,
+    hitSlopY: 10,
+    depth: 'none',
+    tint: undefined,
+    flat: false,
+    grow: false,
+    fill: 'field',
+  },
 };
 
 /** The dock's place and size (9.3), and the sidebar it becomes from 1024 (9.33). */
@@ -313,6 +343,8 @@ export const GD_EMPTY_NOTE = {
   lineMaxChars: 30,
   /** Entrance: scale from this to 1. */
   scaleFrom: 0.96,
+  /** In the flow of a pane (9.27, the client page's `.mt`): its padding and a 32-character line. */
+  inFlow: { paddingTop: 32, paddingHorizontal: 16, paddingBottom: 24, lineMaxChars: 32 },
 } as const;
 
 /** Skeletons (9.8). */

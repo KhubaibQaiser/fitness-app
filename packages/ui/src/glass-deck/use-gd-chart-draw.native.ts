@@ -28,7 +28,12 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
  * `out` after 120 ms; the area and the end dot fade with it (the doc leaves their native values open, point 30).
  * Reduced motion, and an `instant` chart, show the finished chart at once.
  */
-export const useGdChartDraw = (weighIns: readonly GdWeighIn[], drawn: boolean, instant = false) => {
+export const useGdChartDraw = (
+  weighIns: readonly GdWeighIn[],
+  drawn: boolean,
+  instant = false,
+  delayMs: number = GD_CHART.drawDelayMs,
+) => {
   const { size, onLayout } = useBoxSize();
   const reduced = useReducedMotion();
   const still = reduced || instant;
@@ -49,11 +54,11 @@ export const useGdChartDraw = (weighIns: readonly GdWeighIn[], drawn: boolean, i
     }
     progress.value = drawn
       ? withDelay(
-          GD_CHART.drawDelayMs,
+          delayMs,
           withTiming(1, { duration: GD_CHART.drawMs, easing: Easing.bezier(...GD_BEZIER.out) }),
         )
       : 0;
-  }, [drawn, still, progress]);
+  }, [drawn, still, progress, delayMs]);
   const lineAnimated = useAnimatedProps(
     () => ({ strokeDashoffset: length * (1 - progress.value) }),
     [length],

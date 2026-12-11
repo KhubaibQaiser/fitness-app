@@ -5,6 +5,7 @@ import {
   bmiOf,
   calorieChange,
   MACRO_PRESETS,
+  macroEnergyShares,
   macroPreset,
   macroSplit,
 } from './calculators';
@@ -89,5 +90,32 @@ describe('calorieChange: the target less the shown TDEE', () => {
     expect(calorieChange(0, 1200)).toEqual({ kcal: 1200, pct: null });
     expect(calorieChange(-10, 1200).pct).toBeNull();
     expect(calorieChange(Number.POSITIVE_INFINITY, 1200).pct).toBeNull();
+  });
+});
+
+describe("macroEnergyShares: the macros' own energy, whole percents that add to 100", () => {
+  const sum = (s: ReturnType<typeof macroEnergyShares>) => s.protein.pct + s.carbs.pct + s.fat.pct;
+  it('gives exact kcal from KCAL_PER_G', () => {
+    const s = macroEnergyShares({ proteinG: 150, carbsG: 210, fatG: 70 });
+    expect([s.protein.kcal, s.carbs.kcal, s.fat.kcal]).toEqual([600, 840, 630]);
+    expect([s.protein.pct, s.carbs.pct, s.fat.pct]).toEqual([29, 41, 30]);
+  });
+  it('adds to 100 where plain rounding gives 99', () => {
+    const s = macroEnergyShares({ proteinG: 1, carbsG: 2, fatG: 19 });
+    expect(sum(s)).toBe(100);
+    expect([s.protein.pct, s.carbs.pct, s.fat.pct]).toEqual([2, 4, 94]);
+  });
+  it('adds to 100 where plain rounding gives 101', () => {
+    const s = macroEnergyShares({ proteinG: 1, carbsG: 1, fatG: 1 });
+    expect(sum(s)).toBe(100);
+    expect([s.protein.pct, s.carbs.pct, s.fat.pct]).toEqual([24, 23, 53]);
+  });
+  it('is all zero, never NaN, when every gram is 0', () => {
+    const s = macroEnergyShares({ proteinG: 0, carbsG: 0, fatG: 0 });
+    expect(s).toEqual({
+      protein: { kcal: 0, pct: 0 },
+      carbs: { kcal: 0, pct: 0 },
+      fat: { kcal: 0, pct: 0 },
+    });
   });
 });

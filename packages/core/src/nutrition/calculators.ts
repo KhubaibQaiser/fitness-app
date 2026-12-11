@@ -76,3 +76,37 @@ export const calorieChange = (
     Number.isFinite(shownTdee) && shownTdee > 0 ? Math.round((kcal / shownTdee) * 100) : null;
   return { kcal, pct };
 };
+
+export type MacroEnergyShare = { kcal: number; pct: number };
+
+/**
+ * Each macro's energy (grams times `KCAL_PER_G`) and its whole-percent share of the macros' own energy sum, which
+ * can differ from a plan's stated kcal total. The percents use largest-remainder rounding, so they always add to
+ * exactly 100 (ties go to protein, then carbs, then fat), and are all 0 when every gram is 0.
+ */
+export const macroEnergyShares = (g: {
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+}): { protein: MacroEnergyShare; carbs: MacroEnergyShare; fat: MacroEnergyShare } => {
+  const at = <T>(f: (i: 0 | 1 | 2) => T): readonly [T, T, T] => [f(0), f(1), f(2)];
+  const kcal = [
+    g.proteinG * KCAL_PER_G.protein,
+    g.carbsG * KCAL_PER_G.carbs,
+    g.fatG * KCAL_PER_G.fat,
+  ] as const;
+  const total = kcal[0] + kcal[1] + kcal[2];
+  const exact = at((n) => (total > 0 ? (kcal[n] / total) * 100 : 0));
+  const whole = at((n) => Math.floor(exact[n]));
+  const left = total > 0 ? 100 - whole[0] - whole[1] - whole[2] : 0;
+  // The `left` largest fractional parts take one more each; ties keep protein, carbs, fat order.
+  const order = ([0, 1, 2] as const)
+    .slice()
+    .sort((a, b) => exact[b] - whole[b] - (exact[a] - whole[a]) || a - b);
+  const pct = at((n) => whole[n] + (order.indexOf(n) < left ? 1 : 0));
+  return {
+    protein: { kcal: kcal[0], pct: pct[0] },
+    carbs: { kcal: kcal[1], pct: pct[1] },
+    fat: { kcal: kcal[2], pct: pct[2] },
+  };
+};

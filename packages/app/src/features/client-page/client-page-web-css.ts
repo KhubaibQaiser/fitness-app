@@ -36,7 +36,7 @@ export const clientPageWebCss = (): string => {
     `@supports (transition-timing-function:linear(0,1)){${T}{--sp-ui:${linear('control')};--sp-lay:${linear('layout')};}}` +
     `${T} *{box-sizing:border-box;}${T} p,${T} h1{margin:0;}` +
     // Only the page's own buttons (the shared controls render `<button>` too and keep their styles); `:where` keeps it below `.rnd` and `.mi`.
-    `${T} :where(button.rnd,button.mi){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
+    `${T} :where(button.rnd,button.mi,button.lnk,button.few-go){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} :focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     `${T} [role=group] [role=button]:focus-visible{outline-offset:-2px;}` +
@@ -102,6 +102,56 @@ export const clientPageWebCss = (): string => {
     `${T} .cap{color:var(--gd-ink2);font-size:14px;line-height:20px;}` +
     `${T} .plotwrap{margin-top:16px;}` +
     `${T} .pace{margin-top:12px;text-wrap:pretty;}${T} .pace b{font-weight:650;}` +
+    // The page's chart additions (shared 9.18): the 13/20 caption that rolls (10.4), the range control in its line,
+    // Journey's legend 10 under the axis, and "Log weigh-in" 12 under the no-data plot.
+    `${T} .plotcap{display:block;min-height:20px;margin-inline-end:12px;font-size:13px;line-height:20px;font-weight:400;color:var(--gd-ink2);}` +
+    // The plot's height moves on the layout spring (shared 9.18): the shared chart's plot box is its second child.
+    `${T} .r-fig .plotwrap>div>div:nth-child(2){transition:flex-basis var(--t-lay) var(--sp-lay);}${T}.rm .r-fig .plotwrap>div>div:nth-child(2){transition:none;}` +
+    `${T} .roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;}` +
+    `${T} .roll>span{display:inline-block;white-space:nowrap;}` +
+    `${T} .roll .r-in{animation:gdcp-rin ${GD_MS.rollIn}ms ${cssBezier(GD_BEZIER.scriptOut)} both;}` +
+    `${T} .roll .r-out{position:absolute;left:0;top:0;animation:gdcp-rout ${GD_MS.rollOut}ms ${cssBezier(GD_BEZIER.scriptIn)} both;}` +
+    `@keyframes gdcp-rin{from{transform:translateY(80%);opacity:0;}}@keyframes gdcp-rout{to{transform:translateY(-80%);opacity:0;}}@keyframes gdcp-gone{to{opacity:0;}}` +
+    `${T} .rng{margin:-4px 0;}` +
+    `${T} .lg{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .lg span{display:flex;flex-direction:row;align-items:center;gap:6px;}` +
+    `${T} .lg i{width:18px;height:0;border-top:1.5px solid var(--gd-ink);}` +
+    `${T} .lg .l2{border-top-style:dashed;}${T} .lg .l3{border-top:1px dotted var(--gd-ink2);}` +
+    `${T} .few-go{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:fit-content;height:46px;margin-top:12px;padding:0 20px;border-radius:14px;` +
+    `font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
+    `${T} .few-go:focus-visible{outline-offset:-4px;}` +
+    // Journey's "The path" (5.8, shared 9.27's dated rail).
+    `${T} .tl{list-style:none;margin:0;padding:4px 0 0;position:relative;display:grid;gap:10px;}` +
+    `${T} .tl::before{content:"";position:absolute;left:3px;top:12px;bottom:8px;width:1px;background:var(--gd-rule);}` +
+    `${T} .tl li{position:relative;padding-left:20px;}` +
+    `${T} .tl li::before{content:"";position:absolute;left:0;top:5px;width:7px;height:7px;border-radius:50%;background:var(--gd-ink2);}` +
+    `${T} .tl li.fu::before{background:var(--gd-base);box-shadow:inset 0 0 0 1.5px var(--gd-ink2);}` +
+    `${T} .tl li.now::before{left:-2px;top:3px;width:11px;height:11px;background:var(--gd-lens);box-shadow:0 0 0 3px color-mix(in srgb,var(--gd-lens) 18%,transparent);}` +
+    `${T} .tl time{display:block;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .tl p{font-size:14px;line-height:20px;margin-top:2px;}${T} .tl p b{font-weight:650;}${T} .tl p .q{color:var(--gd-ink2);}` +
+    // Plan (5.9): the head, the kcal, the macro bar and its key, the line, the action; the side wells.
+    `${T} .pl-h{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:24px;}` +
+    `${T} .pl-h b{font:650 20px/24px var(--f-display);letter-spacing:-.015em;}` +
+    `${T} .pl-h .cap{margin-left:auto;text-align:right;}` +
+    `${T} .pl-k{margin-top:16px;}` +
+    `${T} .mbar{display:flex;flex-direction:row;gap:2px;height:8px;margin-top:16px;border-radius:4px;overflow:hidden;}` +
+    `${T} .mbar i,${T} .mac i{display:block;background:color-mix(in srgb,var(--gd-ink) var(--a),transparent);}` +
+    `${T} .mbar i{flex-basis:0;}` +
+    `${T} .mac{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px;line-height:20px;color:var(--gd-ink2);}` +
+    `${T} .mac span{display:flex;flex-direction:row;align-items:center;gap:6px;}` +
+    `${T} .mac i{width:8px;height:8px;border-radius:2px;}${T} .mac b{color:var(--gd-ink);font-weight:500;}` +
+    `${T} .pl-w{margin-top:16px;color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
+    `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
+    `${T} .pl-w.al>svg,${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
+    `${T} .pl-a{display:flex;flex-direction:row;margin-top:16px;}${T} .pl-b{flex:1;display:flex;flex-direction:row;}` +
+    `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:4px;}${T} .gd-well .hrow .wh{margin:0;}` +
+    `${T} .lnk{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;margin-left:auto;padding:0 2px;font:500 13px/20px var(--f-ui);color:var(--gd-ink);border-radius:8px;}` +
+    `${T} .lnk::after{content:"";position:absolute;inset:-8px;}${T} .lnk:focus-visible{outline-offset:3px;}` +
+    `${T} .tags{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;padding:4px 0 6px;}` +
+    `${T} .chip.pl{padding:0 10px;}` +
+    `${T} .tg{display:flex;flex-direction:row;align-items:center;gap:6px;padding-top:6px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .tg.sev{color:var(--gd-flag);}` +
+    `${T} .none{font-size:14px;line-height:20px;color:var(--gd-ink2);padding:6px 0;}` +
     // Wells (shared 4, 9.27) and the details well (5.6).
     `${T} .well{flex:none;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);}` +
     `${T} .well.flat{padding:4px 16px;}` +
@@ -131,6 +181,7 @@ export const clientPageWebCss = (): string => {
     // Reduced motion, another client in place: the content is replaced at once (7.4).
     `${T}.rm.sw .card2{animation:none;}` +
     `${T}.rm .rise,${T}.rm .step.deal{animation:none;}${T}.rm .step,${T}.rm .strip,${T}.rm .secw,${T}.rm .kind,${T}.rm .peek{transition-duration:120ms;}` +
+    `${T}.rm .roll .r-in{animation:gdcp-fade 120ms linear both;}${T}.rm .roll .r-out{animation:gdcp-gone 120ms linear both;}` +
     `@media (prefers-reduced-motion:reduce){${T} .rise,${T} .step.deal{animation:none;}}` +
     // The menu (5.11, shared 9.25): the sheet's place on the phone.
     `${T} .scrim{position:fixed;inset:0;z-index:50;background:var(--gd-scrim);opacity:0;transition:opacity 240ms;}` +
@@ -163,15 +214,17 @@ export const clientPageWebCss = (): string => {
     `${T}${T}.cl .card2{animation:gdcp-out ${GD_MS.move}ms linear both;}` +
     `${T}${T}.rm.cl .card2{animation-duration:${GD_MS.reduced}ms;}` +
     `${T} .mi{min-height:44px;border-radius:16px;}` +
+    `${T} .pl-b{flex:0 1 280px;}` +
     `}` +
     `@media (min-width:1024px) and (max-width:1279px){${T} .card2{right:max(${d.compactEnd}px,calc(100% - ${d.compactStart + d.maxWidth}px));}}` +
     `@media (min-width:1280px){` +
     `${T} .card2{left:${d.start}px;right:max(${d.end}px,calc(100% - ${d.start + d.maxWidth + d.end}px));}` +
     `${T} .nm{font-size:40px;line-height:44px;}${T} .num{font-size:56px;line-height:56px;}` +
-    `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 336px;column-gap:24px;align-items:start;}` +
+    `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 336px;column-gap:48px;align-items:start;}` +
     `${T} .pg>.r-step,${T} .pg>.r-fig,${T} .pg>.r-main,${T} .pg>.old{grid-column:1;}` +
     `${T} .pg>.r-side{grid-column:2;grid-row:1/span 3;margin-top:8px;}` +
     `${T} .pg.wide>.old{grid-column:1/-1;}` +
+    `${T} .pg.pl>.r-main{margin-top:8px;}` +
     // The skeleton keeps the page's order: the side block beside the step, not above the name (open point 13).
     `${T} .sk.pg>.r-side{grid-row:2/span 2;}` +
     `}`
