@@ -1,11 +1,11 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { schema as s, type Db } from '@gymos/db';
 
 export const listNotes = async (db: Db, clientId: string, limit = 100) =>
   db
     .select()
     .from(s.coachNotes)
-    .where(eq(s.coachNotes.clientId, clientId))
+    .where(and(eq(s.coachNotes.clientId, clientId), isNull(s.coachNotes.deletedAt)))
     .orderBy(desc(s.coachNotes.createdAt))
     .limit(limit);
 

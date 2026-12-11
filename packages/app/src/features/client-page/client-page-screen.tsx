@@ -8,8 +8,11 @@ import { GdSegmented } from '../../glass-deck/gd-segmented';
 import type { ClientHubTabId } from '../client-detail/client-hub-tabs';
 import { ClientPageDetails } from './client-page-details';
 import { ClientPageFigure } from './client-page-figure';
+import { ClientPageHistoryMain } from './client-page-history-main';
+import { ClientPageLastNote } from './client-page-last-note';
 import { ClientPageMenu } from './client-page-menu';
-import { ClientPageOldSection } from './client-page-old-section';
+import { ClientPageNoteSheet } from './client-page-note-sheet';
+import { ClientPageNotes } from './client-page-notes';
 import { ClientPagePlanMain } from './client-page-plan-main';
 import { ClientPagePlanSide } from './client-page-plan-side';
 import { ClientPageRail } from './client-page-rail';
@@ -26,8 +29,8 @@ const WELL_RISE_MS = 200;
 /**
  * Glass Deck client page (docs/revamp/design/client-page/design.md), web: the veiled sky and one pane of mid
  * glass where the open-client move lands; inside it the pinned strip, the name, the safety line, the sections
- * row and the section. Overview, Journey and Plan are built; History shows the shipped section for now.
- * The navigation is the shell's.
+ * row and the section (Overview, Journey, Plan, History); the menu and the Add note sheet. The navigation is the
+ * shell's.
  */
 export const ClientPageScreen = ({
   clientId,
@@ -115,11 +118,7 @@ export const ClientPageScreen = ({
                     />
                   </View>
                 </View>
-                <View
-                  className={
-                    m.shown === 'history' ? 'pg wide' : m.shown === 'plan' ? 'pg pl' : 'pg'
-                  }
-                >
+                <View className={m.shown === 'history' || m.shown === 'plan' ? 'pg pl' : 'pg'}>
                   {s?.steps === true ? (
                     <section className="r-step" aria-label="Next step">
                       <ClientPageSteps
@@ -157,12 +156,21 @@ export const ClientPageScreen = ({
                     <View className="r-main">
                       <ClientPagePlanMain block={s.plan} desktop={m.desktop} onGo={m.go} />
                     </View>
+                  ) : m.shown === 'history' ? (
+                    <View className="r-main">
+                      <ClientPageHistoryMain rows={s.history} empty={s.historyEmpty} onGo={m.go} />
+                    </View>
                   ) : null}
                   {s === null ? null : overview ? (
                     <aside className="r-side" aria-label="Details">
                       <ClientPageDetails
                         groups={m.facts}
                         delay={m.entrance ? WELL_RISE_MS : null}
+                      />
+                      <ClientPageLastNote
+                        notes={m.notes}
+                        today={s.series.today}
+                        rise={m.entrance}
                       />
                     </aside>
                   ) : m.shown === 'journey' && s.rail.length > 0 ? (
@@ -179,9 +187,11 @@ export const ClientPageScreen = ({
                         onGo={m.go}
                       />
                     </aside>
-                  ) : (
-                    <ClientPageOldSection m={m} />
-                  )}
+                  ) : m.shown === 'history' ? (
+                    <aside className="r-side" aria-label="Notes">
+                      <ClientPageNotes notes={m.notes} today={s.series.today} onAdd={m.note.show} />
+                    </aside>
+                  ) : null}
                 </View>
               </>
             )}
@@ -206,6 +216,11 @@ export const ClientPageScreen = ({
         onItem={m.onItem}
         onClose={m.onCloseMenu}
       />
+      {d === undefined ? null : (
+        <View className="nsh">
+          <ClientPageNoteSheet s={m.note} name={d.client.name} />
+        </View>
+      )}
       <Text aria-live="polite" className="sr">
         {m.say}
       </Text>

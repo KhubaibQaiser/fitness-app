@@ -437,6 +437,18 @@ export type PlanDrift = {
   };
 };
 
+/** A coach's note on a client (`GET`/`POST /v1/clients/{clientId}/notes`); `body` is HTML cleaned by the API to p, br, b, strong, i, em, ul, ol, li and a href (http, https, mailto), at most 4000 characters; an older note may be plain text. */
+export type CoachNote = {
+  id: string;
+  clientId: string;
+  outletId: string;
+  coachId: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
 export type CheckIn = {
   id: string;
   clientId: string;
