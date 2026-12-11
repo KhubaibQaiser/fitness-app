@@ -265,7 +265,7 @@ export const GD_DOCK = {
  * The gap every phone screen header keeps below the top safe area, so it clears the status bar's glass (shared 11;
  * owner ruling, 2026-12-11). Apple gives no number for it.
  */
-export const GD_STATUS_BAR_GAP = 16;
+export const GD_STATUS_BAR_GAP = 24;
 
 /**
  * Web: the phone header's whole top clearance (safe area plus the gap), published once as `--gd-top-clear` on every

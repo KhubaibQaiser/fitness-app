@@ -322,10 +322,10 @@ describe('the sidebar toggle sits inside the sidebar, never on its edge (9.33)',
 
 describe('the phone header top clearance (shared 11)', () => {
   it('is the top safe area plus 16, published once as --gd-top-clear in both themes', () => {
-    expect(GD_STATUS_BAR_GAP).toBe(16);
+    expect(GD_STATUS_BAR_GAP).toBe(24);
     for (const mode of ['light', 'dark'] as const)
       expect(glassDeckVars(mode)['--gd-top-clear']).toBe(
-        'calc(env(safe-area-inset-top,0px) + 16px)',
+        'calc(env(safe-area-inset-top,0px) + 24px)',
       );
   });
 });
