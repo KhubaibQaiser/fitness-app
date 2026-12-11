@@ -8,7 +8,14 @@ import type {
   PlanWithItems,
   Restriction,
 } from '@gymos/contracts';
-import { generateOutcome, planDeckState, planDeckView, signedPct } from './plan-deck-view';
+import {
+  escapeGoesBack,
+  generateOutcome,
+  pdfName,
+  planDeckState,
+  planDeckView,
+  signedPct,
+} from './plan-deck-view';
 
 const restriction = (type: Restriction['type'], code: string): Restriction => ({ type, code });
 
@@ -390,5 +397,45 @@ describe('generateOutcome (6, O346 item 10)', () => {
       line: 'The connection dropped before the draft arrived. Nothing was changed.',
       retry: true,
     });
+  });
+});
+
+describe('review fixes', () => {
+  const q = <T>(data: T | undefined, isError = false) => ({ data, isError });
+  it('an empty draft (O17) reads as no plan, so Generate fills it', () => {
+    const empty = { ...plan('DRAFT'), items: [] };
+    expect(
+      planDeckState({
+        detail: q(detail()),
+        planId: 'p3',
+        plan: q(empty),
+        drift: q(drift()),
+        generating: false,
+        generateError: null,
+      }).kind,
+    ).toBe('none');
+  });
+  it('a profile refusal whose detail is not JSON still says what to do', () => {
+    expect(
+      generateOutcome(
+        new ApiError(422, 'CLIENT_PROFILE_INCOMPLETE', 'Plan generation failed', 'oops'),
+      ),
+    ).toEqual({
+      kind: 'refused',
+      line: "The client's profile is missing details. Add them first.",
+      retry: false,
+    });
+  });
+  it('Escape stays with a field or an open dialog', () => {
+    expect(escapeGoesBack({ tagName: 'TEXTAREA' } as unknown as EventTarget, false)).toBe(false);
+    expect(escapeGoesBack({ tagName: 'INPUT' } as unknown as EventTarget, false)).toBe(false);
+    expect(escapeGoesBack({ tagName: 'BUTTON' } as unknown as EventTarget, false)).toBe(true);
+    expect(escapeGoesBack(null, true)).toBe(false);
+  });
+  it('the PDF is named by the first name', () => {
+    expect(pdfName('  adnan khan ')).toBe('Adnan-Diet-Plan.pdf');
+    expect(pdfName('عدنان')).toBe('Client-Diet-Plan.pdf');
+    expect(pdfName('')).toBe('Client-Diet-Plan.pdf');
+    expect(pdfName('x'.repeat(60))).toBe(`X${'x'.repeat(39)}-Diet-Plan.pdf`);
   });
 });

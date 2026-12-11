@@ -76,6 +76,7 @@ export const planDeckWebCss = (): string => {
     `transition:transform ${GD_MS.release}ms ${cssBezier(GD_BEZIER.controlFallback)};}` +
     `${T} .act:active{transform:scale(.96);transition-duration:${GD_MS.press}ms;transition-timing-function:ease-out;}` +
     `${T} .act[aria-busy=true]{opacity:.6;cursor:default;}` +
+    `${T} .pl-e{margin-top:8px;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}${T} .pl-e:empty{margin:0;}` +
     `${T} .quiet{background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
     `${T} .pl-a .act{height:46px;border-radius:14px;font-size:15px;}${T} .act.ic{flex:none;width:46px;padding:0;}${T} .act:focus-visible{outline-offset:-4px;}` +
     // The page's regions (3.1, 3.2).
@@ -151,6 +152,8 @@ export const planDeckWebCss = (): string => {
     `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1;}` +
     // Reduced motion (7.10): no rise; transitions keep only opacity and colour, over 120 ms; nothing breathes.
     `${T}.rm .rise>*,${T}.rm .skel i,${T}.rm .stage-l .dot,${T}.rm .roll>span{animation:none;}` +
+    // The outgoing word rests hidden only at its animation's end: with no roll it leaves at once (7.10).
+    `${T}.rm .roll .r-out{display:none;}` +
     `${T}.rm .strip{transition-duration:${GD_MS.reduced}ms;}${T}.rm .act:active{transform:none;opacity:.8;}` +
     `@media (prefers-reduced-motion:reduce){${T} .rise>*{animation:none;}}` +
     `@media (max-width:359px){${T} .pl-h h1{font-size:24px;line-height:28px;}${T} .num{font-size:40px;line-height:40px;}}` +

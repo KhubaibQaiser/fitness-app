@@ -12,7 +12,7 @@ import {
   usePlan,
   usePlanDrift,
 } from '../../api';
-import { planDeckState, planDeckView, planSafety } from './plan-deck-view';
+import { escapeGoesBack, pdfName, planDeckState, planDeckView, planSafety } from './plan-deck-view';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
 const PIN_AT = 56;
@@ -26,12 +26,6 @@ const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 /** Another overlay (a sheet, the command palette) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
   document.querySelector('[role=dialog][aria-modal]:not([aria-hidden=true])') !== null;
-
-const pdfName = (clientName: string): string => {
-  const first = clientName.trim().split(/\s+/)[0] ?? '';
-  const safe = first.replace(/[^\w-]+/g, '').slice(0, 40);
-  return `${safe.length > 0 ? safe.charAt(0).toUpperCase() + safe.slice(1) : 'Client'}-Diet-Plan.pdf`;
-};
 
 /**
  * The Plan screen's model (docs/revamp/design/plan/design.md 4 to 9), read only: the client, the preferred version
@@ -56,7 +50,10 @@ export const usePlanDeck = (clientId: string) => {
   const [stuck, setStuck] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [say, setSay] = useState('');
+  // A counter keys the live region, so the same words said twice are announced twice.
+  const [said, setSaid] = useState({ text: '', n: 0 });
+  const setSay = (text: string) => setSaid((p) => ({ text, n: p.n + 1 }));
+  const [pdfFailed, setPdfFailed] = useState(false);
   const scroller = useRef<HTMLElement | null>(null);
   const reasonRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -65,7 +62,8 @@ export const usePlanDeck = (clientId: string) => {
     planId,
     plan,
     drift,
-    generating: generate.isPending,
+    // Until the client's plans name the new draft, the screen keeps the generating look (no flash of "No plan").
+    generating: generate.isPending || (generate.isSuccess && planId === null),
     generateError: generate.error,
   });
   const view =
@@ -96,7 +94,8 @@ export const usePlanDeck = (clientId: string) => {
   // Escape with nothing open goes back to the client (8.2; O346 item 16). The sheet handles its own.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || overlayOpen()) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || !escapeGoesBack(e.target, overlayOpen()))
+        return;
       e.preventDefault();
       back();
     };
@@ -129,9 +128,10 @@ export const usePlanDeck = (clientId: string) => {
   const onPdf = () => {
     if (pdf.isPending || detail.data === undefined) return;
     const clientName = detail.data.client.name;
+    setPdfFailed(false);
     pdf.mutate(undefined, {
       onSuccess: (blob) => downloadBlob(blob, pdfName(clientName)),
-      onError: () => setSay(PDF_FAILED),
+      onError: () => setPdfFailed(true),
     });
   };
 
@@ -158,7 +158,8 @@ export const usePlanDeck = (clientId: string) => {
     reduced,
     theme,
     stuck,
-    say,
+    say: said,
+    pdfError: pdfFailed ? PDF_FAILED : null,
     stage,
     busy: state.kind === 'loading' || state.kind === 'generating',
     planName: { value: name, set: setName },

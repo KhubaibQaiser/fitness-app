@@ -67,8 +67,8 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         </View>
       </GlassDeckSurface>
       <PlanDeckOptionSheet sheet={m.sheet.shown} open={m.sheet.open} onClose={m.sheet.close} />
-      <Text aria-live="polite" className="sr">
-        {m.say}
+      <Text key={m.say.n} aria-live="polite" className="sr">
+        {m.say.text}
       </Text>
     </View>
   );

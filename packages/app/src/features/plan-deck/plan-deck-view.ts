@@ -280,6 +280,17 @@ const MISSING: Readonly<Record<string, string>> = {
   activityLevel: 'activity level',
 };
 
+/** The missing profile fields the server names in its detail; none when the detail is not its JSON. */
+const missingOf = (detail: string | undefined): string[] => {
+  try {
+    return (JSON.parse(detail ?? '{}') as { missing?: string[] }).missing ?? [];
+  } catch (e) {
+    // A detail that is not the server's JSON still gets the general line below, never a crash in render.
+    if (e instanceof SyntaxError) return [];
+    throw e;
+  }
+};
+
 export const generateOutcome = (error: unknown): GenerateOutcome => {
   if (!(error instanceof ApiError))
     return {
@@ -295,7 +306,7 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
     case 'NO_ACTIVE_GOAL':
       return { kind: 'nogoal' };
     case 'CLIENT_PROFILE_INCOMPLETE': {
-      const missing = (JSON.parse(error.detail ?? '{}') as { missing?: string[] }).missing ?? [];
+      const missing = missingOf(error.detail);
       const words = missing.map((m) => MISSING[m] ?? m);
       return {
         kind: 'refused',
@@ -335,9 +346,24 @@ export const planDeckState = (s: {
   if (s.planId !== null) {
     if (s.plan.isError || s.drift.isError) return { kind: 'error' };
     if (s.plan.data === undefined || s.drift.data === undefined) return { kind: 'loading' };
-    return { kind: 'plan', plan: s.plan.data, drift: s.drift.data };
+    // An empty draft (O17) is filled in place by the next generate: it reads as no plan yet.
+    if (s.plan.data.items.length > 0)
+      return { kind: 'plan', plan: s.plan.data, drift: s.drift.data };
   }
   if (s.generating) return { kind: 'generating' };
   if (s.detail.data.goal === null) return { kind: 'nogoal' };
   return s.generateError === null ? { kind: 'none' } : generateOutcome(s.generateError);
+};
+
+/** The PDF's file name: the client's first name, letters only, capitalised (the shipped editor's). */
+export const pdfName = (clientName: string): string => {
+  const first = clientName.trim().split(/\s+/)[0] ?? '';
+  const safe = first.replace(/[^\w-]+/g, '').slice(0, 40);
+  return `${safe.length > 0 ? safe.charAt(0).toUpperCase() + safe.slice(1) : 'Client'}-Diet-Plan.pdf`;
+};
+
+/** Escape goes back only when nothing else owns it: no open dialog and no field being typed in (8.2). */
+export const escapeGoesBack = (target: EventTarget | null, dialogOpen: boolean): boolean => {
+  const tag = (target as { tagName?: unknown } | null)?.tagName;
+  return !dialogOpen && !(typeof tag === 'string' && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag));
 };

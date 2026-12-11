@@ -16,10 +16,13 @@ const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as cons
 export const PlanDeckHead = ({
   v,
   pdfBusy,
+  pdfError,
   onPdf,
 }: {
   v: PlanDeckView;
   pdfBusy: boolean;
+  /** A failed download, said under the button until the next try (the file draws no failed state). */
+  pdfError: string | null;
   onPdf: () => void;
 }) => (
   <>
@@ -72,6 +75,11 @@ export const PlanDeckHead = ({
           <GdIcon name="dl" color="currentColor" />
         </button>
       </View>
+    ) : null}
+    {v.pdf ? (
+      <p className="pl-e" role="alert">
+        {pdfError}
+      </p>
     ) : null}
   </>
 );

@@ -106,7 +106,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
       return (
         <>
           <View className="hd in" style={n(0)}>
-            <PlanDeckHead v={v} pdfBusy={m.pdfBusy} onPdf={m.onPdf} />
+            <PlanDeckHead v={v} pdfBusy={m.pdfBusy} pdfError={m.pdfError} onPdf={m.onPdf} />
           </View>
           <View className="r-main" style={n(1)}>
             <View className="meals">

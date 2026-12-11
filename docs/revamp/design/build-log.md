@@ -1192,3 +1192,10 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 3. **Ops.** PATCH `add-option` (alone in its request, the solver fills it through regenerate-meal, a fourth is refused `OPTION_LIMIT`) and `remove-option` (later options move up, the last is refused `LAST_OPTION`). Regenerate-meal and `add` refuse an option past the next one (`OPTION_GAP`), so options stay 1..k.
 4. **Known limit.** The day solver balances the day, not each meal, so most generated options land outside their meal's range and publish usually asks for the acknowledgement. Per-meal solving is a separate follow-up PR in `packages/core` (owner: engine fix in core, his read).
 5. **Side effect.** The check-in deck's diff rows read "in N options" (was "on N days").
+
+### 2026-12-11, Plan (S06) part 2: the frame and the plan read only (web)
+
+1. **Screen.** `packages/app/src/features/plan-deck/` replaces the old editor on the web route `/clients/{id}/plan` (native keeps `features/plan`). The route owns the viewport (`fullViewport`); as a task it already hides the native tab bar, so the native layout needed no exception. The pane scrolls inside itself (O347), listed in `header-clip.test.ts`.
+2. **States.** Live, draft, needs review (read only), loading, error, no plan (plan name + Generate, `title` sent to generate), no goal, safety gate, generating (stage line held until the server answers), failed, and a refused generate (quota, missing profile fields, dropped connection). An empty draft (O17) reads as no plan, so Generate fills it.
+3. **Not in this part.** No action on a draft or needs review ("Review and publish", "Review plan" come with part 5), no More menu (part 3), no "Start a new draft" (O346), no versions well (part 7), no change marks (part 9), amounts in grams until part 4.
+4. **Measured** against the prototype in headless Chrome at 390x844, 1100x760, 1440x1000 and 320x700, light and dark: pane, strip, head row, energy, bar, key and meal positions match to under 1 px where the data allows; the desktop meal title line is 24 tall against the file's 25 (cause not found). A 5-digit day fits at 320 with no sideways scroll.
