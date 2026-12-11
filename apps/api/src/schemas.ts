@@ -1088,6 +1088,7 @@ export const planDriftResponse = z
   .object({
     planId: z.uuid(),
     kcalTolerancePct: z.number(),
+    macroTolerancePct: z.number(),
     options: z.array(
       itemMacros.extend({
         mealIndex: z.number().int(),
@@ -1108,7 +1109,7 @@ export const planDriftResponse = z
         }),
         inRange: z.boolean().openapi({
           description:
-            "kcal within kcalTolerancePct of the meal's share. An empty option, or one of a plan without a generation, is never in range.",
+            "kcal within kcalTolerancePct of the meal's share and each targeted macro within macroTolerancePct of its share. An empty option, or one of a plan without a generation, is never in range.",
         }),
       }),
     ),

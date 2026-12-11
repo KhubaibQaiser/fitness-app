@@ -17,6 +17,7 @@ import {
   planDrift,
   planMeals,
   publishPlan,
+  regenerateMeal,
 } from './plans';
 
 const migrationsFolder = path.resolve(
@@ -58,7 +59,7 @@ describe('publishPlan', () => {
       { userId: seeded.coachUserId, coachId: seeded.coachId },
       plan.id,
       { reviewed: true, acknowledgeDrift: true },
-      { kcalTolerancePct: 5 },
+      { kcalTolerancePct: 5, macroTolerancePct: 10 },
     );
 
     expect(result).toEqual({ ok: false, error: { code: 'PLAN_EMPTY' } });
@@ -165,7 +166,14 @@ describe('planDrift', () => {
     day,
     mealIndex,
     mealSlot: (['breakfast', 'lunch', 'dinner'] as const)[mealIndex] ?? 'dinner',
-    macros: { kcal, proteinG: 10, fatG: 5, carbsG: 20, ...macros },
+    // Macros at the same share of the targets as the kcal, so only a test that moves one is off.
+    macros: {
+      kcal,
+      proteinG: (150 * kcal) / 2000,
+      fatG: (60 * kcal) / 2000,
+      carbsG: (200 * kcal) / 2000,
+      ...macros,
+    },
   });
 
   it("checks each option against its meal's share with the tenant's kcal tolerance", () => {
@@ -178,7 +186,7 @@ describe('planDrift', () => {
         item(1, 2, 475), // -5%, on the edge
         item(1, 2, 0),
       ],
-      { kcalTolerancePct: 5 },
+      { kcalTolerancePct: 5, macroTolerancePct: 10 },
       new Map([['0:2', 3.5]]),
     );
     expect(drift.options.map((o) => [o.mealIndex, o.option, o.inRange, o.offPct])).toEqual([
@@ -190,13 +198,32 @@ describe('planDrift', () => {
     expect(drift.options[1]).toMatchObject({ aboutKcal: 560, kcal: 600, fiberG: 3.5 });
     expect(drift.optionsInRange).toBe(3);
     // A wider tolerance takes +7% in.
-    expect(planDrift(plan, [item(1, 0, 600)], { kcalTolerancePct: 8 }).options[0]?.inRange).toBe(
-      true,
+    expect(
+      planDrift(plan, [item(1, 0, 600)], { kcalTolerancePct: 8, macroTolerancePct: 10 }).options[0]
+        ?.inRange,
+    ).toBe(true);
+  });
+
+  it('puts an option out of range when a macro is off its share, though kcal is on', () => {
+    // Breakfast share 0.28: protein target 150 g -> 42 g; option 1 is far under, option 2's fat is far over.
+    const drift = planDrift(
+      plan,
+      [item(1, 0, 560, { proteinG: 10 }), item(2, 0, 560, { proteinG: 42, fatG: 99 })],
+      { kcalTolerancePct: 5, macroTolerancePct: 10 },
     );
+    expect(
+      drift.options.filter((o) => o.mealIndex === 0).map((o) => [o.option, o.offPct, o.inRange]),
+    ).toEqual([
+      [1, 0, false],
+      [2, 0, false],
+    ]);
   });
 
   it('shows a meal with no option as one empty option that is never in range', () => {
-    const drift = planDrift(plan, [item(1, 0, 560)], { kcalTolerancePct: 5 });
+    const drift = planDrift(plan, [item(1, 0, 560)], {
+      kcalTolerancePct: 5,
+      macroTolerancePct: 10,
+    });
     expect(drift.options.filter((o) => o.empty).map((o) => [o.mealIndex, o.option])).toEqual([
       [1, 1],
       [2, 1],
@@ -207,6 +234,7 @@ describe('planDrift', () => {
   it("can't check a plan without a generation, so no option is in range", () => {
     const drift = planDrift({ ...plan, mealCount: null }, [item(1, 0, 560)], {
       kcalTolerancePct: 5,
+      macroTolerancePct: 10,
     });
     expect(drift.options).toHaveLength(1);
     expect(drift.options[0]).toMatchObject({ aboutKcal: null, offPct: null, inRange: false });
@@ -345,7 +373,7 @@ describe('plan options', () => {
       .set({ macros: { ...first.macros, kcal: 100_000 } })
       .where(eq(s.mealPlanItems.id, first.id));
 
-    const tolerances = { kcalTolerancePct: 5 };
+    const tolerances = { kcalTolerancePct: 5, macroTolerancePct: 10 };
     const refused = await publishPlan(
       db,
       principal(),
@@ -379,7 +407,7 @@ describe('plan options', () => {
       principal(),
       plan.plan.id,
       { reviewed: true },
-      { kcalTolerancePct: 100_000 },
+      { kcalTolerancePct: 100_000, macroTolerancePct: 100_000 },
     );
     if (refused.ok || refused.error.code !== 'DRIFT_ACK_REQUIRED')
       throw new Error('expected drift');
@@ -411,6 +439,69 @@ describe('plan options', () => {
     expect(optionsOf((await getPlanWithItems(db, plan.plan.id))?.items ?? [], 1)).toEqual([
       1, 2, 3,
     ]);
+  });
+
+  it('refuses a publish when an option is on kcal but off on protein, until acknowledged', async () => {
+    const plan = await generate(3);
+    // Every option of the plan on its kcal share and macro shares, then one option's protein halved.
+    const t = plan.plan.targets;
+    for (const item of plan.items) {
+      const share = plan.meals[item.mealIndex]?.share ?? 0;
+      const own = plan.items.filter((i) => i.day === item.day && i.mealIndex === item.mealIndex);
+      const k = 1 / own.length;
+      await db
+        .update(s.mealPlanItems)
+        .set({
+          macros: {
+            kcal: t.kcal * share * k,
+            proteinG: t.proteinG * share * k * (item.day === 2 && item.mealIndex === 0 ? 0.5 : 1),
+            fatG: t.fatG * share * k,
+            carbsG: t.carbsG * share * k,
+          },
+        })
+        .where(eq(s.mealPlanItems.id, item.id));
+    }
+    const tolerances = { kcalTolerancePct: 5, macroTolerancePct: 10 };
+    const refused = await publishPlan(
+      db,
+      principal(),
+      plan.plan.id,
+      { reviewed: true },
+      tolerances,
+    );
+    if (refused.ok || refused.error.code !== 'DRIFT_ACK_REQUIRED')
+      throw new Error('expected drift');
+    expect(refused.error.options).toEqual([{ mealIndex: 0, option: 2 }]);
+    expect(refused.error.macroTolerancePct).toBe(10);
+    const published = await publishPlan(
+      db,
+      principal(),
+      plan.plan.id,
+      { reviewed: true, acknowledgeDrift: true },
+      tolerances,
+    );
+    expect(published.ok).toBe(true);
+  });
+
+  it('refuses regenerate-meal and add on an option past the next one (no gaps)', async () => {
+    const plan = await generate(3);
+    const solver = { manifest: manifest(), ai };
+    // Remove meal 0's option 2: it holds option 1 only, so option 3 would leave a gap.
+    await patchPlan(db, principal(), plan.plan.id, [
+      { op: 'remove-option', mealIndex: 0, option: 2 },
+    ]);
+    const regen = await regenerateMeal(db, principal(), manifest(), ai, plan.plan.id, 3, 0);
+    expect(regen).toEqual({ ok: false, error: { code: 'OPTION_GAP', mealIndex: 0, option: 3 } });
+    const foodId = plan.items[0]?.foodId ?? '';
+    const add = await patchPlan(
+      db,
+      principal(),
+      plan.plan.id,
+      [{ op: 'add', day: 3, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 }],
+      solver,
+    );
+    expect(add).toEqual({ ok: false, error: { code: 'OPTION_GAP', mealIndex: 0, option: 3 } });
+    expect(optionsOf((await getPlanWithItems(db, plan.plan.id))?.items ?? [], 0)).toEqual([1]);
   });
 
   it('add-option must be the only op of its request', async () => {

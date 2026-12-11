@@ -1042,6 +1042,9 @@
           "kcalTolerancePct": {
             "type": "number"
           },
+          "macroTolerancePct": {
+            "type": "number"
+          },
           "options": {
             "type": "array",
             "items": {
@@ -1089,7 +1092,7 @@
                 },
                 "inRange": {
                   "type": "boolean",
-                  "description": "kcal within kcalTolerancePct of the meal's share. An empty option, or one of a plan without a generation, is never in range."
+                  "description": "kcal within kcalTolerancePct of the meal's share and each targeted macro within macroTolerancePct of its share. An empty option, or one of a plan without a generation, is never in range."
                 }
               },
               "required": [
@@ -1116,7 +1119,14 @@
             "$ref": "#/components/schemas/PlanAllergenCheck"
           }
         },
-        "required": ["planId", "kcalTolerancePct", "options", "optionsInRange", "allergens"],
+        "required": [
+          "planId",
+          "kcalTolerancePct",
+          "macroTolerancePct",
+          "options",
+          "optionsInRange",
+          "allergens"
+        ],
         "description": "Each option of each meal against its meal's share of the plan's energy. Publish needs acknowledgeDrift while any option is out of range."
       },
       "PlanAllergenCheck": {
@@ -5216,7 +5226,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {

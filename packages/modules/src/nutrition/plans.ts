@@ -702,6 +702,7 @@ export type PatchError =
   | { code: 'OPTION_LIMIT'; mealIndex: number }
   | { code: 'OPTION_NOT_FOUND'; mealIndex: number; option: number }
   | { code: 'LAST_OPTION'; mealIndex: number; option: number }
+  | { code: 'OPTION_GAP'; mealIndex: number; option: number }
   | { code: 'ADD_OPTION_NOT_ALONE' }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'SOLVER_FAILED'; error: SolverError }
@@ -807,6 +808,7 @@ export type RegenerateMealError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_NOT_EDITABLE'; status: string }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
+  | { code: 'OPTION_GAP'; mealIndex: number; option: number }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string };
 
@@ -838,6 +840,12 @@ export const regenerateMeal = async (
   const { mealCount } = existing.plan;
   const template = mealCount === null ? undefined : MEAL_TEMPLATES[mealCount][mealIndex];
   if (!template || mealCount === null) return err({ code: 'MEAL_NOT_FOUND', day, mealIndex });
+
+  // Options stay 1..k: only an existing option or the next one can be regenerated.
+  const held = new Set(existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day));
+  if (!held.has(day) && day > held.size + 1) {
+    return err({ code: 'OPTION_GAP', mealIndex, option: day });
+  }
 
   const profile = await getActiveProfile(db, existing.plan.clientId);
   const restrictions = profile?.restrictions ?? [];
@@ -1052,6 +1060,7 @@ export type PublishError =
       /** The options out of range, and meals with no option at all. */
       options: { mealIndex: number; option: number }[];
       kcalTolerancePct: number;
+      macroTolerancePct: number;
     };
 
 /**
@@ -1098,6 +1107,7 @@ export const planFiberByOption = async (db: Db, planId: string): Promise<Map<str
 
 export type PlanDrift = {
   kcalTolerancePct: number;
+  macroTolerancePct: number;
   /** Every option of every meal, in meal order then option order. */
   options: OptionDrift[];
   optionsInRange: number;
@@ -1105,7 +1115,7 @@ export type PlanDrift = {
 
 /**
  * The rule publish applies: an option is in range when its kcal are within `kcalTolerancePct` of its
- * meal's share (Plan design 5.5). A meal with no option is off, so publish asks for the acknowledgement.
+ * meal's share (Plan design 5.5) and each targeted macro within `macroTolerancePct` of its share. A meal with no option is off, so publish asks for the acknowledgement.
  */
 export const planDrift = (
   plan: { targets: s.PlanTargets; mealCount: 3 | 4 | 5 | null },
@@ -1115,22 +1125,32 @@ export const planDrift = (
     mealSlot: PlanMeal['mealSlot'];
     macros: s.ItemMacros;
   }[],
-  { kcalTolerancePct }: { kcalTolerancePct: number },
+  { kcalTolerancePct, macroTolerancePct }: { kcalTolerancePct: number; macroTolerancePct: number },
   fiberByOption: ReadonlyMap<string, number> = new Map(),
 ): PlanDrift => {
+  const macroInBand = (value: number, target: number) =>
+    target <= 0 || pctOff(value, target) <= macroTolerancePct;
   const pattern = planMeals(plan);
-  const meals: { mealIndex: number; mealSlot: PlanMeal['mealSlot']; aboutKcal: number | null }[] =
+  const meals: {
+    mealIndex: number;
+    mealSlot: PlanMeal['mealSlot'];
+    share?: number;
+    aboutKcal: number | null;
+  }[] =
     pattern.length > 0
       ? pattern
       : [...new Map(items.map((i) => [i.mealIndex, i.mealSlot] as const))]
           .sort(([a], [b]) => a - b)
           .map(([mealIndex, mealSlot]) => ({ mealIndex, mealSlot, aboutKcal: null }));
-  const options = meals.flatMap(({ mealIndex, mealSlot, aboutKcal }): OptionDrift[] => {
+  const options = meals.flatMap(({ mealIndex, mealSlot, share, aboutKcal }): OptionDrift[] => {
     const ofMeal = items.filter((i) => i.mealIndex === mealIndex);
     const numbers = [...new Set(ofMeal.map((i) => i.day))].sort((a, b) => a - b);
     return (numbers.length > 0 ? numbers : [1]).map((option) => {
       const own = ofMeal.filter((i) => i.day === option);
       const kcal = own.reduce((sum, i) => sum + i.macros.kcal, 0);
+      const proteinG = own.reduce((sum, i) => sum + i.macros.proteinG, 0);
+      const fatG = own.reduce((sum, i) => sum + i.macros.fatG, 0);
+      const carbsG = own.reduce((sum, i) => sum + i.macros.carbsG, 0);
       const empty = own.length === 0;
       // Nothing to compare an empty option, or a meal without a pattern, against.
       const about = empty || aboutKcal === null || aboutKcal <= 0 ? null : aboutKcal;
@@ -1140,18 +1160,25 @@ export const planDrift = (
         option,
         aboutKcal,
         kcal,
-        proteinG: own.reduce((sum, i) => sum + i.macros.proteinG, 0),
-        fatG: own.reduce((sum, i) => sum + i.macros.fatG, 0),
-        carbsG: own.reduce((sum, i) => sum + i.macros.carbsG, 0),
+        proteinG,
+        fatG,
+        carbsG,
         fiberG: fiberByOption.get(optionFiberKey(mealIndex, option)) ?? 0,
         empty,
         offPct: about === null ? null : Math.round(((kcal - about) / about) * 100),
-        inRange: about !== null && pctOff(kcal, about) <= kcalTolerancePct,
+        inRange:
+          about !== null &&
+          share !== undefined &&
+          pctOff(kcal, about) <= kcalTolerancePct &&
+          macroInBand(proteinG, plan.targets.proteinG * share) &&
+          macroInBand(fatG, plan.targets.fatG * share) &&
+          macroInBand(carbsG, plan.targets.carbsG * share),
       };
     });
   });
   return {
     kcalTolerancePct,
+    macroTolerancePct,
     options,
     optionsInRange: options.filter((o) => o.inRange).length,
   };
@@ -1162,7 +1189,7 @@ export const publishPlan = async (
   principal: { userId: string; coachId: string },
   planId: string,
   options: PublishOptions,
-  tolerances: { kcalTolerancePct: number },
+  tolerances: { kcalTolerancePct: number; macroTolerancePct: number },
 ): Promise<Result<typeof s.mealPlans.$inferSelect, PublishError>> => {
   if (!options.reviewed) {
     return err({ code: 'REVIEW_REQUIRED' });
@@ -1208,6 +1235,7 @@ export const publishPlan = async (
           code: 'DRIFT_ACK_REQUIRED',
           options: drift,
           kcalTolerancePct: tolerances.kcalTolerancePct,
+          macroTolerancePct: tolerances.macroTolerancePct,
         });
       }
 

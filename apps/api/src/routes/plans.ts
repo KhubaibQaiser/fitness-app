@@ -231,7 +231,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(404),
         422: {
           description:
-            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
           ...json(dto.problem),
         },
       },
@@ -346,7 +346,10 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           reviewed: true,
           ...(body.acknowledgeDrift === true ? { acknowledgeDrift: true } : {}),
         },
-        { kcalTolerancePct: tenant.aiConfig.kcalTolerancePct },
+        {
+          kcalTolerancePct: tenant.aiConfig.kcalTolerancePct,
+          macroTolerancePct: tenant.aiConfig.macroTolerancePct,
+        },
       );
       if (!result.ok) {
         if (result.error.code === 'PLAN_NOT_FOUND') {

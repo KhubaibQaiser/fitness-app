@@ -161,7 +161,13 @@ const addPlan = async (
         mealName: 'Meal',
         foodId,
         portionGrams: 100,
-        macros: { ...ON_TARGET, kcal },
+        // Macros at the same share of the targets as the kcal (a single on-target item: all of them).
+        macros: {
+          kcal,
+          proteinG: (ON_TARGET.proteinG * kcal) / ON_TARGET.kcal,
+          fatG: (ON_TARGET.fatG * kcal) / ON_TARGET.kcal,
+          carbsG: (ON_TARGET.carbsG * kcal) / ON_TARGET.kcal,
+        },
       })),
     );
   }
@@ -390,7 +396,7 @@ describe('GET /v1/meal-plans/{id}/drift', () => {
       [1, 1, 940, 0, true, false],
       [2, 1, 500, null, false, true],
     ]);
-    expect(drift.options[1]).toMatchObject({ kcal: 600, proteinG: 150 });
+    expect(drift.options[1]).toMatchObject({ kcal: 600, proteinG: 45 });
     expect(drift.options[3]).toMatchObject({ kcal: 0, proteinG: 0, fatG: 0, carbsG: 0, fiberG: 0 });
   });
 
@@ -505,6 +511,38 @@ describe('GET /v1/meal-plans/{id}/diff', () => {
 });
 
 describe('POST /v1/meal-plans/{id}/publish checks each option (O17)', () => {
+  it('refuses an option on kcal but off on protein without the acknowledgement', async () => {
+    const clientId = await addAssignedClient('Off macro client', seeded.outletId, seeded.coachId);
+    const planId = await addPlan({ clientId, version: 1 }, { days: [1, 2], mealCount: 3 });
+    await db
+      .update(s.mealPlanItems)
+      .set({ macros: { kcal: 560, proteinG: 5, fatG: 16.8, carbsG: 56 } })
+      .where(
+        and(
+          eq(s.mealPlanItems.planId, planId),
+          eq(s.mealPlanItems.mealIndex, 0),
+          eq(s.mealPlanItems.day, 2),
+        ),
+      );
+    const refused = await call(tokenCoach, `/v1/meal-plans/${planId}/publish`, { reviewed: true });
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({
+      code: 'DRIFT_ACK_REQUIRED',
+      detail: 'options=0:2',
+    });
+    const drift = planDriftResponse.parse(await okJson(await call(tokenCoach, driftUrl(planId))));
+    expect(drift.macroTolerancePct).toBe(manifest.aiConfig.macroTolerancePct);
+    expect(drift.options.find((o) => o.mealIndex === 0 && o.option === 2)).toMatchObject({
+      offPct: 0,
+      inRange: false,
+    });
+    const published = await call(tokenCoach, `/v1/meal-plans/${planId}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+    });
+    expect(published.status).toBe(200);
+  });
+
   it('refuses a meal with no option without the drift acknowledgement and publishes with it', async () => {
     const clientId = await addAssignedClient('Empty meal client', seeded.outletId, seeded.coachId);
     // Breakfast and lunch hold an in-range option; dinner (meal 2) holds none.
@@ -1090,6 +1128,15 @@ describe('plan options through the API', () => {
     expect(last.status).toBe(422);
     expect(await last.json()).toMatchObject({ code: 'LAST_OPTION' });
     expect(optionsOf((await read(planId)).items, 1)).toEqual([1, 2]);
+  });
+
+  it('refuses to regenerate an option past the next one, leaving no gap', async () => {
+    // Meal 2 (snack) holds options 1 and 2 here; remove option 2, then option 3 would leave a gap.
+    await patch(tokenCoach, planId, [{ op: 'remove-option', mealIndex: 2, option: 2 }]);
+    const res = await call(tokenCoach, `/v1/meal-plans/${planId}/days/3/meals/2/regenerate`, {});
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ code: 'OPTION_GAP' });
+    expect(optionsOf((await read(planId)).items, 2)).toEqual([1]);
   });
 
   it('limits an option number to 1 to 3 in every body and parameter', async () => {

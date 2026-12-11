@@ -429,7 +429,7 @@ export type PlanOptionDrift = {
   empty: boolean;
   /** Signed whole percent off `aboutKcal` (+ over, - under); null when empty or unchecked. */
   offPct: number | null;
-  /** kcal within `kcalTolerancePct` of the meal's share. */
+  /** kcal within `kcalTolerancePct` of the meal's share and each targeted macro within `macroTolerancePct`. */
   inRange: boolean;
 };
 
@@ -437,6 +437,7 @@ export type PlanOptionDrift = {
 export type PlanDrift = {
   planId: string;
   kcalTolerancePct: number;
+  macroTolerancePct: number;
   options: PlanOptionDrift[];
   optionsInRange: number;
   /** The check publish runs against the client's current dietary profile. */

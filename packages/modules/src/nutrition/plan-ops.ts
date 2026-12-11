@@ -42,7 +42,7 @@ export class PatchFoodMissing extends Error {
 /** A refused option edit: the batch is rolled back and the route answers 422 with this code. */
 export class PatchOptionRefused extends Error {
   constructor(
-    readonly code: 'LAST_OPTION' | 'OPTION_NOT_FOUND',
+    readonly code: 'LAST_OPTION' | 'OPTION_NOT_FOUND' | 'OPTION_GAP',
     readonly mealIndex: number,
     readonly option: number,
   ) {
@@ -252,6 +252,13 @@ const applySetTitle = async (
 };
 
 const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Promise<void> => {
+  // Options stay 1..k: a new option can only be the next one.
+  const held = new Set(
+    ctx.working.items.filter((i) => i.mealIndex === op.mealIndex).map((i) => i.day),
+  );
+  if (!held.has(op.day) && op.day > held.size + 1) {
+    throw new PatchOptionRefused('OPTION_GAP', op.mealIndex, op.day);
+  }
   const food = await foodsById(ctx.tx, [op.foodId]);
   const per100g = food.get(op.foodId)?.per100g;
   if (!per100g) throw new PatchFoodMissing(op.foodId);
