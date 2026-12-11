@@ -98,6 +98,30 @@ describe('cleanNoteHtml', () => {
     expect(cleanNoteHtml(body)).toBeNull();
   });
 
+  it.each([
+    ['a bidi override as a hex reference', '<p>a&#x202e;b</p>'],
+    ['NUL as a decimal reference', '<p>a&#0;b</p>'],
+    ['BEL as a hex reference', '<p>a&#x7;b</p>'],
+    ['a C1 control as a reference', '<p>a&#133;b</p>'],
+    ['an out-of-range reference', '<p>a&#x110000;b</p>'],
+  ])('refuses %s', (_, body) => {
+    expect(cleanNoteHtml(body)).toBeNull();
+  });
+
+  it('keeps a numeric reference to an ordinary character', () => {
+    expect(cleanNoteHtml('<p>caf&#233; &#x1F4AA;</p>')).toBe('<p>caf&#233; &#x1F4AA;</p>');
+  });
+
+  it('keeps all the text after a raw-text element when the input has a dotted capital I', () => {
+    expect(cleanNoteHtml('<p>İİİ</p><script>x</script><p>after</p>')).toBe(
+      '<p>İİİ</p><p>after</p>',
+    );
+  });
+
+  it.each(['<!-->', '<!--->'])('treats %s as an empty comment, not the rest of the note', (c) => {
+    expect(cleanNoteHtml(`<p>a</p>${c}<p>b</p>`)).toBe('<p>a</p><p>b</p>');
+  });
+
   it('keeps a note at the limit', () => {
     const body = `<p>${'a'.repeat(NOTE_BODY_MAX - 7)}</p>`;
     expect(cleanNoteHtml(body)).toBe(body);

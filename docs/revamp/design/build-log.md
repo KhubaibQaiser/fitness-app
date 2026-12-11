@@ -1173,4 +1173,12 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 4. **Rendering.** History's notes and Overview's last note use `EnrichedText`; a link's first press shows its address under the note, the second opens it (`noopener,noreferrer`) after the scheme check. A note without the kept tags is plain paragraphs. CSS restores plain discs and numbers.
 5. **Removed.** The `contenteditable` editor, `noteMarkdown`, `parseNote`, the paste, drop and key filters, `ClientPageNoteLink`.
 
+### 2026-12-11, the client page (S04) part 3, fix round 1 (PR 417)
+
+1. **DOMPurify.** `pnpm-workspace.yaml` overrides `dompurify` to `>=3.5.0` (library pins 3.4.17: GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q). Lock now has 3.5.1; `pnpm audit --prod --audit-level high` passes. Notes saved before this are not migrated (greenfield, the owner's ruling).
+2. **Patch instead of the `window.next` workaround.** `patches/react-native-enriched-html@1.3.0.patch` passes `immediatelyRender: true` to the web editor's `useEditor`. `client-page-note-library.ts` and `loadNoteLibrary` are gone; the two components lazy-load the library directly. Upstream report drafted (not posted).
+3. **Note cleaner.** Numeric references to control or bidi characters (`&#x202e;`, `&#0;`, `&#x7;`) refuse the note; the raw-text closing tag is searched in the original string (a dotted capital I no longer shifts the index); `<!-->` and `<!--->` end at once.
+4. **Links.** Middle-click and "open in new tab" (`auxclick`) are cancelled on links in a note, so only the press-twice rule opens one.
+5. **Verified** in a production build against the in-memory API: the Add note sheet opens with no console error and a note with a link saves and renders as a link.
+
 - 2026-12-11 Header clip, phone: the Clients and Inbox phone scrollers were rounded (24 px top corners, same class as Tools, O314), which sliced the 'New client' button at the column edge; the radius is removed on both (`header-clip.test.ts` pins it for every `*-column.tsx`). Measured 390x844, 375x667 and 1440x1000 on Today, Clients, client page, Inbox, Tools, Account, check-in and 404: no header control clipped after.

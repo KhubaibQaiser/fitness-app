@@ -29,6 +29,12 @@ export const isSafeLink = (href: string): boolean => {
 export const linkClick = (revealed: boolean, href: string): 'reveal' | 'open' | 'block' =>
   !revealed ? 'reveal' : isSafeLink(href) ? 'open' : 'block';
 
+/** A middle-click or "open in new tab" fires `auxclick`, which skips the press-twice rule: cancel it on links. */
+export const blockLinkAuxClick = (e: { target: unknown; preventDefault: () => void }): void => {
+  const t = e.target as { closest?: (selector: string) => unknown } | null;
+  if (t?.closest?.('a')) e.preventDefault();
+};
+
 /** True for an older note stored as plain text: none of the tags the API keeps. */
 export const isPlainNote = (body: string): boolean =>
   !/<(p|br|b|strong|i|em|ul|ol|li|a)[\s>/]/i.test(body);

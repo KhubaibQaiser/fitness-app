@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import {
+  blockLinkAuxClick,
   editorNoteHtml,
   isPlainNote,
   isRefusedNote,
@@ -98,5 +99,28 @@ describe('isRefusedNote: the API refused the note itself, not the connection', (
     expect(isRefusedNote(new ApiError(422, 'VALIDATION_FAILED', 'x'))).toBe(false);
     expect(isRefusedNote(new ApiError(503, 'UNAVAILABLE', 'x'))).toBe(false);
     expect(isRefusedNote(new TypeError('x'))).toBe(false);
+  });
+});
+
+describe('blockLinkAuxClick', () => {
+  const event = (target: unknown) => {
+    const e = {
+      target,
+      defaultPrevented: false,
+      preventDefault: () => {
+        e.defaultPrevented = true;
+      },
+    };
+    return e;
+  };
+  it('cancels a middle-click on a link', () => {
+    const e = event({ closest: (sel: string) => (sel === 'a' ? {} : null) });
+    blockLinkAuxClick(e);
+    expect(e.defaultPrevented).toBe(true);
+  });
+  it('leaves other targets alone', () => {
+    const e = event({ closest: () => null });
+    blockLinkAuxClick(e);
+    expect(e.defaultPrevented).toBe(false);
   });
 });

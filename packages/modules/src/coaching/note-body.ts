@@ -39,24 +39,22 @@ const escapeText = (s: string) =>
     return ENTITY.test(s) ? c : '&amp;';
   });
 
+/** Numeric character references as a browser decodes them; a code point out of range (or NUL) becomes NUL. */
+const decodeNumeric = (raw: string): string =>
+  raw.replace(/&#x([0-9a-f]+);?|&#(\d+);?/gi, (_, hex?: string, dec?: string) => {
+    const code = hex === undefined ? Number(dec) : parseInt(hex, 16);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\u0000';
+  });
+
 /**
  * An `href` value as the browser would read it, or null when it holds a named reference this can't decode
  * exactly (so what is checked is always what is stored).
  */
 const decodeHref = (raw: string): string | null => {
   if (/&(?!#|(amp|quot|apos|lt|gt);)[a-z]/i.test(raw)) return null;
-  return (
-    raw
-      // A code point out of range (or NUL) becomes NUL, which `isSafeHref` refuses as a control character.
-      .replace(/&#x([0-9a-f]+);?|&#(\d+);?/gi, (_, hex?: string, dec?: string) => {
-        const code = hex === undefined ? Number(dec) : parseInt(hex, 16);
-        return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\u0000';
-      })
-      .replace(
-        /&(amp|quot|apos|lt|gt);/gi,
-        (_, n: string) =>
-          ({ amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' })[n.toLowerCase()] ?? '',
-      )
+  return decodeNumeric(raw).replace(
+    /&(amp|quot|apos|lt|gt);/gi,
+    (_, n: string) => ({ amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' })[n.toLowerCase()] ?? '',
   );
 };
 
@@ -109,7 +107,7 @@ const readTag = (s: string, at: number): Tag | null => {
 
 /** Where markup that starts at `at` ends: a comment, a declaration or a processing instruction. */
 const skipMarkup = (s: string, at: number): number => {
-  const end = s.startsWith('<!--', at) ? s.indexOf('-->', at + 4) : s.indexOf('>', at);
+  const end = s.startsWith('<!--', at) ? s.indexOf('-->', at + 2) : s.indexOf('>', at);
   if (end === -1) return s.length;
   return end + (s.startsWith('<!--', at) ? 3 : 1);
 };
@@ -124,7 +122,10 @@ export const cleanNoteHtml = (input: string): string | null => {
   let out = '';
   let text = '';
   const open: string[] = [];
+  const refused: string[] = [];
   const flush = () => {
+    // A control or bidi character written as a numeric reference is refused like a raw one.
+    if (CONTROL.test(decodeNumeric(text))) refused.push(text);
     out += escapeText(text);
     text = '';
   };
@@ -145,7 +146,10 @@ export const cleanNoteHtml = (input: string): string | null => {
     if (tag === null) break; // A tag never closed: the rest is dropped, as a browser does.
     i = tag.end;
     if (!tag.closing && RAW.has(tag.name)) {
-      const close = input.toLowerCase().indexOf(`</${tag.name}`, i);
+      // Searched in the original: `toLowerCase()` can change the length (İ), which would shift the index.
+      const closer = new RegExp(`</${tag.name}`, 'gi');
+      closer.lastIndex = i;
+      const close = closer.exec(input)?.index ?? -1;
       if (close === -1 || tag.name === 'plaintext') break;
       i = close;
       continue;
@@ -170,6 +174,7 @@ export const cleanNoteHtml = (input: string): string | null => {
     open.push(tag.name);
   }
   flush();
+  if (refused.length > 0) return null;
   while (open.length > 0) out += `</${open.pop() ?? ''}>`;
 
   const words = out.replace(/<[^>]*>/g, '').replace(/&(nbsp|#160|#xa0);/gi, ' ');

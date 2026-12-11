@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
-import { linkClick } from './client-page-note';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { TamaguiElement } from 'tamagui';
+import { blockLinkAuxClick, linkClick } from './client-page-note';
 
 const never = () => () => undefined;
 
@@ -17,10 +18,17 @@ export const useClientPageNoteBody = () => {
     () => true,
     () => false,
   );
+  const box = useRef<TamaguiElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!(el instanceof HTMLElement)) return undefined;
+    el.addEventListener('auxclick', blockLinkAuxClick);
+    return () => el.removeEventListener('auxclick', blockLinkAuxClick);
+  }, [ready]);
   const onLinkPress = ({ url }: { url: string }) => {
     const next = linkClick(revealed === url, url);
     if (next === 'reveal') setRevealed(url);
     else if (next === 'open') window.open(url, '_blank', 'noopener,noreferrer');
   };
-  return { revealed, ready, onLinkPress };
+  return { revealed, ready, onLinkPress, box };
 };

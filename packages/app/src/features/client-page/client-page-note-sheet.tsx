@@ -5,13 +5,12 @@ import { Text, View } from 'tamagui';
 import { GD_BUTTON, GdIcon } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
 import { GdSheet } from '../../glass-deck/gd-sheet';
-import { loadNoteLibrary } from './client-page-note-library';
 import { ClientPageNoteLinkForm } from './client-page-note-link-form';
 import { NOTE_TOOLS, type NoteSheetModel } from './use-client-page-note-sheet';
 
 // Tiptap and DOMPurify need a DOM: the editor loads in the browser when the sheet first opens.
 const EnrichedTextInput = lazy(() =>
-  loadNoteLibrary().then((m) => ({ default: m.EnrichedTextInput })),
+  import('react-native-enriched-html').then((m) => ({ default: m.EnrichedTextInput })),
 );
 
 const BOX = { height: GD_BUTTON.actHeight, radius: GD_BUTTON.actRadius };

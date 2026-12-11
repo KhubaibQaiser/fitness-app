@@ -22,6 +22,11 @@ auditConfig:
     - CVE-2023-54404
     - CVE-2026-118664
 
+# pnpm 10 blocks postinstall scripts by default; allow only what we vetted.
+onlyBuiltDependencies:
+  - lefthook
+  - esbuild
+
 # Transitive pins for `pnpm audit --prod --audit-level high` (CI merge gate).
 # Dual xmldom majors: Expo plist is on 0.8, xcode/simple-plist on 0.9.
 # nanoid GHSA-2v37-7h3g-55p8 / CVE-2026-67213 — customAlphabet/customRandom
@@ -42,29 +47,29 @@ auditConfig:
 # ReDoS). Only @expo/cli and @expo/code-signing-certificates use it.
 # Drop an override once the parent package asks for a patched range.
 overrides:
-  nanoid@^3: 3.3.18
   '@xmldom/xmldom@^0.8.0': 0.8.15
   '@xmldom/xmldom@^0.9.0': 0.9.12
-  js-yaml@^3: 3.15.2
-  js-yaml@^4: 4.3.2
-  fast-uri: 3.1.9
-  sharp: 0.35.5
   brace-expansion@^1: 1.1.21
   brace-expansion@^5: 5.0.12
   compression@^1: 1.8.2
-  piscina@^4: 4.9.4
-  shell-quote@^1: 1.12.0
-  source-map-js@^1: 1.2.2
-  node-forge@^1: 1.4.3
   # cross-spawn GHSA-ghv9-86vm-4v8m (critical, below 7.1.0) via @expo/spawn-async;
   # ws high advisory (8.0.0 to below 8.23.0); ws 7.x is outside the range.
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
-  'ws@>=8.0.0 <8.23.0': 8.23.1
+  # dompurify (react-native-enriched-html pins 3.4.17): GHSA-hrxw-jjj6-2g2j (high, fixed in 3.5.0) and
+  # GHSA-qm7q-q8h9-jg8q. Drop once the library asks for >=3.5.0.
+  dompurify: '>=3.5.0'
+  fast-uri: 3.1.9
+  js-yaml@^3: 3.15.2
+  js-yaml@^4: 4.3.2
+  nanoid@^3: 3.3.18
+  node-forge@^1: 1.4.3
+  piscina@^4: 4.9.4
+  sharp: 0.35.5
+  shell-quote@^1: 1.12.0
+  source-map-js@^1: 1.2.2
   # vite (dev only, via vitest): Dependabot alerts 27-31 fixed in 7.3.7; vitest accepts ^7,
   # so pin the latest 7.3.x patch. Drop once vitest's lock entry resolves >=7.3.7.
   'vite@>=7.0.0 <7.3.7': 7.3.8
-
-# pnpm 10 blocks postinstall scripts by default; allow only what we vetted.
-onlyBuiltDependencies:
-  - lefthook
-  - esbuild
+  'ws@>=8.0.0 <8.23.0': 8.23.1
+patchedDependencies:
+  react-native-enriched-html@1.3.0: patches/react-native-enriched-html@1.3.0.patch
