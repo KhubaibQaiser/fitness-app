@@ -19,6 +19,12 @@ export const GD_SIDE_EASE = `${GD_MS.move}ms cubic-bezier(${GD_BEZIER.out.join('
 export const gdSideTransition = (property: 'transform' | 'opacity', motion: boolean) =>
   motion ? { transition: `${property} ${GD_SIDE_EASE}` } : {};
 
+/** The brand's compact state (9.33): faded out, and no longer a click or selection target over the content edge. */
+export const gdSideBrandStyle = (compact: boolean) =>
+  compact
+    ? ({ opacity: 0, pointerEvents: 'none', userSelect: 'none' } as const)
+    : ({ opacity: 1 } as const);
+
 /** A column that follows the sidebar's width once the person has toggled it (`data-gd-moving`), not on load. */
 export const gdSideMoveCss = (selector: string): string =>
   `@media (prefers-reduced-motion:no-preference){:root:has([data-gd-moving]) ${selector}{transition:inset-inline-start ${GD_SIDE_EASE},width ${GD_SIDE_EASE}}}`;
