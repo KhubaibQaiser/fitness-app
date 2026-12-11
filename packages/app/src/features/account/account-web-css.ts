@@ -34,11 +34,9 @@ export const accountWebCss = (): string => {
     `${T} [role=button]:focus-visible,${T} button:focus-visible,${T} a:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     `${T} [role=group] [role=button]:focus-visible,${T} .lr:focus-visible,${T} .dzb:focus-visible{outline-offset:-2px;}` +
     `${T} [role=status] [role=button]:focus-visible{outline-color:var(--gd-on-lens);outline-offset:-4px;}` +
-    // The column (3.1) and its scroller; not rounded, so the title is never cut at its corners (O314).
+    // The column (3.1); it scrolls in the shared GdScreenScroll, never rounded (O314).
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;}` +
-    `${T} .scroll{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 96px);}` +
-    `${T} .scroll::-webkit-scrollbar{display:none;}` +
     `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:52px;padding:0 0 12px;}` +
     `${T} .h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);margin:0;}` +
     // The offline pill folds in under the head (5.2, state 7).
@@ -112,7 +110,6 @@ export const accountWebCss = (): string => {
     `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(680px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(680px,100vw - ${GD_SIDE_CLEAR})));}` +
     `${T} .app{max-width:none;}` +
     `${T} .col{inset:24px auto 0 ${GD_SIDE_START};width:min(680px,calc(100% - ${GD_SIDE_CLEAR}));}${gdSideMoveCss(`${T} .col`)}` +
-    `${T} .scroll{padding-bottom:24px;}` +
     `${T} .head{align-items:flex-start;min-height:76px;padding:0;}` +
     `${T} .h1{font-size:48px;line-height:52px;letter-spacing:-.03em;white-space:nowrap;}` +
     `${T} .offl-in{padding:0 0 8px;}` +

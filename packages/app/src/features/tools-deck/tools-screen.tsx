@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { Text, View } from 'tamagui';
 import { GD_GLASS_STYLE_HREF, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { ToolsGuides } from './tools-guides';
 import { ToolsHead } from './tools-head';
@@ -48,7 +49,7 @@ export const ToolsScreen = () => {
       {m.mounted ? (
         <View className="app">
           <View aria-labelledby={titleId} className="col">
-            <View ref={motion.refs.scroll as never} className="scroll">
+            <GdScreenScroll ref={motion.refs.scroll as never}>
               <ToolsHead titleId={titleId} guidesOpen={guides.open} onGuides={guides.show} />
               <View className={m.offline ? 'offl on' : 'offl'}>
                 <View>
@@ -82,7 +83,7 @@ export const ToolsScreen = () => {
                 )}
                 <ToolsInputsPane m={m} paneRef={motion.refs.inp} />
               </View>
-            </View>
+            </GdScreenScroll>
           </View>
         </View>
       ) : null}

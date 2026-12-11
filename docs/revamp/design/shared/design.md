@@ -1188,6 +1188,7 @@ Approved before, for comparison: 32/36 over 14/20 (shared 5, "Screen title"; Tod
 - Columns inside the content start at its left edge and run left to right (`justify-content: start`); none is centred in the window.
 - The gutter between content columns is 16 px from 1024 to 1439 and 24 px from 1440 (measured 16 at 1024 to 1280, 24 at 1440 and up). Today's column widths per band are Today's own (Today doc 2.5).
 - The content does not scroll sideways at any width (measured: the page's scroll width equals the window's at every size above).
+- **One way a screen's column scrolls (owner, 2026-12-11, "One shared screen scroller").** Every Glass Deck web screen scrolls its column in the shared `GdScreenScroll` (`packages/app/src/glass-deck/gd-screen-scroll.tsx`), at every width: no scroll bar, `overscroll-behavior: contain`, content ending clear of the phone's dock (safe area + 96; 24 from 1024) or of a pinned action bar (safe area + 12; 16 from 1024), and no rounded corners, except the scroller that reaches 16 px into the gutters and pads back by 16 (9.43), the only one with 44 px top corners; a screen draws no scroller of its own (O314).
 
 #### The wide-window rule (O283, "Leave open sky")
 

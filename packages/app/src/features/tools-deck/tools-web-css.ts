@@ -41,11 +41,9 @@ export const toolsWebCss = (): string => {
     `${T} .hb{color:var(--gd-ink);}` +
     // The veil (3.6): the whole phone; on desktop it ends 40 px past the content and fades over 280.
     `@media (min-width:1024px){${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(960px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(960px,100vw - ${GD_SIDE_CLEAR})));}}` +
-    // The column (3.1, 3.2) and its scroller.
+    // The column (3.1, 3.2); it scrolls in the shared GdScreenScroll.
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;}` +
-    `${T} .scroll{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 96px);}` +
-    `${T} .scroll::-webkit-scrollbar{display:none;}` +
     `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:52px;padding:0 0 12px;}` +
     `${T} .h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);margin:0;}` +
     `${T} .date{display:none;}` +
@@ -167,7 +165,6 @@ export const toolsWebCss = (): string => {
     `@media (min-width:1024px){` +
     `${T} .app{max-width:none;}` +
     `${T} .col{inset:24px 16px 0 ${GD_SIDE_START};}${gdSideMoveCss(`${T} .col`)}` +
-    `${T} .scroll{padding-bottom:24px;}` +
     `${T} .head{display:grid;grid-template-columns:auto auto 1fr;align-items:center;align-content:start;column-gap:12px;padding:0;min-height:76px;}` +
     `${T} .h1{font-size:48px;line-height:52px;letter-spacing:-.03em;}` +
     `${T} .date{display:block;grid-column:1/-1;grid-row:2;font:400 16px/24px var(--f-ui);color:var(--gd-ink-sky);white-space:nowrap;}` +

@@ -6,6 +6,7 @@ import { GlassDeckSurface } from '@gymos/platform';
 import { GD_GLASS_STYLE_HREF, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { AccountAboutWell } from './account-about-well';
 import { AccountDeviceWell } from './account-device-well';
 import { AccountMealWell } from './account-meal-well';
@@ -47,7 +48,7 @@ export const AccountScreen = () => {
       {m.mounted ? (
         <View className="app">
           <View aria-labelledby={titleId} className="col">
-            <View className="scroll">
+            <GdScreenScroll>
               <View className="head">
                 <Text render="h1" id={titleId} className="h1">
                   Account
@@ -84,7 +85,7 @@ export const AccountScreen = () => {
                   <AccountAboutWell />
                 </GlassDeckSurface>
               </View>
-            </View>
+            </GdScreenScroll>
           </View>
         </View>
       ) : null}

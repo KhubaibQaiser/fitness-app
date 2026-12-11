@@ -1,9 +1,10 @@
 'use client';
 
-import { ScrollView, Text, View, type ViewStyle } from 'react-native';
+import { Text, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GlassDeckSky } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { AuthThemeToggle } from '../auth/auth-theme-toggle';
 import { NotFoundDeck } from './not-found-deck';
 import { NOT_FOUND_BUTTON_GAP, NOT_FOUND_COPY, NOT_FOUND_PAD } from './not-found-spec';
@@ -84,8 +85,8 @@ export const NotFoundDeckScreen = ({ signedIn }: { signedIn: boolean }) => {
             zIndex: 2,
           }}
         >
-          <ScrollView
-            showsVerticalScrollIndicator={false}
+          <GdScreenScroll
+            foot="none"
             contentContainerStyle={{
               flexGrow: 1,
               padding: NOT_FOUND_PAD,
@@ -131,7 +132,7 @@ export const NotFoundDeckScreen = ({ signedIn }: { signedIn: boolean }) => {
                 ))}
               </Box>
             </View>
-          </ScrollView>
+          </GdScreenScroll>
         </View>
       ) : null}
     </Box>

@@ -6,6 +6,7 @@ import { GD_GLASS_STYLE_HREF, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdFormPanel } from '../../glass-deck/gd-form-panel';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { CheckInBar } from './check-in-bar';
 import { CheckInFinished } from './check-in-finished';
 import { CheckInFinishedSkeleton } from './check-in-finished-skeleton';
@@ -64,7 +65,7 @@ export const CheckInScreen = ({
       {m.mounted ? (
         <View className="app">
           <View render="main" aria-labelledby={titleId} className="col">
-            <View ref={m.scrollRef as never} className={m.formOpen ? 'scroll fm' : 'scroll'}>
+            <GdScreenScroll ref={m.scrollRef} wide foot={m.formOpen ? 'bar' : 'dock'}>
               <CheckInHead m={m} titleId={titleId} />
               <CheckInWho m={m} />
               <View role="status" className={m.offline ? 'offl on' : 'offl'}>
@@ -112,7 +113,7 @@ export const CheckInScreen = ({
                   ) : null}
                 </View>
               </View>
-            </View>
+            </GdScreenScroll>
           </View>
         </View>
       ) : null}

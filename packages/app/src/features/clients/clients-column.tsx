@@ -3,6 +3,7 @@
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GD_LIST, GD_MS, GD_OPEN_MOVE } from '@gymos/ui';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { ClientsChipNote } from './clients-chip-note';
 import { clientsEmptyNote } from './clients-copy';
 import { ClientsPlate } from './clients-plate';
@@ -14,7 +15,7 @@ import { CLIENTS_STYLE_HREF, clientsRingClass, clientsWebCss } from './clients-w
 import { CLIENTS_COLUMN_ID } from './use-clients-keys';
 import type { ClientsScreenModel } from './use-clients-screen';
 
-// Web: the list does not chain its overscroll to the page (design.md 3.1); not a React Native style.
+// Web: the tray does not chain its overscroll to the page (design.md 3.1); not a React Native style.
 const CONTAIN = { overscrollBehavior: 'contain' } as unknown as ViewStyle;
 
 /**
@@ -39,7 +40,6 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
     onScroll: m.onScroll,
     onLayout: m.onLayout,
     scrollEventThrottle: 16,
-    showsVerticalScrollIndicator: false,
   } as const;
   return (
     <Box
@@ -70,6 +70,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
           {listed ? (
             <ScrollView
               {...scroll}
+              showsVerticalScrollIndicator={false}
               style={[
                 { flex: 1, marginBottom: layout.padBottom, borderRadius: GD_LIST.tray.radius },
                 CONTAIN,
@@ -82,12 +83,10 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
           )}
         </>
       ) : (
-        <ScrollView
+        <GdScreenScroll
           {...scroll}
           stickyHeaderIndices={bare ? [] : [1]}
           keyboardShouldPersistTaps="handled"
-          style={[{ flex: 1 }, CONTAIN]}
-          contentContainerStyle={{ paddingBottom: layout.padBottom }}
         >
           <ClientsTitleRow m={m} />
           {bare ? null : <ClientsPlate m={m} />}
@@ -99,7 +98,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
           ) : (
             <ClientsChipNote m={m} note={note} />
           )}
-        </ScrollView>
+        </GdScreenScroll>
       )}
       {listed ? <ClientsScrubber m={m} /> : null}
     </Box>
