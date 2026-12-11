@@ -21,7 +21,7 @@ Every top-level coach route works as Clients does:
 
 ## Why not `useSuspenseQuery`
 
-- Each screen's loading is not "show a fallback until data": Today keeps its skeleton at least 400 ms after 150 ms (4.1), the roster keeps last counts, and filters and searches keep the old rows on screen while the next answer comes. `useSuspenseQuery` suspends on every new key, so a filter or search change would flash the fallback unless every one is wrapped in `useTransition` or `placeholderData`; that is a rewrite of every screen's loading logic, not a wiring change.
+- Each screen's loading is not "show a fallback until data": Today shows its skeleton after 150 ms (4.1), the roster keeps last counts, and filters and searches keep the old rows on screen while the next answer comes. `useSuspenseQuery` suspends on every new key, so a filter or search change would flash the fallback unless every one is wrapped in `useTransition` or `placeholderData`; that is a rewrite of every screen's loading logic, not a wiring change.
 - Error states and Retry live in the screens and their hooks (Today's offline pill, Clients' retry); moving them to `QueryErrorResetBoundary` boundaries changes behaviour per screen.
 - Native shares these hooks; a Suspense-first design needs the same rewrite there for no gain.
 - Suspense can be adopted per screen later without changing this ADR: the layout and cache arrangement is the same.
