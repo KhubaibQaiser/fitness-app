@@ -19,8 +19,13 @@ describe('readSafeAreaInsets (ADR-0025)', () => {
     expect(probe.remove).toHaveBeenCalledOnce();
   });
 
+  it('reads no padding at all (an engine without layout) as no safe area', () => {
+    const { doc } = fakeDocument({ paddingTop: '', paddingBottom: '' });
+    expect(readSafeAreaInsets(doc)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+  });
+
   it('fails loudly on an unreadable padding instead of guessing zero, and still removes its probe', () => {
-    const { doc, probe } = fakeDocument({ paddingTop: '', paddingBottom: '0px' });
+    const { doc, probe } = fakeDocument({ paddingTop: 'auto', paddingBottom: '0px' });
     expect(() => readSafeAreaInsets(doc)).toThrow(/unreadable top padding/);
     expect(probe.remove).toHaveBeenCalledOnce();
   });

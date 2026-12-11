@@ -1,8 +1,10 @@
 import type { SafeAreaInsets } from './safe-area';
 
 const px = (value: string, side: string): number => {
+  // Safe to read as 0: an engine without layout (jsdom) computes no padding at all, and has no safe area.
+  if (value === '') return 0;
   const n = Number.parseFloat(value);
-  // A computed padding is always a length in px; anything else is a broken probe, not a zero inset.
+  // A computed padding is otherwise always a length in px; anything else is a broken probe, not a zero inset.
   if (!Number.isFinite(n))
     throw new Error(`Safe area probe: unreadable ${side} padding "${value}"`);
   return n;
