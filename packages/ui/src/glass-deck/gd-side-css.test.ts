@@ -5,6 +5,7 @@ import {
   GD_SIDE_START,
   GD_SIDE_VAR_CSS,
   gdSideAt,
+  gdSideBrandStyle,
   gdSideMoveCss,
   gdSideTransition,
 } from './gd-side-css';
@@ -37,8 +38,22 @@ describe('the sidebar toggle motion (9.33)', () => {
     expect(gdSideTransition('opacity', true)).toEqual({ transition: `opacity ${GD_SIDE_EASE}` });
   });
 
-  it('has none under reduced motion or on load with a saved compact state', () => {
+  it('has no transition while motion is off (reduced motion, or load with a saved compact state)', () => {
     expect(gdSideTransition('transform', false)).toEqual({});
     expect(gdSideTransition('opacity', false)).toEqual({});
+  });
+});
+
+describe('the brand beside the compact sidebar (9.33)', () => {
+  it('is faded out and takes no pointer or selection when compact', () => {
+    expect(gdSideBrandStyle(true)).toEqual({
+      opacity: 0,
+      pointerEvents: 'none',
+      userSelect: 'none',
+    });
+  });
+
+  it('is visible and interactive-neutral when open', () => {
+    expect(gdSideBrandStyle(false)).toEqual({ opacity: 1 });
   });
 });

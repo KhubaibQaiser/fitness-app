@@ -10,7 +10,9 @@ import { useGdSidebarToggle } from './use-gd-sidebar-toggle';
 /** The disc is the header button's 28 px seat. */
 const SEAT = 28;
 
-export type GdSidebarToggleProps = Pick<GdSpringEnterProps, 'from'> & { delayMs: number } & {
+export type GdSidebarToggleProps = {
+  from: GdSpringEnterProps['from'];
+  delayMs?: number;
   /** The dock's entrance box, so the toggle enters with the sidebar and never paints before it (9.33). */
   Enter: ComponentType<GdSpringEnterProps>;
 };
@@ -22,7 +24,7 @@ export type GdSidebarToggleProps = Pick<GdSpringEnterProps, 'from'> & { delayMs:
 export const GdSidebarToggle = ({ Enter, from, delayMs }: GdSidebarToggleProps) => {
   const { compact, toggle, name, expanded, tip, ink, place, motion } = useGdSidebarToggle();
   return (
-    <Enter from={from} delayMs={delayMs} style={place}>
+    <Enter from={from} {...(delayMs === undefined ? {} : { delayMs })} style={place}>
       <GdIconButton name={name} expanded={expanded} seat={SEAT} tip={tip} onPress={toggle}>
         <View
           style={[
