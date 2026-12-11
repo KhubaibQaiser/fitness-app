@@ -1,0 +1,4674 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-shell="side">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>GymOS · Plan rows, direction A: every option, one food per line</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap"
+    />
+    <style>
+      /* The Plan screen (S06) in the Glass Deck language, v3, approved by the owner on 2026-12-09 with two changes drawn here: the client's name sits in the pinned bar and the plan is the page's heading; results read for every goal type, not only weight loss. Before that, v2 (the owner's review of v1, 2026-12-09: sidebar shell, a larger page header, the AI button in the action row, changes shown in the rows, versions that open, snacks added and removed in the draft, a confirm before anything is removed). Tokens, sky, veil, glass, press, segmented control, wells, chip, empty note, skeleton breath,
+   dock, sheet, menu, pinned bar, macro bar, stamp and sweep, proto strip and reduced motion are the client page's (docs/revamp/design/client-page/prototype.html), copied unchanged.
+   New here: the meal blocks and their options, the amount stepper, the change rows, the chat thread and its cards, the ask bar, the check rows, the stage line,
+   and four desktop shells behind one switch (data-shell) for the owner to compare. */
+      :root {
+        color-scheme: light;
+        --base: #e4eceb;
+        --vig: rgba(228, 236, 235, 0.5);
+        --veil: rgba(228, 236, 235, 0.62);
+        --ink: #0c1f23;
+        --ink-2: #34494c;
+        --ink-sky: #0c1f23;
+        --flag: #a12f18;
+        --over: #774600;
+        --draft: #0a5c55;
+        --g1: rgba(255, 255, 255, 0.58);
+        --g2: rgba(255, 255, 255, 0.62);
+        --g3: rgba(255, 255, 255, 0.78);
+        --gd2: rgba(255, 255, 255, 0.5);
+        --edge: rgba(12, 31, 35, 0.07);
+        --edge-hi: rgba(255, 255, 255, 0.98);
+        --edge-lo: rgba(255, 255, 255, 0.5);
+        --sheen: rgba(255, 255, 255, 0.4);
+        --rule: rgba(12, 31, 35, 0.13);
+        --shadow: 0 1px 1px rgba(16, 48, 56, 0.05), 0 14px 34px -12px rgba(16, 48, 56, 0.24);
+        --shadow-near: 0 2px 2px rgba(16, 48, 56, 0.06), 0 30px 70px -18px rgba(16, 48, 56, 0.36);
+        --lens: #0c1f23;
+        --on-lens: #f2f7f6;
+        --thumb: rgba(255, 255, 255, 0.75);
+        --field: rgba(255, 255, 255, 0.55);
+        --hover: rgba(255, 255, 255, 0.3);
+        --scrim: rgba(20, 44, 50, 0.28);
+        --pool-a: 0.8;
+        --need-a: 0.55;
+        --grain-a: 0.035;
+        --lm: 65%;
+        --focus: #0c1f23;
+        --well: rgba(12, 31, 35, 0.05);
+        --well-sh: rgba(16, 48, 56, 0.22);
+        --well-lo: rgba(255, 255, 255, 0.85);
+        --well-lip: rgba(255, 255, 255, 0.6);
+        --g2f: rgba(255, 255, 255, 0.7);
+        --lift-sh: rgba(16, 48, 56, 0.34);
+        --bar: rgba(243, 247, 246, 0.86);
+      }
+      [data-theme='dark'] {
+        color-scheme: dark;
+        --base: #0a2329;
+        --vig: rgba(10, 35, 41, 0.62);
+        --veil: rgba(10, 35, 41, 0.62);
+        --ink: #f4f8f7;
+        --ink-2: #cad8d7;
+        --ink-sky: #ffffff;
+        --flag: #ffc7ba;
+        --over: #ffd99f;
+        --draft: #a3ecdf;
+        --g1: rgba(4, 24, 28, 0.72);
+        --g2: rgba(4, 24, 28, 0.66);
+        --g3: rgba(5, 26, 31, 0.8);
+        --gd2: rgba(4, 24, 28, 0.6);
+        --edge: rgba(255, 255, 255, 0.1);
+        --edge-hi: rgba(255, 255, 255, 0.46);
+        --edge-lo: rgba(255, 255, 255, 0.14);
+        --sheen: rgba(255, 255, 255, 0.06);
+        --rule: rgba(255, 255, 255, 0.16);
+        --shadow: 0 1px 1px rgba(0, 0, 0, 0.22), 0 14px 34px -10px rgba(0, 0, 0, 0.5);
+        --shadow-near: 0 2px 2px rgba(0, 0, 0, 0.25), 0 30px 70px -16px rgba(0, 0, 0, 0.62);
+        --lens: #f4f8f7;
+        --on-lens: #061417;
+        --thumb: rgba(255, 255, 255, 0.13);
+        --field: rgba(255, 255, 255, 0.07);
+        --hover: rgba(255, 255, 255, 0.05);
+        --scrim: rgba(2, 10, 12, 0.5);
+        --pool-a: 0.5;
+        --need-a: 0.34;
+        --grain-a: 0.06;
+        --lm: 100%;
+        --focus: #f4f8f7;
+        --well: rgba(0, 0, 0, 0.26);
+        --well-sh: rgba(0, 0, 0, 0.55);
+        --well-lo: rgba(255, 255, 255, 0.09);
+        --well-lip: rgba(255, 255, 255, 0.06);
+        --g2f: rgba(6, 28, 33, 0.8);
+        --lift-sh: rgba(0, 0, 0, 0.6);
+        --bar: rgba(8, 32, 38, 0.88);
+      }
+      :root {
+        --k: 1;
+        --t-press: calc(80ms * var(--k));
+        --t-fade: calc(140ms * var(--k));
+        --t-move: calc(240ms * var(--k));
+        --t-ui: calc(390ms * var(--k));
+        --t-rel: calc(420ms * var(--k));
+        --t-card: calc(440ms * var(--k));
+        --sp-ui: cubic-bezier(0.3, 1.3, 0.55, 1);
+        --sp-card: cubic-bezier(0.3, 1.4, 0.5, 1);
+        --out: cubic-bezier(0.16, 1, 0.3, 1);
+        --f-ui:
+          'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        --f-display:
+          'Schibsted Grotesk', 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, Arial,
+          sans-serif;
+        --safe-t: env(safe-area-inset-top, 0px);
+        --safe-b: env(safe-area-inset-bottom, 0px);
+        --wellbox:
+          inset 0 2px 4px -1px var(--well-sh), inset 0 -1px 0 var(--well-lo),
+          0 1px 0 var(--well-lip);
+        --in: 12px;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      html {
+        overflow: hidden;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        background: var(--base);
+        color: var(--ink);
+        font: 400 16px/24px var(--f-ui);
+        overflow: hidden;
+        overflow: clip;
+        position: relative;
+        -webkit-font-smoothing: antialiased;
+        overscroll-behavior: none;
+      }
+      ::selection {
+        background: var(--lens);
+        color: var(--on-lens);
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        border: 0;
+        background: none;
+        cursor: pointer;
+        padding: 0;
+        touch-action: manipulation;
+      }
+      :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: -3px;
+      }
+      .a-go:focus-visible,
+      .btn2:focus-visible {
+        outline-color: var(--on-lens);
+        outline-offset: -4px;
+      }
+      .i {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+        display: block;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .k-flag {
+        --c: var(--flag);
+        --pc: #ff6a4d;
+      }
+      .k-overdue {
+        --c: var(--over);
+        --pc: #ffb347;
+      }
+      .k-draft {
+        --c: var(--draft);
+        --pc: #35c9b5;
+      }
+      .k-clear {
+        --c: var(--ink-2);
+        --pc: #3fd98a;
+      }
+      .k-flag,
+      .k-overdue,
+      .k-draft,
+      .k-clear {
+        --pcm: color-mix(in srgb, var(--pc) var(--lm), white);
+      }
+
+      /* ---------- the sky, the veil (reference) ---------- */
+      .sky {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        z-index: 0;
+        pointer-events: none;
+        background: var(--base);
+      }
+      .sky-in {
+        position: absolute;
+        inset: -48px;
+      }
+      .pool {
+        position: absolute;
+        width: 120vmax;
+        height: 120vmax;
+        margin: -60vmax 0 0 -60vmax;
+        border-radius: 50%;
+        opacity: var(--pool-a);
+        background: radial-gradient(
+          closest-side,
+          color-mix(in srgb, var(--pc) var(--lm), white),
+          transparent
+        );
+      }
+      .pool.sun {
+        animation: drift-a calc(46s * var(--k)) ease-in-out infinite alternate;
+      }
+      .pool.cool {
+        animation: drift-b calc(58s * var(--k)) ease-in-out infinite alternate;
+      }
+      @keyframes drift-a {
+        to {
+          transform: translate3d(5vmax, 3vmax, 0) scale(1.06);
+        }
+      }
+      @keyframes drift-b {
+        to {
+          transform: translate3d(-6vmax, -4vmax, 0) scale(0.95);
+        }
+      }
+      .veil {
+        position: absolute;
+        inset: 0;
+        background: var(--veil);
+      }
+      .grain {
+        position: absolute;
+        inset: 0;
+        opacity: var(--grain-a);
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      .need {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+      }
+      .need i {
+        position: absolute;
+        inset: -14% -34% -24%;
+        border-radius: 50%;
+        opacity: 0;
+        background: radial-gradient(closest-side, var(--pcm), transparent);
+        transition: opacity calc(500ms * var(--k)) linear;
+      }
+      .need[data-kind='flag'] .k-flag,
+      .need[data-kind='overdue'] .k-overdue,
+      .need[data-kind='draft'] .k-draft {
+        opacity: var(--need-a);
+      }
+      .need[data-kind='clear'] .k-clear {
+        opacity: calc(var(--need-a) * 0.7);
+      }
+
+      /* ---------- glass (reference; blur and saturation read the tuner's multipliers) ---------- */
+      .glass {
+        position: relative;
+        background: linear-gradient(180deg, var(--sheen), transparent 42%), var(--tint);
+        box-shadow:
+          inset 0 0 0 1px var(--edge),
+          var(--sh, var(--shadow));
+      }
+      .g1 {
+        --tint: var(--g1);
+      }
+      .g2 {
+        --tint: var(--g2);
+        --sh: var(--shadow-near);
+        -webkit-backdrop-filter: blur(calc(22px * var(--tb, 1)))
+          saturate(calc(1 + 0.6 * var(--ts, 1)));
+        backdrop-filter: blur(calc(22px * var(--tb, 1))) saturate(calc(1 + 0.6 * var(--ts, 1)));
+      }
+      .g3 {
+        --tint: var(--g3);
+        --sh: var(--shadow-near);
+        -webkit-backdrop-filter: blur(calc(40px * var(--tb, 1)))
+          saturate(calc(1 + 0.7 * var(--ts, 1)));
+        backdrop-filter: blur(calc(40px * var(--tb, 1))) saturate(calc(1 + 0.7 * var(--ts, 1)));
+      }
+      .g2::before,
+      .g3::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1px;
+        pointer-events: none;
+        background: linear-gradient(
+          140deg,
+          var(--edge-hi),
+          transparent 34%,
+          transparent 66%,
+          var(--edge-lo)
+        );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
+      }
+      @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .g2,
+        .g3 {
+          --tint: var(--g3);
+        }
+      }
+
+      /* ---------- press, segmented control (reference) ---------- */
+      [data-press] {
+        transition:
+          transform var(--t-rel) var(--sp-ui),
+          opacity var(--t-move);
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      [data-press].pressed,
+      [data-press]:active {
+        transition-duration: var(--t-press);
+        transition-timing-function: ease-out;
+        transform: scale(0.96);
+      }
+      .seg {
+        position: relative;
+        display: flex;
+        border-radius: 22px;
+        padding: 4px;
+      }
+      .seg .thumb {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border-radius: 18px;
+        background: var(--thumb);
+        box-shadow:
+          inset 0 1px 0 var(--edge-lo),
+          inset 0 0 0 1px var(--edge);
+        pointer-events: none;
+        transition:
+          transform var(--t-ui) var(--sp-ui),
+          width var(--t-ui) var(--sp-ui),
+          height var(--t-ui) var(--sp-ui);
+      }
+      .no-t .thumb,
+      .seg.no-t .thumb {
+        transition: none;
+      }
+      .seg button {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 18px;
+        font-size: 14px;
+        line-height: 1;
+        font-weight: 500;
+        color: var(--ink-2);
+        white-space: nowrap;
+        transition:
+          color var(--t-fade) linear,
+          transform var(--t-rel) var(--sp-ui);
+      }
+      .seg [aria-pressed='true'],
+      .seg [aria-current='page'] {
+        color: var(--ink);
+        font-weight: 650;
+      }
+      .seg button:focus-visible {
+        outline-offset: -2px;
+      }
+      .choice {
+        background: var(--field);
+        box-shadow: inset 0 0 0 1px var(--rule);
+      }
+      .choice button {
+        flex: 1 1 0;
+        padding: 0 8px;
+      }
+
+      /* ---------- the note (reference) ---------- */
+      .e-ic {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        margin-bottom: 16px;
+        color: var(--ink);
+        --sh: none;
+      }
+      .e-ic .i {
+        width: 24px;
+        height: 24px;
+      }
+      .mt {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 32px 16px 24px;
+      }
+      .mt h2 {
+        font: 650 22px/28px var(--f-display);
+        letter-spacing: -0.02em;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+      }
+      .mt p {
+        margin-top: 4px;
+        font-size: 15px;
+        line-height: 22px;
+        color: var(--ink-2);
+        max-width: 34ch;
+        text-wrap: pretty;
+      }
+      .btn2 {
+        margin-top: 20px;
+        min-height: 48px;
+        padding: 0 24px;
+        border-radius: 16px;
+        background: var(--lens);
+        color: var(--on-lens);
+        font-weight: 650;
+      }
+      .mt .choice {
+        margin-top: 20px;
+        width: 100%;
+        max-width: 320px;
+      }
+      .mt .fl {
+        margin-top: 20px;
+      }
+
+      /* ---------- the pane: the client page's glass, holding the plan ---------- */
+      .app {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        max-width: 520px;
+        margin: 0 auto;
+      }
+      .stage {
+        position: absolute;
+        inset: 0;
+      }
+      .pane {
+        position: absolute;
+        inset: calc(var(--safe-t) + 8px) 16px calc(var(--safe-b) + 92px);
+        border-radius: 28px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .c-in {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden auto;
+        scrollbar-width: none;
+        overscroll-behavior: contain;
+        padding: 0 12px 12px;
+      }
+      .c-in::-webkit-scrollbar {
+        display: none;
+      }
+      .in {
+        margin-left: var(--in);
+        margin-right: var(--in);
+      }
+      .strip {
+        position: sticky;
+        top: 0;
+        z-index: 6;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        margin: 0 -12px;
+        padding: 0 16px;
+        font-size: 14px;
+        line-height: 20px;
+        transition:
+          background-color var(--t-move),
+          box-shadow var(--t-move);
+      }
+      .sl {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+      }
+      .kind,
+      .peek {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+        transition: opacity var(--t-move);
+      }
+      .kind {
+        color: var(--c);
+        font-weight: 650;
+      }
+      .kind .i {
+        width: 16px;
+        height: 16px;
+        stroke-width: 2.2;
+      }
+      .kind span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .peek {
+        opacity: 1;
+      }
+      .peek b {
+        font: 650 16px/20px var(--f-display);
+        letter-spacing: -0.01em;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .peek span {
+        flex: none;
+        color: var(--ink-2);
+      }
+
+      .stuck .strip {
+        background: var(--bar);
+        -webkit-backdrop-filter: blur(calc(22px * var(--tb, 1)))
+          saturate(calc(1 + 0.6 * var(--ts, 1)));
+        backdrop-filter: blur(calc(22px * var(--tb, 1))) saturate(calc(1 + 0.6 * var(--ts, 1)));
+        box-shadow:
+          0 1px 0 var(--edge),
+          0 16px 24px -20px var(--lift-sh);
+      }
+      .rnd {
+        position: relative;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        color: var(--ink);
+        border-radius: 50%;
+      }
+      .rnd span {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--field);
+        box-shadow:
+          inset 0 1px 0 var(--edge-lo),
+          inset 0 0 0 1px var(--edge);
+      }
+      .rnd .i {
+        width: 16px;
+        height: 16px;
+        stroke-width: 2.2;
+      }
+      .rnd:focus-visible {
+        outline-offset: -6px;
+      }
+      .back {
+        margin-left: -8px;
+        margin-right: 4px;
+      }
+      #bMore {
+        margin-right: -8px;
+      }
+      h1.nm {
+        font: 650 32px/36px var(--f-display);
+        letter-spacing: -0.025em;
+        margin-top: 4px;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .care {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+        color: var(--flag);
+      }
+      .care .i {
+        width: 16px;
+        height: 16px;
+        stroke-width: 2.2;
+        margin-top: 2px;
+      }
+      .metric {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0 8px;
+        margin-top: 16px;
+      }
+      .num {
+        font: 650 48px/48px var(--f-display);
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+      }
+      .unit {
+        font: 650 20px/24px var(--f-display);
+      }
+      .cap {
+        color: var(--ink-2);
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .well {
+        flex: none;
+        border-radius: 16px;
+        padding: 12px 16px;
+        background: var(--well);
+        box-shadow: var(--wellbox);
+      }
+      .well h3 {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 20px;
+        font: 500 12px/16px var(--f-ui);
+        color: var(--ink-2);
+        margin-bottom: 4px;
+      }
+      .well h3 .i {
+        width: 14px;
+        height: 14px;
+        stroke-width: 2.2;
+      }
+      .well h3 .lnk {
+        margin-left: auto;
+      }
+      .well.flat {
+        padding: 4px 16px;
+      }
+      .kv {
+        list-style: none;
+        padding: 0;
+      }
+      .kv li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 36px;
+        font-size: 14px;
+        line-height: 20px;
+        border-top: 1px solid var(--rule);
+        padding: 8px 0;
+      }
+      .kv li:first-child {
+        border-top: 0;
+      }
+      .kv span {
+        color: var(--ink-2);
+        flex: none;
+      }
+      .kv b {
+        font-weight: 500;
+        min-width: 0;
+        text-align: right;
+        text-wrap: pretty;
+      }
+      .chip {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 10px 0 8px;
+        border-radius: 12px;
+        font: 500 12px/16px var(--f-ui);
+        font-style: normal;
+        background: var(--thumb);
+        box-shadow:
+          inset 0 1px 0 var(--edge-lo),
+          inset 0 0 0 1px var(--edge),
+          0 1px 2px var(--well-sh);
+      }
+      .chip i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .chip.off i {
+        background: none;
+        box-shadow: inset 0 0 0 1.5px currentColor;
+      }
+      .skel i {
+        display: block;
+        border-radius: 8px;
+        background: var(--field);
+        animation: breathe calc(1.3s * var(--k)) ease-in-out infinite alternate;
+      }
+      @keyframes breathe {
+        to {
+          opacity: 0.35;
+        }
+      }
+      .act {
+        height: 56px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: 500;
+        white-space: nowrap;
+        padding: 0 16px;
+      }
+      .a-go {
+        flex: 1;
+        background: var(--lens);
+        color: var(--on-lens);
+        font-weight: 650;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.3) inset,
+          0 8px 20px -8px rgba(0, 0, 0, 0.45);
+      }
+      .a-go .i {
+        transition: transform var(--t-move) var(--out);
+      }
+      .a-go[aria-disabled='true'] {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .quiet {
+        background: var(--field);
+        box-shadow: inset 0 0 0 1px var(--rule);
+      }
+      @media (hover: hover) {
+        .a-go:not([aria-disabled='true']):hover .i {
+          transform: translateX(3px);
+        }
+        .seg button:hover {
+          color: var(--ink);
+        }
+      }
+      .lnk {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 28px;
+        font: 500 13px/20px var(--f-ui);
+        color: var(--ink);
+        border-radius: 8px;
+      }
+      .lnk::after {
+        content: '';
+        position: absolute;
+        inset: -8px -8px;
+      }
+      .lnk .i {
+        width: 14px;
+        height: 14px;
+        stroke-width: 2.2;
+      }
+      .lnk:focus-visible {
+        outline-offset: 3px;
+      }
+
+      /* the plan's head (client page 5.9, unchanged) */
+      .pl-h {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        margin-top: 8px;
+      }
+      .pl-h {
+        flex-wrap: wrap;
+      }
+      .pl-h h1 {
+        font: 650 28px/32px var(--f-display);
+        letter-spacing: -0.02em;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .pl-h .cap {
+        margin-left: auto;
+        text-align: right;
+      }
+      .mbar {
+        display: flex;
+        gap: 2px;
+        height: 8px;
+        margin-top: 16px;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .mbar i,
+      .mac i {
+        background: color-mix(in srgb, var(--ink) var(--a), transparent);
+      }
+      .mac {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin-top: 10px;
+        font-size: 14px;
+        line-height: 20px;
+        color: var(--ink-2);
+      }
+      .mac span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .mac i {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+      }
+      .mac b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .pl-w {
+        margin-top: 16px;
+        color: var(--ink-2);
+        max-width: 44ch;
+        text-wrap: pretty;
+      }
+      .pl-w.al {
+        display: flex;
+        gap: 8px;
+        color: var(--over);
+        font-weight: 500;
+      }
+      .pl-w.al .i {
+        width: 16px;
+        height: 16px;
+        stroke-width: 2.2;
+        margin-top: 4px;
+      }
+      .pl-a {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .pl-a .act {
+        height: 46px;
+        border-radius: 14px;
+        font-size: 15px;
+      }
+      .pl-a .quiet {
+        flex: 1;
+      }
+      .pl-a .ic {
+        flex: none;
+        width: 46px;
+        padding: 0;
+      }
+
+      /* ---------- new: a meal. A title line, then its options in one recessed well; each option is one row that opens it ---------- */
+      .r-main,
+      .r-side {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .r-side:empty {
+        display: none;
+      }
+      .meal + .meal {
+        margin-top: 12px;
+      }
+      .m-h {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-height: 24px;
+        margin-bottom: 6px;
+      }
+      .m-h b {
+        font: 650 18px/24px var(--f-display);
+        letter-spacing: -0.01em;
+      }
+      .m-h span {
+        margin-left: auto;
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--ink-2);
+        font-variant-numeric: tabular-nums;
+      }
+      .ops {
+        list-style: none;
+        padding: 0;
+      }
+      .ops li {
+        border-top: 1px solid var(--rule);
+      }
+      .ops li:first-child {
+        border-top: 0;
+      }
+      .op {
+        width: 100%;
+        min-height: 60px;
+        padding: 10px 0;
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) auto;
+        gap: 0 12px;
+        align-items: center;
+        text-align: left;
+        border-radius: 10px;
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .op:focus-visible {
+        outline-offset: 2px;
+      }
+      .op .l {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font: 650 13px/1 var(--f-display);
+        background: var(--thumb);
+        box-shadow:
+          inset 0 1px 0 var(--edge-lo),
+          inset 0 0 0 1px var(--edge);
+      }
+      .op .f {
+        min-width: 0;
+        font-weight: 500;
+        text-wrap: pretty;
+      }
+      .op .f > small {
+        display: block;
+        font: 400 13px/18px var(--f-ui);
+        color: var(--ink-2);
+      }
+      .op .k {
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .op .k small {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        font: 500 12px/16px var(--f-ui);
+        color: var(--ink-2);
+      }
+      .op .k small .i {
+        width: 12px;
+        height: 12px;
+        stroke-width: 2.4;
+      }
+      .op.bad .f > small,
+      .op.bad .k small {
+        color: var(--flag);
+        font-weight: 500;
+      }
+      .op.off .k small {
+        color: var(--over);
+      }
+      .op.chg .l {
+        background: var(--lens);
+        color: var(--on-lens);
+      }
+      @media (hover: hover) {
+        .op:hover .f {
+          text-decoration: underline;
+          text-underline-offset: 3px;
+          text-decoration-color: var(--rule);
+        }
+      }
+      .addop {
+        display: flex;
+        min-height: 44px;
+        align-items: center;
+      }
+      .pop {
+        animation: bump calc(420ms * var(--k)) var(--sp-ui);
+      }
+      @keyframes bump {
+        35% {
+          transform: scale(1.06);
+        }
+      }
+
+      /* v2: what changed sits in the row itself: the new amount on a tinted plate with the old one beside it; a food that left is struck through */
+      .f .ch {
+        padding: 1px 6px;
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--draft) 16%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--draft) 30%, transparent);
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+      }
+      .f .ch small,
+      .f s small {
+        font: 500 12px/16px var(--f-ui);
+        color: var(--ink-2);
+        margin-left: 4px;
+      }
+      .f s {
+        color: var(--ink-2);
+        text-decoration-thickness: 1.5px;
+      }
+      .op .k small.dl {
+        color: var(--draft);
+      }
+      .m-h .lnk {
+        margin-left: 12px;
+        min-height: 24px;
+      }
+      .addsn {
+        display: flex;
+        gap: 20px;
+        margin-top: 12px;
+      }
+      /* v2: the AI button and its lock */
+      .ai {
+        position: relative;
+      }
+      .ai .lk {
+        position: absolute;
+        right: -4px;
+        top: -4px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--lens);
+        color: var(--on-lens);
+      }
+      .ai .lk .i {
+        width: 11px;
+        height: 11px;
+        stroke-width: 2.6;
+      }
+      .ai.locked > .i {
+        opacity: 0.45;
+      }
+      /* v2: danger, and the confirm dialog */
+      .danger {
+        color: var(--flag);
+        background: var(--field);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--flag) 50%, transparent);
+      }
+      .a-no {
+        background: var(--flag);
+        color: var(--base);
+        font-weight: 650;
+      }
+      .scrim2 {
+        position: absolute;
+        inset: 0;
+        z-index: 60;
+        background: var(--scrim);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--t-move);
+      }
+      .dlg {
+        position: absolute;
+        z-index: 61;
+        left: 50%;
+        top: 50%;
+        width: min(360px, calc(100% - 32px));
+        border-radius: 28px;
+        padding: 24px;
+        transform: translate(-50%, -46%) scale(0.96);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          transform calc(180ms * var(--k)) cubic-bezier(0.5, 0, 0.9, 0.4),
+          opacity calc(180ms * var(--k)),
+          visibility 0s calc(180ms * var(--k));
+      }
+      .dopen .scrim2 {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .dopen .dlg {
+        transform: translate(-50%, -50%);
+        opacity: 1;
+        visibility: visible;
+        transition:
+          transform var(--t-card) var(--sp-card),
+          opacity var(--t-move);
+      }
+      .dlg h2 {
+        font: 650 22px/28px var(--f-display);
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      .dlg p {
+        margin-top: 6px;
+        font-size: 15px;
+        line-height: 22px;
+        color: var(--ink-2);
+        text-wrap: pretty;
+      }
+      .dlg .row2 {
+        display: flex;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .dlg .act {
+        flex: 1;
+        height: 48px;
+        border-radius: 14px;
+        font-size: 15px;
+      }
+      /* v2: versions are rows that open; the version's own panel draws the weight against the goal's pace */
+      .vr {
+        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0 12px;
+        align-items: center;
+        text-align: left;
+        padding: 10px 0;
+        min-height: 60px;
+        border-radius: 10px;
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .vr b {
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .vr span {
+        grid-column: 1;
+        color: var(--ink-2);
+      }
+      .vr > .i {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        width: 16px;
+        height: 16px;
+        color: var(--ink-2);
+      }
+      .vr:focus-visible {
+        outline-offset: 2px;
+      }
+      @media (hover: hover) {
+        .vr:hover b {
+          text-decoration: underline;
+          text-underline-offset: 3px;
+          text-decoration-color: var(--rule);
+        }
+      }
+      .vs {
+        list-style: none;
+        padding: 0;
+      }
+      .vs li {
+        border-top: 1px solid var(--rule);
+      }
+      .vs li:first-child {
+        border-top: 0;
+      }
+      .vplot {
+        position: relative;
+        height: 140px;
+        margin-top: 8px;
+      }
+      .vplot svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .vplot path {
+        vector-effect: non-scaling-stroke;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .vplot .ln {
+        stroke: var(--ink);
+        stroke-width: 1.75;
+      }
+      .vplot .gl {
+        stroke: var(--ink-2);
+        stroke-width: 1.25;
+        stroke-dasharray: 4 5;
+      }
+      .vplot i {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        margin: -4px 0 0 -4px;
+        border-radius: 50%;
+        background: var(--ink);
+      }
+      .lg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin-top: 10px;
+        font: 500 12px/16px var(--f-ui);
+        color: var(--ink-2);
+      }
+      .lg span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .lg i {
+        width: 18px;
+        height: 0;
+        border-top: 1.75px solid var(--ink);
+      }
+      .lg .l2 {
+        border-top: 1.25px dashed var(--ink-2);
+      }
+      .adh {
+        display: flex;
+        gap: 6px;
+        align-items: flex-end;
+        height: 44px;
+        margin-top: 8px;
+      }
+      .adh span {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 4px;
+        height: 100%;
+        font: 500 11px/14px var(--f-ui);
+        color: var(--ink-2);
+      }
+      .adh i {
+        width: 100%;
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--ink) 55%, transparent);
+      }
+      .sh-h {
+        font: 500 12px/16px var(--f-ui);
+        color: var(--ink-2);
+        margin-top: 20px;
+      }
+      .fld {
+        width: 100%;
+        height: 52px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--field);
+        box-shadow: inset 0 0 0 1px var(--rule);
+        font: 400 16px/24px var(--f-ui);
+        outline: 0;
+      }
+      .fld:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--focus);
+      }
+      .mt .fld {
+        max-width: 320px;
+      }
+      .fh {
+        margin-top: 6px;
+        font: 400 12px/16px var(--f-ui);
+        color: var(--ink-2);
+      }
+
+      /* new: what changed, as rows: before, an arrow, after */
+      .chg-l {
+        list-style: none;
+        padding: 0;
+      }
+      .chg-l li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0 12px;
+        padding: 8px 0;
+        border-top: 1px solid var(--rule);
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .chg-l li:first-child {
+        border-top: 0;
+      }
+      .chg-l b {
+        font-weight: 500;
+      }
+      .chg-l span {
+        grid-column: 1;
+        color: var(--ink-2);
+      }
+      .chg-l span s {
+        text-decoration: none;
+      }
+      .chg-l span .i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        stroke-width: 2.4;
+        vertical-align: -1px;
+        margin: 0 4px;
+      }
+      .chg-l em {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+        font-style: normal;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- loading, generating ---------- */
+      .stage-l {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 16px;
+        font-weight: 500;
+      }
+      .stage-l .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ink);
+        animation: breathe calc(600ms * var(--k)) ease-in-out infinite alternate;
+      }
+      .roll {
+        display: inline-block;
+        position: relative;
+        overflow: hidden;
+        vertical-align: bottom;
+        white-space: nowrap;
+        height: 24px;
+      }
+      .roll > span {
+        display: block;
+        transition:
+          transform var(--t-ui) var(--out),
+          opacity var(--t-move);
+      }
+      .roll > span.out {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform: translateY(-100%);
+        opacity: 0;
+      }
+      .roll > span.pre {
+        transform: translateY(100%);
+        opacity: 0;
+      }
+
+      /* arrival: the page's blocks rise in turn. The default is visible; script adds .rise for one pass */
+      .rise > * {
+        animation: rise var(--t-card) var(--out) both;
+        animation-delay: calc(var(--n, 0) * 45ms * var(--k));
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+      }
+
+      /* the stamp and sweep (reference), here on the whole pane when a plan is published */
+      .stamp {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        z-index: 9;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--lens);
+        color: var(--on-lens);
+        box-shadow: var(--shadow);
+        opacity: 0;
+        pointer-events: none;
+        transform: scale(0.3);
+        transition:
+          transform calc(300ms * var(--k)) var(--sp-card),
+          opacity var(--t-move);
+      }
+      .stamp .i {
+        width: 34px;
+        height: 34px;
+        stroke-width: 2.4;
+        stroke-dasharray: 30;
+        stroke-dashoffset: 30;
+        transition: stroke-dashoffset calc(240ms * var(--k)) var(--out) calc(60ms * var(--k));
+      }
+      .done > .stamp,
+      .done .stamp.s {
+        opacity: 1;
+        transform: none;
+      }
+      .done > .stamp .i,
+      .done .stamp.s .i {
+        stroke-dashoffset: 0;
+      }
+      .sweep {
+        position: absolute;
+        z-index: 8;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 55%;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(100deg, transparent, var(--edge-hi) 48%, transparent);
+        transform: translateX(-110%);
+      }
+      .done > .sweep {
+        opacity: 0.9;
+        transform: translateX(290%);
+        transition: transform calc(520ms * var(--k)) cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .pane.done .c-in {
+        opacity: 0.35;
+        transition: opacity var(--t-move);
+      }
+
+      /* ---------- the dock (reference), and the brand that two of the shells show ---------- */
+      .dock {
+        --tint: var(--g1);
+        position: absolute;
+        z-index: 20;
+        left: 50%;
+        bottom: calc(var(--safe-b) + 12px);
+        transform: translateX(-50%);
+        width: min(360px, calc(100% - 32px));
+        border-radius: 26px;
+      }
+      .dock .thumb {
+        border-radius: 22px;
+      }
+      .dock button {
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: 4px;
+        min-height: 56px;
+        padding: 0;
+        border-radius: 22px;
+        font-size: 12px;
+      }
+      .dock .i {
+        width: 22px;
+        height: 22px;
+      }
+      .brand {
+        display: none;
+        font: 750 20px/24px var(--f-display);
+        letter-spacing: -0.03em;
+        color: var(--ink-sky);
+      }
+
+      /* ---------- the sheet and the menu (reference) ---------- */
+      .scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 50;
+        background: var(--scrim);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--t-move);
+      }
+      .sheet,
+      .menu {
+        position: absolute;
+        z-index: 51;
+        left: 8px;
+        right: 8px;
+        bottom: calc(var(--safe-b) + 8px);
+        max-width: 504px;
+        margin: 0 auto;
+        max-height: calc(100% - var(--safe-t) - 32px);
+        overflow: hidden;
+        border-radius: 32px;
+        padding: 24px;
+        transform: translateY(56px);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          transform calc(180ms * var(--k)) cubic-bezier(0.5, 0, 0.9, 0.4),
+          opacity calc(180ms * var(--k)),
+          visibility 0s calc(180ms * var(--k));
+      }
+      .sheet {
+        display: flex;
+        flex-direction: column;
+      }
+      .open .scrim,
+      .mopen .scrim {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .open .sheet,
+      .mopen .menu {
+        transform: none;
+        opacity: 1;
+        visibility: visible;
+        transition:
+          transform calc(400ms * var(--k)) var(--out),
+          opacity var(--t-move);
+      }
+      .sheet h2 {
+        font: 650 24px/28px var(--f-display);
+        letter-spacing: -0.02em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .sheet .hint {
+        margin-top: 4px;
+        font-size: 14px;
+        line-height: 20px;
+        color: var(--ink-2);
+        max-width: 44ch;
+        text-wrap: pretty;
+      }
+      .sheet .row2 {
+        display: flex;
+        gap: 8px;
+        margin-top: 24px;
+      }
+      .sheet .row2 .act {
+        flex: 1;
+      }
+      .sh-b {
+        margin-top: 16px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden auto;
+        scrollbar-width: none;
+        overscroll-behavior: contain;
+      }
+      .sh-b::-webkit-scrollbar {
+        display: none;
+      }
+      .sheet > :not(.sh-b) {
+        flex: none;
+      }
+      .menu {
+        padding: 8px;
+      }
+      .mi {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 48px;
+        padding: 6px 16px;
+        border-radius: 24px;
+        text-align: left;
+        font-weight: 500;
+        line-height: 20px;
+      }
+      .mi small {
+        display: block;
+        font: 400 12px/16px var(--f-ui);
+        color: var(--ink-2);
+      }
+      .mi[aria-disabled='true'] {
+        color: var(--ink-2);
+        cursor: default;
+      }
+      .mi:focus-visible {
+        outline-offset: -2px;
+      }
+      @media (hover: hover) {
+        .mi:not([aria-disabled='true']):hover {
+          background: var(--hover);
+        }
+      }
+
+      /* new: the option editor. One row per food: its name, the amount stepper in the food's own unit, its energy */
+      .it {
+        list-style: none;
+        padding: 0;
+      }
+      .it li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        align-items: center;
+        padding: 10px 0;
+        border-top: 1px solid var(--rule);
+      }
+      .it li:first-child {
+        border-top: 0;
+      }
+      .it b {
+        font-weight: 500;
+        font-size: 15px;
+        line-height: 20px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .it em {
+        font-style: normal;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      .it .cap {
+        grid-column: 1/-1;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--over);
+        font-weight: 500;
+      }
+      .it .tools {
+        display: flex;
+        gap: 16px;
+      }
+      .stp {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 14px;
+        background: var(--field);
+        box-shadow: inset 0 0 0 1px var(--rule);
+      }
+      .stp button {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+      }
+      .stp button .i {
+        width: 16px;
+        height: 16px;
+        stroke-width: 2.2;
+      }
+      .stp button[aria-disabled='true'] {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .stp output {
+        min-width: 76px;
+        text-align: center;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .tot {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+      }
+      .tot b {
+        font: 650 24px/28px var(--f-display);
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .tot > span {
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--ink-2);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .tot > span.off {
+        color: var(--over);
+        font-weight: 500;
+      }
+      .tot > span .i {
+        width: 12px;
+        height: 12px;
+        stroke-width: 2.4;
+      }
+      .sh-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-top: 12px;
+      }
+      .sh-links .lnk {
+        white-space: nowrap;
+      }
+
+      /* new: review. Check rows with a real box; the field look is the sign-in screens' */
+      .ck {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        min-height: 44px;
+        padding: 10px 0;
+        font-size: 15px;
+        line-height: 22px;
+        cursor: pointer;
+      }
+      .ck input {
+        position: absolute;
+        opacity: 0;
+        width: 24px;
+        height: 24px;
+        margin: 0;
+      }
+      .ck > i {
+        flex: none;
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        background: var(--field);
+        box-shadow: inset 0 0 0 1.5px var(--ink-2);
+        transition:
+          background-color var(--t-fade),
+          box-shadow var(--t-fade);
+      }
+      .ck > i .i {
+        width: 14px;
+        height: 14px;
+        stroke-width: 3;
+        color: var(--on-lens);
+        stroke-dasharray: 22;
+        stroke-dashoffset: 22;
+        transition: stroke-dashoffset var(--t-move) var(--out);
+      }
+      .ck input:checked + i {
+        background: var(--lens);
+        box-shadow: none;
+      }
+      .ck input:checked + i .i {
+        stroke-dashoffset: 0;
+      }
+      .ck input:focus-visible + i {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .req {
+        font-style: normal;
+        font-size: 12px;
+        color: var(--ink-2);
+        margin-left: 6px;
+      }
+      .fl {
+        display: block;
+        font: 500 13px/16px var(--f-ui);
+        color: var(--ink-2);
+        margin-bottom: 6px;
+        text-align: left;
+      }
+      .ta {
+        width: 100%;
+        min-height: 88px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--field);
+        box-shadow: inset 0 0 0 1px var(--rule);
+        font: 400 16px/24px var(--f-ui);
+        resize: none;
+        outline: 0;
+      }
+      .ta:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--focus);
+      }
+      .fe {
+        min-height: 16px;
+        margin-top: 6px;
+        font: 500 13px/16px var(--f-ui);
+        color: var(--flag);
+        text-align: left;
+      }
+
+      /* new: the thread. The coach's words sit right on the lens colour; the reply is plain text; a proposed change is a raised plate with its own two actions */
+      .th {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .th .me {
+        align-self: flex-end;
+        max-width: 84%;
+        padding: 10px 14px;
+        border-radius: 18px 18px 6px 18px;
+        background: var(--lens);
+        color: var(--on-lens);
+        font-size: 15px;
+        line-height: 22px;
+      }
+      .th .ai {
+        max-width: 92%;
+        font-size: 15px;
+        line-height: 22px;
+        text-wrap: pretty;
+      }
+      .th .typing {
+        display: flex;
+        gap: 4px;
+        padding: 8px 0;
+      }
+      .th .typing i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--ink-2);
+        animation: breathe calc(500ms * var(--k)) ease-in-out infinite alternate;
+      }
+      .th .typing i:nth-child(2) {
+        animation-delay: calc(160ms * var(--k));
+      }
+      .th .typing i:nth-child(3) {
+        animation-delay: calc(320ms * var(--k));
+      }
+      .pc {
+        position: relative;
+        overflow: hidden;
+        border-radius: 20px;
+        padding: 14px 16px 16px;
+        background: var(--thumb);
+        box-shadow:
+          inset 0 1px 0 var(--edge-lo),
+          inset 0 0 0 1px var(--edge),
+          0 10px 24px -14px var(--lift-sh);
+      }
+      .pc h3 {
+        font: 500 12px/16px var(--f-ui);
+        color: var(--ink-2);
+        margin-bottom: 2px;
+      }
+      .pc p {
+        font-size: 15px;
+        line-height: 22px;
+        font-weight: 500;
+      }
+      .pc .row2 {
+        margin-top: 12px;
+      }
+      .pc .act {
+        height: 44px;
+        border-radius: 14px;
+        font-size: 15px;
+      }
+      .pc.done .pc-in {
+        opacity: 0.3;
+      }
+      .pc.no .pc-in {
+        opacity: 0.45;
+      }
+      .pc .stamp.s {
+        width: 48px;
+        height: 48px;
+      }
+      .pc .stamp.s .i {
+        width: 24px;
+        height: 24px;
+      }
+      .pc.done .sweep {
+        opacity: 0.9;
+        transform: translateX(290%);
+        transition: transform calc(520ms * var(--k)) cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .th > * {
+        animation: rise var(--t-card) var(--out) both;
+      }
+      .cmp {
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+        margin-top: 16px;
+      }
+      .cmp textarea {
+        flex: 1;
+        min-height: 48px;
+        max-height: 120px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 18px;
+        background: var(--field);
+        box-shadow: inset 0 0 0 1px var(--rule);
+        font: 400 16px/24px var(--f-ui);
+        resize: none;
+        outline: 0;
+      }
+      .cmp textarea:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--focus);
+      }
+      .cmp button {
+        flex: none;
+        width: 48px;
+        height: 48px;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        background: var(--lens);
+        color: var(--on-lens);
+      }
+      .cmp button .i {
+        width: 18px;
+        height: 18px;
+        stroke-width: 2.2;
+      }
+      .sug {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .sug button {
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 16px;
+        font: 500 13px/16px var(--f-ui);
+        background: var(--field);
+        box-shadow: inset 0 0 0 1px var(--rule);
+        position: relative;
+      }
+      .sug button::after {
+        content: '';
+        position: absolute;
+        inset: -6px 0;
+      }
+      .allow {
+        margin-top: 10px;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--ink-2);
+      }
+
+      /* phase marks: off-system on purpose, like the proto controls. They say what ships later; they are not the design */
+      .ph {
+        display: inline-block;
+        font:
+          500 10px/14px ui-monospace,
+          Menlo,
+          monospace;
+        letter-spacing: 0;
+        text-transform: none;
+        padding: 1px 5px;
+        border: 1px dashed currentColor;
+        border-radius: 4px;
+        color: var(--ink-2);
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+      .noph .ph {
+        display: none;
+      }
+
+      /* ---------- prototype controls: off-system on purpose (reference) ---------- */
+      .proto {
+        position: absolute;
+        z-index: 80;
+        right: 0;
+        top: calc(var(--safe-t) + 160px);
+        font:
+          500 12px/1.2 ui-monospace,
+          Menlo,
+          monospace;
+        color: #111;
+      }
+      .proto > button {
+        writing-mode: vertical-rl;
+        padding: 8px 2px;
+        min-height: 52px;
+        background: #fffd;
+        color: #111;
+        border: 1px dashed #111;
+        border-right: 0;
+        border-radius: 6px 0 0 6px;
+        position: relative;
+      }
+      .proto > button::after {
+        content: '';
+        position: absolute;
+        inset: -6px 0 -6px -22px;
+      }
+      .proto .pp {
+        position: absolute;
+        right: 26px;
+        top: -140px;
+        width: 216px;
+        max-height: calc(100dvh - 40px);
+        overflow: auto;
+        background: #fff;
+        border: 1px dashed #111;
+        border-radius: 6px;
+        padding: 8px;
+        display: grid;
+        gap: 1px;
+      }
+      .proto .pp b {
+        font-weight: 700;
+        padding: 6px 4px 2px;
+      }
+      .proto .pp button {
+        text-align: left;
+        padding: 6px 8px;
+        border-radius: 4px;
+        color: #111;
+        min-height: 28px;
+      }
+      .proto .pp button:hover {
+        background: #eee;
+      }
+      .proto .pp button[aria-pressed='true'] {
+        background: #111;
+        color: #fff;
+      }
+      .proto :focus-visible {
+        outline-color: #111;
+      }
+      .proto .dk {
+        display: none;
+      }
+
+      /* ---------- reduced motion (reference) ---------- */
+      .rm *,
+      .rm *::before,
+      .rm *::after {
+        transition-property: opacity, background-color, color, visibility !important;
+        transition-duration: 120ms !important;
+        transition-delay: 0s !important;
+        animation: none !important;
+      }
+      .rm [data-press].pressed,
+      .rm [data-press]:active {
+        transform: none;
+        opacity: 0.8;
+      }
+      .rm .stamp .i,
+      .rm .ck > i .i {
+        stroke-dashoffset: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .rise > *,
+        .th > * {
+          animation: none;
+        }
+      }
+
+      @media (max-width: 359px) {
+        .pl-h h1 {
+          font-size: 24px;
+          line-height: 28px;
+        }
+        .num {
+          font-size: 40px;
+          line-height: 40px;
+        }
+      }
+
+      /* ---------- desktop. Four shells behind one switch, so the owner can compare them on a dense screen:
+   rail   today's shell: the dock as a left rail, the pane centred and capped (what he called weird)
+   side   a full-height sidebar with words; the pane fills the rest, left to right
+   top    one floating bar across the top; the pane fills the width beneath it
+   bottom the phone's dock, kept at the bottom; the pane fills the width above it ---------- */
+      @media (min-width: 1024px) {
+        :root {
+          --in: 20px;
+          --gut: 24px;
+        }
+        .app {
+          max-width: none;
+        }
+        .proto .dk {
+          display: block;
+        }
+        .proto {
+          top: auto;
+          bottom: 24px;
+          right: 0;
+        }
+        .proto .pp {
+          top: auto;
+          bottom: 0;
+        }
+        .num {
+          font-size: 56px;
+          line-height: 56px;
+        }
+        .strip {
+          height: 56px;
+          padding: 0 24px;
+        }
+        .pl-h h1 {
+          font-size: 36px;
+          line-height: 40px;
+        }
+        .peek b {
+          font-size: 18px;
+          line-height: 24px;
+        }
+        .m-h b {
+          font-size: 20px;
+        }
+        .c-in {
+          padding: 0 12px 24px;
+        }
+        .pl-a .act {
+          height: 56px;
+          border-radius: 16px;
+          font-size: 16px;
+        }
+        .pl-a .a-go,
+        .pl-a .quiet {
+          flex: 0 1 280px;
+        }
+        .pl-a .act.ic {
+          flex: none;
+          width: 56px;
+        }
+        .well {
+          padding: 16px;
+        }
+        .well.flat {
+          padding: 4px 16px;
+        }
+        .op {
+          min-height: 64px;
+        }
+        .sheet {
+          left: auto;
+          right: 24px;
+          top: 24px;
+          bottom: 24px;
+          width: 400px;
+          margin: 0;
+          max-height: none;
+          padding: 32px;
+          transform: translateX(40px);
+        }
+        .sheet .row2.end {
+          margin-top: auto;
+          padding-top: 24px;
+        }
+        .menu {
+          left: auto;
+          right: auto;
+          bottom: auto;
+          width: 280px;
+          margin: 0;
+          border-radius: 24px;
+          transform: scale(0.94);
+          transform-origin: 100% 0;
+        }
+        .mopen .scrim {
+          opacity: 0;
+        }
+        .mi {
+          min-height: 44px;
+          border-radius: 16px;
+        }
+        .meals {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 20px 24px;
+          align-items: start;
+        }
+        .meal + .meal {
+          margin-top: 0;
+        }
+
+        /* side */
+        [data-shell='side'] .dock {
+          left: 16px;
+          top: 16px;
+          bottom: 16px;
+          transform: none;
+          width: 216px;
+          flex-direction: column;
+          justify-content: flex-start;
+          gap: 4px;
+          border-radius: 28px;
+          padding: 84px 12px 12px;
+        }
+        [data-shell='side'] .dock button {
+          flex: none;
+          flex-direction: row;
+          justify-content: flex-start;
+          gap: 12px;
+          min-height: 48px;
+          padding: 0 14px;
+          border-radius: 16px;
+          font-size: 15px;
+        }
+        [data-shell='side'] .dock .thumb {
+          border-radius: 16px;
+        }
+        [data-shell='side'] .dock button:last-of-type {
+          margin-top: auto;
+        }
+        [data-shell='side'] .brand {
+          display: block;
+          position: absolute;
+          z-index: 21;
+          left: 42px;
+          top: 44px;
+        }
+        [data-shell='side'] .stage {
+          inset: 0 16px 0 248px;
+        }
+        [data-shell='side'] .pane {
+          inset: 16px 0;
+        }
+      }
+      @media (min-width: 1280px) {
+        .pg {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 360px;
+          column-gap: 24px;
+          align-items: start;
+        }
+        .pg > .hd,
+        .pg > .r-main {
+          grid-column: 1;
+        }
+        .pg > .r-side {
+          grid-column: 2;
+          grid-row: 1 / span 3;
+          margin-top: 16px;
+        }
+        .pg > .full {
+          grid-column: 1/-1;
+        }
+      }
+    </style>
+    <style>
+      /* ROWS-V1 (2026-12-12): a redesign of the meal and option rows only, after the owner's ruling on PR 440 ("The meals and food items are too congested and unreadable"). Everything above this block is the approved v3 file; the head, strip, energy bar, side column, glass and motion are unchanged.
+   Shared by the three directions: foods one per line, the amount in its own right-aligned column (grams now, the household unit after part 4), the option's mark as a small line. */
+      .fg {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 6px 12px;
+        font-size: 14px;
+        line-height: 20px;
+        text-align: left;
+      }
+      .fg .fa {
+        color: var(--ink-2);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .fg .fn {
+        font-weight: 500;
+        min-width: 0;
+        text-wrap: pretty;
+      }
+      .fg .fa.ch {
+        justify-self: end;
+        padding: 0 6px;
+        margin-right: -6px;
+        border-radius: 7px;
+        color: var(--ink);
+        background: color-mix(in srgb, var(--draft) 16%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--draft) 30%, transparent);
+      }
+      .fg small {
+        font: 500 12px/16px var(--f-ui);
+        color: var(--ink-2);
+        margin-left: 6px;
+        white-space: nowrap;
+      }
+      .dl,
+      .fg small.dl {
+        color: var(--draft);
+      }
+      .fg s {
+        color: var(--ink-2);
+        text-decoration-thickness: 1.5px;
+      }
+      .mk {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-left: auto;
+        font: 500 12px/16px var(--f-ui);
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+      .mk .i {
+        width: 12px;
+        height: 12px;
+        stroke-width: 2.4;
+      }
+      .mk.off {
+        color: var(--over);
+      }
+      .mk.bad {
+        color: var(--flag);
+      }
+      small.al {
+        display: block;
+        font: 500 13px/18px var(--f-ui);
+        color: var(--flag);
+      }
+      .opA .l {
+        flex: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font: 650 13px/1 var(--f-display);
+        background: var(--thumb);
+        box-shadow:
+          inset 0 1px 0 var(--edge-lo),
+          inset 0 0 0 1px var(--edge);
+      }
+      .it b {
+        white-space: normal;
+        overflow: visible;
+        text-wrap: pretty;
+      }
+      @media (hover: hover) {
+        .opA:hover .fn,
+        .opB:hover .fn {
+          text-decoration: underline;
+          text-underline-offset: 3px;
+          text-decoration-color: var(--rule);
+        }
+      }
+      /* Direction A: every option shown as a small recipe card; on desktop one meal per row, its options side by side */
+      .opA {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 0 14px;
+        text-align: left;
+        border-radius: 10px;
+      }
+      .opA:focus-visible {
+        outline-offset: 2px;
+      }
+      .opA .oh {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 28px;
+      }
+      .opA .kc {
+        font-weight: 650;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+      }
+      .opA .kc span {
+        font-weight: 400;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .opA.off .mk {
+        color: var(--over);
+      }
+      .opA.bad .mk {
+        color: var(--flag);
+      }
+      .opA .fg,
+      .opA .al {
+        margin-left: 40px;
+      }
+      .opA.chg .l {
+        background: var(--lens);
+        color: var(--on-lens);
+      }
+      @media (min-width: 1024px) {
+        .meals.mA {
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 20px;
+        }
+        .mA .ops {
+          display: grid;
+          grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+        }
+        .mA .ops li {
+          border-top: 0;
+        }
+        .mA .ops li:not(.addli) {
+          padding-right: 20px;
+        }
+        .mA .ops li + li:not(.addli) {
+          border-left: 1px solid var(--rule);
+          padding-left: 20px;
+        }
+        .mA .addli {
+          grid-column: 1/-1;
+          border-top: 1px solid var(--rule);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true">
+      <div class="sky-in">
+        <i class="pool sun k-overdue" style="left: 82%; top: 6%"></i
+        ><i class="pool cool k-draft" style="left: 8%; top: 92%"></i>
+        <div class="veil"></div>
+        <div class="need" id="need">
+          <i class="k-flag"></i><i class="k-overdue"></i><i class="k-draft"></i
+          ><i class="k-clear"></i>
+        </div>
+        <div class="grain"></div>
+      </div>
+    </div>
+
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-flag" viewBox="0 0 24 24">
+          <path d="M5 21V4.500M5 5c4-2.500 7 2.500 13 0v9c-6 2.500-9-2.500-13 0" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path d="M5 12.500l4.500 4.500L19 7.500" />
+        </symbol>
+        <symbol id="i-right" viewBox="0 0 24 24"><path d="M4.500 12h15M13.500 6l6 6-6 6" /></symbol>
+        <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500" /></symbol>
+        <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19.500v-15M6 10.500l6-6 6 6" /></symbol>
+        <symbol id="i-dots" viewBox="0 0 24 24">
+          <path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="3" />
+        </symbol>
+        <symbol id="i-today" viewBox="0 0 24 24">
+          <path
+            d="M3.500 6.500l1.800 1.800L8.500 5M3.500 13l1.800 1.800L8.500 11.500M12 7h8.500M12 13.500h8.500M4 19.500h16.500"
+          />
+        </symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+          <circle cx="9" cy="8" r="3.500" />
+          <path
+            d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"
+          />
+        </symbol>
+        <symbol id="i-tools" viewBox="0 0 24 24">
+          <path d="M3.500 7h9M17.500 7h3M3.500 17h3M11.500 17h9" />
+          <circle cx="15" cy="7" r="2.500" />
+          <circle cx="9" cy="17" r="2.500" />
+        </symbol>
+        <symbol id="i-user" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="10" r="3" />
+          <path d="M6.300 19c1.100-2.300 3.200-3.500 5.700-3.500s4.600 1.200 5.700 3.500" />
+        </symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8.500" />
+          <path d="M12 7.500v5.500M12 16.300v.2" />
+        </symbol>
+        <symbol id="i-doc" viewBox="0 0 24 24">
+          <path
+            d="M7 3.500h7l4 4V20a.500.500 0 01-.500.500h-10.500a.500.500 0 01-.500-.500V4a.500.500 0 01.500-.500zM14 3.500v4h4M9.500 12.500h5M9.500 16h5"
+          />
+        </symbol>
+        <symbol id="i-note" viewBox="0 0 24 24">
+          <path
+            d="M5.500 5h13a1 1 0 011 1v9.500a1 1 0 01-1 1H12l-4 3.500v-3.500H5.500a1 1 0 01-1-1V6a1 1 0 011-1z"
+          />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13" /></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.500 12h13" /></symbol>
+        <symbol id="i-edit" viewBox="0 0 24 24">
+          <path d="M4.500 19.500l1-4L16 5a2.100 2.100 0 013 3L8.500 18.500zM14.500 6.500l3 3" />
+        </symbol>
+        <symbol id="i-food" viewBox="0 0 24 24">
+          <path
+            d="M7 3.500v6.500a2.500 2.500 0 005 0V3.500M9.500 3.500v17M17 20.500v-7c-1.700-.500-2.500-2-2.500-4.500 0-3 1-5 2.500-5.500z"
+          />
+        </symbol>
+        <symbol id="i-dl" viewBox="0 0 24 24">
+          <path d="M12 4.500v11M7 11l5 5 5-5M5 19.500h14" />
+        </symbol>
+        <symbol id="i-target" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8.500" />
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 12h.01" stroke-width="2.6" />
+        </symbol>
+        <symbol id="i-path" viewBox="0 0 24 24">
+          <path d="M4 18c3 0 4-3 6-6s3-6 6-6h4M16.500 3l3.500 3-3.500 3" />
+        </symbol>
+        <symbol id="i-swap" viewBox="0 0 24 24">
+          <path
+            d="M4.500 8.500h14M15 5l3.500 3.500L15 12M19.500 15.500h-14M9 12l-3.500 3.500L9 19"
+          />
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <path d="M6.500 6.500l11 11M17.500 6.500l-11 11" />
+        </symbol>
+        <symbol id="i-list" viewBox="0 0 24 24">
+          <path d="M9.500 7h10M9.500 12h10M9.500 17h10M5 7h.010M5 12h.010M5 17h.010" />
+        </symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24">
+          <path
+            d="M11 4.500l1.700 4.800 4.800 1.700-4.800 1.700L11 17.500l-1.700-4.800L4.500 11l4.800-1.700zM18.500 15l.800 2.200 2.200.800-2.200.800-.800 2.200-.800-2.200-2.200-.800 2.200-.800z"
+          />
+        </symbol>
+        <symbol id="i-trend" viewBox="0 0 24 24">
+          <path d="M4 19.500h16.500M5 15l4.500-5 3.500 3 6-7.500M15 5.500h4v4" />
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <path
+            d="M6.500 10.500h11a1 1 0 011 1v7a1 1 0 01-1 1h-11a1 1 0 01-1-1v-7a1 1 0 011-1zM8.500 10.500V8a3.500 3.500 0 017 0v2.500"
+          />
+        </symbol>
+      </defs>
+    </svg>
+
+    <div class="app no-t" id="app">
+      <span class="brand" aria-hidden="true">GymOS</span>
+      <main class="stage" id="stage">
+        <article class="pane glass g2" id="pane" aria-label="Meal plan">
+          <div class="c-in" id="cin">
+            <div class="strip" id="strip">
+              <button
+                class="rnd back"
+                data-press
+                id="bBack"
+                aria-label="Back to the client"
+                aria-keyshortcuts="Escape"
+                title="Escape"
+              >
+                <span
+                  ><svg class="i" aria-hidden="true"><use href="#i-left" /></svg
+                ></span>
+              </button>
+              <div class="sl">
+                <span class="kind" id="kind"></span
+                ><span class="peek"><b id="pkN"></b><span id="pkS"></span></span>
+              </div>
+              <button
+                class="rnd"
+                data-press
+                id="bMore"
+                aria-label="More actions"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              >
+                <span
+                  ><svg class="i" aria-hidden="true"><use href="#i-dots" /></svg
+                ></span>
+              </button>
+            </div>
+            <p class="care in" id="care" hidden></p>
+            <div class="pg" id="pg"></div>
+          </div>
+          <span class="sweep" aria-hidden="true"></span
+          ><span class="stamp" aria-hidden="true"
+            ><svg class="i"><use href="#i-check" /></svg
+          ></span>
+        </article>
+      </main>
+      <nav class="dock seg glass g2 no-t" aria-label="Main" id="dock">
+        <span class="thumb"></span>
+        <button data-press>
+          <svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today
+        </button>
+        <button data-press aria-current="page">
+          <svg class="i" aria-hidden="true"><use href="#i-users" /></svg>Clients
+        </button>
+        <button data-press>
+          <svg class="i" aria-hidden="true"><use href="#i-tools" /></svg>Tools
+        </button>
+        <button data-press>
+          <svg class="i" aria-hidden="true"><use href="#i-user" /></svg>Account
+        </button>
+      </nav>
+    </div>
+
+    <div class="scrim" id="scrim"></div>
+    <form
+      class="sheet glass g3"
+      id="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shT"
+      novalidate
+    ></form>
+    <div class="menu glass g3" id="menu" role="menu" aria-label="More actions"></div>
+    <div class="scrim2" id="scrim2"></div>
+    <div
+      class="dlg glass g3"
+      id="dlg"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="dlT"
+      aria-describedby="dlP"
+    ></div>
+    <div class="sr" aria-live="polite" id="live"></div>
+
+    <div class="proto" id="proto">
+      <button aria-expanded="false" aria-controls="pp" aria-label="Prototype controls">
+        proto
+      </button>
+      <div class="pp" id="pp" hidden>
+        <b>prototype controls</b>
+        <button data-p="theme">Theme: light</button>
+        <button data-p="replay">Replay the arrival</button>
+        <button data-p="slow" aria-pressed="false">Slow motion (5x)</button>
+        <button data-p="rm" aria-pressed="false">Reduced motion</button>
+        <button data-p="long" aria-pressed="false">Long name</button>
+        <button data-p="units" aria-pressed="false">Household units (part 4)</button>
+        <button data-p="reset">Reset</button>
+        <b>goal type</b>
+        <button data-g="lose" aria-pressed="true">Weight loss</button>
+        <button data-g="gain" aria-pressed="false">Weight gain</button>
+        <button data-g="maintain" aria-pressed="false">Maintenance</button>
+        <button data-g="recomp" aria-pressed="false">Recomposition</button>
+        <b>states</b>
+        <button data-s="live">Live plan</button>
+        <button data-s="draft">First draft</button>
+        <button data-s="both">Draft from a check-in, beside the live plan</button>
+        <button data-s="off">Draft with an option out of range</button>
+        <button data-s="review">Needs review (allergy added)</button>
+        <button data-s="none">No plan</button>
+        <button data-s="nogoal">No goal</button>
+        <button data-s="gate">Safety gate</button>
+        <button data-s="generating">Generating</button>
+        <button data-s="failed">Generation failed</button>
+        <button data-s="locked">AI trial used up</button>
+        <button data-s="loading">Loading</button>
+        <button data-s="error">Error</button>
+      </div>
+    </div>
+
+    <script>
+      /* Demo data only. Food values are per unit and stand in for the catalog's per-100 g rows and serving units; every total on screen is summed from them in code. */
+      const $ = (s, r = document) => r.querySelector(s),
+        $$ = (s, r = document) => [...r.querySelectorAll(s)];
+      const root = document.documentElement,
+        app = $('#app'),
+        pane = $('#pane'),
+        pg = $('#pg'),
+        sheet = $('#sheet'),
+        menu = $('#menu');
+      const ic = (n, c = '') =>
+        `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+      const fmt = (n) => Math.round(n).toLocaleString('en-US');
+      const say = (t) => {
+        $('#live').textContent = '';
+        requestAnimationFrame(() => ($('#live').textContent = t));
+      };
+      /* ROWS-V1 DATA. Demo data in the shape the API sends after PR 435: every item in grams, energy and macros per 100 g.
+   h is the household unit part 4 adds: [unit, grams per unit, step in units]; an empty unit counts the food itself. A food without h stays in grams.
+   The proto panel's "Household units" switch shows the same plan as part 4 will. Every total on screen is summed from this table in code (demo only, never the engine). */
+      const F = {
+        oml: {
+          n: 'Omelette',
+          pl: 'Omelettes',
+          k: 154,
+          p: 10.6,
+          c: 0.6,
+          f: 11.7,
+          s: 10,
+          cap: 180,
+          h: ['', 60, 1],
+        },
+        yog: {
+          n: 'Greek yogurt (plain)',
+          k: 73,
+          p: 10,
+          c: 3.9,
+          f: 1.9,
+          s: 10,
+          cap: 400,
+          h: ['cup', 245, 0.5],
+        },
+        bran: {
+          n: 'Bran bread',
+          k: 210,
+          p: 9,
+          c: 38,
+          f: 3.5,
+          s: 5,
+          cap: 175,
+          h: ['slice', 35, 0.5],
+        },
+        apple: {
+          n: 'Apple',
+          pl: 'Apples',
+          k: 52,
+          p: 0.3,
+          c: 14,
+          f: 0.2,
+          s: 10,
+          cap: 360,
+          h: ['', 180, 0.5],
+        },
+        oil: { n: 'Olive oil', k: 884, p: 0, c: 0, f: 100, s: 1, cap: 27, h: ['tbsp', 13.5, 0.5] },
+        cof: { n: 'Black coffee', k: 2, p: 0.3, c: 0, f: 0, s: 20, cap: 480, h: ['cup', 240, 0.5] },
+        egg: {
+          n: 'Egg (whole, boiled)',
+          pl: 'Eggs (whole, boiled)',
+          k: 155,
+          p: 12.6,
+          c: 1.1,
+          f: 10.6,
+          s: 10,
+          cap: 200,
+          h: ['', 50, 1],
+        },
+        oats: {
+          n: 'Oats (dry)',
+          k: 379,
+          p: 13,
+          c: 68,
+          f: 6.5,
+          s: 5,
+          cap: 100,
+          h: ['cup', 80, 0.25],
+        },
+        chk: {
+          n: 'Chicken breast (skinless, cooked)',
+          k: 165,
+          p: 31,
+          c: 0,
+          f: 3.6,
+          s: 10,
+          cap: 250,
+        },
+        roti: {
+          n: 'Roti (whole wheat)',
+          k: 264,
+          p: 9,
+          c: 50,
+          f: 3.5,
+          s: 10,
+          cap: 120,
+          h: ['', 30, 1],
+        },
+        brice: {
+          n: 'Brown rice (cooked)',
+          k: 112,
+          p: 2.3,
+          c: 23.5,
+          f: 0.8,
+          s: 10,
+          cap: 390,
+          h: ['cup', 195, 0.25],
+        },
+        bhindi: {
+          n: 'Bhindi masala',
+          k: 95,
+          p: 2,
+          c: 8,
+          f: 6,
+          s: 10,
+          cap: 300,
+          h: ['cup', 150, 0.5],
+        },
+        ghee: { n: 'Desi ghee', k: 900, p: 0, c: 0, f: 100, s: 1, cap: 10, h: ['tsp', 4.2, 0.5] },
+        tilapia: { n: 'Tilapia fillet (cooked)', k: 128, p: 26, c: 0, f: 2.7, s: 10, cap: 250 },
+        wrice: {
+          n: 'White rice (cooked)',
+          k: 130,
+          p: 2.7,
+          c: 28,
+          f: 0.3,
+          s: 10,
+          cap: 390,
+          h: ['cup', 158, 0.25],
+        },
+        banana: {
+          n: 'Banana',
+          pl: 'Bananas',
+          k: 89,
+          p: 1.1,
+          c: 23,
+          f: 0.3,
+          s: 10,
+          cap: 240,
+          h: ['', 118, 0.5],
+        },
+        scr: {
+          n: 'Egg (scrambled)',
+          pl: 'Eggs (scrambled)',
+          k: 149,
+          p: 10,
+          c: 1.6,
+          f: 11,
+          s: 10,
+          cap: 180,
+          h: ['', 61, 1],
+        },
+        dates: {
+          n: 'Dates (khajoor)',
+          one: 'Date (khajoor)',
+          k: 282,
+          p: 2.5,
+          c: 75,
+          f: 0.4,
+          s: 4,
+          cap: 48,
+          h: ['', 8, 1],
+        },
+        pb: {
+          n: 'Peanut butter',
+          k: 588,
+          p: 25,
+          c: 20,
+          f: 50,
+          s: 2,
+          cap: 32,
+          h: ['tbsp', 16, 0.5],
+          al: 'peanut',
+        },
+        milk: {
+          n: 'Milk (full fat)',
+          k: 61,
+          p: 3.2,
+          c: 4.8,
+          f: 3.3,
+          s: 25,
+          cap: 500,
+          h: ['cup', 244, 0.5],
+        },
+        aloo: { n: 'Aloo sabzi', k: 110, p: 2, c: 15, f: 5, s: 10, cap: 300, h: ['cup', 150, 0.5] },
+        kach: {
+          n: 'Kachumber salad',
+          k: 25,
+          p: 1,
+          c: 5,
+          f: 0.2,
+          s: 10,
+          cap: 360,
+          h: ['cup', 180, 0.5],
+        },
+      };
+      const base = () => [
+        [
+          [
+            ['oml', 60],
+            ['yog', 245],
+            ['bran', 122.5],
+            ['apple', 90],
+            ['oil', 6.8],
+            ['cof', 240],
+          ],
+          [
+            ['egg', 100],
+            ['yog', 245],
+            ['bran', 35],
+            ['oats', 40],
+            ['apple', 90],
+            ['cof', 240],
+          ],
+        ],
+        [
+          [
+            ['chk', 180],
+            ['roti', 60],
+            ['brice', 195],
+            ['bhindi', 225],
+            ['ghee', 4.2],
+          ],
+          [
+            ['tilapia', 230],
+            ['roti', 90],
+            ['wrice', 79],
+            ['bhindi', 225],
+            ['ghee', 4.2],
+          ],
+        ],
+        [
+          [
+            ['banana', 59],
+            ['scr', 61],
+            ['dates', 24],
+            ['pb', 8],
+            ['bran', 17.5],
+          ],
+          [
+            ['banana', 59],
+            ['milk', 122],
+            ['dates', 16],
+            ['pb', 8],
+            ['bran', 35],
+          ],
+        ],
+        [
+          [
+            ['tilapia', 230],
+            ['wrice', 158],
+            ['aloo', 75],
+            ['kach', 90],
+            ['oil', 13.5],
+          ],
+          [
+            ['tilapia', 230],
+            ['brice', 243.75],
+            ['kach', 180],
+            ['oil', 13.5],
+          ],
+        ],
+      ];
+      const resized = () => {
+        const m = base();
+        m[0][0][2][1] = 105;
+        m[0][1].pop();
+        m[1][0][2][1] = 146.25;
+        m[1][1][1][1] = 60;
+        m[3][0][1][1] = 118.5;
+        m[3][1][3][1] = 6.8;
+        return m;
+      };
+
+      const SHARE = {
+        3: [
+          ['Breakfast', 0.28],
+          ['Lunch', 0.47],
+          ['Dinner', 0.25],
+        ],
+        4: [
+          ['Breakfast', 0.25],
+          ['Lunch', 0.35],
+          ['Snack', 0.12],
+          ['Dinner', 0.28],
+        ],
+        5: [
+          ['Breakfast', 0.24],
+          ['Snack', 0.08],
+          ['Lunch', 0.32],
+          ['Snack', 0.08],
+          ['Dinner', 0.28],
+        ],
+      };
+      const TOL = 5;
+      const VERS = [
+        {
+          n: 2,
+          from: '2 Jul',
+          to: '6 Aug',
+          weeks: 5,
+          kcal: 2650,
+          w: [84.9, 84.7, 84.2, 84.1, 83.8, 83.4],
+          adh: [3, 2, 4, 3, 3],
+          meals: base,
+        },
+        {
+          n: 1,
+          from: '4 Jun',
+          to: '2 Jul',
+          weeks: 4,
+          kcal: 2760,
+          w: [87.7, 87.1, 86.2, 85.5, 84.9],
+          adh: [4, 4, 5, 4],
+          meals: base,
+        },
+      ];
+      const LIVE = {
+        n: 3,
+        from: '6 Aug',
+        to: 'today',
+        weeks: 5,
+        kcal: 2544,
+        w: [83.4, 82.9, 82.1, 81.6, 80.9, 80.4],
+        adh: [4, 4, 3, 5, 4],
+        meals: base,
+      };
+      const GOALS = {
+        lose: ['Weight loss', -0.5],
+        gain: ['Weight gain', 0.25],
+        maintain: ['Maintenance', 0],
+        recomp: ['Recomposition', 0],
+      };
+      const sg = (n) => {
+        const a = Math.abs(n),
+          t = a.toFixed(a % 1 && a < 0.3 ? 2 : 1);
+        return (+t === 0 ? '' : n > 0 ? '+' : '−') + t;
+      };
+      const WT = (v) => {
+        const g = S.goal,
+          a = v.w[0];
+        return g === 'lose'
+          ? v.w
+          : v.w.map(
+              (w, i) =>
+                +(
+                  g === 'gain' ? a + (a - w) * 0.42 : a + [0, 0.2, -0.1, 0.1, -0.2, 0.1][i % 6]
+                ).toFixed(1),
+            );
+      };
+      const perWk = (v) => {
+        const W = WT(v);
+        return (W[W.length - 1] - W[0]) / v.weeks;
+      };
+      const S = {
+        goal: 'lose',
+        state: 'live',
+        title: '',
+        showChg: true,
+        name: 'Demo client 8',
+        long: false,
+        meals: base(),
+        target: { kcal: 2544, p: 186, c: 279, f: 76, fi: 36 },
+        ver: 3,
+        allergy: [],
+        ai: [],
+        locked: false,
+        mc: 4,
+        units: 'g',
+        sel: [0, 0, 0, 0, 0],
+      };
+      // an amount in the plan's units: grams today, the household unit once part 4 lands
+      const fr = (q) => {
+        const w = Math.floor(q + 1e-9),
+          g = { 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾' }[Math.round((q - w) * 4) / 4] || '';
+        return w === 0 && g ? g : w + g;
+      };
+      function part(id, g) {
+        const f = F[id];
+        if (S.units === 'h' && f.h) {
+          const [u, ug] = f.h,
+            q = Math.round((g / ug) * 4) / 4;
+          if (!u) return { a: fr(q), n: q > 1 ? f.pl || f.n : f.one || f.n };
+          return { a: `${fr(q)} ${q > 1 && u !== 'tbsp' && u !== 'tsp' ? u + 's' : u}`, n: f.n };
+        }
+        return { a: `${+g.toFixed(1)} g`, n: f.n };
+      }
+      const stepG = (id) => {
+        const f = F[id];
+        return S.units === 'h' && f.h ? f.h[1] * f.h[2] : f.s;
+      };
+      const kc = (o) => o.reduce((s, [id, g]) => s + (F[id].k * g) / 100, 0);
+      const qty = (id, g) => {
+        const p = part(id, g);
+        return `${p.a} ${p.n}`;
+      };
+      const amt = (id, g) => part(id, g).a;
+      const mealT = (i) => S.target.kcal * SHARE[S.mc][i][1];
+      const offBy = (o, i) => ((kc(o) - mealT(i)) / mealT(i)) * 100;
+      const hasAl = (o) => o.find(([id]) => F[id].al && S.allergy.includes(F[id].al));
+      const editable = () => ['draft', 'both', 'off', 'review', 'locked'].includes(S.state);
+      const allOps = () => S.meals.flatMap((m, i) => m.map((o) => [o, i]));
+      const clone = (o) => o.map(([id, g]) => [id, g]);
+      const EXTRA = {
+        Breakfast: [
+          ['oml', 120],
+          ['bran', 70],
+          ['apple', 180],
+          ['cof', 240],
+        ],
+        Lunch: [
+          ['chk', 200],
+          ['roti', 60],
+          ['wrice', 158],
+          ['kach', 180],
+          ['ghee', 4.2],
+        ],
+        Snack: [
+          ['banana', 118],
+          ['milk', 244],
+          ['dates', 16],
+        ],
+        Dinner: [
+          ['chk', 200],
+          ['brice', 195],
+          ['bhindi', 150],
+          ['oil', 6.8],
+        ],
+      };
+
+      /* ---------- the page ---------- */
+      const KIND = {
+        live: ['clear', 'check', 'Live'],
+        draft: ['draft', 'edit', 'Draft, not visible to the client'],
+        both: ['draft', 'edit', 'Draft, not visible to the client'],
+        off: ['draft', 'edit', 'Draft, not visible to the client'],
+        locked: ['draft', 'edit', 'Draft, not visible to the client'],
+        review: ['flag', 'alert', 'Needs review'],
+        none: ['clear', 'doc', 'No plan yet'],
+        nogoal: ['clear', 'target', 'No goal yet'],
+        gate: ['overdue', 'alert', 'Needs your override'],
+        generating: ['draft', 'doc', 'Building a draft'],
+        failed: ['overdue', 'alert', 'Could not build a draft'],
+        loading: ['clear', 'doc', ''],
+        error: ['overdue', 'alert', ''],
+      };
+      function head() {
+        const t = S.target,
+          st = S.state,
+          e = (p) => Math.round(p),
+          tot = t.p * 4 + t.c * 4 + t.f * 9;
+        const chip =
+          st === 'live'
+            ? '<i class="chip"><i></i>Live</i>'
+            : st === 'review'
+              ? '<i class="chip k-flag" style="color:var(--flag)"><i></i>Needs review</i>'
+              : '<i class="chip off"><i></i>Draft</i>';
+        const cap =
+          st === 'live'
+            ? 'since 6 Aug'
+            : st === 'both'
+              ? 'from the 30 Jul check-in'
+              : st === 'review'
+                ? 'live since 6 Aug'
+                : S.from
+                  ? `from version ${S.from}`
+                  : 'made today';
+        const line =
+          st === 'review'
+            ? `<p class="pl-w al">${ic('alert')}<span>The dietary profile changed: peanut was added as a severe allergy. The plan is blocked until you review it.</span></p>`
+            : st === 'both'
+              ? `<p class="pl-w">120 kcal a day less than version ${S.ver - 1}. The same meals with 5 portions resized and 1 food removed, marked below. Version ${S.ver - 1} stays live until you publish.</p>`
+              : st !== 'live'
+                ? `<p class="pl-w">The client cannot see this version until you publish.</p>`
+                : '';
+        const acts =
+          st === 'live'
+            ? `<button class="act quiet" data-press data-a="adjust">Start a new draft</button><button class="act quiet ic" data-press data-a="pdf" aria-label="Download the plan as a PDF">${ic('dl')}</button>`
+            : `<button class="act a-go" data-press data-a="review">${st === 'review' ? 'Review plan' : 'Review and publish'}${ic('right')}</button><button class="act quiet ic ai${S.locked ? ' locked' : ''}" data-press data-a="chat" aria-label="${S.locked ? 'Tune with AI: locked, the trial is used up' : 'Tune with AI'}" title="Tune with AI">${ic('spark')}${S.locked ? `<i class="lk" aria-hidden="true">${ic('lock')}</i>` : ''}</button>`;
+        return `<div class="hd in"><div class="pl-h"><h1>${S.title ? S.title.replace(/[<>&]/g, '') : 'Version ' + S.ver}</h1>${chip}<span class="cap">${S.title ? `version ${S.ver}, ` : ''}${cap}</span></div>
+  <div class="metric"><span class="num" id="tk">${fmt(t.kcal)}</span><span class="unit">kcal</span><span class="cap">a day</span></div>
+  <div class="mbar" role="img" aria-label="Share of the day's energy: protein ${e(((t.p * 4) / tot) * 100)} percent, carbohydrate ${e(((t.c * 4) / tot) * 100)} percent, fat ${e(((t.f * 9) / tot) * 100)} percent"><i style="--a:85%;flex:${t.p * 4}"></i><i style="--a:45%;flex:${t.c * 4}"></i><i style="--a:20%;flex:${t.f * 9}"></i></div>
+  <div class="mac"><span><i style="--a:85%"></i><b>${t.p} g</b> protein</span><span><i style="--a:45%"></i><b>${t.c} g</b> carbs</span><span><i style="--a:20%"></i><b>${t.f} g</b> fat</span><span><b>${t.fi} g</b> fibre</span></div>
+  ${line}<div class="pl-a">${acts}</div></div>`;
+      }
+      function itemsHtml(o, mi, oi) {
+        const was = S.state === 'both' && S.showChg ? base()[mi]?.[oi] : null;
+        if (!was) return o.map(([id, q]) => qty(id, q)).join(' · ');
+        const old = new Map(was),
+          now = new Map(o),
+          out = [];
+        o.forEach(([id, q]) => {
+          if (!old.has(id)) out.push(`<span class="ch">${qty(id, q)}<small>new</small></span>`);
+          else if (old.get(id) !== q)
+            out.push(
+              `<span class="ch">${qty(id, q)}<small>was ${amt(id, old.get(id))}</small></span>`,
+            );
+          else out.push(qty(id, q));
+        });
+        was.forEach(([id, q]) => {
+          if (!now.has(id)) out.push(`<s>${qty(id, q)}</s><span class="sr"> removed</span>`);
+        });
+        return out.join(' · ');
+      }
+      function opRow(o, mi, oi) {
+        const d = offBy(o, mi),
+          bad = hasAl(o),
+          off = Math.abs(d) > TOL;
+        const sub = bad ? `Contains ${F[bad[0]].al}. Replace it before you publish.` : '';
+        const mark = bad
+          ? `${ic('alert')}allergy`
+          : off
+            ? `${ic('alert')}${d > 0 ? '+' : ''}${Math.round(d)}%`
+            : `${ic('check')}in range`;
+        return `<li><button class="op${bad ? ' bad' : off ? ' off' : ''}" data-op="${mi}.${oi}" aria-label="${SHARE[S.mc][mi][0]}, option ${'ABC'[oi]}: ${o.map(([id, q]) => qty(id, q)).join(', ')}. ${fmt(kc(o))} kilocalories, ${bad ? 'contains an allergen' : off ? 'out of range' : 'in range'}"><span class="l" aria-hidden="true">${'ABC'[oi]}</span><span class="f">${itemsHtml(o, mi, oi)}${sub ? `<small>${sub}</small>` : ''}</span><span class="k">${fmt(kc(o))}<small>${mark}</small></span></button></li>`;
+      }
+      function meals() {
+        return (
+          `<div class="meals">` +
+          S.meals
+            .map(
+              (
+                m,
+                i,
+              ) => `<section class="meal" aria-label="${SHARE[S.mc][i][0]}"><div class="m-h in"><b>${SHARE[S.mc][i][0]}</b><span>about ${fmt(mealT(i))} kcal</span>${editable() && SHARE[S.mc][i][0] === 'Snack' ? `<button class="lnk" data-a="rmsnack" data-m="${i}" aria-label="Remove this snack">${ic('x')}Remove</button>` : ''}</div>
+  <div class="well flat"><ul class="ops">${m.map((o, oi) => opRow(o, i, oi)).join('')}${editable() && m.length < 3 ? `<li><div class="addop"><button class="lnk" data-a="addop" data-m="${i}">${ic('plus')}Add an option</button></div></li>` : ''}</ul></div></section>`,
+            )
+            .join('') +
+          `</div>` +
+          (editable() && S.mc < 5
+            ? `<div class="addsn in"><button class="lnk" data-a="addsnack">${ic('plus')}Add a snack</button></div>`
+            : '')
+        );
+      }
+      function side() {
+        const st = S.state,
+          al = S.allergy.length;
+        const safe = `<section class="well"><h3>${ic('food')}Kept out of this plan<button class="lnk" data-a="standin" data-t="Dietary profile">Edit</button></h3><ul class="kv">
+    <li><span>${al ? 'Severe allergy' : 'Allergies'}</span><b>${al ? 'Peanut' : 'None recorded'}</b></li><li><span>Rules</span><b>Halal</b></li><li><span>Checked</span><b>${st === 'review' ? 'Failed on 1 option' : 'Before and after fitting'}</b></li></ul></section>`;
+        const rules = `<section class="well"><h3>${ic('list')}Rules for this client <span class="ph">phase 2</span><button class="lnk" data-a="standin" data-t="Client rules">Edit</button></h3><ul class="kv">
+    <li><b style="text-align:left">One meat in a meal</b></li><li><b style="text-align:left">Chicken: at most 200 g in a meal</b></li><li><b style="text-align:left">Olive oil for cooking</b><span>from your kitchen</span></li></ul></section>`;
+        const live = st === 'live' || st === 'review';
+        const res = (v) => {
+          return `${v.weeks} weeks · ${sg(perWk(v))} kg a week, goal ${sg(GOALS[S.goal][1])} · adherence ${(v.adh.reduce((a, b) => a + b, 0) / v.adh.length).toFixed(1)} of 5`;
+        };
+        const vrow = (v, tag) =>
+          `<li><button class="vr" data-v="${v.n}"><b>Version ${v.n}${tag}</b><span>${res(v)}</span>${ic('right')}</button></li>`;
+        const vers = `<section class="well flat"><h3 style="padding-top:8px">${ic('trend')}Versions and how they went</h3><ul class="vs">
+    ${st === 'both' ? `<li><button class="vr" aria-disabled="true" style="cursor:default"><b>Version 4<i class="chip off"><i></i>Draft</i></b><span>Not published yet</span></button></li>` : ''}
+    ${vrow(LIVE, '<i class="chip"><i></i>Live</i>')}${VERS.map((v) => vrow(v, '')).join('')}</ul></section>`;
+        const fb = `<section class="well"><h3>${ic('note')}What the client says about the meals <span class="ph">phase 2</span></h3><ul class="kv"><li><b style="text-align:left">Lunch B: finds the daal portion too large</b><span>2 Sep</span></li></ul><button class="lnk" data-a="standin" data-t="Add meal feedback" style="margin-top:4px">${ic('plus')}Add a note</button></section>`;
+        return `<aside class="r-side" aria-label="Details">${safe}${rules}${S.ver > 1 ? vers : ''}${live ? fb : ''}</aside>`;
+      }
+      const skel =
+        () => `<div class="skel in hd" aria-hidden="true"><i style="width:40%;height:24px;margin-top:16px"></i><i style="width:56%;height:48px;margin-top:16px"></i><i style="height:8px;margin-top:16px"></i><i style="width:80%;height:20px;margin-top:10px"></i></div>
+  <div class="skel r-main" aria-hidden="true">${[0, 1, 2].map(() => `<i style="width:34%;height:24px;margin:0 var(--in) 6px"></i><i style="height:128px;border-radius:16px;margin-bottom:12px"></i>`).join('')}</div>`;
+      const note = (icn, h, p, btn, extra = '') =>
+        `<div class="mt full"><span class="e-ic glass g1">${ic(icn)}</span><h1 style="font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance">${h}</h1><p>${p}</p>${extra}${btn}</div>`;
+      function render(arrive) {
+        const st = S.state,
+          k = KIND[st];
+        S.name = S.long ? 'Muhammad Abdul-Rahman Chaudhry-Fitzgerald' : 'Demo client 8';
+        $('#pkN').textContent = S.name;
+        $('#pkS').textContent = 'Meal plan';
+        $('#kind').innerHTML = '';
+        $('#need').dataset.kind = k[0];
+        const care = $('#care');
+        care.hidden = !S.allergy.length || ['loading', 'error'].includes(st);
+        care.innerHTML =
+          ic('alert') + '<span>Severe allergy: peanut. Kept out of every plan.</span>';
+        $('#bMore').hidden = !editable();
+        pane.setAttribute('aria-busy', st === 'loading' || st === 'generating');
+        let h = '';
+        if (st === 'loading') h = skel();
+        else if (st === 'error')
+          h = note(
+            'alert',
+            "Couldn't load this plan",
+            'The connection dropped before the plan arrived. Nothing was changed.',
+            '<button class="btn2" data-press data-a="retry">Try again</button>',
+          );
+        else if (st === 'nogoal')
+          h = note(
+            'target',
+            'A plan starts with a goal',
+            'Targets and plans are worked out from it.',
+            '<button class="btn2" data-press data-a="standin" data-t="Set goal">Set goal</button>',
+          );
+        else if (st === 'none')
+          h = note(
+            'doc',
+            'No meal plan yet',
+            'A draft is built from the goal and the dietary profile, with options for each meal.',
+            '<button class="btn2" data-press data-a="gen">Generate draft plan</button>',
+            `<label class="fl" for="pnm" style="margin-top:20px;width:100%;max-width:320px">Plan name</label><input class="fld" id="pnm" maxlength="50" placeholder="Version 1" autocomplete="off"><p class="fh" style="width:100%;max-width:320px;text-align:left">Optional. Three meals and a snack to start; add or remove snacks in the draft.</p>`,
+          );
+        else if (st === 'gate')
+          h = note(
+            'alert',
+            'This client needs your override',
+            'A plan is not built by itself for a client with a medical restriction. Your reason is kept in the audit log and a physician note is added to the plan.',
+            `<button class="btn2" data-press data-a="override">Override and generate</button>`,
+            `<label class="fl" for="ovr" style="width:100%;max-width:360px">Reason <i class="req">required</i></label><textarea class="ta" id="ovr" style="max-width:360px" aria-describedby="ovrE" placeholder="Cleared by a physician letter dated…"></textarea><p class="fe" id="ovrE" style="width:100%;max-width:360px" role="alert"></p>`,
+          );
+        else if (st === 'failed')
+          h = note(
+            'alert',
+            "Couldn't fit these targets",
+            'The allowed foods cannot reach 1,890 kcal with 150 g of protein inside the portion limits. Try again for a different mix, or change the goal.',
+            '<button class="btn2" data-press data-a="gen">Try again</button><button class="lnk" data-a="standin" data-t="Edit goal" style="margin-top:16px">Edit the goal</button>',
+          );
+        else if (st === 'generating')
+          h =
+            `<div class="hd in"><p class="stage-l" role="status"><i class="dot"></i><span class="roll" id="stg"><span>Checking restrictions</span></span></p></div>` +
+            skel().replace(/<div class="skel in hd"[\s\S]*?<\/div>/, '');
+        else h = head() + `<div class="r-main">${meals()}</div>` + side();
+        pg.innerHTML = h;
+        pg.className = 'pg' + (arrive ? ' rise' : '');
+        if (arrive) {
+          $$('#pg>*').forEach((el, i) => el.style.setProperty('--n', i));
+          setTimeout(() => pg.classList.remove('rise'), 1200 * K());
+        }
+        thumbs();
+      }
+      const K = () => +getComputedStyle(root).getPropertyValue('--k') || 1;
+      function thumb(seg) {
+        const t = $('.thumb', seg),
+          b = $('[aria-pressed=true],[aria-current=page]', seg);
+        if (!t) return;
+        if (!b || !b.offsetWidth) {
+          t.style.opacity = 0;
+          return;
+        }
+        t.style.opacity = 1;
+        t.style.width = b.offsetWidth + 'px';
+        t.style.height = b.offsetHeight + 'px';
+        t.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+      }
+      const thumbs = () => $$('.seg').forEach((s) => s.getClientRects().length && thumb(s));
+      function tween(el, to, ms = 150) {
+        const from = +el.textContent.replace(/[^\d.-]/g, '') || 0,
+          t0 = performance.now(),
+          d = ms * K();
+        if (app.classList.contains('rm') || from === to) {
+          el.textContent = fmt(to);
+          return;
+        }
+        const f = (t) => {
+          const x = Math.min(1, (t - t0) / d);
+          el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - x, 3)));
+          x < 1 && requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      }
+
+      /* ---------- sheets ---------- */
+      let lastFocus = null,
+        cur = null;
+      function openSheet(html, kind) {
+        cur = kind;
+        lastFocus = document.activeElement;
+        sheet.innerHTML = html;
+        sheet.scrollTop = 0;
+        document.body.classList.add('open');
+        thumbs();
+        setTimeout(() => {
+          const f = $('[data-af]', sheet) || $('button,textarea,input', sheet);
+          f && f.focus({ preventScroll: true });
+        }, 60);
+      }
+      function closeSheet() {
+        document.body.classList.remove('open');
+        cur = null;
+        lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
+      }
+      function standin(t) {
+        openSheet(
+          `<h2 id="shT">${t}</h2><p class="hint">Stand-in. This flow is its own screen and gets its own prototype. Nothing is saved.</p><div class="row2 end"><button type="button" class="act quiet" data-press data-a="close">Back</button></div>`,
+          'standin',
+        );
+      }
+      function optSheet(mi, oi) {
+        const o = S.meals[mi][oi],
+          ed = editable(),
+          nm = `${SHARE[S.mc][mi][0]}, option ${'ABC'[oi]}`;
+        const rows = o
+          .map(([id, q], ii) => {
+            const f = F[id],
+              bad = f.al && S.allergy.includes(f.al);
+            return `<li><b>${f.n[0].toUpperCase() + f.n.slice(1)}</b><em><span data-ik="${ii}">${fmt(f.k * q)}</span> kcal</em>
+    ${
+      ed
+        ? `<span class="stp" role="group" aria-label="Amount of ${f.n}"><button type="button" data-press data-st="-1" data-ii="${ii}" aria-label="Less ${f.n}" ${q <= f.s ? 'aria-disabled="true"' : ''}>${ic('minus')}</button><output data-iq="${ii}">${amt(id, q)}</output><button type="button" data-press data-st="1" data-ii="${ii}" aria-label="More ${f.n}" ${q >= f.cap ? 'aria-disabled="true"' : ''}>${ic('plus')}</button></span>
+    <span class="tools"><button type="button" class="lnk" data-a="swap" data-ii="${ii}">${ic('swap')}${bad ? 'Replace' : 'Swap'}</button><button type="button" class="lnk" data-a="rem" data-ii="${ii}" aria-label="Remove ${f.n}">${ic('x')}</button></span>`
+        : `<span class="cap" style="color:var(--ink-2);font-weight:400;font-size:14px;line-height:20px">${amt(id, q) || q}</span>`
+    }
+    ${bad ? `<span class="cap" style="color:var(--flag)">Contains peanut, a severe allergy for this client.</span>` : `<span class="cap" data-cap="${ii}" ${q >= f.cap && ed ? '' : 'hidden'}>Most for one meal: ${amt(id, f.cap)}.</span>`}</li>`;
+          })
+          .join('');
+        const d = offBy(o, mi),
+          off = Math.abs(d) > TOL;
+        openSheet(
+          `<h2 id="shT">${nm}</h2><p class="hint">This meal should come to about ${fmt(mealT(mi))} kcal, give or take ${TOL}%.${ed ? '' : ' A live plan cannot be edited. Start a new draft to change it.'}</p>
+  <div class="sh-b"><ul class="it">${rows}</ul><div class="tot"><span id="otS" class="${off ? 'off' : ''}">${off ? ic('alert') + `${d > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d))}%` : ic('check') + 'In range'}</span><b><span id="otK">${fmt(kc(o))}</span> kcal</b></div>
+  ${ed ? `<div class="sh-links"><button type="button" class="lnk" data-a="standin" data-t="Add a food">${ic('plus')}Add a food</button><button type="button" class="lnk" data-a="regen">${ic('swap')}New meal for this option</button></div>` : ''}</div>
+  <div class="row2 end">${ed && S.meals[mi].length > 1 ? `<button type="button" class="act danger" data-press data-a="delop">Remove option</button>` : ''}<button type="button" class="act ${ed ? 'a-go' : 'quiet'}" data-press data-a="close" data-af>Done</button></div>`,
+          { t: 'opt', mi, oi },
+        );
+      }
+      function step(ii, dir) {
+        const { mi, oi } = cur,
+          it = S.meals[mi][oi][ii],
+          f = F[it[0]];
+        const nq = +(it[1] + dir * f.s).toFixed(2);
+        if (nq < f.s || nq > f.cap) return;
+        it[1] = nq;
+        $(`[data-iq="${ii}"]`, sheet).textContent = amt(it[0], nq);
+        tween($(`[data-ik="${ii}"]`, sheet), f.k * nq);
+        tween($('#otK'), kc(S.meals[mi][oi]));
+        const b = $$(`[data-ii="${ii}"][data-st]`, sheet);
+        b[0].toggleAttribute('aria-disabled', nq <= f.s);
+        b[0].setAttribute('aria-disabled', nq <= f.s);
+        b[1].setAttribute('aria-disabled', nq >= f.cap);
+        const c = $(`[data-cap="${ii}"]`, sheet);
+        if (c) c.hidden = nq < f.cap;
+        const d = offBy(S.meals[mi][oi], mi),
+          off = Math.abs(d) > TOL,
+          s = $('#otS');
+        s.className = off ? 'off' : '';
+        s.innerHTML = off
+          ? ic('alert') + `${d > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d))}%`
+          : ic('check') + 'In range';
+        refreshMeals();
+        say(
+          `${f.n} ${amt(it[0], nq)}. Option total ${fmt(kc(S.meals[mi][oi]))} kilocalories, ${off ? 'out of range' : 'in range'}.`,
+        );
+      }
+      function refreshMeals(flash) {
+        const m = $('.r-main');
+        if (!m) return;
+        m.innerHTML = meals();
+        if (flash) {
+          const el = $(`[data-op="${flash}"]`);
+          el && el.classList.add('pop', 'chg');
+        }
+      }
+      function reviewSheet() {
+        const ops = allOps(),
+          bad = ops.filter(([o]) => hasAl(o)).length,
+          off = ops.filter(([o, i]) => Math.abs(offBy(o, i)) > TOL).length,
+          n = ops.length;
+        const body = bad
+          ? `<p class="pl-w al" style="margin-top:0">${ic('alert')}<span>${bad} option contains peanut. Replace it first; a plan with an allergen cannot be published.</span></p>`
+          : `<ul class="kv"><li><span>Options in range</span><b>${n - off} of ${n}</b></li><li><span>Allergy check</span><b>Passed, before and after fitting</b></li>${S.state === 'both' ? `<li><span>Changes from version ${S.ver - 1}</span><b>5 portions resized, 1 food removed</b></li>` : ''}</ul>
+  ${off ? `<label class="ck"><input type="checkbox" id="ckO"><i>${ic('check')}</i><span>Publish with ${off} option${off > 1 ? 's' : ''} outside the range<i class="req">required</i></span></label>` : ''}
+  <label class="ck"><input type="checkbox" id="ckR"><i>${ic('check')}</i><span>I reviewed this plan<i class="req">required</i></span></label>`;
+        openSheet(
+          `<h2 id="shT">Review and publish</h2><p class="hint">Version ${S.ver} for ${S.name}. ${S.state === 'both' || S.state === 'review' ? `It replaces the version the client has now.` : 'It becomes the plan the client follows.'}</p><div class="sh-b">${body}</div>
+  <div class="row2 end"><button type="button" class="act quiet" data-press data-a="close">Keep editing</button>${bad ? '' : `<button type="button" class="act a-go" data-press data-a="publish" id="bPub" aria-disabled="true">Publish version ${S.ver}</button>`}</div>`,
+          'review',
+        );
+      }
+      function publish() {
+        closeSheet();
+        const from = S.state;
+        pane.classList.add('done');
+        say(
+          `Version ${S.ver} published.${from === 'both' ? ` Version ${S.ver - 1} replaced.` : ''}`,
+        );
+        setTimeout(() => {
+          S.state = 'live';
+          if (from !== 'both') S.ver = S.ver;
+          render();
+          pane.classList.remove('done');
+        }, 1100 * K());
+      }
+
+      /* the thread: one scripted exchange. Whatever is typed, the reply is the same demo proposal */
+      function chatSheet() {
+        const lock = S.locked;
+        openSheet(
+          `<h2 id="shT">Tune with AI <span class="ph">phase 2</span></h2><p class="hint">It can swap foods and resize portions from your kitchen. Calories are worked out from food data, never by the AI, and allergies are always kept out.</p>
+  <div class="sh-b"><div class="th" id="th" aria-live="polite">${S.ai.join('')}</div></div>
+  ${
+    lock
+      ? `<div class="pc" style="margin-top:16px"><div class="pc-in"><h3>${ic('lock')}</h3><p>Your trial of AI tuning is used up.</p><p class="cap" style="font-weight:400;margin-top:4px">Everything else still works: amounts, swaps, options and publishing. AI tuning is part of the paid plan.</p><div class="row2"><button type="button" class="act a-go" data-press data-a="standin" data-t="Plans and pricing">See the paid plan</button></div></div></div>`
+      : `<div class="sug"><button type="button" data-q="No fish at dinner, he does not like it">No fish at dinner, he does not like it</button></div>
+  <div class="cmp"><label class="sr" for="cmp">What should change</label><textarea id="cmp" rows="1" placeholder="What should change?" data-af></textarea><button type="submit" data-press aria-label="Send">${ic('up')}</button></div>
+  <p class="allow">Trial: 14 of 20 requests left this month.</p>`
+  }`,
+          'chat',
+        );
+        const b = $('.sh-b', sheet);
+        b.scrollTop = b.scrollHeight;
+      }
+      function sendChat(q) {
+        if (!q.trim()) return;
+        const th = $('#th');
+        const add = (h) => {
+          S.ai.push(h);
+          th.insertAdjacentHTML('beforeend', h);
+          const b = $('.sh-b', sheet);
+          b.scrollTop = b.scrollHeight;
+        };
+        add(`<p class="me">${q.replace(/[<>&]/g, '')}</p>`);
+        $('#cmp').value = '';
+        th.insertAdjacentHTML(
+          'beforeend',
+          '<div class="typing" id="typ" aria-label="Working"><i></i><i></i><i></i></div>',
+        );
+        setTimeout(() => {
+          $('#typ') && $('#typ').remove();
+          add(
+            `<p class="ai">Dinner A now uses daal in place of the fish and stays in range. Nothing else in the plan moves.</p>`,
+          );
+          add(
+            `<div class="pc" data-pc="chg"><div class="pc-in"><h3>Proposed change</h3><ul class="chg-l"><li><b>Dinner A</b><span><s>220 g grilled fish</s>${ic('right')}1.5 cup daal</span><em>+59</em></li><li><b>Dinner A</b><span>olive oil: <s>1 tbsp</s>${ic('right')}0.5 tbsp</span><em>-60</em></li></ul><div class="row2"><button type="button" class="act quiet" data-press data-pa="no">Reject</button><button type="button" class="act a-go" data-press data-pa="yes">Accept</button></div></div><span class="sweep"></span><span class="stamp s">${ic('check')}</span></div>`,
+          );
+          add(
+            `<div class="pc" data-pc="rule"><div class="pc-in"><h3>Save as a rule for this client?</h3><p>No fish for this client</p><div class="row2"><button type="button" class="act quiet" data-press data-pa="no">Not now</button><button type="button" class="act a-go" data-press data-pa="yes">Save rule</button></div></div><span class="sweep"></span><span class="stamp s">${ic('check')}</span></div>`,
+          );
+          say('The AI proposed a change to Dinner A and a rule. Accept or reject each.');
+        }, 900 * K());
+      }
+      function answer(pc, yes) {
+        const kind = pc.dataset.pc;
+        pc.classList.add(yes ? 'done' : 'no');
+        $$('button', pc).forEach((b) => b.remove());
+        $('.pc-in', pc).insertAdjacentHTML(
+          'beforeend',
+          `<p class="cap" style="margin-top:8px;font-weight:400">${yes ? (kind === 'chg' ? 'Accepted. Dinner A updated.' : 'Saved. It applies to every new draft for this client.') : 'Rejected. Nothing changed.'}</p>`,
+        );
+        S.ai = $$('#th>*').map((e) => e.outerHTML);
+        if (yes && kind === 'chg') {
+          S.meals[3][0] = [
+            ['daal', 1.5],
+            ['veg', 1.5],
+            ['oil', 0.5],
+          ];
+          refreshMeals('3.0');
+        }
+        say(yes ? (kind === 'chg' ? 'Accepted. Dinner A updated.' : 'Rule saved.') : 'Rejected.');
+      }
+
+      /* v2: confirm, for anything that removes */
+      let dlgYes = null,
+        dlgBack = null;
+      function confirmDlg(t, p, yes, no, fn) {
+        dlgYes = fn;
+        dlgBack = document.activeElement;
+        $('#dlg').innerHTML =
+          `<h2 id="dlT">${t}</h2><p id="dlP">${p}</p><div class="row2"><button type="button" class="act quiet" data-press data-d="no">${no}</button><button type="button" class="act a-no" data-press data-d="yes">${yes}</button></div>`;
+        document.body.classList.add('dopen');
+        setTimeout(() => $('[data-d=no]').focus(), 60);
+      }
+      function closeDlg(run) {
+        document.body.classList.remove('dopen');
+        const f = dlgYes;
+        dlgYes = null;
+        if (run && f) f();
+        else dlgBack && dlgBack.focus && dlgBack.focus();
+      }
+      /* v2: a version's own panel: how the weight went against the goal's pace, adherence at each check-in, what was eaten, and a way to use it again */
+      function verSheet(n) {
+        const v = n === LIVE.n ? LIVE : VERS.find((x) => x.n === n),
+          GP = GOALS[S.goal][1],
+          W = WT(v),
+          end = W[0] + GP * v.weeks,
+          lo = Math.min(...W, end) - 0.3,
+          hi = Math.max(...W, end) + 0.3,
+          X = (i) => (i / (W.length - 1)) * 100,
+          Y = (w) => ((hi - w) / (hi - lo)) * 100;
+        const d = perWk(v),
+          isLive =
+            n === LIVE.n && (S.state === 'live' || S.state === 'review' || S.state === 'both'),
+          hasDraft = editable();
+        const ms = v.meals();
+        openSheet(
+          `<h2 id="shT">Version ${v.n}${isLive ? '<i class="chip"><i></i>Live</i>' : ''}</h2><p class="hint">${v.from} to ${v.to}, ${v.weeks} weeks at ${fmt(v.kcal)} kcal a day.</p>
+  <div class="sh-b"><p class="sh-h" style="margin-top:0">Weight, kg</p>
+  <div class="vplot" role="img" aria-label="Weight went from ${W[0]} to ${W[W.length - 1]} kilograms in ${v.weeks} weeks, ${sg(d)} a week. The goal, ${GOALS[S.goal][0].toLowerCase()}, expects ${sg(GP)} a week."><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="gl" d="M0 ${Y(W[0])}L100 ${Y(end)}"/><path class="ln" d="${W.map((w, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(w)).join('')}"/></svg>${W.map((w, i) => `<i style="left:${X(i)}%;top:${Y(w)}%"></i>`).join('')}</div>
+  <div class="lg"><span><i></i>${W[0]} to ${W[W.length - 1]} kg</span><span><i class="l2"></i>the goal's pace</span></div>
+  <ul class="kv" style="margin-top:12px"><li><span>Goal</span><b>${GOALS[S.goal][0]}</b></li><li><span>Change a week</span><b>${sg(d)} kg, goal ${sg(GP)}</b></li><li><span>Check-ins done</span><b>${v.adh.length} of ${v.weeks}</b></li></ul>
+  <p class="sh-h">Adherence at each check-in, out of 5</p>
+  <div class="adh" role="img" aria-label="Adherence by check-in: ${v.adh.join(', ')} out of 5">${v.adh.map((a) => `<span><i style="height:${a * 6}px"></i>${a}</span>`).join('')}</div>
+  <p class="sh-h">What the client ate</p>
+  <ul class="kv">${ms.map((m, i) => `<li style="align-items:flex-start"><span>${SHARE[4][i][0]}</span><b>${m.map((o, oi) => `${'ABC'[oi]}: ${o.map(([id, q]) => qty(id, q)).join(', ')}`).join('<br>')}</b></li>`).join('')}</ul></div>
+  <div class="row2 end"><button type="button" class="act quiet" data-press data-a="close">Close</button>${isLive ? '' : `<button type="button" class="act a-go" data-press data-a="reuse" data-n="${v.n}" ${hasDraft ? 'aria-disabled="true"' : ''} data-af>Use this plan again</button>`}</div>
+  ${isLive ? '' : `<p class="allow">${hasDraft ? 'Publish or discard the open draft first.' : "Makes a new draft with these meals, refitted to today's targets and checked against today's dietary profile. Nothing reaches the client until you publish."}</p>`}`,
+          'ver',
+        );
+      }
+      /* v2: snacks come and go; the other meals are refitted to their new share, as the solver would */
+      function refit(o, target) {
+        for (let n = 0; n < 60; n++) {
+          const cur = kc(o),
+            diff = target - cur;
+          if (Math.abs(diff) / target < 0.02) break;
+          let best = null,
+            bd = Math.abs(diff);
+          o.forEach((it) => {
+            const f = F[it[0]];
+            for (const dir of [1, -1]) {
+              const q = +(it[1] + dir * f.s).toFixed(2);
+              if (q < f.s || q > f.cap) continue;
+              const nd = Math.abs(target - (cur + dir * f.s * f.k));
+              if (nd < bd) {
+                bd = nd;
+                best = [it, q];
+              }
+            }
+          });
+          if (!best) break;
+          best[0][1] = best[1];
+        }
+      }
+      function setSnacks(mc) {
+        const by = { Breakfast: [], Lunch: [], Dinner: [], Snack: [] };
+        S.meals.forEach((m, i) => {
+          const n = SHARE[S.mc][i][0];
+          n === 'Snack' ? by.Snack.push(m) : (by[n] = m);
+        });
+        const extra = [
+          [
+            [
+              ['apple', 1],
+              ['pb', 1],
+            ],
+          ],
+          [
+            [
+              ['dates', 2],
+              ['almond', 8],
+            ],
+          ],
+        ];
+        S.mc = mc;
+        let sn = 0;
+        S.meals = SHARE[mc].map(([n]) => (n === 'Snack' ? by.Snack[sn++] || extra[sn - 1] : by[n]));
+        S.meals.forEach((m, i) => m.forEach((o) => refit(o, mealT(i))));
+        refreshMeals();
+        say(`The plan now has ${mc - 3} snack${mc === 4 ? '' : 's'}. Portions were refitted.`);
+      }
+      function renameSheet() {
+        openSheet(
+          `<h2 id="shT">Plan name</h2><p class="hint">Shown to you in the version list and to the client on the PDF.</p><div class="sh-b"><label class="fl" for="rnm">Name</label><input class="fld" id="rnm" maxlength="50" value="${S.title.replace(/"/g, '&quot;')}" placeholder="Version ${S.ver}" data-af autocomplete="off"><p class="fh">Up to 50 characters. Leave it empty to use "Version ${S.ver}".</p></div><div class="row2 end"><button type="button" class="act quiet" data-press data-a="close">Cancel</button><button type="submit" class="act a-go" data-press>Save name</button></div>`,
+          'rename',
+        );
+      }
+
+      /* generating: the stage line rolls through three steps, then the draft lands */
+      let genT = [];
+      function generate() {
+        genT.forEach(clearTimeout);
+        const pn = $('#pnm');
+        if (pn) S.title = pn.value.trim();
+        S.state = 'generating';
+        render();
+        const steps = ['Checking restrictions', 'Fitting portions', 'Naming meals'];
+        steps.slice(1).forEach((t, i) =>
+          genT.push(
+            setTimeout(
+              () => {
+                const r = $('#stg');
+                if (!r) return;
+                const o = r.firstElementChild;
+                const n = document.createElement('span');
+                n.textContent = t;
+                n.className = 'pre';
+                r.append(n);
+                o.className = 'out';
+                requestAnimationFrame(() => requestAnimationFrame(() => (n.className = '')));
+                setTimeout(() => o.remove(), 400 * K());
+              },
+              (i + 1) * 900 * K(),
+            ),
+          ),
+        );
+        genT.push(
+          setTimeout(() => {
+            S.state = 'draft';
+            S.ver = S.ver > 1 && S.from !== undefined ? S.ver : 1;
+            S.mc = 4;
+            S.meals = base();
+            render(true);
+            say('The draft is ready to review.');
+          }, 2700 * K()),
+        );
+      }
+
+      /* ---------- the menu ---------- */
+      function openMenu() {
+        const st = S.state,
+          dr = editable();
+        menu.innerHTML = `<button class="mi" role="menuitem" data-a="rename">${ic('edit')}<span>Rename the plan</span></button>
+  <button class="mi" role="menuitem" data-a="newmix">${ic('swap')}<span>New meals for the whole draft<small>Keeps the targets and the rules</small></span></button>
+  <button class="mi" role="menuitem" data-a="discard" ${st === 'review' ? 'aria-disabled="true"' : ''} style="color:var(--flag)">${ic('x')}<span>Discard this draft${st === 'review' ? '<small>Only a draft can be discarded</small>' : ''}</span></button>`;
+        if (innerWidth >= 1024) {
+          const r = $('#bMore').getBoundingClientRect();
+          menu.style.top = r.bottom + 4 + 'px';
+          menu.style.left = r.right - 280 + 'px';
+        } else {
+          menu.style.top = menu.style.left = '';
+        }
+        document.body.classList.add('mopen');
+        $('#bMore').setAttribute('aria-expanded', true);
+        setTimeout(() => $('.mi', menu).focus(), 60);
+      }
+      const closeMenu = () => {
+        document.body.classList.remove('mopen');
+        $('#bMore').setAttribute('aria-expanded', false);
+      };
+
+      /* ---------- actions ---------- */
+      function setState(s) {
+        genT.forEach(clearTimeout);
+        closeSheet();
+        closeMenu();
+        document.body.classList.remove('dopen');
+        dlgYes = null;
+        S.ai = [];
+        S.title = '';
+        S.from = undefined;
+        S.locked = false;
+        S.allergy = [];
+        S.meals = base();
+        S.target = { kcal: 1890, p: 150, c: 160, f: 72, fi: 28 };
+        S.ver = 3;
+        S.mc = 4;
+        if (s === 'both') {
+          S.meals = resized();
+          S.target = { kcal: 1770, p: 150, c: 140, f: 68, fi: 28 };
+          S.ver = 4;
+        }
+        if (s === 'off') {
+          S.meals[1][0][1][1] = 1.5;
+        }
+        if (s === 'review') {
+          S.allergy = ['peanut'];
+        }
+        if (s === 'locked') {
+          S.locked = true;
+        }
+        if (s === 'draft' || s === 'off' || s === 'locked') S.ver = 1;
+        S.state = s;
+        $('#cin').scrollTop = 0;
+        render(true);
+        $$('[data-s]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === s));
+      }
+      function act(a, el) {
+        if (a === 'close') return closeSheet();
+        if (a === 'standin') {
+          closeMenu();
+          return standin(el.dataset.t);
+        }
+        if (a === 'pdf') {
+          closeMenu();
+          return standin('The plan as a PDF');
+        }
+        if (a === 'review') return reviewSheet();
+        if (a === 'publish') {
+          if (el.getAttribute('aria-disabled') === 'true') {
+            say('Tick the boxes to publish.');
+            return;
+          }
+          return publish();
+        }
+        if (a === 'chat') return chatSheet();
+        if (a === 'gen') return generate();
+        if (a === 'retry') return setState('live');
+        if (a === 'override') {
+          const v = $('#ovr').value.trim();
+          if (v.length < 5) {
+            $('#ovrE').textContent =
+              'Give a reason of at least 5 characters, so the audit log is useful.';
+            $('#ovr').focus();
+            return;
+          }
+          return generate();
+        }
+        if (a === 'adjust') {
+          closeMenu();
+          S.state = 'draft';
+          S.ver = 4;
+          S.from = 3;
+          S.meals = base();
+          $('#cin').scrollTop = 0;
+          render(true);
+          say('Draft version 4 started from version 3.');
+          return;
+        }
+        if (a === 'discard') {
+          if (el.getAttribute('aria-disabled') === 'true') return;
+          closeMenu();
+          const toLive = S.ver > 1;
+          return confirmDlg(
+            `Discard draft version ${S.ver}?`,
+            toLive
+              ? `Version ${S.ver - 1} stays live. The draft's changes are lost.`
+              : 'The client has no plan until you generate a new draft.',
+            'Discard draft',
+            'Keep draft',
+            () => setState(toLive ? 'live' : 'none'),
+          );
+        }
+        if (a === 'rename') {
+          closeMenu();
+          return renameSheet();
+        }
+        if (a === 'addsnack') return setSnacks(S.mc + 1);
+        if (a === 'rmsnack') {
+          const m = +el.dataset.m;
+          return confirmDlg(
+            'Remove this snack?',
+            'Its options go, and the other meals are refitted to cover its calories.',
+            'Remove snack',
+            'Keep snack',
+            () => {
+              const keep = S.meals.filter((x, i) => i !== m);
+              const names = SHARE[S.mc].filter((x, i) => i !== m);
+              const mc = S.mc - 1;
+              S.mc = mc;
+              S.meals = keep;
+              S.meals.forEach((mm, i) => mm.forEach((o) => refit(o, mealT(i))));
+              refreshMeals();
+              say('Snack removed. Portions were refitted.');
+            },
+          );
+        }
+        if (a === 'reuse') {
+          if (el.getAttribute('aria-disabled') === 'true') return;
+          const v = VERS.find((x) => x.n === +el.dataset.n);
+          closeSheet();
+          S.state = 'draft';
+          S.ver = 4;
+          S.from = v.n;
+          S.mc = 4;
+          S.meals = v.meals();
+          S.meals.forEach((mm, i) => mm.forEach((o) => refit(o, mealT(i))));
+          $('#cin').scrollTop = 0;
+          render(true);
+          say(`Draft version 4 made from version ${v.n}. Review it to publish.`);
+          return;
+        }
+        if (a === 'newmix') {
+          closeMenu();
+          return generate();
+        }
+        if (a === 'addop') {
+          const m = +el.dataset.m;
+          S.meals[m].push(
+            m === 2
+              ? [
+                  ['dates', 2],
+                  ['almond', 14],
+                ]
+              : m === 0
+                ? [
+                    ['egg', 3],
+                    ['roti', 2],
+                    ['chai', 0.5],
+                  ]
+                : m === 1
+                  ? [
+                      ['fish', 220],
+                      ['rice', 1],
+                      ['salad', 1],
+                      ['oil', 0.5],
+                    ]
+                  : [
+                      ['daal', 1.5],
+                      ['veg', 1.5],
+                      ['oil', 0.5],
+                    ],
+          );
+          refreshMeals(`${m}.${S.meals[m].length - 1}`);
+          say('Option added.');
+          return;
+        }
+        if (cur && cur.t === 'opt') {
+          const { mi, oi } = cur,
+            o = S.meals[mi][oi];
+          if (a === 'rem') {
+            if (o.length > 1) {
+              o.splice(+el.dataset.ii, 1);
+              refreshMeals();
+              optSheet(mi, oi);
+            }
+            return;
+          }
+          if (a === 'swap') {
+            const ii = +el.dataset.ii;
+            if (o[ii][0] === 'pb') o[ii] = ['almond', 14];
+            else if (o[ii][0] === 'rice') o[ii] = ['roti', 2];
+            else if (o[ii][0] === 'chicken') o[ii] = ['fish', o[ii][1]];
+            else return standin('Swap a food');
+            refreshMeals(`${mi}.${oi}`);
+            optSheet(mi, oi);
+            say('Food swapped. A swap list ranked by fit opens here in the product.');
+            return;
+          }
+          if (a === 'regen') {
+            S.meals[mi][oi] =
+              mi === 0
+                ? [
+                    ['egg', 3],
+                    ['roti', 1],
+                    ['chai', 1],
+                  ]
+                : mi === 1
+                  ? [
+                      ['fish', 200],
+                      ['rice', 1],
+                      ['salad', 1],
+                      ['oil', 1],
+                    ]
+                  : mi === 2
+                    ? [
+                        ['banana', 1],
+                        ['yoghurt', 0.5],
+                        ['almond', 6],
+                      ]
+                    : [
+                        ['daal', 1.5],
+                        ['veg', 1.5],
+                        ['oil', 0.5],
+                      ];
+            refreshMeals(`${mi}.${oi}`);
+            optSheet(mi, oi);
+            return;
+          }
+          if (a === 'delop') {
+            const nm = `${SHARE[S.mc][mi][0]} option ${'ABC'[oi]}`,
+              left = S.meals[mi].length - 1;
+            return confirmDlg(
+              `Remove ${nm}?`,
+              `${SHARE[S.mc][mi][0]} will have ${left} option${left > 1 ? 's' : ''} left. You can add one again later.`,
+              'Remove option',
+              'Keep option',
+              () => {
+                S.meals[mi].splice(oi, 1);
+                closeSheet();
+                refreshMeals();
+                say(nm + ' removed.');
+              },
+            );
+          }
+        }
+      }
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('button,[data-a]');
+        if (!t) return;
+        if (t.dataset.d) return closeDlg(t.dataset.d === 'yes');
+        if (t.dataset.v) {
+          if (t.getAttribute('aria-disabled') === 'true') return;
+          return verSheet(+t.dataset.v);
+        }
+        if (t.dataset.op) {
+          const [m, o] = t.dataset.op.split('.');
+          return optSheet(+m, +o);
+        }
+        if (t.dataset.st) {
+          if (t.getAttribute('aria-disabled') === 'true') return;
+          return step(+t.dataset.ii, +t.dataset.st);
+        }
+        if (t.dataset.pa) return answer(t.closest('.pc'), t.dataset.pa === 'yes');
+        if (t.dataset.q) return sendChat(t.dataset.q);
+        if (t.dataset.a) return act(t.dataset.a, t);
+        if (t.id === 'bMore')
+          return document.body.classList.contains('mopen') ? closeMenu() : openMenu();
+        if (t.id === 'bBack') return standin('Back to the client page');
+        if (t.closest('#dock') && !t.hasAttribute('aria-current'))
+          return standin(t.textContent.trim());
+      });
+      sheet.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (cur === 'chat') sendChat($('#cmp').value);
+        if (cur === 'rename') {
+          S.title = $('#rnm').value.trim();
+          closeSheet();
+          render();
+          say(S.title ? `Plan named ${S.title}.` : 'Plan name cleared.');
+        }
+      });
+      $('#scrim2').addEventListener('click', () => closeDlg(false));
+      sheet.addEventListener('keydown', (e) => {
+        if (cur === 'chat' && e.key === 'Enter' && !e.shiftKey && e.target.id === 'cmp') {
+          e.preventDefault();
+          sendChat(e.target.value);
+        }
+        if (e.key === 'Tab') {
+          const f = $$('button,textarea,input,[tabindex]', sheet).filter((x) => x.offsetWidth);
+          if (!f.length) return;
+          const a = f[0],
+            z = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === a) {
+            e.preventDefault();
+            z.focus();
+          } else if (!e.shiftKey && document.activeElement === z) {
+            e.preventDefault();
+            a.focus();
+          }
+        }
+      });
+      sheet.addEventListener('change', () => {
+        const b = $('#bPub');
+        if (!b) return;
+        const ok = $('#ckR').checked && (!$('#ckO') || $('#ckO').checked);
+        b.setAttribute('aria-disabled', !ok);
+      });
+      $('#scrim').addEventListener('click', () => {
+        closeSheet();
+        closeMenu();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab' && document.body.classList.contains('dopen')) {
+          const f = $$('#dlg button');
+          e.preventDefault();
+          f[
+            (f.indexOf(document.activeElement) + (e.shiftKey ? f.length - 1 : 1)) % f.length
+          ].focus();
+          return;
+        }
+        if (e.key === 'Escape') {
+          if (document.body.classList.contains('dopen')) return closeDlg(false);
+          if (document.body.classList.contains('mopen')) return (closeMenu(), $('#bMore').focus());
+          if (cur) return closeSheet();
+          if (!$('#pp').hidden) {
+            $('#pp').hidden = true;
+            return;
+          }
+        }
+      });
+      $('#cin').addEventListener(
+        'scroll',
+        (e) => pane.classList.toggle('stuck', e.target.scrollTop > 56),
+        { passive: true },
+      );
+      addEventListener('resize', thumbs);
+
+      /* ---------- ROWS-V1: what this direction changes. Everything above is the approved v3 file; these declarations replace its row, sheet and data functions ---------- */
+      // The head and side as built in part 2 (rulings O346): a live plan shows only the PDF button, a draft only "Review and publish"; no ADR-0024 parts
+      function head() {
+        const t = S.target,
+          st = S.state,
+          e = (p) => Math.round(p),
+          tot = t.p * 4 + t.c * 4 + t.f * 9;
+        const chip =
+          st === 'live'
+            ? '<i class="chip"><i></i>Live</i>'
+            : st === 'review'
+              ? '<i class="chip k-flag" style="color:var(--flag)"><i></i>Needs review</i>'
+              : '<i class="chip off"><i></i>Draft</i>';
+        const cap =
+          st === 'live'
+            ? 'since 6 Aug'
+            : st === 'both'
+              ? 'from the 30 Jul check-in'
+              : st === 'review'
+                ? 'live since 6 Aug'
+                : S.from
+                  ? `from version ${S.from}`
+                  : 'made today';
+        const line =
+          st === 'review'
+            ? `<p class="pl-w al">${ic('alert')}<span>The dietary profile changed: peanut was added as a severe allergy. The plan is blocked until you review it.</span></p>`
+            : st === 'both'
+              ? `<p class="pl-w">120 kcal a day less than version ${S.ver - 1}. The same meals with 5 portions resized and 1 food removed, marked below. Version ${S.ver - 1} stays live until you publish.</p>`
+              : st !== 'live'
+                ? `<p class="pl-w">The client cannot see this version until you publish.</p>`
+                : '';
+        const acts =
+          st === 'live'
+            ? `<button class="act quiet ic" data-press data-a="pdf" aria-label="Download the plan as a PDF">${ic('dl')}</button>`
+            : `<button class="act a-go" data-press data-a="review">${st === 'review' ? 'Review plan' : 'Review and publish'}${ic('right')}</button>`;
+        return `<div class="hd in"><div class="pl-h"><h1>${S.title ? S.title.replace(/[<>&]/g, '') : 'Version ' + S.ver}</h1>${chip}<span class="cap">${S.title ? `version ${S.ver}, ` : ''}${cap}</span></div>
+  <div class="metric"><span class="num" id="tk">${fmt(t.kcal)}</span><span class="unit">kcal</span><span class="cap">a day</span></div>
+  <div class="mbar" role="img" aria-label="Share of the day's energy: protein ${e(((t.p * 4) / tot) * 100)} percent, carbohydrate ${e(((t.c * 4) / tot) * 100)} percent, fat ${e(((t.f * 9) / tot) * 100)} percent"><i style="--a:85%;flex:${t.p * 4}"></i><i style="--a:45%;flex:${t.c * 4}"></i><i style="--a:20%;flex:${t.f * 9}"></i></div>
+  <div class="mac"><span><i style="--a:85%"></i><b>${t.p} g</b> protein</span><span><i style="--a:45%"></i><b>${t.c} g</b> carbs</span><span><i style="--a:20%"></i><b>${t.f} g</b> fat</span><span><b>${t.fi} g</b> fibre</span></div>
+  ${line}<div class="pl-a">${acts}</div></div>`;
+      }
+      function side() {
+        const st = S.state,
+          al = S.allergy.length;
+        const safe = `<section class="well"><h3>${ic('food')}Kept out of this plan<button class="lnk" data-a="standin" data-t="Dietary profile">Edit</button></h3><ul class="kv">
+    <li><span>${al ? 'Severe allergy' : 'Allergies'}</span><b>${al ? 'Peanut' : 'None recorded'}</b></li><li><span>Rules</span><b>Halal</b></li><li><span>Checked</span><b>${st === 'review' ? 'Failed on 2 options' : 'Before and after fitting'}</b></li></ul></section>`;
+        const res = (v) =>
+          `${v.weeks} weeks · ${sg(perWk(v))} kg a week, goal ${sg(GOALS[S.goal][1])} · adherence ${(v.adh.reduce((a, b) => a + b, 0) / v.adh.length).toFixed(1)} of 5`;
+        const vrow = (v, tag) =>
+          `<li><button class="vr" data-v="${v.n}"><b>Version ${v.n}${tag}</b><span>${res(v)}</span>${ic('right')}</button></li>`;
+        const vers = `<section class="well flat"><h3 style="padding-top:8px">${ic('trend')}Versions and how they went</h3><ul class="vs">
+    ${st === 'both' ? `<li><button class="vr" aria-disabled="true" style="cursor:default"><b>Version 4<i class="chip off"><i></i>Draft</i></b><span>Not published yet</span></button></li>` : ''}
+    ${vrow(LIVE, '<i class="chip"><i></i>Live</i>')}${VERS.map((v) => vrow(v, '')).join('')}</ul></section>`;
+        return `<aside class="r-side" aria-label="Details">${safe}${S.ver > 1 ? vers : ''}</aside>`;
+      }
+      // shared by the three directions: the meal's title line, an option's mark, its foods one per line with the amount aligned
+      const mName = (i) => SHARE[S.mc][i][0];
+      const mh = (i) =>
+        `<div class="m-h in"><b>${mName(i)}</b><span>about ${fmt(mealT(i))} kcal</span>${editable() && mName(i) === 'Snack' ? `<button class="lnk" data-a="rmsnack" data-m="${i}" aria-label="Remove this snack">${ic('x')}Remove</button>` : ''}</div>`;
+      const addOpLi = (m, i) =>
+        editable() && m.length < 3
+          ? `<li class="addli"><div class="addop"><button class="lnk" data-a="addop" data-m="${i}">${ic('plus')}Add an option</button></div></li>`
+          : '';
+      const addSn = () =>
+        editable() && S.mc < 5
+          ? `<div class="addsn in"><button class="lnk" data-a="addsnack">${ic('plus')}Add a snack</button></div>`
+          : '';
+      function mark(o, mi) {
+        const d = offBy(o, mi),
+          bad = hasAl(o),
+          off = Math.abs(d) > TOL;
+        return {
+          bad,
+          off,
+          cls: bad ? ' bad' : off ? ' off' : '',
+          say: bad ? 'contains an allergen' : off ? 'out of range' : 'in range',
+          m: bad
+            ? `${ic('alert')}allergy`
+            : off
+              ? `${ic('alert')}${d > 0 ? '+' : '−'}${Math.abs(Math.round(d))}%`
+              : `${ic('check')}in range`,
+        };
+      }
+      const opLabel = (o, mi, oi) =>
+        `${mName(mi)}, option ${'ABC'[oi]}: ${o.map(([id, g]) => qty(id, g)).join(', ')}. ${fmt(kc(o))} kilocalories, ${mark(o, mi).say}`;
+      const alLine = (o) => {
+        const b = hasAl(o);
+        return b
+          ? `<small class="al">Contains ${F[b[0]].al}. Replace it before you publish.</small>`
+          : '';
+      };
+      const wasOf = (mi, oi) => (S.state === 'both' && S.showChg ? base()[mi]?.[oi] : null);
+      function fgHtml(o, mi, oi) {
+        const was = wasOf(mi, oi),
+          old = new Map(was || []),
+          now = new Map(o);
+        const cell = (id, g, cls, tag) => {
+          const p = part(id, g);
+          return `<span class="fa${cls || ''}">${p.a}</span><span class="fn">${p.n}${tag || ''}</span>`;
+        };
+        let h = o
+          .map(([id, g]) =>
+            !was
+              ? cell(id, g)
+              : !old.has(id)
+                ? cell(id, g, ' ch', '<small class="dl">new</small>')
+                : old.get(id) !== g
+                  ? cell(id, g, ' ch', `<small>was ${amt(id, old.get(id))}</small>`)
+                  : cell(id, g),
+          )
+          .join('');
+        if (was)
+          was.forEach(([id, g]) => {
+            if (!now.has(id)) {
+              const p = part(id, g);
+              h += `<s class="fa">${p.a}</s><s class="fn">${p.n}<span class="sr"> removed</span></s>`;
+            }
+          });
+        return `<span class="fg">${h}</span>`;
+      }
+      const nChg = (o, mi, oi) => {
+        const was = wasOf(mi, oi);
+        if (!was) return 0;
+        const old = new Map(was),
+          now = new Map(o);
+        return (
+          o.filter(([id, g]) => old.get(id) !== g).length +
+          was.filter(([id]) => !now.has(id)).length
+        );
+      };
+      function refreshMeals(flash) {
+        const m = $('.r-main');
+        if (!m) return;
+        m.innerHTML = meals();
+        thumbs();
+        if (flash) {
+          const el = $(`[data-op="${flash}"]`);
+          el && el.classList.add('pop', 'chg');
+        }
+      }
+
+      // the option sheet: one food per row, its full name (wraps to two lines), the amount in the plan's units
+      function optSheet(mi, oi) {
+        const o = S.meals[mi][oi],
+          ed = editable(),
+          nm = `${mName(mi)}, option ${'ABC'[oi]}`;
+        const rows = o
+          .map(([id, g], ii) => {
+            const f = F[id],
+              bad = f.al && S.allergy.includes(f.al),
+              p = part(id, g),
+              st = stepG(id);
+            return `<li><b data-in="${ii}">${p.n}</b><em><span data-ik="${ii}">${fmt((f.k * g) / 100)}</span> kcal</em>
+    ${
+      ed
+        ? `<span class="stp" role="group" aria-label="Amount of ${f.n}"><button type="button" data-press data-st="-1" data-ii="${ii}" aria-label="Less ${f.n}" ${g - st < st - 1e-6 ? 'aria-disabled="true"' : ''}>${ic('minus')}</button><output data-iq="${ii}">${p.a}</output><button type="button" data-press data-st="1" data-ii="${ii}" aria-label="More ${f.n}" ${g + st > f.cap ? 'aria-disabled="true"' : ''}>${ic('plus')}</button></span>
+    <span class="tools"><button type="button" class="lnk" data-a="swap" data-ii="${ii}">${ic('swap')}${bad ? 'Replace' : 'Swap'}</button>${o.length > 1 ? `<button type="button" class="lnk" data-a="rem" data-ii="${ii}" aria-label="Remove ${f.n}">${ic('x')}</button>` : ''}</span>`
+        : `<span class="cap" style="color:var(--ink-2);font-weight:400;font-size:14px;line-height:20px">${p.a}</span>`
+    }
+    ${bad ? `<span class="cap" style="color:var(--flag)">Contains peanut, a severe allergy for this client.</span>` : `<span class="cap" data-cap="${ii}" ${g + st > f.cap && ed ? '' : 'hidden'}>Most for one meal: ${amt(id, f.cap)}.</span>`}</li>`;
+          })
+          .join('');
+        const d = offBy(o, mi),
+          off = Math.abs(d) > TOL;
+        openSheet(
+          `<h2 id="shT">${nm}</h2><p class="hint">This meal should come to about ${fmt(mealT(mi))} kcal, give or take ${TOL}%.${ed ? '' : ' A live plan cannot be edited. Start a new draft to change it.'}</p>
+  <div class="sh-b"><ul class="it">${rows}</ul><div class="tot"><span id="otS" class="${off ? 'off' : ''}">${off ? ic('alert') + `${d > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d))}%` : ic('check') + 'In range'}</span><b><span id="otK">${fmt(kc(o))}</span> kcal</b></div>
+  ${ed ? `<div class="sh-links"><button type="button" class="lnk" data-a="standin" data-t="Add a food">${ic('plus')}Add a food</button><button type="button" class="lnk" data-a="regen">${ic('swap')}New meal for this option</button></div>` : ''}</div>
+  <div class="row2 end">${ed && S.meals[mi].length > 1 ? `<button type="button" class="act danger" data-press data-a="delop">Remove option</button>` : ''}<button type="button" class="act ${ed ? 'a-go' : 'quiet'}" data-press data-a="close" data-af>Done</button></div>`,
+          { t: 'opt', mi, oi },
+        );
+      }
+      function step(ii, dir) {
+        const { mi, oi } = cur,
+          it = S.meals[mi][oi][ii],
+          f = F[it[0]],
+          st = stepG(it[0]);
+        const ng = +(it[1] + dir * st).toFixed(2);
+        if (ng < st - 1e-6 || ng > f.cap + 1e-6) return;
+        it[1] = ng;
+        $(`[data-iq="${ii}"]`, sheet).textContent = amt(it[0], ng);
+        $(`[data-in="${ii}"]`, sheet).textContent = part(it[0], ng).n;
+        tween($(`[data-ik="${ii}"]`, sheet), (f.k * ng) / 100);
+        tween($('#otK'), kc(S.meals[mi][oi]));
+        const b = $$(`[data-ii="${ii}"][data-st]`, sheet);
+        b[0].setAttribute('aria-disabled', ng - st < st - 1e-6);
+        b[1].setAttribute('aria-disabled', ng + st > f.cap);
+        const c = $(`[data-cap="${ii}"]`, sheet);
+        if (c) c.hidden = ng + st <= f.cap;
+        const d = offBy(S.meals[mi][oi], mi),
+          off = Math.abs(d) > TOL,
+          s = $('#otS');
+        s.className = off ? 'off' : '';
+        s.innerHTML = off
+          ? ic('alert') + `${d > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d))}%`
+          : ic('check') + 'In range';
+        refreshMeals();
+        say(
+          `${f.n} ${amt(it[0], ng)}. Option total ${fmt(kc(S.meals[mi][oi]))} kilocalories, ${off ? 'out of range' : 'in range'}.`,
+        );
+      }
+      function refit(o, target) {
+        for (let n = 0; n < 80; n++) {
+          const c = kc(o),
+            diff = target - c;
+          if (Math.abs(diff) / target < 0.02) break;
+          let best = null,
+            bd = Math.abs(diff);
+          o.forEach((it) => {
+            const f = F[it[0]],
+              s = stepG(it[0]);
+            for (const dir of [1, -1]) {
+              const q = +(it[1] + dir * s).toFixed(2);
+              if (q < s - 1e-6 || q > f.cap) continue;
+              const nd = Math.abs(target - (c + (dir * s * f.k) / 100));
+              if (nd < bd) {
+                bd = nd;
+                best = [it, q];
+              }
+            }
+          });
+          if (!best) break;
+          best[0][1] = best[1];
+        }
+      }
+      function setSnacks(mc) {
+        const by = { Breakfast: [], Lunch: [], Dinner: [], Snack: [] };
+        S.meals.forEach((m, i) => {
+          const n = mName(i);
+          n === 'Snack' ? by.Snack.push(m) : (by[n] = m);
+        });
+        const extra = [
+          [
+            [
+              ['apple', 180],
+              ['pb', 16],
+              ['milk', 122],
+            ],
+            [
+              ['dates', 16],
+              ['milk', 244],
+            ],
+          ],
+          [
+            [
+              ['banana', 118],
+              ['yog', 122.5],
+              ['dates', 8],
+            ],
+            [
+              ['apple', 180],
+              ['scr', 61],
+            ],
+          ],
+        ];
+        S.mc = mc;
+        let sn = 0;
+        S.sel = [0, 0, 0, 0, 0];
+        S.meals = SHARE[mc].map(([n]) =>
+          n === 'Snack' ? by.Snack[sn++] || extra[sn - 1].map(clone) : by[n],
+        );
+        S.meals.forEach((m, i) => m.forEach((o) => refit(o, mealT(i))));
+        refreshMeals();
+        say(`The plan now has ${mc - 3} snack${mc === 4 ? '' : 's'}. Portions were refitted.`);
+      }
+      function setState(s) {
+        genT.forEach(clearTimeout);
+        closeSheet();
+        closeMenu();
+        document.body.classList.remove('dopen');
+        dlgYes = null;
+        S.ai = [];
+        S.title = '';
+        S.from = undefined;
+        S.locked = false;
+        S.allergy = [];
+        S.meals = base();
+        S.target = { kcal: 2544, p: 186, c: 279, f: 76, fi: 36 };
+        S.ver = 3;
+        S.mc = 4;
+        S.sel = [0, 0, 0, 0, 0];
+        if (s === 'both') {
+          S.meals = resized();
+          S.target = { kcal: 2424, p: 186, c: 252, f: 71, fi: 34 };
+          S.ver = 4;
+        }
+        if (s === 'off') {
+          S.meals[1][0][0][1] = 250;
+        }
+        if (s === 'review') {
+          S.allergy = ['peanut'];
+        }
+        if (s === 'locked') {
+          S.locked = true;
+        }
+        if (s === 'draft' || s === 'off' || s === 'locked') S.ver = 1;
+        S.state = s;
+        $('#cin').scrollTop = 0;
+        render(true);
+        $$('[data-s]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === s));
+      }
+      function act(a, el) {
+        if (a === 'close') return closeSheet();
+        if (a === 'standin') {
+          closeMenu();
+          return standin(el.dataset.t);
+        }
+        if (a === 'pdf') {
+          closeMenu();
+          return standin('The plan as a PDF');
+        }
+        if (a === 'review') return reviewSheet();
+        if (a === 'publish') {
+          if (el.getAttribute('aria-disabled') === 'true') {
+            say('Tick the boxes to publish.');
+            return;
+          }
+          return publish();
+        }
+        if (a === 'gen') return generate();
+        if (a === 'retry') return setState('live');
+        if (a === 'override') {
+          const v = $('#ovr').value.trim();
+          if (v.length < 5) {
+            $('#ovrE').textContent =
+              'Give a reason of at least 5 characters, so the audit log is useful.';
+            $('#ovr').focus();
+            return;
+          }
+          return generate();
+        }
+        if (a === 'discard') {
+          if (el.getAttribute('aria-disabled') === 'true') return;
+          closeMenu();
+          const toLive = S.ver > 1;
+          return confirmDlg(
+            `Discard draft version ${S.ver}?`,
+            toLive
+              ? `Version ${S.ver - 1} stays live. The draft's changes are lost.`
+              : 'The client has no plan until you generate a new draft.',
+            'Discard draft',
+            'Keep draft',
+            () => setState(toLive ? 'live' : 'none'),
+          );
+        }
+        if (a === 'rename') {
+          closeMenu();
+          return renameSheet();
+        }
+        if (a === 'addsnack') return setSnacks(S.mc + 1);
+        if (a === 'rmsnack') {
+          const m = +el.dataset.m;
+          return confirmDlg(
+            'Remove this snack?',
+            'Its options go, and the other meals are refitted to cover its calories.',
+            'Remove snack',
+            'Keep snack',
+            () => {
+              S.mc = S.mc - 1;
+              S.meals = S.meals.filter((x, i) => i !== m);
+              S.sel = [0, 0, 0, 0, 0];
+              S.meals.forEach((mm, i) => mm.forEach((o) => refit(o, mealT(i))));
+              refreshMeals();
+              say('Snack removed. Portions were refitted.');
+            },
+          );
+        }
+        if (a === 'reuse') {
+          if (el.getAttribute('aria-disabled') === 'true') return;
+          const v = VERS.find((x) => x.n === +el.dataset.n);
+          closeSheet();
+          S.state = 'draft';
+          S.ver = 4;
+          S.from = v.n;
+          S.mc = 4;
+          S.sel = [0, 0, 0, 0, 0];
+          S.meals = v.meals();
+          S.meals.forEach((mm, i) => mm.forEach((o) => refit(o, mealT(i))));
+          $('#cin').scrollTop = 0;
+          render(true);
+          say(`Draft version 4 made from version ${v.n}. Review it to publish.`);
+          return;
+        }
+        if (a === 'newmix') {
+          closeMenu();
+          return generate();
+        }
+        if (a === 'addop') {
+          const m = +el.dataset.m;
+          S.meals[m].push(clone(EXTRA[mName(m)]));
+          S.sel[m] = S.meals[m].length - 1;
+          refreshMeals(`${m}.${S.meals[m].length - 1}`);
+          say('Option added.');
+          return;
+        }
+        if (cur && cur.t === 'opt') {
+          const { mi, oi } = cur,
+            o = S.meals[mi][oi];
+          if (a === 'rem') {
+            if (o.length > 1) {
+              o.splice(+el.dataset.ii, 1);
+              refreshMeals();
+              optSheet(mi, oi);
+            }
+            return;
+          }
+          if (a === 'swap') return standin('Swap a food');
+          if (a === 'regen') {
+            S.meals[mi][oi] = clone(EXTRA[mName(mi)]);
+            refreshMeals(`${mi}.${oi}`);
+            optSheet(mi, oi);
+            return;
+          }
+          if (a === 'delop') {
+            const nm = `${mName(mi)} option ${'ABC'[oi]}`,
+              left = S.meals[mi].length - 1;
+            return confirmDlg(
+              `Remove ${nm}?`,
+              `${mName(mi)} will have ${left} option${left > 1 ? 's' : ''} left. You can add one again later.`,
+              'Remove option',
+              'Keep option',
+              () => {
+                S.meals[mi].splice(oi, 1);
+                S.sel[mi] = 0;
+                closeSheet();
+                refreshMeals();
+                say(nm + ' removed.');
+              },
+            );
+          }
+        }
+      }
+      S.units = new URLSearchParams(location.hash.slice(1)).get('u') === 'h' ? 'h' : 'g';
+      $('[data-p=units]').setAttribute('aria-pressed', S.units === 'h');
+      $('#pp').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-p=units]');
+        if (!b) return;
+        S.units = S.units === 'h' ? 'g' : 'h';
+        b.setAttribute('aria-pressed', S.units === 'h');
+        closeSheet();
+        render();
+      });
+      // Direction A: every option shown, one food per line, the amount aligned; on desktop one meal per row with its options side by side
+      function meals() {
+        return (
+          `<div class="meals mA">` +
+          S.meals
+            .map(
+              (m, i) =>
+                `<section class="meal" aria-label="${mName(i)}">${mh(i)}<div class="well flat"><ul class="ops" style="--n:${m.length}">${m
+                  .map((o, oi) => {
+                    const k = mark(o, i);
+                    return `<li><button class="opA${k.cls}" data-op="${i}.${oi}" aria-label="${opLabel(o, i, oi)}"><span class="oh"><span class="l" aria-hidden="true">${'ABC'[oi]}</span><span class="kc">${fmt(kc(o))} <span>kcal</span></span><small class="mk">${k.m}</small></span>${fgHtml(o, i, oi)}${alLine(o)}</button></li>`;
+                  })
+                  .join('')}${addOpLi(m, i)}</ul></div></section>`,
+            )
+            .join('') +
+          `</div>` +
+          addSn()
+        );
+      }
+
+      /* ---------- prototype controls ---------- */
+      const P = $('#proto');
+      $('button', P).addEventListener('click', (e) => {
+        const pp = $('#pp');
+        pp.hidden = !pp.hidden;
+        e.currentTarget.setAttribute('aria-expanded', !pp.hidden);
+      });
+      function setShell(s) {
+        root.dataset.shell = s;
+        $$('[data-sh]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sh === s));
+        app.classList.add('no-t');
+        requestAnimationFrame(() => {
+          thumbs();
+          requestAnimationFrame(() => app.classList.remove('no-t'));
+        });
+      }
+      function setTheme(t) {
+        root.dataset.theme = t;
+        $('[data-p=theme]').textContent = 'Theme: ' + t;
+      }
+      $('#pp').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const p = b.dataset.p,
+          tog = () => {
+            const on = b.getAttribute('aria-pressed') !== 'true';
+            b.setAttribute('aria-pressed', on);
+            return on;
+          };
+        if (b.dataset.g) {
+          S.goal = b.dataset.g;
+          $$('[data-g]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+          closeSheet();
+          return render();
+        }
+        if (b.dataset.s) return setState(b.dataset.s);
+        if (b.dataset.sh) return setShell(b.dataset.sh);
+        if (p === 'theme') setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+        if (p === 'replay') render(true);
+        if (p === 'slow') root.style.setProperty('--k', tog() ? 5 : 1);
+        if (p === 'rm')
+          (app.classList.toggle('rm', tog()),
+            document.body.classList.toggle('rm', app.classList.contains('rm')));
+        if (p === 'long') {
+          S.long = tog();
+          render();
+        }
+        if (p === 'ph') document.body.classList.toggle('noph', !tog());
+        if (p === 'reset') {
+          root.style.setProperty('--k', 1);
+          app.classList.remove('rm');
+          document.body.classList.remove('rm', 'noph');
+          S.long = false;
+          $$('[data-p][aria-pressed]').forEach((x) =>
+            x.setAttribute('aria-pressed', x.dataset.p === 'ph'),
+          );
+          setTheme('light');
+          setState('live');
+        }
+      });
+      // #s=draft&theme=dark&shell=top&sheet=chat|review|opt&k=5 opens a state directly
+      const H = new URLSearchParams(location.hash.slice(1));
+      if (H.get('theme')) setTheme(H.get('theme'));
+      setShell('side');
+      if (H.get('k')) root.style.setProperty('--k', H.get('k'));
+      if (H.get('rm')) {
+        app.classList.add('rm');
+        document.body.classList.add('rm');
+      }
+      if (H.get('long')) S.long = true;
+      setState(H.get('s') || 'live');
+      ({
+        chat: () => chatSheet(),
+        review: () => reviewSheet(),
+        opt: () => optSheet(1, 0),
+        menu: () => openMenu(),
+        said: () => {
+          chatSheet();
+          sendChat('No fish at dinner, he does not like it');
+        },
+      })[H.get('sheet')]?.();
+      document.fonts && document.fonts.ready.then(thumbs);
+      requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('no-t')));
+    </script>
+
+    <script id="glass-tuner">
+      /* GLASS TUNING: not part of the design. The same tuner as the other prototypes; it opens on the owner's values of 2026-12-09 (opacity x0.50, blur x0.25, saturation x1.00). */
+      (() => {
+        const root = document.documentElement,
+          T = ['--g1', '--g2', '--g3', '--gd2', '--g2f', '--thumb', '--field'],
+          $ = (s) => document.querySelector(s);
+        const st = document.createElement('style');
+        st.textContent = `
+.gt{position:fixed;z-index:60;right:0;top:52%;font:12px/16px ui-monospace,Menlo,monospace;color:var(--ink,#111)}
+.gt summary{list-style:none;cursor:pointer;writing-mode:vertical-rl;padding:8px 4px;min-height:44px;width:fit-content;margin-left:auto;border:1px dashed currentColor;border-right:0;border-radius:8px 0 0 8px;background:var(--base,#fff);opacity:.85}
+.gt summary::-webkit-details-marker{display:none}
+.gt[open]{right:8px}.gt[open] summary{border-right:1px dashed currentColor;border-radius:8px}
+.gt .gtp{width:244px;margin-top:4px;padding:10px;border:1px dashed currentColor;border-radius:8px;background:var(--base,#fff);display:grid;gap:8px}
+.gt p{margin:0;opacity:.7}
+.gt label{display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.gt input{grid-column:1/-1;width:100%;min-height:28px;margin:0}
+.gt pre{margin:0;white-space:pre-wrap;font:inherit;opacity:.8}
+.gt button{min-height:36px;padding:0 8px;border:1px dashed currentColor;border-radius:6px;font:inherit;background:none;color:inherit;cursor:pointer}`;
+        document.head.append(st);
+        const d = document.createElement('details');
+        d.className = 'gt';
+        d.innerHTML = `<summary aria-label="Glass tuning"><span>glass</span></summary><div class="gtp"><p>GLASS TUNING · not part of the design</p>
+<label>Opacity <output id="gtoO"></output><input type="range" id="gtO" min="40" max="160" step="2" value="50" aria-label="Glass opacity"></label>
+<label>Blur <output id="gtoB"></output><input type="range" id="gtB" min="0" max="250" step="5" value="25" aria-label="Glass blur"></label>
+<label>Saturation <output id="gtoS"></output><input type="range" id="gtS" min="0" max="200" step="5" value="100" aria-label="Glass saturation"></label>
+<pre id="gtV"></pre><button type="button" id="gtR">Back to his values</button><button type="button" id="gtA">Approved files' values (x1.00)</button></div>`;
+        document.body.append(d);
+        const O = $('#gtO'),
+          B = $('#gtB'),
+          S = $('#gtS');
+        let base = {};
+        const read = () => {
+          T.forEach((t) => root.style.removeProperty(t));
+          const cs = getComputedStyle(root);
+          base = {};
+          T.forEach((t) => {
+            const m = cs.getPropertyValue(t).match(/rgba?\(([^)]+)\)/);
+            if (m) {
+              const p = m[1]
+                .split(/[,\s/]+/)
+                .filter(Boolean)
+                .map(Number);
+              base[t] = [p[0], p[1], p[2], p[3] == null ? 1 : p[3]];
+            }
+          });
+        };
+        const apply = () => {
+          const k = O.value / 100,
+            b = B.value / 100,
+            s = S.value / 100,
+            out = [];
+          T.forEach((t) => {
+            const v = base[t];
+            if (!v) return;
+            const a = Math.min(1, +(v[3] * k).toFixed(3));
+            root.style.setProperty(t, `rgba(${v[0]},${v[1]},${v[2]},${a})`);
+            if (t == '--g1' || t == '--g2' || t == '--g3')
+              out.push({ '--g1': 'far', '--g2': 'near', '--g3': 'top' }[t] + ' ' + a);
+          });
+          root.style.setProperty('--tb', b);
+          root.style.setProperty('--ts', s);
+          $('#gtoO').textContent = 'x' + k.toFixed(2);
+          $('#gtoB').textContent = 'x' + b.toFixed(2);
+          $('#gtoS').textContent = 'x' + s.toFixed(2);
+          $('#gtV').textContent =
+            `theme: ${root.dataset.theme || 'default'}\nopacity: ${out.join(', ')}\nblur: near ${Math.round(22 * b)} px, top ${Math.round(40 * b)} px\nsaturate: near ${(1 + 0.6 * s).toFixed(2)}, top ${(1 + 0.7 * s).toFixed(2)}`;
+        };
+        [O, B, S].forEach((i) => i.addEventListener('input', apply));
+        $('#gtR').addEventListener('click', () => {
+          O.value = 50;
+          B.value = 25;
+          S.value = 100;
+          apply();
+        });
+        $('#gtA').addEventListener('click', () => {
+          O.value = B.value = S.value = 100;
+          apply();
+        });
+        new MutationObserver(() => {
+          read();
+          apply();
+        }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+        read();
+        apply();
+      })();
+    </script>
+  </body>
+</html>
