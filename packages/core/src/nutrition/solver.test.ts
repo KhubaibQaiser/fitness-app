@@ -965,17 +965,35 @@ describe('kitchen inputs and fail-closed paths', () => {
       2,
     );
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe('SOLVER_INFEASIBLE');
-    expect(solveMeal(1, TARGETS, bigKitchen(), config({ searchNodeBudget: 10 })).ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe('SOLVER_INFEASIBLE');
+      if (result.error.code === 'SOLVER_INFEASIBLE')
+        expect(result.error.detail).toMatch(/budget spent/);
+    }
+    const meal = solveMeal(1, TARGETS, bigKitchen(), config({ searchNodeBudget: 10 }));
+    expect(meal.ok).toBe(false);
+    if (!meal.ok && meal.error.code === 'SOLVER_INFEASIBLE') {
+      expect(meal.error.detail).toMatch(/budget spent/);
+    }
   });
 
-  it('spends the default budget on a large kitchen and returns, in band or failed closed', () => {
+  it('says when a failure is the budget, not a proven dead end', () => {
+    // The default budget runs out on this kitchen before a plate is found (pinned: deterministic).
     const result = solveDay(1, TARGETS, bigKitchen(), config({ seed: 'big' }));
-    if (result.ok)
-      expect(withinBand(exact(result.value.meals.flatMap((m) => m.items)), TARGETS, config())).toBe(
-        true,
-      );
-    else expect(result.error.code).toBe('SOLVER_INFEASIBLE');
+    expect(result.ok).toBe(false);
+    if (!result.ok && result.error.code === 'SOLVER_INFEASIBLE') {
+      expect(result.error.detail).toMatch(/budget spent/);
+    }
+    // A pool that is simply too thin says nothing of a budget.
+    const thin = solveMeal(
+      1,
+      TARGETS,
+      CANDIDATES.filter((c) => c.foodGroup !== 'protein' || c.id === 'fish'),
+      config({ seed: 'thin', macroTolerancePct: 5 }),
+    );
+    if (!thin.ok && thin.error.code === 'SOLVER_INFEASIBLE') {
+      expect(thin.error.detail).not.toMatch(/budget/);
+    }
   });
 });
 

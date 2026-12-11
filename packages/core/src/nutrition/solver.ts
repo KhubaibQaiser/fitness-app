@@ -378,6 +378,10 @@ export const SEARCH_NODE_BUDGET = 2_000_000;
 /** What is left of a call's search budget, shared by every meal search in it. */
 type Budget = { left: number };
 
+/** Said in a failure's detail when the search stopped at its budget, not at a proven dead end. */
+const spent = (budget: Budget): string =>
+  budget.left <= 0 ? '; search budget spent before every plate was tried' : '';
+
 const budgetFor = (config: SolverConfig): Budget => ({
   left: config.searchNodeBudget ?? SEARCH_NODE_BUDGET,
 });
@@ -715,7 +719,7 @@ const solveDayWithin = (
     if (chosen === undefined) {
       return err({
         code: 'SOLVER_INFEASIBLE',
-        detail: `day ${day}: no plate for meal ${i} (${meal.slot})`,
+        detail: `day ${day}: no plate for meal ${i} (${meal.slot})${spent(budget)}`,
         bestErrorPct: 100,
       });
     }
@@ -780,7 +784,7 @@ const solveDayWithin = (
   if (!withinBand(totals, targets, config)) {
     return err({
       code: 'SOLVER_INFEASIBLE',
-      detail: `day ${day}: no plates put the day in band (kcal ${Math.round(totals.kcal)} vs target ${targets.kcal})`,
+      detail: `day ${day}: no plates put the day in band (kcal ${Math.round(totals.kcal)} vs target ${targets.kcal})${spent(budget)}`,
       bestErrorPct: errorPct(totals.kcal, targets.kcal),
     });
   }
@@ -814,6 +818,7 @@ export const solveMeal = (
   }
   const built = poolsFor(meal, candidates);
   if (!built.ok) return built;
+  const budget = budgetFor(config);
   const score = (totals: Totals) => {
     const dev = bandDeviation(totals, goal, config);
     return { score: dev, inBand: dev <= 1 + BAND_EPSILON };
@@ -825,13 +830,13 @@ export const solveMeal = (
     score,
     usedElsewhereThatDay,
     seededRandom(`${config.seed}:meal:${mealIndex}`),
-    budgetFor(config),
+    budget,
   );
   if (!chosen?.inBand) {
     const kcal = chosen?.plate.totals.kcal ?? 0;
     return err({
       code: 'SOLVER_INFEASIBLE',
-      detail: `meal ${mealIndex} (${meal.slot}): no plate in band (kcal ${Math.round(kcal)} vs target ${Math.round(goal.kcal)})`,
+      detail: `meal ${mealIndex} (${meal.slot}): no plate in band (kcal ${Math.round(kcal)} vs target ${Math.round(goal.kcal)})${spent(budget)}`,
       bestErrorPct: errorPct(kcal, goal.kcal),
     });
   }
