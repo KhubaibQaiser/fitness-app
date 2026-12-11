@@ -22,8 +22,8 @@ const OWN_SCROLLERS: Record<string, number> = {
   'clients/clients-column.tsx': 1,
   'today-deck/today-rail.tsx': 1,
   // The pane that scrolls inside its rounded glass card, padded 12 on each side (client page design.md 3.1),
-  // and the menu.
-  'client-page/client-page-web-css.ts': 2,
+  // the menu, and the note editor's text box (a field capped at 240 px, not a column).
+  'client-page/client-page-web-css.ts': 3,
   // Not Glass Deck screen columns: the signed-out sign-in stage and the old screens' shell (native first).
   'auth/auth-stage.tsx': 1,
   'shell/app-screen.tsx': 1,
