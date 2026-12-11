@@ -220,7 +220,7 @@ export const clientPageWebCss = (): string => {
     `@media (min-width:1280px){` +
     `${T} .card2{left:${d.start}px;right:max(${d.end}px,calc(100% - ${d.start + d.maxWidth + d.end}px));}` +
     `${T} .nm{font-size:40px;line-height:44px;}${T} .num{font-size:56px;line-height:56px;}` +
-    `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 336px;column-gap:24px;align-items:start;}` +
+    `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 336px;column-gap:48px;align-items:start;}` +
     `${T} .pg>.r-step,${T} .pg>.r-fig,${T} .pg>.r-main,${T} .pg>.old{grid-column:1;}` +
     `${T} .pg>.r-side{grid-column:2;grid-row:1/span 3;margin-top:8px;}` +
     `${T} .pg.wide>.old{grid-column:1/-1;}` +

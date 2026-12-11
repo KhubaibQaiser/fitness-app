@@ -1117,6 +1117,7 @@ Doc sentences this makes untrue (a docs pass follows): shared 9.18 "Time labels 
 3. **The chart's name says "estimated"** for Journey's projection, names the goal as reached instead of a date once passed (a held goal cannot reach Journey: it needs a weekly pace), and with no weigh-in since the goal began it no longer says "<start weight> now".
 4. **Goal range:** the option is hidden until two weigh-ins since the goal began (the simpler correct choice); a stale pick falls back to Recent, so the caption and name always describe the window drawn.
 5. **`indexDates`** divides by `length - 1` only in trend mode (two or more weigh-ins); `gdChartMode(1)` is "one" (tested in `gd-chart-maths.test.ts`), so no NaN. Comment added, no code change.
+6. **Owner request, 2026-12-11: more space between the main and side columns of Overview, Journey and Plan.** The desktop grid's column gap went from 24 to 48 (shared 6 scale stops at 32, so 48 is the next multiple of 8 above it); the side column keeps its 336 px and the main column gives up the width. Below 1280 the sections are one column, so no gap applies there.
 
 ### 2026-12-11, docs pass after pull requests 403, 410, 411 and 412 (O324 to O333)
 
