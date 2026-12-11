@@ -9,7 +9,7 @@ import {
   type ComponentRef,
 } from 'react';
 import type { LayoutChangeEvent, View } from 'react-native';
-import { activeKey, isRtl, thumbPlace, type ThumbBox } from '@gymos/ui';
+import { activeKey, isRtl, thumbPlace, useGlassDeckMode, type ThumbBox } from '@gymos/ui';
 import { gdSegmentBoxes, sameBoxes } from './gd-thumb-measure';
 
 /**
@@ -53,7 +53,9 @@ export const useGdSegmented = (keys: readonly string[], value: string | null) =>
     },
     [],
   );
+  const mode = useGlassDeckMode();
   return {
+    mode,
     place: thumbPlace(measured ? box : null, trackWidth, isRtl()),
     jump: !settled,
     track,

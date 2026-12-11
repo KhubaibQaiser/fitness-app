@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_SEGMENTED, GlassDeckRecipe } from '@gymos/ui';
 import { GdSegment } from './gd-segment';
+import { GdSegmentedRing } from './gd-segmented-ring';
 import type { GdSegmentedProps } from './gd-segmented-types';
 import { GdThumb } from './gd-thumb';
 import { useGdSegmented } from './use-gd-segmented';
@@ -29,6 +30,7 @@ export const GdSegmented = ({
 }: GdSegmentedProps) => {
   const spec = GD_SEGMENTED[variant];
   const {
+    mode,
     place,
     jump,
     track: trackRef,
@@ -101,8 +103,10 @@ export const GdSegmented = ({
       role="group"
       aria-label={label}
       onLayout={onTrackLayout}
+      {...{ dataSet: { gdSeg: mode } }}
       style={spec.lastAtFoot ? { flex: 1 } : undefined}
     >
+      <GdSegmentedRing />
       {spec.flat ? (
         // The quiet tabs keep the inset edge and lose the outer shadow. It falls outside the track, so a clip removes it.
         <View style={{ overflow: 'hidden', borderRadius: spec.trackRadius }}>{track}</View>

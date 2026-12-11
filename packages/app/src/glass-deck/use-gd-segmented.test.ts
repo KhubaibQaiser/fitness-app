@@ -3,7 +3,12 @@ import { activeKey, thumbPlace } from '../../../ui/src/glass-deck/gd-thumb-maths
 import { commit, render, resetRuntime } from './fake-react-test-runtime';
 
 vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
-vi.mock('@gymos/ui', () => ({ activeKey, thumbPlace, isRtl: () => false }));
+vi.mock('@gymos/ui', () => ({
+  activeKey,
+  thumbPlace,
+  isRtl: () => false,
+  useGlassDeckMode: () => 'light',
+}));
 
 beforeEach(() => {
   resetRuntime();
