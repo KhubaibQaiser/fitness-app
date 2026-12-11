@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { useSafeAreaInsets } from '@gymos/platform';
@@ -11,7 +11,6 @@ import { isNetworkFailure } from '../home/today-queue';
 import { parseTodayDeck } from './today-deck-data';
 import { deckLayout } from './today-deck-layout';
 import { actionHref, deckView } from './today-deck-queue';
-import { TodayFixtureContext } from './today-fixture-context';
 import { useDeckState } from './use-deck-state';
 import { useLoadPhase } from './use-load-phase';
 import { useTodaySource } from './use-today-source';
@@ -25,8 +24,6 @@ const NO_COUNTS = { all: 0, overdue: 0, draft: 0, flag: 0 } as const;
 export const useTodayDeck = () => {
   const router = useRouter();
   const today = useTodaySource();
-  const fixture = useContext(TodayFixtureContext);
-  const instant = fixture?.kind === 'loading' && fixture.instant === true;
   const { width, height } = useWindowDimensions();
   const layout = deckLayout(width, height, useSafeAreaInsets().bottom, useGdContentStart());
   const reduced = useReducedMotion();
@@ -46,7 +43,7 @@ export const useTodayDeck = () => {
   const badData = parsed !== null && !parsed.ok;
 
   // Data that comes too late in the hand-off from sign-in waits for the skeleton to land (O200).
-  const load = useLoadPhase(useHandoffDataHold(data !== null || badData), attempt, instant);
+  const load = useLoadPhase(useHandoffDataHold(data !== null || badData), attempt);
   const state = useDeckState(load.phase === 'ready' ? data : null, reduced, today.startFilter);
   const deck = state.deck;
   // The queue, mode, counts and visible list change only with the deck, never on a frame or a timer.

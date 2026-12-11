@@ -49,7 +49,7 @@ export const AccountScreen = () => {
         <View className="app">
           <View aria-labelledby={titleId} className="col">
             <GdScreenScroll>
-              <View className="head">
+              <View testID="account-block-head" className="head">
                 <Text render="h1" id={titleId} className="h1">
                   Account
                 </Text>
@@ -61,7 +61,7 @@ export const AccountScreen = () => {
                   </View>
                 </View>
               </View>
-              <View ref={motion.pane as never} aria-busy={m.loading}>
+              <View testID="account-block-pane" ref={motion.pane as never} aria-busy={m.loading}>
                 <GlassDeckSurface depth="mid" radius={28} className="pane">
                   {m.failed ? (
                     <View className="note">

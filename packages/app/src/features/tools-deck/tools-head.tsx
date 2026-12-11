@@ -17,7 +17,7 @@ export const ToolsHead = ({
   guidesOpen: boolean;
   onGuides: () => void;
 }) => (
-  <View className="head">
+  <View testID="tools-block-head" className="head">
     <Text render="h1" id={titleId} className="h1">
       Tools
     </Text>

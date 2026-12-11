@@ -15,6 +15,7 @@ export const InboxHead = ({ layout, theme }: { layout: InboxLayout; theme: 'ligh
   const phone = layout.list === 'phone';
   return (
     <View
+      testID="inbox-block-head"
       style={{
         height: layout.headHeight,
         paddingBottom: phone ? 12 : 0,

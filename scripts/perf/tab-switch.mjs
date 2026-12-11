@@ -6,6 +6,8 @@
 //        CHROME_CHANNEL=chrome uses the installed Chrome (default: Playwright's chromium)
 //        LATENCY_MS=150 adds that round-trip delay to every browser request (CDP), as vitals-flow.mjs does; the local
 //        API and server render are otherwise near zero, so without it a switch costs about 60 ms and a skeleton can't show
+//        FIRST_VISIT=1 loads the starting tab fresh before each tap, so the target is a first visit (empty query
+//        cache); without it a tap is a return visit (cache warm)
 //        ONLY=Today,Clients limits the tabs, RUNS=10 the taps per tab (after one warm-up)
 //        WIDTHS=390,1440 sets the viewports (default both: dock at 390, sidebar at 1440)
 import { mkdirSync } from 'node:fs';
@@ -33,7 +35,7 @@ const RUNS = Number(process.env.RUNS ?? 10);
 const WIDTHS = (process.env.WIDTHS ?? '390,1440').split(',').map(Number);
 
 // Runs in the page: samples every frame after the tap. A route has painted when the URL is the target's and
-// #main shows its skeleton ([data-testid="route-skeleton"]) or its title; it is loaded when the title shows and no skeleton is left.
+// #main shows its skeleton ([data-testid="today-skeleton-card-0"]) or its title; it is loaded when the title shows, no skeleton is left and (Today) the cards are in.
 const WATCH = ({ path, title }) =>
   new Promise((resolve, reject) => {
     const t0 = performance.now();
@@ -41,9 +43,14 @@ const WATCH = ({ path, title }) =>
     const tick = () => {
       const main = document.querySelector('#main');
       const here = location.pathname === path && main !== null;
-      const skeleton = here && main.querySelector('[data-testid="route-skeleton"]') !== null;
-      const titled = here && main.innerText.trimStart().startsWith(title);
-      if (first === null && (skeleton || titled)) first = performance.now() - t0;
+      const skeleton = here && main.querySelector('[data-testid="today-skeleton-card-0"]') !== null;
+      // Today's title and frame draw before its answer does; its actions leave their dimmed .4 when the cards are in.
+      const actions = main?.querySelector('[data-testid="today-block-actions"]');
+      const dim =
+        title === 'Today' && (actions === null || Number(getComputedStyle(actions).opacity) < 0.9);
+      const shown = here && main.innerText.trimStart().startsWith(title);
+      const titled = shown && !dim;
+      if (first === null && (skeleton || shown)) first = performance.now() - t0;
       if (titled && !skeleton) return resolve({ first, ready: performance.now() - t0 });
       if (performance.now() - t0 > 10_000) return reject(new Error(`${path} not loaded in 10 s`));
       requestAnimationFrame(tick);
@@ -85,8 +92,14 @@ try {
         // Start from a different tab each time, and let the last screen settle.
         const [fromLabel, fromPath] =
           TABS[(TABS.findIndex(([l]) => l === label) + 1 + (i % 4)) % 5];
-        await page.locator('[aria-label="Main"]').getByText(fromLabel, { exact: true }).click();
-        await page.waitForURL((u) => u.pathname === fromPath);
+        if (process.env.FIRST_VISIT) {
+          // A fresh load of the tab the tap starts on: the query cache is empty, so the target is a first visit.
+          await page.goto(base + fromPath);
+          await page.waitForSelector('#main', { state: 'visible' });
+        } else {
+          await page.locator('[aria-label="Main"]').getByText(fromLabel, { exact: true }).click();
+          await page.waitForURL((u) => u.pathname === fromPath);
+        }
         await page.waitForTimeout(1200);
         const watch = page.evaluate(WATCH, { path, title: label });
         await page.locator('[aria-label="Main"]').getByText(label, { exact: true }).click();

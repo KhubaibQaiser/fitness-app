@@ -10,8 +10,7 @@ import type { DeckFilter } from './today-deck-queue';
 
 export type TodayFixtureStep = { afterMs: number; raw: unknown };
 export type TodayFixture =
-  /** `instant`: the route's waiting shape (`loading.tsx`), skeleton from the first frame and no time-out. */
-  | { kind: 'loading'; instant?: true }
+  | { kind: 'loading' }
   | { kind: 'error'; network: boolean }
   | {
       kind: 'data';
