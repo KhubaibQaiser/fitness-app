@@ -1,20 +1,30 @@
 'use client';
 
-import { useId } from 'react';
+import { lazy, Suspense } from 'react';
 import { Text, View } from 'tamagui';
 import { GD_BUTTON, GdIcon } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
 import { GdSheet } from '../../glass-deck/gd-sheet';
+import { loadNoteLibrary } from './client-page-note-library';
+import { ClientPageNoteLinkForm } from './client-page-note-link-form';
 import { NOTE_TOOLS, type NoteSheetModel } from './use-client-page-note-sheet';
 
+// Tiptap and DOMPurify need a DOM: the editor loads in the browser when the sheet first opens.
+const EnrichedTextInput = lazy(() =>
+  loadNoteLibrary().then((m) => ({ default: m.EnrichedTextInput })),
+);
+
 const BOX = { height: GD_BUTTON.actHeight, radius: GD_BUTTON.actRadius };
+// Links are added with the Link tool only: typed addresses are not turned into links.
+const NO_AUTOLINK = null;
 
 /**
  * The Add note sheet (design 5.12): the shared sheet as a form with one required rich text field (shared 9.26):
- * a toolbar of four tools that never take the caret, the text area, the error line; then Cancel and Save note.
+ * a toolbar of five tools that never take the caret, the link form when Link is pressed, the editor, the error
+ * line; then Cancel and Save note.
  */
 export const ClientPageNoteSheet = ({ s, name }: { s: NoteSheetModel; name: string }) => {
-  const id = useId();
+  const { id } = s;
   const bad = s.error !== '';
   return (
     <GdSheet
@@ -47,36 +57,36 @@ export const ClientPageNoteSheet = ({ s, name }: { s: NoteSheetModel; name: stri
                 className="rtt"
                 aria-label={t.name}
                 aria-pressed={s.pressed[t.id]}
+                aria-expanded={t.id === 'link' ? s.form !== null : undefined}
                 onClick={() => s.onTool(t.id)}
               >
                 {t.id === 'bold' ? (
                   <b>B</b>
                 ) : t.id === 'italic' ? (
                   <em>I</em>
+                ) : t.id === 'link' ? (
+                  <u>Link</u>
                 ) : (
                   <GdIcon name={t.id} color="currentColor" />
                 )}
               </button>
             ))}
           </View>
-          <section
-            ref={s.bindArea}
-            id={`${id}-a`}
-            className="ta"
-            contentEditable
-            suppressContentEditableWarning
-            role="textbox"
-            aria-multiline
-            aria-required
-            aria-labelledby={`${id}-l`}
-            aria-describedby={`${id}-e`}
-            aria-invalid={bad || undefined}
-            onInput={s.onInput}
-            onPaste={s.onPaste}
-            onDrop={s.onDrop}
-            onDragOver={(e) => e.preventDefault()}
-            onKeyDown={s.onKeyDown}
-          />
+          {s.form === null ? null : <ClientPageNoteLinkForm s={s} form={s.form} />}
+          <View ref={s.area} id={`${id}-a`} className="ta">
+            <Suspense fallback={null}>
+              <EnrichedTextInput
+                ref={s.editor}
+                autoFocus
+                scrollEnabled={false}
+                linkRegex={NO_AUTOLINK}
+                onChangeText={s.onChangeText}
+                onChangeState={s.onChangeState}
+                onChangeSelection={s.onChangeSelection}
+                onLinkDetected={s.onLinkDetected}
+              />
+            </Suspense>
+          </View>
         </View>
         <Text id={`${id}-e`} role="alert" className="fe">
           {s.error}

@@ -408,7 +408,7 @@ export const api = {
     /** The newest 100, newest first (needs notes.read). */
     list: (clientId: string) =>
       request<{ items: T.CoachNote[] }>('GET', `/v1/clients/${clientId}/notes`),
-    /** Needs notes.write; `body` is 1 to 4000 characters. */
+    /** Needs notes.write; `body` is HTML, 1 to 4000 characters, cleaned by the API (422 NOTE_REFUSED when it cannot be). */
     create: (clientId: string, body: string) =>
       request<T.CoachNote>('POST', `/v1/clients/${clientId}/notes`, { body }),
   },

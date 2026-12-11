@@ -1,6 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { MATRIX } from '@gymos/core/rbac';
 import {
+  cleanNoteHtml,
   collectClientSignature,
   createClient,
   createNote,
@@ -8,7 +9,6 @@ import {
   getClient,
   getCredentialsPdfData,
   goalProgressPct,
-  isSafeNoteBody,
   latestWeightKg,
   listCheckIns,
   listClients,
@@ -332,9 +332,9 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'notes.write', clientId);
-      const { body } = c.req.valid('json');
-      // Only bold, italic, lists and http/https/mailto links may be stored; the message names no rule.
-      if (!isSafeNoteBody(body))
+      // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
+      const body = cleanNoteHtml(c.req.valid('json').body);
+      if (body === null)
         throw new ProblemError(
           422,
           'NOTE_REFUSED',

@@ -1,55 +1,105 @@
 import { describe, expect, it } from 'vitest';
-import { isSafeNoteBody, NOTE_BODY_MAX } from './note-body';
+import { cleanNoteHtml, NOTE_BODY_MAX } from './note-body';
 
-describe('isSafeNoteBody', () => {
+describe('cleanNoteHtml', () => {
   it.each([
-    ['plain text', 'Ate well this week.'],
-    ['bold and italic', '**Strong** week, *steady* sleep.'],
-    ['a bulleted list', '- more water\n- less sugar'],
-    ['a numbered list', '1. walk\n2. lift'],
-    ['an https link', 'See [the guide](https://example.com/guide?a=1&b=2).'],
-    ['an http link', '[old site](http://example.com)'],
-    ['a mailto link', '[write](mailto:coach@example.com)'],
-    ['a link with parentheses', '[wiki](https://en.wikipedia.org/wiki/Oat_(grain))'],
-    ['a less-than sign that is not a tag', 'Weight < 80 kg, mood <3'],
-    ['escaped marks', 'Score 5 \\* 2'],
-    ['a tab', 'Sets:\t3'],
-    ['exactly the limit', 'a'.repeat(NOTE_BODY_MAX)],
-  ])('accepts %s', (_, body) => {
-    expect(isSafeNoteBody(body)).toBe(true);
+    ['bold and italic', '<p>Good <b>week</b>, <i>steady</i> sleep.</p>'],
+    ['strong and em', '<p><strong>Strong</strong> <em>steady</em></p>'],
+    ['both lists', '<ul><li>more water</li><li>less sugar</li></ul><ol><li>walk</li></ol>'],
+    ['an https link', '<p>See <a href="https://example.com/guide?a=1&amp;b=2">the guide</a>.</p>'],
+    ['an http link', '<p><a href="http://example.com">old site</a></p>'],
+    ['a mailto link', '<p><a href="mailto:coach@example.com">write</a></p>'],
+    ['a line break', '<p>one</p><br><p>two</p>'],
+    ['entities in text', '<p>Weight &lt; 80 kg &amp; mood &lt;3 &nbsp;</p>'],
+    ['formatting inside a list', '<ul><li><b>Walk</b> <a href="https://x.io/a">here</a></li></ul>'],
+  ])('keeps %s exactly', (_, body) => {
+    expect(cleanNoteHtml(body)).toBe(body);
   });
 
   it.each([
-    ['a script tag', '<script>alert(1)</script>'],
-    ['an image with onerror', '<img src=x onerror=alert(1)>'],
-    ['a closing tag', 'hi </p>'],
-    ['an HTML comment', 'a <!-- x --> b'],
-    ['an autolink', '<javascript:alert(1)>'],
-    ['a javascript link', '[x](javascript:alert(1))'],
-    ['an upper-case javascript link', '[x](JAVASCRIPT:alert(1))'],
-    ['an entity-split javascript link', '[x](java&#x09;script:alert(1))'],
-    ['a named entity in a link', '[x](javascript&colon;alert(1))'],
-    ['a data link', '[x](data:text/html,<b>x</b>)'],
-    ['a data link without html', '[x](data:text/plain,hi)'],
-    ['a vbscript link', '[x](vbscript:msgbox(1))'],
-    ['a relative link', '[x](/admin)'],
-    ['a scheme-relative link', '[x](//evil.example)'],
-    ['a tel link', '[x](tel:123)'],
-    ['a link with a title', '[x](https://example.com "t")'],
-    ['an angle-bracket link', '[x](<https://example.com>)'],
-    ['a link with a backslash', '[x](https:\\\\evil.example)'],
-    ['an unclosed link', '[x](https://example.com'],
-    ['an empty link', '[x]()'],
-    ['an image', '![x](https://example.com/a.png)'],
-    ['a reference definition', '[x]: javascript:alert(1)'],
-    ['a NUL character', 'a\u0000b'],
+    ['the editor wrapper', '<html><p>x</p></html>', '<p>x</p>'],
+    ['upper-case tags', '<P><B>x</B></P>', '<p><b>x</b></p>'],
+    ['every attribute but href', '<p class="x" style="color:red" onclick="a()">x</p>', '<p>x</p>'],
+    ['on* on a kept tag', '<b onmouseover=alert(1)>x</b>', '<b>x</b>'],
+    [
+      'extra attributes on a link',
+      '<a href="https://x.io" target="_top" onclick="x()">x</a>',
+      '<a href="https://x.io">x</a>',
+    ],
+    ['a script and its code', '<script>alert(1)</script><p>x</p>', '<p>x</p>'],
+    ['a script in mixed case', '<ScRiPt>alert(1)</sCrIpT><p>x</p>', '<p>x</p>'],
+    ['a style block', '<style>p{color:red}</style><p>x</p>', '<p>x</p>'],
+    ['an image with onerror', '<img src=x onerror=alert(1)><p>hi</p>', '<p>hi</p>'],
+    ['an iframe', '<iframe src="https://evil.example"></iframe><p>hi</p>', '<p>hi</p>'],
+    ['an svg with onload', '<svg onload=alert(1)><p>hi</p></svg>', '<p>hi</p>'],
+    ['other tags, keeping their text', '<u>under</u> <h1>head</h1>', '<p>under head</p>'],
+    ['a link without an address', '<a>bare</a> <b>x</b>', 'bare <b>x</b>'],
+    ['a comment', '<p>a<!-- <script>alert(1)</script> -->b</p>', '<p>ab</p>'],
+    ['a declaration', '<!DOCTYPE html><p>x</p>', '<p>x</p>'],
+    ['unclosed tags', '<p><b>bold <i>both</p>', '<p><b>bold <i>both</i></b></p>'],
+    ['tags never closed', '<ul><li>a', '<ul><li>a</li></ul>'],
+    ['stray closing tags', '</b></p>x', '<p>x</p>'],
+    ['a tag cut off at the end', '<p>hi</p><img src=x onerror=alert(1)', '<p>hi</p>'],
+    [
+      'a link inside a link',
+      '<a href="https://a.io">x<a href="https://b.io">y</a></a>',
+      '<a href="https://a.io">xy</a>',
+    ],
+    ['a quoted > inside an attribute', '<b title="a>b">x</b>', '<b>x</b>'],
+    ['self-closing forms', '<p>a<br/>b</p>', '<p>a<br>b</p>'],
+    [
+      'plain text, escaped and wrapped',
+      'Tom & Jerry: a < b > c',
+      '<p>Tom &amp; Jerry: a &lt; b &gt; c</p>',
+    ],
+  ])('cleans %s', (_, body, out) => {
+    expect(cleanNoteHtml(body)).toBe(out);
+    // Cleaning is stable, and nothing but the allow-list's bare tags and `a href` can come out.
+    expect(cleanNoteHtml(out)).toBe(out);
+    for (const tag of out.match(/<[^>]*>?/g) ?? [])
+      expect(tag).toMatch(/^<\/?(p|br|b|strong|i|em|ul|ol|li|a)>$|^<a href="https?:[^"<>\s]*">$/);
+  });
+
+  it.each([
+    ['a javascript link', '<a href="javascript:alert(1)">x</a>'],
+    ['a mixed-case javascript link', '<a href="JaVaScRiPt:alert(1)">x</a>'],
+    ['an unquoted javascript link', '<a href=javascript:alert(1)>x</a>'],
+    ['a single-quoted javascript link', "<a href='javascript:alert(1)'>x</a>"],
+    ['a leading space', '<a href=" javascript:alert(1)">x</a>'],
+    ['a hex entity-split scheme', '<a href="java&#x09;script:alert(1)">x</a>'],
+    ['a decimal entity-split scheme', '<a href="java&#9;script:alert(1)">x</a>'],
+    ['an entity-encoded scheme', '<a href="&#106;avascript:alert(1)">x</a>'],
+    ['an entity without a semicolon', '<a href="&#106avascript:alert(1)">x</a>'],
+    ['a named entity', '<a href="javascript&colon;alert(1)">x</a>'],
+    ['a tab-split scheme', '<a href="java\tscript:alert(1)">x</a>'],
+    ['a newline-split scheme', '<a href="java\nscript:alert(1)">x</a>'],
+    ['a data link', '<a href="data:text/html,<b>x</b>">x</a>'],
+    ['a vbscript link', '<a href="vbscript:msgbox(1)">x</a>'],
+    ['a relative link', '<a href="/admin">x</a>'],
+    ['a scheme-relative link', '<a href="//evil.example">x</a>'],
+    ['a tel link', '<a href="tel:123">x</a>'],
+    ['a backslash link', '<a href="https:\\\\evil.example">x</a>'],
+    ['an empty link', '<a href="">x</a>'],
+    ['a NUL in a link', '<a href="https://x.io/&#0;">x</a>'],
+    ['a NUL character', '<p>a\u0000b</p>'],
     ['an escape character', 'a\u001bb'],
     ['a DEL character', 'a\u007fb'],
     ['a C1 control character', 'a\u0085b'],
     ['a direction override', 'a‮b'],
-    ['one character over the limit', 'a'.repeat(NOTE_BODY_MAX + 1)],
     ['an empty note', ''],
+    ['white space only', '  \n '],
+    ['an empty paragraph', '<p></p>'],
+    ['an empty editor', '<html><br></html>'],
+    ['a hard space only', '<p>&nbsp;</p>'],
+    ['only a script', '<script>alert(1)</script>'],
+    ['one character over the limit', 'a'.repeat(NOTE_BODY_MAX + 1)],
+    ['a note that grows past the limit when cleaned', '<'.repeat(NOTE_BODY_MAX - 10)],
   ])('refuses %s', (_, body) => {
-    expect(isSafeNoteBody(body)).toBe(false);
+    expect(cleanNoteHtml(body)).toBeNull();
+  });
+
+  it('keeps a note at the limit', () => {
+    const body = `<p>${'a'.repeat(NOTE_BODY_MAX - 7)}</p>`;
+    expect(cleanNoteHtml(body)).toBe(body);
   });
 });

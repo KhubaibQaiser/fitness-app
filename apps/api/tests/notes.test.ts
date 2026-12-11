@@ -65,23 +65,32 @@ beforeAll(async () => {
 });
 
 describe('POST /v1/clients/{clientId}/notes', () => {
-  it('stores a note with formatting and safe links unchanged', async () => {
+  it('stores formatting and safe links exactly', async () => {
     const body =
-      '**Good** week.\n- [guide](https://example.com/a?b=1&c=2)\n1. [mail](mailto:c@x.io)';
+      '<p><b>Good</b> <i>week</i>.</p><ul><li><a href="https://example.com/a?b=1&amp;c=2">guide</a></li></ul><ol><li><a href="mailto:c@x.io">mail</a></li></ol>';
     const res = await post({ body });
     expect(res.status).toBe(200);
     expect(((await res.json()) as { body: string }).body).toBe(body);
     expect(await stored()).toContain(body);
   });
 
+  it('stores the cleaned note, not what was sent', async () => {
+    const res = await post({
+      body: '<html><p onclick="x()">Hi <img src=x onerror=alert(1)><script>alert(1)</script></p></html>',
+    });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { body: string }).body).toBe('<p>Hi </p>');
+    expect(await stored()).toContain('<p>Hi </p>');
+  });
+
   it.each([
     '<script>alert(1)</script>',
-    '<img src=x onerror=alert(1)>',
-    '[x](javascript:alert(1))',
-    '[x](JAVASCRIPT:alert(1))',
-    '[x](java&#x09;script:alert(1))',
-    '[x](data:text/html,hi)',
-    '[x](vbscript:msgbox(1))',
+    '<p></p>',
+    '<a href="javascript:alert(1)">x</a>',
+    '<a href="JAVASCRIPT:alert(1)">x</a>',
+    '<a href="java&#x09;script:alert(1)">x</a>',
+    '<a href="data:text/html,hi">x</a>',
+    '<a href="vbscript:msgbox(1)">x</a>',
     'a\u0000b',
   ])('refuses %j with a fixed 422 and stores nothing', async (body) => {
     const before = (await stored()).length;
