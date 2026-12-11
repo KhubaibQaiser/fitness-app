@@ -297,6 +297,8 @@ export {
   GD_SIDE_START,
   GD_SIDE_VAR_CSS,
   gdSideMoveCss,
+  gdSideBrandStyle,
+  gdSideTransition,
 } from './glass-deck/gd-side-css';
 export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
 export {
