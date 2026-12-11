@@ -16,7 +16,7 @@ Every top-level coach route works as Clients does:
 
 1. The server renders the shell and skeleton HTML and checks the session; the coach layout prefetches `me` and `unread` once. No page prefetches its data on the server (Today's `dehydrateToday` and the unused roster prefetch are deleted).
 2. The screen lives in its segment's client `layout.tsx`; `page.tsx` renders `null`; `loading.tsx` draws nothing, so Next commits the navigation at once and the dock's prefetch covers the route.
-3. The screen fetches its data in the browser through its TanStack Query hooks. First visit: its own loading state (the same code as the loaded screen, boxes marked and tested to 1 px). Later visits: the cached answer at once and a background refetch (provider `staleTime` 15 s).
+3. The screen fetches its data in the browser through its TanStack Query hooks. First visit: its own loading state (the same code as the loaded screen, boxes marked and tested to 1 px). Today's skeleton shows after 150 ms and no longer has to stay a minimum time once shown (owner, 2026-12-12: "Drop the minimum on first visit"; this changes the 400 ms minimum of Today design 4.1, O200). Later visits: the cached answer at once and a background refetch (provider `staleTime` 15 s).
 4. The loading mechanism stays `useQuery` with each screen's own loading, error and retry states, not `useSuspenseQuery` with `<Suspense>`.
 
 ## Why not `useSuspenseQuery`

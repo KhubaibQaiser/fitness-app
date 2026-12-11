@@ -18,8 +18,8 @@ const FILL = { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } as co
 
 /**
  * The card's waiting shape (design.md 4.1): the card's own lines as breathing blocks on far glass, with the
- * two cards behind it placed as the loaded deck's, their strips showing (O235). Shown after 150 ms, kept at
- * least 400 ms, faded out over 240 ms as the deck deals.
+ * two cards behind it placed as the loaded deck's, their strips showing (O235). Shown after 150 ms, with
+ * no minimum time, faded out over 240 ms as the deck deals.
  */
 export const TodayCardSkeleton = ({ pad, fading, reduced, backs }: TodayCardSkeletonProps) => (
   <View aria-hidden style={[{ ...FILL, opacity: fading ? 0 : 1 }, tr('fade', reduced)]}>
