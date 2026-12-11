@@ -1,7 +1,6 @@
 import {
   GD_LIST,
   GD_SHELL,
-  GD_STATUS_BAR_GAP,
   gdBreakpoint,
   gdPlateHeight,
   gdRowHeight,
@@ -34,14 +33,14 @@ const COLUMN_WIDTH = { compact: 304, desktop: 356 } as const;
 export const clientsLayout = (
   windowWidth: number,
   windowHeight: number,
-  safeTop: number,
+  topClear: number,
   safeBottom: number,
   contentStart: number = GD_SHELL.pad.start,
 ): ClientsLayout => {
   const bp = gdBreakpoint(windowWidth);
   if (bp === 'phone') {
     const frame = Math.min(windowWidth, PHONE_MAX);
-    const top = safeTop + GD_STATUS_BAR_GAP + 12;
+    const top = topClear + 12;
     return {
       bp,
       list: 'phone',

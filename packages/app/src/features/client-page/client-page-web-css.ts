@@ -1,12 +1,4 @@
-import {
-  cssBezier,
-  GD_BEZIER,
-  GD_MS,
-  GD_SKY_CLASS,
-  GD_STATUS_BAR_GAP,
-  gdFontFace,
-  gdSpringCurve,
-} from '@gymos/ui';
+import { cssBezier, GD_BEZIER, GD_MS, GD_SKY_CLASS, gdFontFace, gdSpringCurve } from '@gymos/ui';
 
 export const CLIENT_PAGE_STYLE_HREF = 'gd-client-page';
 
@@ -50,7 +42,7 @@ export const clientPageWebCss = (): string => {
     `${T} [role=group] [role=button]:focus-visible{outline-offset:-2px;}` +
     `${T} [role=status] [role=button]:focus-visible,${T} .step [role=button]:focus-visible,${T} .step [role=link]:focus-visible{outline-color:var(--gd-on-lens);outline-offset:-4px;}` +
     // The pane (3.1): the Clients card's geometry on the phone; its scroller with the 12 px padding.
-    `${T} .card2{position:absolute;inset:calc(env(safe-area-inset-top,0px) + ${GD_STATUS_BAR_GAP + 8}px) 16px calc(env(safe-area-inset-bottom,0px) + 92px);overflow:hidden;display:flex;flex-direction:column;}` +
+    `${T} .card2{position:absolute;inset:calc(var(--gd-top-clear) + 8px) 16px calc(env(safe-area-inset-bottom,0px) + 92px);overflow:hidden;display:flex;flex-direction:column;}` +
     `${T} .c-in{flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 12px 12px;}` +
     `${T} .c-in::-webkit-scrollbar{display:none;}` +
     // The roster screen under the page draws the sky: beside it from 1024 (3.2), and under it on the phone, where

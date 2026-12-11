@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 // The stylesheet only reads these from the UI package; the real one pulls in react-native.
 vi.mock('@gymos/ui', () => ({
   GD_SKY_CLASS: 'gd-sky',
-  GD_STATUS_BAR_GAP: 12,
   GD_BEZIER: new Proxy({}, { get: () => [0, 0, 1, 1] }),
   GD_MS: new Proxy({}, { get: () => 100 }),
   cssBezier: () => 'linear',

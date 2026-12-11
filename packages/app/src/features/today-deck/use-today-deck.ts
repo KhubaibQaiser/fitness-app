@@ -6,6 +6,7 @@ import { useRouter } from 'solito/navigation';
 import { useSafeAreaInsets } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
+import { useGdTopClear } from '../../glass-deck/use-gd-top-clear';
 import { useHandoffDataHold } from '../handoff/use-handoff-data-hold';
 import { isNetworkFailure } from '../home/today-queue';
 import { parseTodayDeck } from './today-deck-data';
@@ -26,7 +27,7 @@ export const useTodayDeck = () => {
   const today = useTodaySource();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const layout = deckLayout(width, height, insets.bottom, useGdContentStart(), insets.top);
+  const layout = deckLayout(width, height, insets.bottom, useGdContentStart(), useGdTopClear());
   const reduced = useReducedMotion();
   const [attempt, setAttempt] = useState(0);
 

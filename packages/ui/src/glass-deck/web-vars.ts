@@ -1,4 +1,5 @@
 import { GLASS_DECK_COLORS } from './colors';
+import { GD_TOP_CLEAR_CSS } from './gd-controls-spec';
 import { GLASS_DECK_STRENGTH, KIND_LIGHT_PCM } from './kind-lights';
 import { GLASS_DECK_MODES, type GlassDeckMode } from './mode';
 import { GLASS_DECK_SHADOWS, shadowsCss } from './shadows';
@@ -35,6 +36,7 @@ export const glassDeckVars = (mode: GlassDeckMode): Record<string, string> => {
     satMid: GLASS_BLUR.mid.saturation,
     blurNear: `${GLASS_BLUR.near.px}px`,
     satNear: GLASS_BLUR.near.saturation,
+    topClear: GD_TOP_CLEAR_CSS,
   });
   return vars;
 };

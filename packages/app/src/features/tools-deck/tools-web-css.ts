@@ -4,7 +4,6 @@ import {
   GD_MS,
   GD_SIDE_CLEAR,
   GD_SIDE_START,
-  GD_STATUS_BAR_GAP,
   gdFontFace,
   gdSideMoveCss,
   gdSpringCurve,
@@ -45,7 +44,7 @@ export const toolsWebCss = (): string => {
     `@media (min-width:1024px){${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(960px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(960px,100vw - ${GD_SIDE_CLEAR})));}}` +
     // The column (3.1, 3.2); it scrolls in the shared GdScreenScroll.
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
-    `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + ${GD_STATUS_BAR_GAP + 12}px) 16px 0;}` +
+    `${T} .col{position:absolute;inset:calc(var(--gd-top-clear) + 12px) 16px 0;}` +
     // The head starts 2 px down so the help button's −2 px overhang stays inside the scroller (owner, 2026-12-11).
     `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:54px;padding:2px 0 12px;}` +
     `${T} .h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);margin:0;}` +

@@ -9,7 +9,6 @@ vi.mock('@gymos/ui', () => ({
     headerHeight: 76,
     wideMinPx: 1440,
   },
-  GD_STATUS_BAR_GAP: 12,
   gdShellGutter: (w: number) => (w >= 1440 ? 24 : 16),
 }));
 
@@ -18,8 +17,8 @@ describe('deckLayout (design.md 2.1 to 2.4)', () => {
     const l = deckLayout(390, 844, 34);
     expect(l).toMatchObject({ bp: 'phone', phone: true, width: 390, top: 80, ring: 44 });
     expect(l.pad.bottom).toBe(34 + 84);
-    // The phone header clears the status bar by the top safe area plus the 4 px gap (shared 11).
-    expect(deckLayout(390, 844, 34, 248, 59).pad.top).toBe(59 + 12);
+    // The phone header starts at the top clearance it is given (safe area plus gap, `useGdTopClear`; shared 11).
+    expect(deckLayout(390, 844, 34, 248, 75).pad.top).toBe(75);
     expect(deckLayout(700, 900, 0).width).toBe(520);
     expect(deckLayout(1440, 900, 0).pad.start).toBe(248);
     expect(deckLayout(1440, 900, 0, 96).pad.start).toBe(96);

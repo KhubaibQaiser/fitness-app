@@ -10,6 +10,7 @@ import {
   GD_SHELL,
   GD_SIDEBAR_TOGGLE_TARGET,
   GD_SKELETON,
+  GD_STATUS_BAR_GAP,
   gdContentStart,
   gdDockBadge,
   gdDockBadgeRose,
@@ -19,6 +20,7 @@ import {
 } from './gd-controls-spec';
 import { GD_ICON_USES } from './gd-icon-strokes';
 import { activeKey, thumbPlace } from './gd-thumb-maths';
+import { glassDeckVars } from './web-vars';
 
 const doc = designDoc();
 const has = (text: string) => expect(doc).toContain(text);
@@ -315,5 +317,15 @@ describe('the sidebar toggle sits inside the sidebar, never on its edge (9.33)',
     expect(gdSidebarTogglePlace(true).start * 2 + GD_SIDEBAR_TOGGLE_TARGET).toBe(
       inset * 2 + compactWidth,
     );
+  });
+});
+
+describe('the phone header top clearance (shared 11)', () => {
+  it('is the top safe area plus 16, published once as --gd-top-clear in both themes', () => {
+    expect(GD_STATUS_BAR_GAP).toBe(16);
+    for (const mode of ['light', 'dark'] as const)
+      expect(glassDeckVars(mode)['--gd-top-clear']).toBe(
+        'calc(env(safe-area-inset-top,0px) + 16px)',
+      );
   });
 });

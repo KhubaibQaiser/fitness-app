@@ -4,7 +4,6 @@ import {
   GD_MS,
   GD_SIDE_CLEAR,
   GD_SIDE_START,
-  GD_STATUS_BAR_GAP,
   gdFontFace,
   gdSideMoveCss,
   gdSpringCurve,
@@ -29,7 +28,7 @@ export const checkInWebCss = (): string => {
     `--sp-ui:${FALLBACK};--sp-lay:${FALLBACK};--out:${cssBezier(GD_BEZIER.out)};` +
     `--f-ui:${gdFontFace('ui', 400).fontFamily};--f-display:${gdFontFace('display', 650).fontFamily};` +
     `--wellbox:inset 0 2px 4px -1px var(--gd-well-sh),inset 0 -1px 0 var(--gd-well-lo),0 1px 0 var(--gd-well-lip);` +
-    `--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);` +
+    `--safe-b:env(safe-area-inset-bottom,0px);` +
     `position:absolute;inset:0;overflow:hidden;color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
     `@supports (transition-timing-function:linear(0,1)){${T}{--sp-ui:${linear('control')};--sp-lay:${linear('layout')};}}` +
     `${T} *{box-sizing:border-box;}` +
@@ -37,7 +36,7 @@ export const checkInWebCss = (): string => {
     `${T} [role=button]:focus-visible,${T} button:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     // The column (3.1); it scrolls in the shared GdScreenScroll, `wide` into the 16 px gutters (3.7; shared 9.43).
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
-    `${T} .col{position:absolute;inset:calc(var(--safe-t) + ${GD_STATUS_BAR_GAP + 12}px) 16px 0;}` +
+    `${T} .col{position:absolute;inset:calc(var(--gd-top-clear) + 12px) 16px 0;}` +
     // The head (5.1): the round back button, the title, earlier and later.
     `${T} .head{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:52px;}` +
     `${T} .h1{flex:1;min-width:0;margin:0;font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);}` +

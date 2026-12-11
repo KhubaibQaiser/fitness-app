@@ -4,6 +4,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import { glassDeckLook, useGlassDeckMode } from '@gymos/ui';
+import { useGdTopClear } from '../../glass-deck/use-gd-top-clear';
 import { deckLayout } from './today-deck-layout';
 import { useHeroVeil } from './use-hero-veil';
 import { useRingFlight } from './use-ring-flight.native';
@@ -25,6 +26,7 @@ export const useTodayScreen = () => {
   const m = useTodayDeck();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const topClear = useGdTopClear();
   const { width, height } = useWindowDimensions();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const theme = useGlassDeckMode();
@@ -45,8 +47,13 @@ export const useTodayScreen = () => {
 
   return {
     ...m,
-    layout: deckLayout(Math.min(width, PHONE_MAX_WIDTH), height, insets.bottom),
-    safeTop: insets.top,
+    layout: deckLayout(
+      Math.min(width, PHONE_MAX_WIDTH),
+      height,
+      insets.bottom,
+      undefined,
+      topClear,
+    ),
     look,
     theme,
     visible: visible ?? [],

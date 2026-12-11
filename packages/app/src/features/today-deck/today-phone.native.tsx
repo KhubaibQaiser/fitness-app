@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { GD_STATUS_BAR_GAP, GLASS_DECK_COLORS } from '@gymos/ui';
+import { GLASS_DECK_COLORS } from '@gymos/ui';
 import { TodayActions } from './today-actions.native';
 import { KIND_COPY } from './today-deck-copy';
 import { TodayFilters } from './today-filters';
@@ -24,7 +24,7 @@ export const TodayPhone = ({ m }: { m: TodayNativeModel }) => {
         flex: 1,
         width: layout.width,
         alignSelf: 'center',
-        paddingTop: m.safeTop + GD_STATUS_BAR_GAP,
+        paddingTop: layout.pad.top,
         paddingBottom: layout.pad.bottom,
       }}
     >

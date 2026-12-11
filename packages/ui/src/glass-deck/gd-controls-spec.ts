@@ -265,7 +265,13 @@ export const GD_DOCK = {
  * The gap every phone screen header keeps below the top safe area, so it clears the status bar's glass (shared 11;
  * owner ruling, 2026-12-11). Apple gives no number for it.
  */
-export const GD_STATUS_BAR_GAP = 12;
+export const GD_STATUS_BAR_GAP = 16;
+
+/**
+ * Web: the phone header's whole top clearance (safe area plus the gap), published once as `--gd-top-clear` on every
+ * Glass Deck surface (`web-vars.ts`). Native and JS layouts get the same sum from `useGdTopClear`.
+ */
+export const GD_TOP_CLEAR_CSS = `calc(env(safe-area-inset-top,0px) + ${GD_STATUS_BAR_GAP}px)`;
 
 /** The desktop shell's content edges (9.33): the page padding, the header block, the gutter between columns. */
 export const GD_SHELL = {
