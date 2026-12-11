@@ -28,12 +28,23 @@ describe('the shared screen layer (ADR-0025)', () => {
   });
 
   it('under 1024 starts at the top safe area with no gap, and keeps the sky fixed behind', () => {
-    expect(phone).toContain('isolation:isolate;padding-top:var(--gd-safe-t);}');
+    expect(phone).toContain('overflow:clip;padding-top:var(--gd-safe-t);}');
     expect(css).not.toMatch(/env\(|--gd-top-clear|GAP/);
     // WebKit skips a viewport-sized fixed box with a negative z-index when it picks Safari's bar colour, so
     // content passes under the bars over the sky; isolation keeps the sky above the page's background.
     expect(phone).toContain('.gd-sky{position:fixed;inset:0 0 auto;height:100lvh;z-index:-1;}');
-    expect(phone).toContain('overflow:clip;isolation:isolate;');
+    // Only the signed-out window isolates: in the shell the frame is the context, so a sheet still covers the dock.
+    expect(phone).toContain('[data-gd-screen=window]{isolation:isolate;}');
+    expect(phone).not.toContain('overflow:clip;isolation:isolate;');
     expect(phone).toContain('[data-gd-dock]{padding-bottom:calc(var(--gd-safe-b) + 84px);}');
+  });
+
+  it('in a browser tab under 1024 lets the sky scroll with the page, so it shows under the bars (owner ruling)', () => {
+    // Safari clips fixed layers to the layout viewport, which ends at its bars; the installed app keeps the fixed sky.
+    expect(
+      css.endsWith(
+        `@media ${GD_DOC_MEDIA} and (display-mode:browser){[data-gd-screen][data-gd-screen] .gd-sky{position:absolute;inset:0;height:auto;}}`,
+      ),
+    ).toBe(true);
   });
 });
