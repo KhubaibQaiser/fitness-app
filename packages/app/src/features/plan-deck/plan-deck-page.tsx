@@ -10,6 +10,7 @@ import { PlanDeckSide } from './plan-deck-side';
 import { PlanDeckSkeletonHead } from './plan-deck-skeleton';
 import { PlanDeckSkeletonMeals } from './plan-deck-skeleton-meals';
 import { PlanDeckStageLine } from './plan-deck-stage-line';
+import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckModel } from './use-plan-deck';
 
 const n = (i: number) => ({ '--n': i }) as never;
@@ -37,8 +38,12 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
         <PlanDeckNote
           icon="alert"
           title="Couldn't load this plan"
-          line="The connection dropped before the plan arrived. Nothing was changed."
-          action={{ label: 'Try again', onPress: m.retry }}
+          line={READ_FAILURE_LINE[s.failure]}
+          action={
+            s.failure === 'missing' || s.failure === 'denied'
+              ? { label: 'Back to the client', onPress: m.onBack }
+              : { label: 'Try again', onPress: m.retry }
+          }
         />
       );
     case 'nogoal':

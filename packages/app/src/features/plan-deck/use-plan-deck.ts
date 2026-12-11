@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'solito/navigation';
+import { ApiError } from '@gymos/contracts';
 import { downloadBlob } from '@gymos/platform';
 import { useGlassDeckMode, useReducedMotion } from '@gymos/ui';
 import {
@@ -12,7 +13,15 @@ import {
   usePlan,
   usePlanDrift,
 } from '../../api';
-import { escapeGoesBack, pdfName, planDeckState, planDeckView, planSafety } from './plan-deck-view';
+import {
+  escapeGoesBack,
+  generateHolds,
+  isNetworkError,
+  pdfName,
+  planDeckState,
+  planDeckView,
+  planSafety,
+} from './plan-deck-view';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
 const PIN_AT = 56;
@@ -56,14 +65,22 @@ export const usePlanDeck = (clientId: string) => {
   const [pdfFailed, setPdfFailed] = useState(false);
   const scroller = useRef<HTMLElement | null>(null);
   const reasonRef = useRef<HTMLTextAreaElement | null>(null);
+  // The reason the coach gave at the safety gate: Try again after a failure sends it again, so the gate stays passed.
+  const override = useRef<string | undefined>(undefined);
+
+  const holding = generateHolds({
+    pending: generate.isPending,
+    succeeded: generate.isSuccess,
+    planId,
+    refetching: detail.isFetching || plan.isFetching || drift.isFetching,
+  });
 
   const state = planDeckState({
     detail,
     planId,
     plan,
     drift,
-    // Until the client's plans name the new draft, the screen keeps the generating look (no flash of "No plan").
-    generating: generate.isPending || (generate.isSuccess && planId === null),
+    generating: holding,
     generateError: generate.error,
   });
   const view =
@@ -72,6 +89,33 @@ export const usePlanDeck = (clientId: string) => {
       : null;
 
   const back = () => router.push(`/clients/${clientId}/meal-plan`);
+
+  // Once the new draft has been read again, the finished request is let go, so a later background refetch never
+  // brings the generating look back.
+  useEffect(() => {
+    if (generate.isSuccess && !holding) {
+      generate.reset();
+      setSay('The draft is ready to review.');
+    }
+  }, [generate, holding]);
+
+  // No failure goes unseen (owner's error rule): a failed read, and a generate failure that is not the server's
+  // answer, are logged with what they were for. No names or other personal data.
+  const failed = state.kind === 'error' ? state.failure : null;
+  const failCause = state.kind === 'error' ? state.cause : null;
+  useEffect(() => {
+    if (failed === null) return;
+    console.error('[plan.read] failed', { clientId, planId, failure: failed, cause: failCause });
+  }, [failed, failCause, clientId, planId]);
+  useEffect(() => {
+    const e = generate.error;
+    if (e === null || e instanceof ApiError) return;
+    console.error('[plan.generate] failed before the server answered', {
+      clientId,
+      network: isNetworkError(e),
+      cause: e,
+    });
+  }, [generate.error, clientId]);
 
   // The stage line rolls while the request runs (7.8; O346: it ends when the server answers).
   useEffect(() => {
@@ -92,26 +136,30 @@ export const usePlanDeck = (clientId: string) => {
   }, [state.kind]);
 
   // Escape with nothing open goes back to the client (8.2; O346 item 16). The sheet handles its own.
+  const backRef = useRef(back);
+  useEffect(() => {
+    backRef.current = back;
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || !escapeGoesBack(e.target, overlayOpen()))
         return;
       e.preventDefault();
-      back();
+      backRef.current();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  });
+  }, []);
 
-  const run = (override?: string) => {
+  const run = () => {
+    // One request at a time: Enter in the name field and a second press do nothing while one is out.
+    if (holding) return;
     const title = name.trim();
-    generate.mutate(
-      {
-        ...(title === '' ? {} : { title }),
-        ...(override === undefined ? {} : { reason: override }),
-      },
-      { onSuccess: () => setSay('The draft is ready to review.') },
-    );
+    const reason = override.current;
+    generate.mutate({
+      ...(title === '' ? {} : { title }),
+      ...(reason === undefined ? {} : { reason }),
+    });
   };
 
   const onOverride = () => {
@@ -122,7 +170,8 @@ export const usePlanDeck = (clientId: string) => {
       return;
     }
     setReasonError('');
-    run(r);
+    override.current = r;
+    run();
   };
 
   const onPdf = () => {
@@ -189,6 +238,7 @@ export const usePlanDeck = (clientId: string) => {
       generate.reset();
       run();
     },
+    generatePending: holding,
     onPdf,
     pdfBusy: pdf.isPending,
     retry,

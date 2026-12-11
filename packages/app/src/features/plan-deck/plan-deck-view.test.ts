@@ -439,3 +439,31 @@ describe('review fixes', () => {
     expect(pdfName('x'.repeat(60))).toBe(`X${'x'.repeat(39)}-Diet-Plan.pdf`);
   });
 });
+
+describe('fix round 2: failures read by their cause (owner error rule)', () => {
+  const base = {
+    planId: null,
+    plan: { data: undefined, isError: false },
+    drift: { data: undefined, isError: false },
+    generating: false,
+    generateError: null,
+  };
+  const failure = (error: unknown) =>
+    planDeckState({ ...base, detail: { data: undefined, isError: true, error } });
+  it('a 404, a 403, a 500, a dropped request and a bug each say their own thing', () => {
+    expect(failure(new ApiError(404, 'NOT_FOUND', 'Not found'))).toMatchObject({
+      failure: 'missing',
+    });
+    expect(failure(new ApiError(403, 'FORBIDDEN', 'No'))).toMatchObject({ failure: 'denied' });
+    expect(failure(new ApiError(500, 'INTERNAL', 'Oops'))).toMatchObject({ failure: 'server' });
+    expect(failure(new TypeError('Failed to fetch'))).toMatchObject({ failure: 'offline' });
+    expect(failure(new Error('undefined is not a function'))).toMatchObject({ failure: 'bug' });
+  });
+  it('a generate that fails in our code does not claim the connection dropped', () => {
+    expect(generateOutcome(new Error('boom'))).toEqual({
+      kind: 'refused',
+      line: 'Something went wrong on this screen before the draft arrived. Nothing was changed.',
+      retry: true,
+    });
+  });
+});

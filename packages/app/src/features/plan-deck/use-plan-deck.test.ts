@@ -1,0 +1,190 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@gymos/contracts';
+import type { ClientDetail, PlanDrift, PlanWithItems } from '@gymos/contracts';
+import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+
+type Q<T> = {
+  data: T | undefined;
+  isError: boolean;
+  isFetching: boolean;
+  error: unknown;
+  refetch: () => void;
+};
+const q = <T>(data: T | undefined, over: Partial<Q<T>> = {}): Q<T> => ({
+  data,
+  isError: false,
+  isFetching: false,
+  error: null,
+  refetch: vi.fn(),
+  ...over,
+});
+
+type Mocks = {
+  detail: unknown;
+  plan: unknown;
+  drift: unknown;
+  generate: {
+    isPending: boolean;
+    isSuccess: boolean;
+    error: unknown;
+    mutate: ReturnType<typeof vi.fn>;
+    reset: ReturnType<typeof vi.fn>;
+  };
+  listen: ReturnType<typeof vi.fn>;
+};
+const m = vi.hoisted((): Mocks => ({
+  detail: undefined,
+  plan: undefined,
+  drift: undefined,
+  generate: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
+  listen: vi.fn(),
+}));
+
+vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
+vi.mock('solito/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@gymos/platform', () => ({ downloadBlob: vi.fn() }));
+vi.mock('@gymos/ui', () => ({ useGlassDeckMode: () => 'light', useReducedMotion: () => false }));
+vi.mock('../../api', async () => ({
+  pickPreferredPlanId: (await import('../../api/preferred-plan')).pickPreferredPlanId,
+  useClientDetail: () => m.detail,
+  usePlan: () => m.plan,
+  usePlanDrift: () => m.drift,
+  useGeneratePlan: () => m.generate,
+  useDownloadDietPlanPdf: () => ({ isPending: false, mutate: vi.fn() }),
+}));
+vi.stubGlobal('document', { addEventListener: m.listen, removeEventListener: vi.fn() });
+
+const { usePlanDeck } = await import('./use-plan-deck');
+
+const detail = {
+  client: { id: 'c1', name: 'Demo client' },
+  goal: { id: 'g1' },
+  dietaryProfile: null,
+  plans: [{ id: 'p1', status: 'DRAFT' }],
+} as unknown as ClientDetail;
+const planOf = (items: PlanWithItems['items']): PlanWithItems =>
+  ({
+    plan: {
+      id: 'p1',
+      version: 1,
+      title: null,
+      status: 'DRAFT',
+      targets: { kcal: 2000, proteinG: 150, carbsG: 200, fatG: 70, fiberG: 30 },
+      publishedAt: null,
+      createdAt: '2026-12-11T09:00:00+05:00',
+      checkIn: null,
+    },
+    items,
+    meals: [{ mealIndex: 0, mealSlot: 'breakfast', share: 0.25, aboutKcal: 500 }],
+  }) as unknown as PlanWithItems;
+const empty = planOf([]);
+const filled = planOf([
+  {
+    id: 'i1',
+    day: 1,
+    mealIndex: 0,
+    mealSlot: 'breakfast',
+    mealName: 'x',
+    foodName: 'oats',
+    foodId: 'f1',
+    portionGrams: 50,
+    macros: { kcal: 190, proteinG: 1, fatG: 1, carbsG: 1 },
+    macrosSource: 'food_db',
+    prepNotes: null,
+    position: 0,
+  },
+]);
+const driftOf = (options: PlanDrift['options']): PlanDrift => ({
+  planId: 'p1',
+  kcalTolerancePct: 5,
+  macroTolerancePct: 5,
+  options,
+  optionsInRange: 0,
+  allergens: { solvedWith: [], checkedAgainst: [], conflicts: [] },
+});
+// What the empty draft's drift said: one empty option, which does not describe the filled draft's items.
+const staleDrift = driftOf([]);
+const freshDrift = driftOf([
+  {
+    mealIndex: 0,
+    mealSlot: 'breakfast',
+    option: 1,
+    aboutKcal: 500,
+    kcal: 190,
+    proteinG: 1,
+    fatG: 1,
+    carbsG: 1,
+    fiberG: 0,
+    empty: false,
+    offPct: -62,
+    inRange: false,
+  },
+]);
+
+beforeEach(() => {
+  resetRuntime();
+  m.listen.mockClear();
+  m.detail = q(detail);
+  m.plan = q(empty);
+  m.drift = q(staleDrift);
+  m.generate = { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() };
+});
+
+const hook = () => render(() => usePlanDeck('c1'));
+
+describe('usePlanDeck: a generate on an empty draft (O17)', () => {
+  it('holds the generating look through the stale-refetch window, then shows the draft', () => {
+    expect(hook().state.kind).toBe('none');
+    // The server answered; the plan and drift reads still hold the empty draft and are being read again.
+    m.generate.isSuccess = true;
+    m.plan = q(empty, { isFetching: true });
+    m.drift = q(staleDrift, { isFetching: true });
+    expect(hook().state.kind).toBe('generating');
+    // The plan arrived first; the drift is still the old one.
+    m.plan = q(filled);
+    expect(hook().state.kind).toBe('generating');
+    m.drift = q(freshDrift);
+    const done = hook();
+    expect(done.state.kind).toBe('plan');
+    commit();
+    expect(m.generate.reset).toHaveBeenCalled();
+  });
+  it('reads that still disagree once nothing is fetching are the error note, not a crash in render', () => {
+    m.plan = q(filled);
+    m.drift = q(staleDrift);
+    const s = hook().state;
+    expect(s).toMatchObject({ kind: 'error', failure: 'mismatch' });
+  });
+});
+
+describe('usePlanDeck: generate requests', () => {
+  beforeEach(() => {
+    m.detail = q({ ...detail, plans: [] });
+  });
+  it('Try again after a failure sends the reason given at the safety gate again', () => {
+    hook().gate.set('Cleared by a physician letter');
+    hook().onOverride();
+    expect(m.generate.mutate).toHaveBeenLastCalledWith({ reason: 'Cleared by a physician letter' });
+    m.generate.error = new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed');
+    const failed = hook();
+    expect(failed.state.kind).toBe('failed');
+    failed.onRetryGenerate();
+    expect(m.generate.mutate).toHaveBeenCalledTimes(2);
+    expect(m.generate.mutate).toHaveBeenLastCalledWith({ reason: 'Cleared by a physician letter' });
+  });
+  it('a second submit while a generate is out sends nothing', () => {
+    m.generate.isPending = true;
+    hook().onGenerate();
+    expect(m.generate.mutate).not.toHaveBeenCalled();
+  });
+});
+
+describe('usePlanDeck: Escape', () => {
+  it('listens once, not again on every render', () => {
+    hook();
+    commit();
+    hook();
+    commit();
+    expect(m.listen).toHaveBeenCalledTimes(1);
+  });
+});

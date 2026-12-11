@@ -137,6 +137,7 @@ export const planDeckView = ({
     const options = optionNos.map((n, at): PlanDeckOption => {
       const items = mine.filter((i) => i.day === n).sort((a, b) => a.position - b.position);
       const d = drift.options.find((o) => o.mealIndex === m.mealIndex && o.option === n);
+      // Impossible from the screen: `planDeckState` shows a plan only when `driftCovers` it.
       if (d === undefined)
         throw new Error(`planDeckView: no drift for meal ${m.mealIndex} option ${n}`);
       const letter = LETTERS[at] ?? String(n);
@@ -291,11 +292,17 @@ const missingOf = (detail: string | undefined): string[] => {
   }
 };
 
+/** A request the browser could not send or finish (fetch rejects with a TypeError). */
+export const isNetworkError = (error: unknown): boolean => error instanceof TypeError;
+
 export const generateOutcome = (error: unknown): GenerateOutcome => {
   if (!(error instanceof ApiError))
     return {
       kind: 'refused',
-      line: 'The connection dropped before the draft arrived. Nothing was changed.',
+      // Only a failed request reads as a dropped connection; anything else is our fault, and the hook logs it.
+      line: isNetworkError(error)
+        ? 'The connection dropped before the draft arrived. Nothing was changed.'
+        : 'Something went wrong on this screen before the draft arrived. Nothing was changed.',
       retry: true,
     };
   switch (error.code) {
@@ -322,17 +329,56 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
   }
 };
 
-type Read<T> = { data: T | undefined; isError: boolean };
+type Read<T> = { data: T | undefined; isError: boolean; error?: unknown; isFetching?: boolean };
+
+/** Why a read failed, for the error note's line (6, Error) and the log. */
+export type ReadFailure = 'offline' | 'missing' | 'denied' | 'server' | 'mismatch' | 'bug';
+
+const failureOf = (error: unknown): ReadFailure =>
+  error instanceof ApiError
+    ? error.status === 404
+      ? 'missing'
+      : error.status === 401 || error.status === 403
+        ? 'denied'
+        : 'server'
+    : isNetworkError(error)
+      ? 'offline'
+      : 'bug';
+
+export const READ_FAILURE_LINE: Readonly<Record<ReadFailure, string>> = {
+  offline: 'The connection dropped before the plan arrived. Nothing was changed.',
+  missing: 'This plan or client is no longer here. Go back to the client.',
+  denied: "You can't open this client's plan. Ask the studio owner for access.",
+  server: 'The server could not send the plan. Nothing was changed. Try again in a moment.',
+  mismatch: "The plan and its checks didn't match. Nothing was changed. Try again.",
+  bug: 'Something went wrong on this screen. Nothing was changed. Try again.',
+};
+
+/** Whether the drift answers for exactly this version and every option its items hold. */
+export const driftCovers = (p: PlanWithItems, d: PlanDrift): boolean =>
+  d.planId === p.plan.id &&
+  p.items.every((i) => d.options.some((o) => o.mealIndex === i.mealIndex && o.option === i.day));
 
 export type PlanDeckState =
   | { kind: 'loading' }
-  | { kind: 'error' }
+  | { kind: 'error'; failure: ReadFailure; cause: unknown }
   | { kind: 'none' }
   | { kind: 'generating' }
   | { kind: 'plan'; plan: PlanWithItems; drift: PlanDrift }
   | GenerateOutcome;
 
 /** Which of the screen's states shows (6): reads first, then a plan, then what a generate request answered. */
+/**
+ * A generate holds the generating look until the server answered and the client, the plan and its drift have all
+ * been read again (the draft can be an empty one filled in place, whose old reads are still cached).
+ */
+export const generateHolds = (g: {
+  pending: boolean;
+  succeeded: boolean;
+  planId: string | null;
+  refetching: boolean;
+}): boolean => g.pending || (g.succeeded && (g.planId === null || g.refetching));
+
 export const planDeckState = (s: {
   detail: Read<ClientDetail>;
   planId: string | null;
@@ -341,16 +387,32 @@ export const planDeckState = (s: {
   generating: boolean;
   generateError: unknown;
 }): PlanDeckState => {
-  if (s.detail.isError) return { kind: 'error' };
+  const fail = (q: Read<unknown>) => ({
+    kind: 'error' as const,
+    failure: failureOf(q.error),
+    cause: q.error,
+  });
+  if (s.detail.isError) return fail(s.detail);
   if (s.detail.data === undefined) return { kind: 'loading' };
+  // A generate is out or its new draft is still being read: never a stale plan or "No plan" in between.
+  if (s.generating) return { kind: 'generating' };
   if (s.planId !== null) {
-    if (s.plan.isError || s.drift.isError) return { kind: 'error' };
+    if (s.plan.isError) return fail(s.plan);
+    if (s.drift.isError) return fail(s.drift);
     if (s.plan.data === undefined || s.drift.data === undefined) return { kind: 'loading' };
     // An empty draft (O17) is filled in place by the next generate: it reads as no plan yet.
-    if (s.plan.data.items.length > 0)
-      return { kind: 'plan', plan: s.plan.data, drift: s.drift.data };
+    if (s.plan.data.items.length > 0) {
+      if (driftCovers(s.plan.data, s.drift.data))
+        return { kind: 'plan', plan: s.plan.data, drift: s.drift.data };
+      // The two reads disagree: wait while either refreshes, else say so (never a crash in render).
+      if (s.plan.isFetching === true || s.drift.isFetching === true) return { kind: 'loading' };
+      return {
+        kind: 'error',
+        failure: 'mismatch',
+        cause: new Error(`drift ${s.drift.data.planId} does not cover plan ${s.plan.data.plan.id}`),
+      };
+    }
   }
-  if (s.generating) return { kind: 'generating' };
   if (s.detail.data.goal === null) return { kind: 'nogoal' };
   return s.generateError === null ? { kind: 'none' } : generateOutcome(s.generateError);
 };
