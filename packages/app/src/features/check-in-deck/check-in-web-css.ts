@@ -1,4 +1,13 @@
-import { cssBezier, GD_BEZIER, GD_MS, gdFontFace, gdSpringCurve } from '@gymos/ui';
+import {
+  cssBezier,
+  GD_BEZIER,
+  GD_MS,
+  GD_SIDE_CLEAR,
+  GD_SIDE_START,
+  gdFontFace,
+  gdSideMoveCss,
+  gdSpringCurve,
+} from '@gymos/ui';
 
 export const CHECK_IN_STYLE_HREF = 'gd-check';
 
@@ -222,9 +231,9 @@ export const checkInWebCss = (): string => {
     `@media (max-width:359px){${T} .res-in{padding-left:16px;}${T} .side{display:none;}${T} .hn{font-size:24px;line-height:28px;}${T} .vt{font-size:20px;line-height:26px;}}` +
     // Desktop: the sidebar shell (3.2, 3.3).
     `@media (min-width:1024px){` +
-    `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(288px + min(960px,100vw - 264px)),transparent calc(568px + min(960px,100vw - 264px)));}` +
+    `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(960px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(960px,100vw - ${GD_SIDE_CLEAR})));}` +
     `${T} .app{max-width:none;}` +
-    `${T} .col{inset:24px 16px 0 248px;}` +
+    `${T} .col{inset:24px 16px 0 ${GD_SIDE_START};}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .scroll{padding-bottom:24px;}${T} .scroll.fm{padding-bottom:16px;}` +
     `${T} .head{gap:12px;}` +
     `${T} .h1{flex:none;font-size:48px;line-height:52px;letter-spacing:-.03em;}` +

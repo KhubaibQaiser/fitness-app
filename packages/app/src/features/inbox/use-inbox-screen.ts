@@ -22,6 +22,7 @@ import {
   useReducedMotion,
 } from '@gymos/ui';
 import { useMarkNotices, useNotifications, usePulse } from '../../api';
+import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { AlertTimeError } from '../notifications/alert-time';
 import {
   INBOX_WORDS,
@@ -63,7 +64,7 @@ const rowsOf = (entries: readonly InboxEntry[]) =>
 export const useInboxScreen = () => {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const layout = inboxLayout(width, insets.top, insets.bottom);
+  const layout = inboxLayout(width, insets.top, insets.bottom, useGdContentStart());
   const desktop = layout.list === 'desktop';
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });

@@ -1,4 +1,4 @@
-import { GD_COMPACT_MIN_PX, GD_SHELL } from '@gymos/ui';
+import { GD_COMPACT_MIN_PX, GD_SIDE_START, gdSideMoveCss } from '@gymos/ui';
 import { BELOW_TABLET, PALETTE_MEDIA } from './shell-layout';
 
 /** The plain panel an older screen sits on, in the shell's content area (`OldScreenFrame`). */
@@ -61,7 +61,8 @@ export const SHELL_CSS = [
   '.gymos-from-tablet{display:none!important}',
   // Important beats Tamagui's own position class.
   `.${OLD_PANEL_CLASS}{position:absolute!important;top:0;inset-inline:0;bottom:calc(84px + env(safe-area-inset-bottom))}`,
-  `@media (min-width:${GD_COMPACT_MIN_PX}px){.${OLD_PANEL_CLASS}{inset-inline-start:${GD_SHELL.pad.start}px;bottom:0}}`,
+  `@media (min-width:${GD_COMPACT_MIN_PX}px){.${OLD_PANEL_CLASS}{inset-inline-start:${GD_SIDE_START};bottom:0}}`,
+  gdSideMoveCss(`.${OLD_PANEL_CLASS}`),
   // The navigation is in the root's picture and is on both sides of every transition: the old picture is
   // dropped and the new one drawn live at once, so its thumb slides without a ghost fading where it was.
   '::view-transition-old(root){display:none}',

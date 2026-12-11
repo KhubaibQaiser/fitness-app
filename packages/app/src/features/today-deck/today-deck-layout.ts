@@ -70,6 +70,7 @@ export const deckLayout = (
   windowWidth: number,
   windowHeight: number,
   safeBottom: number,
+  contentStart: number = GD_SHELL.pad.start,
 ): DeckLayout => {
   const bp = gdBreakpoint(windowWidth);
   if (bp === 'phone') {
@@ -100,17 +101,17 @@ export const deckLayout = (
   }
   // 2.5's grid, as numbers. `--gap`, `--top` (the 76 px header + 16, the tabs' 52, 12), `--ch`.
   const gap = gdShellGutter(windowWidth);
-  const { pad } = GD_SHELL;
+  const pad = { ...GD_SHELL.pad, start: contentStart };
   const top = GD_SHELL.headerHeight + 80;
   const clamp = (lo: number, v: number, hi: number) => Math.min(Math.max(v, lo), hi);
   const twoPanes = windowWidth < THREE_PANES_MIN;
   // `--cw`: what the three panes share. The card takes what is left after the narrowest queue (272) and
   // detail (256) until it is 440; then those two grow together until the queue is 372; then the detail
   // alone, which stops at 400 (O283: the rest is open sky).
-  const cw = windowWidth - 264 - 2 * gap;
+  const cw = windowWidth - pad.start - pad.end - 2 * gap;
   const cardWidth = twoPanes ? CARD_MAX : clamp(344, cw - 528, CARD_MAX);
   const queue = twoPanes
-    ? clamp(272, windowWidth - 704 - gap, 372)
+    ? clamp(272, windowWidth - pad.start - pad.end - CARD_MAX - gap, 372)
     : clamp(272, (cw - 968) / 2 + 272, 372);
   const detail = twoPanes
     ? 0

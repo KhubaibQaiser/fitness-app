@@ -1,10 +1,11 @@
 'use client';
 
-import { Text, View, type TextStyle } from 'react-native';
-import { GD_DOCK, gdFontFace } from '@gymos/ui';
+import { Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import { GD_DOCK, GD_SIDE_EASE, gdFontFace } from '@gymos/ui';
 import type { GdDockHref } from './gd-dock-items';
 import { GdDockRing } from './gd-dock-ring';
 import { GdSegmented } from './gd-segmented';
+import { GdSidebarToggle } from './gd-sidebar-toggle';
 import { GdSpringEnter } from './gd-spring-enter';
 import { GdStill } from './gd-still';
 import { useGdDock } from './use-gd-dock';
@@ -34,14 +35,14 @@ const BRAND = {
  * after the screen's entrance; `GdShell` seats it in the reading order.
  */
 export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
-  const { away, place, variant, from, items, c, mode } = useGdDock();
+  const { away, compact, moved, place, variant, from, items, c, mode } = useGdDock();
   const sidebar = place.layout === 'sidebar';
   // Re-seated, or taking over from another screen's: it is in place at once, with no move and no fade.
   const Enter = enters ? GdSpringEnter : GdStill;
   const brand = GD_DOCK.sidebar.brand;
   return (
     <>
-      {sidebar ? (
+      {sidebar && !compact ? (
         <Enter
           from={from}
           delayMs={GD_DOCK.entranceDelayMs}
@@ -53,15 +54,26 @@ export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
         </Enter>
       ) : null}
       <GdDockRing />
+      {sidebar ? <GdSidebarToggle /> : null}
       <View
         role="navigation"
         aria-label="Main"
         aria-hidden={away || undefined}
-        {...{ dataSet: away ? { gdNav: mode, gdAway: 'on' } : { gdNav: mode } }}
+        {...{
+          dataSet: {
+            gdNav: mode,
+            ...(away ? { gdAway: 'on' } : {}),
+            ...(compact ? { gdCompact: 'on' } : {}),
+            ...(moved ? { gdMoving: 'on' } : {}),
+          },
+        }}
         style={{
           position: 'absolute',
           zIndex: GD_DOCK.zIndex,
           width: place.width,
+          ...(sidebar && moved
+            ? ({ transition: `width ${GD_SIDE_EASE}` } as unknown as ViewStyle)
+            : {}),
           ...(place.layout === 'phone'
             ? { height: place.height, bottom: place.bottom, alignSelf: 'center' }
             : { start: place.inset, top: place.inset, bottom: place.inset }),
@@ -75,6 +87,7 @@ export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
             variant={variant}
             semantics="current"
             equal={!sidebar}
+            iconOnly={compact}
             label="Main"
           />
         </Enter>

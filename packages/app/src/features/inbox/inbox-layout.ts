@@ -26,6 +26,7 @@ export const inboxLayout = (
   windowWidth: number,
   safeTop: number,
   safeBottom: number,
+  contentStart: number = GD_SHELL.pad.start,
 ): InboxLayout => {
   const bp = gdBreakpoint(windowWidth);
   if (bp === 'phone') {
@@ -46,8 +47,8 @@ export const inboxLayout = (
     bp,
     list: 'desktop',
     top: GD_SHELL.pad.top,
-    start: GD_SHELL.pad.start,
-    width: Math.min(COLUMN, windowWidth - GD_SHELL.pad.start - GD_SHELL.pad.end),
+    start: contentStart,
+    width: Math.min(COLUMN, windowWidth - contentStart - GD_SHELL.pad.end),
     headHeight: GD_SHELL.headerHeight,
     offlineGap: 8,
     padBottom: GD_SHELL.pad.bottom,

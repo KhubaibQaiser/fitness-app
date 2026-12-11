@@ -21,6 +21,7 @@ import {
 } from '@gymos/ui';
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
+import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { clientsAddressRead, clientsAddressWrite } from './clients-address';
 import { clientsFocusAfterClose, clientsIndexOf } from './clients-card-data';
 import {
@@ -97,7 +98,7 @@ const localDay = (): string => {
 export const useClientsScreen = (openId: string | null = null) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const layout = clientsLayout(width, height, insets.top, insets.bottom);
+  const layout = clientsLayout(width, height, insets.top, insets.bottom, useGdContentStart());
   const desktop = layout.list === 'desktop';
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });

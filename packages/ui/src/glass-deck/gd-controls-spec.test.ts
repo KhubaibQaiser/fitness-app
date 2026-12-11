@@ -8,11 +8,14 @@ import {
   GD_ICON_BUTTON,
   GD_SEGMENTED,
   GD_SHELL,
+  GD_SIDEBAR_TOGGLE_TARGET,
   GD_SKELETON,
+  gdContentStart,
   gdDockBadge,
   gdDockBadgeRose,
   gdInboxName,
   gdShellGutter,
+  gdSidebarTogglePlace,
 } from './gd-controls-spec';
 import { GD_ICON_USES } from './gd-icon-strokes';
 import { activeKey, thumbPlace } from './gd-thumb-maths';
@@ -79,7 +82,12 @@ describe('segmented control against doc 9.1 and 9.3', () => {
     has('each come in from `translateX(-24px)` and opacity 0 to rest');
     expect(GD_DOCK).toEqual({
       phone: { maxWidth: 360, sideMargin: 16, aboveSafeArea: 12, height: 64 },
-      sidebar: { width: 216, inset: 16, brand: { start: 42, top: 44, zIndex: 21 } },
+      sidebar: {
+        width: 216,
+        compactWidth: 64,
+        inset: 16,
+        brand: { start: 42, top: 44, zIndex: 21 },
+      },
       zIndex: 20,
       clearBelowPhone: 84,
       entranceDelayMs: 120,
@@ -282,5 +290,30 @@ describe('segmented glass', () => {
 describe('the round icon button', () => {
   it('has a touch target of 44, never smaller', () => {
     expect(GD_ICON_BUTTON.target).toBe(44);
+  });
+});
+
+describe('the content start beside the sidebar (9.33)', () => {
+  it('is 248 beside the full sidebar and 96 beside the compact one', () => {
+    expect([gdContentStart(false), gdContentStart(true)]).toEqual([248, 96]);
+  });
+});
+
+describe('the sidebar toggle sits inside the sidebar, never on its edge (9.33)', () => {
+  const { inset, width, compactWidth, brand } = GD_DOCK.sidebar;
+  it.each([
+    [false, width],
+    [true, compactWidth],
+  ])('compact=%s: the whole target is within the sidebar', (compact, w) => {
+    const { start, top } = gdSidebarTogglePlace(compact);
+    expect(start).toBeGreaterThanOrEqual(inset);
+    expect(start + GD_SIDEBAR_TOGGLE_TARGET).toBeLessThanOrEqual(inset + w);
+    expect(top).toBeGreaterThanOrEqual(inset);
+  });
+  it('opens beside the brand, not over it, and is centred in the icon column when compact', () => {
+    expect(gdSidebarTogglePlace(false).start).toBeGreaterThan(brand.start + 90);
+    expect(gdSidebarTogglePlace(true).start * 2 + GD_SIDEBAR_TOGGLE_TARGET).toBe(
+      inset * 2 + compactWidth,
+    );
   });
 });

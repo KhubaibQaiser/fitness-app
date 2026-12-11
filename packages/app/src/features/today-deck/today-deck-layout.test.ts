@@ -18,6 +18,8 @@ describe('deckLayout (design.md 2.1 to 2.4)', () => {
     expect(l).toMatchObject({ bp: 'phone', phone: true, width: 390, top: 80, ring: 44 });
     expect(l.pad.bottom).toBe(34 + 84);
     expect(deckLayout(700, 900, 0).width).toBe(520);
+    expect(deckLayout(1440, 900, 0).pad.start).toBe(248);
+    expect(deckLayout(1440, 900, 0, 96).pad.start).toBe(96);
     expect(deckLayout(360, 640, 0)).toMatchObject({ narrow: true, tiny: true });
   });
 });

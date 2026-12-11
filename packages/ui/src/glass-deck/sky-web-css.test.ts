@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gdSideAt } from './gd-side-css';
 import { skyWebCss } from './sky-web-css';
 
 describe('skyWebCss', () => {
@@ -12,19 +13,19 @@ describe('skyWebCss', () => {
     const css = skyWebCss();
     expect(css).toContain('.gd-veil{position:absolute;inset:0;background:var(--gd-veil);}');
     expect(css).toContain(
-      '@media (min-width:1024px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 460px,transparent 700px);}}',
+      `@media (min-width:1024px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) ${gdSideAt(212)},transparent ${gdSideAt(452)});}}`,
     );
     expect(css).toContain(
-      '@media (min-width:1280px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 540px,transparent 820px);}}',
+      `@media (min-width:1280px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) ${gdSideAt(292)},transparent ${gdSideAt(572)});}}`,
     );
   });
-  it("carries the veil to the Inbox's 680 px column at the shell's 248 edge (inbox design.md 3.6)", () => {
+  it("carries the veil to the Inbox's 680 px column at the shell's content edge (inbox design.md 3.6)", () => {
     const css = skyWebCss();
     expect(css).toContain(
-      '@media (min-width:1024px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 968px,transparent 1148px);}}',
+      `@media (min-width:1024px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) ${gdSideAt(720)},transparent ${gdSideAt(900)});}}`,
     );
     expect(css).toContain(
-      '@media (min-width:1280px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 968px,transparent 1248px);}}',
+      `@media (min-width:1280px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) ${gdSideAt(720)},transparent ${gdSideAt(1000)});}}`,
     );
   });
 });
