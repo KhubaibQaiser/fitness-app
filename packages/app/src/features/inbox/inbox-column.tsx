@@ -42,11 +42,7 @@ export const InboxColumn = ({ m }: { m: InboxScreenModel }) => {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={m.plate ? [2] : []}
-        style={[
-          { flex: 1 },
-          m.desktop ? null : { borderTopStartRadius: 24, borderTopEndRadius: 24 },
-          CONTAIN,
-        ]}
+        style={[{ flex: 1 }, CONTAIN]}
         contentContainerStyle={{ paddingBottom: layout.padBottom }}
       >
         <InboxHead layout={layout} theme={m.theme} />
