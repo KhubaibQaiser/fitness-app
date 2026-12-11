@@ -204,6 +204,43 @@ describe('planDrift', () => {
     ).toBe(true);
   });
 
+  it("measures a snack against the engine's snack shape, and lunch against the rest (S06 part 8)", () => {
+    // 4 meals at 2000 kcal: the snack is 240 kcal at 14% protein, 29% fat, 57% carbs (8.4 g P,
+    // 7.7 g F, 34.2 g C), not the day's split (18 g P, 7.2 g F, 24 g C at its 12% share).
+    const fourMeals = { ...plan, mealCount: 4 as const };
+    const snack = (macros: Partial<s.ItemMacros>) => ({
+      day: 1,
+      mealIndex: 2,
+      mealSlot: 'snack' as const,
+      macros: { kcal: 240, proteinG: 8.4, fatG: 7.7, carbsG: 34.2, ...macros },
+    });
+    const tol = { kcalTolerancePct: 5, macroTolerancePct: 10 };
+    const inRange = (items: Parameters<typeof planDrift>[1]) =>
+      planDrift(fourMeals, items, tol).options.find((o) => o.mealIndex === 2)?.inRange;
+    expect(inRange([snack({})])).toBe(true);
+    expect(inRange([snack({ proteinG: 18, fatG: 7.2, carbsG: 24 })])).toBe(false);
+    // Lunch (share 0.35) carries the protein the snack doesn't: 150 - 8.4 over 0.88 of the day.
+    const lunchProtein = ((150 - 8.4) * 0.35) / 0.88;
+    const lunch = planDrift(
+      fourMeals,
+      [
+        {
+          day: 1,
+          mealIndex: 1,
+          mealSlot: 'lunch',
+          macros: {
+            kcal: 700,
+            proteinG: lunchProtein,
+            fatG: ((60 - (240 * 0.29) / 9) * 0.35) / 0.88,
+            carbsG: ((200 - (240 * 0.57) / 4) * 0.35) / 0.88,
+          },
+        },
+      ],
+      tol,
+    ).options.find((o) => o.mealIndex === 1);
+    expect(lunch?.inRange).toBe(true);
+  });
+
   it('puts an option out of range when a macro is off its share, though kcal is on', () => {
     // Breakfast share 0.28: protein target 150 g -> 42 g; option 1 is far under, option 2's fat is far over.
     const drift = planDrift(

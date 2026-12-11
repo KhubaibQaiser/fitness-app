@@ -12,15 +12,13 @@ import {
   assertNoRestrictedFoods,
   computeTargets,
   MEAL_TEMPLATES,
+  mealTargets,
   solveMeal,
   solveWeek,
-  type CandidateFood,
+  withinBand,
   type MacroTargets,
-  type MealTemplateEntry,
   type NutritionRefusal,
   type SolvedDay,
-  type SolvedMeal,
-  type SolverConfig,
   type SolverError,
 } from '@gymos/core/nutrition';
 import { iso, nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
@@ -76,33 +74,6 @@ export type GenerateOptions = {
   ai: AiConfig;
   /** Client-supplied key; same key+client SUCCEEDED within 24h returns that plan. */
   idempotencyKey?: string;
-};
-
-/**
- * `solveMeal` with the recovery policy `solveDay` uses: excluding foods already placed can make
- * one seed miss tolerance, so retry with `:rN`. Shared by generation and regenerate-meal.
- */
-const solveMealWithRecovery = (
-  mealIndex: number,
-  template: MealTemplateEntry,
-  targets: MacroTargets,
-  candidates: readonly CandidateFood[],
-  config: SolverConfig,
-  usedElsewhere: ReadonlySet<string>,
-): Result<SolvedMeal, SolverError> => {
-  let solved = solveMeal(mealIndex, template, targets, candidates, config, usedElsewhere);
-  for (let recovery = 0; !solved.ok && recovery < 8; recovery += 1) {
-    if (solved.error.code !== 'SOLVER_INFEASIBLE') return solved;
-    solved = solveMeal(
-      mealIndex,
-      template,
-      targets,
-      candidates,
-      { ...config, seed: `${config.seed}:r${recovery}` },
-      usedElsewhere,
-    );
-  }
-  return solved;
 };
 
 /** Safety gates run in code, before anything else (spec §11). */
@@ -876,9 +847,9 @@ export const regenerateMeal = async (
     macroTolerancePct: manifest.aiConfig.macroTolerancePct,
     seed: regenSeed,
   };
-  const solved = solveMealWithRecovery(
+  // The search is exhaustive over the pool, so a retry with another seed can't find a plate in band.
+  const solved = solveMeal(
     mealIndex,
-    template,
     existing.plan.targets,
     candidates,
     mealSolverConfig,
@@ -1086,8 +1057,6 @@ export type OptionDrift = {
   inRange: boolean;
 };
 
-const pctOff = (value: number, target: number): number => Math.abs((value - target) / target) * 100;
-
 const optionFiberKey = (mealIndex: number, option: number) => `${mealIndex}:${option}`;
 
 /** Each option's fiber from the catalog (items carry no fiber), in one aggregate query. */
@@ -1115,7 +1084,10 @@ export type PlanDrift = {
 
 /**
  * The rule publish applies: an option is in range when its kcal are within `kcalTolerancePct` of its
- * meal's share (Plan design 5.5) and each targeted macro within `macroTolerancePct` of its share. A meal with no option is off, so publish asks for the acknowledgement.
+ * meal's share of the day's kcal (Plan design 5.5) and each targeted macro within `macroTolerancePct`
+ * of the meal's macro target. Meal targets come from the engine (`mealTargets`): the equal share of
+ * each macro, except a snack, which has its own macro shape while the main meals share the rest.
+ * A meal with no option is off, so publish asks for the acknowledgement.
  */
 export const planDrift = (
   plan: { targets: s.PlanTargets; mealCount: 3 | 4 | 5 | null },
@@ -1128,13 +1100,16 @@ export const planDrift = (
   { kcalTolerancePct, macroTolerancePct }: { kcalTolerancePct: number; macroTolerancePct: number },
   fiberByOption: ReadonlyMap<string, number> = new Map(),
 ): PlanDrift => {
-  const macroInBand = (value: number, target: number) =>
-    target <= 0 || pctOff(value, target) <= macroTolerancePct;
+  // The targets the engine aims each meal at (core `mealTargets`), checked with the engine's band.
+  // The default template for the plan's meal count: generation passes no `SolverConfig.template`.
+  // A kitchen template (ADR-0024) must be stored with the plan and read here, or publish would
+  // measure a different template than the engine solved.
+  const goals =
+    plan.mealCount === null ? [] : mealTargets(MEAL_TEMPLATES[plan.mealCount], plan.targets);
   const pattern = planMeals(plan);
   const meals: {
     mealIndex: number;
     mealSlot: PlanMeal['mealSlot'];
-    share?: number;
     aboutKcal: number | null;
   }[] =
     pattern.length > 0
@@ -1142,11 +1117,12 @@ export const planDrift = (
       : [...new Map(items.map((i) => [i.mealIndex, i.mealSlot] as const))]
           .sort(([a], [b]) => a - b)
           .map(([mealIndex, mealSlot]) => ({ mealIndex, mealSlot, aboutKcal: null }));
-  const options = meals.flatMap(({ mealIndex, mealSlot, share, aboutKcal }): OptionDrift[] => {
+  const options = meals.flatMap(({ mealIndex, mealSlot, aboutKcal }): OptionDrift[] => {
     const ofMeal = items.filter((i) => i.mealIndex === mealIndex);
     const numbers = [...new Set(ofMeal.map((i) => i.day))].sort((a, b) => a - b);
     return (numbers.length > 0 ? numbers : [1]).map((option) => {
       const own = ofMeal.filter((i) => i.day === option);
+      const goal = goals[mealIndex];
       const kcal = own.reduce((sum, i) => sum + i.macros.kcal, 0);
       const proteinG = own.reduce((sum, i) => sum + i.macros.proteinG, 0);
       const fatG = own.reduce((sum, i) => sum + i.macros.fatG, 0);
@@ -1165,14 +1141,18 @@ export const planDrift = (
         carbsG,
         fiberG: fiberByOption.get(optionFiberKey(mealIndex, option)) ?? 0,
         empty,
-        offPct: about === null ? null : Math.round(((kcal - about) / about) * 100),
+        // Off the unrounded target, as `inRange` measures it ("about N kcal" is only the label).
+        offPct:
+          about === null || goal === undefined
+            ? null
+            : Math.round(((kcal - goal.kcal) / goal.kcal) * 100),
         inRange:
           about !== null &&
-          share !== undefined &&
-          pctOff(kcal, about) <= kcalTolerancePct &&
-          macroInBand(proteinG, plan.targets.proteinG * share) &&
-          macroInBand(fatG, plan.targets.fatG * share) &&
-          macroInBand(carbsG, plan.targets.carbsG * share),
+          goal !== undefined &&
+          withinBand({ kcal, proteinG, fatG, carbsG }, goal, {
+            kcalTolerancePct,
+            macroTolerancePct,
+          }),
       };
     });
   });

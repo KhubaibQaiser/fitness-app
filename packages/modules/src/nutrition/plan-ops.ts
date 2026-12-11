@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { assertNoRestrictedFoods } from '@gymos/core/nutrition';
+import { assertNoRestrictedFoods, portionMacros } from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { getActiveProfile, restrictedAllergenCodes } from './dietary';
 import { foodsById } from './foods';
@@ -59,13 +59,8 @@ export class PatchAllergenConflict extends Error {
   }
 }
 
-/** Pure: scale food macros to a portion. */
-export const gramsMacros = (per100g: s.Per100g, grams: number) => ({
-  kcal: Math.round((per100g.kcal * grams) / 100),
-  proteinG: Math.round(((per100g.proteinG * grams) / 100) * 10) / 10,
-  fatG: Math.round(((per100g.fatG * grams) / 100) * 10) / 10,
-  carbsG: Math.round(((per100g.carbsG * grams) / 100) * 10) / 10,
-});
+/** Pure: scale food macros to a portion, rounded as the engine rounds them (core `portionMacros`). */
+export const gramsMacros = (per100g: s.Per100g, grams: number) => portionMacros(per100g, grams);
 
 /** Pure: empty / whitespace → null; otherwise trim + cap. */
 export const normalizePlanTitle = (title: string, maxLen = 50): string | null => {
