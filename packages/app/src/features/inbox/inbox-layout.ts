@@ -1,4 +1,10 @@
-import { GD_SHELL, gdBreakpoint, type GdBreakpoint, type GdListLayout } from '@gymos/ui';
+import {
+  GD_SHELL,
+  GD_STATUS_BAR_GAP,
+  gdBreakpoint,
+  type GdBreakpoint,
+  type GdListLayout,
+} from '@gymos/ui';
 
 /** The Inbox column's box per width (design.md 3.1 to 3.5; desktop in the sidebar shell, shared 9.33). */
 export type InboxLayout = {
@@ -34,7 +40,7 @@ export const inboxLayout = (
     return {
       bp,
       list: 'phone',
-      top: safeTop + 12,
+      top: safeTop + GD_STATUS_BAR_GAP + 12,
       start: (windowWidth - frame) / 2 + GUTTER,
       width: frame - 2 * GUTTER,
       headHeight: 52,

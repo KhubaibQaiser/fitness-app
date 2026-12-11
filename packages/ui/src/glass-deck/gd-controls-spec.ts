@@ -261,6 +261,12 @@ export const GD_DOCK = {
   entranceOffsetPx: 24,
 } as const;
 
+/**
+ * The gap every phone screen header keeps below the top safe area, so it clears the status bar's glass (shared 11;
+ * owner ruling, 2026-12-11). Apple gives no number for it.
+ */
+export const GD_STATUS_BAR_GAP = 4;
+
 /** The desktop shell's content edges (9.33): the page padding, the header block, the gutter between columns. */
 export const GD_SHELL = {
   pad: { top: 24, end: 16, bottom: 24, start: 248 },

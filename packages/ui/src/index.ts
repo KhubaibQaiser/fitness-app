@@ -290,6 +290,7 @@ export {
   gdSidebarTogglePlace,
   GD_SIDEBAR_TOGGLE_TARGET,
   gdShellGutter,
+  GD_STATUS_BAR_GAP,
 } from './glass-deck/gd-controls-spec';
 export {
   GD_SIDE_CLEAR,

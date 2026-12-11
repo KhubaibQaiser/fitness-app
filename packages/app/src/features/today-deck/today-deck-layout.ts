@@ -1,4 +1,10 @@
-import { GD_SHELL, gdBreakpoint, gdShellGutter, type GdBreakpoint } from '@gymos/ui';
+import {
+  GD_SHELL,
+  GD_STATUS_BAR_GAP,
+  gdBreakpoint,
+  gdShellGutter,
+  type GdBreakpoint,
+} from '@gymos/ui';
 
 /**
  * Today's boxes per width (design.md 2.1, 2.4 and, from 1024, 2.5 in the sidebar shell), from the prototype's grid. The screen lays out with
@@ -71,6 +77,7 @@ export const deckLayout = (
   windowHeight: number,
   safeBottom: number,
   contentStart: number = GD_SHELL.pad.start,
+  safeTop = 0,
 ): DeckLayout => {
   const bp = gdBreakpoint(windowWidth);
   if (bp === 'phone') {
@@ -84,7 +91,7 @@ export const deckLayout = (
       tabsCompact: false,
       width,
       height: windowHeight,
-      pad: { top: 0, end: 0, bottom: safeBottom + 84, start: 0 },
+      pad: { top: safeTop + GD_STATUS_BAR_GAP, end: 0, bottom: safeBottom + 84, start: 0 },
       cols: { start: 0, end: 0, gap: 0 },
       ring: 44,
       top: STACK.peek * 2 + 8,

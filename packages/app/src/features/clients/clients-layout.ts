@@ -1,6 +1,7 @@
 import {
   GD_LIST,
   GD_SHELL,
+  GD_STATUS_BAR_GAP,
   gdBreakpoint,
   gdPlateHeight,
   gdRowHeight,
@@ -40,7 +41,7 @@ export const clientsLayout = (
   const bp = gdBreakpoint(windowWidth);
   if (bp === 'phone') {
     const frame = Math.min(windowWidth, PHONE_MAX);
-    const top = safeTop + 12;
+    const top = safeTop + GD_STATUS_BAR_GAP + 12;
     return {
       bp,
       list: 'phone',

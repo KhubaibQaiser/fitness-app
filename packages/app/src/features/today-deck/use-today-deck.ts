@@ -25,7 +25,8 @@ export const useTodayDeck = () => {
   const router = useRouter();
   const today = useTodaySource();
   const { width, height } = useWindowDimensions();
-  const layout = deckLayout(width, height, useSafeAreaInsets().bottom, useGdContentStart());
+  const insets = useSafeAreaInsets();
+  const layout = deckLayout(width, height, insets.bottom, useGdContentStart(), insets.top);
   const reduced = useReducedMotion();
   const [attempt, setAttempt] = useState(0);
 
