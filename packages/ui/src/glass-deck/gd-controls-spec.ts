@@ -249,6 +249,23 @@ export const gdContentStart = (compact: boolean): number =>
   (compact ? GD_DOCK.sidebar.compactWidth : GD_DOCK.sidebar.width) +
   GD_SHELL.gutter;
 
+/** The sidebar toggle's touch target: the 44 pt rule, with the 28 px disc inside it. */
+export const GD_SIDEBAR_TOGGLE_TARGET = 44;
+
+/**
+ * Where the sidebar toggle sits (9.33), inside the sidebar's top row: beside the brand at the row's end when
+ * open, centred over the icon column when compact. Its centre is the brand's (its top plus half its 24 line).
+ */
+export const gdSidebarTogglePlace = (compact: boolean): { start: number; top: number } => {
+  const { inset, width, compactWidth, brand } = GD_DOCK.sidebar;
+  return {
+    start: compact
+      ? inset + (compactWidth - GD_SIDEBAR_TOGGLE_TARGET) / 2
+      : inset + width - 12 - GD_SIDEBAR_TOGGLE_TARGET,
+    top: brand.top + 12 - GD_SIDEBAR_TOGGLE_TARGET / 2,
+  };
+};
+
 export const gdShellGutter = (windowWidth: number): number =>
   windowWidth >= GD_SHELL.wideMinPx ? GD_SHELL.gutterWide : GD_SHELL.gutter;
 

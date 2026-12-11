@@ -279,6 +279,8 @@ export {
   gdDockBadgeRose,
   gdInboxName,
   gdContentStart,
+  gdSidebarTogglePlace,
+  GD_SIDEBAR_TOGGLE_TARGET,
   gdShellGutter,
 } from './glass-deck/gd-controls-spec';
 export {

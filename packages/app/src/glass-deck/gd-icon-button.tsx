@@ -14,7 +14,7 @@ export const GdIconButton = ({
   name,
   onPress,
   seat,
-  target = GD_ICON_BUTTON.target,
+  tip,
   popup,
   expanded,
   disabled,
@@ -30,16 +30,18 @@ export const GdIconButton = ({
   disabled?: boolean | undefined;
   /** The disc's diameter: 44 for the auth theme toggle; shared 9.21's header button has a 28 px seat. */
   seat: number;
-  /** The touch target's size: 44 unless a button sits beside content it must not cover (the sidebar toggle). */
-  target?: number;
+  /** A tooltip on hover and keyboard focus (the sidebar's, 9.33). */
+  tip?: string | undefined;
   children: ReactNode;
 }) => {
+  const target = GD_ICON_BUTTON.target;
   return (
     <GdPressable
       role="button"
       aria-label={name}
       {...(popup === undefined ? {} : { 'aria-haspopup': 'dialog', 'aria-expanded': popup.open })}
       {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
+      {...(tip === undefined ? {} : ({ dataSet: { gdTip: tip } } as object))}
       onPress={onPress}
       {...(disabled === true ? { disabled } : {})}
       style={{ width: target, height: target, borderRadius: target / 2 }}

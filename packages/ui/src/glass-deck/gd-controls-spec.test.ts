@@ -8,12 +8,14 @@ import {
   GD_ICON_BUTTON,
   GD_SEGMENTED,
   GD_SHELL,
+  GD_SIDEBAR_TOGGLE_TARGET,
   GD_SKELETON,
   gdContentStart,
   gdDockBadge,
   gdDockBadgeRose,
   gdInboxName,
   gdShellGutter,
+  gdSidebarTogglePlace,
 } from './gd-controls-spec';
 import { GD_ICON_USES } from './gd-icon-strokes';
 import { activeKey, thumbPlace } from './gd-thumb-maths';
@@ -282,5 +284,24 @@ describe('the round icon button', () => {
 describe('the content start beside the sidebar (9.33)', () => {
   it('is 248 beside the full sidebar and 96 beside the compact one', () => {
     expect([gdContentStart(false), gdContentStart(true)]).toEqual([248, 96]);
+  });
+});
+
+describe('the sidebar toggle sits inside the sidebar, never on its edge (9.33)', () => {
+  const { inset, width, compactWidth, brand } = GD_DOCK.sidebar;
+  it.each([
+    [false, width],
+    [true, compactWidth],
+  ])('compact=%s: the whole target is within the sidebar', (compact, w) => {
+    const { start, top } = gdSidebarTogglePlace(compact);
+    expect(start).toBeGreaterThanOrEqual(inset);
+    expect(start + GD_SIDEBAR_TOGGLE_TARGET).toBeLessThanOrEqual(inset + w);
+    expect(top).toBeGreaterThanOrEqual(inset);
+  });
+  it('opens beside the brand, not over it, and is centred in the icon column when compact', () => {
+    expect(gdSidebarTogglePlace(false).start).toBeGreaterThan(brand.start + 90);
+    expect(gdSidebarTogglePlace(true).start * 2 + GD_SIDEBAR_TOGGLE_TARGET).toBe(
+      inset * 2 + compactWidth,
+    );
   });
 });
