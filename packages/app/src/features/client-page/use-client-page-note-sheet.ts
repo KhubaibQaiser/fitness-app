@@ -1,8 +1,22 @@
 'use client';
 
-import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react';
 import { useCreateNote } from '../../api';
-import { NOTE_MAX, noteMarkdown } from './client-page-note';
+import {
+  blockedInput,
+  blockedKey,
+  fitPaste,
+  NOTE_MAX,
+  noteFailure,
+  noteMarkdown,
+} from './client-page-note';
 
 /** The rich text tools (shared 9.26) and the editing command each runs. */
 export const NOTE_TOOLS = [
@@ -18,6 +32,7 @@ const NONE: Pressed = { bold: false, italic: false, ul: false, ol: false };
 export const NOTE_EMPTY = 'Write the note before saving.';
 export const NOTE_TOO_LONG = 'The note is too long. Shorten it, then save.';
 /** Not drawn (open point 7): the sheet stays open with the note as typed, and Save note tries again. */
+export const NOTE_PASTE_FAILED = "Couldn't paste that. Try a shorter piece of text.";
 export const NOTE_FAILED = "Couldn't save the note. Check your connection, then save again.";
 
 /**
@@ -27,6 +42,21 @@ export const NOTE_FAILED = "Couldn't save the note. Check your connection, then 
 const run = (command: string, value?: string) =>
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- the only editing API contenteditable has (see above).
   document.execCommand(command, false, value);
+/** The fallback when `insertText` is refused: a text node at the selection inside the area. */
+const insertNode = (area: HTMLElement, text: string): boolean => {
+  const sel = window.getSelection();
+  if (sel === null || sel.rangeCount === 0) return false;
+  const r = sel.getRangeAt(0);
+  if (!area.contains(r.commonAncestorContainer)) return false;
+  const node = document.createTextNode(text);
+  r.deleteContents();
+  r.insertNode(node);
+  r.setStartAfter(node);
+  r.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(r);
+  return true;
+};
 const stateOf = (area: HTMLElement | null): Pressed => {
   if (area === null || document.activeElement !== area) return NONE;
   const on = (command: string) =>
@@ -38,6 +68,10 @@ const stateOf = (area: HTMLElement | null): Pressed => {
     ul: on('insertUnorderedList'),
     ol: on('insertOrderedList'),
   };
+};
+
+const refuseInput = (e: InputEvent) => {
+  if (blockedInput(e.inputType)) e.preventDefault();
 };
 
 /**
@@ -61,12 +95,20 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     return () => document.removeEventListener('selectionchange', sync);
   }, [open]);
 
+  // React's onBeforeInput is not the browser's, so the native one is attached as the area mounts (the same
+  // function every time, so a repeat attach adds nothing). It refuses the formatting the toolbar does not offer.
+  const bindArea = (el: HTMLElement | null) => {
+    area.current = el;
+    el?.addEventListener('beforeinput', refuseInput);
+  };
+
   return {
     open,
     error,
     saving: create.isPending,
     pressed,
     area,
+    bindArea,
     focusArea,
     show: () => {
       create.reset();
@@ -90,10 +132,42 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
       setPressed(stateOf(area.current));
       if (error !== '') setError('');
     },
-    // A paste is plain text (shared 9.26).
+    // A paste is plain text (shared 9.26), cut to what still fits under the limit.
     onPaste: (e: ClipboardEvent<HTMLElement>) => {
       e.preventDefault();
-      run('insertText', e.clipboardData.getData('text/plain'));
+      const el = area.current;
+      if (el === null) return;
+      const selected = window.getSelection()?.toString().length ?? 0;
+      const used = Math.max(0, noteMarkdown(el).length - selected);
+      const { text, cut } = fitPaste(e.clipboardData.getData('text/plain'), used);
+      if (text !== '' && !run('insertText', text) && !insertNode(el, text)) {
+        console.error('[notes.create] paste refused', {
+          operation: 'paste note text',
+          length: text.length,
+        });
+        setError(NOTE_PASTE_FAILED);
+        return;
+      }
+      setError(cut ? NOTE_TOO_LONG : '');
+    },
+    // A drop never puts HTML or an image in the note: only its plain text goes in, like a paste.
+    onDrop: (e: DragEvent<HTMLElement>) => {
+      e.preventDefault();
+      const el = area.current;
+      const dropped = e.dataTransfer.getData('text/plain');
+      if (el === null || dropped === '') return;
+      el.focus({ preventScroll: true });
+      const used = noteMarkdown(el).length;
+      const { text, cut } = fitPaste(dropped, used);
+      if (text !== '' && !run('insertText', text) && !insertNode(el, text)) {
+        setError(NOTE_PASTE_FAILED);
+        return;
+      }
+      setError(cut ? NOTE_TOO_LONG : '');
+    },
+    // Shortcuts for formatting the toolbar does not offer do nothing; Bold and Italic keep working.
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+      if (blockedKey(e)) e.preventDefault();
     },
     save: () => {
       const el = area.current;
@@ -110,7 +184,8 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
           setOpen(false);
           onSay('Note saved.');
         },
-        onError: () => {
+        onError: (err) => {
+          console.error('[notes.create] failed', noteFailure(clientId, err));
           setError(NOTE_FAILED);
           el.focus({ preventScroll: true });
         },

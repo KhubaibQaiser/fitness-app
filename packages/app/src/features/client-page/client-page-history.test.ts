@@ -113,6 +113,21 @@ describe('historyRows (design 5.10)', () => {
   });
 });
 
+describe('historyRows order does not depend on the series order', () => {
+  it('sorts newest first by date with the id as the tie-break, whatever order the events come in', () => {
+    const evs = [
+      checkIn('2026-11-20'),
+      checkIn('2026-11-27'),
+      checkIn('2026-11-27', { id: 'zz' }),
+      checkIn('2026-11-13'),
+    ];
+    const keys = (e: ProgressEvent[]) => historyRows(series(e), 'c1', KG).map((r) => r.key);
+    const want = ['zz', 'ci2026-11-27', 'ci2026-11-20', 'ci2026-11-13'];
+    expect(keys(evs)).toEqual(want);
+    expect(keys([...evs].reverse())).toEqual(want);
+  });
+});
+
 describe('historyEmptyLine (design 5.10)', () => {
   const goal = { startDate: '2026-10-01' } as unknown as ProgressSeries['goal'];
   it('names the first due date when one is set', () => {

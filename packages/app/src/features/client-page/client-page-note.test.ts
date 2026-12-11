@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { NOTE_MAX, noteMarkdown, parseNote, type NoteNode } from './client-page-note';
+import { ApiError } from '@gymos/contracts';
+import {
+  blockedInput,
+  blockedKey,
+  fitPaste,
+  NOTE_MAX,
+  noteFailure,
+  noteMarkdown,
+  parseNote,
+  type NoteNode,
+} from './client-page-note';
 
 /** A tiny stand-in for the DOM the rich text area holds (the tests run without a browser). */
 const t = (text: string): NoteNode => ({
@@ -108,5 +118,78 @@ describe('parseNote: the stored text to safe parts (shared 9.26, the note body)'
   });
   it('keeps one blank line', () => {
     expect(parseNote('A\n\nB').map((b) => b.kind)).toEqual(['line', 'blank', 'line']);
+  });
+});
+
+describe('fitPaste: a paste never takes the note past the limit', () => {
+  it('keeps all of a paste that fits', () => {
+    expect(fitPaste('abc', 10)).toEqual({ text: 'abc', cut: false });
+  });
+  it('keeps only what fits and says it cut', () => {
+    expect(fitPaste('abcdef', NOTE_MAX - 2)).toEqual({ text: 'ab', cut: true });
+  });
+  it('a huge paste is cut to the limit', () => {
+    const r = fitPaste('x'.repeat(5_000_000), 0);
+    expect(r.text.length).toBe(NOTE_MAX);
+    expect(r.cut).toBe(true);
+  });
+  it('a full note takes nothing, and never splits a surrogate pair', () => {
+    expect(fitPaste('abc', NOTE_MAX)).toEqual({ text: '', cut: true });
+    expect(fitPaste('a😀', NOTE_MAX - 2).text).toBe('a');
+  });
+});
+
+describe('what the editor refuses: nothing the toolbar does not offer', () => {
+  const key = (k: string, o: Record<string, boolean> = {}) => ({
+    key: k,
+    metaKey: true,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...o,
+  });
+  it('blocks underline and the other browser shortcuts, leaves bold, italic and undo', () => {
+    expect(blockedKey(key('u'))).toBe(true);
+    expect(blockedKey(key('U', { metaKey: false, ctrlKey: true }))).toBe(true);
+    expect(blockedKey(key('x', { shiftKey: true }))).toBe(true);
+    expect(blockedKey(key('b'))).toBe(false);
+    expect(blockedKey(key('i'))).toBe(false);
+    expect(blockedKey(key('z'))).toBe(false);
+    expect(blockedKey(key('z', { shiftKey: true }))).toBe(false);
+    expect(blockedKey(key('u', { metaKey: false }))).toBe(false);
+  });
+  it('blocks formatting and drop inputs, leaves bold, italic, lists and typing', () => {
+    for (const t of [
+      'formatUnderline',
+      'formatStrikeThrough',
+      'formatFontName',
+      'insertFromDrop',
+      'insertLink',
+    ])
+      expect(blockedInput(t)).toBe(true);
+    for (const t of [
+      'formatBold',
+      'formatItalic',
+      'insertText',
+      'insertUnorderedList',
+      'insertFromPaste',
+    ])
+      expect(blockedInput(t)).toBe(false);
+  });
+});
+
+describe('noteFailure: the log context for a failed save', () => {
+  it('has the operation, client, status and code, and never the note', () => {
+    const c = noteFailure('c1', new ApiError(503, 'UNAVAILABLE', 'Down'));
+    expect(c).toMatchObject({
+      operation: 'create note',
+      clientId: 'c1',
+      status: 503,
+      code: 'UNAVAILABLE',
+    });
+    expect(Object.keys(c)).not.toContain('body');
+  });
+  it('a non API error has no status or code', () => {
+    expect(noteFailure('c1', new TypeError('x'))).toMatchObject({ status: null, code: null });
   });
 });

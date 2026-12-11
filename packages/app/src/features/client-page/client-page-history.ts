@@ -45,7 +45,10 @@ export const historyRows = (
   units: UnitPrefs,
 ): HistoryRow[] => {
   const today = dayNo(s.today);
-  const all = checkInsOf(s).slice().reverse();
+  // Newest first by date, the id as the tie-break: the series' own order is not relied on.
+  const all = checkInsOf(s).sort((a, b) =>
+    a.date === b.date ? (a.id < b.id ? 1 : -1) : a.date < b.date ? 1 : -1,
+  );
   const owed = all.filter((c) => c.status === 'DUE' && dayNo(c.date) <= today);
   const done = all.filter((c) => c.status !== 'DUE');
   const base = `/clients/${clientId}`;

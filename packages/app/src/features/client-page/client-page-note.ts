@@ -1,3 +1,5 @@
+import { ApiError } from '@gymos/contracts';
+
 /**
  * A coach's note as stored text (design 10.2 item 1, shared 9.26): the API keeps `body` as plain text, so the
  * rich text field writes a small Markdown subset and every note is read back through `parseNote` into plain parts
@@ -174,4 +176,51 @@ export const parseNote = (body: string): NoteBlock[] => {
   }
   while (blocks.at(-1)?.kind === 'blank') blocks.pop();
   return blocks;
+};
+
+/**
+ * What a paste may add: only as much as fits under the limit (`used` is what the note already holds, minus any
+ * selected text the paste replaces). A cut paste says so; a surrogate pair is never split.
+ */
+export const fitPaste = (text: string, used: number): { text: string; cut: boolean } => {
+  const room = Math.max(0, NOTE_MAX - used);
+  if (text.length <= room) return { text, cut: false };
+  let out = text.slice(0, room);
+  const last = out.charCodeAt(out.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) out = out.slice(0, -1);
+  return { text: out, cut: true };
+};
+
+/**
+ * A browser formatting shortcut the toolbar does not offer (Bold and Italic stay): underline, link, strike,
+ * alignment, list and indent keys. Undo, redo and the rest are left alone.
+ */
+export const blockedKey = (e: {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+}): boolean => {
+  if (!e.metaKey && !e.ctrlKey) return false;
+  const k = e.key.toLowerCase();
+  if (k === 'u' || k === 'k' || k === '[' || k === ']') return true;
+  return e.shiftKey && 'xlerj789'.includes(k);
+};
+
+/** An editing input the toolbar does not offer: any formatting but Bold and Italic, a drop and a link. */
+export const blockedInput = (inputType: string): boolean =>
+  inputType.startsWith('format')
+    ? inputType !== 'formatBold' && inputType !== 'formatItalic'
+    : inputType === 'insertFromDrop' || inputType === 'insertLink';
+
+/** The log context for a failed save: the operation, client, status and code, never the note's text. */
+export const noteFailure = (clientId: string, error: unknown) => {
+  const api = error instanceof ApiError ? error : null;
+  return {
+    operation: 'create note',
+    clientId,
+    status: api?.status ?? null,
+    code: api?.code ?? null,
+    cause: error,
+  };
 };

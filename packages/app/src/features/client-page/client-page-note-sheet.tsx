@@ -60,7 +60,7 @@ export const ClientPageNoteSheet = ({ s, name }: { s: NoteSheetModel; name: stri
             ))}
           </View>
           <section
-            ref={s.area}
+            ref={s.bindArea}
             id={`${id}-a`}
             className="ta"
             contentEditable
@@ -73,6 +73,9 @@ export const ClientPageNoteSheet = ({ s, name }: { s: NoteSheetModel; name: stri
             aria-invalid={bad || undefined}
             onInput={s.onInput}
             onPaste={s.onPaste}
+            onDrop={s.onDrop}
+            onDragOver={(e) => e.preventDefault()}
+            onKeyDown={s.onKeyDown}
           />
         </View>
         <Text id={`${id}-e`} role="alert" className="fe">
