@@ -2,7 +2,7 @@
 
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
-import { GD_LIST, GD_MS, GD_OPEN_MOVE } from '@gymos/ui';
+import { GD_LIST, GD_MS, GD_OPEN_MOVE, GD_SEARCH } from '@gymos/ui';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { ClientsChipNote } from './clients-chip-note';
 import { clientsEmptyNote } from './clients-copy';
@@ -85,6 +85,8 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
       ) : (
         <GdScreenScroll
           {...scroll}
+          pinned={!bare && m.pinned}
+          pinRadius={GD_SEARCH.plate.radius}
           stickyHeaderIndices={bare ? [] : [1]}
           keyboardShouldPersistTaps="handled"
         >

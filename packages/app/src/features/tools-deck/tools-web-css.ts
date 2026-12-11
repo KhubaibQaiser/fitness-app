@@ -8,6 +8,7 @@ import {
   gdSideMoveCss,
   gdSpringCurve,
 } from '@gymos/ui';
+import { TOOLS_PANE_RADIUS } from './tools-pane';
 
 export const TOOLS_STYLE_HREF = 'gd-tools';
 
@@ -44,7 +45,8 @@ export const toolsWebCss = (): string => {
     // The column (3.1, 3.2); it scrolls in the shared GdScreenScroll.
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;}` +
-    `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:52px;padding:0 0 12px;}` +
+    // The head starts 2 px down so the help button's −2 px overhang stays inside the scroller (owner, 2026-12-11).
+    `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:54px;padding:2px 0 12px;}` +
     `${T} .h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);margin:0;}` +
     `${T} .date{display:none;}` +
     `${T} .hb{flex:none;margin:-2px 0 -2px auto;}` +
@@ -57,11 +59,11 @@ export const toolsWebCss = (): string => {
     `${T} .deck{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}` +
     `${T} .deck>*{min-width:0;}` +
     // Panes and wells (5.4; shared 4, 9.27).
-    `${T} .pane{border-radius:28px;padding:12px;display:grid;gap:8px;}` +
+    `${T} .pane{border-radius:${TOOLS_PANE_RADIUS}px;padding:12px;display:grid;gap:8px;}` +
     `${T} .pane>*{min-width:0;}` +
     // The results pane that pins (9.34).
     `${T} .res{position:sticky;top:0;z-index:6;}` +
-    `${T} .res-in{border-radius:28px;padding:12px 8px 12px 20px;transition:box-shadow var(--t-move);}` +
+    `${T} .res-in{border-radius:${TOOLS_PANE_RADIUS}px;padding:12px 8px 12px 20px;transition:box-shadow var(--t-move);}` +
     `${T} .res.stuck .res-in{--gd-shadow-now:0 1px 0 var(--gd-edge),0 16px 24px -20px var(--gd-lift-sh);}` +
     `${T} .rbk{position:absolute;inset:1px;border-radius:inherit;background:var(--gd-bar);opacity:0;transition:opacity var(--t-move);pointer-events:none;}` +
     `${T} .res-in>:not(.rbk){position:relative;}` +

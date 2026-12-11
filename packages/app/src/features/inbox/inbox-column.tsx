@@ -2,6 +2,7 @@
 
 import { View } from 'react-native';
 import { View as Box } from 'tamagui';
+import { GD_SEARCH } from '@gymos/ui';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { InboxEnd } from './inbox-end';
 import { InboxHead } from './inbox-head';
@@ -38,6 +39,8 @@ export const InboxColumn = ({ m }: { m: InboxScreenModel }) => {
         ref={m.refs.scroller}
         onScroll={m.onScroll}
         scrollEventThrottle={16}
+        pinned={m.plate && m.pinned}
+        pinRadius={GD_SEARCH.plate.radius}
         stickyHeaderIndices={m.plate ? [2] : []}
       >
         <InboxHead layout={layout} theme={m.theme} />
