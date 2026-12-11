@@ -6,6 +6,8 @@ WORKDIR /repo
 
 # Install with the full workspace context (source-exports monorepo, tsx runtime).
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+# pnpm applies these patches during install (pnpm-workspace.yaml patchedDependencies).
+COPY patches patches
 # Every workspace package.json must be present for --frozen-lockfile (lockfile importers).
 COPY apps/api/package.json apps/api/
 COPY apps/worker/package.json apps/worker/

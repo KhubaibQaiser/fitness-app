@@ -1,0 +1,12 @@
+diff --git a/lib/module/web/EnrichedTextInput.js b/lib/module/web/EnrichedTextInput.js
+index e762848874afbc52a8aa576e2086fe37672eefcb..4ea5d50636f085c584555e099e942bb66c641c24 100644
+--- a/lib/module/web/EnrichedTextInput.js
++++ b/lib/module/web/EnrichedTextInput.js
+@@ -190,6 +190,7 @@ export const EnrichedTextInput = ({
+     showOnlyWhenEditable: true
+   })], [placeholder, htmlStyleRef, mentionIndicatorsRef, textShortcutsRef]);
+   const editor = useEditor({
++    immediatelyRender: true,
+     extensions,
+     editable,
+     autofocus: autoFocus,

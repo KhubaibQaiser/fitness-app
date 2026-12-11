@@ -346,18 +346,17 @@ export const clientPageView = (d: ClientDetail, s: ProgressSeries) => {
 export type ClientPageView = ReturnType<typeof clientPageView>;
 
 export type MenuItem = {
-  id: 'checkin' | 'vitals' | 'goal' | 'dietary' | 'plan' | 'whatsapp' | 'pdf';
+  id: 'checkin' | 'vitals' | 'goal' | 'dietary' | 'plan' | 'note' | 'whatsapp' | 'pdf';
   label: string;
   icon: GdIconName;
   small?: string;
-  /** In-app screen, or the WhatsApp address (opens outside GymOS). The PDF row runs a download instead. */
+  /** In-app screen, or the WhatsApp address (opens outside GymOS). The PDF row runs a download, "Add note" opens its sheet. */
   href?: string;
   disabled?: true;
 };
 
 /**
- * The More menu's rows (5.11), in order. "Add note" waits for the notes pull request (no screen exists for it
- * yet); the WhatsApp row only with a phone number.
+ * The More menu's rows (5.11), in order; the WhatsApp row only with a phone number.
  */
 export const clientPageMenu = (
   d: ClientDetail,
@@ -377,6 +376,7 @@ export const clientPageMenu = (
     },
     { id: 'dietary', label: 'Edit dietary profile', icon: 'food', href: `${base}/dietary` },
     { id: 'plan', label: 'Open plan', icon: 'doc', href: `${base}/plan` },
+    { id: 'note', label: 'Add note', icon: 'note' },
   ];
   if (digits !== '')
     items.push({

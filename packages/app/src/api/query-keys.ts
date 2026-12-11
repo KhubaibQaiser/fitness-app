@@ -13,6 +13,7 @@ export const qk = {
     ['roster', query, position] as const,
   clientDetail: (id: string) => ['clients', 'detail', id] as const,
   vitals: (clientId: string) => ['vitals', clientId] as const,
+  notes: (clientId: string) => ['notes', clientId] as const,
   progress: (clientId: string) => ['progress', clientId] as const,
   dietary: (clientId: string) => ['dietary', clientId] as const,
   goals: (clientId: string) => ['goals', clientId] as const,

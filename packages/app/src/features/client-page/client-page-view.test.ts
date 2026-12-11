@@ -235,7 +235,7 @@ describe('clientPageView: the safety line (5.2)', () => {
 });
 
 describe('clientPageMenu (5.11)', () => {
-  it('seven rows with a phone; the PDF cannot run without a signed intake', () => {
+  it('eight rows with a phone; the PDF cannot run without a signed intake', () => {
     const rows = clientPageMenu(detail({}, { intake: null }), { pending: false, failed: false });
     expect(rows.map((r) => r.label)).toEqual([
       'Log check-in',
@@ -243,6 +243,7 @@ describe('clientPageMenu (5.11)', () => {
       'Edit goal',
       'Edit dietary profile',
       'Open plan',
+      'Add note',
       'Open WhatsApp',
       'Download intake PDF',
     ]);

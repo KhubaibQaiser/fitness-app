@@ -16,6 +16,8 @@ export const GD_ICON_USES = {
   default: { size: 20, stroke: 1.75 },
   /** The `plus` in the header button ("New client"). */
   headerPlus: { size: 18, stroke: 2 },
+  /** The client page's `plus` in "Add note" (shared 9.27). */
+  addNote: { size: 16, stroke: 1.75 },
   /** Kind icon in the card strip, the turn glyph. */
   kind: { size: 16, stroke: 2.2 },
   /** The client page's `dots` in its round header button: the doc sets stroke 3 on the path (9.27). */

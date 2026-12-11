@@ -97,6 +97,22 @@ export const useClientDetail = (clientId: string) =>
 export const useVitals = (clientId: string) =>
   useQuery({ queryKey: qk.vitals(clientId), queryFn: () => api.vitals.list(clientId) });
 
+/** A client's coach notes, newest first (client page 5.7, 5.10). */
+export const useClientNotes = (clientId: string) =>
+  useQuery({ queryKey: qk.notes(clientId), queryFn: () => api.notes.list(clientId) });
+
+/** Saves a note; the client's notes and Today's cards (which show the newest three) refresh. */
+export const useCreateNote = (clientId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) => api.notes.create(clientId, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.notes(clientId) });
+      void queryClient.invalidateQueries({ queryKey: qk.today() });
+    },
+  });
+};
+
 export const useDueCheckIns = () =>
   useQuery({ queryKey: qk.dueCheckIns, queryFn: api.checkIns.due, refetchInterval: 60_000 });
 
