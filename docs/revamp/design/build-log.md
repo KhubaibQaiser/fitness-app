@@ -1156,3 +1156,5 @@ Doc sentences this makes untrue (a docs pass follows): client page 5.10 line one
 5. **History order** is sorted by date, newest first, with the id as the tie-break, not by the series' own event order.
 
 Limit: the `keydown` list is the browsers' common formatting shortcuts, not every platform-specific one; `beforeinput` refuses whatever format input still arrives.
+
+- 2026-12-11 Header clip, phone: the Clients and Inbox phone scrollers were rounded (24 px top corners, same class as Tools, O314), which sliced the 'New client' button at the column edge; the radius is removed on both (`header-clip.test.ts` pins it for every `*-column.tsx`). Measured 390x844, 375x667 and 1440x1000 on Today, Clients, client page, Inbox, Tools, Account, check-in and 404: no header control clipped after.

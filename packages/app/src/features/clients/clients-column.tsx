@@ -86,7 +86,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
           {...scroll}
           stickyHeaderIndices={bare ? [] : [1]}
           keyboardShouldPersistTaps="handled"
-          style={[{ flex: 1, borderTopStartRadius: 24, borderTopEndRadius: 24 }, CONTAIN]}
+          style={[{ flex: 1 }, CONTAIN]}
           contentContainerStyle={{ paddingBottom: layout.padBottom }}
         >
           <ClientsTitleRow m={m} />
