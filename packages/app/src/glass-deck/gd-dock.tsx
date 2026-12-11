@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View, type TextStyle, type ViewStyle } from 'react-native';
-import { GD_DOCK, GD_SIDE_EASE, gdFontFace } from '@gymos/ui';
+import { GD_DOCK, GD_SIDE_EASE, gdFontFace, gdSideTransition } from '@gymos/ui';
 import type { GdDockHref } from './gd-dock-items';
 import { GdDockRing } from './gd-dock-ring';
 import { GdSegmented } from './gd-segmented';
@@ -42,19 +42,28 @@ export const GdDock = ({ active, onNavigate, enters = true }: GdDockProps) => {
   const brand = GD_DOCK.sidebar.brand;
   return (
     <>
-      {sidebar && !compact ? (
+      {sidebar ? (
         <Enter
           from={from}
           delayMs={GD_DOCK.entranceDelayMs}
           style={{ position: 'absolute', zIndex: brand.zIndex, start: brand.start, top: brand.top }}
         >
-          <Text aria-hidden style={[BRAND, { color: c.inkSky }]}>
+          <Text
+            aria-hidden
+            style={[
+              BRAND,
+              { color: c.inkSky, opacity: compact ? 0 : 1 },
+              gdSideTransition('opacity', moved) as ViewStyle,
+            ]}
+          >
             GymOS
           </Text>
         </Enter>
       ) : null}
       <GdDockRing />
-      {sidebar ? <GdSidebarToggle /> : null}
+      {sidebar ? (
+        <GdSidebarToggle Enter={Enter} from={from} delayMs={GD_DOCK.entranceDelayMs} />
+      ) : null}
       <View
         role="navigation"
         aria-label="Main"

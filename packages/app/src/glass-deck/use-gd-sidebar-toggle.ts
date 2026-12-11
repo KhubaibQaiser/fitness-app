@@ -37,5 +37,5 @@ export const useGdSidebarToggle = () => {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   });
-  return { compact, toggle, name, expanded, tip, ink, place };
+  return { compact, toggle, name, expanded, tip, ink, place, motion: moved && !reduced };
 };
