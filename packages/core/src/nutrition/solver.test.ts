@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertNoRestrictedFoods,
+  bandDeviation,
   DEFAULT_SOLVER_CONFIG,
   MEAL_TEMPLATES,
+  mealTargets,
   seededRandom,
+  SNACK_MACRO_SHAPE,
   solveDay,
   solveMeal,
   solveWeek,
+  withinBand,
   type CandidateFood,
   type MealSlot,
+  type MealTemplateEntry,
+  type SolvedItem,
   type SolverConfig,
 } from './solver';
 import { type MacroTargets } from './types';
@@ -208,6 +214,18 @@ const CANDIDATES: CandidateFood[] = [
 
 const TARGETS: MacroTargets = { kcal: 2200, proteinG: 176, fatG: 72, carbsG: 212, fiberG: 31 };
 
+/** Totals of items as stored (the macros publish sums), unrounded by `SolvedMeal.totals`. */
+const exact = (items: readonly SolvedItem[]) =>
+  items.reduce(
+    (t, i) => ({
+      kcal: t.kcal + i.macros.kcal,
+      proteinG: t.proteinG + i.macros.proteinG,
+      fatG: t.fatG + i.macros.fatG,
+      carbsG: t.carbsG + i.macros.carbsG,
+    }),
+    { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 },
+  );
+
 const config = (over: Partial<SolverConfig> = {}): SolverConfig => ({
   ...DEFAULT_SOLVER_CONFIG,
   seed: 'test-seed',
@@ -253,30 +271,26 @@ describe('solveDay', () => {
     }
   });
 
-  it('fits each meal to its own share of the day, not only the day total (S06 part 8)', () => {
-    let meals = 0;
-    let inBand = 0;
-    for (let n = 0; n < 20; n += 1) {
-      for (const mealCount of [3, 4] as const) {
+  it('puts every main meal in its own band, and the day in band, across seeds (S06 part 8)', () => {
+    // The publish check: each option against its meal's target from `mealTargets`.
+    for (const mealCount of [3, 4, 5] as const) {
+      const goals = mealTargets(MEAL_TEMPLATES[mealCount], TARGETS);
+      for (let n = 0; n < 20; n += 1) {
         const result = solveDay(1, TARGETS, CANDIDATES, config({ mealCount, seed: `fit-${n}` }));
         expect(result.ok).toBe(true);
         if (!result.ok) return;
-        // The day stays in tolerance while meals are re-fitted.
-        expect(
-          Math.abs(result.value.totals.kcal - TARGETS.kcal) / TARGETS.kcal,
-        ).toBeLessThanOrEqual(0.05);
-        for (const meal of result.value.meals) {
-          const share = MEAL_TEMPLATES[mealCount][meal.mealIndex]?.share ?? 0;
-          meals += 1;
-          if (Math.abs(meal.totals.kcal - TARGETS.kcal * share) / (TARGETS.kcal * share) <= 0.05) {
-            inBand += 1;
-          }
+        const meals = result.value.meals;
+        expect(withinBand(exact(meals.flatMap((m) => m.items)), TARGETS, config())).toBe(true);
+        for (const meal of meals) {
+          const goal = goals[meal.mealIndex];
+          if (goal === undefined) throw new Error('fixture error: no goal');
+          // This fixture's snack pool can't reach a snack's band; the seeded catalog's mostly can.
+          if (meal.slot === 'snack') continue;
+          expect(withinBand(exact(meal.items), goal, config())).toBe(true);
         }
       }
     }
-    expect(inBand / meals).toBeGreaterThanOrEqual(0.5);
   });
-
   it('is deterministic for the same seed and differs across seeds', () => {
     const a = solveDay(1, TARGETS, CANDIDATES, config());
     const b = solveDay(1, TARGETS, CANDIDATES, config());
@@ -306,20 +320,43 @@ describe('solveDay', () => {
     }
   });
 
-  it('keeps dinner to protein and vegetable groups only', () => {
-    const result = solveDay(1, TARGETS, CANDIDATES, config({ mealCount: 3 }));
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    const dinner = result.value.meals.find((m) => m.slot === 'dinner');
-    expect(dinner).toBeDefined();
+  it('gives dinner a staple beside its protein and vegetable (owner ruling, S06 part 8)', () => {
     const byId = new Map(CANDIDATES.map((c) => [c.id, c]));
-    for (const item of dinner?.items ?? []) {
-      const group = byId.get(item.foodId)?.foodGroup;
-      expect(['protein', 'vegetable', 'dairy']).toContain(group);
-      expect(['staple', 'fat', 'beverage']).not.toContain(group);
+    for (let n = 0; n < 10; n += 1) {
+      const result = solveDay(1, TARGETS, CANDIDATES, config({ mealCount: 3, seed: `din-${n}` }));
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const dinner = result.value.meals.find((m) => m.slot === 'dinner');
+      const groups = (dinner?.items ?? []).map((i) => byId.get(i.foodId)?.foodGroup);
+      expect(groups).toContain('protein');
+      expect(groups).toContain('staple');
+      expect(groups).toContain('vegetable');
+      expect(groups).not.toContain('beverage');
     }
   });
 
+  it('never puts two foods of one name on a plate', () => {
+    // Two catalog rows of one food (a migration and the seed both inserted breakfast foods).
+    const twin = { ...CANDIDATES.find((c) => c.id === 'bran'), id: 'bran-twin' } as CandidateFood;
+    for (let n = 0; n < 20; n += 1) {
+      const result = solveDay(1, TARGETS, [...CANDIDATES, twin], config({ seed: `twin-${n}` }));
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      for (const meal of result.value.meals) {
+        const names = meal.items.map((i) => i.foodName);
+        expect(new Set(names).size).toBe(names.length);
+      }
+    }
+  });
+
+  it('gives a client without eggs or dairy a breakfast protein from the lunch pool', () => {
+    const noEggOrDairy = CANDIDATES.filter((c) => c.id !== 'egg' && c.foodGroup !== 'dairy');
+    const result = solveDay(1, TARGETS, noEggOrDairy, config({ mealCount: 3, seed: 'no-egg' }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const breakfast = result.value.meals.find((m) => m.slot === 'breakfast');
+    expect(breakfast?.items.some((i) => ['chicken', 'daal', 'fish'].includes(i.foodId))).toBe(true);
+  });
   it('can include fat on lunch', () => {
     let sawFat = false;
     for (let day = 1; day <= 14; day += 1) {
@@ -428,50 +465,21 @@ describe('solveDay', () => {
     }
   });
 
-  it('expansion falls back to a 100g default unit for a food with no serving units', () => {
-    const noUnitsProtein = food(
+  it('portions a food with no serving units in 100 g units', () => {
+    const noUnits = food(
       'no-units-protein',
       'protein',
       { kcal: 150, proteinG: 20, fatG: 5, carbsG: 0, fiberG: 0 },
-      { servingUnits: [], allowedSlots: slots('breakfast') },
+      { servingUnits: [], allowedSlots: slots('lunch') },
     );
-    const staple = food(
-      'roti',
-      'staple',
-      { kcal: 264, proteinG: 9, fatG: 4, carbsG: 51, fiberG: 7 },
-      { servingUnits: [{ name: 'roti', grams: 40 }], allowedSlots: slots('breakfast') },
-    );
-    const beverage = food(
-      'coffee',
-      'beverage',
-      { kcal: 2, proteinG: 0.1, fatG: 0, carbsG: 0, fiberG: 0 },
-      { servingUnits: [{ name: 'cup', grams: 240 }], allowedSlots: slots('breakfast') },
-    );
-    const breakfastTemplate = MEAL_TEMPLATES[3][0];
-    if (!breakfastTemplate) throw new Error('fixture error: breakfast template missing');
-    const denseTarget: MacroTargets = {
-      kcal: 4000,
-      proteinG: 240,
-      fatG: 140,
-      carbsG: 360,
-      fiberG: 35,
-    };
-    const result = solveMeal(
-      0,
-      breakfastTemplate,
-      denseTarget,
-      [noUnitsProtein, staple, beverage],
-      config({ seed: 'expand-no-units', macroTolerancePct: 60, kcalTolerancePct: 15 }),
-    );
+    const pool = [noUnits, ...CANDIDATES.filter((c) => c.foodGroup !== 'protein')];
+    const result = solveMeal(1, TARGETS, pool, config({ mealCount: 3, macroTolerancePct: 60 }));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    const proteinItems = result.value.items.filter((i) => i.foodId === 'no-units-protein');
-    expect(proteinItems.length).toBeGreaterThan(1); // expansion actually fired, not just the initial pick
-    for (const item of proteinItems) {
-      expect(item.portionLabel).toContain('g'); // fell back to the default { name: 'g', grams: 100 } unit
-    }
+    const item = result.value.items.find((i) => i.foodId === 'no-units-protein');
+    expect(item?.portionLabel).toMatch(/ g$/);
+    expect((item?.portionGrams ?? 0) % 50).toBe(0);
   });
-
   it('handles foods without serving units and zero-kcal foods', () => {
     const withOddities: CandidateFood[] = [
       ...CANDIDATES,
@@ -537,15 +545,12 @@ describe('effectiveRank — slot-aware ranking (ADR-0015 D6 bug fix)', () => {
       vegetable,
       fat,
     ];
-    const lunchTemplate = MEAL_TEMPLATES[3][1]; // lunch
-    if (!lunchTemplate) throw new Error('fixture error: lunch template missing');
 
     let sawFavored = 0;
     const trials = 20;
     for (let seed = 0; seed < trials; seed += 1) {
       const result = solveMeal(
         1,
-        lunchTemplate,
         TARGETS,
         candidates,
         config({ seed: `rbs-${seed}`, macroTolerancePct: 60 }),
@@ -620,75 +625,54 @@ describe('D1 — realistic portion ceilings across every meal slot', () => {
     }
   });
 
-  it('a bulky staple with no explicit maxUnits can still exceed 400g when the target needs it', () => {
-    // Rice/roti have no explicit maxUnits — they fall back to the default
-    // formula, which for their serving sizes yields a ceiling well above
-    // 400g. A flat global cap (the rejected D1 option A) would wrongly
-    // suppress this.
-    // The per-meal fit spreads load across items, so the seed that needed a big staple moves:
-    // scan seeds and require that some solve still uses one.
-    let sawBulky = false;
-    for (let n = 0; n < 30 && !sawBulky; n += 1) {
-      const result = solveDay(
-        1,
-        denseTarget,
-        withCeilings,
-        config({ mealCount: 4, seed: `d1-ceiling-3-${n}` }),
-      );
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      sawBulky = result.value.meals
-        .flatMap((m) => m.items)
-        .some((i) => ['rice', 'roti', 'oats', 'bran'].includes(i.foodId) && i.portionGrams > 400);
-    }
-    expect(sawBulky).toBe(true);
-  });
-
-  it('spreads a large kcal share across multiple items rather than one oversized item', () => {
-    const result = solveDay(
-      1,
-      denseTarget,
-      withCeilings,
-      config({ mealCount: 4, seed: 'd1-ceiling-4' }),
-    );
+  it('honours an explicit ceiling above 400 g on a bulky staple when the meal needs it', () => {
+    // Rice is the only staple, allowed 4 cups (640 g): a flat 400 g cap would make this infeasible.
+    const pool = withCeilings.filter((c) => c.foodGroup !== 'staple' || c.id === 'rice');
+    const result = solveMeal(1, denseTarget, pool, config({ mealCount: 3, seed: 'bulky' }));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    const allItems = result.value.meals.flatMap((m) => m.items);
-    // With 34 real curated foods this would never need every group to
-    // expand — but at 1.8x target, at least one pattern group typically
-    // does need a second item, proving the expansion path actually fires.
-    const totalItemCount = allItems.length;
-    const basePatternLength = MEAL_TEMPLATES[4].reduce((sum, m) => sum + m.pattern.length, 0);
-    expect(totalItemCount).toBeGreaterThanOrEqual(basePatternLength);
+    const rice = result.value.items.filter((i) => i.foodId === 'rice');
+    expect(rice.some((i) => i.portionGrams > 400)).toBe(true);
+    for (const item of rice) expect(item.portionGrams).toBeLessThanOrEqual(640);
+  });
+  it('spreads a large share over a second staple rather than one oversized item', () => {
+    const byId = new Map(withCeilings.map((c) => [c.id, c]));
+    let sawSecondStaple = false;
+    for (let n = 0; n < 10 && !sawSecondStaple; n += 1) {
+      const result = solveDay(1, denseTarget, withCeilings, config({ seed: `spread-${n}` }));
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      sawSecondStaple = result.value.meals.some(
+        (m) => m.items.filter((i) => byId.get(i.foodId)?.foodGroup === 'staple').length > 1,
+      );
+    }
+    expect(sawSecondStaple).toBe(true);
   });
 });
 
 describe('solveMeal', () => {
-  const meal = MEAL_TEMPLATES[3][1]; // lunch, share 0.47
-  if (!meal) throw new Error('fixture error: lunch template missing');
+  // Meal 1 of the default 3-meal template: lunch, share 0.47.
 
   it('solves one meal to its own share of the plan targets, within tolerance', () => {
-    const result = solveMeal(1, meal, TARGETS, CANDIDATES, config({ seed: 'meal-lunch' }));
+    const result = solveMeal(1, TARGETS, CANDIDATES, config({ seed: 'meal-lunch' }));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    const mealTargetKcal = TARGETS.kcal * meal.share;
-    expect(
-      Math.abs(result.value.totals.kcal - mealTargetKcal) / mealTargetKcal,
-    ).toBeLessThanOrEqual(0.05);
+    const goal = mealTargets(MEAL_TEMPLATES[3], TARGETS)[1];
+    if (goal === undefined) throw new Error('fixture error: no lunch goal');
+    expect(withinBand(exact(result.value.items), goal, config())).toBe(true);
     expect(result.value.slot).toBe('lunch');
     expect(result.value.mealIndex).toBe(1);
   });
 
   it('is deterministic for the same seed and mealIndex', () => {
-    const a = solveMeal(1, meal, TARGETS, CANDIDATES, config({ seed: 'meal-repeat' }));
-    const b = solveMeal(1, meal, TARGETS, CANDIDATES, config({ seed: 'meal-repeat' }));
+    const a = solveMeal(1, TARGETS, CANDIDATES, config({ seed: 'meal-repeat' }));
+    const b = solveMeal(1, TARGETS, CANDIDATES, config({ seed: 'meal-repeat' }));
     expect(a).toEqual(b);
   });
 
   it('avoids a food already used elsewhere that day when an alternative exists', () => {
     const result = solveMeal(
       1,
-      meal,
       TARGETS,
       CANDIDATES,
       config({ seed: 'meal-avoid-used' }),
@@ -701,7 +685,7 @@ describe('solveMeal', () => {
 
   it('errors NO_CANDIDATES when a group and all fallbacks are missing', () => {
     const onlyProtein = CANDIDATES.filter((f) => f.foodGroup === 'protein');
-    const result = solveMeal(1, meal, TARGETS, onlyProtein, config({ seed: 'meal-no-candidates' }));
+    const result = solveMeal(1, TARGETS, onlyProtein, config({ seed: 'meal-no-candidates' }));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe('NO_CANDIDATES');
   });
@@ -733,7 +717,7 @@ describe('solveMeal', () => {
         { allowedSlots: slots('lunch') },
       ),
     ];
-    const result = solveMeal(1, meal, TARGETS, sparse, config({ seed: 'meal-infeasible' }));
+    const result = solveMeal(1, TARGETS, sparse, config({ seed: 'meal-infeasible' }));
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error.code).toBe('SOLVER_INFEASIBLE');
@@ -741,6 +725,205 @@ describe('solveMeal', () => {
         expect(result.error.bestErrorPct).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe('mealTargets', () => {
+  const sum = (goals: readonly MacroTargets[], key: keyof MacroTargets) =>
+    goals.reduce((t, g) => t + g[key], 0);
+
+  it('sums to the day for kcal and every macro, for every default template', () => {
+    for (const mealCount of [3, 4, 5] as const) {
+      const goals = mealTargets(MEAL_TEMPLATES[mealCount], TARGETS);
+      for (const key of ['kcal', 'proteinG', 'fatG', 'carbsG', 'fiberG'] as const) {
+        expect(sum(goals, key)).toBeCloseTo(TARGETS[key], 6);
+      }
+      for (const [i, goal] of goals.entries()) {
+        expect(goal.kcal).toBeCloseTo(TARGETS.kcal * (MEAL_TEMPLATES[mealCount][i]?.share ?? 0), 6);
+      }
+    }
+  });
+
+  it('gives each meal the equal share of every macro when no meal has a shape', () => {
+    const goals = mealTargets(MEAL_TEMPLATES[3], TARGETS);
+    expect(goals[1]?.proteinG).toBeCloseTo(TARGETS.proteinG * 0.47, 6);
+    expect(goals[2]?.carbsG).toBeCloseTo(TARGETS.carbsG * 0.25, 6);
+  });
+
+  it("gives a snack its own macro shape and the main meals the rest of the day's macros", () => {
+    const goals = mealTargets(MEAL_TEMPLATES[4], TARGETS);
+    const snack = goals[2];
+    const kcal = TARGETS.kcal * 0.12;
+    expect(snack?.proteinG).toBeCloseTo((kcal * SNACK_MACRO_SHAPE.proteinPct) / 100 / 4, 6);
+    expect(snack?.fatG).toBeCloseTo((kcal * SNACK_MACRO_SHAPE.fatPct) / 100 / 9, 6);
+    expect(snack?.carbsG).toBeCloseTo((kcal * SNACK_MACRO_SHAPE.carbsPct) / 100 / 4, 6);
+    // A cut's 32% protein day: the snack carries less, so lunch carries more than its share.
+    expect(goals[1]?.proteinG ?? 0).toBeGreaterThan(TARGETS.proteinG * 0.35);
+  });
+
+  it('falls back to equal shares when the shaped meals would take more of a macro than the day has', () => {
+    const lowCarb: MacroTargets = { kcal: 2000, proteinG: 200, fatG: 120, carbsG: 20, fiberG: 20 };
+    const goals = mealTargets(MEAL_TEMPLATES[5], lowCarb);
+    for (const [i, goal] of goals.entries()) {
+      const share = MEAL_TEMPLATES[5][i]?.share ?? 0;
+      expect(goal.carbsG).toBeCloseTo(lowCarb.carbsG * share, 6);
+      expect(goal.proteinG).toBeCloseTo(lowCarb.proteinG * share, 6);
+    }
+  });
+
+  it('falls back to equal shares when every meal has a shape', () => {
+    const allShaped: MealTemplateEntry[] = [
+      { slot: 'snack', share: 0.5, pattern: [], macroShape: SNACK_MACRO_SHAPE },
+      { slot: 'snack', share: 0.5, pattern: [], macroShape: SNACK_MACRO_SHAPE },
+    ];
+    expect(mealTargets(allShaped, TARGETS)[0]?.proteinG).toBeCloseTo(TARGETS.proteinG / 2, 6);
+  });
+
+  it('throws on a template whose shares or shapes do not add up', () => {
+    const lunch = (share: number): MealTemplateEntry => ({ slot: 'lunch', share, pattern: [] });
+    expect(() => mealTargets([], TARGETS)).toThrow(/sum to 1/);
+    expect(() => mealTargets([lunch(0.6), lunch(0.6)], TARGETS)).toThrow(/sum to 1/);
+    expect(() => mealTargets([lunch(1), lunch(0)], TARGETS)).toThrow(/above 0/);
+    const shaped = (shape: MealTemplateEntry['macroShape']): MealTemplateEntry[] => [
+      lunch(0.5),
+      { slot: 'snack', share: 0.5, pattern: [], ...(shape ? { macroShape: shape } : {}) },
+    ];
+    expect(() =>
+      mealTargets(shaped({ proteinPct: 20, fatPct: 20, carbsPct: 20 }), TARGETS),
+    ).toThrow(/sum to 100/);
+    expect(() =>
+      mealTargets(shaped({ proteinPct: -10, fatPct: 50, carbsPct: 60 }), TARGETS),
+    ).toThrow(/0 or more/);
+  });
+});
+
+describe('bandDeviation and withinBand', () => {
+  const tol = { kcalTolerancePct: 5, macroTolerancePct: 10 };
+  const target = { kcal: 1000, proteinG: 100, fatG: 50, carbsG: 100 };
+
+  it('is the worst of kcal and the three macros, in units of their bands', () => {
+    expect(bandDeviation(target, target, tol)).toBe(0);
+    expect(bandDeviation({ ...target, kcal: 1050 }, target, tol)).toBeCloseTo(1, 9);
+    expect(bandDeviation({ ...target, fatG: 60 }, target, tol)).toBeCloseTo(2, 9);
+    expect(withinBand({ ...target, kcal: 1050, proteinG: 90 }, target, tol)).toBe(true);
+    expect(withinBand({ ...target, carbsG: 111 }, target, tol)).toBe(false);
+  });
+
+  it('never counts a total whose target is 0 or less against it', () => {
+    expect(withinBand({ ...target, fatG: 80 }, { ...target, fatG: 0 }, tol)).toBe(true);
+  });
+});
+
+describe('kitchen inputs and fail-closed paths', () => {
+  it('solves the template supplied in the config instead of MEAL_TEMPLATES', () => {
+    const template: MealTemplateEntry[] = [
+      { slot: 'lunch', share: 0.5, pattern: MEAL_TEMPLATES[3][1]?.pattern ?? [] },
+      { slot: 'dinner', share: 0.5, pattern: MEAL_TEMPLATES[3][2]?.pattern ?? [] },
+    ];
+    const result = solveDay(1, TARGETS, CANDIDATES, config({ template, seed: 'kitchen' }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.meals.map((m) => m.slot)).toEqual(['lunch', 'dinner']);
+    const goals = mealTargets(template, TARGETS);
+    for (const meal of result.value.meals) {
+      expect(withinBand(exact(meal.items), goals[meal.mealIndex] ?? TARGETS, config())).toBe(true);
+    }
+  });
+
+  it('does not target a macro whose day target is 0', () => {
+    const noCarbTarget: MacroTargets = { ...TARGETS, carbsG: 0 };
+    const result = solveDay(1, noCarbTarget, CANDIDATES, config({ seed: 'no-carb-target' }));
+    expect(result.ok).toBe(true);
+  });
+
+  it('errors NO_CANDIDATES naming the first choice of a required part with no foods', () => {
+    const template: MealTemplateEntry[] = [
+      {
+        slot: 'lunch',
+        share: 1,
+        pattern: [{ choices: [{ group: 'beverage', slots: ['lunch'] }] }],
+      },
+    ];
+    const result = solveDay(1, TARGETS, CANDIDATES, config({ template }));
+    expect(result).toEqual({ ok: false, error: { code: 'NO_CANDIDATES', group: 'beverage' } });
+  });
+
+  it('throws on a pattern part with no choices (a template error, not a catalog gap)', () => {
+    const template: MealTemplateEntry[] = [{ slot: 'lunch', share: 1, pattern: [{ choices: [] }] }];
+    expect(() => solveDay(1, TARGETS, CANDIDATES, config({ template }))).toThrow(/no choices/);
+  });
+
+  it('is SOLVER_INFEASIBLE when a meal has no plate at all', () => {
+    const template: MealTemplateEntry[] = [
+      {
+        slot: 'lunch',
+        share: 1,
+        pattern: [{ choices: [{ group: 'beverage', slots: ['lunch'] }], optional: true }],
+      },
+    ];
+    const day = solveDay(1, TARGETS, CANDIDATES, config({ template }));
+    expect(day.ok).toBe(false);
+    if (!day.ok) expect(day.error).toMatchObject({ code: 'SOLVER_INFEASIBLE', bestErrorPct: 100 });
+    const meal = solveMeal(0, TARGETS, CANDIDATES, config({ template }));
+    expect(meal.ok).toBe(false);
+    if (!meal.ok)
+      expect(meal.error).toMatchObject({ code: 'SOLVER_INFEASIBLE', bestErrorPct: 100 });
+  });
+
+  it('throws RangeError for a meal index outside the template', () => {
+    expect(() => solveMeal(3, TARGETS, CANDIDATES, config({ mealCount: 3 }))).toThrow(RangeError);
+  });
+
+  it('re-fits another meal so the day lands in band when one meal cannot reach its own', () => {
+    // The snack can only be dates (all carbs), so it misses its band; lunch makes up the day.
+    const template: MealTemplateEntry[] = [
+      { slot: 'lunch', share: 0.8, pattern: MEAL_TEMPLATES[3][1]?.pattern ?? [] },
+      {
+        slot: 'snack',
+        share: 0.2,
+        pattern: [{ choices: [{ group: 'snack', slots: ['snack'] }] }],
+      },
+    ];
+    const targets: MacroTargets = { kcal: 2000, proteinG: 90, fatG: 55, carbsG: 280, fiberG: 30 };
+    const goals = mealTargets(template, targets);
+    const result = solveDay(1, targets, CANDIDATES, config({ template, seed: 'repair' }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const [lunch, snack] = result.value.meals;
+    expect(withinBand(exact(snack?.items ?? []), goals[1] ?? targets, config())).toBe(false);
+    expect(withinBand(exact(lunch?.items ?? []), goals[0] ?? targets, config())).toBe(false);
+    expect(
+      withinBand(exact([...(lunch?.items ?? []), ...(snack?.items ?? [])]), targets, config()),
+    ).toBe(true);
+  });
+
+  it('stays bounded on a kitchen far larger than the pilot catalog', () => {
+    const big: CandidateFood[] = [];
+    for (const group of ['protein', 'staple', 'vegetable', 'fat'] as const) {
+      for (let n = 0; n < 40; n += 1) {
+        big.push(
+          food(
+            `${group}-${n}`,
+            group,
+            {
+              kcal: 60 + n * 7,
+              proteinG: group === 'protein' ? 18 + (n % 7) : 2 + (n % 3),
+              fatG: group === 'fat' ? 60 + n : 1 + (n % 5),
+              carbsG: group === 'staple' ? 20 + n : 3 + (n % 4),
+              fiberG: 1,
+            },
+            { allowedSlots: slots('lunch') },
+          ),
+        );
+      }
+    }
+    const template: MealTemplateEntry[] = [
+      { slot: 'lunch', share: 1, pattern: MEAL_TEMPLATES[3][1]?.pattern ?? [] },
+    ];
+    const started = performance.now();
+    const result = solveDay(1, TARGETS, big, config({ template, seed: 'big' }));
+    expect(performance.now() - started).toBeLessThan(5000);
+    expect(result.ok || result.error.code === 'SOLVER_INFEASIBLE').toBe(true);
   });
 });
 

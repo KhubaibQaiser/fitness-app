@@ -50,10 +50,37 @@ export type CandidateFood = {
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
+/** One way to fill a pattern part: foods of `group` tagged for any of `slots`. */
+export type PatternChoice = { readonly group: FoodGroup; readonly slots: readonly MealSlot[] };
+
+/**
+ * One food on a plate. `choices` are tried in order and the first with any candidate food is the
+ * part's pool (a fallback, never a mix), so a client without eggs still gets a breakfast protein.
+ * An optional part may be left off the plate when the meal hits its target better without it.
+ */
+export type PatternPart = {
+  readonly choices: readonly PatternChoice[];
+  readonly optional?: boolean;
+};
+
+/** A meal's own macro make-up, as percent of its kcal from protein, fat and carbs (sums to 100). */
+export type MacroShape = {
+  readonly proteinPct: number;
+  readonly fatPct: number;
+  readonly carbsPct: number;
+};
+
 export type MealTemplateEntry = {
   readonly slot: MealSlot;
+  /** Share of the day's kcal, 0 to 1; a template's shares sum to 1. */
   readonly share: number;
-  readonly pattern: readonly FoodGroup[];
+  readonly pattern: readonly PatternPart[];
+  /**
+   * Set on a meal whose foods can't carry the day's own macro split (a snack of fruit, nuts or
+   * yogurt): its target takes this shape, and the meals without one share the rest of the day's
+   * macros. See `mealTargets`.
+   */
+  readonly macroShape?: MacroShape;
 };
 
 export type SolvedItem = {
@@ -86,11 +113,20 @@ export type SolverError =
       readonly bestErrorPct: number;
     };
 
-export type SolverConfig = {
+/** The tenant's bands: kcal within `kcalTolerancePct`, each macro within `macroTolerancePct`. */
+export type Tolerances = {
+  readonly kcalTolerancePct: number;
+  readonly macroTolerancePct: number;
+};
+
+export type SolverConfig = Tolerances & {
   readonly mealCount: 3 | 4 | 5;
-  readonly kcalTolerancePct: number; // plan-level, default 5
-  readonly macroTolerancePct: number; // plan-level per macro, default 10
   readonly seed: string;
+  /**
+   * The day's meals; defaults to `MEAL_TEMPLATES[mealCount]`. The seam a coach kitchen (ADR-0024)
+   * feeds its own patterns through.
+   */
+  readonly template?: readonly MealTemplateEntry[];
 };
 
 export const DEFAULT_SOLVER_CONFIG: Omit<SolverConfig, 'seed'> = {
@@ -113,52 +149,91 @@ export const BREAKFAST_FOOD_NAMES = [
   'Chai with stevia',
 ] as const;
 
-/**
- * Meal structure by meal count: slot + share of daily kcal + food-group pattern.
- * Dinner is protein + vegetables only; lunch carries fat and most carbs.
- */
-export const MEAL_TEMPLATES: Record<3 | 4 | 5, readonly MealTemplateEntry[]> = {
-  3: [
-    { slot: 'breakfast', share: 0.28, pattern: ['protein', 'staple', 'beverage'] },
-    { slot: 'lunch', share: 0.47, pattern: ['protein', 'staple', 'vegetable', 'fat'] },
-    { slot: 'dinner', share: 0.25, pattern: ['protein', 'vegetable'] },
-  ],
-  4: [
-    { slot: 'breakfast', share: 0.25, pattern: ['protein', 'staple', 'beverage'] },
-    { slot: 'lunch', share: 0.35, pattern: ['protein', 'staple', 'vegetable', 'fat'] },
-    { slot: 'snack', share: 0.12, pattern: ['fruit', 'fat'] },
-    { slot: 'dinner', share: 0.28, pattern: ['protein', 'vegetable'] },
-  ],
-  5: [
-    { slot: 'breakfast', share: 0.24, pattern: ['protein', 'staple', 'beverage'] },
-    { slot: 'snack', share: 0.08, pattern: ['fruit'] },
-    { slot: 'lunch', share: 0.32, pattern: ['protein', 'staple', 'vegetable', 'fat'] },
-    { slot: 'snack', share: 0.08, pattern: ['fat'] },
-    { slot: 'dinner', share: 0.28, pattern: ['protein', 'vegetable'] },
-  ],
-};
+const one = (group: FoodGroup, ...slots: MealSlot[]): PatternChoice => ({ group, slots });
+const need = (...choices: PatternChoice[]): PatternPart => ({ choices });
+const maybe = (...choices: PatternChoice[]): PatternPart => ({ choices, optional: true });
 
-/** Groups that may substitute when a pattern group has no candidates. */
-const GROUP_FALLBACKS: Record<FoodGroup, FoodGroup[]> = {
-  protein: ['dairy'],
-  staple: ['dairy', 'fruit'],
-  vegetable: ['fruit'],
-  fruit: ['vegetable', 'snack'],
-  dairy: ['protein'],
-  fat: ['dairy', 'snack'],
-  snack: ['fruit', 'fat'],
-  beverage: [],
+/**
+ * A snack's macro make-up: fruit with nuts, yogurt or dates. Chosen on the seeded catalog as the
+ * shape the most snack sizes and exclusion sets can hit (S06 part 8, PR body); the day's own split
+ * (a cut's 33% protein) is out of reach for a 150 kcal snack at half-serving steps.
+ */
+export const SNACK_MACRO_SHAPE: MacroShape = { proteinPct: 14, fatPct: 29, carbsPct: 57 };
+
+/**
+ * Every meal gets the food groups it needs to reach its target (owner ruling, S06 part 8). Foods
+ * come from the slot pools the catalog tags them for; a part may borrow another slot's pool (rice
+ * at dinner, fruit or peanut butter at breakfast, yogurt or an egg as a snack).
+ */
+const BREAKFAST_PATTERN: readonly PatternPart[] = [
+  need(one('protein', 'breakfast'), one('dairy', 'breakfast'), one('protein', 'lunch', 'dinner')),
+  maybe(one('dairy', 'breakfast')),
+  need(one('staple', 'breakfast'), one('staple', 'lunch', 'dinner')),
+  maybe(one('staple', 'breakfast')),
+  maybe(one('fruit', 'snack')),
+  maybe(one('fat', 'snack')),
+  need(one('beverage', 'breakfast')),
+];
+
+const mainPattern = (slot: 'lunch' | 'dinner'): readonly PatternPart[] => [
+  need(one('protein', slot), one('dairy', slot)),
+  need(one('staple', 'lunch', 'dinner')),
+  maybe(one('staple', 'lunch', 'dinner')),
+  need(one('vegetable', slot), one('fruit', 'snack')),
+  maybe(one('fat', 'lunch', 'dinner')),
+];
+
+const SNACK_PATTERN: readonly PatternPart[] = [
+  need(one('fruit', 'snack'), one('snack', 'snack')),
+  maybe(one('dairy', 'snack', 'breakfast')),
+  maybe(one('protein', 'breakfast')),
+  maybe(one('snack', 'snack')),
+  maybe(one('fat', 'snack')),
+  maybe(one('staple', 'breakfast')),
+];
+
+const breakfast = (share: number): MealTemplateEntry => ({
+  slot: 'breakfast',
+  share,
+  pattern: BREAKFAST_PATTERN,
+});
+const lunch = (share: number): MealTemplateEntry => ({
+  slot: 'lunch',
+  share,
+  pattern: mainPattern('lunch'),
+});
+const dinner = (share: number): MealTemplateEntry => ({
+  slot: 'dinner',
+  share,
+  pattern: mainPattern('dinner'),
+});
+const snack = (share: number): MealTemplateEntry => ({
+  slot: 'snack',
+  share,
+  pattern: SNACK_PATTERN,
+  macroShape: SNACK_MACRO_SHAPE,
+});
+
+/** Default meal structure by meal count. `SolverConfig.template` replaces it. */
+export const MEAL_TEMPLATES: Record<3 | 4 | 5, readonly MealTemplateEntry[]> = {
+  3: [breakfast(0.28), lunch(0.47), dinner(0.25)],
+  4: [breakfast(0.25), lunch(0.35), snack(0.12), dinner(0.28)],
+  5: [breakfast(0.24), snack(0.08), lunch(0.32), snack(0.08), dinner(0.28)],
 };
 
 const OLIVE_OIL_NAME = 'Olive oil';
 
-/** Deterministic PRNG (mulberry32 over a djb2 hash of the seed). */
+/** Deterministic PRNG (mulberry32 over a djb2 hash of the seed, finalized with murmur3's mix). */
 export const seededRandom = (seed: string): (() => number) => {
   let h = 5381;
   for (let i = 0; i < seed.length; i += 1) {
     h = (h * 33) ^ seed.charCodeAt(i);
   }
-  let a = h >>> 0;
+  // murmur3's finalizer: seeds that differ in one character ("day:1", "day:2") get unrelated
+  // streams, where raw djb2 values one apart gave correlated draws and repeated options.
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  let a = (h ^ (h >>> 16)) >>> 0;
   return () => {
     a += 0x6d2b79f5;
     let t = a;
@@ -168,81 +243,129 @@ export const seededRandom = (seed: string): (() => number) => {
   };
 };
 
-const macrosForGrams = (
-  food: CandidateFood,
-  grams: number,
-): { kcal: number; proteinG: number; fatG: number; carbsG: number } => ({
-  kcal: (food.per100g.kcal * grams) / 100,
-  proteinG: (food.per100g.proteinG * grams) / 100,
-  fatG: (food.per100g.fatG * grams) / 100,
-  carbsG: (food.per100g.carbsG * grams) / 100,
+type Totals = { kcal: number; proteinG: number; fatG: number; carbsG: number };
+
+const ZERO: Totals = { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 };
+
+const add = (a: Totals, b: Totals): Totals => ({
+  kcal: a.kcal + b.kcal,
+  proteinG: a.proteinG + b.proteinG,
+  fatG: a.fatG + b.fatG,
+  carbsG: a.carbsG + b.carbsG,
 });
 
-const sumMacros = (
-  items: readonly { macros: { kcal: number; proteinG: number; fatG: number; carbsG: number } }[],
-): { kcal: number; proteinG: number; fatG: number; carbsG: number } =>
-  items.reduce(
-    (acc, item) => ({
-      kcal: acc.kcal + item.macros.kcal,
-      proteinG: acc.proteinG + item.macros.proteinG,
-      fatG: acc.fatG + item.macros.fatG,
-      carbsG: acc.carbsG + item.macros.carbsG,
-    }),
-    { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 },
+const sub = (a: Totals, b: Totals): Totals => ({
+  kcal: a.kcal - b.kcal,
+  proteinG: a.proteinG - b.proteinG,
+  fatG: a.fatG - b.fatG,
+  carbsG: a.carbsG - b.carbsG,
+});
+
+const SHARE_SUM_EPSILON = 1e-6;
+const SHAPE_SUM_EPSILON = 0.5;
+
+/**
+ * Each meal's target, summing to the day's targets for kcal and every macro (so options in band
+ * imply a day in band). kcal is the meal's share. A meal with a `macroShape` takes its macros from
+ * that shape; the meals without one share what's left of each macro by their kcal share. When no
+ * meal has a shape, or the shaped meals would take more of a macro than the day has, every meal
+ * gets the equal share of every macro instead. Publish measures options against these same
+ * targets (`packages/modules` `planDrift`). Throws on a template whose shares or shapes don't sum.
+ */
+export const mealTargets = (
+  template: readonly MealTemplateEntry[],
+  day: MacroTargets,
+): MacroTargets[] => {
+  const shareSum = template.reduce((sum, meal) => sum + meal.share, 0);
+  if (template.length === 0 || Math.abs(shareSum - 1) > SHARE_SUM_EPSILON) {
+    throw new Error(`meal template shares must sum to 1, got ${shareSum}`);
+  }
+  for (const meal of template) {
+    if (!(meal.share > 0)) throw new Error(`meal share must be above 0, got ${meal.share}`);
+    const shape = meal.macroShape;
+    if (shape === undefined) continue;
+    const pcts = [shape.proteinPct, shape.fatPct, shape.carbsPct];
+    const sum = pcts.reduce((a, b) => a + b, 0);
+    if (pcts.some((p) => p < 0) || Math.abs(sum - 100) > SHAPE_SUM_EPSILON) {
+      throw new Error(`macro shape must be 0 or more and sum to 100, got ${pcts.join('/')}`);
+    }
+  }
+
+  const equal = (meal: MealTemplateEntry): MacroTargets => ({
+    kcal: day.kcal * meal.share,
+    proteinG: day.proteinG * meal.share,
+    fatG: day.fatG * meal.share,
+    carbsG: day.carbsG * meal.share,
+    fiberG: day.fiberG * meal.share,
+  });
+  const shaped = (meal: MealTemplateEntry, shape: MacroShape): MacroTargets => {
+    const kcal = day.kcal * meal.share;
+    return {
+      kcal,
+      proteinG: (kcal * shape.proteinPct) / 100 / 4,
+      fatG: (kcal * shape.fatPct) / 100 / 9,
+      carbsG: (kcal * shape.carbsPct) / 100 / 4,
+      fiberG: day.fiberG * meal.share,
+    };
+  };
+
+  const freeShare = template.reduce((sum, m) => sum + (m.macroShape ? 0 : m.share), 0);
+  if (freeShare <= SHARE_SUM_EPSILON || freeShare >= 1 - SHARE_SUM_EPSILON) {
+    return template.map(equal);
+  }
+  const taken = template.reduce<Totals>(
+    (sum, m) => (m.macroShape ? add(sum, shaped(m, m.macroShape)) : sum),
+    ZERO,
   );
-
-/** Relative error of a day against targets, weighted kcal-first. */
-const errorScore = (
-  totals: { kcal: number; proteinG: number; fatG: number; carbsG: number },
-  targets: MacroTargets,
-): number => {
-  const kcalErr = Math.abs(totals.kcal - targets.kcal) / targets.kcal;
-  const proteinErr = Math.abs(totals.proteinG - targets.proteinG) / Math.max(1, targets.proteinG);
-  const fatErr = Math.abs(totals.fatG - targets.fatG) / Math.max(1, targets.fatG);
-  const carbsErr = Math.abs(totals.carbsG - targets.carbsG) / Math.max(1, targets.carbsG);
-  return 2 * kcalErr + proteinErr + fatErr + carbsErr;
-};
-
-const withinTolerance = (
-  totals: { kcal: number; proteinG: number; fatG: number; carbsG: number },
-  targets: MacroTargets,
-  config: SolverConfig,
-): boolean => {
-  const kcalOk =
-    Math.abs(totals.kcal - targets.kcal) / targets.kcal <= config.kcalTolerancePct / 100;
-  const macroOk = (['proteinG', 'fatG', 'carbsG'] as const).every(
-    (m) =>
-      Math.abs(totals[m] - targets[m]) / Math.max(1, targets[m]) <= config.macroTolerancePct / 100,
+  const left = sub(
+    { kcal: day.kcal, proteinG: day.proteinG, fatG: day.fatG, carbsG: day.carbsG },
+    taken,
   );
-  return kcalOk && macroOk;
+  if (left.proteinG < 0 || left.fatG < 0 || left.carbsG < 0) return template.map(equal);
+  return template.map((meal) =>
+    meal.macroShape
+      ? shaped(meal, meal.macroShape)
+      : {
+          kcal: day.kcal * meal.share,
+          proteinG: (left.proteinG * meal.share) / freeShare,
+          fatG: (left.fatG * meal.share) / freeShare,
+          carbsG: (left.carbsG * meal.share) / freeShare,
+          fiberG: day.fiberG * meal.share,
+        },
+  );
 };
 
-type MutableItem = {
-  food: CandidateFood;
-  slot: MealSlot;
-  mealIndex: number;
-  units: number; // portions in serving units (0.5 steps)
-  unitGrams: number;
-  unitName: string;
-  /** Beverages stay at 1 serving — excluded from hill-climb. */
-  fixedPortion: boolean;
+const BAND_EPSILON = 1e-9;
+
+/**
+ * How far totals sit from a target, in units of the band: the worst of kcal (against
+ * `kcalTolerancePct`) and each macro (against `macroTolerancePct`). At or below 1 is in band. A
+ * target of 0 or less isn't targeted and never counts against the totals.
+ */
+export const bandDeviation = (totals: Totals, target: Totals, tolerances: Tolerances): number => {
+  const off = (value: number, goal: number, pct: number) =>
+    goal <= 0 ? 0 : Math.abs(value - goal) / goal / (pct / 100);
+  return Math.max(
+    off(totals.kcal, target.kcal, tolerances.kcalTolerancePct),
+    off(totals.proteinG, target.proteinG, tolerances.macroTolerancePct),
+    off(totals.fatG, target.fatG, tolerances.macroTolerancePct),
+    off(totals.carbsG, target.carbsG, tolerances.macroTolerancePct),
+  );
 };
+
+/** In band: the rule both the engine aims for and publish applies, per option and per day. */
+export const withinBand = (totals: Totals, target: Totals, tolerances: Tolerances): boolean =>
+  bandDeviation(totals, target, tolerances) <= 1 + BAND_EPSILON;
 
 const UNIT_MIN = 0.5;
 const UNIT_MAX = 8;
 const UNIT_STEP = 0.5;
-/**
- * Bounds dynamic expansion (ADR-0015 D1) — at most this many items beyond a
- * meal's own base pattern length. Relative, not a flat constant: lunch's base
- * pattern is already 4 groups (protein/staple/vegetable/fat), larger than
- * dinner's 2, so a single flat cap smaller than 4 would forbid lunch from
- * expanding at all before it even starts.
- */
-const MAX_EXPANSION_ITEMS_PER_MEAL = 2;
 /** Conservative per-food ceiling in grams when `foods.max_units` is unset. */
 const DEFAULT_MAX_UNITS_GRAMS = 250;
-/** Bounds the expansion loop per solve attempt — well under any realistic meal-composition need. */
-const MAX_EXPANSIONS_PER_ATTEMPT = 10;
+/** Foods tried per pattern part, best ranked first; bounds the search on a large kitchen. */
+const POOL_LIMIT = 8;
+/** Plates scored per meal search; a search past it keeps the best found so far (deterministic). */
+const PLATE_BUDGET = 300_000;
 
 /**
  * Realistic per-item serving ceiling in native serving units — per-food, never
@@ -257,290 +380,275 @@ const unitCeiling = (food: CandidateFood, unitGrams: number): number => {
   return Math.min(UNIT_MAX, Math.max(UNIT_MIN, raw));
 };
 
-const toSolvedItem = (item: MutableItem): SolvedItem => {
-  const grams = Number((item.units * item.unitGrams).toFixed(1));
-  const macros = macrosForGrams(item.food, grams);
+const effectiveRank = (food: CandidateFood, group: FoodGroup, slot: MealSlot): number => {
+  const base = food.rankBySlot?.[slot] ?? food.rankScore ?? 1;
+  // Olive oil is the preferred cooking fat; as a snack on its own it's no treat.
+  if (group === 'fat' && slot !== 'snack' && food.name === OLIVE_OIL_NAME) return base + 2;
+  return base;
+};
+
+/** One portion of a food, with the macros exactly as the plan item will store them. */
+type Step = { units: number; grams: number; macros: Totals };
+
+type PoolFood = {
+  food: CandidateFood;
+  /** The food's name, trimmed and lower-cased. */
+  key: string;
+  unitName: string;
+  rank: number;
+  steps: Step[];
+  /** The largest step: macros only grow with the portion. */
+  max: Totals;
+};
+
+type Pool = { optional: boolean; foods: PoolFood[] };
+
+/** Rounding as stored on a plan item, so the engine's band is the one publish measures. */
+const stepFor = (food: CandidateFood, units: number, unitGrams: number): Step => {
+  const grams = Number((units * unitGrams).toFixed(1));
+  const p = food.per100g;
   return {
-    foodId: item.food.id,
-    foodName: item.food.name,
-    slot: item.slot,
-    portionGrams: grams,
-    portionLabel: `${item.units} ${item.unitName}`,
+    units,
+    grams,
     macros: {
-      kcal: Math.round(macros.kcal),
-      proteinG: Math.round(macros.proteinG * 10) / 10,
-      fatG: Math.round(macros.fatG * 10) / 10,
-      carbsG: Math.round(macros.carbsG * 10) / 10,
+      kcal: Math.round((p.kcal * grams) / 100),
+      proteinG: Math.round((p.proteinG * grams) / 10) / 10,
+      fatG: Math.round((p.fatG * grams) / 10) / 10,
+      carbsG: Math.round((p.carbsG * grams) / 10) / 10,
     },
   };
 };
 
-const currentTotals = (items: readonly MutableItem[]) =>
-  sumMacros(items.map((i) => ({ macros: macrosForGrams(i.food, i.units * i.unitGrams) })));
+const poolFood = (food: CandidateFood, group: FoodGroup, slot: MealSlot): PoolFood => {
+  const unit = food.servingUnits[0] ?? { name: 'g', grams: 100 };
+  // Beverages stay at one serving.
+  const fixed = food.foodGroup === 'beverage';
+  const top = fixed ? 1 : unitCeiling(food, unit.grams);
+  const steps: Step[] = [];
+  for (let units = fixed ? 1 : UNIT_MIN; units <= top + 1e-9; units += UNIT_STEP) {
+    steps.push(stepFor(food, units, unit.grams));
+  }
+  return {
+    food,
+    key: food.name.trim().toLowerCase(),
+    unitName: unit.name,
+    rank: Math.max(1e-6, effectiveRank(food, group, slot)),
+    steps,
+    max: steps.reduce<Totals>((_, step) => step.macros, ZERO),
+  };
+};
+
+/** Each part's pool for a meal: the first choice with candidates, best ranked first, capped. */
+const poolsFor = (
+  meal: MealTemplateEntry,
+  candidates: readonly CandidateFood[],
+): Result<Pool[], SolverError> => {
+  const pools: Pool[] = [];
+  for (const part of meal.pattern) {
+    let foods: PoolFood[] = [];
+    for (const choice of part.choices) {
+      foods = candidates
+        .filter(
+          (f) =>
+            f.foodGroup === choice.group && f.allowedSlots.some((s) => choice.slots.includes(s)),
+        )
+        .map((f) => poolFood(f, choice.group, meal.slot))
+        .sort((a, b) => b.rank - a.rank || a.food.id.localeCompare(b.food.id))
+        .slice(0, POOL_LIMIT);
+      if (foods.length > 0) break;
+    }
+    if (foods.length === 0 && part.optional !== true) {
+      const group = part.choices[0]?.group;
+      if (group === undefined)
+        throw new Error(`meal ${meal.slot} has a pattern part with no choices`);
+      return err({ code: 'NO_CANDIDATES', group });
+    }
+    pools.push({ optional: part.optional === true, foods });
+  }
+  return ok(pools);
+};
+
+type PlatePick = { food: PoolFood; step: Step };
+
+type Plate = { picks: PlatePick[]; totals: Totals };
+
+type Scored = { plate: Plate; score: number; inBand: boolean; weight: number; reuse: number };
+
+/** Per-total bounds a plate must stay inside; macros and kcal only grow as foods are added. */
+type Bounds = { lo: Totals; hi: Totals };
+
+const UNBOUNDED: Bounds = {
+  lo: ZERO,
+  hi: { kcal: Infinity, proteinG: Infinity, fatG: Infinity, carbsG: Infinity },
+};
+
+const KEYS = ['kcal', 'proteinG', 'fatG', 'carbsG'] as const;
+
+const exceeds = (totals: Totals, hi: Totals): boolean => KEYS.some((k) => totals[k] > hi[k]);
 
 /**
- * Greedy hill-climb: repeatedly apply the single ±0.5-unit portion move that
- * most reduces the weighted error, until tolerance is met or no move helps.
- * Deterministic given item order. Fixed-portion items (beverages) are skipped.
+ * Enumerate plates — one food per part (an optional part may be empty), each in half-unit steps up
+ * to its ceiling — and keep the best-scoring plate per food combination. Plates that can't end
+ * inside `bounds` are pruned. Bounded by `PLATE_BUDGET`.
  */
-const optimizePortions = (
-  items: MutableItem[],
-  targets: MacroTargets,
-  config: SolverConfig,
-): void => {
-  while (true) {
-    const totals = currentTotals(items);
-    if (withinTolerance(totals, targets, config)) return;
-    let bestItem: MutableItem | null = null;
-    let bestDelta = 0;
-    let bestScore = errorScore(totals, targets);
-    for (const item of items) {
-      if (item.fixedPortion) continue;
-      for (const delta of [UNIT_STEP, -UNIT_STEP]) {
-        const next = item.units + delta;
-        if (next < UNIT_MIN || next > unitCeiling(item.food, item.unitGrams)) continue;
-        item.units = next;
-        const score = errorScore(currentTotals(items), targets);
-        item.units = next - delta;
-        if (score < bestScore - 1e-9) {
-          bestScore = score;
-          bestItem = item;
-          bestDelta = delta;
-        }
+const enumeratePlates = (
+  pools: readonly Pool[],
+  bounds: Bounds,
+  score: (totals: Totals) => { score: number; inBand: boolean },
+  used: ReadonlySet<string>,
+): Scored[] => {
+  const best = new Map<string, Scored>();
+  // The most the parts from `depth` on can still add, for pruning plates that can't reach `lo`.
+  const reach: Totals[] = new Array<Totals>(pools.length + 1).fill(ZERO);
+  for (let d = pools.length - 1; d >= 0; d -= 1) {
+    const pool = pools[d];
+    /* v8 ignore next -- @preserve unreachable: d indexes pools */
+    if (pool === undefined) continue;
+    const most = (k: keyof Totals) => Math.max(0, ...pool.foods.map((f) => f.max[k]));
+    /* v8 ignore next -- @preserve unreachable: reach has pools.length + 1 entries */
+    reach[d] = add(reach[d + 1] ?? ZERO, {
+      kcal: most('kcal'),
+      proteinG: most('proteinG'),
+      fatG: most('fatG'),
+      carbsG: most('carbsG'),
+    });
+  }
+  const picks: PlatePick[] = [];
+  let plates = 0;
+
+  const walk = (depth: number, totals: Totals): void => {
+    if (plates >= PLATE_BUDGET) return;
+    /* v8 ignore next -- @preserve unreachable: depth runs 0..pools.length, all in reach */
+    const left = reach[depth] ?? ZERO;
+    if (KEYS.some((k) => totals[k] + left[k] < bounds.lo[k])) return;
+    const pool = pools[depth];
+    if (pool === undefined) {
+      if (picks.length === 0) return;
+      plates += 1;
+      const s = score(totals);
+      const key = picks.map((p) => p.food.food.id).join('|');
+      const held = best.get(key);
+      if (held === undefined || s.score < held.score) {
+        best.set(key, {
+          plate: { picks: [...picks], totals },
+          score: s.score,
+          inBand: s.inBand,
+          weight: picks.reduce((w, p) => w * p.food.rank, 1),
+          reuse: picks.filter((p) => used.has(p.food.food.id)).length,
+        });
+      }
+      return;
+    }
+    if (pool.optional) walk(depth + 1, totals);
+    for (const food of pool.foods) {
+      // One food once per plate, by id and by name (a catalog can hold two rows of one food).
+      if (picks.some((p) => p.food.food.id === food.food.id || p.food.key === food.key)) continue;
+      for (const step of food.steps) {
+        const next = add(totals, step.macros);
+        if (exceeds(next, bounds.hi)) break;
+        picks.push({ food, step });
+        walk(depth + 1, next);
+        picks.pop();
       }
     }
-    if (bestItem === null) return;
-    bestItem.units += bestDelta;
+  };
+  walk(0, ZERO);
+  return [...best.values()];
+};
+
+/**
+ * Pick a plate. Among food combinations with an in-band plate: fewest foods already used that day
+ * first, then a seeded draw weighted by rank, so options differ and better-ranked foods come up
+ * more. With none in band: the lowest score (deterministic).
+ */
+const choosePlate = (found: readonly Scored[], rand: () => number): Scored | undefined => {
+  const inBand = found.filter((s) => s.inBand);
+  if (inBand.length === 0) {
+    return found.reduce<Scored | undefined>(
+      (a, b) => (a === undefined || b.score < a.score ? b : a),
+      undefined,
+    );
   }
+  const leastReuse = Math.min(...inBand.map((s) => s.reuse));
+  let chosen: Scored | undefined;
+  let chosenKey = -1;
+  for (const s of inBand) {
+    if (s.reuse !== leastReuse) continue;
+    // Weighted reservoir draw (Efraimidis-Spirakis): the largest u^(1/w) wins.
+    const key = rand() ** (1 / s.weight);
+    if (key > chosenKey) {
+      chosen = s;
+      chosenKey = key;
+    }
+  }
+  return chosen;
 };
 
-const allowedForSlot = (food: CandidateFood, slot: MealSlot): boolean =>
-  food.allowedSlots.includes(slot);
-
-const effectiveRank = (food: CandidateFood, group: FoodGroup, slot: MealSlot): number => {
-  const base = food.rankBySlot?.[slot] ?? food.rankScore ?? 1;
-  if (group === 'fat' && food.name === OLIVE_OIL_NAME) return base + 2;
-  return base;
-};
-
-const pickCandidate = (
-  pool: readonly CandidateFood[],
-  group: FoodGroup,
-  slot: MealSlot,
-  rand: () => number,
+/**
+ * Search a meal: plates inside `band` first (in band by construction), then, with none, plates
+ * inside `near` for the closest, then any plate (budgeted).
+ */
+const searchMeal = (
+  pools: readonly Pool[],
+  band: Bounds,
+  near: Bounds,
+  score: (totals: Totals) => { score: number; inBand: boolean },
   used: ReadonlySet<string>,
-): CandidateFood | undefined => {
-  const groups = [group, ...GROUP_FALLBACKS[group]];
-  const slotPool = pool.filter((f) => allowedForSlot(f, slot));
-  for (const g of groups) {
-    const inGroup = slotPool
-      .filter((f) => f.foodGroup === g)
-      .sort(
-        (a, b) => effectiveRank(b, g, slot) - effectiveRank(a, g, slot) || a.id.localeCompare(b.id),
-      );
-    if (inGroup.length === 0) continue;
-    const fresh = inGroup.filter((f) => !used.has(f.id));
-    const pickFrom = fresh.length > 0 ? fresh : inGroup;
-    const topN = pickFrom.slice(0, Math.min(3, pickFrom.length));
-    const idx = Math.floor(rand() * topN.length);
-    return topN[idx];
+  rand: () => number,
+): Scored | undefined => {
+  for (const bounds of [band, near, UNBOUNDED]) {
+    const found = enumeratePlates(pools, bounds, score, used);
+    if (found.length > 0) return choosePlate(found, rand);
   }
   return undefined;
 };
 
-const ATTEMPTS_PER_DAY = 10;
+/** The band around a target; a total with a target of 0 or less is unbounded, as in `bandDeviation`. */
+const bandBounds = (target: Totals, tolerances: Tolerances, only?: 'kcal'): Bounds => {
+  const lo = { ...ZERO };
+  const hi = { ...UNBOUNDED.hi };
+  for (const k of KEYS) {
+    if (only !== undefined && k !== only) continue;
+    const goal = target[k];
+    if (goal <= 0) continue;
+    const pct = (k === 'kcal' ? tolerances.kcalTolerancePct : tolerances.macroTolerancePct) / 100;
+    lo[k] = goal * (1 - pct) - BAND_EPSILON * goal;
+    hi[k] = goal * (1 + pct) + BAND_EPSILON * goal;
+  }
+  return { lo, hi };
+};
 
-const shareOf = (targets: MacroTargets, share: number): MacroTargets => ({
-  kcal: targets.kcal * share,
-  proteinG: targets.proteinG * share,
-  fatG: targets.fatG * share,
-  carbsG: targets.carbsG * share,
-  fiberG: targets.fiberG * share,
+const toSolvedItem = (pick: PlatePick, slot: MealSlot): SolvedItem => ({
+  foodId: pick.food.food.id,
+  foodName: pick.food.food.name,
+  slot,
+  portionGrams: pick.step.grams,
+  portionLabel: `${pick.step.units} ${pick.food.unitName}`,
+  macros: pick.step.macros,
 });
 
-/** How far the meals sit from their own shares: sum of each meal's weighted error. Lower is better. */
-const mealFitScore = (
-  items: readonly MutableItem[],
-  targets: MacroTargets,
-  template: readonly MealTemplateEntry[],
-): number =>
-  template.reduce(
-    (sum, meal, mealIndex) =>
-      sum +
-      errorScore(
-        currentTotals(items.filter((i) => i.mealIndex === mealIndex)),
-        shareOf(targets, meal.share),
-      ),
-    0,
-  );
-
-/**
- * Per-meal fit (S06 part 8): the day solve only guarantees the day's totals,
- * so single meals drift from their own share. After the day is in tolerance,
- * re-fit each meal's portions (and expand it) against its own share of the
- * targets, keeping a meal's change only if the day stays in tolerance.
- * Never makes a day worse than the plain day solve: a day that was out of
- * tolerance is left to the caller's fail-closed path.
- */
-const fitMealsToShares = (
-  items: MutableItem[],
-  targets: MacroTargets,
-  config: SolverConfig,
-  template: readonly MealTemplateEntry[],
-  mealByIndex: ReadonlyMap<number, MealTemplateEntry>,
-  candidates: readonly CandidateFood[],
-  rand: () => number,
-): MutableItem[] => {
-  let current = items;
-  if (!withinTolerance(currentTotals(current), targets, config)) return current;
-  for (const [mealIndex, meal] of template.entries()) {
-    const mealTargets = shareOf(targets, meal.share);
-    const own = current.filter((i) => i.mealIndex === mealIndex).map((i) => ({ ...i }));
-    const others = current.filter((i) => i.mealIndex !== mealIndex);
-    const used = new Set(current.map((i) => i.food.id));
-    optimizePortions(own, mealTargets, config);
-    expandInfeasibleItems(own, mealTargets, config, mealByIndex, candidates, rand, used);
-    const candidate = [...others, ...own];
-    const before = errorScore(
-      currentTotals(current.filter((i) => i.mealIndex === mealIndex)),
-      mealTargets,
-    );
-    if (
-      errorScore(currentTotals(own), mealTargets) < before &&
-      withinTolerance(currentTotals(candidate), targets, config)
-    ) {
-      current = candidate;
-    }
-  }
-  return current;
+const sumRounded = (items: readonly SolvedItem[]) => {
+  const t = items.reduce<Totals>((acc, i) => add(acc, i.macros), ZERO);
+  return {
+    kcal: Math.round(t.kcal),
+    proteinG: Math.round(t.proteinG),
+    fatG: Math.round(t.fatG),
+    carbsG: Math.round(t.carbsG),
+  };
 };
 
-/**
- * Build one meal's initial items — a food per pattern group, sized to that
- * group's share of the meal's kcal share, clamped to each food's own
- * realistic ceiling (never `UNIT_MAX` alone). Shared by the full-day build
- * loop below and by `solveMeal`'s single-meal regenerate path (ADR-0015 D3),
- * so meal composition logic exists exactly once.
- */
-const buildMealItems = (
-  mealIndex: number,
-  meal: MealTemplateEntry,
-  targets: MacroTargets,
-  candidates: readonly CandidateFood[],
-  rand: () => number,
-  used: Set<string>,
-): Result<MutableItem[], SolverError> => {
-  const adjustableGroups = meal.pattern.filter((g) => g !== 'beverage');
-  const adjustableCount = Math.max(1, adjustableGroups.length);
-  const items: MutableItem[] = [];
-  for (const group of meal.pattern) {
-    const food = pickCandidate(candidates, group, meal.slot, rand, used);
-    if (food === undefined) {
-      return err({ code: 'NO_CANDIDATES', group });
-    }
-    used.add(food.id);
-    const unit = food.servingUnits[0] ?? { name: 'g', grams: 100 };
-    const fixedPortion = group === 'beverage' || food.foodGroup === 'beverage';
-    let units: number;
-    if (fixedPortion) {
-      units = 1;
-    } else {
-      const perItemKcal = (targets.kcal * meal.share) / adjustableCount;
-      const kcalPerUnit = (food.per100g.kcal * unit.grams) / 100;
-      const rawUnits = kcalPerUnit > 0 ? perItemKcal / kcalPerUnit : UNIT_MIN;
-      const ceiling = unitCeiling(food, unit.grams);
-      units = Math.min(ceiling, Math.max(UNIT_MIN, Math.round(rawUnits / UNIT_STEP) * UNIT_STEP));
-    }
-    items.push({
-      food,
-      slot: meal.slot,
-      mealIndex,
-      units,
-      unitGrams: unit.grams,
-      unitName: unit.name,
-      fixedPortion,
-    });
-  }
-  return ok(items);
-};
+const templateOf = (config: SolverConfig): readonly MealTemplateEntry[] =>
+  config.template ?? MEAL_TEMPLATES[config.mealCount];
 
-const buildItems = (
-  targets: MacroTargets,
-  candidates: readonly CandidateFood[],
-  template: readonly MealTemplateEntry[],
-  rand: () => number,
-): Result<MutableItem[], SolverError> => {
-  const used = new Set<string>();
-  const items: MutableItem[] = [];
-  for (const [mealIndex, meal] of template.entries()) {
-    const built = buildMealItems(mealIndex, meal, targets, candidates, rand, used);
-    if (!built.ok) return built;
-    items.push(...built.value);
-  }
-  return ok(items);
-};
+const errorPct = (value: number, target: number): number =>
+  Math.round((Math.abs(value - target) / target) * 1000) / 10;
 
 /**
- * Dynamic pattern expansion (ADR-0015 D1): when the day is still short of its
- * kcal target and an adjustable item is already at its realistic ceiling,
- * add another item to that same meal — from the same food group or a
- * `GROUP_FALLBACKS` group — rather than continuing to inflate one item past
- * what a plate realistically holds. Bounded by `MAX_EXPANSION_ITEMS_PER_MEAL`
- * (relative to each meal's own base pattern length — no meal silently grows
- * without limit) and `MAX_EXPANSIONS_PER_ATTEMPT` (a hard iteration guard).
- * De-prioritizes, never hard-excludes, foods already used that day — a thin
- * candidate pool should degrade to reuse, not to `NO_CANDIDATES`.
- */
-const expandInfeasibleItems = (
-  items: MutableItem[],
-  targets: MacroTargets,
-  config: SolverConfig,
-  mealByIndex: ReadonlyMap<number, MealTemplateEntry>,
-  candidates: readonly CandidateFood[],
-  rand: () => number,
-  used: Set<string>,
-): void => {
-  for (let expansion = 0; expansion < MAX_EXPANSIONS_PER_ATTEMPT; expansion += 1) {
-    const totals = currentTotals(items);
-    if (withinTolerance(totals, targets, config)) return;
-    if (totals.kcal >= targets.kcal) return; // expansion only helps when short of target
-
-    const atCeiling = items.find((item) => {
-      if (item.fixedPortion) return false;
-      const itemMeal = mealByIndex.get(item.mealIndex);
-      /* v8 ignore next -- @preserve unreachable: every item's mealIndex comes from mealByIndex's own keys */
-      if (!itemMeal) return false;
-      const mealItemCount = items.filter((i) => i.mealIndex === item.mealIndex).length;
-      if (mealItemCount >= itemMeal.pattern.length + MAX_EXPANSION_ITEMS_PER_MEAL) return false;
-      return item.units >= unitCeiling(item.food, item.unitGrams);
-    });
-    if (!atCeiling) return; // nothing left that expansion could help
-
-    const meal = mealByIndex.get(atCeiling.mealIndex);
-    /* v8 ignore next -- @preserve unreachable: atCeiling.find already proved this same lookup truthy */
-    if (!meal) return;
-    const newFood = pickCandidate(candidates, atCeiling.food.foodGroup, meal.slot, rand, used);
-    /* v8 ignore next -- @preserve unreachable: atCeiling.food already matches this exact group+slot */
-    if (!newFood) return;
-    used.add(newFood.id);
-    const unit = newFood.servingUnits[0] ?? { name: 'g', grams: 100 };
-    items.push({
-      food: newFood,
-      slot: meal.slot,
-      mealIndex: atCeiling.mealIndex,
-      units: UNIT_MIN,
-      unitGrams: unit.grams,
-      unitName: unit.name,
-      fixedPortion: newFood.foodGroup === 'beverage',
-    });
-    optimizePortions(items, targets, config);
-  }
-};
-
-/**
- * Solve a single day to the given targets. Deterministic restarts: if the
- * hill-climb lands outside tolerance, re-pick foods with the next sub-seed
- * and keep the best attempt.
+ * Solve a single day. Each meal is searched for a plate inside its own band (`mealTargets`), so
+ * every option of a generated plan is in band whenever the catalog allows it, and the day follows.
+ * When a meal has no plate in band, its closest plate stays (publish shows the drift and asks for
+ * the acknowledgement) and, if the day is then out of band, those meals are re-searched with the
+ * day's band first. A day still out of band is `SOLVER_INFEASIBLE`: never returned.
  */
 export const solveDay = (
   day: number,
@@ -548,140 +656,159 @@ export const solveDay = (
   candidates: readonly CandidateFood[],
   config: SolverConfig,
 ): Result<SolvedDay, SolverError> => {
-  const template = MEAL_TEMPLATES[config.mealCount];
+  const template = templateOf(config);
+  const goals = mealTargets(template, targets);
+  const rand = seededRandom(`${config.seed}:day:${day}`);
 
-  const mealByIndex = new Map(template.map((meal, mealIndex) => [mealIndex, meal] as const));
-
-  const attemptSolve = (attempt: number): Result<MutableItem[], SolverError> => {
-    const rand = seededRandom(`${config.seed}:day:${day}:attempt:${attempt}`);
-    const built = buildItems(targets, candidates, template, rand);
+  const pools: Pool[][] = [];
+  for (const meal of template) {
+    const built = poolsFor(meal, candidates);
     if (!built.ok) return built;
-    optimizePortions(built.value, targets, config);
-    const used = new Set(built.value.map((i) => i.food.id));
-    expandInfeasibleItems(built.value, targets, config, mealByIndex, candidates, rand, used);
-    return ok(
-      fitMealsToShares(built.value, targets, config, template, mealByIndex, candidates, rand),
+    pools.push(built.value);
+  }
+
+  const plates: Plate[] = [];
+  const used = new Set<string>();
+  for (const [i, meal] of template.entries()) {
+    const goal = goals[i];
+    const pool = pools[i];
+    /* v8 ignore next -- @preserve unreachable: goals and pools are built from the same template */
+    if (goal === undefined || pool === undefined) throw new Error(`meal ${i} missing`);
+    const score = (totals: Totals) => {
+      const dev = bandDeviation(totals, goal, config);
+      return { score: dev, inBand: dev <= 1 + BAND_EPSILON };
+    };
+    const chosen = searchMeal(
+      pool,
+      bandBounds(goal, config),
+      bandBounds(goal, config, 'kcal'),
+      score,
+      used,
+      rand,
     );
-  };
+    if (chosen === undefined) {
+      return err({
+        code: 'SOLVER_INFEASIBLE',
+        detail: `day ${day}: no plate for meal ${i} (${meal.slot})`,
+        bestErrorPct: 100,
+      });
+    }
+    plates.push(chosen.plate);
+    for (const p of chosen.plate.picks) used.add(p.food.food.id);
+  }
 
-  const rank = (items: MutableItem[]) => ({
-    items,
-    score: mealFitScore(items, targets, template),
-    dayOk: withinTolerance(currentTotals(items), targets, config),
-  });
-  const firstAttempt = attemptSolve(0);
-  if (!firstAttempt.ok) return firstAttempt;
-  let best = rank(firstAttempt.value);
-
-  for (let attempt = 1; attempt < ATTEMPTS_PER_DAY; attempt += 1) {
-    const retry = attemptSolve(attempt);
-    /* v8 ignore next -- @preserve NO_CANDIDATES is deterministic per candidate pool:
-       if attempt 0 built successfully, every retry builds too. */
-    if (!retry.ok) return retry;
-    const next = rank(retry.value);
-    /* v8 ignore next -- @preserve seed-dependent whether a later attempt improves the fit */
-    if ((next.dayOk && !best.dayOk) || (next.dayOk === best.dayOk && next.score < best.score)) {
-      best = next;
+  const dayTotals = () => plates.reduce<Totals>((acc, p) => add(acc, p.totals), ZERO);
+  if (!withinBand(dayTotals(), targets, config)) {
+    // Re-search the meals out of their band, then any meal, with the day's band first.
+    const outOfBand = template
+      .map((_, i) => i)
+      .filter((i) => {
+        const plate = plates[i];
+        const goal = goals[i];
+        /* v8 ignore next -- @preserve unreachable: both indexed by the template */
+        if (plate === undefined || goal === undefined) return false;
+        return !withinBand(plate.totals, goal, config);
+      });
+    const order = [...outOfBand, ...template.map((_, i) => i)];
+    for (const i of order) {
+      if (withinBand(dayTotals(), targets, config)) break;
+      const plate = plates[i];
+      const goal = goals[i];
+      const pool = pools[i];
+      /* v8 ignore next -- @preserve unreachable: all indexed by the template */
+      if (plate === undefined || goal === undefined || pool === undefined) continue;
+      const others = sub(dayTotals(), plate.totals);
+      // What this meal may add for the day to land in band, given the other meals.
+      const dayBand = bandBounds(targets, config);
+      const room = (b: Totals): Totals => ({
+        kcal: Math.max(0, b.kcal - others.kcal),
+        proteinG: Math.max(0, b.proteinG - others.proteinG),
+        fatG: Math.max(0, b.fatG - others.fatG),
+        carbsG: Math.max(0, b.carbsG - others.carbsG),
+      });
+      const fits: Bounds = { lo: room(dayBand.lo), hi: sub(dayBand.hi, others) };
+      const score = (totals: Totals) => {
+        const dayDev = bandDeviation(add(others, totals), targets, config);
+        const mealDev = bandDeviation(totals, goal, config);
+        return {
+          score: (dayDev > 1 + BAND_EPSILON ? 1000 + dayDev : 0) + mealDev,
+          inBand: false,
+        };
+      };
+      const chosen = searchMeal(
+        pool,
+        fits,
+        { lo: { ...ZERO, kcal: fits.lo.kcal }, hi: { ...UNBOUNDED.hi, kcal: fits.hi.kcal } },
+        score,
+        new Set(),
+        rand,
+      );
+      /* v8 ignore next -- @preserve unreachable: the first pass already found a plate for these pools */
+      if (chosen === undefined) continue;
+      if (chosen.score < score(plate.totals).score) plates[i] = chosen.plate;
     }
   }
 
-  const totals = currentTotals(best.items);
-  if (!withinTolerance(totals, targets, config)) {
+  const totals = dayTotals();
+  if (!withinBand(totals, targets, config)) {
     return err({
       code: 'SOLVER_INFEASIBLE',
-      detail: `day ${day}: best of ${ATTEMPTS_PER_DAY} attempts outside tolerance (kcal ${Math.round(totals.kcal)} vs target ${targets.kcal})`,
-      bestErrorPct: Math.round((Math.abs(totals.kcal - targets.kcal) / targets.kcal) * 1000) / 10,
+      detail: `day ${day}: no plates put the day in band (kcal ${Math.round(totals.kcal)} vs target ${targets.kcal})`,
+      bestErrorPct: errorPct(totals.kcal, targets.kcal),
     });
   }
 
-  const items = best.items;
   const meals: SolvedMeal[] = template.map((meal, mealIndex) => {
-    const mealItems = items.filter((i) => i.mealIndex === mealIndex).map(toSolvedItem);
-    return { slot: meal.slot, mealIndex, items: mealItems, totals: sumRounded(mealItems) };
+    /* v8 ignore next -- @preserve unreachable: plates has one entry per template meal */
+    const items = (plates[mealIndex]?.picks ?? []).map((p) => toSolvedItem(p, meal.slot));
+    return { slot: meal.slot, mealIndex, items, totals: sumRounded(items) };
   });
-
   return ok({ day, meals, totals: sumRounded(meals.flatMap((m) => m.items)) });
 };
 
 /**
- * Solve a single meal in isolation against its own share of the plan's
- * targets — the entry point for regenerating one meal without touching any
- * other meal, day, or plan (ADR-0015 D3). Reuses the exact same primitives
- * `solveDay` uses (`buildMealItems`, `optimizePortions`,
- * `expandInfeasibleItems`), scoped to one `MealTemplateEntry` instead of a
- * full day — the meal-composition and portion-realism logic exists once,
- * not twice. `usedElsewhereThatDay` keeps the regenerated meal from
- * duplicating a food already placed in another meal that day.
+ * Solve one meal of the template on its own, to its target from `mealTargets` — the entry point
+ * for regenerating one meal without touching any other meal, option or plan (ADR-0015 D3). Same
+ * search as `solveDay`. `usedElsewhereThatDay` steers it away from foods already in the option's
+ * other meals. A meal with no plate in its band is `SOLVER_INFEASIBLE`.
  */
 export const solveMeal = (
   mealIndex: number,
-  meal: MealTemplateEntry,
   targets: MacroTargets,
   candidates: readonly CandidateFood[],
   config: SolverConfig,
   usedElsewhereThatDay: ReadonlySet<string> = new Set(),
 ): Result<SolvedMeal, SolverError> => {
-  const mealTargets: MacroTargets = {
-    kcal: targets.kcal * meal.share,
-    proteinG: targets.proteinG * meal.share,
-    fatG: targets.fatG * meal.share,
-    carbsG: targets.carbsG * meal.share,
-    fiberG: targets.fiberG * meal.share,
-  };
-  const mealByIndex = new Map([[mealIndex, meal] as const]);
-
-  const attemptSolve = (attempt: number): Result<MutableItem[], SolverError> => {
-    const rand = seededRandom(`${config.seed}:meal:${mealIndex}:attempt:${attempt}`);
-    const used = new Set(usedElsewhereThatDay);
-    const built = buildMealItems(mealIndex, meal, mealTargets, candidates, rand, used);
-    if (!built.ok) return built;
-    optimizePortions(built.value, mealTargets, config);
-    expandInfeasibleItems(built.value, mealTargets, config, mealByIndex, candidates, rand, used);
-    return built;
-  };
-
-  const firstAttempt = attemptSolve(0);
-  if (!firstAttempt.ok) return firstAttempt;
-  let best = {
-    items: firstAttempt.value,
-    score: errorScore(currentTotals(firstAttempt.value), mealTargets),
-  };
-
-  for (
-    let attempt = 1;
-    attempt < ATTEMPTS_PER_DAY && !withinTolerance(currentTotals(best.items), mealTargets, config);
-    attempt += 1
-  ) {
-    const retry = attemptSolve(attempt);
-    /* v8 ignore next -- @preserve NO_CANDIDATES is deterministic per candidate pool:
-       if attempt 0 built successfully, every retry builds too. */
-    if (!retry.ok) return retry;
-    const score = errorScore(currentTotals(retry.value), mealTargets);
-    if (score < best.score) best = { items: retry.value, score };
+  const template = templateOf(config);
+  const meal = template[mealIndex];
+  const goal = mealTargets(template, targets)[mealIndex];
+  if (meal === undefined || goal === undefined) {
+    throw new RangeError(`meal ${mealIndex} is not in the ${template.length}-meal template`);
   }
-
-  const totals = currentTotals(best.items);
-  if (!withinTolerance(totals, mealTargets, config)) {
+  const built = poolsFor(meal, candidates);
+  if (!built.ok) return built;
+  const score = (totals: Totals) => {
+    const dev = bandDeviation(totals, goal, config);
+    return { score: dev, inBand: dev <= 1 + BAND_EPSILON };
+  };
+  const chosen = searchMeal(
+    built.value,
+    bandBounds(goal, config),
+    bandBounds(goal, config, 'kcal'),
+    score,
+    usedElsewhereThatDay,
+    seededRandom(`${config.seed}:meal:${mealIndex}`),
+  );
+  if (!chosen?.inBand) {
+    const kcal = chosen?.plate.totals.kcal ?? 0;
     return err({
       code: 'SOLVER_INFEASIBLE',
-      detail: `meal ${mealIndex} (${meal.slot}): best of ${ATTEMPTS_PER_DAY} attempts outside tolerance (kcal ${Math.round(totals.kcal)} vs target ${Math.round(mealTargets.kcal)})`,
-      bestErrorPct:
-        Math.round((Math.abs(totals.kcal - mealTargets.kcal) / mealTargets.kcal) * 1000) / 10,
+      detail: `meal ${mealIndex} (${meal.slot}): no plate in band (kcal ${Math.round(kcal)} vs target ${Math.round(goal.kcal)})`,
+      bestErrorPct: errorPct(kcal, goal.kcal),
     });
   }
-
-  const solvedItems = best.items.map(toSolvedItem);
-  return ok({ slot: meal.slot, mealIndex, items: solvedItems, totals: sumRounded(solvedItems) });
-};
-
-const sumRounded = (items: readonly SolvedItem[]) => {
-  const t = sumMacros(items);
-  return {
-    kcal: Math.round(t.kcal),
-    proteinG: Math.round(t.proteinG),
-    fatG: Math.round(t.fatG),
-    carbsG: Math.round(t.carbsG),
-  };
+  const items = chosen.plate.picks.map((p) => toSolvedItem(p, meal.slot));
+  return ok({ slot: meal.slot, mealIndex, items, totals: sumRounded(items) });
 };
 
 /** Week-level generation mode (ADR-0015 D5). */
