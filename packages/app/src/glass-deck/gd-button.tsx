@@ -59,6 +59,8 @@ export type GdButtonProps = {
   box?: { height: number; radius: number; padX?: number; type?: { size: number; line: number } };
   /** An icon in place of the primary's trailing arrow (the check-in's "Done" carries `check`, 5.14). */
   end?: GdIconName;
+  /** A primary without its trailing arrow (the client page's "Save note", 5.12). Not with `form`. */
+  bare?: boolean;
 };
 
 /** A press while the form's button waits or has succeeded does nothing (9.14). */
@@ -92,6 +94,7 @@ export const GdButton = ({
   form,
   box,
   end,
+  bare = false,
 }: GdButtonProps) => {
   if (form !== undefined && kind !== 'primary')
     throw new Error(`GdButton: form is for the primary, not ${kind}`);
@@ -133,7 +136,7 @@ export const GdButton = ({
       <>
         {icon === undefined ? null : <GdIcon name={icon} use={look.iconUse} color={color} />}
         {iconOnly ? null : <Text style={[text, { color }]}>{label}</Text>}
-        {look.arrow || trailing ? arrow : null}
+        {(look.arrow && !bare) || trailing ? arrow : null}
         {ringed ? <GdButtonRing /> : null}
       </>
     ) : (

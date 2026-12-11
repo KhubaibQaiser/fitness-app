@@ -84,9 +84,9 @@ export const ClientPageNoteSheet = ({ s, name }: { s: NoteSheetModel; name: stri
         <GdButton
           kind="primary"
           box={BOX}
-          label="Save note"
+          bare
+          label={s.saving ? 'Saving…' : 'Save note'}
           onPress={s.save}
-          form={{ phase: s.saving ? 'waiting' : 'idle', waitingLabel: 'Saving…' }}
         />
       </View>
     </GdSheet>
