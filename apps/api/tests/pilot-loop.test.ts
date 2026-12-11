@@ -341,7 +341,7 @@ describe('the pilot core loop', () => {
     expect(recorded.thighRightCm).toBe(53);
   });
 
-  it('generates a 7-day plan honoring the peanut allergy + halal profile', async () => {
+  it('generates two options per meal honoring the peanut allergy + halal profile', async () => {
     const res = await req(`/v1/clients/${demoClientId}/meal-plans/generate`, {
       method: 'POST',
       json: {},
@@ -359,19 +359,10 @@ describe('the pilot core loop', () => {
       }[];
     };
     expect(body.plan.status).toBe('DRAFT');
-    expect(new Set(body.items.map((i) => i.day)).size).toBe(7);
+    // Option n of a meal is stored in `day`: two options, each a whole day's meals.
+    expect(new Set(body.items.map((i) => i.day))).toEqual(new Set([1, 2]));
+    expect(new Set(body.items.map((i) => i.mealIndex)).size).toBe(4);
     expect(body.items.every((i) => i.mealName.length > 0)).toBe(true);
-
-    // Daily template: all days share the same foods/portions.
-    const sig = (day: number) =>
-      body.items
-        .filter((i) => i.day === day)
-        .map((i) => `${i.mealIndex}:${i.foodId}:${i.portionGrams}`)
-        .sort()
-        .join('|');
-    for (let d = 2; d <= 7; d += 1) {
-      expect(sig(d)).toBe(sig(1));
-    }
 
     // Independent verification: no peanut-tagged and no non-halal foods present.
     const foodIds = [...new Set(body.items.map((i) => i.foodId))];

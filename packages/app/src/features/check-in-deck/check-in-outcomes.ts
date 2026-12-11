@@ -65,7 +65,7 @@ export const applyFailure = (error: unknown): string => {
   return `${first}. The verdict is saved and the plan is unchanged.`;
 };
 
-/** The apply route's diff, one row per food, meal and change, with the number of days it happens on. */
+/** The apply route's diff, one row per food, meal and change, with the number of options it happens in. */
 export const diffRows = (diff: readonly PlanDiffEntry[]) => {
   const rows = new Map<string, { what: string; change: string; days: Set<number> }>();
   for (const e of diff) {
@@ -81,12 +81,12 @@ export const diffRows = (diff: readonly PlanDiffEntry[]) => {
       change,
       days: new Set<number>(),
     };
-    row.days.add(e.day);
+    row.days.add(e.option);
     rows.set(key, row);
   }
   return [...rows.values()].map(({ what, change, days }) => ({
     what,
     change,
-    days: ` on ${days.size} ${days.size === 1 ? 'day' : 'days'}`,
+    days: ` in ${days.size} ${days.size === 1 ? 'option' : 'options'}`,
   }));
 };

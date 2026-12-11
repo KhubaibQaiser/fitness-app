@@ -14,9 +14,13 @@ import {
   MEAL_TEMPLATES,
   solveMeal,
   solveWeek,
+  type CandidateFood,
   type MacroTargets,
+  type MealTemplateEntry,
   type NutritionRefusal,
   type SolvedDay,
+  type SolvedMeal,
+  type SolverConfig,
   type SolverError,
 } from '@gymos/core/nutrition';
 import { iso, nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
@@ -31,9 +35,20 @@ import {
   type RestrictionConflict,
 } from './dietary';
 import { candidatesForRestrictions, foodsById } from './foods';
-import { applyPlanOps, PatchAllergenConflict, PatchFoodMissing, type PlanOp } from './plan-ops';
+import {
+  applyPlanOps,
+  MAX_OPTIONS,
+  normalizePlanTitle,
+  PatchAllergenConflict,
+  PatchFoodMissing,
+  PatchOptionRefused,
+  type PlanOp,
+} from './plan-ops';
 
 export type { PlanOp } from './plan-ops';
+
+/** A new draft starts with two options per meal; the coach adds a third (ruling O346). */
+export const NEW_DRAFT_OPTIONS = 2;
 
 export type GenerateError =
   | { code: 'CLIENT_NOT_FOUND' }
@@ -56,9 +71,38 @@ export type GenerateOptions = {
   checkInId?: string;
   override?: { reason: string };
   mealCount?: 3 | 4 | 5;
+  /** The plan's name, set before the first look (Plan design 10.2 item 5). */
+  title?: string;
   ai: AiConfig;
   /** Client-supplied key; same key+client SUCCEEDED within 24h returns that plan. */
   idempotencyKey?: string;
+};
+
+/**
+ * `solveMeal` with the recovery policy `solveDay` uses: excluding foods already placed can make
+ * one seed miss tolerance, so retry with `:rN`. Shared by generation and regenerate-meal.
+ */
+const solveMealWithRecovery = (
+  mealIndex: number,
+  template: MealTemplateEntry,
+  targets: MacroTargets,
+  candidates: readonly CandidateFood[],
+  config: SolverConfig,
+  usedElsewhere: ReadonlySet<string>,
+): Result<SolvedMeal, SolverError> => {
+  let solved = solveMeal(mealIndex, template, targets, candidates, config, usedElsewhere);
+  for (let recovery = 0; !solved.ok && recovery < 8; recovery += 1) {
+    if (solved.error.code !== 'SOLVER_INFEASIBLE') return solved;
+    solved = solveMeal(
+      mealIndex,
+      template,
+      targets,
+      candidates,
+      { ...config, seed: `${config.seed}:r${recovery}` },
+      usedElsewhere,
+    );
+  }
+  return solved;
 };
 
 /** Safety gates run in code, before anything else (spec §11). */
@@ -108,11 +152,7 @@ export const generatePlan = async (
     if (prior?.planId) {
       const withItems = await getPlanWithItems(db, prior.planId);
       if (withItems) {
-        return ok({
-          plan: withItems.plan,
-          items: withItems.items,
-          generationId: prior.id,
-        });
+        return ok({ ...withItems, generationId: prior.id });
       }
     }
   }
@@ -268,15 +308,17 @@ export const generatePlan = async (
       macroTolerancePct: manifest.aiConfig.macroTolerancePct,
       seed: generation.id,
     },
-    manifest.aiConfig.weekMode,
-    manifest.aiConfig.weekTemplateCount,
+    // Option n of a meal is the solver's template day n: each option is a day solved on its own.
+    'rotating_template',
+    NEW_DRAFT_OPTIONS,
   );
   if (!solved.ok) {
     return fail('FAILED', { code: 'SOLVER_FAILED', error: solved.error });
   }
+  const optionDays = solved.value.filter((d) => d.day <= NEW_DRAFT_OPTIONS);
 
   // 4. Independent second allergen check on the final composition.
-  const allItems = solved.value.flatMap((d) => d.meals.flatMap((m) => m.items));
+  const allItems = optionDays.flatMap((d) => d.meals.flatMap((m) => m.items));
   const foodMap = await foodsById(db, [...new Set(allItems.map((i) => i.foodId))]);
   const postCheck = assertNoRestrictedFoods(
     allItems,
@@ -291,8 +333,8 @@ export const generatePlan = async (
     });
   }
 
-  // 5. Layer 3 — language only for the template day; clone names onto all days.
-  const templateDay = solved.value[0];
+  // 5. Layer 3 — language only, one day of meals per option.
+  const templateDay = optionDays[0];
   if (!templateDay) {
     return fail('FAILED', {
       code: 'SOLVER_FAILED',
@@ -329,22 +371,23 @@ export const generatePlan = async (
       locale: manifest.locales.default,
       cuisineContext: manifest.aiConfig.cuisineContext,
       verbosity: manifest.aiConfig.verbosity,
-      days: [
-        {
-          day: 1,
-          meals: templateDay.meals.map((m) => ({
-            slot: m.slot,
-            items: m.items.map((i) => ({ foodName: i.foodName, grams: i.portionGrams })),
-          })),
-        },
-      ],
+      days: optionDays.map((d) => ({
+        day: d.day,
+        meals: d.meals.map((m) => ({
+          slot: m.slot,
+          items: m.items.map((i) => ({ foodName: i.foodName, grams: i.portionGrams })),
+        })),
+      })),
     },
     aiWithCoachAddendum,
     { cache: llmCache, expectedMealCount: templateDay.meals.length },
   );
-  const templateMealNames = templateDay.meals.map(
-    (meal, mealIdx) => narrative.output.days[0]?.meals[mealIdx]?.name ?? `${meal.slot}, day 1`,
+  const mealNameOf = (optionIdx: number, mealIdx: number, slot: string, day: number): string =>
+    narrative.output.days[optionIdx]?.meals[mealIdx]?.name ?? `${slot}, day ${day}`;
+  const templateMealNames = templateDay.meals.map((meal, mealIdx) =>
+    mealNameOf(0, mealIdx, meal.slot, 1),
   );
+  const title = options.title === undefined ? undefined : normalizePlanTitle(options.title);
 
   // 6. Persist plan + items + audit trail atomically.
   const planId = await db.transaction(async (tx) => {
@@ -370,7 +413,11 @@ export const generatePlan = async (
     const [plan] = replaced
       ? await tx
           .update(s.mealPlans)
-          .set({ targets, generationId: generation.id })
+          .set({
+            targets,
+            generationId: generation.id,
+            ...(title !== undefined ? { title } : {}),
+          })
           .where(eq(s.mealPlans.id, replaced.id))
           .returning()
       : await tx
@@ -383,18 +430,19 @@ export const generatePlan = async (
             status: 'DRAFT',
             targets,
             generationId: generation.id,
+            ...(title !== undefined ? { title } : {}),
           })
           .returning();
     if (!plan) throw new Error('plan write failed');
 
-    const itemRows = solved.value.flatMap((day: SolvedDay) =>
+    const itemRows = optionDays.flatMap((day: SolvedDay, optionIdx) =>
       day.meals.flatMap((meal, mealIdx) =>
         meal.items.map((item, position) => ({
           planId: plan.id,
           day: day.day,
           mealIndex: meal.mealIndex,
           mealSlot: meal.slot,
-          mealName: templateMealNames[mealIdx] ?? `${meal.slot}, day ${day.day}`,
+          mealName: mealNameOf(optionIdx, mealIdx, meal.slot, day.day),
           foodId: item.foodId,
           portionGrams: item.portionGrams,
           macros: item.macros,
@@ -423,7 +471,7 @@ export const generatePlan = async (
           promptVersion: narrative.promptVersion,
           circuitOpen: narrative.circuitOpen,
           inputHashHex: narrative.inputHash?.toString('hex') ?? null,
-          dayTotals: solved.value.map((d) => d.totals),
+          dayTotals: optionDays.map((d) => d.totals),
           /** Day-1 narrative snapshot for online edit_distance vs published names. */
           templateMealNames,
           templatePrepNotes: templateDay.meals.map(() => ''),
@@ -509,6 +557,28 @@ const selectPlans = async (db: DbOrTx, where: SQL | undefined) => {
 export const listPlans = async (db: Db, clientId: string) =>
   selectPlans(db, and(eq(s.mealPlans.clientId, clientId), ne(s.mealPlans.status, 'ARCHIVED')));
 
+/** One meal of a plan's pattern: its share of the day's energy and "about N kcal" (Plan 5.4). */
+export type PlanMeal = {
+  mealIndex: number;
+  mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  share: number;
+  aboutKcal: number;
+};
+
+/** The pattern's meals with their share of `targets.kcal`; none for a plan without a generation. */
+export const planMeals = (plan: {
+  mealCount: 3 | 4 | 5 | null;
+  targets: { kcal: number };
+}): PlanMeal[] =>
+  plan.mealCount === null
+    ? []
+    : MEAL_TEMPLATES[plan.mealCount].map((meal, mealIndex) => ({
+        mealIndex,
+        mealSlot: meal.slot,
+        share: meal.share,
+        aboutKcal: Math.round(plan.targets.kcal * meal.share),
+      }));
+
 export const getPlanWithItems = async (db: DbOrTx, planId: string) => {
   const [plan] = await selectPlans(db, eq(s.mealPlans.id, planId));
   if (!plan) return null;
@@ -522,18 +592,24 @@ export const getPlanWithItems = async (db: DbOrTx, planId: string) => {
       asc(s.mealPlanItems.mealIndex),
       asc(s.mealPlanItems.position),
     );
-  return { plan, items: rows.map(({ item, foodName }) => ({ ...item, foodName })) };
+  return {
+    plan,
+    items: rows.map(({ item, foodName }) => ({ ...item, foodName })),
+    meals: planMeals(plan),
+  };
 };
 
 export type DietPlanPdfError = { code: 'PLAN_NOT_FOUND' };
 
-/** One Breakfast/Lunch option block for the locked PDF template. */
+/** One option of a meal in the locked PDF template. */
 export type DietPlanPdfOption = {
-  /** e.g. "Option 1" — omit/blank to skip the title line. */
+  /** e.g. "Option 1"; blank when the meal has a single option, so it reads as a flat list. */
   title: string;
   /** Item lines without the leading bullet (renderer adds "•  "). */
   items: string[];
 };
+
+export type DietPlanPdfMeal = { name: string; options: DietPlanPdfOption[] };
 
 /**
  * Inputs for the locked diet-plan PDF template.
@@ -544,9 +620,8 @@ export type DietPlanPdfData = {
   coachName: string;
   motivation?: string;
   hydration?: string;
-  breakfast: DietPlanPdfOption[];
-  lunch: DietPlanPdfOption[];
-  dinner: string[];
+  /** Every meal of the plan in order, with every one of its options. */
+  meals: DietPlanPdfMeal[];
   notes?: string[];
 };
 
@@ -555,35 +630,31 @@ type PlanItemRow = NonNullable<Awaited<ReturnType<typeof getPlanWithItems>>>['it
 const formatItemLine = (portionGrams: number, foodName: string): string =>
   `${Math.round(portionGrams)} g ${foodName}`;
 
-const itemsForDaySlot = (
-  items: readonly PlanItemRow[],
-  day: number,
-  slot: PlanItemRow['mealSlot'],
-): string[] => {
-  const dayItems = items.filter((i) => i.day === day && i.mealSlot === slot);
-  if (dayItems.length === 0) return [];
-  const mealIndex = dayItems.reduce((a, b) => (a.mealIndex <= b.mealIndex ? a : b)).mealIndex;
-  return dayItems
-    .filter((i) => i.mealIndex === mealIndex)
-    .sort((a, b) => a.position - b.position)
-    .map((i) => formatItemLine(i.portionGrams, i.foodName));
-};
+const SLOT_NAMES = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
 
-const optionsForSlot = (
-  items: readonly PlanItemRow[],
-  slot: 'breakfast' | 'lunch',
-): DietPlanPdfOption[] => {
-  const options: DietPlanPdfOption[] = [];
-  const day1 = itemsForDaySlot(items, 1, slot);
-  if (day1.length > 0) options.push({ title: 'Option 1', items: day1 });
-  const day2 = itemsForDaySlot(items, 2, slot);
-  if (day2.length > 0) options.push({ title: 'Option 2', items: day2 });
-  // Single option: drop the title so the section reads like a flat list.
-  if (options.length === 1) {
-    const only = options[0];
-    if (only) return [{ title: '', items: only.items }];
-  }
-  return options;
+/** Pure: each meal (by index) with all its options (by option number), foods in position order. */
+export const pdfMeals = (items: readonly PlanItemRow[]): DietPlanPdfMeal[] => {
+  const mealIndexes = [...new Set(items.map((i) => i.mealIndex))].sort((a, b) => a - b);
+  const slotOf = (mealIndex: number) => items.find((i) => i.mealIndex === mealIndex)?.mealSlot;
+  const snacks = mealIndexes.filter((m) => slotOf(m) === 'snack').length;
+  let snackNo = 0;
+  return mealIndexes.map((mealIndex) => {
+    const slot = slotOf(mealIndex) ?? 'snack';
+    // Two snacks in one pattern would both read "Snack".
+    const name = slot === 'snack' && snacks > 1 ? `Snack ${(snackNo += 1)}` : SLOT_NAMES[slot];
+    const ofMeal = items.filter((i) => i.mealIndex === mealIndex);
+    const optionNos = [...new Set(ofMeal.map((i) => i.day))].sort((a, b) => a - b);
+    return {
+      name,
+      options: optionNos.map((option) => ({
+        title: optionNos.length > 1 ? `Option ${option}` : '',
+        items: ofMeal
+          .filter((i) => i.day === option)
+          .sort((a, b) => a.position - b.position)
+          .map((i) => formatItemLine(i.portionGrams, i.foodName)),
+      })),
+    };
+  });
 };
 
 /** Aggregate locked-template fields for the diet-plan PDF. */
@@ -616,9 +687,7 @@ export const getDietPlanPdfData = async (
   return ok({
     clientName: firstName,
     coachName: coachDisplay,
-    breakfast: optionsForSlot(withItems.items, 'breakfast'),
-    lunch: optionsForSlot(withItems.items, 'lunch'),
-    dinner: itemsForDaySlot(withItems.items, 1, 'dinner'),
+    meals: pdfMeals(withItems.items),
     notes: ['You can have green tea or black coffee without sugar anytime.'],
   });
 };
@@ -629,19 +698,43 @@ export type PatchError =
   | { code: 'ITEM_NOT_FOUND'; itemId: string }
   | { code: 'FOOD_NOT_FOUND'; foodId: string }
   | { code: 'ALLERGEN_CONFLICT'; foodId: string; allergen: string }
-  | { code: 'DAY_NOT_FOUND'; day: number };
+  | { code: 'DAY_NOT_FOUND'; day: number }
+  | { code: 'OPTION_LIMIT'; mealIndex: number }
+  | { code: 'OPTION_NOT_FOUND'; mealIndex: number; option: number }
+  | { code: 'LAST_OPTION'; mealIndex: number; option: number }
+  | { code: 'OPTION_GAP'; mealIndex: number; option: number }
+  | { code: 'ADD_OPTION_NOT_ALONE' }
+  | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
+  | { code: 'SOLVER_FAILED'; error: SolverError }
+  | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string };
 
-/** Coach edits — food_db macros from catalog; override-macros is audited coach judgment. */
+type PlanWithItems = NonNullable<Awaited<ReturnType<typeof getPlanWithItems>>>;
+
+/** What `add-option` needs beyond the database: the solver's pool and the narration config. */
+export type PatchSolver = { manifest: TenantManifest; ai: AiConfig };
+
+/**
+ * Coach edits — food_db macros from catalog; override-macros is audited coach judgment.
+ * `add-option` runs the solver and a model call, so it is the only op of its request and needs `solver`.
+ */
 export const patchPlan = async (
   db: Db,
   principal: { userId: string; coachId: string },
   planId: string,
   ops: PlanOp[],
-): Promise<Result<NonNullable<Awaited<ReturnType<typeof getPlanWithItems>>>, PatchError>> => {
+  solver?: PatchSolver,
+): Promise<Result<PlanWithItems, PatchError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
   if (existing.plan.status !== 'DRAFT' && existing.plan.status !== 'NEEDS_REVIEW') {
     return err({ code: 'PLAN_NOT_EDITABLE', status: existing.plan.status });
+  }
+
+  const adding = ops.find((op) => op.op === 'add-option');
+  if (adding !== undefined) {
+    if (ops.length !== 1) return err({ code: 'ADD_OPTION_NOT_ALONE' });
+    if (solver === undefined) throw new Error('patchPlan: add-option needs the solver context');
+    return addOption(db, principal, solver.manifest, solver.ai, planId, adding.mealIndex);
   }
 
   for (const op of ops) {
@@ -669,6 +762,9 @@ export const patchPlan = async (
     }
     if (error instanceof PatchAllergenConflict) {
       return err({ code: 'ALLERGEN_CONFLICT', foodId: error.foodId, allergen: error.allergen });
+    }
+    if (error instanceof PatchOptionRefused) {
+      return err({ code: error.code, mealIndex: error.mealIndex, option: error.option });
     }
     throw error;
   }
@@ -712,11 +808,12 @@ export type RegenerateMealError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_NOT_EDITABLE'; status: string }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
+  | { code: 'OPTION_GAP'; mealIndex: number; option: number }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string };
 
 /**
- * Regenerate a single meal in isolation — no other meal, day, or plan is
+ * Regenerate a single meal in isolation — no other meal, option, or plan is
  * touched (ADR-0015 D3). Reuses D1's `solveMeal` entry point and the exact
  * same Layer 2 candidate pool / allergen post-check `generatePlan` uses,
  * scoped to one meal instead of a full week.
@@ -727,11 +824,10 @@ export const regenerateMeal = async (
   manifest: TenantManifest,
   ai: AiConfig,
   planId: string,
+  /** The option's number (1 to 3), stored in the items' `day`. */
   day: number,
   mealIndex: number,
-): Promise<
-  Result<NonNullable<Awaited<ReturnType<typeof getPlanWithItems>>>, RegenerateMealError>
-> => {
+): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
   if (existing.plan.status !== 'DRAFT' && existing.plan.status !== 'NEEDS_REVIEW') {
@@ -744,6 +840,12 @@ export const regenerateMeal = async (
   const { mealCount } = existing.plan;
   const template = mealCount === null ? undefined : MEAL_TEMPLATES[mealCount][mealIndex];
   if (!template || mealCount === null) return err({ code: 'MEAL_NOT_FOUND', day, mealIndex });
+
+  // Options stay 1..k: only an existing option or the next one can be regenerated.
+  const held = new Set(existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day));
+  if (!held.has(day) && day > held.size + 1) {
+    return err({ code: 'OPTION_GAP', mealIndex, option: day });
+  }
 
   const profile = await getActiveProfile(db, existing.plan.clientId);
   const restrictions = profile?.restrictions ?? [];
@@ -767,8 +869,6 @@ export const regenerateMeal = async (
   );
 
   // Fresh sub-seed per call so two regenerates of the same meal differ.
-  // Same recovery policy as `solveDayWithRecovery`: excluding foods already
-  // used that day can make one seed miss tolerance; retry with `:rN`.
   const regenSeed = `${existing.plan.generationId ?? planId}:regen:${day}:${mealIndex}:${DateTime.utc().toMillis()}`;
   const mealSolverConfig = {
     mealCount,
@@ -776,7 +876,7 @@ export const regenerateMeal = async (
     macroTolerancePct: manifest.aiConfig.macroTolerancePct,
     seed: regenSeed,
   };
-  let solved = solveMeal(
+  const solved = solveMealWithRecovery(
     mealIndex,
     template,
     existing.plan.targets,
@@ -784,19 +884,6 @@ export const regenerateMeal = async (
     mealSolverConfig,
     usedElsewhereThatDay,
   );
-  for (let recovery = 0; !solved.ok && recovery < 8; recovery += 1) {
-    if (solved.error.code !== 'SOLVER_INFEASIBLE') {
-      return err({ code: 'SOLVER_FAILED', error: solved.error });
-    }
-    solved = solveMeal(
-      mealIndex,
-      template,
-      existing.plan.targets,
-      candidates,
-      { ...mealSolverConfig, seed: `${regenSeed}:r${recovery}` },
-      usedElsewhereThatDay,
-    );
-  }
   if (!solved.ok) return err({ code: 'SOLVER_FAILED', error: solved.error });
 
   // Independent second allergen check on the regenerated composition, same
@@ -894,6 +981,31 @@ export const regenerateMeal = async (
   return ok(updated);
 };
 
+export type AddOptionError = RegenerateMealError | { code: 'OPTION_LIMIT'; mealIndex: number };
+
+/**
+ * Adds the next option to a meal: the solver fills it through the regenerate-meal path, so it gets
+ * the same candidate pool, tolerance and allergen post-check. Refuses a fourth option.
+ */
+export const addOption = async (
+  db: Db,
+  principal: { userId: string; coachId: string },
+  manifest: TenantManifest,
+  ai: AiConfig,
+  planId: string,
+  mealIndex: number,
+): Promise<Result<PlanWithItems, AddOptionError>> => {
+  const existing = await getPlanWithItems(db, planId);
+  if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
+  if (existing.plan.status !== 'DRAFT' && existing.plan.status !== 'NEEDS_REVIEW') {
+    return err({ code: 'PLAN_NOT_EDITABLE', status: existing.plan.status });
+  }
+  const next =
+    Math.max(0, ...existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day)) + 1;
+  if (next > MAX_OPTIONS) return err({ code: 'OPTION_LIMIT', mealIndex });
+  return regenerateMeal(db, principal, manifest, ai, planId, next, mealIndex);
+};
+
 export type PublishOptions = {
   reviewed: boolean;
   acknowledgeDrift?: boolean;
@@ -945,82 +1057,130 @@ export type PublishError =
   | { code: 'ALLERGEN_CONFLICT'; conflicts: RestrictionConflict[] }
   | {
       code: 'DRIFT_ACK_REQUIRED';
-      days: number[];
+      /** The options out of range, and meals with no option at all. */
+      options: { mealIndex: number; option: number }[];
       kcalTolerancePct: number;
       macroTolerancePct: number;
     };
 
-export type DayTotals = {
-  day: number;
+/**
+ * An option's totals against its meal's share of the day's energy. A meal with no option shows as
+ * one empty option 1; a plan without a generation has no pattern, so its options can't be checked
+ * and are never in range.
+ */
+export type OptionDrift = {
+  mealIndex: number;
+  mealSlot: PlanMeal['mealSlot'];
+  /** The option's number, 1 to 3. */
+  option: number;
+  /** The meal's share × the plan's kcal; null without a generation. */
+  aboutKcal: number | null;
   kcal: number;
   proteinG: number;
   fatG: number;
   carbsG: number;
+  fiberG: number;
+  empty: boolean;
+  /** Signed whole percent off `aboutKcal` ("+7" over, "-4" under); null when there's nothing to compare. */
+  offPct: number | null;
+  inRange: boolean;
 };
 
-/**
- * A day's totals against the plan's targets. A day with no items is off target (O17). Fiber is
- * shown against its target but isn't part of the band.
- */
-export type DayDrift = DayTotals & { fiberG: number; empty: boolean; inBand: boolean };
+const pctOff = (value: number, target: number): number => Math.abs((value - target) / target) * 100;
 
-/** Each day's fiber from the catalog (items carry no fiber), in one aggregate query. */
-export const planFiberByDay = async (db: Db, planId: string): Promise<Map<number, number>> => {
+const optionFiberKey = (mealIndex: number, option: number) => `${mealIndex}:${option}`;
+
+/** Each option's fiber from the catalog (items carry no fiber), in one aggregate query. */
+export const planFiberByOption = async (db: Db, planId: string): Promise<Map<string, number>> => {
   const rows = await db
     .select({
+      mealIndex: s.mealPlanItems.mealIndex,
       day: s.mealPlanItems.day,
       fiberG: sql<number>`sum(${s.mealPlanItems.portionGrams}::float8 * (${s.foods.per100g}->>'fiberG')::float8 / 100)::float8`,
     })
     .from(s.mealPlanItems)
     .innerJoin(s.foods, eq(s.foods.id, s.mealPlanItems.foodId))
     .where(eq(s.mealPlanItems.planId, planId))
-    .groupBy(s.mealPlanItems.day);
-  return new Map(rows.map((r) => [r.day, r.fiberG]));
+    .groupBy(s.mealPlanItems.mealIndex, s.mealPlanItems.day);
+  return new Map(rows.map((r) => [optionFiberKey(r.mealIndex, r.day), r.fiberG]));
 };
 
 export type PlanDrift = {
   kcalTolerancePct: number;
   macroTolerancePct: number;
-  /** Days 1–7, the solver's week, in order. */
-  days: DayDrift[];
-  daysInBand: number;
+  /** Every option of every meal, in meal order then option order. */
+  options: OptionDrift[];
+  optionsInRange: number;
 };
 
-const pctOff = (value: number, target: number): number => Math.abs((value - target) / target) * 100;
-
-/** The drift rule publish applies: kcal within its tolerance, each targeted macro within its. */
+/**
+ * The rule publish applies: an option is in range when its kcal are within `kcalTolerancePct` of its
+ * meal's share (Plan design 5.5) and each targeted macro within `macroTolerancePct` of its share. A meal with no option is off, so publish asks for the acknowledgement.
+ */
 export const planDrift = (
-  targets: s.PlanTargets,
-  items: readonly { day: number; macros: s.ItemMacros }[],
+  plan: { targets: s.PlanTargets; mealCount: 3 | 4 | 5 | null },
+  items: readonly {
+    day: number;
+    mealIndex: number;
+    mealSlot: PlanMeal['mealSlot'];
+    macros: s.ItemMacros;
+  }[],
   { kcalTolerancePct, macroTolerancePct }: { kcalTolerancePct: number; macroTolerancePct: number },
-  fiberByDay: ReadonlyMap<number, number> = new Map(),
+  fiberByOption: ReadonlyMap<string, number> = new Map(),
 ): PlanDrift => {
   const macroInBand = (value: number, target: number) =>
     target <= 0 || pctOff(value, target) <= macroTolerancePct;
-  const days = [1, 2, 3, 4, 5, 6, 7].map((day): DayDrift => {
-    const dayItems = items.filter((i) => i.day === day);
-    const totals = {
-      day,
-      kcal: dayItems.reduce((sum, i) => sum + i.macros.kcal, 0),
-      proteinG: dayItems.reduce((sum, i) => sum + i.macros.proteinG, 0),
-      fatG: dayItems.reduce((sum, i) => sum + i.macros.fatG, 0),
-      carbsG: dayItems.reduce((sum, i) => sum + i.macros.carbsG, 0),
-    };
-    const empty = dayItems.length === 0;
-    const inBand =
-      !empty &&
-      pctOff(totals.kcal, targets.kcal) <= kcalTolerancePct &&
-      macroInBand(totals.proteinG, targets.proteinG) &&
-      macroInBand(totals.fatG, targets.fatG) &&
-      macroInBand(totals.carbsG, targets.carbsG);
-    // A day without items has no fiber.
-    return { ...totals, fiberG: fiberByDay.get(day) ?? 0, empty, inBand };
+  const pattern = planMeals(plan);
+  const meals: {
+    mealIndex: number;
+    mealSlot: PlanMeal['mealSlot'];
+    share?: number;
+    aboutKcal: number | null;
+  }[] =
+    pattern.length > 0
+      ? pattern
+      : [...new Map(items.map((i) => [i.mealIndex, i.mealSlot] as const))]
+          .sort(([a], [b]) => a - b)
+          .map(([mealIndex, mealSlot]) => ({ mealIndex, mealSlot, aboutKcal: null }));
+  const options = meals.flatMap(({ mealIndex, mealSlot, share, aboutKcal }): OptionDrift[] => {
+    const ofMeal = items.filter((i) => i.mealIndex === mealIndex);
+    const numbers = [...new Set(ofMeal.map((i) => i.day))].sort((a, b) => a - b);
+    return (numbers.length > 0 ? numbers : [1]).map((option) => {
+      const own = ofMeal.filter((i) => i.day === option);
+      const kcal = own.reduce((sum, i) => sum + i.macros.kcal, 0);
+      const proteinG = own.reduce((sum, i) => sum + i.macros.proteinG, 0);
+      const fatG = own.reduce((sum, i) => sum + i.macros.fatG, 0);
+      const carbsG = own.reduce((sum, i) => sum + i.macros.carbsG, 0);
+      const empty = own.length === 0;
+      // Nothing to compare an empty option, or a meal without a pattern, against.
+      const about = empty || aboutKcal === null || aboutKcal <= 0 ? null : aboutKcal;
+      return {
+        mealIndex,
+        mealSlot,
+        option,
+        aboutKcal,
+        kcal,
+        proteinG,
+        fatG,
+        carbsG,
+        fiberG: fiberByOption.get(optionFiberKey(mealIndex, option)) ?? 0,
+        empty,
+        offPct: about === null ? null : Math.round(((kcal - about) / about) * 100),
+        inRange:
+          about !== null &&
+          share !== undefined &&
+          pctOff(kcal, about) <= kcalTolerancePct &&
+          macroInBand(proteinG, plan.targets.proteinG * share) &&
+          macroInBand(fatG, plan.targets.fatG * share) &&
+          macroInBand(carbsG, plan.targets.carbsG * share),
+      };
+    });
   });
   return {
     kcalTolerancePct,
     macroTolerancePct,
-    days,
-    daysInBand: days.filter((d) => d.inBand).length,
+    options,
+    optionsInRange: options.filter((o) => o.inRange).length,
   };
 };
 
@@ -1066,14 +1226,14 @@ export const publishPlan = async (
       const { conflicts } = await planRestrictionCheck(tx, plan, items);
       if (conflicts.length > 0) return err({ code: 'ALLERGEN_CONFLICT', conflicts });
 
-      // Off-target days, empty ones included (O17).
-      const drift = planDrift(plan.targets, items, tolerances)
-        .days.filter((d) => !d.inBand)
-        .map((d) => d.day);
+      // Options out of range, and meals with none (O17).
+      const drift = planDrift(plan, items, tolerances)
+        .options.filter((o) => !o.inRange)
+        .map((o) => ({ mealIndex: o.mealIndex, option: o.option }));
       if (drift.length > 0 && options.acknowledgeDrift !== true) {
         return err({
           code: 'DRIFT_ACK_REQUIRED',
-          days: drift,
+          options: drift,
           kcalTolerancePct: tolerances.kcalTolerancePct,
           macroTolerancePct: tolerances.macroTolerancePct,
         });
@@ -1131,7 +1291,7 @@ export const publishPlan = async (
           version: row.version,
           reviewed: true,
           acknowledgeDrift: options.acknowledgeDrift === true,
-          driftedDays: drift,
+          driftedOptions: drift,
           publishSignal: editEvent ? 'EDITED' : 'PUBLISH_UNCHANGED',
         },
       });
@@ -1151,7 +1311,9 @@ export const publishPlan = async (
 };
 
 export type PlanDiffEntry = {
-  day: number;
+  mealIndex: number;
+  /** The option's number, 1 to 3. */
+  option: number;
   slot: string;
   foodId: string;
   foodName: string;
@@ -1167,17 +1329,22 @@ export const diffPlanItems = (
   after: readonly (typeof s.mealPlanItems.$inferSelect)[],
   foodNames: ReadonlyMap<string, string>,
 ): PlanDiffEntry[] => {
-  const key = (i: typeof s.mealPlanItems.$inferSelect) => `${i.day}:${i.mealSlot}:${i.foodId}`;
+  const key = (i: typeof s.mealPlanItems.$inferSelect) =>
+    `${i.mealIndex}:${i.mealSlot}:${i.day}:${i.foodId}`;
   const beforeMap = new Map(before.map((i) => [key(i), i]));
   const afterMap = new Map(after.map((i) => [key(i), i]));
   const entries: PlanDiffEntry[] = [];
+  const at = (i: typeof s.mealPlanItems.$inferSelect) => ({
+    mealIndex: i.mealIndex,
+    option: i.day,
+    slot: i.mealSlot,
+  });
 
   for (const [k, b] of beforeMap) {
     const a = afterMap.get(k);
     if (a === undefined) {
       entries.push({
-        day: b.day,
-        slot: b.mealSlot,
+        ...at(b),
         foodId: b.foodId,
         foodName: foodNames.get(b.foodId) ?? 'unknown',
         kind: 'removed',
@@ -1186,8 +1353,7 @@ export const diffPlanItems = (
       });
     } else if (Math.abs(a.portionGrams - b.portionGrams) > 0.01) {
       entries.push({
-        day: b.day,
-        slot: b.mealSlot,
+        ...at(b),
         foodId: b.foodId,
         foodName: foodNames.get(b.foodId) ?? 'unknown',
         kind: 'portion',
@@ -1200,8 +1366,7 @@ export const diffPlanItems = (
   for (const [k, a] of afterMap) {
     if (!beforeMap.has(k)) {
       entries.push({
-        day: a.day,
-        slot: a.mealSlot,
+        ...at(a),
         foodId: a.foodId,
         foodName: foodNames.get(a.foodId) ?? 'unknown',
         kind: 'added',
@@ -1210,7 +1375,7 @@ export const diffPlanItems = (
       });
     }
   }
-  return entries.sort((x, y) => x.day - y.day || x.slot.localeCompare(y.slot));
+  return entries.sort((x, y) => x.mealIndex - y.mealIndex || x.option - y.option);
 };
 
 /** A version's items against the client's live version; without a live version, no entries. */

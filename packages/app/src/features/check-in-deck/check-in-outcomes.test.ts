@@ -58,9 +58,10 @@ describe('Apply (design 5.16)', () => {
     );
   });
 
-  it('reads the diff as one row per change, with the days it happens on', () => {
-    const e = (day: number, over: Partial<PlanDiffEntry> = {}): PlanDiffEntry => ({
-      day,
+  it('reads the diff as one row per change, with the options it happens in', () => {
+    const e = (option: number, over: Partial<PlanDiffEntry> = {}): PlanDiffEntry => ({
+      mealIndex: 1,
+      option,
       slot: 'lunch',
       foodId: 'f1',
       foodName: 'Rice',
@@ -75,7 +76,8 @@ describe('Apply (design 5.16)', () => {
         e(1),
         e(2),
         {
-          day: 3,
+          mealIndex: 1,
+          option: 3,
           slot: 'lunch',
           foodId: 'f2',
           foodName: 'Dal',
@@ -85,8 +87,8 @@ describe('Apply (design 5.16)', () => {
         },
       ]),
     ).toEqual([
-      { what: 'Rice, lunch: ', change: '180 g → 140 g', days: ' on 2 days' },
-      { what: 'Dal, lunch: ', change: 'added', days: ' on 1 day' },
+      { what: 'Rice, lunch: ', change: '180 g → 140 g', days: ' in 2 options' },
+      { what: 'Dal, lunch: ', change: 'added', days: ' in 1 option' },
     ]);
   });
 });
