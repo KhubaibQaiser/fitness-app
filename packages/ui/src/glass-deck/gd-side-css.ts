@@ -11,6 +11,20 @@ export const GD_SIDE_CLEAR = `calc(${GD_SIDE_START} + ${GD_SHELL.pad.end}px)`;
 /** The sidebar's width move (240 ms, the `out` curve); reduced motion has none. */
 export const GD_SIDE_EASE = `${GD_MS.move}ms cubic-bezier(${GD_BEZIER.out.join(',')})`;
 
+/**
+ * The sidebar toggle's own motion (9.33): the chevron's turn and the brand's fade share the width move's
+ * duration and curve. `motion` is false under reduced motion and until the first toggle, so a saved compact
+ * state paints settled.
+ */
+export const gdSideTransition = (property: 'transform' | 'opacity', motion: boolean) =>
+  motion ? { transition: `${property} ${GD_SIDE_EASE}` } : {};
+
+/** The brand's compact state (9.33): faded out, and no longer a click or selection target over the content edge. */
+export const gdSideBrandStyle = (compact: boolean) =>
+  compact
+    ? ({ opacity: 0, pointerEvents: 'none', userSelect: 'none' } as const)
+    : ({ opacity: 1 } as const);
+
 /** A column that follows the sidebar's width once the person has toggled it (`data-gd-moving`), not on load. */
 export const gdSideMoveCss = (selector: string): string =>
   `@media (prefers-reduced-motion:no-preference){:root:has([data-gd-moving]) ${selector}{transition:inset-inline-start ${GD_SIDE_EASE},width ${GD_SIDE_EASE}}}`;

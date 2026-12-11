@@ -1199,3 +1199,11 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 2. **Why it is safe on cookie-reading routes.** Every route is dynamic: Next prefetches a dynamic route only up to its `loading.js` boundary and never runs its server render (prefetching guide), so prefetching makes no API call. A route with no `loading.tsx` is skipped, so this PR does nothing on its own; it pays off with the route skeletons (Today and Clients in PR 439; Inbox, Tools, Account next).
 3. **Why on every route change.** A visit replaces that route's prefetched entry with its loaded one, which expires at once, so a tab just left had no boundary next time (seen: Today's skeleton did not show on the way back until this).
 4. **Cost.** Idle on Today: 2 API calls a minute and no route fetches, the same as before. Per tap: 1 route fetch, 0.1 prefetch fetches, 0.4 API calls (before: 1, 0.2, 0.4). `scripts/perf/idle-requests.mjs`.
+
+### 2026-12-12, instant tab switches, part 1: Today and Clients route skeletons
+
+1. **Cause.** No coach route had a `loading.tsx`, so Next held the old screen until the new page's server render finished; Today waits for `GET /v1/today`.
+2. **Pattern.** A route skeleton is the screen's own frame in its own loading state, drawn by the same code, so it cannot drift: `RouteSkeleton` (shell) marks it; Today's `loading.tsx` mounts `TodayDeckScreen` on the existing loading fixture (`TODAY_ROUTE_LOADING`, never fetches, skeleton from the first frame, no 10 s time-out). The roster is drawn by its own layout already, so its `loading.tsx` draws nothing and only lets Next commit the navigation at once.
+3. **Route groups.** `(today)/page.tsx` and `clients/(roster)/page.tsx` hold the two pages beside their `loading.tsx`, so no other route inherits the skeleton (a client page, the plan and check-in keep holding the old screen).
+4. **Zero shift, enforced.** Marked blocks (`today-block-*`, `clients-block-*`) are compared skeleton against loaded by `apps/web/e2e/route-skeletons.spec.ts` (1 px, 390 and 1440, light) with every layout-shift entry counted. A very first visit still moves the roster's chip labels once (clients design.md 7.1); the test is for a returning coach.
+5. **Tooling.** `scripts/perf/tab-switch.mjs` and `delay-proxy.mjs`.

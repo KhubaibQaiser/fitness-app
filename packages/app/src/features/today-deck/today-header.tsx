@@ -21,6 +21,7 @@ export const TodayHeader = ({ bp, c, offline, date }: TodayHeaderProps) => {
   const phone = bp === 'phone';
   return (
     <View
+      testID="today-block-header"
       style={{
         flexShrink: 1,
         minWidth: 0,

@@ -28,6 +28,7 @@ export const ClientsSortLine = ({
   const type = clientsText(13, 500);
   return (
     <View
+      testID="clients-block-sort"
       style={{
         minHeight: CLIENTS_SORT_LINE,
         paddingHorizontal: 12,

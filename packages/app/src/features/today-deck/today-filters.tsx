@@ -30,7 +30,10 @@ export const TodayFilters = ({
   loading,
   onChange,
 }: TodayFiltersProps) => (
-  <View style={bp === 'phone' ? { marginTop: 4, marginHorizontal: 16 } : { marginTop: 16 }}>
+  <View
+    testID="today-block-filters"
+    style={bp === 'phone' ? { marginTop: 4, marginHorizontal: 16 } : { marginTop: 16 }}
+  >
     <GdSegmented
       label="Narrow the queue"
       items={DECK_FILTERS.map((f) => ({
