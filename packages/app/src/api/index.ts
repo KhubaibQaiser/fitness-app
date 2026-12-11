@@ -362,10 +362,11 @@ export const useApplyAdjustment = (clientId: string) => {
 export const useGeneratePlan = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input?: { reason?: string; mealCount?: 3 | 4 | 5 }) =>
+    mutationFn: (input?: { reason?: string; mealCount?: 3 | 4 | 5; title?: string }) =>
       api.plans.generate(clientId, {
         ...(input?.reason !== undefined ? { override: { reason: input.reason } } : {}),
         ...(input?.mealCount !== undefined ? { mealCount: input.mealCount } : {}),
+        ...(input?.title !== undefined ? { title: input.title } : {}),
       }),
     onSuccess: (data) => {
       // An empty draft is filled in place, so its cached plan and drift are stale (O17).

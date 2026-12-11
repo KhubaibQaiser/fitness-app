@@ -15,7 +15,7 @@ export type RouteEntry = {
   /**
    * A Glass Deck screen owns the whole viewport: no top bar, sidebar or tab bar from the old shell, and it
    * draws its own dock (ruling O210). A screen opts in here: Today (Glass Deck PR 8), Clients (S03), Inbox (S12),
-   * Tools (S10).
+   * Tools (S10), Plan (S06).
    */
   fullViewport?: true;
 };
@@ -68,12 +68,14 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { pattern: '/clients/[clientId]/vitals/new', label: 'Vitals', tab: '/clients', task: true },
   { pattern: '/clients/[clientId]/goal/new', label: 'Goal', tab: '/clients', task: true },
   { pattern: '/clients/[clientId]/dietary', label: 'Dietary profile', tab: '/clients', task: true },
+  // Glass Deck Plan (S06). Web only for now: native keeps the old editor, and as a task its tab bar stays hidden.
   {
     pattern: '/clients/[clientId]/plan',
     label: 'Plan editor',
     tab: '/clients',
     task: true,
     pushes: true,
+    fullViewport: true,
   },
   // Glass Deck Tools (S10). Web only for now: the native screen keeps the old calculators until its unit lands.
   { pattern: '/tools', label: 'Tools', tab: '/tools', task: false, fullViewport: true },

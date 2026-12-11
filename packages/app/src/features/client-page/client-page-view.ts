@@ -205,7 +205,7 @@ const stepsOf = (d: ClientDetail, checkIns: ProgressCheckIn[], today: string): S
         'No plan',
         [
           {
-            text: 'No meal plan yet. A 7-day draft is built from the goal and the dietary profile.',
+            text: 'No meal plan yet. A draft is built from the goal and the dietary profile, with options for each meal.',
           },
         ],
         'Generate draft plan',

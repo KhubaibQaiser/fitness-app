@@ -1,0 +1,394 @@
+import { describe, expect, it } from 'vitest';
+import { ApiError } from '@gymos/contracts';
+import type {
+  ClientDetail,
+  PlanDrift,
+  PlanItem,
+  PlanOptionDrift,
+  PlanWithItems,
+  Restriction,
+} from '@gymos/contracts';
+import { generateOutcome, planDeckState, planDeckView, signedPct } from './plan-deck-view';
+
+const restriction = (type: Restriction['type'], code: string): Restriction => ({ type, code });
+
+const detail = (over: Partial<ClientDetail> = {}, restrictions: Restriction[] = []) =>
+  ({
+    client: { id: 'c1', name: 'Demo client 8' },
+    goal: { id: 'g1' },
+    dietaryProfile: { id: 'd1', version: 1, restrictions },
+    plans: [],
+    ...over,
+  }) as unknown as ClientDetail;
+
+const item = (
+  id: string,
+  mealIndex: number,
+  option: number,
+  foodName: string,
+  grams: number,
+  kcal: number,
+  position = 0,
+): PlanItem => ({
+  id,
+  day: option,
+  mealIndex,
+  mealSlot: mealIndex === 2 ? 'snack' : mealIndex === 0 ? 'breakfast' : 'lunch',
+  mealName: 'x',
+  foodName,
+  foodId: `f-${foodName}`,
+  portionGrams: grams,
+  macros: { kcal, proteinG: 1, fatG: 1, carbsG: 1 },
+  macrosSource: 'food_db',
+  prepNotes: null,
+  position,
+});
+
+const plan = (
+  status: PlanWithItems['plan']['status'],
+  over: Partial<PlanWithItems['plan']> = {},
+): PlanWithItems => ({
+  plan: {
+    id: 'p3',
+    clientId: 'c1',
+    version: 3,
+    title: null,
+    status,
+    targets: { kcal: 1890, proteinG: 150, carbsG: 160, fatG: 72, fiberG: 28 },
+    publishedAt: status === 'DRAFT' ? null : '2026-08-06T09:00:00+05:00',
+    createdAt: '2026-08-05T09:00:00+05:00',
+    mealCount: 4,
+    checkIn: null,
+    ...over,
+  },
+  items: [
+    item('i2', 0, 1, 'paratha', 80, 260, 1),
+    item('i1', 0, 1, 'eggs', 100, 144, 0),
+    item('i3', 0, 2, 'oats', 50, 190),
+    item('i4', 1, 1, 'chicken breast', 180, 297),
+    item('i5', 2, 1, 'peanut butter', 16, 94),
+  ],
+  meals: [
+    { mealIndex: 0, mealSlot: 'breakfast', share: 0.25, aboutKcal: 473 },
+    { mealIndex: 1, mealSlot: 'lunch', share: 0.35, aboutKcal: 662 },
+    { mealIndex: 2, mealSlot: 'snack', share: 0.12, aboutKcal: 227 },
+  ],
+});
+
+const opt = (
+  mealIndex: number,
+  option: number,
+  kcal: number,
+  offPct: number | null,
+  inRange: boolean,
+): PlanOptionDrift => ({
+  mealIndex,
+  mealSlot: 'breakfast',
+  option,
+  aboutKcal: 473,
+  kcal,
+  proteinG: 0,
+  fatG: 0,
+  carbsG: 0,
+  fiberG: 0,
+  empty: false,
+  offPct,
+  inRange,
+});
+
+const drift = (conflicts: PlanDrift['allergens']['conflicts'] = []): PlanDrift => ({
+  planId: 'p3',
+  kcalTolerancePct: 5,
+  macroTolerancePct: 5,
+  options: [
+    opt(0, 1, 1404, 0, true),
+    opt(0, 2, 1190, 7, false),
+    opt(1, 1, 683, -12, false),
+    opt(2, 1, 94, 0, true),
+  ],
+  optionsInRange: 2,
+  allergens: { solvedWith: [], checkedAgainst: [], conflicts },
+});
+
+const view = (p: PlanWithItems, d = drift(), r: Restriction[] = []) =>
+  planDeckView({ detail: detail({}, r), plan: p, drift: d });
+
+describe('signedPct (14.3: a true minus, "+" for over)', () => {
+  it('signs and rounds', () => {
+    expect(signedPct(7)).toBe('+7%');
+    expect(signedPct(-12)).toBe('−12%');
+    expect(signedPct(0)).toBe('0%');
+  });
+});
+
+describe('planDeckView head (5.3)', () => {
+  it('live: Version n, the Live chip, "since" the publish day, no line, the PDF action', () => {
+    const v = view(plan('PUBLISHED'));
+    expect(v.heading).toBe('Version 3');
+    expect(v.chip).toEqual({ label: 'Live', tone: 'live' });
+    expect(v.caption).toBe('since 6 Aug');
+    expect(v.line).toBeNull();
+    expect(v.pdf).toBe(true);
+    expect(v.light).toBe('clear');
+    expect(v.kcal).toBe('1,890');
+  });
+  it('a named plan heads with its name and the caption starts with its version', () => {
+    const v = view(plan('PUBLISHED', { title: 'Ramadan plan' }));
+    expect(v.heading).toBe('Ramadan plan');
+    expect(v.caption).toBe('version 3, since 6 Aug');
+  });
+  it('a draft from a check-in: hollow Draft chip, the check-in day, the draft line, no PDF', () => {
+    const v = view(
+      plan('DRAFT', { checkIn: { id: 'ci', scheduledFor: '2026-07-30' }, publishedAt: null }),
+    );
+    expect(v.chip).toEqual({ label: 'Draft', tone: 'draft' });
+    expect(v.caption).toBe('from the 30 Jul check-in');
+    expect(v.line).toEqual({
+      text: 'The client cannot see this version until you publish.',
+      warn: false,
+    });
+    expect(v.pdf).toBe(false);
+    expect(v.light).toBe('draft');
+  });
+  it('needs review: the flag chip, "live since", the warn line naming the allergens in conflict', () => {
+    const v = view(
+      plan('NEEDS_REVIEW'),
+      drift([
+        {
+          itemId: 'i5',
+          foodId: 'f',
+          foodName: 'peanut butter',
+          day: 1,
+          mealIndex: 2,
+          allergen: 'peanut',
+        },
+      ]),
+    );
+    expect(v.chip).toEqual({ label: 'Needs review', tone: 'flag' });
+    expect(v.caption).toBe('live since 6 Aug');
+    expect(v.light).toBe('flag');
+    expect(v.line).toEqual({
+      text: 'The dietary profile changed: peanut was added as a severe allergy. The plan is blocked until you review it.',
+      warn: true,
+    });
+  });
+  it('the macro key is the targets as sent; the bar names the energy shares from core', () => {
+    const v = view(plan('PUBLISHED'));
+    expect(v.macros.map((m) => m.grams)).toEqual([150, 160, 72]);
+    expect(v.fibreG).toBe(28);
+    expect(v.barName).toBe(
+      "Share of the day's energy: protein 32 percent, carbohydrate 34 percent, fat 34 percent",
+    );
+  });
+});
+
+describe('planDeckView meals and options (5.4, 5.5)', () => {
+  it('meals follow the pattern, with "about N kcal" from the API', () => {
+    const v = view(plan('PUBLISHED'));
+    expect(v.meals.map((m) => [m.name, m.about])).toEqual([
+      ['Breakfast', 'about 473 kcal'],
+      ['Lunch', 'about 662 kcal'],
+      ['Snack', 'about 227 kcal'],
+    ]);
+  });
+  it('options are lettered, their foods in position order, energy and mark from the drift', () => {
+    const [breakfast, lunch] = view(plan('PUBLISHED')).meals;
+    const [a, b] = breakfast?.options ?? [];
+    expect(a?.letter).toBe('A');
+    expect(a?.foods).toBe('100 g eggs · 80 g paratha');
+    expect(a?.kcal).toBe('1,404');
+    expect(a?.mark).toEqual({ tone: 'in', text: 'in range' });
+    expect(a?.label).toBe(
+      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 kilocalories, in range',
+    );
+    expect(b?.mark).toEqual({ tone: 'off', text: '+7%' });
+    expect(lunch?.options[0]?.mark).toEqual({ tone: 'off', text: '−12%' });
+  });
+  it('an option with an allergen of the client says so in the row and its sheet', () => {
+    const v = view(
+      plan('NEEDS_REVIEW'),
+      drift([
+        {
+          itemId: 'i5',
+          foodId: 'f',
+          foodName: 'peanut butter',
+          day: 1,
+          mealIndex: 2,
+          allergen: 'peanut',
+        },
+      ]),
+    );
+    const snack = v.meals[2]?.options[0];
+    expect(snack?.mark).toEqual({ tone: 'allergy', text: 'allergy' });
+    expect(snack?.sub).toBe('Contains peanut. Replace it before you publish.');
+    expect(snack?.label.endsWith('contains an allergen')).toBe(true);
+    expect(snack?.sheet.rows[0]?.allergen).toBe(
+      'Contains peanut, a severe allergy for this client.',
+    );
+  });
+  it('a plan without a pattern takes its meals from its items, with no "about"', () => {
+    const v = view({ ...plan('PUBLISHED'), meals: [] });
+    expect(v.meals.map((m) => [m.name, m.about])).toEqual([
+      ['Breakfast', null],
+      ['Lunch', null],
+      ['Snack', null],
+    ]);
+  });
+  it('an option the drift does not know is a broken read, not a blank row', () => {
+    const d = drift();
+    expect(() => view(plan('PUBLISHED'), { ...d, options: d.options.slice(1) })).toThrow(
+      /no drift for meal 0 option 1/,
+    );
+  });
+});
+
+describe('the option sheet (5.8, read-only)', () => {
+  it('live: the meal target hint says a live plan cannot be edited; rows show the amount as text', () => {
+    const s = view(plan('PUBLISHED')).meals[0]?.options[1]?.sheet;
+    expect(s?.title).toBe('Breakfast, option B');
+    expect(s?.hint).toBe(
+      'This meal should come to about 473 kcal, give or take 5%. A live plan cannot be edited.',
+    );
+    expect(s?.rows).toEqual([
+      { id: 'i3', name: 'Oats', kcal: '190 kcal', amount: '50 g', allergen: null },
+    ]);
+    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: '1,190' });
+  });
+  it('a draft keeps only the target sentence; under is "Under by"', () => {
+    const s = view(plan('DRAFT')).meals[1]?.options[0]?.sheet;
+    expect(s?.hint).toBe('This meal should come to about 662 kcal, give or take 5%.');
+    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: '683' });
+  });
+});
+
+describe('the safety line and Kept out (5.2, 5.6)', () => {
+  it('without restrictions: no safety line, "None recorded"', () => {
+    const v = view(plan('PUBLISHED'));
+    expect(v.safety).toBeNull();
+    expect(v.keptOut).toEqual([
+      { label: 'Allergies', value: 'None recorded' },
+      { label: 'Rules', value: 'None recorded' },
+      { label: 'Checked', value: 'Before and after fitting' },
+    ]);
+  });
+  it('a severe allergy and a religious rule', () => {
+    const v = view(plan('PUBLISHED'), drift(), [
+      restriction('ALLERGY_SEVERE', 'allergen:peanut'),
+      restriction('RELIGIOUS', 'religious:halal'),
+      restriction('PREFERRED', 'chicken'),
+    ]);
+    expect(v.safety).toBe('Severe allergy: peanut. Kept out of every plan.');
+    expect(v.keptOut.slice(0, 2)).toEqual([
+      { label: 'Severe allergy', value: 'Peanut' },
+      { label: 'Rules', value: 'Halal' },
+    ]);
+  });
+  it('needs review counts the options that failed the check', () => {
+    const c = { foodId: 'f', foodName: 'x', allergen: 'peanut' };
+    const v = view(
+      plan('NEEDS_REVIEW'),
+      drift([
+        { ...c, itemId: 'a', day: 1, mealIndex: 2 },
+        { ...c, itemId: 'b', day: 1, mealIndex: 2 },
+        { ...c, itemId: 'c', day: 2, mealIndex: 0 },
+      ]),
+    );
+    expect(v.keptOut[2]).toEqual({ label: 'Checked', value: 'Failed on 2 options' });
+  });
+  it('a plan without a generation was only checked after fitting', () => {
+    const d = drift();
+    const v = view(plan('PUBLISHED'), {
+      ...d,
+      allergens: { ...d.allergens, solvedWith: null },
+    });
+    expect(v.keptOut[2]).toEqual({ label: 'Checked', value: 'After fitting' });
+  });
+});
+
+describe('planDeckState (6)', () => {
+  const q = <T>(data: T | undefined, isError = false) => ({ data, isError });
+  const base = {
+    detail: q(detail()),
+    planId: null as string | null,
+    plan: q<PlanWithItems>(undefined),
+    drift: q<PlanDrift>(undefined),
+    generating: false,
+    generateError: null as unknown,
+  };
+  it('loading until the client, then the plan and its drift, are here', () => {
+    expect(planDeckState({ ...base, detail: q(undefined) }).kind).toBe('loading');
+    expect(planDeckState({ ...base, planId: 'p3' }).kind).toBe('loading');
+    expect(planDeckState({ ...base, planId: 'p3', plan: q(plan('DRAFT')) }).kind).toBe('loading');
+    expect(
+      planDeckState({ ...base, planId: 'p3', plan: q(plan('DRAFT')), drift: q(drift()) }).kind,
+    ).toBe('plan');
+  });
+  it('any failed read is the error note', () => {
+    expect(planDeckState({ ...base, detail: q(undefined, true) }).kind).toBe('error');
+    expect(planDeckState({ ...base, planId: 'p3', drift: q(undefined, true) }).kind).toBe('error');
+  });
+  it('without a plan: no goal, else no plan, generating, or what generate answered', () => {
+    expect(planDeckState({ ...base, detail: q(detail({ goal: null })) }).kind).toBe('nogoal');
+    expect(planDeckState(base).kind).toBe('none');
+    expect(planDeckState({ ...base, generating: true }).kind).toBe('generating');
+    const gate = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'Safety gate', 'pregnant');
+    expect(planDeckState({ ...base, generateError: gate }).kind).toBe('gate');
+  });
+  it('a plan read wins over an old generate answer', () => {
+    const failed = new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed');
+    expect(
+      planDeckState({
+        ...base,
+        planId: 'p3',
+        plan: q(plan('DRAFT')),
+        drift: q(drift()),
+        generateError: failed,
+      }).kind,
+    ).toBe('plan');
+  });
+});
+
+describe('generateOutcome (6, O346 item 10)', () => {
+  it('maps each refusal to its state', () => {
+    expect(generateOutcome(new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed'))).toEqual({
+      kind: 'failed',
+    });
+    expect(generateOutcome(new ApiError(422, 'NO_ACTIVE_GOAL', 'Plan generation failed'))).toEqual({
+      kind: 'nogoal',
+    });
+    expect(
+      generateOutcome(
+        new ApiError(
+          429,
+          'QUOTA_EXCEEDED',
+          'Monthly plan generation quota exceeded',
+          'used 5 of 5',
+        ),
+      ),
+    ).toEqual({ kind: 'refused', line: 'Monthly plan generation quota exceeded.', retry: false });
+    expect(
+      generateOutcome(
+        new ApiError(
+          422,
+          'CLIENT_PROFILE_INCOMPLETE',
+          'Plan generation failed',
+          JSON.stringify({
+            code: 'CLIENT_PROFILE_INCOMPLETE',
+            missing: ['heightCm', 'activityLevel'],
+          }),
+        ),
+      ),
+    ).toEqual({
+      kind: 'refused',
+      line: "The client's height and activity level are missing. Add them to the client's profile first.",
+      retry: false,
+    });
+  });
+  it('a dropped connection can be tried again', () => {
+    expect(generateOutcome(new TypeError('Failed to fetch'))).toEqual({
+      kind: 'refused',
+      line: 'The connection dropped before the draft arrived. Nothing was changed.',
+      retry: true,
+    });
+  });
+});

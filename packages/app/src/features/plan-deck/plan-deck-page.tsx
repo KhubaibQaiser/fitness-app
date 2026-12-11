@@ -1,0 +1,125 @@
+'use client';
+
+import { View } from 'tamagui';
+import { PlanDeckHead } from './plan-deck-head';
+import { PlanDeckMeal } from './plan-deck-meal';
+import { PlanDeckNameField } from './plan-deck-name-field';
+import { PlanDeckNote } from './plan-deck-note';
+import { PlanDeckReasonField } from './plan-deck-reason-field';
+import { PlanDeckSide } from './plan-deck-side';
+import { PlanDeckSkeletonHead } from './plan-deck-skeleton';
+import { PlanDeckSkeletonMeals } from './plan-deck-skeleton-meals';
+import { PlanDeckStageLine } from './plan-deck-stage-line';
+import type { PlanDeckModel } from './use-plan-deck';
+
+const n = (i: number) => ({ '--n': i }) as never;
+
+/** The page under the strip, by state (design 6). */
+export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
+  const s = m.state;
+  switch (s.kind) {
+    case 'loading':
+      return (
+        <>
+          <PlanDeckSkeletonHead n={0} />
+          <PlanDeckSkeletonMeals n={1} />
+        </>
+      );
+    case 'generating':
+      return (
+        <>
+          <PlanDeckStageLine stage={m.stage} />
+          <PlanDeckSkeletonMeals n={1} />
+        </>
+      );
+    case 'error':
+      return (
+        <PlanDeckNote
+          icon="alert"
+          title="Couldn't load this plan"
+          line="The connection dropped before the plan arrived. Nothing was changed."
+          action={{ label: 'Try again', onPress: m.retry }}
+        />
+      );
+    case 'nogoal':
+      return (
+        <PlanDeckNote
+          icon="target"
+          title="A plan starts with a goal"
+          line="Targets and plans are worked out from it."
+          action={{ label: 'Set goal', onPress: () => m.go(m.hrefs.goal) }}
+        />
+      );
+    case 'none':
+      return (
+        <PlanDeckNote
+          icon="doc"
+          title="No meal plan yet"
+          line="A draft is built from the goal and the dietary profile, with options for each meal."
+          action={{ label: 'Generate draft plan', onPress: m.onGenerate }}
+        >
+          <PlanDeckNameField
+            value={m.planName.value}
+            onChange={m.planName.set}
+            onSubmit={m.onGenerate}
+          />
+        </PlanDeckNote>
+      );
+    case 'gate':
+      return (
+        <PlanDeckNote
+          icon="alert"
+          title="This client needs your override"
+          line="A plan is not built by itself for a client with a medical restriction. Your reason is kept in the audit log."
+          action={{ label: 'Override and generate', onPress: m.onOverride }}
+        >
+          <PlanDeckReasonField
+            value={m.gate.value}
+            error={m.gate.error}
+            fieldRef={m.gate.ref}
+            onChange={m.gate.set}
+          />
+        </PlanDeckNote>
+      );
+    case 'failed':
+      return (
+        <PlanDeckNote
+          icon="alert"
+          title="Couldn't fit these targets"
+          line="The allowed foods cannot reach this goal's targets inside the portion limits. Try again for a different mix, or change the goal."
+          action={{ label: 'Try again', onPress: m.onRetryGenerate }}
+          link={{ label: 'Edit the goal', onPress: () => m.go(m.hrefs.goal) }}
+        />
+      );
+    case 'refused':
+      return (
+        <PlanDeckNote
+          icon="alert"
+          title="Couldn't build a draft"
+          line={s.line}
+          action={s.retry ? { label: 'Try again', onPress: m.onRetryGenerate } : undefined}
+        />
+      );
+    case 'plan': {
+      const v = m.view;
+      if (v === null) throw new Error('PlanDeckPage: a plan state without its view');
+      return (
+        <>
+          <View className="hd in" style={n(0)}>
+            <PlanDeckHead v={v} pdfBusy={m.pdfBusy} onPdf={m.onPdf} />
+          </View>
+          <View className="r-main" style={n(1)}>
+            <View className="meals">
+              {v.meals.map((meal) => (
+                <PlanDeckMeal key={meal.key} m={meal} onOpen={m.sheet.show} />
+              ))}
+            </View>
+          </View>
+          <aside className="r-side" aria-label="Details" style={n(2)}>
+            <PlanDeckSide rows={v.keptOut} onEdit={() => m.go(m.hrefs.diet)} />
+          </aside>
+        </>
+      );
+    }
+  }
+};
