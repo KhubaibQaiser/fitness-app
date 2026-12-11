@@ -102,8 +102,9 @@ export const TodayCard = (p: TodayCardProps) => {
         ref={card.refs.face}
         onLayout={card.onLayout}
         style={[
+          // No clip on the face: it would cut the glass surfaces' drop shadow (the prototype's face
+          // clips only its children, its own shadow paints outside). Each side clips its own content.
           FILL,
-          { overflow: p.turning ? 'visible' : 'hidden' },
           webStyle({
             transformOrigin: p.turning ? '50% 50%' : '50% 80%',
             touchAction: 'none',
@@ -231,7 +232,10 @@ export const TodayCard = (p: TodayCardProps) => {
             />
           </>
         ) : null}
-        <TodayDoneStamp on={p.stamped} c={c} shadowNear={card.shadowNear} reduced={reduced} />
+        {/* The sweep travels from -110% to 290% and must stay inside the card's rounded edge. */}
+        <View pointerEvents="none" style={[FILL, { overflow: 'hidden' }]}>
+          <TodayDoneStamp on={p.stamped} c={c} shadowNear={card.shadowNear} reduced={reduced} />
+        </View>
         <TodayDragStamp
           ref={card.refs.act}
           label={KIND_COPY[client.kind].action}
