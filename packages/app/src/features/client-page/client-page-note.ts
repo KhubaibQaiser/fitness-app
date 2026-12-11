@@ -4,7 +4,8 @@ import { ApiError } from '@gymos/contracts';
  * A coach's note as stored text (design 10.2 item 1, shared 9.26): the API keeps `body` as plain text, so the
  * rich text field writes a small Markdown subset and every note is read back through `parseNote` into plain parts
  * that React renders as text. Lines; a line `- x` is a bulleted item and `1. x` a numbered one; `**x**` bold,
- * `*x*` italic; a backslash keeps the next character as text. Nothing else is formatting: no HTML, no links.
+ * `*x*` italic; `[label](address)` a link when the address is http, https or mailto (the owner's ruling,
+ * 2026-12-11); a backslash keeps the next character as text. Nothing else is formatting: no HTML.
  */
 
 /** The API's limit on a note's body (`apps/api/src/schemas.ts`, `noteBody`). */
@@ -109,13 +110,37 @@ export const noteMarkdown = (root: NoteNode): string => {
   return out.join('\n');
 };
 
-export type NoteInline = { text: string; bold: boolean; italic: boolean };
+export type NoteInline = { text: string; bold: boolean; italic: boolean; href?: string };
+
+// The same rule as the API's `isSafeLink` (`packages/modules/src/coaching/note-body.ts`), which app can't import.
+const ENTITY = /&(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/i;
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/;
+
+/** A link address a reader may open: one token, parsed by `new URL()`, scheme http, https or mailto. */
+export const isSafeLink = (href: string): boolean => {
+  if (href === '' || /[\s\\<>"']/.test(href) || ENTITY.test(href) || CONTROL.test(href))
+    return false;
+  if (!/^(https?:\/\/|mailto:)/i.test(href)) return false;
+  try {
+    return ['http:', 'https:', 'mailto:'].includes(new URL(href).protocol);
+  } catch {
+    // An address `new URL()` can't parse is shown as text, on purpose.
+    return false;
+  }
+};
+
+/** What a click on a note's link does: the first shows the address, the second opens it if still safe. */
+export const linkClick = (revealed: boolean, href: string): 'reveal' | 'open' | 'block' =>
+  !revealed ? 'reveal' : isSafeLink(href) ? 'open' : 'block';
+
+// `[label](address)` with one level of parentheses in the address, as Markdown allows.
+const LINK = /^\[((?:\\.|[^\]\\\n])*)\]\(([^\s()]*(?:\([^\s()]*\)[^\s()]*)*)\)/;
 export type NoteBlock =
   | { kind: 'line'; parts: NoteInline[] }
   | { kind: 'blank' }
   | { kind: 'ul' | 'ol'; items: NoteInline[][] };
 
-type Token = { mark: '**' | '*' } | { text: string };
+type Token = { mark: '**' | '*' } | { text: string; href?: string };
 
 /** One line's inline parts; a mark with no partner in its line stays as text (an older plain note's lone star). */
 const inline = (line: string): NoteInline[] => {
@@ -126,6 +151,16 @@ const inline = (line: string): NoteInline[] => {
     if (ch === '\\' && i + 1 < line.length) {
       text += line.charAt(i + 1);
       i += 1;
+    } else if (ch === '[' && LINK.test(line.slice(i))) {
+      const [all = '', label = '', href = ''] = LINK.exec(line.slice(i)) ?? [];
+      if (!isSafeLink(href)) {
+        text += all;
+      } else {
+        if (text !== '') tokens.push({ text });
+        text = '';
+        tokens.push({ text: label.replace(/\\(.)/g, '$1') || href, href });
+      }
+      i += all.length - 1;
     } else if (ch === '*') {
       if (text !== '') tokens.push({ text });
       text = '';
@@ -151,7 +186,9 @@ const inline = (line: string): NoteInline[] => {
       continue;
     }
     const last = parts.at(-1);
-    if (last?.bold === bold && last.italic === italic) last.text += t.text;
+    if (t.href !== undefined) parts.push({ text: t.text, bold, italic, href: t.href });
+    else if (last?.bold === bold && last.italic === italic && last.href === undefined)
+      last.text += t.text;
     else parts.push({ text: t.text, bold, italic });
   }
   return parts;
@@ -212,6 +249,10 @@ export const blockedInput = (inputType: string): boolean =>
   inputType.startsWith('format')
     ? inputType !== 'formatBold' && inputType !== 'formatItalic'
     : inputType === 'insertFromDrop' || inputType === 'insertLink';
+
+/** The API refused the note's text (raw HTML, an unsafe link or a control character), so a retry won't help. */
+export const isRefusedNote = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 422 && error.code === 'NOTE_REFUSED';
 
 /** The log context for a failed save: the operation, client, status and code, never the note's text. */
 export const noteFailure = (clientId: string, error: unknown) => {

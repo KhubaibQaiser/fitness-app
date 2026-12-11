@@ -4,6 +4,8 @@ import {
   blockedInput,
   blockedKey,
   fitPaste,
+  isRefusedNote,
+  linkClick,
   NOTE_MAX,
   noteFailure,
   noteMarkdown,
@@ -106,13 +108,48 @@ describe('parseNote: the stored text to safe parts (shared 9.26, the note body)'
       { kind: 'line', parts: [{ text: 'Rated 5* today', bold: false, italic: false }] },
     ]);
   });
-  it('markup in a note stays text: nothing is read as HTML or a link', () => {
+  it('markup and unsafe links stay text: nothing is read as HTML', () => {
     expect(parseNote('<img src=x onerror=alert(1)> [a](javascript:x)')).toEqual([
       {
         kind: 'line',
         parts: [
           { text: '<img src=x onerror=alert(1)> [a](javascript:x)', bold: false, italic: false },
         ],
+      },
+    ]);
+  });
+  it('reads an http, https or mailto link as a part with its address', () => {
+    expect(
+      parseNote('See **[the guide](https://x.io/a_(b)?c=1&d=2)** or [mail](mailto:c@x.io)'),
+    ).toEqual([
+      {
+        kind: 'line',
+        parts: [
+          { text: 'See ', bold: false, italic: false },
+          { text: 'the guide', bold: true, italic: false, href: 'https://x.io/a_(b)?c=1&d=2' },
+          { text: ' or ', bold: false, italic: false },
+          { text: 'mail', bold: false, italic: false, href: 'mailto:c@x.io' },
+        ],
+      },
+    ]);
+  });
+  it.each([
+    '[x](JAVASCRIPT:alert(1))',
+    '[x](java&#x09;script:alert(1))',
+    '[x](data:text/html,hi)',
+    '[x](vbscript:x)',
+    '[x](/relative)',
+    '\\[x](https://x.io)',
+  ])('keeps %j as text', (md) => {
+    const parts = parseNote(md).flatMap((b) => (b.kind === 'line' ? b.parts : []));
+    expect(parts.some((p) => p.href !== undefined)).toBe(false);
+    expect(parts.map((p) => p.text).join('')).toBe(md.replace(/^\\/, ''));
+  });
+  it('a link with no label shows its address', () => {
+    expect(parseNote('[](https://x.io)')).toEqual([
+      {
+        kind: 'line',
+        parts: [{ text: 'https://x.io', bold: false, italic: false, href: 'https://x.io' }],
       },
     ]);
   });
@@ -191,5 +228,25 @@ describe('noteFailure: the log context for a failed save', () => {
   });
   it('a non API error has no status or code', () => {
     expect(noteFailure('c1', new TypeError('x'))).toMatchObject({ status: null, code: null });
+  });
+});
+
+describe('linkClick: the first click shows the address, the second opens it (ruling 2026-12-11)', () => {
+  it('reveals first, then opens a safe address', () => {
+    expect(linkClick(false, 'https://x.io')).toBe('reveal');
+    expect(linkClick(true, 'https://x.io')).toBe('open');
+  });
+  it('checks the scheme again when opening', () => {
+    expect(linkClick(true, 'javascript:alert(1)')).toBe('block');
+    expect(linkClick(true, 'data:text/html,hi')).toBe('block');
+  });
+});
+
+describe('isRefusedNote: the API refused the note itself, not the connection', () => {
+  it('is true only for the 422 NOTE_REFUSED problem', () => {
+    expect(isRefusedNote(new ApiError(422, 'NOTE_REFUSED', 'x'))).toBe(true);
+    expect(isRefusedNote(new ApiError(422, 'VALIDATION_FAILED', 'x'))).toBe(false);
+    expect(isRefusedNote(new ApiError(503, 'UNAVAILABLE', 'x'))).toBe(false);
+    expect(isRefusedNote(new TypeError('x'))).toBe(false);
   });
 });

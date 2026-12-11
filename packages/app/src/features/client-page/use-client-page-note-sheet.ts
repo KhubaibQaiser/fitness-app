@@ -13,6 +13,7 @@ import {
   blockedInput,
   blockedKey,
   fitPaste,
+  isRefusedNote,
   NOTE_MAX,
   noteFailure,
   noteMarkdown,
@@ -34,6 +35,7 @@ export const NOTE_TOO_LONG = 'The note is too long. Shorten it, then save.';
 /** Not drawn (open point 7): the sheet stays open with the note as typed, and Save note tries again. */
 export const NOTE_PASTE_FAILED = "Couldn't paste that. Try a shorter piece of text.";
 export const NOTE_FAILED = "Couldn't save the note. Check your connection, then save again.";
+export const NOTE_REFUSED = 'Use only http, https or mailto links, and no HTML. Then save.';
 
 /**
  * `document.execCommand` is the prototype's own technique for the web's `contenteditable` (design 15); the
@@ -186,7 +188,7 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
         },
         onError: (err) => {
           console.error('[notes.create] failed', noteFailure(clientId, err));
-          setError(NOTE_FAILED);
+          setError(isRefusedNote(err) ? NOTE_REFUSED : NOTE_FAILED);
           el.focus({ preventScroll: true });
         },
       });

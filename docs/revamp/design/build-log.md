@@ -1157,4 +1157,12 @@ Doc sentences this makes untrue (a docs pass follows): client page 5.10 line one
 
 Limit: the `keydown` list is the browsers' common formatting shortcuts, not every platform-specific one; `beforeinput` refuses whatever format input still arrives.
 
+### 2026-12-11, the client page (S04) part 3, round 2: links in notes and the server check (PR 417)
+
+1. **Editor library not added.** The owner picked react-native-enriched-markdown 1.2.0. Its web editor cannot create, edit or remove links (`setLink`, `insertLink`, `removeLink` do nothing on web; links are on its roadmap), so it can't meet the links ruling; nothing was installed and the custom editor stays. Everything else checked out: web build through `react-native-web`, client-only load needed, CommonMark output that `parseNote` reads, `katex` optional. Options are in the pull request.
+2. **Server check.** `isSafeNoteBody` (`packages/modules`) runs on note create after authorization: raw HTML, images, reference definitions, control and bidi characters, and any link that is not http, https or mailto by `new URL()` (entities, backslashes and spaces in an address refused) answer 422 `NOTE_REFUSED` with a fixed message. It refuses rather than strips.
+3. **Links shown.** `parseNote` reads `[label](address)` as a link when the address passes the same check; `ClientPageNoteLink` shows the full address on the first click and opens a new tab (`rel="noopener noreferrer"`) on the second, checking the scheme again. History's notes well and Overview's last note use it; Today's card still shows the raw text.
+4. **Refused save.** The sheet keeps the text and says "Use only http, https or mailto links, and no HTML. Then save." (two lines, 32 px, like the failed-save line).
+5. **Measured** at 1440 and 390: sheet, box, error line and buttons unchanged from part 3; a saved link shows its address on the first click and opens a tab with no opener on the second; a `javascript:` link gets the 422 with the text kept.
+
 - 2026-12-11 Header clip, phone: the Clients and Inbox phone scrollers were rounded (24 px top corners, same class as Tools, O314), which sliced the 'New client' button at the column edge; the radius is removed on both (`header-clip.test.ts` pins it for every `*-column.tsx`). Measured 390x844, 375x667 and 1440x1000 on Today, Clients, client page, Inbox, Tools, Account, check-in and 404: no header control clipped after.

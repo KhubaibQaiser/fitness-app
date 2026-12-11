@@ -180,6 +180,8 @@ export const clientPageWebCss = (): string => {
     // Notes (5.7, 5.10, shared 9.26): the note body, the rail's items, "Add note"; the last note rises after the details.
     `${T} .nb{font-size:14px;line-height:20px;margin-top:2px;overflow-wrap:anywhere;}${T} .nb.n0{margin-top:0;}` +
     `${T} .nb p,${T} .nb ul,${T} .nb ol{margin:0;}${T} .nb b{font-weight:650;}` +
+    `${T} .nb a{color:var(--gd-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;}` +
+    `${T} .nb a:focus-visible{outline:2px solid var(--gd-focus);outline-offset:2px;border-radius:2px;}${T} .nb a .na{color:var(--gd-ink2);}` +
     `${T} .nb ul,${T} .nb ol{padding-left:20px;}${T} .nb ul{list-style:disc;}${T} .nb ol{list-style:decimal;}` +
     `${T} .tl .nb li{position:static;padding-left:0;}${T} .tl .nb li::before{content:none;}` +
     `${T} .r-side>.gd-well.rise{--dl:260ms;}` +

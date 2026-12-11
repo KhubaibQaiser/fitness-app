@@ -5,6 +5,7 @@ export * from './clients';
 export * from './credentials';
 export * from './goals';
 export * from './intake-drafts';
+export * from './note-body';
 export * from './notes';
 export * from './progress';
 export * from './roster';
