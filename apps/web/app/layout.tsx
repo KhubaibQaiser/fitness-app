@@ -12,7 +12,9 @@ export const metadata: Metadata = {
   description:
     'Coaching-first client management: vitals, adaptive goals, coach-reviewed meal plans.',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'GymOS Coach', statusBarStyle: 'default' },
+  // The sky runs under the iPhone status bar (owner, 2026-12-11, B9): `default` painted a white band that faded over
+  // the headers. Headers clear it with the top safe area plus GD_STATUS_BAR_GAP.
+  appleWebApp: { capable: true, title: 'GymOS Coach', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = {
