@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { blockBoxes, expectBlocksStill, watchLayoutShift } from './route-skeleton';
 
 /**
- * The five dock routes' loading, first and later (revamp, instant tab switches, shared design.md 9.36). First visit:
+ * The five dock routes' loading, first and later (revamp, instant tab switches, shared design.md 9.57). First visit:
  * the waiting screen's marked blocks are where the loaded screen's are, to 1 px, and the swap shifts nothing. Return
  * visit: the screen draws from the query cache with no skeleton frame, and the refresh behind it shifts nothing.
  * Light theme, phone and desktop.
@@ -50,7 +50,7 @@ const ROUTES = [
     frame: '[data-testid="today-block-deck"]',
     waiting: '[data-testid="today-skeleton-card-0"]',
     refetch: '/v1/today',
-    staleWait: 16_000,
+    staleWait: 18_000,
     shiftOnFirstVisit: false,
   },
   {

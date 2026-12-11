@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Every box a route skeleton and its loaded screen both draw is marked `<screen>-block-<name>` (test id). */
+/** Every box the waiting screen and the loaded one both draw is marked `<screen>-block-<name>` (test id). */
 const BLOCKS = '[data-testid*="-block-"]';
 
 export type Box = { x: number; y: number; w: number; h: number };
