@@ -13,7 +13,7 @@ import {
 // The real breakpoints (shared design.md 2), without the kit's React Native parts.
 vi.mock('@gymos/ui', () => ({
   GD_LIST: { tray: { padY: 8 } },
-  GD_STATUS_BAR_GAP: 24,
+  GD_STATUS_BAR_GAP: 12,
   gdPlateHeight: () => 92,
   gdRowHeight: (l: string) => (l === 'phone' ? 68 : 56),
   GD_SHELL: { pad: { top: 24, end: 16, bottom: 24, start: 248 }, headerHeight: 76 },
@@ -21,17 +21,17 @@ vi.mock('@gymos/ui', () => ({
 }));
 
 describe('clientsLayout (design.md 3.1 to 3.5)', () => {
-  it('phone 390x844: column 36, 16, 358 x 808; title row 52; 96 under the list', () => {
+  it('phone 390x844: column 24, 16, 358 x 820; title row 52; 96 under the list', () => {
     const l = clientsLayout(390, 844, 0, 0);
-    expect(l).toMatchObject({ bp: 'phone', list: 'phone', top: 36, start: 16, width: 358 });
-    expect(l.height).toBe(808);
+    expect(l).toMatchObject({ bp: 'phone', list: 'phone', top: 24, start: 16, width: 358 });
+    expect(l.height).toBe(820);
     expect(l.titleHeight).toBe(52);
     expect(l.padBottom).toBe(96);
     expect(l.loadingRows).toBe(9);
   });
   it('phone: the safe areas move the column down and lift the list off the dock', () => {
     const l = clientsLayout(390, 844, 47, 34);
-    expect(l.top).toBe(83);
+    expect(l.top).toBe(71);
     expect(l.padBottom).toBe(130);
   });
   it('768 to 1023: the phone layout, centred at 520 wide', () => {
