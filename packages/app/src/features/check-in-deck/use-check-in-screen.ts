@@ -1,8 +1,15 @@
 'use client';
 
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useWindowDimensions } from 'react-native';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentRef,
+} from 'react';
+import { useWindowDimensions, type ScrollView } from 'react-native';
 import { useRouter, useSearchParams } from 'solito/navigation';
 import { api, ApiError, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
 import { useGlassDeckMode, useReducedMotion } from '@gymos/ui';
@@ -108,7 +115,7 @@ export const useCheckInScreen = ({
   const [applyError, setApplyError] = useState<string | null>(null);
   const titleRef = useRef<{ focus: () => void } | null>(null);
   const primaryRef = useRef<{ focus: () => void } | null>(null);
-  const scrollRef = useRef<HTMLElement | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const keepRef = useRef<{ focus: () => void } | null>(null);
   // GdButton keeps its element to itself: the box around it finds the button to focus.
   const boxFocus =
@@ -206,7 +213,7 @@ export const useCheckInScreen = ({
     setSay(spoken);
     setTimeout(() => {
       titleRef.current?.focus();
-      if (!desktop) scrollRef.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      if (!desktop) scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
     }, 60);
   };
 

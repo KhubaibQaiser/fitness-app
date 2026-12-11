@@ -1,7 +1,9 @@
 'use client';
 
-import { ScrollView, View, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 import { View as Box } from 'tamagui';
+import { GD_SEARCH } from '@gymos/ui';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { InboxEnd } from './inbox-end';
 import { InboxHead } from './inbox-head';
 import { InboxNote } from './inbox-note';
@@ -10,9 +12,6 @@ import { InboxPlate } from './inbox-plate';
 import { InboxTray } from './inbox-tray';
 import { INBOX_STYLE_HREF, inboxRingClass, inboxWebCss } from './inbox-web-css';
 import type { InboxScreenModel } from './use-inbox-screen';
-
-// Web: the list does not chain its overscroll to the page (design.md 3.1); not a React Native style.
-const CONTAIN = { overscrollBehavior: 'contain' } as unknown as ViewStyle;
 
 /**
  * The Inbox column (design.md 3.1, 3.2, 4): one scroller holding the head (it scrolls away), the offline pill's
@@ -36,14 +35,13 @@ export const InboxColumn = ({ m }: { m: InboxScreenModel }) => {
       <style href={INBOX_STYLE_HREF} precedence="default">
         {inboxWebCss()}
       </style>
-      <ScrollView
+      <GdScreenScroll
         ref={m.refs.scroller}
         onScroll={m.onScroll}
         scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
+        pinned={m.plate && m.pinned}
+        pinRadius={GD_SEARCH.plate.radius}
         stickyHeaderIndices={m.plate ? [2] : []}
-        style={[{ flex: 1 }, CONTAIN]}
-        contentContainerStyle={{ paddingBottom: layout.padBottom }}
       >
         <InboxHead layout={layout} theme={m.theme} />
         <InboxOfflineFold
@@ -58,7 +56,7 @@ export const InboxColumn = ({ m }: { m: InboxScreenModel }) => {
           {m.end ? <InboxEnd theme={m.theme} /> : null}
           {m.note === null ? null : <InboxNote m={m} note={m.note} />}
         </View>
-      </ScrollView>
+      </GdScreenScroll>
     </Box>
   );
 };

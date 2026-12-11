@@ -34,12 +34,9 @@ export const checkInWebCss = (): string => {
     `${T} *{box-sizing:border-box;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} [role=button]:focus-visible,${T} button:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
-    // The column and the scroller that reaches 16 px into the gutters (3.1, 3.7; shared 9.43).
+    // The column (3.1); it scrolls in the shared GdScreenScroll, `wide` into the 16 px gutters (3.7; shared 9.43).
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(var(--safe-t) + 12px) 16px 0;}` +
-    `${T} .scroll{position:absolute;inset:0 -16px var(--kb,0px);padding:0 16px calc(var(--safe-b) + 96px);overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;border-radius:44px 44px 0 0;}` +
-    `${T} .scroll::-webkit-scrollbar{display:none;}` +
-    `${T} .scroll.fm{padding-bottom:calc(var(--safe-b) + 12px);}` +
     // The head (5.1): the round back button, the title, earlier and later.
     `${T} .head{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:52px;}` +
     `${T} .h1{flex:1;min-width:0;margin:0;font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);}` +
@@ -234,7 +231,6 @@ export const checkInWebCss = (): string => {
     `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(960px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(960px,100vw - ${GD_SIDE_CLEAR})));}` +
     `${T} .app{max-width:none;}` +
     `${T} .col{inset:24px 16px 0 ${GD_SIDE_START};}${gdSideMoveCss(`${T} .col`)}` +
-    `${T} .scroll{padding-bottom:24px;}${T} .scroll.fm{padding-bottom:16px;}` +
     `${T} .head{gap:12px;}` +
     `${T} .h1{flex:none;font-size:48px;line-height:52px;letter-spacing:-.03em;}` +
     `${T} .pn{margin-top:4px;}` +

@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cssBezier, GD_BEZIER, GD_MS, gdSpringEasing } from '@gymos/ui';
+import { toolsPaneStuck } from './tools-pane';
 import type { ToolsCalc } from './use-tools-screen';
 
 const LAYOUT_MS = 492;
@@ -113,10 +114,7 @@ export const useToolsMotion = ({
   useEffect(() => {
     const el = scroll.current;
     if (el === null) return undefined;
-    const onScroll = () => {
-      const p = plate.current;
-      setStuck(p !== null && el.scrollTop > p.offsetTop + p.offsetHeight + 12);
-    };
+    const onScroll = () => setStuck(toolsPaneStuck(el, plate.current));
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
   }, [ready]);
