@@ -20,7 +20,7 @@ const win = {
   removeEventListener: (type: string) => listeners.delete(type),
 };
 
-const setup = (overflowY: 'visible' | 'auto') => {
+const setup = (overflowY: 'clip' | 'auto') => {
   vi.stubGlobal('HTMLElement', FakeElement);
   vi.stubGlobal('window', win);
   vi.stubGlobal('getComputedStyle', () => ({ overflowY }));
@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const mount = async (overflowY: 'visible' | 'auto') => {
+const mount = async (overflowY: 'clip' | 'auto') => {
   setup(overflowY);
   const { useGdDocumentScroll } = await import('./use-gd-document-scroll');
   const onScroll = vi.fn();
@@ -53,7 +53,7 @@ const mount = async (overflowY: 'visible' | 'auto') => {
 
 describe('useGdDocumentScroll (ADR-0025)', () => {
   it('while the document scrolls, the screen hears the window and its ref scrolls the window', async () => {
-    const { result, node, own, ref, onScroll, onLayout } = await mount('visible');
+    const { result, node, own, ref, onScroll, onLayout } = await mount('clip');
     expect(ref.current).toBe(node);
     expect(result.onScroll).toBeUndefined();
     expect(onLayout).toHaveBeenCalledWith(

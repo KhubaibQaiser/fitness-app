@@ -24,7 +24,7 @@ const assign = (ref: Bind['ref'], node: Node | null) => {
 
 /**
  * Web: keeps `GdScreenScroll`'s interface when the document is the scroller (ADR-0025). The CSS decides who
- * scrolls by a media query (`gd-screen-web-css.ts`); this follows it: while the scroller is unclipped, the
+ * scrolls by a media query (`gd-screen-web-css.ts`); this follows it: while the scroller does not scroll, the
  * screen's `onScroll` hears the window in React Native's event shape, `onLayout` gets the viewport and the
  * ref's `scrollTo` scrolls the window. Otherwise the scroller is its own and everything passes through.
  */
@@ -41,7 +41,8 @@ export const useGdDocumentScroll = ({ ref, onScroll, onLayout }: Bind) => {
   useEffect(() => {
     if (!(node instanceof HTMLElement)) return undefined;
     const media = window.matchMedia(GD_DOC_MEDIA);
-    const sync = () => setDoc(getComputedStyle(node).overflowY === 'visible');
+    // The shared layer makes the scroller `overflow: clip` (not a scroll container) where the document scrolls.
+    const sync = () => setDoc(getComputedStyle(node).overflowY === 'clip');
     sync();
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);

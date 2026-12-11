@@ -23,12 +23,12 @@ describe('the shared screen layer (ADR-0025)', () => {
     );
     expect(phone).toContain('[data-gd-screen]) [data-gd-nav]{position:fixed!important;}');
     expect(phone).toMatch(
-      /\[data-gd-scroll\]\[data-gd-scroll\]\{flex:1 0 auto;overflow:visible;transform:none;/,
+      /\[data-gd-scroll\]\[data-gd-scroll\]\{flex:1 0 auto;overflow:clip;transform:none;/,
     );
   });
 
   it('under 1024 starts at the top safe area with no gap, and keeps the sky fixed behind', () => {
-    expect(phone).toContain('overflow:visible;padding-top:var(--gd-safe-t);}');
+    expect(phone).toContain('overflow:clip;padding-top:var(--gd-safe-t);}');
     expect(css).not.toMatch(/env\(|--gd-top-clear|GAP/);
     expect(phone).toContain('.gd-sky{position:fixed;inset:0 0 auto;height:100lvh;}');
     expect(phone).toContain('[data-gd-dock]{padding-bottom:calc(var(--gd-safe-b) + 84px);}');
