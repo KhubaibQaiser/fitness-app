@@ -93,11 +93,14 @@ export const usePlanDeck = (clientId: string) => {
   // Once the new draft has been read again, the finished request is let go, so a later background refetch never
   // brings the generating look back.
   useEffect(() => {
-    if (generate.isSuccess && !holding) {
-      generate.reset();
-      setSay('The draft is ready to review.');
-    }
-  }, [generate, holding]);
+    if (!generate.isSuccess || holding) return;
+    generate.reset();
+    if (planId === null)
+      // The server answered with a draft that the client's plans do not list: the screen falls back to "No plan"
+      // with Generate, and the mismatch is logged rather than held forever.
+      console.error('[plan.generate] answered, but the client lists no plan', { clientId });
+    else setSay('The draft is ready to review.');
+  }, [generate, holding, planId, clientId]);
 
   // No failure goes unseen (owner's error rule): a failed read, and a generate failure that is not the server's
   // answer, are logged with what they were for. No names or other personal data.

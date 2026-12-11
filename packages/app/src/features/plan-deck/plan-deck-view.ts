@@ -301,7 +301,8 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
       kind: 'refused',
       // Only a failed request reads as a dropped connection; anything else is our fault, and the hook logs it.
       line: isNetworkError(error)
-        ? 'The connection dropped before the draft arrived. Nothing was changed.'
+        ? // The server may have made the draft before the answer was lost, so no "nothing was changed" here.
+          'The connection dropped before the draft arrived. Try again.'
         : 'Something went wrong on this screen before the draft arrived. Nothing was changed.',
       retry: true,
     };
@@ -377,7 +378,7 @@ export const generateHolds = (g: {
   succeeded: boolean;
   planId: string | null;
   refetching: boolean;
-}): boolean => g.pending || (g.succeeded && (g.planId === null || g.refetching));
+}): boolean => g.pending || (g.succeeded && g.refetching);
 
 export const planDeckState = (s: {
   detail: Read<ClientDetail>;

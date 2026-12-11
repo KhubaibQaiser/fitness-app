@@ -188,3 +188,44 @@ describe('usePlanDeck: Escape', () => {
     expect(m.listen).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('usePlanDeck: failures are logged with their context', () => {
+  it('a failed read, and a generate that failed before the server answered; not a server refusal', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    m.detail = q(undefined, { isError: true, error: new TypeError('Failed to fetch') });
+    hook();
+    commit();
+    expect(log).toHaveBeenCalledWith(
+      '[plan.read] failed',
+      expect.objectContaining({ clientId: 'c1', failure: 'offline' }),
+    );
+    log.mockClear();
+    resetRuntime();
+    m.detail = q({ ...detail, plans: [] });
+    m.generate.error = new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed');
+    hook();
+    commit();
+    expect(log).not.toHaveBeenCalled();
+    resetRuntime();
+    m.generate.error = new Error('boom');
+    hook();
+    commit();
+    expect(log).toHaveBeenCalledWith(
+      '[plan.generate] failed before the server answered',
+      expect.objectContaining({ clientId: 'c1', network: false }),
+    );
+    log.mockRestore();
+  });
+  it('a generate whose draft the client does not list lets go and logs, instead of holding forever', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    m.detail = q({ ...detail, plans: [] });
+    m.generate.isSuccess = true;
+    expect(hook().state.kind).toBe('none');
+    commit();
+    expect(m.generate.reset).toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith('[plan.generate] answered, but the client lists no plan', {
+      clientId: 'c1',
+    });
+    log.mockRestore();
+  });
+});

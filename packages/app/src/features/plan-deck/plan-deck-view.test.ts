@@ -394,7 +394,7 @@ describe('generateOutcome (6, O346 item 10)', () => {
   it('a dropped connection can be tried again', () => {
     expect(generateOutcome(new TypeError('Failed to fetch'))).toEqual({
       kind: 'refused',
-      line: 'The connection dropped before the draft arrived. Nothing was changed.',
+      line: 'The connection dropped before the draft arrived. Try again.',
       retry: true,
     });
   });
