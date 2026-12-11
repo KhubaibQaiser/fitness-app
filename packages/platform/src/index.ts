@@ -26,5 +26,10 @@ export {
   useSolidBars,
 } from './reduce-transparency';
 export type { GlassAccessibility } from './reduce-transparency';
+export {
+  SIDEBAR_COMPACT_KEY,
+  setSidebarCompact,
+  useSidebarCompactPreference,
+} from './sidebar-compact-store';
 export { GlassDeckSurface } from './glass-deck-surface';
 export type { GlassDeckSurfaceProps } from './glass-deck-surface';

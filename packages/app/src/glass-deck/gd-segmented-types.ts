@@ -31,4 +31,6 @@ export type GdSegmentedProps = {
   countsHidden?: boolean;
   /** A screen's own label and count size (the chips under 360 px are 12, 9.17); line height follows it. */
   labelSize?: number;
+  /** Icons only (the compact sidebar, 9.33): the label is hidden, the name stays, and a tooltip shows it. */
+  iconOnly?: boolean;
 };

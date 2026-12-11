@@ -4,16 +4,19 @@ import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from '@gymos/platform';
 import {
   GD_COMPACT_MIN_PX,
+  GD_DOCK,
   gdDockEntranceFrom,
   gdDockPlace,
   GLASS_DECK_COLORS,
   useGlassDeckMode,
+  useReducedMotion,
   type GdSegmentedVariant,
 } from '@gymos/ui';
 import { usePulse } from '../api';
 import { useGdDockAway } from './gd-dock-hold';
 import { gdDockItems } from './gd-dock-items';
 import { useGdSidebar } from './use-gd-sidebar';
+import { useGdSidebarCompact } from './use-gd-sidebar-compact';
 
 /**
  * The dock's place from the window and the safe area (9.3, 9.33), the segmented variant it takes, where it
@@ -27,6 +30,8 @@ export const useGdDock = () => {
     useGdSidebar() ? width : Math.min(width, GD_COMPACT_MIN_PX - 1),
     useSafeAreaInsets().bottom,
   );
+  const { compact, moved } = useGdSidebarCompact();
+  const reduced = useReducedMotion();
   const variant: GdSegmentedVariant = place.layout === 'phone' ? 'dockPhone' : 'sidebar';
   const mode = useGlassDeckMode();
   const pulse = usePulse();
@@ -35,7 +40,12 @@ export const useGdDock = () => {
   const away = useGdDockAway() && place.layout !== 'sidebar';
   return {
     away,
-    place,
+    compact,
+    moved: moved && !reduced,
+    place:
+      place.layout === 'sidebar' && compact
+        ? { ...place, width: GD_DOCK.sidebar.compactWidth }
+        : place,
     variant,
     from: gdDockEntranceFrom(place.layout),
     items: gdDockItems(unread),

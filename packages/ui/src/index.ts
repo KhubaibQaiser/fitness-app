@@ -260,6 +260,8 @@ export { useGdRow } from './glass-deck/use-gd-row';
 export { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './glass-deck/gd-parts-web-css';
 export type { GdListRowProps } from './glass-deck/gd-list-row-props';
 export { GdFocusLens } from './glass-deck/gd-focus-lens';
+export { GdTooltip } from './glass-deck/gd-tooltip';
+export { GD_TOOLTIP, type GdTooltipProps } from './glass-deck/gd-tooltip-props';
 export { GdWaitingRow } from './glass-deck/gd-waiting-row';
 export {
   GD_LENS_OFF,
@@ -284,8 +286,18 @@ export {
   gdDockBadge,
   gdDockBadgeRose,
   gdInboxName,
+  gdContentStart,
+  gdSidebarTogglePlace,
+  GD_SIDEBAR_TOGGLE_TARGET,
   gdShellGutter,
 } from './glass-deck/gd-controls-spec';
+export {
+  GD_SIDE_CLEAR,
+  GD_SIDE_EASE,
+  GD_SIDE_START,
+  GD_SIDE_VAR_CSS,
+  gdSideMoveCss,
+} from './glass-deck/gd-side-css';
 export type { GdSegmentedSpec, GdSegmentedVariant } from './glass-deck/gd-controls-spec';
 export {
   GD_SEARCH,

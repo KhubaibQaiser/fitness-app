@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import type { LayoutChangeEvent, TextStyle } from 'react-native';
 import { StyleSheet, Text, View } from 'react-native';
-import { GD_MS, GdIcon, type GdIconName, type GdSegmentedVariant } from '@gymos/ui';
+import { GD_MS, GdIcon, GdTooltip, type GdIconName, type GdSegmentedVariant } from '@gymos/ui';
 import { GdDockBadge } from './gd-dock-badge';
 import { GdPressable } from './gd-pressable';
 import { GdSegmentCount } from './gd-segment-count';
+import { gdSegmentNames, gdSegmentStacked } from './gd-segment-names';
 import { useGdSegment } from './use-gd-segment';
 
 // The label colour fades over 140 ms `linear` on web; `transition` is not a React Native style, native ignores it.
@@ -36,6 +37,7 @@ export type GdSegmentProps = {
   grow: boolean;
   labelSize: number | undefined;
   countHidden: boolean;
+  iconOnly: boolean;
   onPress: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
 };
@@ -57,6 +59,7 @@ export const GdSegment = ({
   grow,
   labelSize,
   countHidden,
+  iconOnly,
   onPress,
   onLayout,
 }: GdSegmentProps) => {
@@ -68,9 +71,10 @@ export const GdSegment = ({
     label: labelStyle,
     count: countStyle,
   } = useGdSegment(variant, active, hover);
-  const stacked = spec.buttonAlign === 'stacked';
+  const stacked = gdSegmentStacked(spec.buttonAlign, iconOnly);
+  const names = gdSegmentNames(label, name, iconOnly);
   const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
-  return (
+  const button = (
     <GdPressable
       role="button"
       onHoverIn={() => setHover(true)}
@@ -80,7 +84,7 @@ export const GdSegment = ({
         : active
           ? { 'aria-current': 'page' }
           : {})}
-      {...(name === undefined ? {} : { 'aria-label': name })}
+      {...(names.ariaLabel === undefined ? {} : { 'aria-label': names.ariaLabel })}
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}
@@ -90,10 +94,10 @@ export const GdSegment = ({
         // puts its count after its label. The track's own direction does not decide it.
         flexDirection: stacked ? 'column' : 'row',
         alignItems: 'center',
-        justifyContent: spec.buttonAlign === 'row' ? 'flex-start' : 'center',
+        justifyContent: spec.buttonAlign === 'row' && !iconOnly ? 'flex-start' : 'center',
         gap,
         minHeight: spec.buttonMinHeight,
-        paddingHorizontal: padX,
+        paddingHorizontal: iconOnly ? 0 : padX,
         borderRadius: spec.buttonRadius,
       }}
     >
@@ -103,10 +107,12 @@ export const GdSegment = ({
           {badge === undefined || !stacked ? null : <GdDockBadge badge={badge} onIcon />}
         </View>
       )}
-      <Text style={[labelStyle, { color }, size, FADE]} numberOfLines={1}>
-        {label}
-      </Text>
-      {count === undefined ? null : (
+      {iconOnly ? null : (
+        <Text style={[labelStyle, { color }, size, FADE]} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
+      {count === undefined || iconOnly ? null : (
         <GdSegmentCount
           count={count}
           rolls={variant === 'chips'}
@@ -122,4 +128,6 @@ export const GdSegment = ({
       {badge === undefined || stacked ? null : <GdDockBadge badge={badge} onIcon={false} />}
     </GdPressable>
   );
+  // The compact sidebar's item label (9.33) shows in a tooltip on hover and keyboard focus.
+  return names.tip === undefined ? button : <GdTooltip label={names.tip}>{button}</GdTooltip>;
 };

@@ -1123,6 +1123,17 @@ Doc sentences this makes untrue (a docs pass follows): shared 9.18 "Time labels 
 
 The sentences the entries above list as made untrue are folded into the docs as "As built" notes beside the file's values: Clients design 5.5 to 5.9, states 1, 12 and 16, 7.1, 7.4, 7.6 to 7.8, 7.11, 8.1, 8.2, 9.1 to 9.3; client page design 3.2 to 3.4, 5.4 to 5.6, 5.11, 5.14, state 1, 7.2 to 7.4, 7.7, 8.1 to 8.3, 9.1, 9.2 and the pace sentence; Account design's header, 3.1, 3.2, 5.11, 5.16, 5.19, 9.1, 9.3; check-in design's header, rule 3, 5.6, 5.14, 5.14.1, 5.19, 5.22's buttons and open points 1, 4 and 15; shared 9.7, 9.18 and 9.20; one "as built" line in ADR-0002. The client page fix round 2's item 7 ("Pace sentence left as is") is superseded by O328.
 
+### 2026-12-11, compact sidebar, fix round 1 (PR 413)
+
+Shared 9.33 gains a compact sidebar. What the doc should say, and what the review's five findings changed:
+
+1. **Compact sidebar (new in 9.33).** 64 px wide (216 full), icons only, brand hidden, Inbox count badge on the icon, item names kept, label in a tooltip on hover and keyboard focus. Content starts at 96 (248 full): `gdContentStart(compact)` for the JS layouts, `--gd-side-start` for the CSS screens. A round toggle (28 px disc in a 44 px target) sits in the sidebar's top row, beside the brand when open and over the icon column when compact. "[" toggles it (not while typing), and its tooltip names the key. The choice is kept on this device only (`gymos.sidebarCompact`), read after mount, so the server render is always the full sidebar.
+2. **No slide on load.** A saved compact state snaps into place on the first hydrated frame. The width move (240 ms, `out`) is enabled only after the person's first toggle in that page (`data-gd-moving` on the navigation), for the nav, the toggle and the CSS columns. Measured at 1440 on reload with compact saved: the nav is 64 px in every frame and no width or inset transition runs; a real toggle then animates (11 widths in 700 ms).
+3. **Veils follow the start.** The Clients, Inbox, Tools, Account and check-in veils derive their edges from `--gd-side-start` (the old 460/540/968 and `288px + ...` values were 248-based).
+4. **Toggle place.** The toggle is inside the sidebar, not on its edge (it sat too close to the content header title), so its target is the full 44 px and it never covers content.
+5. **Limit:** a second open tab follows the choice only after a reload (no cross-tab event).
+6. **Shared tooltip.** `GdTooltip` (`packages/ui/src/glass-deck/gd-tooltip.tsx`) replaces the CSS `[data-gd-tip]` tooltip, for the toggle and the compact items' labels. It is Tamagui's `Tooltip` (popper: opens to the right, flips and shifts to stay in view), the lens pill with 13/16 weight 500 text, 400 ms rest before it opens, opens on keyboard focus (focus-visible) too, closes on leave, blur, Escape and scroll, and has no motion. Native passes the control through. Any control can take it later.
+
 ### 2026-12-11, the client page (S04) part 3: History and notes
 
 Built on main after pull request 415. Measured in a dev build of this branch on its own port against the in-memory API (`dev:pglite`, the seed client and its eight check-ins), one Playwright script reading boxes and computed styles at 1440x1000 and 390x844, light theme; four pictures looked at, none pushed.

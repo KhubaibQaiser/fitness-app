@@ -25,6 +25,7 @@ export const GdSegmented = ({
   gap,
   countsHidden = false,
   labelSize,
+  iconOnly = false,
 }: GdSegmentedProps) => {
   const spec = GD_SEGMENTED[variant];
   const {
@@ -58,6 +59,7 @@ export const GdSegmented = ({
           grow={spec.grow}
           labelSize={labelSize ?? spec.labelSize}
           countHidden={countsHidden}
+          iconOnly={iconOnly}
           onPress={() => onChange(item.id)}
           onLayout={onItemLayout(item.id)}
         />

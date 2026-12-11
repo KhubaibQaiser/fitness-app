@@ -35,6 +35,7 @@ export const clientsLayout = (
   windowHeight: number,
   safeTop: number,
   safeBottom: number,
+  contentStart: number = GD_SHELL.pad.start,
 ): ClientsLayout => {
   const bp = gdBreakpoint(windowWidth);
   if (bp === 'phone') {
@@ -56,7 +57,7 @@ export const clientsLayout = (
     bp,
     list: 'desktop',
     top: GD_SHELL.pad.top,
-    start: GD_SHELL.pad.start,
+    start: contentStart,
     width: COLUMN_WIDTH[bp],
     height: Math.max(0, windowHeight - GD_SHELL.pad.top),
     // The page header's block (9.33): the 48/52 title at its top, as Today's.

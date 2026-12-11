@@ -1,3 +1,4 @@
+import { gdSideAt } from './gd-side-css';
 import { GRAIN_TILE_PX, SKY_OVERHANG_PX } from './sky-maths';
 import { glassDeckVarsCss } from './web-vars';
 
@@ -23,9 +24,9 @@ export const skyWebCss = (): string =>
   `@media (min-width:1024px){.gd-vig{height:320px;}}` +
   // Clients (design.md 3.6): the veil stands in for the vignette, whole screen on a phone, the roster side on desktop.
   `.gd-veil{position:absolute;inset:0;background:var(--gd-veil);}` +
-  `@media (min-width:1024px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 460px,transparent 700px);}}` +
-  `@media (min-width:1280px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 540px,transparent 820px);}}` +
-  // The Inbox (design.md 3.6): 40 px past its column's right edge (248 + 680), then a 180 px fade (280 from 1280).
-  `@media (min-width:1024px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 968px,transparent 1148px);}}` +
-  `@media (min-width:1280px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) 968px,transparent 1248px);}}` +
+  `@media (min-width:1024px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) ${gdSideAt(212)},transparent ${gdSideAt(452)});}}` +
+  `@media (min-width:1280px){.gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) ${gdSideAt(292)},transparent ${gdSideAt(572)});}}` +
+  // The Inbox (design.md 3.6): 40 px past its column's right edge (content start + 680), then a 180 px fade (280 from 1280); the start is 248, or 96 beside the compact sidebar.
+  `@media (min-width:1024px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) ${gdSideAt(720)},transparent ${gdSideAt(900)});}}` +
+  `@media (min-width:1280px){.gd-veil-inbox{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) ${gdSideAt(720)},transparent ${gdSideAt(1000)});}}` +
   `.gd-grain{position:absolute;inset:0;opacity:var(--gd-grain-a);background:${GRAIN_DATA_URI};}`;

@@ -246,7 +246,13 @@ export const GD_SEGMENTED: Record<GdSegmentedVariant, GdSegmentedSpec> = {
 export const GD_DOCK = {
   phone: { maxWidth: 360, sideMargin: 16, aboveSafeArea: 12, height: 64 },
   /** 216 wide, 16 from the window's left, top and bottom; the brand over its top padding. */
-  sidebar: { width: 216, inset: 16, brand: { start: 42, top: 44, zIndex: 21 } },
+  sidebar: {
+    width: 216,
+    /** The compact sidebar (9.33, added): icons only. */
+    compactWidth: 64,
+    inset: 16,
+    brand: { start: 42, top: 44, zIndex: 21 },
+  },
   zIndex: 20,
   /** The phone screen keeps this much clear under its content, plus the bottom safe area. */
   clearBelowPhone: 84,
@@ -263,6 +269,32 @@ export const GD_SHELL = {
   gutterWide: 24,
   wideMinPx: 1440,
 } as const;
+
+/**
+ * Where the content starts (9.33): the sidebar's inset, width and the 16 px gap past it. 248 with the full
+ * sidebar, 96 with the compact one.
+ */
+export const gdContentStart = (compact: boolean): number =>
+  GD_DOCK.sidebar.inset +
+  (compact ? GD_DOCK.sidebar.compactWidth : GD_DOCK.sidebar.width) +
+  GD_SHELL.gutter;
+
+/** The sidebar toggle's touch target: the 44 pt rule, with the 28 px disc inside it. */
+export const GD_SIDEBAR_TOGGLE_TARGET = 44;
+
+/**
+ * Where the sidebar toggle sits (9.33), inside the sidebar's top row: beside the brand at the row's end when
+ * open, centred over the icon column when compact. Its centre is the brand's (its top plus half its 24 line).
+ */
+export const gdSidebarTogglePlace = (compact: boolean): { start: number; top: number } => {
+  const { inset, width, compactWidth, brand } = GD_DOCK.sidebar;
+  return {
+    start: compact
+      ? inset + (compactWidth - GD_SIDEBAR_TOGGLE_TARGET) / 2
+      : inset + width - 12 - GD_SIDEBAR_TOGGLE_TARGET,
+    top: brand.top + 12 - GD_SIDEBAR_TOGGLE_TARGET / 2,
+  };
+};
 
 export const gdShellGutter = (windowWidth: number): number =>
   windowWidth >= GD_SHELL.wideMinPx ? GD_SHELL.gutterWide : GD_SHELL.gutter;

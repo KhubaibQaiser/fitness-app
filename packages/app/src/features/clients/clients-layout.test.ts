@@ -35,6 +35,8 @@ describe('clientsLayout (design.md 3.1 to 3.5)', () => {
   });
   it('768 to 1023: the phone layout, centred at 520 wide', () => {
     expect(clientsLayout(800, 900, 0, 0)).toMatchObject({ list: 'phone', start: 156, width: 488 });
+    expect(clientsLayout(1440, 900, 0, 0).start).toBe(248);
+    expect(clientsLayout(1440, 900, 0, 0, 96).start).toBe(96);
   });
   it('desktop 1440x1000, in the sidebar shell (shared 9.33): column 248, 24, 356 x 976; the 76 px header; 24 under the list', () => {
     const l = clientsLayout(1440, 1000, 0, 0);
