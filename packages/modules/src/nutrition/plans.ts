@@ -1101,6 +1101,9 @@ export const planDrift = (
   fiberByOption: ReadonlyMap<string, number> = new Map(),
 ): PlanDrift => {
   // The targets the engine aims each meal at (core `mealTargets`), checked with the engine's band.
+  // The default template for the plan's meal count: generation passes no `SolverConfig.template`.
+  // A kitchen template (ADR-0024) must be stored with the plan and read here, or publish would
+  // measure a different template than the engine solved.
   const goals =
     plan.mealCount === null ? [] : mealTargets(MEAL_TEMPLATES[plan.mealCount], plan.targets);
   const pattern = planMeals(plan);
@@ -1138,7 +1141,11 @@ export const planDrift = (
         carbsG,
         fiberG: fiberByOption.get(optionFiberKey(mealIndex, option)) ?? 0,
         empty,
-        offPct: about === null ? null : Math.round(((kcal - about) / about) * 100),
+        // Off the unrounded target, as `inRange` measures it ("about N kcal" is only the label).
+        offPct:
+          about === null || goal === undefined
+            ? null
+            : Math.round(((kcal - goal.kcal) / goal.kcal) * 100),
         inRange:
           about !== null &&
           goal !== undefined &&

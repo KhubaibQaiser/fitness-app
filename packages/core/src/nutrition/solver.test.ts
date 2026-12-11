@@ -897,33 +897,85 @@ describe('kitchen inputs and fail-closed paths', () => {
     ).toBe(true);
   });
 
-  it('stays bounded on a kitchen far larger than the pilot catalog', () => {
+  it('stops re-fitting once the day is in band, leaving later meals as they were', () => {
+    const template: MealTemplateEntry[] = [
+      {
+        slot: 'snack',
+        share: 0.2,
+        pattern: [{ choices: [{ group: 'snack', slots: ['snack'] }] }],
+      },
+      { slot: 'lunch', share: 0.5, pattern: MEAL_TEMPLATES[3][1]?.pattern ?? [] },
+      { slot: 'dinner', share: 0.3, pattern: MEAL_TEMPLATES[3][2]?.pattern ?? [] },
+    ];
+    const targets: MacroTargets = { kcal: 2000, proteinG: 90, fatG: 55, carbsG: 280, fiberG: 30 };
+    const goals = mealTargets(template, targets);
+    const result = solveDay(1, targets, CANDIDATES, config({ template, seed: 'repair-3' }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const [, , dinner] = result.value.meals;
+    expect(withinBand(exact(result.value.meals.flatMap((m) => m.items)), targets, config())).toBe(
+      true,
+    );
+    // Dinner was solved to its own band and not re-fitted.
+    expect(withinBand(exact(dinner?.items ?? []), goals[2] ?? targets, config())).toBe(true);
+  });
+
+  // A kitchen of small-unit foods (15 g units, 16 steps each): the search space is far past any budget.
+  const bigKitchen = (): CandidateFood[] => {
     const big: CandidateFood[] = [];
-    for (const group of ['protein', 'staple', 'vegetable', 'fat'] as const) {
-      for (let n = 0; n < 40; n += 1) {
+    const groups = [
+      'protein',
+      'staple',
+      'vegetable',
+      'fruit',
+      'dairy',
+      'fat',
+      'snack',
+      'beverage',
+    ] as const;
+    for (const [g, group] of groups.entries()) {
+      for (let n = 0; n < 12; n += 1) {
+        const k = g * 12 + n + 1;
         big.push(
           food(
             `${group}-${n}`,
             group,
             {
-              kcal: 60 + n * 7,
-              proteinG: group === 'protein' ? 18 + (n % 7) : 2 + (n % 3),
-              fatG: group === 'fat' ? 60 + n : 1 + (n % 5),
-              carbsG: group === 'staple' ? 20 + n : 3 + (n % 4),
+              kcal: 50 + ((k * 37) % 300),
+              proteinG: (k * 13) % 30,
+              fatG: (k * 7) % 20,
+              carbsG: (k * 11) % 50,
               fiberG: 1,
             },
-            { allowedSlots: slots('lunch') },
+            { servingUnits: [{ name: 'g', grams: 15 }], maxUnits: 8 },
           ),
         );
       }
     }
-    const template: MealTemplateEntry[] = [
-      { slot: 'lunch', share: 1, pattern: MEAL_TEMPLATES[3][1]?.pattern ?? [] },
-    ];
-    const started = performance.now();
-    const result = solveDay(1, TARGETS, big, config({ template, seed: 'big' }));
-    expect(performance.now() - started).toBeLessThan(5000);
-    expect(result.ok || result.error.code === 'SOLVER_INFEASIBLE').toBe(true);
+    return big;
+  };
+
+  it('stops a search at the budget and fails closed rather than run on', () => {
+    // With a tiny budget nothing is found: a closed failure, not a plan and not a long run.
+    const result = solveWeek(
+      TARGETS,
+      bigKitchen(),
+      config({ seed: 'budget', searchNodeBudget: 5_000 }),
+      'rotating_template',
+      2,
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('SOLVER_INFEASIBLE');
+    expect(solveMeal(1, TARGETS, bigKitchen(), config({ searchNodeBudget: 10 })).ok).toBe(false);
+  });
+
+  it('spends the default budget on a large kitchen and returns, in band or failed closed', () => {
+    const result = solveDay(1, TARGETS, bigKitchen(), config({ seed: 'big' }));
+    if (result.ok)
+      expect(withinBand(exact(result.value.meals.flatMap((m) => m.items)), TARGETS, config())).toBe(
+        true,
+      );
+    else expect(result.error.code).toBe('SOLVER_INFEASIBLE');
   });
 });
 

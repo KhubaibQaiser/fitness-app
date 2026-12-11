@@ -127,6 +127,8 @@ export type SolverConfig = Tolerances & {
    * feeds its own patterns through.
    */
   readonly template?: readonly MealTemplateEntry[];
+  /** Search steps one call may spend; defaults to `SEARCH_NODE_BUDGET`. */
+  readonly searchNodeBudget?: number;
 };
 
 export const DEFAULT_SOLVER_CONFIG: Omit<SolverConfig, 'seed'> = {
@@ -364,8 +366,21 @@ const UNIT_STEP = 0.5;
 const DEFAULT_MAX_UNITS_GRAMS = 250;
 /** Foods tried per pattern part, best ranked first; bounds the search on a large kitchen. */
 const POOL_LIMIT = 8;
-/** Plates scored per meal search; a search past it keeps the best found so far (deterministic). */
-const PLATE_BUDGET = 300_000;
+/**
+ * Search steps (nodes visited, pruned or not) one call may spend: `solveDay` and `solveMeal` each,
+ * `solveWeek` for the whole week, recovery retries included. Past it a search keeps what it found
+ * (deterministic), so a day may come out of band and fail closed. A two-option week on the seeded
+ * catalog spends 23,000 (median) to 122,000 steps; the cap holds a large kitchen of small-unit
+ * foods to well under a second.
+ */
+export const SEARCH_NODE_BUDGET = 2_000_000;
+
+/** What is left of a call's search budget, shared by every meal search in it. */
+type Budget = { left: number };
+
+const budgetFor = (config: SolverConfig): Budget => ({
+  left: config.searchNodeBudget ?? SEARCH_NODE_BUDGET,
+});
 
 /**
  * Realistic per-item serving ceiling in native serving units — per-food, never
@@ -403,20 +418,20 @@ type PoolFood = {
 
 type Pool = { optional: boolean; foods: PoolFood[] };
 
-/** Rounding as stored on a plan item, so the engine's band is the one publish measures. */
+/**
+ * A portion's macros as a plan item stores them (whole kcal, grams to 0.1). The engine and a
+ * coach's edits both use it, so the engine's band is the one publish measures.
+ */
+export const portionMacros = (per100g: Per100g, grams: number): Totals => ({
+  kcal: Math.round((per100g.kcal * grams) / 100),
+  proteinG: Math.round(((per100g.proteinG * grams) / 100) * 10) / 10,
+  fatG: Math.round(((per100g.fatG * grams) / 100) * 10) / 10,
+  carbsG: Math.round(((per100g.carbsG * grams) / 100) * 10) / 10,
+});
+
 const stepFor = (food: CandidateFood, units: number, unitGrams: number): Step => {
   const grams = Number((units * unitGrams).toFixed(1));
-  const p = food.per100g;
-  return {
-    units,
-    grams,
-    macros: {
-      kcal: Math.round((p.kcal * grams) / 100),
-      proteinG: Math.round((p.proteinG * grams) / 10) / 10,
-      fatG: Math.round((p.fatG * grams) / 10) / 10,
-      carbsG: Math.round((p.carbsG * grams) / 10) / 10,
-    },
-  };
+  return { units, grams, macros: portionMacros(food.per100g, grams) };
 };
 
 const poolFood = (food: CandidateFood, group: FoodGroup, slot: MealSlot): PoolFood => {
@@ -489,13 +504,14 @@ const exceeds = (totals: Totals, hi: Totals): boolean => KEYS.some((k) => totals
 /**
  * Enumerate plates — one food per part (an optional part may be empty), each in half-unit steps up
  * to its ceiling — and keep the best-scoring plate per food combination. Plates that can't end
- * inside `bounds` are pruned. Bounded by `PLATE_BUDGET`.
+ * inside `bounds` are pruned. Every node visited spends one step of `budget`.
  */
 const enumeratePlates = (
   pools: readonly Pool[],
   bounds: Bounds,
   score: (totals: Totals) => { score: number; inBand: boolean },
   used: ReadonlySet<string>,
+  budget: Budget,
 ): Scored[] => {
   const best = new Map<string, Scored>();
   // The most the parts from `depth` on can still add, for pruning plates that can't reach `lo`.
@@ -514,17 +530,16 @@ const enumeratePlates = (
     });
   }
   const picks: PlatePick[] = [];
-  let plates = 0;
 
   const walk = (depth: number, totals: Totals): void => {
-    if (plates >= PLATE_BUDGET) return;
+    if (budget.left <= 0) return;
+    budget.left -= 1;
     /* v8 ignore next -- @preserve unreachable: depth runs 0..pools.length, all in reach */
     const left = reach[depth] ?? ZERO;
     if (KEYS.some((k) => totals[k] + left[k] < bounds.lo[k])) return;
     const pool = pools[depth];
     if (pool === undefined) {
       if (picks.length === 0) return;
-      plates += 1;
       const s = score(totals);
       const key = picks.map((p) => p.food.food.id).join('|');
       const held = best.get(key);
@@ -595,9 +610,10 @@ const searchMeal = (
   score: (totals: Totals) => { score: number; inBand: boolean },
   used: ReadonlySet<string>,
   rand: () => number,
+  budget: Budget,
 ): Scored | undefined => {
   for (const bounds of [band, near, UNBOUNDED]) {
-    const found = enumeratePlates(pools, bounds, score, used);
+    const found = enumeratePlates(pools, bounds, score, used, budget);
     if (found.length > 0) return choosePlate(found, rand);
   }
   return undefined;
@@ -655,6 +671,15 @@ export const solveDay = (
   targets: MacroTargets,
   candidates: readonly CandidateFood[],
   config: SolverConfig,
+): Result<SolvedDay, SolverError> =>
+  solveDayWithin(day, targets, candidates, config, budgetFor(config));
+
+const solveDayWithin = (
+  day: number,
+  targets: MacroTargets,
+  candidates: readonly CandidateFood[],
+  config: SolverConfig,
+  budget: Budget,
 ): Result<SolvedDay, SolverError> => {
   const template = templateOf(config);
   const goals = mealTargets(template, targets);
@@ -685,6 +710,7 @@ export const solveDay = (
       score,
       used,
       rand,
+      budget,
     );
     if (chosen === undefined) {
       return err({
@@ -709,7 +735,7 @@ export const solveDay = (
         if (plate === undefined || goal === undefined) return false;
         return !withinBand(plate.totals, goal, config);
       });
-    const order = [...outOfBand, ...template.map((_, i) => i)];
+    const order = [...new Set([...outOfBand, ...template.map((_, i) => i)])];
     for (const i of order) {
       if (withinBand(dayTotals(), targets, config)) break;
       const plate = plates[i];
@@ -742,6 +768,7 @@ export const solveDay = (
         score,
         new Set(),
         rand,
+        budget,
       );
       /* v8 ignore next -- @preserve unreachable: the first pass already found a plate for these pools */
       if (chosen === undefined) continue;
@@ -798,6 +825,7 @@ export const solveMeal = (
     score,
     usedElsewhereThatDay,
     seededRandom(`${config.seed}:meal:${mealIndex}`),
+    budgetFor(config),
   );
   if (!chosen?.inBand) {
     const kcal = chosen?.plate.totals.kcal ?? 0;
@@ -829,14 +857,19 @@ const solveDayWithRecovery = (
   targets: MacroTargets,
   candidates: readonly CandidateFood[],
   config: SolverConfig,
+  budget: Budget,
 ): Result<SolvedDay, SolverError> => {
-  let solved = solveDay(day, targets, candidates, config);
-  for (let recovery = 0; !solved.ok && recovery < 8; recovery += 1) {
+  let solved = solveDayWithin(day, targets, candidates, config, budget);
+  // A retry only re-draws among plates in band; it stops when the week's budget is spent.
+  for (let recovery = 0; !solved.ok && recovery < 8 && budget.left > 0; recovery += 1) {
     if (solved.error.code !== 'SOLVER_INFEASIBLE') return solved;
-    solved = solveDay(day, targets, candidates, {
-      ...config,
-      seed: `${config.seed}:r${recovery}`,
-    });
+    solved = solveDayWithin(
+      day,
+      targets,
+      candidates,
+      { ...config, seed: `${config.seed}:r${recovery}` },
+      budget,
+    );
   }
   return solved;
 };
@@ -850,8 +883,9 @@ const solveDailyTemplateWeek = (
   targets: MacroTargets,
   candidates: readonly CandidateFood[],
   config: SolverConfig,
+  budget: Budget,
 ): Result<SolvedDay[], SolverError> => {
-  const solved = solveDayWithRecovery(1, targets, candidates, config);
+  const solved = solveDayWithRecovery(1, targets, candidates, config, budget);
   if (!solved.ok) return solved;
   const template = solved.value;
   const days: SolvedDay[] = [template];
@@ -875,11 +909,12 @@ const solveRotatingTemplateWeek = (
   candidates: readonly CandidateFood[],
   config: SolverConfig,
   templateCount: number,
+  budget: Budget,
 ): Result<SolvedDay[], SolverError> => {
   const count = Math.min(7, Math.max(1, Math.round(templateCount)));
   const templates: SolvedDay[] = [];
   for (let t = 1; t <= count; t += 1) {
-    const solved = solveDayWithRecovery(t, targets, candidates, config);
+    const solved = solveDayWithRecovery(t, targets, candidates, config, budget);
     if (!solved.ok) return solved;
     templates.push(solved.value);
   }
@@ -911,8 +946,8 @@ export const solveWeek = (
   templateCount = 3,
 ): Result<SolvedDay[], SolverError> =>
   weekMode === 'rotating_template'
-    ? solveRotatingTemplateWeek(targets, candidates, config, templateCount)
-    : solveDailyTemplateWeek(targets, candidates, config);
+    ? solveRotatingTemplateWeek(targets, candidates, config, templateCount, budgetFor(config))
+    : solveDailyTemplateWeek(targets, candidates, config, budgetFor(config));
 
 /**
  * Independent post-generation allergen assertion (the second of two checks;

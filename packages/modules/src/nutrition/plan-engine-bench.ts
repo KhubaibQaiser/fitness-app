@@ -15,8 +15,9 @@ import { candidatesForRestrictions } from './foods';
 import { NEW_DRAFT_OPTIONS, planDrift } from './plans';
 
 /**
- * Dev harness for the meal plan engine (S06): runs many generations the way `generatePlan` does
- * (the SQL candidate pool, `solveWeek` rotating with one template day per option) and measures each
+ * Dev harness for the meal plan engine (S06): runs many generations as `generatePlan` does (the SQL
+ * candidate pool with the goal's rankings, `solveWeek` rotating with one template day per option;
+ * no client history, so no variety penalty) and measures each
  * option with `planDrift`, the exact check publish applies. Not part of the module's public API;
  * `plan-engine-bench.test.ts` runs it on the seeded catalog.
  */
@@ -151,6 +152,7 @@ export const runPlanEngineBench = async (
       db,
       profile.codes.map((code) => ({ code, type: 'ALLERGY_SEVERE' })),
       manifest,
+      { goalPreset: profile.preset },
     );
     const own = emptyCounts();
     byProfile.set(profile.name, own);
