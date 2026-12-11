@@ -28,9 +28,12 @@ describe('the shared screen layer (ADR-0025)', () => {
   });
 
   it('under 1024 starts at the top safe area with no gap, and keeps the sky fixed behind', () => {
-    expect(phone).toContain('overflow:clip;padding-top:var(--gd-safe-t);}');
+    expect(phone).toContain('isolation:isolate;padding-top:var(--gd-safe-t);}');
     expect(css).not.toMatch(/env\(|--gd-top-clear|GAP/);
-    expect(phone).toContain('.gd-sky{position:fixed;inset:0 0 auto;height:100lvh;}');
+    // WebKit skips a viewport-sized fixed box with a negative z-index when it picks Safari's bar colour, so
+    // content passes under the bars over the sky; isolation keeps the sky above the page's background.
+    expect(phone).toContain('.gd-sky{position:fixed;inset:0 0 auto;height:100lvh;z-index:-1;}');
+    expect(phone).toContain('overflow:clip;isolation:isolate;');
     expect(phone).toContain('[data-gd-dock]{padding-bottom:calc(var(--gd-safe-b) + 84px);}');
   });
 });

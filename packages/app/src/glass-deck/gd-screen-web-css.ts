@@ -11,13 +11,17 @@ const DOCK_CLEAR_PX = 84;
 
 /**
  * Web: the shared screen layer (ADR-0025, shared 9.33 and 11). From 1024 a screen is the absolute, clipped
- * box it always was, its column (`data-gd-col`) an absolute box inside it that the screen insets, and the window (signed out, no shell) as tall as the window.
- * Under 1024 the document scrolls: the shell's frame grows with its content, the screen root is in the flow
- * from the top safe area (it clips, as the window did, but does not scroll), its column in the flow and the shared scroller no scroller (`overflow: clip`, so
- * its sides still clip as before), the sky stays fixed behind and
- * the dock fixed above the bottom safe area. The frame switches only while it holds a screen on this layer
- * (`:has`), so screens not moved yet keep their own scroller. Doubled selectors outrank the one-class atomic
- * styles of Tamagui and React Native Web whatever order the sheets load in.
+ * box it always was, its column (`data-gd-col`) an absolute box inside it that the screen insets, and the
+ * window (signed out, no shell) as tall as the window. Under 1024 the document scrolls: the shell's frame
+ * grows with its content, the screen root is in the flow from the top safe area (it clips, as the window
+ * did, but does not scroll), its column is in the flow and the shared scroller is no scroller
+ * (`overflow: clip`, so its sides still clip as before); the dock is fixed above the bottom safe area. The
+ * sky stays fixed behind, at `z-index: -1` inside the root's own stacking context (`isolation`): WebKit's
+ * edge sampling skips a viewport-sized fixed box with a negative z-index (`NegativeZIndex` in
+ * `LocalFrameView::fixedContainerEdges`), so Safari draws no solid band from it and content passes under its
+ * bars over the sky. The frame switches only while it holds a screen on this layer (`:has`), so screens not
+ * moved yet keep their own scroller. Doubled selectors outrank the one-class atomic styles of Tamagui and
+ * React Native Web whatever order the sheets load in.
  */
 export const gdScreenWebCss = (): string => {
   const R = '[data-gd-screen][data-gd-screen]';
@@ -30,9 +34,9 @@ export const gdScreenWebCss = (): string => {
     `@media ${GD_DOC_MEDIA}{` +
     `${F}{height:auto!important;min-height:var(--gd-window-h);overflow:visible!important;}` +
     `${F} [data-gd-nav]{position:fixed!important;}` +
-    `${R}{position:relative;inset:auto;height:auto;min-height:var(--gd-window-h);overflow:clip;padding-top:var(--gd-safe-t);}` +
+    `${R}{position:relative;inset:auto;height:auto;min-height:var(--gd-window-h);overflow:clip;isolation:isolate;padding-top:var(--gd-safe-t);}` +
     `${R}[data-gd-dock]{padding-bottom:calc(var(--gd-safe-b) + ${DOCK_CLEAR_PX}px);}` +
-    `${R} .gd-sky{position:fixed;inset:0 0 auto;height:100lvh;}` +
+    `${R} .gd-sky{position:fixed;inset:0 0 auto;height:100lvh;z-index:-1;}` +
     `${C}{position:relative;inset:auto;flex:1 0 auto;}` +
     `${R} [data-gd-scroll][data-gd-scroll]{flex:1 0 auto;overflow:clip;transform:none;overscroll-behavior:auto;border-radius:0;}` +
     `}`
