@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   description:
     'Coaching-first client management: vitals, adaptive goals, coach-reviewed meal plans.',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'GymOS Coach', statusBarStyle: 'default' },
+  // Installed, the sky runs under the iPhone status bar (owner, ADR-0025); headers start at the top safe area.
+  appleWebApp: { capable: true, title: 'GymOS Coach', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = {
@@ -20,9 +21,11 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Installed to the home screen, the shell's glass bars pad by the safe-area insets (F6 requirement 2).
   viewportFit: 'cover',
+  // The sky's base per theme (GLASS_DECK_COLORS.base, as html and body in globals.css): Android Chrome tints
+  // its bar from it; iOS 26 Safari ignores it (ADR-0025).
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
-    { media: '(prefers-color-scheme: dark)', color: '#0A0A0A' },
+    { media: '(prefers-color-scheme: light)', color: '#e4eceb' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a2329' },
   ],
 };
 

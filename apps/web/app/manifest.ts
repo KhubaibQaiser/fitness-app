@@ -7,8 +7,9 @@ const manifest = (): MetadataRoute.Manifest => ({
     'Coaching-first client management: vitals, adaptive goals, coach-reviewed meal plans.',
   start_url: '/',
   display: 'standalone',
-  background_color: '#FEFBFF',
-  theme_color: '#005DB8',
+  // The light sky's base (GLASS_DECK_COLORS.light.base, ADR-0025): the splash and Android's bar match the sky.
+  background_color: '#e4eceb',
+  theme_color: '#e4eceb',
   icons: [
     { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
