@@ -1,0 +1,265 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'solito/navigation';
+import { ApiError, uuid } from '@gymos/contracts';
+import { downloadBlob } from '@gymos/platform';
+import { useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import {
+  pickPreferredPlanId,
+  useClientDetail,
+  useDownloadDietPlanPdf,
+  useGeneratePlan,
+  usePlan,
+  usePlanDrift,
+} from '../../api';
+import {
+  escapeGoesBack,
+  generateHolds,
+  isNetworkError,
+  pdfName,
+  planDeckState,
+  planDeckView,
+  planSafety,
+} from './plan-deck-view';
+
+/** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
+const PIN_AT = 56;
+/** The generating stage line's words, one every 900 ms (7.8); the last holds until the server answers. */
+export const PLAN_STAGES = ['Checking restrictions', 'Fitting portions', 'Naming meals'] as const;
+const STAGE_MS = 900;
+const REASON_MIN = 5;
+const REASON_SHORT = 'Give a reason of at least 5 characters, so the audit log is useful.';
+const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
+
+/** Another overlay (a sheet, the command palette) is open: its own Escape wins. */
+const overlayOpen = (): boolean =>
+  document.querySelector('[role=dialog][aria-modal]:not([aria-hidden=true])') !== null;
+
+/**
+ * The Plan screen's model (docs/revamp/design/plan/design.md 4 to 9), read only: the client, the preferred version
+ * and its drift; generating a first draft (name, safety gate, stage line); the pinned strip; the option sheet;
+ * the PDF; Escape and what the live region says.
+ */
+export const usePlanDeck = (clientId: string) => {
+  const router = useRouter();
+  const reduced = useReducedMotion();
+  const theme = useGlassDeckMode();
+  const detail = useClientDetail(clientId);
+  const planId = pickPreferredPlanId(detail.data?.plans ?? []);
+  const plan = usePlan(planId);
+  const drift = usePlanDrift(planId);
+  const generate = useGeneratePlan(clientId);
+  const pdf = useDownloadDietPlanPdf(planId ?? '');
+
+  const [name, setName] = useState('');
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState('');
+  const [stage, setStage] = useState(0);
+  const [stuck, setStuck] = useState(false);
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // A counter keys the live region, so the same words said twice are announced twice.
+  const [said, setSaid] = useState({ text: '', n: 0 });
+  const setSay = (text: string) => setSaid((p) => ({ text, n: p.n + 1 }));
+  const [pdfFailed, setPdfFailed] = useState(false);
+  const scroller = useRef<HTMLElement | null>(null);
+  const reasonRef = useRef<HTMLTextAreaElement | null>(null);
+  // The reason the coach gave at the safety gate: Try again after a failure sends it again, so the gate stays passed.
+  const override = useRef<string | undefined>(undefined);
+  // The key of the generate the coach asked for: its retries reuse it, so the server replays a draft it already made
+  // (a lost answer) instead of making a second version. A new name or reason is a new request with a new key.
+  const attempt = useRef<{ key: string; title: string; reason: string | undefined } | null>(null);
+
+  const holding = generateHolds({
+    pending: generate.isPending,
+    succeeded: generate.isSuccess,
+    planId,
+    refetching: detail.isFetching || plan.isFetching || drift.isFetching,
+  });
+
+  const state = planDeckState({
+    detail,
+    planId,
+    plan,
+    drift,
+    generating: holding,
+    generateError: generate.error,
+  });
+  const view =
+    state.kind === 'plan' && detail.data !== undefined
+      ? planDeckView({ detail: detail.data, plan: state.plan, drift: state.drift })
+      : null;
+
+  const back = () => router.push(`/clients/${clientId}/meal-plan`);
+
+  // Once the new draft has been read again, the finished request is let go, so a later background refetch never
+  // brings the generating look back.
+  useEffect(() => {
+    if (!generate.isSuccess || holding) return;
+    generate.reset();
+    // That request is done: the next generate is a new one.
+    attempt.current = null;
+    if (planId === null)
+      // The server answered with a draft that the client's plans do not list: the screen falls back to "No plan"
+      // with Generate, and the mismatch is logged rather than held forever.
+      console.error('[plan.generate] answered, but the client lists no plan', { clientId });
+    else setSay('The draft is ready to review.');
+  }, [generate, holding, planId, clientId]);
+
+  // No failure goes unseen (owner's error rule): a failed read, and a generate failure that is not the server's
+  // answer, are logged with what they were for. No names or other personal data.
+  const failed = state.kind === 'error' ? state.failure : null;
+  const failCause = state.kind === 'error' ? state.cause : null;
+  useEffect(() => {
+    if (failed === null) return;
+    console.error('[plan.read] failed', { clientId, planId, failure: failed, cause: failCause });
+  }, [failed, failCause, clientId, planId]);
+  useEffect(() => {
+    const e = generate.error;
+    if (e === null || e instanceof ApiError) return;
+    console.error('[plan.generate] failed before the server answered', {
+      clientId,
+      network: isNetworkError(e),
+      cause: e,
+    });
+  }, [generate.error, clientId]);
+
+  // The stage line rolls while the request runs (7.8; O346: it ends when the server answers).
+  useEffect(() => {
+    if (!generate.isPending) return;
+    setStage(0);
+    const t = setInterval(() => setStage((s) => Math.min(s + 1, PLAN_STAGES.length - 1)), STAGE_MS);
+    return () => clearInterval(t);
+  }, [generate.isPending]);
+
+  // The pinned strip (4); the scroller is a new node on each state, so this follows the state.
+  useEffect(() => {
+    const s = scroller.current;
+    if (s === null) return;
+    const onScroll = () => setStuck(s.scrollTop > PIN_AT);
+    onScroll();
+    s.addEventListener('scroll', onScroll, { passive: true });
+    return () => s.removeEventListener('scroll', onScroll);
+  }, [state.kind]);
+
+  // Escape with nothing open goes back to the client (8.2; O346 item 16). The sheet handles its own.
+  const backRef = useRef(back);
+  useEffect(() => {
+    backRef.current = back;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || !escapeGoesBack(e.target, overlayOpen()))
+        return;
+      e.preventDefault();
+      backRef.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  const run = () => {
+    // One request at a time: Enter in the name field and a second press do nothing while one is out.
+    if (holding) return;
+    const title = name.trim();
+    const reason = override.current;
+    const last = attempt.current;
+    const key = last !== null && last.title === title && last.reason === reason ? last.key : uuid();
+    attempt.current = { key, title, reason };
+    generate.mutate({
+      ...(title === '' ? {} : { title }),
+      ...(reason === undefined ? {} : { reason }),
+      idempotencyKey: key,
+    });
+  };
+
+  const onOverride = () => {
+    const r = reason.trim();
+    if (r.length < REASON_MIN) {
+      setReasonError(REASON_SHORT);
+      reasonRef.current?.focus();
+      return;
+    }
+    setReasonError('');
+    override.current = r;
+    run();
+  };
+
+  const onPdf = () => {
+    if (pdf.isPending || detail.data === undefined) return;
+    const clientName = detail.data.client.name;
+    setPdfFailed(false);
+    pdf.mutate(undefined, {
+      onSuccess: (blob) => downloadBlob(blob, pdfName(clientName)),
+      onError: () => setPdfFailed(true),
+    });
+  };
+
+  const retry = () => {
+    void detail.refetch();
+    if (planId !== null) {
+      void plan.refetch();
+      void drift.refetch();
+    }
+  };
+
+  const shown = view?.meals.flatMap((m) => m.options).find((o) => o.key === sheet) ?? null;
+
+  return {
+    state,
+    view,
+    name: detail.data?.client.name ?? null,
+    // Hidden while loading and on error (5.2).
+    safety:
+      detail.data === undefined || state.kind === 'loading' || state.kind === 'error'
+        ? null
+        : planSafety(detail.data),
+    arrival: `${state.kind}:${planId ?? ''}`,
+    reduced,
+    theme,
+    stuck,
+    say: said,
+    pdfError: pdfFailed ? PDF_FAILED : null,
+    stage,
+    busy: state.kind === 'loading' || state.kind === 'generating',
+    planName: { value: name, set: setName },
+    gate: {
+      value: reason,
+      error: reasonError,
+      ref: reasonRef,
+      set: (v: string) => {
+        setReason(v);
+        if (reasonError !== '') setReasonError('');
+      },
+    },
+    sheet: {
+      shown: shown?.sheet ?? null,
+      open: sheetOpen && shown !== null,
+      show: (key: string) => {
+        setSheet(key);
+        setSheetOpen(true);
+      },
+      close: () => setSheetOpen(false),
+    },
+    refs: { scroller },
+    onBack: back,
+    onGenerate: () => run(),
+    onOverride,
+    onRetryGenerate: () => {
+      generate.reset();
+      run();
+    },
+    generatePending: holding,
+    onPdf,
+    pdfBusy: pdf.isPending,
+    retry,
+    go: (href: string) => router.push(href),
+    hrefs: {
+      goal: `/clients/${clientId}/goal/new`,
+      diet: `/clients/${clientId}/dietary`,
+    },
+  };
+};
+
+export type PlanDeckModel = ReturnType<typeof usePlanDeck>;

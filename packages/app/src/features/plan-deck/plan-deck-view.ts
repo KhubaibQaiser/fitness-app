@@ -1,0 +1,432 @@
+import { ApiError } from '@gymos/contracts';
+import type { ClientDetail, PlanDrift, PlanItem, PlanWithItems } from '@gymos/contracts';
+import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
+import { daysAgo, formatDate } from '../../lib/format/dates';
+
+const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const LETTERS = ['A', 'B', 'C'] as const;
+const MEAL_NAME = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+  snack: 'Snack',
+} as const;
+const MINUS = '−';
+const DOT = ' · ';
+
+/** "+7%", "−7%" with a true minus (14.3), "0%". */
+export const signedPct = (n: number): string =>
+  `${n > 0 ? '+' : n < 0 ? MINUS : ''}${Math.abs(Math.round(n))}%`;
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const andList = (words: readonly string[]) =>
+  words.length <= 1
+    ? (words[0] ?? '')
+    : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1] ?? ''}`;
+const allergenWord = (code: string) => formatRestrictionLabel(code).toLowerCase();
+
+type Tone = 'in' | 'off' | 'allergy';
+
+export type PlanDeckSheet = {
+  title: string;
+  hint: string | null;
+  rows: readonly {
+    id: string;
+    name: string;
+    kcal: string;
+    amount: string;
+    allergen: string | null;
+  }[];
+  total: { tone: Tone; text: string; kcal: string };
+};
+
+export type PlanDeckOption = {
+  key: string;
+  letter: string;
+  foods: string;
+  sub: string | null;
+  kcal: string;
+  mark: { tone: Tone; text: string } | null;
+  label: string;
+  sheet: PlanDeckSheet;
+};
+
+export type PlanDeckMeal = {
+  key: string;
+  name: string;
+  about: string | null;
+  options: readonly PlanDeckOption[];
+};
+
+export type PlanDeckView = ReturnType<typeof planDeckView>;
+
+const CHIP = {
+  PUBLISHED: { label: 'Live', tone: 'live' },
+  NEEDS_REVIEW: { label: 'Needs review', tone: 'flag' },
+  DRAFT: { label: 'Draft', tone: 'draft' },
+  SUPERSEDED: { label: 'Replaced', tone: 'draft' },
+  ARCHIVED: { label: 'Archived', tone: 'draft' },
+} as const;
+
+const caption = (p: PlanWithItems['plan']): string => {
+  const since = p.publishedAt === null ? null : formatDate(p.publishedAt);
+  const words =
+    p.status === 'PUBLISHED' && since !== null
+      ? `since ${since}`
+      : p.status === 'NEEDS_REVIEW' && since !== null
+        ? `live since ${since}`
+        : p.checkIn !== null
+          ? `from the ${formatDate(p.checkIn.scheduledFor)} check-in`
+          : daysAgo(p.createdAt) === 0
+            ? 'made today'
+            : `made ${formatDate(p.createdAt)}`;
+  return p.title === null ? words : `version ${p.version}, ${words}`;
+};
+
+const foodText = (i: PlanItem) => `${i.portionGrams} g ${i.foodName}`;
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The meals in order: the plan's pattern from the API, else the meals its items hold. */
+const mealsOf = (p: PlanWithItems) =>
+  p.meals.length > 0
+    ? p.meals.map((m) => ({ mealIndex: m.mealIndex, slot: m.mealSlot, about: m.aboutKcal }))
+    : [...new Map(p.items.map((i) => [i.mealIndex, i.mealSlot] as const))]
+        .sort((a, b) => a[0] - b[0])
+        .map(([mealIndex, slot]) => ({ mealIndex, slot, about: null }));
+
+/** The safety line (5.2): the client's severe allergies, or null. */
+export const planSafety = (detail: ClientDetail): string | null => {
+  const severe = (detail.dietaryProfile?.restrictions ?? []).filter(
+    (r) => r.type === 'ALLERGY_SEVERE',
+  );
+  return severe.length === 0
+    ? null
+    : `Severe allergy: ${severe.map((r) => allergenWord(r.code)).join(', ')}. Kept out of every plan.`;
+};
+
+/**
+ * The Plan screen's words and figures (docs/revamp/design/plan/design.md 5.1 to 5.8) for one version, its
+ * drift and the client. Every energy and percentage is the API's (the engine's); this only formats them.
+ */
+export const planDeckView = ({
+  detail,
+  plan: p,
+  drift,
+}: {
+  detail: ClientDetail;
+  plan: PlanWithItems;
+  drift: PlanDrift;
+}) => {
+  const t = p.plan.targets;
+  const e = macroEnergyShares(t);
+  const live = p.plan.status === 'PUBLISHED';
+  const restrictions = detail.dietaryProfile?.restrictions ?? [];
+  const severe = restrictions.filter((r) => r.type === 'ALLERGY_SEVERE');
+  const mild = restrictions.filter((r) => r.type === 'ALLERGY_MILD' || r.type === 'INTOLERANCE');
+  const rules = restrictions.filter((r) =>
+    ['RELIGIOUS', 'ETHICAL', 'MEDICAL', 'DISLIKE'].includes(r.type),
+  );
+  const conflicts = drift.allergens.conflicts;
+  const failedOptions = new Set(conflicts.map((c) => `${c.mealIndex}.${c.day}`)).size;
+  const tol = drift.kcalTolerancePct;
+
+  const meals = mealsOf(p).map((m): PlanDeckMeal => {
+    const name = MEAL_NAME[m.slot];
+    const mine = p.items.filter((i) => i.mealIndex === m.mealIndex);
+    const optionNos = [...new Set(mine.map((i) => i.day))].sort((a, b) => a - b);
+    const options = optionNos.map((n, at): PlanDeckOption => {
+      const items = mine.filter((i) => i.day === n).sort((a, b) => a.position - b.position);
+      const d = drift.options.find((o) => o.mealIndex === m.mealIndex && o.option === n);
+      // Impossible from the screen: `planDeckState` shows a plan only when `driftCovers` it.
+      if (d === undefined)
+        throw new Error(`planDeckView: no drift for meal ${m.mealIndex} option ${n}`);
+      const letter = LETTERS[at] ?? String(n);
+      const bad = conflicts.filter((c) => c.mealIndex === m.mealIndex && c.day === n);
+      const allergen = bad[0] === undefined ? null : allergenWord(bad[0].allergen);
+      const kcal = thousands.format(d.kcal);
+      const mark =
+        allergen !== null
+          ? { tone: 'allergy' as const, text: 'allergy' }
+          : d.inRange
+            ? { tone: 'in' as const, text: 'in range' }
+            : d.offPct !== null
+              ? { tone: 'off' as const, text: signedPct(d.offPct) }
+              : null;
+      const state =
+        allergen !== null ? 'contains an allergen' : d.inRange ? 'in range' : 'out of range';
+      const off = d.offPct ?? 0;
+      return {
+        key: `${m.mealIndex}.${n}`,
+        letter,
+        foods: items.map(foodText).join(DOT),
+        sub: allergen === null ? null : `Contains ${allergen}. Replace it before you publish.`,
+        kcal,
+        mark,
+        label: `${name}, option ${letter}: ${items.map(foodText).join(', ')}. ${kcal} kilocalories, ${state}`,
+        sheet: {
+          title: `${name}, option ${letter}`,
+          hint:
+            m.about === null
+              ? null
+              : `This meal should come to about ${thousands.format(m.about)} kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited.' : ''}`,
+          rows: items.map((i) => {
+            const hit = bad.find((c) => c.itemId === i.id);
+            return {
+              id: i.id,
+              name: capital(i.foodName),
+              kcal: `${thousands.format(i.macros.kcal)} kcal`,
+              amount: `${i.portionGrams} g`,
+              allergen:
+                hit === undefined
+                  ? null
+                  : `Contains ${allergenWord(hit.allergen)}, a severe allergy for this client.`,
+            };
+          }),
+          total: d.inRange
+            ? { tone: 'in', text: 'In range', kcal }
+            : {
+                tone: 'off',
+                text: `${off > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(off))}%`,
+                kcal,
+              },
+        },
+      };
+    });
+    return {
+      key: String(m.mealIndex),
+      name,
+      about: m.about === null ? null : `about ${thousands.format(m.about)} kcal`,
+      options,
+    };
+  });
+
+  const inConflict = [...new Set(conflicts.map((c) => allergenWord(c.allergen)))];
+  const line =
+    p.plan.status === 'NEEDS_REVIEW'
+      ? {
+          text:
+            inConflict.length === 0
+              ? 'The dietary profile changed. The plan is blocked until you review it.'
+              : `The dietary profile changed: ${andList(inConflict)} ${inConflict.length === 1 ? 'was added as a severe allergy' : 'were added as severe allergies'}. The plan is blocked until you review it.`,
+          warn: true,
+        }
+      : p.plan.status === 'DRAFT'
+        ? { text: 'The client cannot see this version until you publish.', warn: false }
+        : null;
+
+  return {
+    heading: p.plan.title ?? `Version ${p.plan.version}`,
+    chip: CHIP[p.plan.status],
+    caption: caption(p.plan),
+    kcal: thousands.format(t.kcal),
+    macros: [
+      { id: 'protein', grams: t.proteinG, kcal: e.protein.kcal },
+      { id: 'carbs', grams: t.carbsG, kcal: e.carbs.kcal },
+      { id: 'fat', grams: t.fatG, kcal: e.fat.kcal },
+    ] as const,
+    fibreG: t.fiberG,
+    barName: `Share of the day's energy: protein ${e.protein.pct} percent, carbohydrate ${e.carbs.pct} percent, fat ${e.fat.pct} percent`,
+    line,
+    pdf: live,
+    light:
+      p.plan.status === 'NEEDS_REVIEW'
+        ? ('flag' as const)
+        : live
+          ? ('clear' as const)
+          : ('draft' as const),
+    safety: planSafety(detail),
+    meals,
+    keptOut: [
+      severe.length > 0
+        ? {
+            label: 'Severe allergy',
+            value: severe.map((r) => formatRestrictionLabel(r.code)).join(', '),
+          }
+        : {
+            label: 'Allergies',
+            value:
+              mild.length === 0
+                ? 'None recorded'
+                : mild.map((r) => formatRestrictionLabel(r.code)).join(', '),
+          },
+      {
+        label: 'Rules',
+        value:
+          rules.length === 0
+            ? 'None recorded'
+            : rules.map((r) => formatRestrictionLabel(r.code)).join(', '),
+      },
+      {
+        label: 'Checked',
+        value:
+          failedOptions > 0
+            ? `Failed on ${plural(failedOptions, 'option')}`
+            : drift.allergens.solvedWith === null
+              ? 'After fitting'
+              : 'Before and after fitting',
+      },
+    ],
+  };
+};
+
+/** What a generate request answered, as the state it puts the page in (6; O346 item 10). */
+export type GenerateOutcome =
+  | { kind: 'gate' }
+  | { kind: 'failed' }
+  | { kind: 'nogoal' }
+  | { kind: 'refused'; line: string; retry: boolean };
+
+const MISSING: Readonly<Record<string, string>> = {
+  heightCm: 'height',
+  activityLevel: 'activity level',
+};
+
+/** The missing profile fields the server names in its detail; none when the detail is not its JSON. */
+const missingOf = (detail: string | undefined): string[] => {
+  try {
+    return (JSON.parse(detail ?? '{}') as { missing?: string[] }).missing ?? [];
+  } catch (e) {
+    // A detail that is not the server's JSON still gets the general line below, never a crash in render.
+    if (e instanceof SyntaxError) return [];
+    throw e;
+  }
+};
+
+/** A request the browser could not send or finish (fetch rejects with a TypeError). */
+export const isNetworkError = (error: unknown): boolean => error instanceof TypeError;
+
+export const generateOutcome = (error: unknown): GenerateOutcome => {
+  if (!(error instanceof ApiError))
+    return {
+      kind: 'refused',
+      // Only a failed request reads as a dropped connection; anything else is our fault, and the hook logs it.
+      line: isNetworkError(error)
+        ? // The server may have made the draft before the answer was lost, so no "nothing was changed" here.
+          'The connection dropped before the draft arrived. Try again.'
+        : 'Something went wrong on this screen before the draft arrived. Nothing was changed.',
+      retry: true,
+    };
+  switch (error.code) {
+    case 'BLOCKED_REQUIRES_OVERRIDE':
+      return { kind: 'gate' };
+    case 'SOLVER_FAILED':
+      return { kind: 'failed' };
+    case 'NO_ACTIVE_GOAL':
+      return { kind: 'nogoal' };
+    case 'CLIENT_PROFILE_INCOMPLETE': {
+      const missing = missingOf(error.detail);
+      const words = missing.map((m) => MISSING[m] ?? m);
+      return {
+        kind: 'refused',
+        line:
+          words.length === 0
+            ? "The client's profile is missing details. Add them first."
+            : `The client's ${andList(words)} ${words.length === 1 ? 'is' : 'are'} missing. Add ${words.length === 1 ? 'it' : 'them'} to the client's profile first.`,
+        retry: false,
+      };
+    }
+    default:
+      return { kind: 'refused', line: `${error.title}.`, retry: error.code !== 'QUOTA_EXCEEDED' };
+  }
+};
+
+type Read<T> = { data: T | undefined; isError: boolean; error?: unknown; isFetching?: boolean };
+
+/** Why a read failed, for the error note's line (6, Error) and the log. */
+export type ReadFailure = 'offline' | 'missing' | 'denied' | 'server' | 'mismatch' | 'bug';
+
+const failureOf = (error: unknown): ReadFailure =>
+  error instanceof ApiError
+    ? error.status === 404
+      ? 'missing'
+      : error.status === 401 || error.status === 403
+        ? 'denied'
+        : 'server'
+    : isNetworkError(error)
+      ? 'offline'
+      : 'bug';
+
+export const READ_FAILURE_LINE: Readonly<Record<ReadFailure, string>> = {
+  offline: 'The connection dropped before the plan arrived. Nothing was changed.',
+  missing: 'This plan or client is no longer here. Go back to the client.',
+  denied: "You can't open this client's plan. Ask the studio owner for access.",
+  server: 'The server could not send the plan. Nothing was changed. Try again in a moment.',
+  mismatch: "The plan and its checks didn't match. Nothing was changed. Try again.",
+  bug: 'Something went wrong on this screen. Nothing was changed. Try again.',
+};
+
+/** Whether the drift answers for exactly this version and every option its items hold. */
+export const driftCovers = (p: PlanWithItems, d: PlanDrift): boolean =>
+  d.planId === p.plan.id &&
+  p.items.every((i) => d.options.some((o) => o.mealIndex === i.mealIndex && o.option === i.day));
+
+export type PlanDeckState =
+  | { kind: 'loading' }
+  | { kind: 'error'; failure: ReadFailure; cause: unknown }
+  | { kind: 'none' }
+  | { kind: 'generating' }
+  | { kind: 'plan'; plan: PlanWithItems; drift: PlanDrift }
+  | GenerateOutcome;
+
+/** Which of the screen's states shows (6): reads first, then a plan, then what a generate request answered. */
+/**
+ * A generate holds the generating look until the server answered and the client, the plan and its drift have all
+ * been read again (the draft can be an empty one filled in place, whose old reads are still cached).
+ */
+export const generateHolds = (g: {
+  pending: boolean;
+  succeeded: boolean;
+  planId: string | null;
+  refetching: boolean;
+}): boolean => g.pending || (g.succeeded && g.refetching);
+
+export const planDeckState = (s: {
+  detail: Read<ClientDetail>;
+  planId: string | null;
+  plan: Read<PlanWithItems>;
+  drift: Read<PlanDrift>;
+  generating: boolean;
+  generateError: unknown;
+}): PlanDeckState => {
+  const fail = (q: Read<unknown>) => ({
+    kind: 'error' as const,
+    failure: failureOf(q.error),
+    cause: q.error,
+  });
+  if (s.detail.isError) return fail(s.detail);
+  if (s.detail.data === undefined) return { kind: 'loading' };
+  // A generate is out or its new draft is still being read: never a stale plan or "No plan" in between.
+  if (s.generating) return { kind: 'generating' };
+  if (s.planId !== null) {
+    if (s.plan.isError) return fail(s.plan);
+    if (s.drift.isError) return fail(s.drift);
+    if (s.plan.data === undefined || s.drift.data === undefined) return { kind: 'loading' };
+    // An empty draft (O17) is filled in place by the next generate: it reads as no plan yet.
+    if (s.plan.data.items.length > 0) {
+      if (driftCovers(s.plan.data, s.drift.data))
+        return { kind: 'plan', plan: s.plan.data, drift: s.drift.data };
+      // The two reads disagree: wait while either refreshes, else say so (never a crash in render).
+      if (s.plan.isFetching === true || s.drift.isFetching === true) return { kind: 'loading' };
+      return {
+        kind: 'error',
+        failure: 'mismatch',
+        cause: new Error(`drift ${s.drift.data.planId} does not cover plan ${s.plan.data.plan.id}`),
+      };
+    }
+  }
+  if (s.detail.data.goal === null) return { kind: 'nogoal' };
+  return s.generateError === null ? { kind: 'none' } : generateOutcome(s.generateError);
+};
+
+/** The PDF's file name: the client's first name, letters only, capitalised (the shipped editor's). */
+export const pdfName = (clientName: string): string => {
+  const first = clientName.trim().split(/\s+/)[0] ?? '';
+  const safe = first.replace(/[^\w-]+/g, '').slice(0, 40);
+  return `${safe.length > 0 ? safe.charAt(0).toUpperCase() + safe.slice(1) : 'Client'}-Diet-Plan.pdf`;
+};
+
+/** Escape goes back only when nothing else owns it: no open dialog and no field being typed in (8.2). */
+export const escapeGoesBack = (target: EventTarget | null, dialogOpen: boolean): boolean => {
+  const tag = (target as { tagName?: unknown } | null)?.tagName;
+  return !dialogOpen && !(typeof tag === 'string' && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag));
+};
