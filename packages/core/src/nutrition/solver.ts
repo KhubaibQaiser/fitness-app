@@ -350,6 +350,71 @@ const pickCandidate = (
 
 const ATTEMPTS_PER_DAY = 10;
 
+const shareOf = (targets: MacroTargets, share: number): MacroTargets => ({
+  kcal: targets.kcal * share,
+  proteinG: targets.proteinG * share,
+  fatG: targets.fatG * share,
+  carbsG: targets.carbsG * share,
+  fiberG: targets.fiberG * share,
+});
+
+/** How far the meals sit from their own shares: sum of each meal's weighted error. Lower is better. */
+const mealFitScore = (
+  items: readonly MutableItem[],
+  targets: MacroTargets,
+  template: readonly MealTemplateEntry[],
+): number =>
+  template.reduce(
+    (sum, meal, mealIndex) =>
+      sum +
+      errorScore(
+        currentTotals(items.filter((i) => i.mealIndex === mealIndex)),
+        shareOf(targets, meal.share),
+      ),
+    0,
+  );
+
+/**
+ * Per-meal fit (S06 part 8): the day solve only guarantees the day's totals,
+ * so single meals drift from their own share. After the day is in tolerance,
+ * re-fit each meal's portions (and expand it) against its own share of the
+ * targets, keeping a meal's change only if the day stays in tolerance.
+ * Never makes a day worse than the plain day solve: a day that was out of
+ * tolerance is left to the caller's fail-closed path.
+ */
+const fitMealsToShares = (
+  items: MutableItem[],
+  targets: MacroTargets,
+  config: SolverConfig,
+  template: readonly MealTemplateEntry[],
+  mealByIndex: ReadonlyMap<number, MealTemplateEntry>,
+  candidates: readonly CandidateFood[],
+  rand: () => number,
+): MutableItem[] => {
+  let current = items;
+  if (!withinTolerance(currentTotals(current), targets, config)) return current;
+  for (const [mealIndex, meal] of template.entries()) {
+    const mealTargets = shareOf(targets, meal.share);
+    const own = current.filter((i) => i.mealIndex === mealIndex).map((i) => ({ ...i }));
+    const others = current.filter((i) => i.mealIndex !== mealIndex);
+    const used = new Set(current.map((i) => i.food.id));
+    optimizePortions(own, mealTargets, config);
+    expandInfeasibleItems(own, mealTargets, config, mealByIndex, candidates, rand, used);
+    const candidate = [...others, ...own];
+    const before = errorScore(
+      currentTotals(current.filter((i) => i.mealIndex === mealIndex)),
+      mealTargets,
+    );
+    if (
+      errorScore(currentTotals(own), mealTargets) < before &&
+      withinTolerance(currentTotals(candidate), targets, config)
+    ) {
+      current = candidate;
+    }
+  }
+  return current;
+};
+
 /**
  * Build one meal's initial items — a food per pattern group, sized to that
  * group's share of the meal's kcal share, clamped to each food's own
@@ -494,28 +559,30 @@ export const solveDay = (
     optimizePortions(built.value, targets, config);
     const used = new Set(built.value.map((i) => i.food.id));
     expandInfeasibleItems(built.value, targets, config, mealByIndex, candidates, rand, used);
-    return built;
+    return ok(
+      fitMealsToShares(built.value, targets, config, template, mealByIndex, candidates, rand),
+    );
   };
 
+  const rank = (items: MutableItem[]) => ({
+    items,
+    score: mealFitScore(items, targets, template),
+    dayOk: withinTolerance(currentTotals(items), targets, config),
+  });
   const firstAttempt = attemptSolve(0);
   if (!firstAttempt.ok) return firstAttempt;
-  let best = {
-    items: firstAttempt.value,
-    score: errorScore(currentTotals(firstAttempt.value), targets),
-  };
+  let best = rank(firstAttempt.value);
 
-  for (
-    let attempt = 1;
-    attempt < ATTEMPTS_PER_DAY && !withinTolerance(currentTotals(best.items), targets, config);
-    attempt += 1
-  ) {
+  for (let attempt = 1; attempt < ATTEMPTS_PER_DAY; attempt += 1) {
     const retry = attemptSolve(attempt);
     /* v8 ignore next -- @preserve NO_CANDIDATES is deterministic per candidate pool:
        if attempt 0 built successfully, every retry builds too. */
     if (!retry.ok) return retry;
-    const score = errorScore(currentTotals(retry.value), targets);
-    /* v8 ignore next -- @preserve seed-dependent whether a later attempt improves the score */
-    if (score < best.score) best = { items: retry.value, score };
+    const next = rank(retry.value);
+    /* v8 ignore next -- @preserve seed-dependent whether a later attempt improves the fit */
+    if ((next.dayOk && !best.dayOk) || (next.dayOk === best.dayOk && next.score < best.score)) {
+      best = next;
+    }
   }
 
   const totals = currentTotals(best.items);

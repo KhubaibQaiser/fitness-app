@@ -253,6 +253,30 @@ describe('solveDay', () => {
     }
   });
 
+  it('fits each meal to its own share of the day, not only the day total (S06 part 8)', () => {
+    let meals = 0;
+    let inBand = 0;
+    for (let n = 0; n < 20; n += 1) {
+      for (const mealCount of [3, 4] as const) {
+        const result = solveDay(1, TARGETS, CANDIDATES, config({ mealCount, seed: `fit-${n}` }));
+        expect(result.ok).toBe(true);
+        if (!result.ok) return;
+        // The day stays in tolerance while meals are re-fitted.
+        expect(
+          Math.abs(result.value.totals.kcal - TARGETS.kcal) / TARGETS.kcal,
+        ).toBeLessThanOrEqual(0.05);
+        for (const meal of result.value.meals) {
+          const share = MEAL_TEMPLATES[mealCount][meal.mealIndex]?.share ?? 0;
+          meals += 1;
+          if (Math.abs(meal.totals.kcal - TARGETS.kcal * share) / (TARGETS.kcal * share) <= 0.05) {
+            inBand += 1;
+          }
+        }
+      }
+    }
+    expect(inBand / meals).toBeGreaterThanOrEqual(0.5);
+  });
+
   it('is deterministic for the same seed and differs across seeds', () => {
     const a = solveDay(1, TARGETS, CANDIDATES, config());
     const b = solveDay(1, TARGETS, CANDIDATES, config());
@@ -601,18 +625,23 @@ describe('D1 — realistic portion ceilings across every meal slot', () => {
     // formula, which for their serving sizes yields a ceiling well above
     // 400g. A flat global cap (the rejected D1 option A) would wrongly
     // suppress this.
-    const result = solveDay(
-      1,
-      denseTarget,
-      withCeilings,
-      config({ mealCount: 4, seed: 'd1-ceiling-3-seed6' }),
-    );
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    const staples = result.value.meals
-      .flatMap((m) => m.items)
-      .filter((i) => ['rice', 'roti', 'oats', 'bran'].includes(i.foodId));
-    expect(staples.some((i) => i.portionGrams > 400)).toBe(true);
+    // The per-meal fit spreads load across items, so the seed that needed a big staple moves:
+    // scan seeds and require that some solve still uses one.
+    let sawBulky = false;
+    for (let n = 0; n < 30 && !sawBulky; n += 1) {
+      const result = solveDay(
+        1,
+        denseTarget,
+        withCeilings,
+        config({ mealCount: 4, seed: `d1-ceiling-3-${n}` }),
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      sawBulky = result.value.meals
+        .flatMap((m) => m.items)
+        .some((i) => ['rice', 'roti', 'oats', 'bran'].includes(i.foodId) && i.portionGrams > 400);
+    }
+    expect(sawBulky).toBe(true);
   });
 
   it('spreads a large kcal share across multiple items rather than one oversized item', () => {
