@@ -1,6 +1,6 @@
 # ADR-0025: Phone web scrolls the document, with one shared inset and clearance (B9)
 
-- **Status**: Proposed
+- **Status**: Accepted (owner, 2026-12-11)
 - **Date**: 2026-12-11
 - **Amends (on acceptance)**: `docs/revamp/design/shared/design.md` section 9.33 ("One way a screen's column scrolls") and section 11 (safe areas, overscroll) for web under 1024 px. ADR-0018 and ADR-0022 are not changed.
 
@@ -118,9 +118,9 @@ Small PRs in order, each linking this ADR, one fresh review each. The design doc
 
 The old screens join when each is rebuilt on `GdScreenScroll`; no step touches them beyond step 1.
 
-## Open questions for the owner
+## Owner rulings (2026-12-11)
 
-1. **The gap.** Start from 18 px, your last value on pull request 425, and keep the same gap in a Safari tab and on Android (one value everywhere)? Or a larger gap only in the installed app (`display-mode: standalone`) and 12 px elsewhere?
-2. **Above a pinned plate.** When the search plate or the results pane is pinned at the clearance line, rows scroll on above it, between it and the status bar. Leave them visible (Safari's own blur covers only the bar), or draw a frosted band of the sky from the top edge to the plate while pinned?
-3. **Old screens.** Keep their inner scroller until each is rebuilt in Glass Deck (recommended; they are due to be rebuilt), or move them now?
-4. **Overscroll on phone web.** Keep iOS's rubber band (it shows the sky base) and turn off Android's pull-to-refresh, or turn off both?
+1. **The gap.** Open. The owner ruled out an eyeballed value ("no magical numbers"): the constant must come from a cited source or a documented measurement. Research on how major apps (WhatsApp, Instagram, Facebook and others, native and on the web) place headers under the status bar is under way. Step 1 starts only once this is settled.
+2. **Above a pinned plate.** Rows stay visible: they scroll on above the pinned plate, between it and the status bar. No frosted band.
+3. **Old screens.** They keep their inner scroller until each is rebuilt in Glass Deck.
+4. **Overscroll on phone web.** Keep iOS's rubber band (it shows the sky base). Turn off Android's pull-to-refresh without turning off iOS's rubber band. Step 2 checks the method on both devices: `overscroll-behavior` also stops the rubber band in Safari 16 and later.
