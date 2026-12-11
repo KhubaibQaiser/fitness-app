@@ -19,7 +19,11 @@ const NO_DROP = { '--gd-shadow-now': '0 0 #0000' } as unknown as ViewStyle;
  * near glass with the far shadow once rows pass beneath it (4). Loading: `aria-busy`, the counts hidden.
  */
 export const InboxPlate = ({ m }: { m: InboxScreenModel }) => (
-  <View aria-busy={m.loading} style={{ position: 'relative', height: 44, zIndex: plate.zIndex }}>
+  <View
+    testID="inbox-plate"
+    aria-busy={m.loading}
+    style={{ position: 'relative', height: 44, zIndex: plate.zIndex }}
+  >
     <View pointerEvents="none" style={fill}>
       {m.pinned ? (
         <GlassDeckSurface depth="near" radius={plate.radius} style={{ ...fill, ...NO_DROP }} />

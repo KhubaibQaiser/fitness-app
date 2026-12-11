@@ -63,7 +63,11 @@ export const ToolsScreen = () => {
                   </View>
                 </View>
               </View>
-              <View className={m.loading ? 'deck loading' : 'deck'} aria-busy={m.loading}>
+              <View
+                testID="tools-block-deck"
+                className={m.loading ? 'deck loading' : 'deck'}
+                aria-busy={m.loading}
+              >
                 {m.failed ? null : (
                   <View ref={motion.refs.plate as never} className="plate">
                     <GdSegmented

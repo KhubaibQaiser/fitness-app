@@ -582,7 +582,7 @@ A skeleton is the real part's own blocks, a slow breath of light instead of a sp
 
 The Today doc lists the card, rail and pane skeletons block by block.
 
-**Handing over to content.** Ruled (O200) for the build on Today and auth: the skeleton shows only if data has not arrived after 150 ms, stays at least 400 ms, and fades out over 240 ms while the content enters (proposed default, O200; no approved file draws it); see open point 29 and each screen doc. What the three files do, for the record: Today removes the skeleton at once (`display: none`) and deals the cards in (Today doc 5.1); Clients removes the waiting rows at once as the real rows enter 28 ms apart, and on desktop replaces the skeleton card at once and deals the real card from below (Clients doc 7.1); auth crossfades in place, the skeleton out over 240 ms `linear` while each form block fades in over 240 ms `linear`, 20 ms apart (auth doc 7.1). A shared rule is not specified in the prototype (open point 29).
+**Handing over to content.** Ruled (O200) for the build on Today and auth: the skeleton shows only if data has not arrived after 150 ms, stays at least 400 ms on auth (Today has no minimum since 2026-12-12, the owner: "Drop the minimum on first visit"), and fades out over 240 ms while the content enters (proposed default, O200; no approved file draws it); see open point 29 and each screen doc. What the three files do, for the record: Today removes the skeleton at once (`display: none`) and deals the cards in (Today doc 5.1); Clients removes the waiting rows at once as the real rows enter 28 ms apart, and on desktop replaces the skeleton card at once and deals the real card from below (Clients doc 7.1); auth crossfades in place, the skeleton out over 240 ms `linear` while each form block fades in over 240 ms `linear`, 20 ms apart (auth doc 7.1). A shared rule is not specified in the prototype (open point 29).
 
 ### 9.9 Stand-in panel
 
@@ -1489,6 +1489,18 @@ Introduced by the Plan screen while a draft is built (Plan doc 6, 7.8). Source: 
 - A new step: the old words move up by their height and fade (`transform` 390 ms `cubic-bezier(.16,1,.3,1)`, opacity 240 ms) while the new ones come from one height below; the old ones are removed at 400 ms. The Plan file's steps: "Checking restrictions", "Fitting portions", "Naming meals", 900 ms apart.
 - Reduced motion: the words change at once; the dot does not breathe.
 
+### 9.57 Route data: a layout draws the screen, the browser fetches its data
+
+Rule for every coach route, ruled by the owner 2026-12-12 (Today as Clients; "like /clients") and recorded in ADR-0027 (accepted 2026-12-12). The server renders the shell and the skeleton HTML, checks the session, and the coach layout prefetches `me` and `unread` once; nothing else is fetched on the server. A screen is drawn by its route segment's `layout.tsx`, not its `page.tsx`, so it paints as soon as the router commits, from the browser's query cache, fetches its own data through its TanStack Query hooks, and refetches behind what is on screen (the provider's `staleTime`, 15 s).
+
+- **First visit:** the screen's own loading state (Today 4.1, Clients state 1, Inbox, Tools and Account loading) shows, drawn by the same code as the loaded screen, so its frame cannot drift. Every box the two share is marked `<screen>-block-<name>` (test id) and an e2e test keeps each within 1 px of the loaded screen's, with 0 layout shift where the answer does not decide the layout.
+- **Return visit:** the cached answer is drawn at once, with no skeleton frame. The refresh does not move anything; what changed (counts, rows) changes in place, with the screen's own motion for it.
+- **No server data prefetch for a page.** `page.tsx` renders `null`. A page that waited for the API on the server would make every client-side visit wait for it (Next keeps no router-cache copy of a dynamic page) and show `loading.tsx` each time.
+- **`loading.tsx` draws nothing** (the layout is already on screen) and exists so Next commits the navigation at once and the dock's prefetch (PR 442) covers the route.
+- **Route groups** keep the files from being inherited: a segment with nested routes puts the screen's `layout.tsx`, `loading.tsx` and `page.tsx` in a group folder, `(today)`, `clients/(roster)`, `tools/(deck)`, `settings/(account)`, so only that route gets them.
+- **The loading mechanism is the existing one:** `useQuery` hooks, with the screen's own loading, error and retry states (with a hand-over that shows the skeleton after 150 ms, with no minimum on Today and 400 ms on auth, Today 4.1). Not `useSuspenseQuery` with `<Suspense>`: see ADR-0027. The same hooks run on native, so the pattern carries over.
+- **To adopt it on a route:** move the screen from `page.tsx` into a client `layout.tsx` beside it (`{children}` first, then the screen); make `page.tsx` return `null`; add `loading.tsx` returning `null`; put `testID="<screen>-block-<name>"` on the boxes shared by the loading and loaded states and add the route to `apps/web/e2e/route-skeletons.spec.ts`. Nested routes (the client page, plan, check-in and the rest) adopt it after 16 December 2026.
+
 ## 10. Motion system
 
 Two spring families: the **control spring** for controls and layout, and the **card spring** for the card stack. One slow-motion factor `k` multiplies every duration (1 normally; the prototype's 5x control sets 5). Reduced motion follows section 10.6.
@@ -1880,7 +1892,7 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 26. The soft keyboard: the dock, the sheet, auth's phone layout and Clients' list when the phone keyboard is open (sections 9.3, 9.6; auth and Clients docs).
 27. The phone sheet: whether a drag down dismisses it (threshold, speed, motion), and whether the designers' "or a native sheet" stays (section 9.6).
 28. The empty note: its title colour (`ink` on Today, `ink-sky` on Clients) and its wrapping rules (set on Clients, not on Today) (section 9.7).
-29. Skeleton to content: one shared handover, or each screen its own (section 9.8). Today and auth are ruled (O200: placeholders only after 150 ms, held at least 400 ms, then a 240 ms fade under the entrance; Today doc 4.1, auth doc 7.1); Clients keeps its file's handover until ruled.
+29. Skeleton to content: one shared handover, or each screen its own (section 9.8). Today and auth are ruled (O200: placeholders only after 150 ms, held at least 400 ms on auth and not held on Today (owner, 2026-12-12), then a 240 ms fade under the entrance; Today doc 4.1, auth doc 7.1); Clients keeps its file's handover until ruled.
 30. The chart on native: the area's and the dot's draw-in, and the no-data line's dash and gap in px (section 9.18).
 31. The control spring on native: the physical spring (416 ms) or the sampled curve over the CSS durations (390, 420 ms) (section 10.1).
 32. Touch at desktop width: whether touch input should change any desktop rule (section 11).

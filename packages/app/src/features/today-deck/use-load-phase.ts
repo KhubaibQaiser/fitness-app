@@ -2,26 +2,22 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-/** Loading hand-over (Today 4.1, O200): show the skeleton after 150 ms, keep it 400 ms, give up after 10 s. */
-export const LOAD = { showAfterMs: 150, minShowMs: 400, fadeMs: 240, timeoutMs: 10_000 } as const;
+/** Loading hand-over (Today 4.1, O200): show the skeleton after 150 ms, no minimum once shown (owner, 2026-12-12), give up after 10 s. */
+export const LOAD = { showAfterMs: 150, minShowMs: 0, fadeMs: 240, timeoutMs: 10_000 } as const;
 
 export type LoadPhase = 'waiting' | 'skeleton' | 'ready' | 'timedOut';
 
 /**
- * `hasData`: data has arrived. `instant`: the skeleton shows from the first frame (the route's waiting shape). Returns the phase and whether the skeleton is still fading out over the
+ * `hasData`: data has arrived. Returns the phase and whether the skeleton is still fading out over the
  * entrance. `attempt` restarts the clock (Try again).
  */
-export const useLoadPhase = (hasData: boolean, attempt: number, instant = false) => {
-  const [phase, setPhase] = useState<LoadPhase>(
-    hasData ? 'ready' : instant ? 'skeleton' : 'waiting',
-  );
+export const useLoadPhase = (hasData: boolean, attempt: number) => {
+  const [phase, setPhase] = useState<LoadPhase>(hasData ? 'ready' : 'waiting');
   const [fading, setFading] = useState(false);
   const shownAt = useRef(0);
 
   useEffect(() => {
-    // The route's own waiting shape (`loading.tsx`) draws the skeleton from its first frame and never times out:
-    // the page it stands in for replaces it.
-    if (hasData || instant) return undefined;
+    if (hasData) return undefined;
     setPhase('waiting');
     const show = setTimeout(() => {
       shownAt.current = Date.now();
@@ -32,7 +28,7 @@ export const useLoadPhase = (hasData: boolean, attempt: number, instant = false)
       clearTimeout(show);
       clearTimeout(give);
     };
-  }, [hasData, attempt, instant]);
+  }, [hasData, attempt]);
 
   useEffect(() => {
     if (!hasData) return undefined;
