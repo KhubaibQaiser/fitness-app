@@ -34,4 +34,10 @@ describe('the window fill matches the sky', () => {
       /@media \(display-mode: standalone\) \{\s*:root \{\s*--gd-window-h: 100vh;/,
     );
   });
+
+  it('turns off pull-to-refresh on phone web, but not on iOS, where it would stop the rubber band', () => {
+    expect(app('globals.css')).toMatch(
+      /@media \(max-width: 1023\.98px\) \{\s*@supports not \(-webkit-touch-callout: none\) \{\s*html \{\s*overscroll-behavior-y: contain;/,
+    );
+  });
 });

@@ -69,6 +69,20 @@ html[data-theme='dark'] body {
   }
 }
 
+/*
+ * Phone web scrolls the document on the shared screen layer (ADR-0025). iOS keeps its rubber band (it shows
+ * the sky base); Android Chrome's pull-to-refresh is off. overscroll-behavior would also stop the rubber band
+ * in Safari 16 and later, so the rule skips iOS WebKit, the only engine that supports -webkit-touch-callout.
+ * On the root element, which the viewport's overscroll follows.
+ */
+@media (max-width: 1023.98px) {
+  @supports not (-webkit-touch-callout: none) {
+    html {
+      overscroll-behavior-y: contain;
+    }
+  }
+}
+
 /* Every full-window frame (the shell's, auth's, the signed-out 404's) wears this class. */
 .gd-window-h {
   height: var(--gd-window-h) !important;

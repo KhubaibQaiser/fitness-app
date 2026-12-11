@@ -6,6 +6,7 @@ import { GlassDeckSurface } from '@gymos/platform';
 import { GD_GLASS_STYLE_HREF, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
+import { GdScreen } from '../../glass-deck/gd-screen';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { AccountAboutWell } from './account-about-well';
 import { AccountDeviceWell } from './account-device-well';
@@ -28,7 +29,7 @@ const HIDDEN = {
 
 /**
  * Glass Deck Account (docs/revamp/design/account/design.md), web: the veiled sky, one column that scrolls with
- * its title, the offline pill, and one pane of mid glass holding the who block and the wells; the sign-out-all
+ * its title (the document on phone web, ADR-0025), the offline pill, and one pane of mid glass holding the who block and the wells; the sign-out-all
  * sheet and one live region. The navigation is the shell's. Not built yet, by the owner's pick: the photo
  * upload and the change-password form, which wait for their routes.
  */
@@ -37,7 +38,7 @@ export const AccountScreen = () => {
   const titleId = useId();
   const root = ['gd-account', m.reduced ? 'rm' : null].filter(Boolean).join(' ');
   return (
-    <View className={root} data-gd-mode={m.theme}>
+    <GdScreen className={root} data-gd-mode={m.theme}>
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
         {glassDeckWebCss()}
       </style>
@@ -47,7 +48,7 @@ export const AccountScreen = () => {
       <GlassDeckSky veil />
       {m.mounted ? (
         <View className="app">
-          <View aria-labelledby={titleId} className="col">
+          <View aria-labelledby={titleId} className="col" data-gd-col="">
             <GdScreenScroll>
               <View className="head">
                 <Text render="h1" id={titleId} className="h1">
@@ -93,6 +94,6 @@ export const AccountScreen = () => {
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>
       </View>
-    </View>
+    </GdScreen>
   );
 };
