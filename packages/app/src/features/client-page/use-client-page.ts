@@ -6,8 +6,8 @@ import { useRouter } from 'solito/navigation';
 import { downloadBlob } from '@gymos/platform';
 import { GD_COMPACT_MIN_PX, GD_MS, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
 import {
-  useClientCheckIns,
   useClientDetail,
+  useClientNotes,
   useClientProgress,
   useDownloadCredentialsPdf,
   useMe,
@@ -29,10 +29,12 @@ import {
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
 import { clientPageFacts } from './client-page-facts';
+import { historyEmptyLine, historyRows } from './client-page-history';
 import { journeyRail } from './client-page-journey';
 import { clientPageMove } from './client-page-move';
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
 import { clientPageMenu, clientPageView, escapeGoesBack, type MenuItem } from './client-page-view';
+import { useClientPageNoteSheet } from './use-client-page-note-sheet';
 import { sectionRegions, useClientPageSectionMotion } from './use-client-page-section-motion';
 
 export const CLIENT_PAGE_SECTIONS = [
@@ -97,8 +99,8 @@ export const useClientPage = (
   const vitals = useVitals(clientId);
   const me = useMe();
   const config = usePublicConfig();
-  // The old History section reads these until its own pull request (PR 4).
-  const checkIns = useClientCheckIns(clientId);
+  // Overview's last note and History's notes well (5.7, 5.10); the page does not wait for them.
+  const notes = useClientNotes(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
   // False on the server and the first client render, so markup that reads `desktop` matches before it switches.
@@ -108,6 +110,7 @@ export const useClientPage = (
   const [stuck, setStuck] = useState(false);
   const [say, setSay] = useState('');
   const [menu, setMenu] = useState<{ top: number; end: number } | null>(null);
+  const note = useClientPageNoteSheet(clientId, setSay);
   // Desktop, this page replaced another in place (7.4): it keeps focus in the list.
   const [switched] = useState(() => clientsSwitchNow()?.to === clientId);
   const leaving = useSyncExternalStore(
@@ -128,15 +131,10 @@ export const useClientPage = (
   const ready =
     detail.data !== undefined && progress.data !== undefined && vitals.data !== undefined;
   const view = ready ? clientPageView(detail.data, progress.data) : null;
+  const units = unitPrefsFrom(me.data, config.data);
   const facts =
     ready && view !== null
-      ? clientPageFacts(
-          detail.data,
-          progress.data,
-          vitals.data.items,
-          unitPrefsFrom(me.data, config.data),
-          view.steps.length > 0,
-        )
+      ? clientPageFacts(detail.data, progress.data, vitals.data.items, units, view.steps.length > 0)
       : [];
   // Journey and Plan (design 5.8, 5.9), from the same detail and progress series.
   // The control moves at once; the content follows after the old section's blocks leave (7.5).
@@ -164,6 +162,8 @@ export const useClientPage = (
           plan: planBlock(detail.data, progress.data),
           planGoal: planGoalRows(detail.data, progress.data.today),
           planDiet: planDietGroups(detail.data),
+          history: historyRows(progress.data, clientId, units),
+          historyEmpty: historyEmptyLine(progress.data),
           goalHref: `/clients/${clientId}/goal/new`,
           dietHref: `/clients/${clientId}/dietary`,
         }
@@ -340,6 +340,8 @@ export const useClientPage = (
         }
         return;
       }
+      // The sheet owns every key but Escape while it is open (8.2).
+      if (note.open) return;
       if (menu !== null) {
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
         const rows = [...(menuEl.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])];
@@ -390,12 +392,13 @@ export const useClientPage = (
     say,
     items,
     menu,
-    checkIns: {
-      items: checkIns.data?.items ?? [],
-      pending: checkIns.isPending,
-      failed: checkIns.isError,
-      retry: () => void checkIns.refetch(),
+    notes: {
+      items: notes.data?.items ?? [],
+      pending: notes.isPending,
+      failed: notes.isError,
+      retry: () => void notes.refetch(),
     },
+    note,
     refs: { root, scroller, name, content, back, more, menuEl },
     onSection: (id: string) => choose(id as ClientHubTabId),
     onBack: goBack,
@@ -407,7 +410,8 @@ export const useClientPage = (
     onItem: (item: MenuItem) => {
       if (item.disabled === true) return;
       closeMenu();
-      if (item.id === 'pdf') {
+      if (item.id === 'note') note.show();
+      else if (item.id === 'pdf') {
         const client = detail.data?.client;
         if (client === undefined) return;
         pdf.mutate(undefined, {

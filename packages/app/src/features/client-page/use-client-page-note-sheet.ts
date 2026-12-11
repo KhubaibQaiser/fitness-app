@@ -1,0 +1,202 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+import type {
+  EnrichedTextInputInstance,
+  OnChangeSelectionEvent,
+  OnChangeStateEvent,
+  OnLinkDetected,
+} from 'react-native-enriched-html';
+import type { TamaguiElement } from 'tamagui';
+import { useCreateNote } from '../../api';
+import {
+  editorNoteHtml,
+  isRefusedNote,
+  linkProblem,
+  NOTE_MAX,
+  noteFailure,
+} from './client-page-note';
+
+/** The rich text tools (shared 9.26, plus Link by the owner's ruling of 2026-12-11). */
+export const NOTE_TOOLS = [
+  { id: 'bold', name: 'Bold' },
+  { id: 'italic', name: 'Italic' },
+  { id: 'ul', name: 'Bulleted list' },
+  { id: 'ol', name: 'Numbered list' },
+  { id: 'link', name: 'Link' },
+] as const;
+export type NoteToolId = (typeof NOTE_TOOLS)[number]['id'];
+type Pressed = Record<NoteToolId, boolean>;
+const NONE: Pressed = { bold: false, italic: false, ul: false, ol: false, link: false };
+
+export const NOTE_EMPTY = 'Write the note before saving.';
+export const NOTE_TOO_LONG = 'The note is too long. Shorten it, then save.';
+export const NOTE_FAILED = "Couldn't save the note. Check your connection, then save again.";
+export const NOTE_REFUSED = 'Use only http, https or mailto links. Then save.';
+
+type Range = { start: number; end: number; text: string };
+/** The link form: the range it applies to, the address as typed, and whether a link is being edited. */
+type LinkForm = { range: Range; address: string; problem: string; editing: boolean };
+const NO_RANGE: Range = { start: 0, end: 0, text: '' };
+
+/**
+ * The Add note sheet (design 5.12, shared 9.26) on the react-native-enriched-html editor: open and close, the
+ * tools' pressed state following the caret, the link form (add, edit, remove, the full address shown), the empty
+ * and too-long checks, and the save. A failed save keeps the sheet open with the note as typed and says so in the
+ * error line; Save note tries again. Paste is the library's (DOMPurify on web); the API cleans every save.
+ */
+export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) => void) => {
+  const create = useCreateNote(clientId);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState('');
+  const [pressed, setPressed] = useState<Pressed>(NONE);
+  const [form, setForm] = useState<LinkForm | null>(null);
+  const editor = useRef<EnrichedTextInputInstance | null>(null);
+  const text = useRef('');
+  const selection = useRef<Range>(NO_RANGE);
+  const link = useRef<Range & { url: string }>({ ...NO_RANGE, url: '' });
+  // The sheet focuses the editor 60 ms after opening (5.12).
+  const focusArea = useRef({ focus: () => editor.current?.focus() });
+  const id = useId();
+  const area = useRef<TamaguiElement | null>(null);
+  const bad = error !== '';
+  // The library's editable element takes no props of its own, so it is named and described here (9.26); a
+  // ProseMirror update keeps attributes it did not set.
+  const label = () => {
+    const root = area.current;
+    const el =
+      root instanceof HTMLElement ? root.querySelector<HTMLElement>('[contenteditable]') : null;
+    if (el === null) return;
+    el.setAttribute('role', 'textbox');
+    el.setAttribute('aria-multiline', 'true');
+    el.setAttribute('aria-required', 'true');
+    el.setAttribute('aria-labelledby', `${id}-l`);
+    el.setAttribute('aria-describedby', `${id}-e`);
+    if (bad) el.setAttribute('aria-invalid', 'true');
+    else el.removeAttribute('aria-invalid');
+  };
+  useEffect(label);
+
+  const closeForm = () => {
+    setForm(null);
+    editor.current?.focus();
+  };
+
+  return {
+    open,
+    error,
+    saving: create.isPending,
+    pressed,
+    form,
+    editor,
+    focusArea,
+    id,
+    area,
+    show: () => {
+      create.reset();
+      setError('');
+      setPressed(NONE);
+      setForm(null);
+      text.current = '';
+      setOpen(true);
+      onSay('Add note.');
+    },
+    // A save in flight finishes first, so its answer is never lost.
+    close: () => {
+      if (!create.isPending) setOpen(false);
+    },
+    onChangeText: (e: { nativeEvent: { value: string } }) => {
+      text.current = e.nativeEvent.value;
+      setError(text.current.length > NOTE_MAX ? NOTE_TOO_LONG : '');
+    },
+    onChangeState: (e: { nativeEvent: OnChangeStateEvent }) => {
+      label();
+      const s = e.nativeEvent;
+      setPressed({
+        bold: s.bold.isActive,
+        italic: s.italic.isActive,
+        ul: s.unorderedList.isActive,
+        ol: s.orderedList.isActive,
+        link: s.link.isActive,
+      });
+    },
+    onChangeSelection: (e: { nativeEvent: OnChangeSelectionEvent }) => {
+      const { start, end, text: t } = e.nativeEvent;
+      selection.current = { start, end, text: t };
+    },
+    onLinkDetected: (e: OnLinkDetected) => {
+      link.current = e;
+    },
+    onTool: (id: NoteToolId) => {
+      const ed = editor.current;
+      if (ed === null) return;
+      if (id === 'bold') ed.toggleBold();
+      else if (id === 'italic') ed.toggleItalic();
+      else if (id === 'ul') ed.toggleUnorderedList();
+      else if (id === 'ol') ed.toggleOrderedList();
+      else if (form !== null) closeForm();
+      else {
+        const l = link.current;
+        const editing = l.url !== '';
+        setForm({
+          range: editing ? l : selection.current,
+          address: editing ? l.url : '',
+          problem: '',
+          editing,
+        });
+      }
+    },
+    onAddress: (address: string) => {
+      if (form !== null) setForm({ ...form, address, problem: '' });
+    },
+    // The address is checked here for the coach; the API checks it again on save.
+    saveLink: () => {
+      if (form === null || editor.current === null) return;
+      const problem = linkProblem(form.address);
+      if (problem !== '') {
+        setForm({ ...form, problem });
+        return;
+      }
+      const { start, end, text: label } = form.range;
+      editor.current.setLink(start, end, label === '' ? form.address : label, form.address);
+      closeForm();
+    },
+    removeLink: () => {
+      if (form === null || editor.current === null) return;
+      editor.current.removeLink(form.range.start, form.range.end);
+      closeForm();
+    },
+    cancelLink: closeForm,
+    save: () => {
+      const ed = editor.current;
+      if (ed === null || create.isPending) return;
+      if (text.current.trim() === '') {
+        setError(NOTE_EMPTY);
+        ed.focus();
+        return;
+      }
+      const failed = (err: unknown) => {
+        console.error('[notes.create] failed', noteFailure(clientId, err));
+        setError(isRefusedNote(err) ? NOTE_REFUSED : NOTE_FAILED);
+        ed.focus();
+      };
+      ed.getHTML().then((html) => {
+        const body = editorNoteHtml(html);
+        if (body.length > NOTE_MAX) {
+          setError(NOTE_TOO_LONG);
+          ed.focus();
+          return;
+        }
+        create.mutate(body, {
+          onSuccess: () => {
+            setOpen(false);
+            onSay('Note saved.');
+          },
+          onError: failed,
+        });
+      }, failed);
+    },
+  };
+};
+
+export type NoteSheetModel = ReturnType<typeof useClientPageNoteSheet>;

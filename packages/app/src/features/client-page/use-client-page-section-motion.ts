@@ -8,7 +8,7 @@ import { leave } from './client-page-section-leave';
 const ORDER: readonly ClientHubTabId[] = ['overview', 'journey', 'plan', 'history'];
 /** The new blocks arrive from 24 px on the side they lie on, on the control spring at its settle time. */
 const ARRIVE_PX = 24;
-const BLOCKS = '.pg>.r-main,.pg>.r-side,.pg>.old';
+const BLOCKS = '.pg>.r-main,.pg>.r-side';
 
 /** A move cut short by a newer change, which runs its own: nothing more to do. */
 const cancelled = (error: unknown) => {

@@ -36,7 +36,7 @@ export const clientPageWebCss = (): string => {
     `@supports (transition-timing-function:linear(0,1)){${T}{--sp-ui:${linear('control')};--sp-lay:${linear('layout')};}}` +
     `${T} *{box-sizing:border-box;}${T} p,${T} h1{margin:0;}` +
     // Only the page's own buttons (the shared controls render `<button>` too and keep their styles); `:where` keeps it below `.rnd` and `.mi`.
-    `${T} :where(button.rnd,button.mi,button.lnk,button.few-go){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
+    `${T} :where(button.rnd,button.mi,button.lnk,button.few-go,button.hb,button.addn,button.rtt){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} :focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     `${T} [role=group] [role=button]:focus-visible{outline-offset:-2px;}` +
@@ -167,8 +167,52 @@ export const clientPageWebCss = (): string => {
     `box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge),0 1px 2px var(--gd-well-sh);}` +
     `${T} .chip i{width:6px;height:6px;border-radius:50%;background:currentColor;}` +
     `${T} .chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor;}` +
-    // The sections not built yet: the old section inside the pane (until PR 3 and 4).
-    `${T} .old{margin-top:16px;}` +
+    // History (5.10, shared 9.27): the check-ins well's rows.
+    `${T} .hi{list-style:none;margin:0;padding:0;}${T} .hi li{border-top:1px solid var(--gd-rule);}${T} .hi li:first-child{border-top:0;}` +
+    `${T} .hb{width:100%;min-height:60px;padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;text-align:left;border-radius:10px;font-size:14px;line-height:20px;color:var(--gd-ink);}` +
+    `${T} .hb .t,${T} .hb .w{font-weight:500;}${T} .hb .w{text-align:right;white-space:nowrap;}` +
+    `${T} .hb .w em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
+    `${T} .hb .v{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:6px;min-width:0;color:var(--gd-ink2);}` +
+    `${T} .hb .v[data-c]{font-weight:500;}${T} .hb .v[data-c=flag]{color:var(--gd-flag);}${T} .hb .v[data-c=over]{color:var(--gd-over);}` +
+    `${T} .hb .v>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}${T} .hb .v>svg{flex:none;}` +
+    `${T} .hb:focus-visible{outline-offset:2px;}` +
+    `@media (hover:hover){${T} .hb:hover .t{text-decoration:underline;text-underline-offset:3px;}}` +
+    // Notes (5.7, 5.10, shared 9.26): the note body, the rail's items, "Add note"; the last note rises after the details.
+    `${T} .nb{font-size:14px;line-height:20px;margin-top:2px;overflow-wrap:anywhere;}${T} .nb.n0{margin-top:0;}` +
+    `${T} .nb p,${T} .nb ul,${T} .nb ol{margin:0;}${T} .nb b{font-weight:650;}` +
+    `${T} .nb a{color:var(--gd-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;}` +
+    `${T} .nb a:focus-visible{outline:2px solid var(--gd-focus);outline-offset:2px;border-radius:2px;}` +
+    // A revealed link's address, under the note (ruling 2026-12-11).
+    `${T} .nb .na{display:block;color:var(--gd-ink2);overflow-wrap:anywhere;}${T} .nb .na:empty{display:none;}` +
+    // The editor library draws its own list markers; these put back plain discs and numbers (9.26).
+    `${T} :is(.nb .et-view,.ta .eti-editor) :is(ul,ol)>li{display:list-item;}${T} :is(.nb .et-view,.ta .eti-editor) :is(ul,ol)>li::before{content:none;}` +
+    `${T} :is(.nb,.nb .et-view) :is(ul,ol){margin:0;padding-left:20px;}${T} :is(.nb,.nb .et-view) ul{list-style:disc;}${T} :is(.nb,.nb .et-view) ol{list-style:decimal;}` +
+    `${T} .tl .nb li{position:static;padding-left:0;}${T} .tl .nb li::before{content:none;}` +
+    `${T} .r-side>.gd-well.rise{--dl:260ms;}` +
+    `${T} .nsk i{height:16px;margin:4px 0 6px;}${T} .nsk i+i{width:60%;}` +
+    `${T} .addn{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:8px 0 4px;border-radius:14px;` +
+    `font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
+    `${T} .addn:focus-visible{outline-offset:-4px;}` +
+    // The Add note sheet (5.12) and its rich text field (shared 9.26). The page takes no pointer on desktop; the sheet does.
+    `${T} .nsh{display:contents;pointer-events:auto;}` +
+    `${T} .nf{margin-top:20px;}` +
+    `${T} .fl{display:block;margin-bottom:6px;font:500 13px/16px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .fl .req{font:inherit;font-style:normal;color:var(--gd-flag);margin-left:2px;}` +
+    `${T} .rt{border-radius:16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);overflow:hidden;}` +
+    `${T} .rt:focus-within{box-shadow:inset 0 0 0 2px var(--gd-focus);}${T} .rt.bad{box-shadow:inset 0 0 0 1.5px var(--gd-flag);}` +
+    `${T} .rtb{display:flex;flex-direction:row;gap:4px;padding:4px;box-shadow:inset 0 -1px 0 var(--gd-rule);}` +
+    `${T} .rtt{width:44px;height:40px;border-radius:12px;display:grid;place-items:center;font:400 16px/24px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .rtt u{font:500 13px/16px var(--f-ui);text-underline-offset:2px;}${T} .rtt b{font-weight:650;}${T} .rtt em{font-style:italic;font-family:Georgia,serif;}` +
+    `${T} .rtt[aria-pressed=true]{background:var(--gd-thumb);color:var(--gd-ink);box-shadow:inset 0 0 0 1px var(--gd-edge);}` +
+    `@media (hover:hover){${T} .rtt:hover{color:var(--gd-ink);}}` +
+    `${T} .ta{display:block;max-height:240px;overflow:auto;}` +
+    `${T} .ta .tiptap{box-sizing:border-box;min-height:112px;padding:12px 16px;font:400 16px/24px var(--f-ui);color:var(--gd-ink);overflow-wrap:anywhere;outline:0;}` +
+    `${T} .ta b{font-weight:650;}${T} .ta a{color:var(--gd-ink);text-decoration:underline;text-underline-offset:2px;}` +
+    `${T} .ta .eti-editor :is(ul,ol){margin:0;padding-left:24px;}${T} .ta .eti-editor ul{list-style:disc;}${T} .ta .eti-editor ol{list-style:decimal;}` +
+    // The Link tool's form, between the toolbar and the text (ruling 2026-12-11).
+    `${T} .rl{padding:12px 16px;box-shadow:inset 0 -1px 0 var(--gd-rule);}${T} .rla{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:8px;}${T} .rla>*{flex:1 1 0;}` +
+    `${T} .fe{display:block;min-height:16px;margin-top:6px;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}` +
+    `${T} .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}${T} .row2>*{flex:1;}` +
     // Loading (6.1): the page's own blocks breathing; error (6.2): the note over the pane from 44 down.
     `@keyframes gdcp-breathe{to{opacity:.35;}}` +
     `${T} .sk i{display:block;border-radius:8px;background:var(--gd-field);animation:gdcp-breathe 1.3s ease-in-out infinite alternate;}` +
@@ -215,15 +259,16 @@ export const clientPageWebCss = (): string => {
     `${T}${T}.rm.cl .card2{animation-duration:${GD_MS.reduced}ms;}` +
     `${T} .mi{min-height:44px;border-radius:16px;}` +
     `${T} .pl-b{flex:0 1 280px;}` +
+    // The desktop sheet holds its buttons at its foot (5.12).
+    `${T} .row2{margin-top:auto;padding-top:24px;}` +
     `}` +
     `@media (min-width:1024px) and (max-width:1279px){${T} .card2{right:max(${d.compactEnd}px,calc(100% - ${d.compactStart + d.maxWidth}px));}}` +
     `@media (min-width:1280px){` +
     `${T} .card2{left:${d.start}px;right:max(${d.end}px,calc(100% - ${d.start + d.maxWidth + d.end}px));}` +
     `${T} .nm{font-size:40px;line-height:44px;}${T} .num{font-size:56px;line-height:56px;}` +
     `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 336px;column-gap:48px;align-items:start;}` +
-    `${T} .pg>.r-step,${T} .pg>.r-fig,${T} .pg>.r-main,${T} .pg>.old{grid-column:1;}` +
+    `${T} .pg>.r-step,${T} .pg>.r-fig,${T} .pg>.r-main{grid-column:1;}` +
     `${T} .pg>.r-side{grid-column:2;grid-row:1/span 3;margin-top:8px;}` +
-    `${T} .pg.wide>.old{grid-column:1/-1;}` +
     `${T} .pg.pl>.r-main{margin-top:8px;}` +
     // The skeleton keeps the page's order: the side block beside the step, not above the name (open point 13).
     `${T} .sk.pg>.r-side{grid-row:2/span 2;}` +

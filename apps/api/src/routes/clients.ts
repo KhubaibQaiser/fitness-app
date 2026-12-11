@@ -1,6 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { MATRIX } from '@gymos/core/rbac';
 import {
+  cleanNoteHtml,
   collectClientSignature,
   createClient,
   createNote,
@@ -323,14 +324,23 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       path: '/v1/clients/{clientId}/notes',
       operationId: 'createNote',
       request: { params: dto.clientIdParam, body: json(dto.noteBody) },
-      responses: { 200: { description: 'Created note', ...json(dto.anyObject) } },
+      responses: {
+        200: { description: 'Created note', ...json(dto.anyObject) },
+        ...problemDocs(422),
+      },
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'notes.write', clientId);
-      return c.json(
-        await createNote(db, asCoach(c.get('principal')), clientId, c.req.valid('json').body),
-      );
+      // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
+      const body = cleanNoteHtml(c.req.valid('json').body);
+      if (body === null)
+        throw new ProblemError(
+          422,
+          'NOTE_REFUSED',
+          'The note has formatting or a link that cannot be saved.',
+        );
+      return c.json(await createNote(db, asCoach(c.get('principal')), clientId, body));
     },
   );
 };
