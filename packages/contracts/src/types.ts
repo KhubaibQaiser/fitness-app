@@ -437,6 +437,18 @@ export type PlanDrift = {
   };
 };
 
+/** A coach's note on a client (`GET`/`POST /v1/clients/{clientId}/notes`); `body` is plain text, 1 to 4000 characters. */
+export type CoachNote = {
+  id: string;
+  clientId: string;
+  outletId: string;
+  coachId: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
 export type CheckIn = {
   id: string;
   clientId: string;

@@ -404,6 +404,15 @@ export const api = {
       request<T.Goal>('PATCH', `/v1/goals/${goalId}`, { status }),
   },
 
+  notes: {
+    /** The newest 100, newest first (needs notes.read). */
+    list: (clientId: string) =>
+      request<{ items: T.CoachNote[] }>('GET', `/v1/clients/${clientId}/notes`),
+    /** Needs notes.write; `body` is 1 to 4000 characters. */
+    create: (clientId: string, body: string) =>
+      request<T.CoachNote>('POST', `/v1/clients/${clientId}/notes`, { body }),
+  },
+
   checkIns: {
     due: () => request<{ items: T.DueCheckIn[] }>('GET', '/v1/check-ins'),
     forClient: (clientId: string) =>
