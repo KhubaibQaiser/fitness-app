@@ -1,8 +1,8 @@
 # ADR-0027: A coach route is drawn by its layout, and its data is fetched in the browser
 
-- **Status**: Proposed (the owner accepts)
+- **Status**: Accepted (owner, 2026-12-12: "Accept ADR-0027, merge 443")
 - **Date**: 2026-12-12
-- **Relates to**: ADR-0018 (UI revamp program). Adds `docs/revamp/design/shared/design.md` section 9.57 on acceptance.
+- **Relates to**: ADR-0018 (UI revamp program). Adds `docs/revamp/design/shared/design.md` section 9.57.
 
 ## Context
 
