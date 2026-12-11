@@ -32,7 +32,9 @@ export const gdScreenWebCss = (): string => {
   const F = `.${GD_FRAME_CLASS}.${GD_FRAME_CLASS}:has([data-gd-screen])`;
   return (
     `${R}{position:absolute;inset:0;overflow:hidden;}` +
-    `${R}[data-gd-screen=window]{position:relative;inset:auto;height:var(--gd-window-h);}` +
+    `${R}[data-gd-screen=window]{position:relative;inset:auto;}` +
+    // Only from 1024 is the window as tall as the window; under 1024 it grows with its content.
+    `@media not all and ${GD_DOC_MEDIA}{${R}[data-gd-screen=window]{height:var(--gd-window-h);}}` +
     `${C}{position:absolute;}` +
     `@media ${GD_DOC_MEDIA}{` +
     `${F}{height:auto!important;min-height:var(--gd-window-h);overflow:visible!important;}` +

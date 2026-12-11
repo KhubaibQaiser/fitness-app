@@ -6,14 +6,86 @@ const at = css.indexOf(`@media ${GD_DOC_MEDIA}{`);
 const wide = css.slice(0, at);
 const phone = css.slice(at);
 
+type Rule = {
+  media: string | null;
+  selector: string;
+  decls: Record<string, string>;
+  order: number;
+};
+
+/** The sheet's rules in source order; it nests at most one level of `@media`. */
+const rules = (sheet: string): Rule[] => {
+  const out: Rule[] = [];
+  const read = (body: string, media: string | null) => {
+    for (const [, selector = '', block = ''] of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const decls: Record<string, string> = {};
+      for (const d of block.split(';').filter(Boolean)) {
+        const i = d.indexOf(':');
+        decls[d.slice(0, i)] = d.slice(i + 1);
+      }
+      out.push({ media, selector, decls, order: out.length });
+    }
+  };
+  let rest = sheet;
+  while (rest) {
+    const at = rest.indexOf('@media');
+    read(at < 0 ? rest : rest.slice(0, at), null);
+    if (at < 0) break;
+    const open = rest.indexOf('{', at);
+    let depth = 1;
+    let end = open + 1;
+    for (; depth > 0; end++) {
+      if (end >= rest.length) throw new Error('unbalanced @media block');
+      if (rest[end] === '{') depth++;
+      if (rest[end] === '}') depth--;
+    }
+    // `end` is one past the block's closing brace.
+    read(rest.slice(open + 1, end - 1), rest.slice(at + 6, open).trim());
+    rest = rest.slice(end);
+  }
+  return out;
+};
+
+/** Whether this sheet's media conditions hold at a width, in a browser tab. */
+const holds = (media: string | null, width: number): boolean => {
+  if (!media) return true;
+  if (media.startsWith('not all and ')) return !holds(media.slice(12), width);
+  return media.split(' and ').every((q) => {
+    const max = /\(max-width:([\d.]+)px\)/.exec(q);
+    if (max) return width <= Number(max[1]);
+    if (q === '(display-mode:browser)') return true;
+    throw new Error(`unknown media query ${q}`);
+  });
+};
+
+/** The value the cascade gives a property on the signed-out window's root: specificity, then source order. */
+const windowValue = (prop: string, width: number) => {
+  const own = rules(css).filter(
+    (r) =>
+      prop in r.decls &&
+      holds(r.media, width) &&
+      r.selector.replace(/\[data-gd-screen(=window)?\]/g, '') === '',
+  );
+  const specificity = (r: Rule) => r.selector.split('[').length - 1;
+  own.sort((a, b) => specificity(a) - specificity(b) || a.order - b.order);
+  return own.at(-1)?.decls[prop];
+};
+
 describe('the shared screen layer (ADR-0025)', () => {
+  it('the signed-out window is as tall as the window from 1024, and grows with its content under it', () => {
+    expect(windowValue('height', 1440)).toBe('var(--gd-window-h)');
+    expect(windowValue('height', 1024)).toBe('var(--gd-window-h)');
+    expect(windowValue('height', 1023)).toBe('auto');
+    expect(windowValue('height', 390)).toBe('auto');
+    expect(windowValue('min-height', 390)).toBe('var(--gd-window-h)');
+    expect(windowValue('overflow', 390)).toBe('clip');
+  });
+
   it('from 1024 keeps the clipped boxes screens had: root, window and column', () => {
     expect(wide).toContain(
       '[data-gd-screen][data-gd-screen]{position:absolute;inset:0;overflow:hidden;}',
     );
-    expect(wide).toContain(
-      '[data-gd-screen=window]{position:relative;inset:auto;height:var(--gd-window-h);}',
-    );
+    expect(wide).toContain('[data-gd-screen=window]{position:relative;inset:auto;}');
     expect(wide).toContain('[data-gd-col][data-gd-col]{position:absolute;}');
   });
 
