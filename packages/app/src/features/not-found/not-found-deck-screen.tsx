@@ -50,7 +50,7 @@ export const NotFoundDeckScreen = ({ signedIn }: { signedIn: boolean }) => {
   return (
     <Box
       {...(signedIn ? {} : { role: 'main' as const })}
-      className={NOT_FOUND_SKY_CLASS}
+      className={signedIn ? NOT_FOUND_SKY_CLASS : `${NOT_FOUND_SKY_CLASS} gd-window-h`}
       style={signedIn ? { flex: 1, overflow: 'hidden' } : WINDOW}
     >
       <style href={NOT_FOUND_STYLE_HREF} precedence="default">

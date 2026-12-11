@@ -28,6 +28,7 @@ export const ShellFrame = ({
       position="relative"
       overflow="hidden"
       zIndex={0}
+      className="gd-window-h"
       {...{ [HANDOFF_FRAME_ATTR]: '' }}
     >
       <GdShell active={nav.active} onNavigate={nav.go} ready={nav.ready}>

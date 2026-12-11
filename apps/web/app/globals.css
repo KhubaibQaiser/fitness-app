@@ -48,6 +48,17 @@ html[data-theme='dark'] body {
   color-scheme: dark;
 }
 
+/*
+ * Installed to the home screen with the translucent status bar (viewport-fit=cover), iOS draws the page from
+ * y=0 but lays it out one status bar short, so 100dvh/100% leave a bare strip at the bottom. 100vh is the
+ * full screen there. Every full-window frame wears this class. Browser tabs keep 100dvh.
+ */
+@media (display-mode: standalone) {
+  .gd-window-h {
+    height: 100vh !important;
+  }
+}
+
 /* The theme's focus ring (the brand's text-safe tone): it follows light, dark and the tenant's brand. */
 *:focus-visible {
   outline: 2px solid var(--focusRing);
