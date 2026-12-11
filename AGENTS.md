@@ -61,7 +61,7 @@ Do not dump the whole monorepo. Start from the owning package `index.ts` plus it
 
 ## Merge gates that exist
 
-CI (`.github/workflows/ci.yml`): gitleaks, format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, hook and PR-contract tests, the agent diff scorer's bans and `app.ts` line budget, web build, Playwright login smoke, prod audit, iOS Metro export.
+CI (`.github/workflows/ci.yml`): gitleaks, format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, hook and PR-contract tests, the agent diff scorer's bans and `app.ts` line budget, web build, Playwright login smoke, prod audit, iOS Metro export, and a no-push build of the api and web Docker images on PRs that change install inputs or a Dockerfile.
 
 The "PR contract" check (`.github/workflows/pr-contract.yml`) reads the PR body and follows the PR template: exactly one Track ticked, a spec or ADR link under "Spec / ADR", and the reviewer's `BLOCKERS: 0, NON-BLOCKING: <n>` line under "Review". Docs-only PRs need only the Track.
 

@@ -173,12 +173,76 @@ jobs:
           EXPO_PUBLIC_API_URL: http://localhost:8787
         run: pnpm exec expo export --platform ios --output-dir /tmp/gymos-mobile-export
 
+  # Deploy builds the images only on main, and the other jobs install on a full checkout, so a Dockerfile that
+  # misses a file `pnpm install` reads (PR 417's patches/) passed every PR check and broke Deploy on main.
+  images:
+    name: Docker images build (api, web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Did install inputs or a Dockerfile change?
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # On main, Deploy builds and pushes the same images.
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BASE"...HEAD)
+          if printf '%s\n' "$files" | grep -Eq '(^|/)(package\.json|Dockerfile|\.dockerignore|\.npmrc)$|^pnpm-(lock|workspace)\.yaml$|^patches/|^\.github/workflows/ci\.yml$'; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: ${{ steps.changed.outputs.build == 'true' }}
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # No push and no cache write: reads the cache Deploy writes on main.
+      - name: Build api image
+        if: ${{ steps.changed.outputs.build == 'true' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: false
+          provenance: false
+          sbom: false
+          cache-from: type=gha
+      - name: Build web image
+        if: ${{ steps.changed.outputs.build == 'true' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          provenance: false
+          sbom: false
+          cache-from: type=gha
+
   # The one check branch protection and Vercel's Deployment Checks need to require.
   ci-ok:
     name: CI OK
     if: ${{ always() }}
     needs:
-      [secrets, format, lint, typecheck, test, openapi, repo-scripts, web, audit, mobile-bundle]
+      [
+        secrets,
+        format,
+        lint,
+        typecheck,
+        test,
+        openapi,
+        repo-scripts,
+        web,
+        audit,
+        mobile-bundle,
+        images,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
