@@ -28,4 +28,6 @@ export type GdSearchPlateProps = GdSearchWellProps & {
   pinned: boolean;
   /** The list is loading: `aria-busy`, the counts hidden. */
   busy?: boolean;
+  /** A test id for the plate's box (the route skeleton's geometry check). */
+  testID?: string;
 };

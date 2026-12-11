@@ -8,16 +8,20 @@ export const LOAD = { showAfterMs: 150, minShowMs: 400, fadeMs: 240, timeoutMs: 
 export type LoadPhase = 'waiting' | 'skeleton' | 'ready' | 'timedOut';
 
 /**
- * `hasData`: data has arrived. Returns the phase and whether the skeleton is still fading out over the
+ * `hasData`: data has arrived. `instant`: the skeleton shows from the first frame (the route's waiting shape). Returns the phase and whether the skeleton is still fading out over the
  * entrance. `attempt` restarts the clock (Try again).
  */
-export const useLoadPhase = (hasData: boolean, attempt: number) => {
-  const [phase, setPhase] = useState<LoadPhase>(hasData ? 'ready' : 'waiting');
+export const useLoadPhase = (hasData: boolean, attempt: number, instant = false) => {
+  const [phase, setPhase] = useState<LoadPhase>(
+    hasData ? 'ready' : instant ? 'skeleton' : 'waiting',
+  );
   const [fading, setFading] = useState(false);
   const shownAt = useRef(0);
 
   useEffect(() => {
-    if (hasData) return undefined;
+    // The route's own waiting shape (`loading.tsx`) draws the skeleton from its first frame and never times out:
+    // the page it stands in for replaces it.
+    if (hasData || instant) return undefined;
     setPhase('waiting');
     const show = setTimeout(() => {
       shownAt.current = Date.now();
@@ -28,7 +32,7 @@ export const useLoadPhase = (hasData: boolean, attempt: number) => {
       clearTimeout(show);
       clearTimeout(give);
     };
-  }, [hasData, attempt]);
+  }, [hasData, attempt, instant]);
 
   useEffect(() => {
     if (!hasData) return undefined;

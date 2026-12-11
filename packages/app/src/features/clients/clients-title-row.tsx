@@ -19,6 +19,7 @@ export const ClientsTitleRow = ({ m }: { m: ClientsScreenModel }) => {
   const phone = m.layout.list === 'phone';
   return (
     <View
+      testID="clients-block-title"
       style={{
         height: clientsTitleHeight(m.layout, !m.firstRun),
         paddingBottom: phone ? 12 : 0,

@@ -23,5 +23,6 @@ export const ClientsPlate = ({ m }: { m: ClientsScreenModel }) => (
     chipsLabel={CLIENTS_WORDS.chips}
     pinned={m.pinned}
     busy={m.chips.hidden}
+    testID="clients-block-plate"
   />
 );
