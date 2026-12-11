@@ -1192,3 +1192,11 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 3. **Ops.** PATCH `add-option` (alone in its request, the solver fills it through regenerate-meal, a fourth is refused `OPTION_LIMIT`) and `remove-option` (later options move up, the last is refused `LAST_OPTION`). Regenerate-meal and `add` refuse an option past the next one (`OPTION_GAP`), so options stay 1..k.
 4. **Known limit.** The day solver balances the day, not each meal, so most generated options land outside their meal's range and publish usually asks for the acknowledgement. Per-meal solving is a separate follow-up PR in `packages/core` (owner: engine fix in core, his read).
 5. **Side effect.** The check-in deck's diff rows read "in N options" (was "on N days").
+
+### 2026-12-12, instant tab switches, part 1: Today and Clients route skeletons
+
+1. **Cause.** No coach route had a `loading.tsx`, so Next held the old screen until the new page's server render finished; Today waits for `GET /v1/today`.
+2. **Pattern.** A route skeleton is the screen's own frame in its own loading state, drawn by the same code, so it cannot drift: `RouteSkeleton` (shell) marks it; Today's `loading.tsx` mounts `TodayDeckScreen` on the existing loading fixture (`TODAY_ROUTE_LOADING`, never fetches, skeleton from the first frame, no 10 s time-out). The roster is drawn by its own layout already, so its `loading.tsx` draws nothing and only lets Next commit the navigation at once.
+3. **Route groups.** `(today)/page.tsx` and `clients/(roster)/page.tsx` hold the two pages beside their `loading.tsx`, so no other route inherits the skeleton (a client page, the plan and check-in keep holding the old screen).
+4. **Zero shift, enforced.** Marked blocks (`today-block-*`, `clients-block-*`) are compared skeleton against loaded by `apps/web/e2e/route-skeletons.spec.ts` (1 px, 390 and 1440, light) with every layout-shift entry counted. A very first visit still moves the roster's chip labels once (clients design.md 7.1); the test is for a returning coach.
+5. **Tooling.** `scripts/perf/tab-switch.mjs` and `delay-proxy.mjs`.

@@ -28,11 +28,13 @@ export const GdSearchPlate = ({
   chipsLabel,
   pinned,
   busy = false,
+  testID,
   ...well
 }: GdSearchPlateProps) => {
   const { sizing, items, shadow } = useGdSearchPlate(chips, pinned);
   return (
     <View
+      testID={testID}
       aria-busy={busy}
       style={{ position: 'relative', height: gdPlateHeight(), zIndex: plate.zIndex }}
     >

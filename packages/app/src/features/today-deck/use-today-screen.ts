@@ -16,6 +16,7 @@ import { useTokenMotion } from './use-token-motion';
 // Before the count is known the row shows 6 waiting tokens (phone) or 8 waiting rows (desktop); a later
 // load keeps the last count it knew (O225).
 let knownCount: number | null = null;
+let clientMounted = false;
 export const WAITING = { phone: 6, desktop: 8 } as const;
 
 const asDom = (r: RefObject<ViewHandle | null>) => r as unknown as RefObject<HTMLElement | null>;
@@ -30,8 +31,13 @@ export const useTodayScreen = () => {
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const theme = useGlassDeckMode();
   // The server does not know the window: the screen draws after the first client frame.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // After the first one in this tab it starts true: a later mount is a client navigation, which never drew on
+  // the server, and a first frame without the screen would flash between the route's skeleton and the page.
+  const [mounted, setMounted] = useState(clientMounted);
+  useEffect(() => {
+    clientMounted = true;
+    setMounted(true);
+  }, []);
 
   const light = useRef<ViewHandle>(null);
   const skipButton = useRef<ViewHandle>(null);
