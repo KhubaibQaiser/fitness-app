@@ -52,8 +52,14 @@ const nextConfig = {
   },
   // Same-origin API proxy: local/dev → localhost; PaaS → API_ORIGIN (the Vercel API);
   // VM prod still uses Caddy for the public hostname.
+  // The only redirects the server makes; the signed-in gate is the head script (ADR-0028 Decision 2, W2).
+  // `/signed-out` is the old sign-out address: it only continues to /login and changes no cookie, so a
+  // router prefetch of it cannot end a session (ADR-0029 Z5, ADR-0028 probe P7).
   async redirects() {
-    return [{ source: '/enter', destination: '/login', permanent: true }];
+    return [
+      { source: '/enter', destination: '/login', permanent: true },
+      { source: '/signed-out', destination: '/login', permanent: false },
+    ];
   },
   async rewrites() {
     const api = process.env.API_ORIGIN ?? 'http://localhost:8080';

@@ -53,6 +53,11 @@ const ME = {
   roles: ['coach'],
 };
 
+const liveHint = () => {
+  const now = Math.floor(Date.now() / 1000);
+  return `${now + 900}.${now + 86_400}`;
+};
+
 const HYDRATION_ERROR = /hydrat|#418|#419|#423|#425/i;
 
 const isHydrated = (page: Page) =>
@@ -100,7 +105,11 @@ for (const route of ROUTES) {
             ? []
             : [{ name: 'gymos.themePreference', value: c.stored, url: baseURL as string }]),
           ...(route.signedIn
-            ? [{ name: 'gymos_refresh', value: 'e2e', url: baseURL as string }]
+            ? [
+                { name: 'gymos_refresh', value: 'e2e', url: baseURL as string },
+                // A live hint, or the head script sends `/` to /login (ADR-0028 W2).
+                { name: 'gymos_hint', value: liveHint(), url: baseURL as string },
+              ]
             : []),
         ];
         if (cookies.length > 0) await ctx.addCookies(cookies);
