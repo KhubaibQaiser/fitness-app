@@ -5,9 +5,9 @@ import {
   parseThemePreference,
   persistThemePreferenceCookie,
   resolveThemeMode,
-  SYSTEM_SCHEME_KEY,
   THEME_MODE_KEY,
   themeBootstrapScript,
+  themePreferenceFromCookies,
 } from './theme-mode';
 
 describe('theme preference', () => {
@@ -59,11 +59,13 @@ const bootstrap = (cookie: string, prefersDark: boolean) => {
   };
   const window = { matchMedia: () => ({ matches: prefersDark }) };
   runInNewContext(themeBootstrapScript(), { document, window });
-  return { mode: root.dataset.theme, classes: [...classes], writes };
+  return {
+    mode: root.dataset.theme,
+    colorScheme: root.style.colorScheme,
+    classes: [...classes],
+    writes,
+  };
 };
-
-const hint = (os: 'light' | 'dark') =>
-  `${SYSTEM_SCHEME_KEY}=${os}; Path=/; Max-Age=31536000; SameSite=Lax`;
 
 describe('first-paint script', () => {
   it('follows the system when nothing is stored', () => {
@@ -71,14 +73,30 @@ describe('first-paint script', () => {
     expect(bootstrap('', false)).toMatchObject({ mode: 'light', classes: ['t_light'] });
   });
 
-  // SSR reads the hint on the next load, so a System user's first paint matches the OS (review B1).
+  // The shell is static HTML with no server read, so nothing reads a hint (ADR-0028 W1a): the script writes nothing.
   it.each(['', `${THEME_MODE_KEY}=system`, `${THEME_MODE_KEY}=light`, `${THEME_MODE_KEY}=dark`])(
-    'writes the OS mode to the hint cookie and leaves the preference cookie alone (cookie %j)',
+    'writes no cookie (cookie %j)',
     (cookie) => {
-      expect(bootstrap(cookie, true).writes).toEqual([hint('dark')]);
-      expect(bootstrap(cookie, false).writes).toEqual([hint('light')]);
+      expect(bootstrap(cookie, true).writes).toEqual([]);
+      expect(bootstrap(cookie, false).writes).toEqual([]);
     },
   );
+
+  it('reads an unknown stored value as System', () => {
+    expect(bootstrap(`${THEME_MODE_KEY}=sepia`, true)).toMatchObject({
+      mode: 'dark',
+      classes: ['t_dark'],
+    });
+    expect(bootstrap(`${THEME_MODE_KEY}=darkish`, false)).toMatchObject({
+      mode: 'light',
+      classes: ['t_light'],
+    });
+  });
+
+  it('sets color-scheme, so form controls and scrollbars draw in the mode', () => {
+    expect(bootstrap(`${THEME_MODE_KEY}=dark`, false).colorScheme).toBe('dark');
+    expect(bootstrap('', false).colorScheme).toBe('light');
+  });
 
   // A new key with no migration: every visitor starts on System (the owner's answer, F1b).
   it('ignores the old theme cookie', () => {
@@ -97,6 +115,17 @@ describe('first-paint script', () => {
   });
 });
 
+describe('reading the preference cookie', () => {
+  it('finds it among other cookies and reads anything else as System', () => {
+    expect(themePreferenceFromCookies(`a=1; ${THEME_MODE_KEY}=dark; b=2`)).toBe('dark');
+    expect(themePreferenceFromCookies(`${THEME_MODE_KEY}=light`)).toBe('light');
+    expect(themePreferenceFromCookies(`${THEME_MODE_KEY}=system`)).toBe('system');
+    expect(themePreferenceFromCookies(`${THEME_MODE_KEY}=sepia`)).toBe('system');
+    expect(themePreferenceFromCookies(`x${THEME_MODE_KEY}=dark`)).toBe('system');
+    expect(themePreferenceFromCookies('')).toBe('system');
+  });
+});
+
 describe('persisting the preference', () => {
   it.each(['system', 'light', 'dark'] as const)('writes %s to the cookie', (preference) => {
     const doc = { cookie: '' };
@@ -108,6 +137,21 @@ describe('persisting the preference', () => {
     }
     expect(doc.cookie).toBe(
       `${THEME_MODE_KEY}=${preference}; Path=/; Max-Age=31536000; SameSite=Lax`,
+    );
+  });
+
+  it('marks the cookie Secure on https', () => {
+    const doc = { cookie: '' };
+    Reflect.set(globalThis, 'document', doc);
+    Reflect.set(globalThis, 'location', { protocol: 'https:' });
+    try {
+      persistThemePreferenceCookie('dark');
+    } finally {
+      Reflect.deleteProperty(globalThis, 'document');
+      Reflect.deleteProperty(globalThis, 'location');
+    }
+    expect(doc.cookie).toBe(
+      `${THEME_MODE_KEY}=dark; Path=/; Max-Age=31536000; SameSite=Lax; Secure`,
     );
   });
 });

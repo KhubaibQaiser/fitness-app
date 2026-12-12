@@ -1,10 +1,9 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 import {
   applyThemeToDocument,
-  persistSystemSchemeCookie,
   persistThemePreferenceCookie,
   resolveThemeMode,
-  type ThemeMode,
+  themePreferenceFromCookies,
   type ThemeModeState,
   type ThemePreference,
 } from '../theme-mode';
@@ -12,26 +11,20 @@ import {
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 /**
- * Web: the preference comes from the cookie (SSR passes a forced mode; none means System) and System follows
- * `prefers-color-scheme`, live.
+ * Web: the preference comes from the cookie (none means System) and System follows `prefers-color-scheme`,
+ * live. The first render is light for everyone, the same as the static shell's, so hydration matches while
+ * components still render from the mode (ADR-0028 W1a, until W1b moves them to CSS). The head script has
+ * already painted the stored mode on `<html>`; the layout effect below takes it before the next paint.
  */
-export const useThemePreference = (
-  initialMode?: ThemeMode,
-  /** The OS mode from the first-paint script's hint cookie, if a previous load wrote it. */
-  systemScheme?: ThemeMode,
-): ThemeModeState => {
-  const [preference, setPreference] = useState<ThemePreference>(initialMode ?? 'system');
-  // SSR can't see the OS, so SSR and the first client render both start from the hint. If the OS changed
-  // since that hint, the server's paint shows the old mode until the effect below corrects it on hydration.
-  const [prefersDark, setPrefersDark] = useState(systemScheme === 'dark');
+export const useThemePreference = (): ThemeModeState => {
+  const [preference, setPreference] = useState<ThemePreference>('system');
+  const [prefersDark, setPrefersDark] = useState(false);
 
   useLayoutEffect(() => {
+    setPreference(themePreferenceFromCookies(document.cookie));
     const query = window.matchMedia(DARK_QUERY);
     setPrefersDark(query.matches);
-    const onChange = (event: MediaQueryListEvent) => {
-      setPrefersDark(event.matches);
-      persistSystemSchemeCookie(event.matches ? 'dark' : 'light');
-    };
+    const onChange = (event: MediaQueryListEvent) => setPrefersDark(event.matches);
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, []);

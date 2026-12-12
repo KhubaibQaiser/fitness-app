@@ -12,16 +12,8 @@ export type ThemeModeState = {
   toggle: () => void;
 };
 
-/** Cookie name on web, storage key on native. SSR and the blocking first-paint script both read it. */
+/** Cookie name on web, storage key on native. The blocking first-paint script reads it on web. */
 export const THEME_MODE_KEY = 'gymos.themePreference';
-
-/**
- * Web: the OS mode the page last saw (the first-paint script and the live OS listener both write it). SSR
- * reads it, since it can't see the OS itself.
- */
-export const SYSTEM_SCHEME_KEY = 'gymos.systemScheme';
-
-const COOKIE_ATTRIBUTES = '; Path=/; Max-Age=31536000; SameSite=Lax';
 
 /** A forced mode, or null when the stored value is `system`, missing or unknown. */
 export const parseThemeMode = (value: string | null | undefined): ThemeMode | null =>
@@ -29,6 +21,15 @@ export const parseThemeMode = (value: string | null | undefined): ThemeMode | nu
 
 export const parseThemePreference = (value: string | null | undefined): ThemePreference =>
   parseThemeMode(value) ?? 'system';
+
+/** Web: the stored preference in a `document.cookie` string; missing or unknown reads as System. */
+export const themePreferenceFromCookies = (cookies: string): ThemePreference =>
+  parseThemePreference(
+    cookies
+      .split('; ')
+      .find((c) => c.startsWith(`${THEME_MODE_KEY}=`))
+      ?.slice(THEME_MODE_KEY.length + 1),
+  );
 
 export const resolveThemeMode = ({
   preference,
@@ -39,30 +40,30 @@ export const resolveThemeMode = ({
 }): ThemeMode => (preference === 'system' ? (prefersDark ? 'dark' : 'light') : preference);
 
 /**
- * Runs before hydration. A forced mode in the preference cookie wins; otherwise the OS preference. It never
- * writes the preference, so System stays System, but it writes the OS mode to the hint cookie for the next
- * load's SSR. Its catch is on purpose: a failed read must not block the page, and ThemeModeProvider applies
- * the mode after hydration anyway.
+ * Runs in `<head>` before the body paints, the same text on every page (the shell is static, ADR-0028
+ * Decision 5). A stored Light or Dark wins; System, a missing or an unknown value follow the OS. It sets the
+ * Tamagui theme class, `data-theme` and `color-scheme` on `<html>`, and writes nothing. Its catch is on
+ * purpose: a failed read must not block the page, Tamagui's `prefers-color-scheme` CSS still covers System,
+ * and the theme provider applies the mode after hydration.
  */
 export const themeBootstrapScript = (): string =>
-  `(function(){try{var os=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var m=document.cookie.match(/(?:^|; )gymos\\.themePreference=(light|dark)/);document.cookie="${SYSTEM_SCHEME_KEY}="+os+"${COOKIE_ATTRIBUTES}";var mode=m?m[1]:os;var r=document.documentElement;r.dataset.theme=mode;r.style.colorScheme=mode;r.classList.remove("t_light","t_dark");r.classList.add(mode==="dark"?"t_dark":"t_light")}catch(e){}})();`;
+  `(function(){try{var m=document.cookie.match(/(?:^|; )gymos\\.themePreference=(light|dark)(?:;|$)/);var mode=m?m[1]:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.dataset.theme=mode;r.style.colorScheme=mode;r.classList.remove("t_light","t_dark");r.classList.add("t_"+mode)}catch(e){}})();`;
 
+/**
+ * Keeps `data-theme` (the page background in globals.css) and `color-scheme` in step after hydration. The
+ * `t_light`/`t_dark` class has one writer once React runs: Tamagui's root theme (`addThemeClassName: 'html'`).
+ */
 export const applyThemeToDocument = (mode: ThemeMode): void => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.theme = mode;
   root.style.colorScheme = mode;
-  root.classList.remove('t_light', 't_dark');
-  root.classList.add(mode === 'dark' ? 't_dark' : 't_light');
 };
 
+/** Not HttpOnly: the first-paint script reads it. Secure on https. */
 export const persistThemePreferenceCookie = (preference: ThemePreference): void => {
   if (typeof document === 'undefined') return;
-  document.cookie = `${THEME_MODE_KEY}=${preference}${COOKIE_ATTRIBUTES}`;
-};
-
-/** Keeps the hint current after a live OS change, so the next full load's SSR paints the new mode. */
-export const persistSystemSchemeCookie = (os: ThemeMode): void => {
-  if (typeof document === 'undefined') return;
-  document.cookie = `${SYSTEM_SCHEME_KEY}=${os}${COOKIE_ATTRIBUTES}`;
+  const secure =
+    typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${THEME_MODE_KEY}=${preference}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
 };

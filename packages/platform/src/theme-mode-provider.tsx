@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 import { Theme } from 'tamagui';
+import { isWeb } from './is-web';
 import type { ThemeMode, ThemeModeState } from './theme-mode';
 import { useThemePreference } from './theme-mode-hooks/use-theme-preference';
 
@@ -11,23 +12,20 @@ const ThemeModeContext = createContext<ThemeModeState | null>(null);
 
 /**
  * Theme preference: System (the default), Light or Dark, stored in a cookie on web and in app storage on
- * native. Wraps Tamagui `Theme` so `$token` colors follow it, and follows the OS while it is System.
+ * native, following the OS while it is System. Native wraps Tamagui `Theme` so `$token` colours follow it.
+ * Web draws no theme element: the mode goes to Tamagui's root theme, whose class sits on `<html>` (ADR-0028
+ * W1a), so pass `children` as a function of the mode and give it to `TamaguiProvider`'s `defaultTheme`.
  */
 export const ThemeModeProvider = ({
   children,
-  initialMode,
-  systemScheme,
 }: {
-  children: ReactNode;
-  /** Web: the forced mode from the cookie, if any. Ignored on native. */
-  initialMode?: ThemeMode | undefined;
-  /** Web: the OS mode from the first-paint script's hint cookie, if any. Ignored on native. */
-  systemScheme?: ThemeMode | undefined;
+  children: ReactNode | ((mode: ThemeMode) => ReactNode);
 }) => {
-  const value = useThemePreference(initialMode, systemScheme);
+  const value = useThemePreference();
+  const content = typeof children === 'function' ? children(value.mode) : children;
   return (
     <ThemeModeContext.Provider value={value}>
-      <Theme name={value.mode}>{children}</Theme>
+      {isWeb ? content : <Theme name={value.mode}>{content}</Theme>}
     </ThemeModeContext.Provider>
   );
 };
