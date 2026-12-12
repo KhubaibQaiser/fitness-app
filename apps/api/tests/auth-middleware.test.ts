@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { Hono } from 'hono';
@@ -516,5 +516,68 @@ describe('body tokens only for native (ADR-0029 Z1)', () => {
     await expectNoBodyTokens(
       await post('/v1/auth/refresh', {}, { refreshToken: tokens.refreshToken }),
     );
+  });
+});
+
+describe('session caps (ADR-0029 Z4)', () => {
+  const DAY_MS = 24 * 3600 * 1000;
+  const nativeRefresh = (refreshToken: string) =>
+    app.request('/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+  /** Sign in, refresh once, then move the sign-in (the family's first row) `startDaysAgo` back. */
+  const agedFamily = async (startDaysAgo: number): Promise<Tokens & { signInMs: number }> => {
+    const first = await login();
+    const rotated = await nativeRefresh(first.refreshToken);
+    expect(rotated.status).toBe(200);
+    const tokens = (await rotated.json()) as Tokens;
+    const signInMs = Date.now() - startDaysAgo * DAY_MS;
+    const [live] = await db
+      .select({ familyId: schema.sessions.familyId })
+      .from(schema.sessions)
+      .where(isNull(schema.sessions.revokedAt))
+      .orderBy(desc(schema.sessions.createdAt))
+      .limit(1);
+    if (!live) throw new Error('live session not found');
+    await db
+      .update(schema.sessions)
+      .set({ createdAt: new Date(signInMs).toISOString() })
+      .where(eq(schema.sessions.id, live.familyId));
+    return { ...tokens, signInMs };
+  };
+
+  it('a refresh near the absolute end caps the hint sessionExp and both Max-Ages at the family end', async () => {
+    const { refreshToken, signInMs } = await agedFamily(29);
+    const res = await nativeRefresh(refreshToken);
+    expect(res.status).toBe(200);
+    const familyEndSec = Math.floor((signInMs + 30 * DAY_MS) / 1000);
+    const hint = findCookie(res, SESSION_HINT_COOKIE) ?? '';
+    const sessionExp = Number(new RegExp(`^${SESSION_HINT_COOKIE}=\\d+\\.(\\d+);`).exec(hint)?.[1]);
+    expect(Math.abs(sessionExp - familyEndSec)).toBeLessThanOrEqual(1);
+    const remainingSec = familyEndSec - Math.floor(Date.now() / 1000);
+    for (const line of [hint, findCookie(res, 'gymos_refresh') ?? '']) {
+      const maxAge = Number(/Max-Age=(\d+)/i.exec(line)?.[1]);
+      expect(Math.abs(maxAge - remainingSec)).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('a family past 30 days cannot refresh, and the refusal clears the cookies', async () => {
+    const { accessToken, refreshToken } = await agedFamily(31);
+    const res = await nativeRefresh(refreshToken);
+    for (const name of ['gymos_access', 'gymos_refresh', SESSION_HINT_COOKIE]) {
+      expect(findCookie(res, name), name).toMatch(/Max-Age=0/i);
+    }
+    await expectProblem(res, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
+
+    const probe = await gate.request('/v1/probe', {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    await expectProblem(probe, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
   });
 });

@@ -4,8 +4,9 @@ import { PGlite } from '@electric-sql/pglite';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { DateTime } from 'luxon';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { schema as s, seed, type Db } from '@gymos/db';
+import { dbTimestampToMillis, schema as s, seed, type Db } from '@gymos/db';
 import {
   createSession,
   isSessionActive,
@@ -169,5 +170,88 @@ describe('revokeSessionByRefreshToken', () => {
     await expect(
       isSessionActive(db, { sessionId: rotated.session.sessionId, userId }),
     ).resolves.toBe(false);
+  });
+});
+
+describe('session caps (ADR-0029 Z4)', () => {
+  const daysAgo = (days: number): string => DateTime.utc().minus({ days }).toISO();
+  const inDays = (days: number): string => DateTime.utc().plus({ days }).toISO();
+  const backdate = (sessionId: string, createdAt: string, expiresAt = inDays(20)) =>
+    db.update(s.sessions).set({ createdAt, expiresAt }).where(eq(s.sessions.id, sessionId));
+
+  /** A family signed in `startDaysAgo` days ago whose live row was refreshed `lastRefreshDaysAgo` days ago. */
+  const familyWithLiveRow = async (startDaysAgo: number, lastRefreshDaysAgo: number) => {
+    const root = await createSession(db, userId);
+    const rotated = await rotateSessionByToken(db, root.refreshToken);
+    if (rotated.kind !== 'rotated') throw new Error('setup rotation failed');
+    await backdate(root.sessionId, daysAgo(startDaysAgo));
+    // The live row keeps a future expiry, as a row from before the caps would.
+    await backdate(rotated.session.sessionId, daysAgo(lastRefreshDaysAgo));
+    return rotated.session;
+  };
+
+  /** The family's sign-in time plus 30 days, read from the family's first row. */
+  const familyEndMillis = async (sessionId: string): Promise<number> => {
+    const [row] = await db
+      .select({ familyId: s.sessions.familyId })
+      .from(s.sessions)
+      .where(eq(s.sessions.id, sessionId));
+    if (!row) throw new Error('session not found');
+    const [root] = await db
+      .select({ createdAt: s.sessions.createdAt })
+      .from(s.sessions)
+      .where(eq(s.sessions.id, row.familyId));
+    if (!root) throw new Error('family root not found');
+    return DateTime.fromMillis(dbTimestampToMillis(root.createdAt)).plus({ days: 30 }).toMillis();
+  };
+
+  it('refuses to rotate a family older than 30 days even if refreshed daily', async () => {
+    const live = await familyWithLiveRow(31, 1);
+    await expect(rotateSessionByToken(db, live.refreshToken)).resolves.toEqual({
+      kind: 'invalid',
+    });
+  });
+
+  it('refuses to rotate a session idle for 7 days', async () => {
+    const live = await familyWithLiveRow(8, 7);
+    await expect(rotateSessionByToken(db, live.refreshToken)).resolves.toEqual({
+      kind: 'invalid',
+    });
+  });
+
+  it('the sid check refuses a family past the absolute cap', async () => {
+    const live = await familyWithLiveRow(31, 1);
+    await expect(isSessionActive(db, { sessionId: live.sessionId, userId })).resolves.toBe(false);
+  });
+
+  it('the sid check refuses a session idle for 7 days', async () => {
+    const live = await familyWithLiveRow(8, 7);
+    await expect(isSessionActive(db, { sessionId: live.sessionId, userId })).resolves.toBe(false);
+  });
+
+  it('caps a rotation near the absolute end at the family end', async () => {
+    const live = await familyWithLiveRow(29, 0);
+    const outcome = await rotateSessionByToken(db, live.refreshToken);
+    expect(outcome.kind).toBe('rotated');
+    if (outcome.kind !== 'rotated') return;
+    expect(DateTime.fromISO(outcome.session.expiresAt).toMillis()).toBe(
+      await familyEndMillis(outcome.session.sessionId),
+    );
+    // About a day left, not a fresh 30 days.
+    expect(DateTime.fromISO(outcome.session.expiresAt).diffNow('days').days).toBeLessThan(1.1);
+  });
+
+  it('a rotation inside both caps still works and keeps the family end', async () => {
+    const live = await familyWithLiveRow(10, 6);
+    await expect(isSessionActive(db, { sessionId: live.sessionId, userId })).resolves.toBe(true);
+    const outcome = await rotateSessionByToken(db, live.refreshToken);
+    expect(outcome.kind).toBe('rotated');
+    if (outcome.kind !== 'rotated') return;
+    await expect(
+      isSessionActive(db, { sessionId: outcome.session.sessionId, userId }),
+    ).resolves.toBe(true);
+    expect(DateTime.fromISO(outcome.session.expiresAt).toMillis()).toBe(
+      await familyEndMillis(outcome.session.sessionId),
+    );
   });
 });
