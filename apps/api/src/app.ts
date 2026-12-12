@@ -1,20 +1,14 @@
 import { createHash } from 'node:crypto';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { sql } from 'drizzle-orm';
-import { getCookie } from 'hono/cookie';
 import { type AiConfig } from '@gymos/ai';
 import { schema as s } from '@gymos/db';
-import {
-  createEmailSender,
-  isSessionActive,
-  resolvePrincipal,
-  type Principal,
-} from '@gymos/modules/identity';
+import { createEmailSender, resolvePrincipal, type Principal } from '@gymos/modules/identity';
 import { getManifestForOrg } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
-import { clearAuthCookies, setAccessCookie, setRefreshCookie } from './auth-cookies';
-import { ACCESS_COOKIE_NAME } from './auth/constants';
-import { issueAccessToken, verifyAccessToken } from './auth/jwt';
+import { setAccessCookie, setRefreshCookie } from './auth-cookies';
+import { issueAccessToken } from './auth/jwt';
+import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
@@ -190,58 +184,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   registerConfigRoutes(app, bind);
   registerAuthRoutes(app, bind);
 
-  app.use('/v1/*', async (c: AppContext, next) => {
-    if (c.req.path === '/v1/config/public') return next();
-    if (
-      c.req.path === '/v1/auth/login' ||
-      c.req.path === '/v1/auth/refresh' ||
-      c.req.path === '/v1/auth/logout' ||
-      c.req.path === '/v1/auth/signup/coach/start' ||
-      c.req.path === '/v1/auth/signup/coach/confirm' ||
-      c.req.path === '/v1/auth/signup/coach/resend' ||
-      c.req.path === '/v1/auth/password/forgot' ||
-      c.req.path === '/v1/auth/password/reset'
-    ) {
-      return next();
-    }
-
-    const header = c.req.header('authorization');
-    const bearer = header?.match(/^Bearer\s+(.+)$/i)?.[1];
-    const fromCookie = getCookie(c, ACCESS_COOKIE_NAME);
-    const accessToken =
-      bearer !== undefined && bearer.length > 0
-        ? bearer
-        : fromCookie !== undefined && fromCookie.length > 0
-          ? fromCookie
-          : undefined;
-    if (accessToken === undefined) {
-      return problemResponse(c, 401, 'AUTH_REQUIRED', 'Sign in to use the app');
-    }
-    const claims = await verifyAccessToken(accessToken, env.JWT_ACCESS_SECRET);
-    if (claims === null) {
-      return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
-    }
-
-    const sessionLive = await isSessionActive(db, {
-      sessionId: claims.sid,
-      userId: claims.sub,
-    });
-    if (!sessionLive) {
-      clearAuthCookies(c);
-      return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
-    }
-
-    if (c.req.method !== 'GET') {
-      const site = c.req.header('sec-fetch-site');
-      if (site !== undefined && site !== 'same-origin' && site !== 'none') {
-        return problemResponse(c, 403, 'CROSS_SITE_BLOCKED', 'Cross-site requests are not allowed');
-      }
-    }
-
-    const principal = await resolvePrincipal(db, claims.sub);
-    c.set('principal', principal);
-    return next();
-  });
+  app.use('/v1/*', createAuthMiddleware(db, env));
 
   app.use('/v1/*', async (c: AppContext, next) => {
     if (c.req.method !== 'POST' && c.req.method !== 'PUT') return next();
