@@ -6,7 +6,7 @@ import { schema as s } from '@gymos/db';
 import { createEmailSender, resolvePrincipal, type Principal } from '@gymos/modules/identity';
 import { getManifestForOrg } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
-import { setAccessCookie, setHintCookie, setRefreshCookie } from './auth-cookies';
+import { setAccessCookie, setHintCookie, setRefreshCookie, wantsBodyTokens } from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
 import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
@@ -157,12 +157,12 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
       Math.floor(sessionExpMs / 1000),
       maxAgeSec,
     );
-    return c.json({
-      accessToken: token,
-      expiresIn,
-      refreshToken: session.refreshToken,
-      me: meResponse(principal, tenant),
-    });
+    const me = meResponse(principal, tenant);
+    return c.json(
+      wantsBodyTokens(c)
+        ? { accessToken: token, expiresIn, refreshToken: session.refreshToken, me }
+        : { expiresIn, me },
+    );
   };
 
   const bind: RouteBind = {

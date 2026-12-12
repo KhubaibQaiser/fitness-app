@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, seed, type Db } from '@gymos/db';
 import {
   createMemoryEmailSender,
@@ -88,6 +89,7 @@ describe('coach signup + password reset API', () => {
 
     const confirm = await req('/v1/auth/signup/coach/confirm', {
       method: 'POST',
+      headers: { [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
       json: { email: 'api-coach@example.com', code },
     });
     expect(confirm.status).toBe(200);

@@ -1,4 +1,5 @@
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import {
   ACCESS_COOKIE_NAME,
   HINT_COOKIE_NAME,
@@ -15,6 +16,16 @@ export const readRefreshToken = (c: AppContext): string | undefined => {
   if (fromHeader !== undefined && fromHeader.length > 0) return fromHeader;
   return undefined;
 };
+
+/**
+ * ADR-0029 Z1: tokens go in a response body only to native, a request that sent the body-transport
+ * header and carried no session cookie (even an empty one). So a refresh token read from a cookie is
+ * never echoed, and web never holds a token in JavaScript.
+ */
+export const wantsBodyTokens = (c: AppContext): boolean =>
+  c.req.header(TOKEN_TRANSPORT_HEADER) === TOKEN_TRANSPORT_BODY &&
+  getCookie(c, ACCESS_COOKIE_NAME) === undefined &&
+  getCookie(c, REFRESH_COOKIE_NAME) === undefined;
 
 /**
  * `Lax`, not `Strict`: WebKit drops `SameSite=Strict` cookies across browser

@@ -59,9 +59,13 @@ export type Me = {
 
 /** Response from /v1/auth/login and /v1/auth/refresh. */
 export type AuthTokens = {
-  accessToken: string;
+  /**
+   * Native only (ADR-0029 Z1): sent only to a request with the body-transport header and no
+   * session cookie. Web gets no token in a body; its HttpOnly cookies carry the session.
+   */
+  accessToken?: string;
   expiresIn: number;
-  /** Present for mobile clients and also echoed for web (cookie is authoritative on web). */
+  /** Native only, under the same rule as `accessToken`. */
   refreshToken?: string;
   me: Me;
 };
