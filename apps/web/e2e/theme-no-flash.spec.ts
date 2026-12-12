@@ -8,8 +8,18 @@ import { GLASS_TINTS } from '../../../packages/ui/src/glass-deck/tuning';
  * what paints first. With every JS chunk held the page is painted but not hydrated: the body, the sky (floor
  * and both pools) and the inherited text colour must already be the stored mode's, and stay the same once
  * React hydrates, with no hydration error. The shell's glass bars draw only after `me` loads, so `/v1/*` is
- * answered in the browser and the bar is checked after hydration. Needs no API.
+ * answered in the browser and the bar is checked after hydration.
+ *
+ * `/login` needs no API and always runs. The signed-in `/` needs one: its layout fetches `me` on the server,
+ * which a browser route cannot answer, and with no API the page is a 500. Those cases skip, saying why, unless
+ * the in-memory API and delay proxy of route-skeletons.spec.ts are up (CI's smoke job has none). See
+ * scripts/perf/README.md.
  */
+
+const apiUp =
+  process.env.E2E_API_DELAY_URL !== undefined && process.env.PILOT_COACH_PASSWORD !== undefined;
+const NEEDS_API =
+  'needs E2E_API_DELAY_URL (the delay proxy) and PILOT_COACH_PASSWORD (the in-memory API)';
 
 type Mode = 'light' | 'dark';
 
@@ -79,6 +89,7 @@ for (const route of ROUTES) {
       browser,
       baseURL,
     }) => {
+      test.skip(route.signedIn && !apiUp, NEEDS_API);
       const ctx = await browser.newContext({
         colorScheme: c.os,
         viewport: { width: 1440, height: 900 },
@@ -164,6 +175,7 @@ for (const route of ROUTES) {
   }
 
   test(`${route.path}: the static HTML carries no theme below <html>`, async ({ request }) => {
+    test.skip(route.signedIn && !apiUp, NEEDS_API);
     const res = await request.get(route.path, {
       headers: route.signedIn ? { cookie: 'gymos_refresh=e2e' } : {},
       maxRedirects: 0,
