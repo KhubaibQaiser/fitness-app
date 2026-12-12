@@ -1,5 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError, configureApiClient } from './client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Client from './client';
+
+// The client keeps module state (the in-flight refresh, the signed-out flag, the proactive timer):
+// each test gets a fresh copy, as a new page load would.
+let api: typeof Client.api;
+let ApiError: typeof Client.ApiError;
+let configureApiClient: typeof Client.configureApiClient;
+
+beforeEach(async () => {
+  vi.resetModules();
+  ({ api, ApiError, configureApiClient } = await import('./client'));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 const jsonResponse = (body: unknown, status: number): Response =>
   new Response(JSON.stringify(body), {
@@ -7,7 +23,7 @@ const jsonResponse = (body: unknown, status: number): Response =>
     headers: { 'content-type': 'application/json' },
   });
 
-describe('contracts client — refresh mutex', () => {
+describe('contracts client — native refresh with token hooks', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -18,7 +34,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -57,7 +73,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -90,7 +106,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -130,7 +146,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -162,7 +178,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -228,18 +244,11 @@ describe('contracts client — logout', () => {
     expect(refreshToken).toBeNull();
   });
 
-  it('omits refreshToken when getRefreshToken returns nothing (web cookie path)', async () => {
-    let accessToken: string | null = 'access';
+  it('sends no refreshToken on web (the HttpOnly cookie carries it) and never calls the token hooks', async () => {
+    const getRefreshToken = vi.fn(() => 'refresh-abc');
+    const setAccessToken = vi.fn();
 
-    configureApiClient({
-      baseUrl: '',
-      clientPlatform: 'web',
-      getAccessToken: () => accessToken,
-      setAccessToken: (token) => {
-        accessToken = token;
-      },
-      getRefreshToken: () => null,
-    });
+    configureApiClient({ baseUrl: '', clientPlatform: 'web', getRefreshToken, setAccessToken });
 
     globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
       expect(String(url)).toMatch(/\/v1\/auth\/logout$/);
@@ -249,7 +258,8 @@ describe('contracts client — logout', () => {
 
     await api.logout();
 
-    expect(accessToken).toBeNull();
+    expect(getRefreshToken).not.toHaveBeenCalled();
+    expect(setAccessToken).not.toHaveBeenCalled();
   });
 
   it('logout still clears local tokens when the request fails (this device always signs out)', async () => {
@@ -471,7 +481,8 @@ describe('contracts client — pulse', () => {
     serve(() => new Response(null, { status: 304 }));
     await expect(api.pulse('"abc"')).resolves.toBeNull();
     expect(sentHeaders[0]?.['if-none-match']).toBe('"abc"');
-    expect(sentHeaders[0]?.authorization).toBe('Bearer token');
+    // Web ignores the token hook: the cookie authenticates.
+    expect(sentHeaders[0]?.authorization).toBeUndefined();
   });
 
   it('asks for a scope only when given one', async () => {

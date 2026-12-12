@@ -1,3 +1,5 @@
+import { SESSION_HINT_COOKIE } from '@gymos/core';
+
 /** Cookie + header names for the session auth transport. */
 
 /** HttpOnly access JWT cookie (web). Mobile uses Authorization: Bearer instead. */
@@ -14,4 +16,4 @@ export const REFRESH_HEADER_NAME = 'x-refresh-token';
  * `<accessExp>.<sessionExp>` in epoch seconds, or `signed-out` (written by the client). UX only;
  * the API stays the authority. Read by `readSessionHint` in `@gymos/contracts`.
  */
-export const HINT_COOKIE_NAME = 'gymos_hint';
+export const HINT_COOKIE_NAME = SESSION_HINT_COOKIE;

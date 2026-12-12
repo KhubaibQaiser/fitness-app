@@ -1,13 +1,13 @@
+import { SESSION_HINT_COOKIE } from '@gymos/core';
 import type * as T from './types';
 
 /**
  * Typed API client — the ONLY http transport feature code may use
  * (raw fetch is lint-banned in packages/app).
  *
- * Web (default): relative URLs, same-origin cookies for refresh (`gymos_refresh`)
- * and access (`gymos_access`) JWTs; in-memory access token is still set after
- * login/refresh for Bearer when present. On reload the HttpOnly access cookie
- * authenticates without a prior refresh.
+ * Web (default): relative URLs; the HttpOnly `gymos_access` and `gymos_refresh` cookies carry the
+ * session. Web never holds a token in JavaScript and sends no `Authorization` header (ADR-0029 Z2);
+ * any token in a response body is ignored. The readable `gymos_hint` cookie tells it when to refresh.
  * Mobile: call `configureApiClient` with an absolute `baseUrl` and secure-store
  * backed token getters/setters.
  */
@@ -28,7 +28,7 @@ export class ApiError extends Error {
 }
 
 /** The web session hint cookie (ADR-0029 Decision 1). Page script can read and write it. */
-export const SESSION_HINT_COOKIE = 'gymos_hint';
+export { SESSION_HINT_COOKIE };
 
 /** Expiries in epoch seconds, or the client-written `signed-out` marker. */
 export type SessionHint =
@@ -56,6 +56,10 @@ export const readSessionHint = (cookieString: string): SessionHint | null => {
 export const isSessionHintLive = (hint: SessionHint | null, nowMs: number): boolean =>
   hint?.kind === 'session' && hint.sessionExp * 1000 > nowMs;
 
+/** This browser's hint; null where there is no `document` (native, server render) or no hint. */
+export const currentSessionHint = (): SessionHint | null =>
+  typeof document === 'undefined' ? null : readSessionHint(document.cookie);
+
 const uuid = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -64,34 +68,44 @@ const uuid = (): string =>
 type ClientConfig = {
   baseUrl: string;
   clientPlatform: 'web' | 'mobile';
-  /** Return the current access token (Bearer), or null. */
-  getAccessToken: () => string | null | Promise<string | null>;
-  /** Persist a new access token (or clear with null). */
-  setAccessToken: (token: string | null) => void | Promise<void>;
-  /** Return the raw refresh token for native clients (web uses httpOnly cookie). */
+  /** Native only: the current access token (Bearer), or null. Web never reads it. */
+  getAccessToken?: () => string | null | Promise<string | null>;
+  /** Native only: persist a new access token (or clear with null). Web never writes one. */
+  setAccessToken?: (token: string | null) => void | Promise<void>;
+  /** Native only: the raw refresh token (web uses the HttpOnly cookie). */
   getRefreshToken?: () => string | null | Promise<string | null>;
-  /** Persist refresh token on native (web ignores — cookie handles it). */
+  /** Native only: persist the refresh token. */
   setRefreshToken?: (token: string | null) => void | Promise<void>;
-  /** Called after a hard auth failure (refresh also failed). */
+  /** Called once after a hard auth failure (refresh also failed). */
   onAuthFailure?: () => void;
 };
 
-let memoryAccessToken: string | null = null;
-
-let config: ClientConfig = {
-  baseUrl: '',
-  clientPlatform: 'web',
-  getAccessToken: () => memoryAccessToken,
-  setAccessToken: (token) => {
-    memoryAccessToken = token;
-  },
-};
+let config: ClientConfig = { baseUrl: '', clientPlatform: 'web' };
 
 export const configureApiClient = (next: Partial<ClientConfig>): void => {
   config = { ...config, ...next };
 };
 
 export const getApiClientConfig = (): Readonly<ClientConfig> => config;
+
+const isNative = (): boolean => config.clientPlatform === 'mobile';
+
+/** The Bearer token to send: native only. */
+const bearerToken = async (): Promise<string | null> =>
+  isNative() ? ((await config.getAccessToken?.()) ?? null) : null;
+
+/** Native keeps the body's tokens; web ignores them, its cookies carry the session. */
+const storeTokens = async (data: T.AuthTokens): Promise<void> => {
+  if (!isNative()) return;
+  await config.setAccessToken?.(data.accessToken);
+  if (data.refreshToken) await config.setRefreshToken?.(data.refreshToken);
+};
+
+const clearTokens = async (): Promise<void> => {
+  if (!isNative()) return;
+  await config.setAccessToken?.(null);
+  await config.setRefreshToken?.(null);
+};
 
 type RequestOptions = {
   idempotent?: boolean;
@@ -116,26 +130,60 @@ const throwApiError = async (response: Response): Promise<never> => {
 };
 
 /**
- * In-flight refresh promise, shared by every caller that hits a 401 at the
- * same time. Without this, N concurrent requests each losing their access
- * token would fire N `/v1/auth/refresh` calls — wasting a refresh-token
- * rotation per extra call and racing the server's reuse detection. Only the
- * first caller performs the network call; everyone else awaits its result.
+ * In-flight refresh promise, shared by every caller in this tab. Without this, N concurrent
+ * requests each losing their access token would fire N `/v1/auth/refresh` calls — wasting a
+ * refresh-token rotation per extra call and racing the server's reuse detection. Only the first
+ * caller performs the network call; everyone else awaits its result.
  */
 let inFlightRefresh: Promise<boolean> | null = null;
 
 /** How long a refresh that lost a race waits for the winner's new token to be stored. */
 const REFRESH_RACE_RETRY_MS = 250;
 
+/** Web Locks name shared by every tab of the app (ADR-0029 Decision 1). */
+const REFRESH_LOCK = 'gymos-refresh';
+
+/** The proactive refresh runs this long before the access token expires. */
+const PROACTIVE_LEAD_MS = 60_000;
+
+/**
+ * No proactive or pre-request refresh runs this soon after a successful one. A client clock ahead
+ * of the server reads every new hint as already due; without this gap it would refresh in a loop.
+ * A 401 still refreshes, once per request.
+ */
+const MIN_REFRESH_GAP_MS = 30_000;
+
+/** When the last refresh succeeded (this tab's clock); 0 before any. */
+let lastRefreshAt = 0;
+
+const inRefreshGap = (now: number): boolean => now - lastRefreshAt < MIN_REFRESH_GAP_MS;
+
+/** The hint as a comparable value; `"null"` when there is none (always, on native). */
+const hintKey = (): string => JSON.stringify(currentSessionHint());
+
+/**
+ * Set when a refresh failed for good: the hint it failed under. While the hint is unchanged nothing
+ * refreshes and `onAuthFailure` does not fire again, so the app signs out once. A sign-in clears it,
+ * and so does a new hint (another tab signed in; this tab shares its cookies).
+ */
+let signedOutUnder: string | null = null;
+
+const isSignedOut = (): boolean => {
+  if (signedOutUnder === null) return false;
+  if (signedOutUnder === hintKey()) return true;
+  signedOutUnder = null;
+  return false;
+};
+
 const requestRefresh = async (): Promise<Response> => {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
-    'x-client-version': config.clientPlatform === 'mobile' ? 'pilot-mobile' : 'pilot-web',
+    'x-client-version': isNative() ? 'pilot-mobile' : 'pilot-web',
     'x-client-platform': config.clientPlatform,
   };
   const body: { refreshToken?: string } = {};
-  if (config.getRefreshToken) {
-    const refresh = await config.getRefreshToken();
+  if (isNative()) {
+    const refresh = await config.getRefreshToken?.();
     if (refresh) body.refreshToken = refresh;
   }
 
@@ -161,8 +209,8 @@ const performRefresh = async (): Promise<boolean> => {
     // Still racing: do NOT clear tokens or trigger onAuthFailure, the session is alive.
     if (problem?.code === 'REFRESH_RACE') return false;
     if (response.status === 401 || response.status === 403) {
-      await config.setAccessToken(null);
-      await config.setRefreshToken?.(null);
+      signedOutUnder = hintKey();
+      await clearTokens();
       config.onAuthFailure?.();
       return false;
     }
@@ -174,36 +222,125 @@ const performRefresh = async (): Promise<boolean> => {
       problem?.requestId,
     );
   }
-  const data = (await response.json()) as T.AuthTokens;
-  await config.setAccessToken(data.accessToken);
-  if (data.refreshToken) await config.setRefreshToken?.(data.refreshToken);
+  lastRefreshAt = Date.now();
+  // Web reads nothing from the body: the response's cookies are the new session.
+  if (isNative()) await storeTokens((await response.json()) as T.AuthTokens);
+  else scheduleProactiveRefresh();
   return true;
 };
 
-const refreshAccessToken = (): Promise<boolean> => {
-  inFlightRefresh ??= performRefresh().finally(() => {
+/**
+ * Across tabs: one tab at a time refreshes under the `gymos-refresh` lock. A tab that waited
+ * re-reads the hint and skips the call when another tab refreshed meanwhile.
+ */
+const refreshAcrossTabs = async (): Promise<boolean> => {
+  // Deliberate fallback, not an error: without the Web Locks API (native, older browsers) the in-tab
+  // single flight is the only guard, and a second tab's refresh ends in REFRESH_RACE, retried once.
+  if (isNative() || typeof navigator === 'undefined' || !('locks' in navigator)) {
+    return performRefresh();
+  }
+  const seen = hintKey();
+  return navigator.locks.request(REFRESH_LOCK, () =>
+    hintKey() !== seen && isSessionHintLive(currentSessionHint(), Date.now())
+      ? true
+      : performRefresh(),
+  );
+};
+
+/**
+ * The one refresh path (ADR-0029 Decision 1): every caller in the tab awaits the same refresh,
+ * tabs take turns under a lock, and after a failed refresh nothing refreshes again until a new
+ * sign-in. Never refreshes while the hint says `signed-out`. Resolves true when the session is fresh.
+ */
+export const ensureFreshSession = (): Promise<boolean> => {
+  if (isSignedOut() || currentSessionHint()?.kind === 'signed-out') return Promise.resolve(false);
+  inFlightRefresh ??= refreshAcrossTabs().finally(() => {
     inFlightRefresh = null;
   });
   return inFlightRefresh;
 };
 
-/** One authenticated call, refreshing once on a 401. The caller reads the status. */
+/** The `accessExp` the proactive timer was last set for; a new one starts a new timer. */
+let proactiveFor: number | null = null;
+let proactiveTimer: ReturnType<typeof setTimeout> | undefined;
+
+const runProactiveRefresh = (): void => {
+  if (document.visibilityState !== 'visible') {
+    // A hidden tab waits: it refreshes when shown, or the next request refreshes first.
+    document.addEventListener('visibilitychange', runProactiveRefresh, { once: true });
+    return;
+  }
+  const hint = currentSessionHint();
+  // Another tab may have refreshed already: only a hint that is still due refreshes.
+  const now = Date.now();
+  if (
+    hint?.kind !== 'session' ||
+    hint.accessExp * 1000 - PROACTIVE_LEAD_MS > now ||
+    inRefreshGap(now)
+  ) {
+    scheduleProactiveRefresh();
+    return;
+  }
+  ensureFreshSession().catch((error: unknown) => {
+    // Safe to drop here: the next request meets the expired token, refreshes and reports the error.
+    console.warn('[gymos] proactive session refresh failed', error);
+  });
+};
+
+/** Web: refresh about 60 s before the access token expires, while the tab is visible. */
+const scheduleProactiveRefresh = (): void => {
+  if (isNative() || typeof document === 'undefined') return;
+  const hint = currentSessionHint();
+  if (hint?.kind !== 'session' || !isSessionHintLive(hint, Date.now())) return;
+  if (proactiveFor === hint.accessExp) return;
+  proactiveFor = hint.accessExp;
+  clearTimeout(proactiveTimer);
+  const now = Date.now();
+  proactiveTimer = setTimeout(
+    runProactiveRefresh,
+    Math.max(
+      0,
+      hint.accessExp * 1000 - PROACTIVE_LEAD_MS - now,
+      lastRefreshAt + MIN_REFRESH_GAP_MS - now,
+    ),
+  );
+};
+
+/** Web: the hint says the access token has expired, so refresh before spending a request on a 401. */
+const accessExpired = (): boolean => {
+  if (isNative()) return false;
+  const hint = currentSessionHint();
+  const now = Date.now();
+  return (
+    hint?.kind === 'session' &&
+    isSessionHintLive(hint, now) &&
+    hint.accessExp * 1000 <= now &&
+    !inRefreshGap(now)
+  );
+};
+
+/** One authenticated call, refreshing at most once. The caller reads the status. */
 const send = async (
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
   options: RequestOptions = {},
 ): Promise<Response> => {
+  const authed = options.skipAuth !== true;
+  // A refresh before the call counts as its one refresh.
+  const refreshedFirst = authed && options._retried !== true && accessExpired();
+  if (refreshedFirst) await ensureFreshSession();
+
   const headers: Record<string, string> = {
     ...options.headers,
-    'x-client-version': config.clientPlatform === 'mobile' ? 'pilot-mobile' : 'pilot-web',
+    'x-client-version': isNative() ? 'pilot-mobile' : 'pilot-web',
     'x-client-platform': config.clientPlatform,
   };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (options.idempotent === true) headers['idempotency-key'] = uuid();
 
-  if (options.skipAuth !== true) {
-    const token = await config.getAccessToken();
+  if (authed) {
+    const token = await bearerToken();
     if (token) headers.authorization = `Bearer ${token}`;
   }
 
@@ -213,9 +350,10 @@ const send = async (
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
+  scheduleProactiveRefresh();
 
-  if (response.status === 401 && options.skipAuth !== true && options._retried !== true) {
-    const refreshed = await refreshAccessToken();
+  if (response.status === 401 && authed && options._retried !== true && !refreshedFirst) {
+    const refreshed = await ensureFreshSession();
     if (refreshed) return send(method, path, body, { ...options, _retried: true });
   }
   return response;
@@ -233,36 +371,17 @@ const request = async <TResponse>(
 };
 
 const requestBlob = async (path: string): Promise<Blob> => {
-  const headers: Record<string, string> = {
-    'x-client-version': config.clientPlatform === 'mobile' ? 'pilot-mobile' : 'pilot-web',
-    'x-client-platform': config.clientPlatform,
-  };
-  const token = await config.getAccessToken();
-  if (token) headers.authorization = `Bearer ${token}`;
-
-  let response = await fetch(`${config.baseUrl}${path}`, {
-    method: 'GET',
-    credentials: 'same-origin',
-    headers,
-  });
-
-  if (response.status === 401) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      const retryHeaders = { ...headers };
-      const next = await config.getAccessToken();
-      if (next) retryHeaders.authorization = `Bearer ${next}`;
-      else delete retryHeaders.authorization;
-      response = await fetch(`${config.baseUrl}${path}`, {
-        method: 'GET',
-        credentials: 'same-origin',
-        headers: retryHeaders,
-      });
-    }
-  }
-
+  const response = await send('GET', path);
   if (!response.ok) await throwApiError(response);
   return response.blob();
+};
+
+/** A new sign-in on this device: refreshing is allowed again and the session's tokens are kept. */
+const signedIn = async (data: T.AuthTokens): Promise<T.AuthTokens> => {
+  signedOutUnder = null;
+  await storeTokens(data);
+  scheduleProactiveRefresh();
+  return data;
 };
 
 export const api = {
@@ -273,9 +392,7 @@ export const api = {
       { email, password },
       { skipAuth: true },
     );
-    await config.setAccessToken(data.accessToken);
-    if (data.refreshToken) await config.setRefreshToken?.(data.refreshToken);
-    return data;
+    return signedIn(data);
   },
   signupCoachStart: (input: T.SignupCoachStartInput) =>
     request<{ ok: boolean }>('POST', '/v1/auth/signup/coach/start', input, { skipAuth: true }),
@@ -286,9 +403,7 @@ export const api = {
       { email, code },
       { skipAuth: true },
     );
-    await config.setAccessToken(data.accessToken);
-    if (data.refreshToken) await config.setRefreshToken?.(data.refreshToken);
-    return data;
+    return signedIn(data);
   },
   signupCoachResend: (email: string) =>
     request<{ ok: boolean }>('POST', '/v1/auth/signup/coach/resend', { email }, { skipAuth: true }),
@@ -303,15 +418,14 @@ export const api = {
     ),
   logout: async (): Promise<void> => {
     const body: { refreshToken?: string } = {};
-    if (config.getRefreshToken) {
-      const refresh = await config.getRefreshToken();
+    if (isNative()) {
+      const refresh = await config.getRefreshToken?.();
       if (refresh) body.refreshToken = refresh;
     }
     try {
       await request<{ ok: boolean }>('POST', '/v1/auth/logout', body, { skipAuth: true });
     } finally {
-      await config.setAccessToken(null);
-      await config.setRefreshToken?.(null);
+      await clearTokens();
     }
   },
   logoutAll: async (): Promise<void> => {
@@ -320,14 +434,10 @@ export const api = {
     } catch (e) {
       // Any other failure keeps the tokens: nothing is confirmed, and a retry needs them. A 401 means this
       // session is already gone, so there is nothing left to retry.
-      if (e instanceof ApiError && e.status === 401) {
-        await config.setAccessToken(null);
-        await config.setRefreshToken?.(null);
-      }
+      if (e instanceof ApiError && e.status === 401) await clearTokens();
       throw e;
     }
-    await config.setAccessToken(null);
-    await config.setRefreshToken?.(null);
+    await clearTokens();
   },
   publicConfig: () =>
     request<T.PublicConfig>('GET', '/v1/config/public', undefined, { skipAuth: true }),
