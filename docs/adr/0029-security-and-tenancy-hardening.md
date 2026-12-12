@@ -1,6 +1,6 @@
 # ADR-0029: Web sign-in by cookies only, then security and tenancy hardening
 
-- **Status**: Proposed
+- **Status**: Accepted (owner, 2026-12-13)
 - **Date**: 2026-12-13
 - **Relates to**: [ADR-0002](0002-jwt-refresh-sessions.md) (keeps its token model; changes its web transport and lifetimes), [ADR-0003](0003-shared-schema-tenant-isolation.md) (finishes its "dedicated API role" follow-up), [ADR-0004](0004-tenant-config-registry.md) (kept), [ADR-0016](0016-vercel-api-hosting-and-cron-worker.md) (kept), [ADR-0028](0028-static-route-shells-and-suspense-queries.md) (proposed; its route gate depends on tasks Z3 and Z5 here; the link resolves once both ADRs merge). Rulings O147, O148 and O149 (sign-in proxy and migrations merge on the owner's word) and O350 to O361 (the 2026-12-13 rulings) in `docs/revamp/rulings.md`.
 
