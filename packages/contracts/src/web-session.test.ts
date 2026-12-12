@@ -363,3 +363,113 @@ describe('ensureFreshSession (ADR-0029 Z2)', () => {
     });
   });
 });
+
+describe('sign-out without a GET (ADR-0029 Z5)', () => {
+  /** A fake API that may be offline; a logout that arrives revokes and clears the hint, as its Set-Cookie would. */
+  const api = (doc: FakeDocument) => {
+    const state = { online: false, logouts: 0, refreshes: 0, revoked: false };
+    globalThis.fetch = vi.fn((url: string | URL) => {
+      const path = String(url);
+      if (!state.online) return Promise.reject(new TypeError('Failed to fetch'));
+      if (path.endsWith('/v1/auth/logout')) {
+        state.logouts += 1;
+        state.revoked = true;
+        doc.cookie = '';
+        return Promise.resolve(jsonResponse({ ok: true }, 200));
+      }
+      if (path.endsWith('/v1/auth/refresh')) state.refreshes += 1;
+      return Promise.resolve(unauthorized());
+    }) as unknown as typeof fetch;
+    return state;
+  };
+
+  it('a failed logout marks the browser signed out; a reload does not refresh; the next online load revokes', async () => {
+    const doc = browser(hint(nowSec() - 10));
+    const state = api(doc);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const tab = await loadTab();
+    await expect(tab.api.logout()).rejects.toBeInstanceOf(TypeError);
+    tab.markSignedOut();
+    expect(tab.currentSessionHint()).toEqual({ kind: 'signed-out' });
+
+    // A reload while still offline: the pending logout fails again and the hint stays; nothing refreshes.
+    const reload = await loadTab();
+    await reload.retryPendingSignOut();
+    await expect(reload.api.me.get()).rejects.toBeInstanceOf(TypeError);
+    expect(reload.currentSessionHint()).toEqual({ kind: 'signed-out' });
+    expect(state.refreshes).toBe(0);
+
+    // Online again: this load sends the logout first; the API revokes and clears every cookie.
+    state.online = true;
+    const online = await loadTab();
+    await online.retryPendingSignOut();
+    expect(state.logouts).toBe(1);
+    expect(state.revoked).toBe(true);
+    expect(online.currentSessionHint()).toBeNull();
+    expect(state.refreshes).toBe(0);
+  });
+
+  it('a load without a signed-out hint sends no logout', async () => {
+    const doc = browser(hint(nowSec() + 900));
+    const state = api(doc);
+    state.online = true;
+    const tab = await loadTab();
+    await tab.retryPendingSignOut();
+    expect(state.logouts).toBe(0);
+  });
+
+  it('a sign-in waits for the pending logout, so its reply cannot clear the new session', async () => {
+    const doc = browser(`${SESSION_HINT_COOKIE}=signed-out`);
+    const order: string[] = [];
+    let answerLogout: () => void = () => undefined;
+    globalThis.fetch = vi.fn((url: string | URL) => {
+      const path = String(url);
+      order.push(path);
+      if (path.endsWith('/v1/auth/logout'))
+        return new Promise<Response>((resolve) => {
+          answerLogout = () => {
+            doc.cookie = '';
+            resolve(jsonResponse({ ok: true }, 200));
+          };
+        });
+      doc.cookie = hint(nowSec() + 900);
+      return Promise.resolve(jsonResponse({ accessToken: 'x' }, 200));
+    }) as unknown as typeof fetch;
+
+    const tab = await loadTab();
+    void tab.retryPendingSignOut();
+    const login = tab.api.login('coach@pilot.local', 'any-password');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(order).toEqual(['/v1/auth/logout']);
+    answerLogout();
+    await login;
+    expect(order).toEqual(['/v1/auth/logout', '/v1/auth/login']);
+    expect(tab.currentSessionHint()?.kind).toBe('session');
+  });
+
+  it('a tab waiting on the refresh lock while another tab signs out does not refresh or sign out again', async () => {
+    const doc = browser(hint(nowSec() - 10));
+    const locks = sharedLocks();
+    vi.stubGlobal('navigator', { locks });
+    const onAuthFailure = vi.fn();
+    const tab = await loadTab();
+    tab.configureApiClient({ onAuthFailure });
+    const { refreshes } = server(doc, () => unauthorized());
+
+    // Another tab holds the lock while it signs out; its logout clears the hint.
+    let release: () => void = () => undefined;
+    void locks.request('gymos-refresh', () => new Promise<void>((resolve) => (release = resolve)));
+    const waiting = tab.api.notifications.unreadCount();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    doc.cookie = '';
+    release();
+
+    await expect(waiting).rejects.toMatchObject({ status: 401 });
+    expect(refreshes()).toBe(0);
+    expect(onAuthFailure).not.toHaveBeenCalled();
+    // And it stays signed out: a later request does not refresh either.
+    await expect(tab.api.notifications.unreadCount()).rejects.toMatchObject({ status: 401 });
+    expect(refreshes()).toBe(0);
+  });
+});

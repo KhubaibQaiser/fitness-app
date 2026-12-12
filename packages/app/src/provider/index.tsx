@@ -7,6 +7,7 @@ import {
   type DehydratedState,
 } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
+import { useSignOutSync } from '../features/auth/use-sign-out-sync';
 import { getSessionPresence, subscribeSessionPresence } from '../features/shell/session-presence';
 
 /**
@@ -44,6 +45,7 @@ export const AppProviders = ({
       }),
     [queryClient],
   );
+  useSignOutSync();
 
   return (
     <QueryClientProvider client={queryClient}>

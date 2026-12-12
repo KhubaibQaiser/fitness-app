@@ -258,11 +258,14 @@ const refreshAcrossTabs = async (): Promise<boolean> => {
     return performRefresh();
   }
   const seen = hintKey();
-  return navigator.locks.request(REFRESH_LOCK, () =>
-    hintKey() !== seen && isSessionHintLive(currentSessionHint(), Date.now())
-      ? true
-      : performRefresh(),
-  );
+  return navigator.locks.request(REFRESH_LOCK, () => {
+    if (hintKey() === seen) return performRefresh();
+    if (isSessionHintLive(currentSessionHint(), Date.now())) return true;
+    // Another tab signed out (or its refresh failed) while this one waited: the hint is gone or says
+    // `signed-out`. This tab ends with it instead of refreshing with no session and signing out again.
+    signedOutUnder = hintKey();
+    return false;
+  });
 };
 
 /**
@@ -393,6 +396,48 @@ const requestBlob = async (path: string): Promise<Blob> => {
   return response.blob();
 };
 
+/** The hint's longest life (a session family's 30 days): `signed-out` stays until a sign-out reaches the API. */
+const SIGNED_OUT_HINT_MAX_AGE_SEC = 30 * 24 * 3600;
+
+/**
+ * Web: marks this browser signed out when the sign-out could not reach the API (ADR-0029 Z5). Page
+ * script cannot delete the HttpOnly session cookies, so it writes `gymos_hint=signed-out`: the proxy
+ * serves /login, nothing refreshes, and the next load sends the logout (`retryPendingSignOut`).
+ */
+export const markSignedOut = (): void => {
+  if (isNative() || typeof document === 'undefined') return;
+  const secure =
+    typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${SESSION_HINT_COOKIE}=signed-out; Path=/; Max-Age=${SIGNED_OUT_HINT_MAX_AGE_SEC}; SameSite=Lax${secure}`;
+};
+
+/** The logout this load is retrying, if any; a sign-in waits for it so its reply cannot clear the new cookies. */
+let pendingSignOut: Promise<void> | null = null;
+
+/**
+ * Web, once per load: a `signed-out` hint means an earlier sign-out never reached the API. Sends it
+ * now; the API revokes the session and clears every cookie, the hint included. A failure keeps the
+ * hint, so the next load tries again.
+ */
+export const retryPendingSignOut = (): Promise<void> => {
+  if (currentSessionHint()?.kind !== 'signed-out') return Promise.resolve();
+  pendingSignOut ??= request<{ ok: boolean }>('POST', '/v1/auth/logout', {}, { skipAuth: true })
+    .then(
+      () => undefined,
+      (error: unknown) => {
+        // Recovered by design: the `signed-out` hint stays, and the next load sends the logout again.
+        console.warn(
+          '[gymos] the pending sign-out did not reach the server; retrying next load',
+          error,
+        );
+      },
+    )
+    .finally(() => {
+      pendingSignOut = null;
+    });
+  return pendingSignOut;
+};
+
 /** A new sign-in on this device: refreshing is allowed again and the session's tokens are kept. */
 const signedIn = async (data: T.AuthTokens): Promise<T.AuthTokens> => {
   signedOutUnder = null;
@@ -403,6 +448,7 @@ const signedIn = async (data: T.AuthTokens): Promise<T.AuthTokens> => {
 
 export const api = {
   login: async (email: string, password: string): Promise<T.AuthTokens> => {
+    await pendingSignOut;
     const data = await request<T.AuthTokens>(
       'POST',
       '/v1/auth/login',
@@ -414,6 +460,7 @@ export const api = {
   signupCoachStart: (input: T.SignupCoachStartInput) =>
     request<{ ok: boolean }>('POST', '/v1/auth/signup/coach/start', input, { skipAuth: true }),
   signupCoachConfirm: async (email: string, code: string): Promise<T.AuthTokens> => {
+    await pendingSignOut;
     const data = await request<T.AuthTokens>(
       'POST',
       '/v1/auth/signup/coach/confirm',
