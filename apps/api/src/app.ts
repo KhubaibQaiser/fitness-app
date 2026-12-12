@@ -6,7 +6,7 @@ import { schema as s } from '@gymos/db';
 import { createEmailSender, resolvePrincipal, type Principal } from '@gymos/modules/identity';
 import { getManifestForOrg } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
-import { setAccessCookie, setRefreshCookie } from './auth-cookies';
+import { setAccessCookie, setHintCookie, setRefreshCookie } from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
 import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
@@ -135,6 +135,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   ) => {
     const principal = await resolvePrincipal(db, userId);
     const tenant = await resolveTenantManifest(principal);
+    const now = Date.now();
     const { token, expiresIn } = await issueAccessToken(
       {
         sub: principal.userId,
@@ -144,10 +145,18 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
         roles: [...principal.actor.roles],
       },
       env.JWT_ACCESS_SECRET,
+      now,
     );
-    const maxAgeSec = Math.max(60, Math.floor((Date.parse(session.expiresAt) - Date.now()) / 1000));
+    const sessionExpMs = Date.parse(session.expiresAt);
+    const maxAgeSec = Math.max(60, Math.floor((sessionExpMs - now) / 1000));
     setRefreshCookie(c, session.refreshToken, maxAgeSec);
     setAccessCookie(c, token);
+    setHintCookie(
+      c,
+      Math.floor(now / 1000) + expiresIn,
+      Math.floor(sessionExpMs / 1000),
+      maxAgeSec,
+    );
     return c.json({
       accessToken: token,
       expiresIn,
