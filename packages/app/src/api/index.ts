@@ -1,6 +1,7 @@
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -29,10 +30,16 @@ import { qk } from './query-keys';
 export { qk };
 export type { ClientScope } from '@gymos/contracts';
 export { pickPreferredPlanId } from './preferred-plan';
-export { usePulse } from './use-pulse';
+export { pulseQueryOptions, usePulse } from './use-pulse';
 
-export const useMe = () =>
-  useQuery({
+/*
+ * Every read hook is `useQuery(xQueryOptions(...))`. Web screens read the same options with
+ * `useSuspenseQuery`, native keeps `useQuery`, and both share one key and one function. The
+ * options carry no `enabled` (useSuspenseQuery rejects it): hooks that wait add it themselves.
+ */
+
+export const meQueryOptions = () =>
+  queryOptions({
     queryKey: qk.me,
     queryFn: api.me.get,
     // Cookie lasts 30d; avoid refetching on every focus / soft nav.
@@ -41,8 +48,12 @@ export const useMe = () =>
     refetchOnWindowFocus: false,
   });
 
-export const usePublicConfig = () =>
-  useQuery({ queryKey: qk.config, queryFn: api.publicConfig, staleTime: 300_000 });
+export const useMe = () => useQuery(meQueryOptions());
+
+export const publicConfigQueryOptions = () =>
+  queryOptions({ queryKey: qk.config, queryFn: api.publicConfig, staleTime: 300_000 });
+
+export const usePublicConfig = () => useQuery(publicConfigQueryOptions());
 
 export const useUpdateMe = () => {
   const queryClient = useQueryClient();
@@ -54,8 +65,10 @@ export const useUpdateMe = () => {
   });
 };
 
-export const useMealInstructions = () =>
-  useQuery({ queryKey: qk.mealInstructions, queryFn: api.me.mealInstructions.get });
+export const mealInstructionsQueryOptions = () =>
+  queryOptions({ queryKey: qk.mealInstructions, queryFn: api.me.mealInstructions.get });
+
+export const useMealInstructions = () => useQuery(mealInstructionsQueryOptions());
 
 export const useSaveMealInstructions = () => {
   const queryClient = useQueryClient();
@@ -67,12 +80,14 @@ export const useSaveMealInstructions = () => {
   });
 };
 
-export const useClients = (q?: string) =>
-  useQuery({
+export const clientsQueryOptions = (q?: string) =>
+  queryOptions({
     queryKey: qk.clients(q),
     queryFn: () => api.clients.list(q),
     placeholderData: keepPreviousData,
   });
+
+export const useClients = (q?: string) => useQuery(clientsQueryOptions(q));
 
 /**
  * Roster v2 in keyset pages of 50; shared by the hook and server prefetch. `query.scope` is the
@@ -91,15 +106,24 @@ export const rosterQueryOptions = (query: Omit<RosterQuery, 'cursor' | 'position
 export const useRoster = (query: Omit<RosterQuery, 'cursor' | 'position'> = {}) =>
   useInfiniteQuery(rosterQueryOptions(query));
 
-export const useClientDetail = (clientId: string) =>
-  useQuery({ queryKey: qk.clientDetail(clientId), queryFn: () => api.clients.detail(clientId) });
+export const clientDetailQueryOptions = (clientId: string) =>
+  queryOptions({
+    queryKey: qk.clientDetail(clientId),
+    queryFn: () => api.clients.detail(clientId),
+  });
 
-export const useVitals = (clientId: string) =>
-  useQuery({ queryKey: qk.vitals(clientId), queryFn: () => api.vitals.list(clientId) });
+export const useClientDetail = (clientId: string) => useQuery(clientDetailQueryOptions(clientId));
+
+export const vitalsQueryOptions = (clientId: string) =>
+  queryOptions({ queryKey: qk.vitals(clientId), queryFn: () => api.vitals.list(clientId) });
+
+export const useVitals = (clientId: string) => useQuery(vitalsQueryOptions(clientId));
 
 /** A client's coach notes, newest first (client page 5.7, 5.10). */
-export const useClientNotes = (clientId: string) =>
-  useQuery({ queryKey: qk.notes(clientId), queryFn: () => api.notes.list(clientId) });
+export const clientNotesQueryOptions = (clientId: string) =>
+  queryOptions({ queryKey: qk.notes(clientId), queryFn: () => api.notes.list(clientId) });
+
+export const useClientNotes = (clientId: string) => useQuery(clientNotesQueryOptions(clientId));
 
 /** Saves a note; the client's notes and Today's cards (which show the newest three) refresh. */
 export const useCreateNote = (clientId: string) => {
@@ -113,86 +137,105 @@ export const useCreateNote = (clientId: string) => {
   });
 };
 
-export const useDueCheckIns = () =>
-  useQuery({ queryKey: qk.dueCheckIns, queryFn: api.checkIns.due, refetchInterval: 60_000 });
+export const dueCheckInsQueryOptions = () =>
+  queryOptions({ queryKey: qk.dueCheckIns, queryFn: api.checkIns.due, refetchInterval: 60_000 });
 
-export const useClientCheckIns = (clientId: string) =>
-  useQuery({
+export const useDueCheckIns = () => useQuery(dueCheckInsQueryOptions());
+
+export const clientCheckInsQueryOptions = (clientId: string) =>
+  queryOptions({
     queryKey: qk.clientCheckIns(clientId),
     queryFn: () => api.checkIns.forClient(clientId),
   });
 
+export const useClientCheckIns = (clientId: string) =>
+  useQuery(clientCheckInsQueryOptions(clientId));
+
 /** Progress (S05): check-ins, vitals and plan publishes on one time axis, with the goal. */
+export const clientProgressQueryOptions = (clientId: string) =>
+  queryOptions({ queryKey: qk.progress(clientId), queryFn: () => api.clients.progress(clientId) });
+
 export const useClientProgress = (clientId: string) =>
-  useQuery({ queryKey: qk.progress(clientId), queryFn: () => api.clients.progress(clientId) });
+  useQuery(clientProgressQueryOptions(clientId));
+
+export const checkInQueryOptions = (checkInId: string) =>
+  queryOptions({ queryKey: qk.checkIn(checkInId), queryFn: () => api.checkIns.get(checkInId) });
 
 /** One check-in; `null` waits (the check-in form has no saved one until its first save). */
 export const useCheckIn = (checkInId: string | null) =>
-  useQuery({
-    queryKey: qk.checkIn(checkInId ?? 'none'),
-    queryFn: () => api.checkIns.get(checkInId ?? ''),
-    enabled: checkInId !== null,
-  });
+  useQuery({ ...checkInQueryOptions(checkInId ?? 'none'), enabled: checkInId !== null });
+
+export const planQueryOptions = (planId: string) =>
+  queryOptions({ queryKey: qk.plan(planId), queryFn: () => api.plans.get(planId) });
 
 export const usePlan = (planId: string | null) =>
-  useQuery({
-    queryKey: qk.plan(planId ?? 'none'),
-    queryFn: () => api.plans.get(planId ?? ''),
-    enabled: planId !== null,
-  });
+  useQuery({ ...planQueryOptions(planId ?? 'none'), enabled: planId !== null });
 
 /** Every plan version of the client, newest first, with its status (F7.5). */
-export const usePlanVersions = (clientId: string) =>
-  useQuery({ queryKey: qk.plans(clientId), queryFn: () => api.plans.list(clientId) });
+export const planVersionsQueryOptions = (clientId: string) =>
+  queryOptions({ queryKey: qk.plans(clientId), queryFn: () => api.plans.list(clientId) });
+
+export const usePlanVersions = (clientId: string) => useQuery(planVersionsQueryOptions(clientId));
 
 /** Each day of the version against its targets, and the days within band (F7.5). */
+export const planDriftQueryOptions = (planId: string) =>
+  queryOptions({ queryKey: qk.planDrift(planId), queryFn: () => api.plans.drift(planId) });
+
 export const usePlanDrift = (planId: string | null) =>
-  useQuery({
-    queryKey: qk.planDrift(planId ?? 'none'),
-    queryFn: () => api.plans.drift(planId ?? ''),
-    enabled: planId !== null,
-  });
+  useQuery({ ...planDriftQueryOptions(planId ?? 'none'), enabled: planId !== null });
 
 /** The version's changes from the client's live version (F7.5). */
+export const planDiffQueryOptions = (planId: string) =>
+  queryOptions({ queryKey: qk.planDiff(planId), queryFn: () => api.plans.diff(planId) });
+
 export const usePlanDiff = (planId: string | null) =>
-  useQuery({
-    queryKey: qk.planDiff(planId ?? 'none'),
-    queryFn: () => api.plans.diff(planId ?? ''),
-    enabled: planId !== null,
+  useQuery({ ...planDiffQueryOptions(planId ?? 'none'), enabled: planId !== null });
+
+/** What saving `restrictions` would flag, without writing (F7.6). */
+export const dietaryPreviewQueryOptions = (clientId: string, restrictions: Restriction[]) =>
+  queryOptions({
+    queryKey: qk.dietaryPreview(clientId, restrictions),
+    queryFn: () => api.dietary.preview(clientId, restrictions),
   });
 
-/** What saving `restrictions` would flag, without writing (F7.6); null fetches nothing. */
+/** `null` fetches nothing. */
 export const useDietaryPreview = (clientId: string, restrictions: Restriction[] | null) =>
   useQuery({
-    queryKey: qk.dietaryPreview(clientId, restrictions ?? []),
-    queryFn: () => api.dietary.preview(clientId, restrictions ?? []),
+    ...dietaryPreviewQueryOptions(clientId, restrictions ?? []),
     enabled: restrictions !== null,
   });
 
-export const useFoods = (q?: string) =>
-  useQuery({
+export const foodsQueryOptions = (q?: string) =>
+  queryOptions({
     queryKey: qk.foods(q),
     queryFn: () => api.foods.list(q),
     staleTime: 300_000,
     placeholderData: keepPreviousData,
   });
 
-export const useNotifications = () =>
-  useQuery({ queryKey: qk.notifications, queryFn: api.notifications.list });
+export const useFoods = (q?: string) => useQuery(foodsQueryOptions(q));
 
-export const useUnreadCount = () =>
-  useQuery({
+export const notificationsQueryOptions = () =>
+  queryOptions({ queryKey: qk.notifications, queryFn: api.notifications.list });
+
+export const useNotifications = () => useQuery(notificationsQueryOptions());
+
+export const unreadCountQueryOptions = () =>
+  queryOptions({
     queryKey: qk.unread,
     queryFn: api.notifications.unreadCount,
     refetchInterval: 30_000,
   });
 
-/**
- * The coach's Today queue. It doesn't poll: `usePulse` invalidates it when something changes. `enabled: false`
- * never fetches (Today's dev fixtures stand in for it).
- */
+export const useUnreadCount = () => useQuery(unreadCountQueryOptions());
+
+/** The coach's Today queue. It doesn't poll: `usePulse` invalidates it when something changes. */
+export const todayQueryOptions = (scope?: ClientScope) =>
+  queryOptions({ queryKey: qk.today(scope), queryFn: () => api.today(scope) });
+
+/** `enabled: false` never fetches (Today's dev fixtures stand in for it). */
 export const useToday = (scope?: ClientScope, enabled = true) =>
-  useQuery({ queryKey: qk.today(scope), queryFn: () => api.today(scope), enabled });
+  useQuery({ ...todayQueryOptions(scope), enabled });
 
 const invalidateClient = (queryClient: ReturnType<typeof useQueryClient>, clientId: string) => {
   void queryClient.invalidateQueries({ queryKey: qk.clientDetail(clientId) });
@@ -250,16 +293,17 @@ export const useCollectSignature = (clientId: string) =>
   useMutation(collectSignatureOptions(useQueryClient(), clientId));
 
 /** The signed-in coach's intake drafts, newest save first (F7.9). */
-export const useIntakeDrafts = () =>
-  useQuery({ queryKey: qk.intakeDrafts, queryFn: api.intakeDrafts.list });
+export const intakeDraftsQueryOptions = () =>
+  queryOptions({ queryKey: qk.intakeDrafts, queryFn: api.intakeDrafts.list });
+
+export const useIntakeDrafts = () => useQuery(intakeDraftsQueryOptions());
+
+export const intakeDraftQueryOptions = (draftId: string) =>
+  queryOptions({ queryKey: qk.intakeDraft(draftId), queryFn: () => api.intakeDrafts.get(draftId) });
 
 /** One draft with its fields, to resume it; idle while `draftId` is null. */
 export const useIntakeDraft = (draftId: string | null) =>
-  useQuery({
-    queryKey: qk.intakeDraft(draftId ?? 'none'),
-    queryFn: () => api.intakeDrafts.get(draftId ?? ''),
-    enabled: draftId !== null,
-  });
+  useQuery({ ...intakeDraftQueryOptions(draftId ?? 'none'), enabled: draftId !== null });
 
 /** Drafts show in their list, on Today and in the pulse counts. */
 const invalidateDraftViews = (queryClient: QueryClient) => {
