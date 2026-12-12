@@ -35,32 +35,49 @@ const request = (path: string, headers: Record<string, string> = {}) =>
     headers: { cookie: 'gymos_refresh=dead; gymos_access=dead', ...headers },
   });
 
-describe('the sign-in proxy with a dead session cookie', () => {
-  it('removes both session cookies at /signed-out and continues to /login', () => {
-    const response = proxy(request('/signed-out', { 'sec-fetch-site': 'same-origin' }));
+describe('the sign-in proxy and /signed-out (ADR-0029 Z5)', () => {
+  // A router prefetch, an RSC fetch and a click all send same-origin GETs; none may end the session.
+  it.each([
+    { 'sec-fetch-site': 'same-origin', 'next-router-prefetch': '1', rsc: '1' },
+    { 'sec-fetch-site': 'same-origin', rsc: '1' },
+    { 'sec-fetch-site': 'same-origin' },
+    {},
+  ])('keeps the session cookies on a GET of /signed-out (%o)', (headers) => {
+    const response = proxy(request('/signed-out', headers));
+    expect(response.headers.getSetCookie()).toEqual([]);
     expect(getRedirectUrl(response)).toBe('http://localhost/login');
-    const cleared = response.headers.getSetCookie().join('\n');
-    expect(cleared).toMatch(/gymos_refresh=;[^\n]*Path=\/;[^\n]*Expires=Thu, 01 Jan 1970/);
-    expect(cleared).toMatch(/gymos_access=;[^\n]*Path=\/;[^\n]*Expires=Thu, 01 Jan 1970/);
   });
-
-  it('also signs out a browser too old to send sec-fetch-site', () => {
-    const response = proxy(request('/signed-out'));
-    expect(getRedirectUrl(response)).toBe('http://localhost/login');
-    expect(response.headers.getSetCookie()).toHaveLength(2);
-  });
-
-  it.each(['cross-site', 'same-site', 'none'])(
-    'does not sign out on a %s request (another site, or a typed address)',
-    (site) => {
-      const response = proxy(request('/signed-out', { 'sec-fetch-site': site }));
-      expect(response.headers.getSetCookie()).toEqual([]);
-      expect(getRedirectUrl(response)).toBeNull();
-    },
-  );
 
   it('still keeps a signed-in visitor off /login', () => {
     expect(getRedirectUrl(proxy(request('/login')))).toBe('http://localhost/');
+  });
+});
+
+describe('the sign-in proxy with a signed-out hint', () => {
+  const signedOut = (path: string) =>
+    proxy(
+      new NextRequest(`http://localhost${path}`, {
+        headers: { cookie: 'gymos_refresh=live; gymos_access=live; gymos_hint=signed-out' },
+      }),
+    );
+
+  it('serves /login although the session cookies are still set, and clears nothing', () => {
+    const response = signedOut('/login');
+    expect(getRedirectUrl(response)).toBeNull();
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it('sends a coach route to /login', () => {
+    expect(getRedirectUrl(signedOut('/clients'))).toBe('http://localhost/login');
+  });
+
+  it('treats a live hint as signed in', () => {
+    const live = proxy(
+      new NextRequest('http://localhost/login', {
+        headers: { cookie: 'gymos_refresh=live; gymos_hint=1.2' },
+      }),
+    );
+    expect(getRedirectUrl(live)).toBe('http://localhost/');
   });
 });
 

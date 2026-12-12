@@ -3,13 +3,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 /** Must match `REFRESH_COOKIE_NAME` in apps/api — HttpOnly session cookie. Presence only. */
 const REFRESH_COOKIE = 'gymos_refresh';
 
-/** Must match `ACCESS_COOKIE_NAME` in apps/api. */
-const ACCESS_COOKIE = 'gymos_access';
+/** Must match `HINT_COOKIE_NAME` in apps/api. Page script writes `signed-out` when a sign-out could not reach the API. */
+const HINT_COOKIE = 'gymos_hint';
 
 /**
- * Where the app goes when the session is over. Removes both session cookies and continues to
- * /login, so a dead cookie can never bounce /login back to / (the "Redirecting…" loop).
- * Local only: it revokes nothing, the API has already rejected or ended the session.
+ * The old sign-out path. It only continues to /login now and changes no cookie, so a router prefetch
+ * of it cannot end a session (ADR-0029 Z5, ADR-0028 probe P7).
  */
 const SIGNED_OUT_PATH = '/signed-out';
 
@@ -28,17 +27,12 @@ const isDevFixturePath = (pathname: string): boolean =>
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const hasSession = request.cookies.has(REFRESH_COOKIE);
+  // A `signed-out` hint means this browser signed out but its cookies are still set: serve /login,
+  // never bounce it back to / (the "Redirecting…" loop).
+  const hasSession =
+    request.cookies.has(REFRESH_COOKIE) && request.cookies.get(HINT_COOKIE)?.value !== 'signed-out';
 
-  // Not for another site's link or image, nor a typed address. A browser too old to send the
-  // header is let through, or it would be stuck behind the dead cookie.
-  const fetchSite = request.headers.get('sec-fetch-site');
-  if (pathname === SIGNED_OUT_PATH && (fetchSite === null || fetchSite === 'same-origin')) {
-    const response = NextResponse.redirect(new URL('/login', request.url));
-    response.cookies.delete(REFRESH_COOKIE);
-    response.cookies.delete(ACCESS_COOKIE);
-    return response;
-  }
+  if (pathname === SIGNED_OUT_PATH) return NextResponse.redirect(new URL('/login', request.url));
 
   if (isDevFixturePath(pathname)) return NextResponse.next();
 
