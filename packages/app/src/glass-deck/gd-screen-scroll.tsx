@@ -7,6 +7,7 @@ import {
   gdScreenScrollWebCss,
   type GdScreenScrollPinRadius,
 } from './gd-screen-scroll-web-css';
+import { useGdDocumentScroll } from './use-gd-document-scroll';
 
 export type GdScreenScrollFoot = 'dock' | 'bar' | 'none';
 
@@ -51,29 +52,33 @@ export const GdScreenScroll = ({
   stickyHeaderIndices,
   keyboardShouldPersistTaps,
   contentContainerStyle,
-}: GdScreenScrollProps) => (
-  <>
-    <style href={GD_SCREEN_SCROLL_STYLE_HREF} precedence="default">
-      {gdScreenScrollWebCss()}
-    </style>
-    <ScrollView
-      ref={ref}
-      onScroll={onScroll}
-      onLayout={onLayout}
-      scrollEventThrottle={scrollEventThrottle}
-      stickyHeaderIndices={stickyHeaderIndices}
-      keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-      contentContainerStyle={contentContainerStyle}
-      showsVerticalScrollIndicator={false}
-      {...({
-        dataSet: {
-          gdScroll: foot,
-          gdWide: wide ? '' : undefined,
-          gdPin: pinned && pinRadius !== undefined ? String(pinRadius) : undefined,
-        },
-      } as object)}
-    >
-      {children}
-    </ScrollView>
-  </>
-);
+}: GdScreenScrollProps) => {
+  // On phone web inside a `GdScreen` the document scrolls: the screen's handlers and ref follow it.
+  const scroll = useGdDocumentScroll({ ref, onScroll, onLayout });
+  return (
+    <>
+      <style href={GD_SCREEN_SCROLL_STYLE_HREF} precedence="default">
+        {gdScreenScrollWebCss()}
+      </style>
+      <ScrollView
+        ref={scroll.ref}
+        onScroll={scroll.onScroll}
+        onLayout={scroll.onLayout}
+        scrollEventThrottle={scrollEventThrottle}
+        stickyHeaderIndices={stickyHeaderIndices}
+        keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+        contentContainerStyle={contentContainerStyle}
+        showsVerticalScrollIndicator={false}
+        {...({
+          dataSet: {
+            gdScroll: foot,
+            gdWide: wide ? '' : undefined,
+            gdPin: pinned && pinRadius !== undefined ? String(pinRadius) : undefined,
+          },
+        } as object)}
+      >
+        {children}
+      </ScrollView>
+    </>
+  );
+};

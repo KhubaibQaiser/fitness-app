@@ -1,4 +1,5 @@
 import { GD_DOCK } from './gd-controls-spec';
+import { GD_PRESS_SCALE } from './gd-motion';
 import { GD_COMPACT_MIN_PX } from './type-roles';
 
 export type GdDockPlace =
@@ -24,8 +25,13 @@ export const gdDockPlace = (windowWidth: number, safeBottom: number): GdDockPlac
   return { layout: 'sidebar', width, inset };
 };
 
-/** The offset the dock enters from (9.3, 9.33): up 24 on the phone, left 24 as the sidebar. */
+/**
+ * Where the dock enters from (9.3, 9.33). The phone dock fades and scales in where it rests and never moves
+ * below that place: from lower down it would dip into the strip at the bottom of the viewport that Safari
+ * samples for its toolbar band, and Safari keeps the band (ADR-0025, owner ruling 8). The sidebar slides in
+ * from 24 to the left.
+ */
 export const gdDockEntranceFrom = (layout: GdDockPlace['layout']) =>
   layout === 'phone'
-    ? { x: 0, y: GD_DOCK.entranceOffsetPx }
-    : { x: -GD_DOCK.entranceOffsetPx, y: 0 };
+    ? { x: 0, y: 0, scale: GD_PRESS_SCALE }
+    : { x: -GD_DOCK.entranceOffsetPx, y: 0, scale: 1 };

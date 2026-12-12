@@ -71,6 +71,8 @@ export const deckLayout = (
   windowHeight: number,
   safeBottom: number,
   contentStart: number = GD_SHELL.pad.start,
+  /** The phone's top safe area: its header starts there (shared 11). Native pads it itself (`safeTop`). */
+  safeTop = 0,
 ): DeckLayout => {
   const bp = gdBreakpoint(windowWidth);
   if (bp === 'phone') {
@@ -84,7 +86,7 @@ export const deckLayout = (
       tabsCompact: false,
       width,
       height: windowHeight,
-      pad: { top: 0, end: 0, bottom: safeBottom + 84, start: 0 },
+      pad: { top: safeTop, end: 0, bottom: safeBottom + 84, start: 0 },
       cols: { start: 0, end: 0, gap: 0 },
       ring: 44,
       top: STACK.peek * 2 + 8,

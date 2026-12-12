@@ -23,20 +23,21 @@ const FALLBACK = cssBezier(GD_BEZIER.controlFallback);
 export const accountWebCss = (): string => {
   const T = '.gd-account';
   return (
-    // Doubled so it outranks Tamagui's one-class atomic defaults (`position: relative`).
+    // The screen's tokens and type; its box is the shared `GdScreen`'s (ADR-0025).
     `${T}${T}{--t-fade:${GD_MS.fade}ms;--t-move:${GD_MS.move}ms;--t-rel:${GD_MS.release}ms;--t-lay:492ms;` +
     `--sp-ui:${FALLBACK};--sp-lay:${FALLBACK};` +
     `--f-ui:${gdFontFace('ui', 400).fontFamily};--f-display:${gdFontFace('display', 650).fontFamily};` +
-    `position:absolute;inset:0;overflow:hidden;color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
+    `color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
     `@supports (transition-timing-function:linear(0,1)){${T}{--sp-ui:${linear('control')};--sp-lay:${linear('layout')};}}` +
     `${T} *{box-sizing:border-box;}` +
     // Focus rings (shared 12, Account 9.3): 2 px `focus`, 3 px inside; choice buttons and rows 2 px inside.
     `${T} [role=button]:focus-visible,${T} button:focus-visible,${T} a:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     `${T} [role=group] [role=button]:focus-visible,${T} .lr:focus-visible,${T} .dzb:focus-visible{outline-offset:-2px;}` +
     `${T} [role=status] [role=button]:focus-visible{outline-color:var(--gd-on-lens);outline-offset:-4px;}` +
-    // The column (3.1); it scrolls in the shared GdScreenScroll, never rounded (O314).
+    // The column (3.1) in the shared screen layer (`GdScreen`, ADR-0025), which owns the safe area and who
+    // scrolls; here only its own spacing. It scrolls in the shared GdScreenScroll, never rounded (O314).
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
-    `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;}` +
+    `${T} .col{padding:12px 16px 0;}` +
     `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:52px;padding:0 0 12px;}` +
     `${T} .h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);margin:0;}` +
     // The offline pill folds in under the head (5.2, state 7).
@@ -109,7 +110,7 @@ export const accountWebCss = (): string => {
     `@media (min-width:1024px){` +
     `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(680px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(680px,100vw - ${GD_SIDE_CLEAR})));}` +
     `${T} .app{max-width:none;}` +
-    `${T} .col{inset:24px auto 0 ${GD_SIDE_START};width:min(680px,calc(100% - ${GD_SIDE_CLEAR}));}${gdSideMoveCss(`${T} .col`)}` +
+    `${T} .col{padding:0;inset:24px auto 0 ${GD_SIDE_START};width:min(680px,calc(100% - ${GD_SIDE_CLEAR}));}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .head{align-items:flex-start;min-height:76px;padding:0;}` +
     `${T} .h1{font-size:48px;line-height:52px;letter-spacing:-.03em;white-space:nowrap;}` +
     `${T} .offl-in{padding:0 0 8px;}` +
