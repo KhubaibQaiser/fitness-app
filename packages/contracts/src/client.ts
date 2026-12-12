@@ -27,6 +27,35 @@ export class ApiError extends Error {
   }
 }
 
+/** The web session hint cookie (ADR-0029 Decision 1). Page script can read and write it. */
+export const SESSION_HINT_COOKIE = 'gymos_hint';
+
+/** Expiries in epoch seconds, or the client-written `signed-out` marker. */
+export type SessionHint =
+  { kind: 'session'; accessExp: number; sessionExp: number } | { kind: 'signed-out' };
+
+/**
+ * Parse `gymos_hint` out of a cookie string (`document.cookie` on web). Returns null when the
+ * cookie is absent or malformed: no hint, so the API decides as usual.
+ */
+export const readSessionHint = (cookieString: string): SessionHint | null => {
+  const prefix = `${SESSION_HINT_COOKIE}=`;
+  const entry = cookieString
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  if (entry === undefined) return null;
+  const value = entry.slice(prefix.length);
+  if (value === 'signed-out') return { kind: 'signed-out' };
+  const match = /^(\d{1,12})\.(\d{1,12})$/.exec(value);
+  if (match === null) return null;
+  return { kind: 'session', accessExp: Number(match[1]), sessionExp: Number(match[2]) };
+};
+
+/** A hint is live when it holds timestamps and `sessionExp` is still in the future. */
+export const isSessionHintLive = (hint: SessionHint | null, nowMs: number): boolean =>
+  hint?.kind === 'session' && hint.sessionExp * 1000 > nowMs;
+
 const uuid = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()

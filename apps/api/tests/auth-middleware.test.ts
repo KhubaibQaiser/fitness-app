@@ -93,7 +93,24 @@ beforeAll(async () => {
   gate.get('/v1/probe', (c) => c.json({ userId: c.get('principal').userId }));
   gate.post('/v1/probe', (c) => c.json({ userId: c.get('principal').userId }));
   gate.get('/v1/config/public', (c) => c.json({ open: true }));
+  // Anything else that gets past the gate answers 200, so a public path shows as "let through".
+  gate.all('*', (c) => c.json({ passed: true }));
 });
+
+const PUBLIC_PATHS = [
+  '/v1/config/public',
+  '/v1/auth/login',
+  '/v1/auth/refresh',
+  '/v1/auth/logout',
+  '/v1/auth/signup/coach/start',
+  '/v1/auth/signup/coach/confirm',
+  '/v1/auth/signup/coach/resend',
+  '/v1/auth/password/forgot',
+  '/v1/auth/password/reset',
+];
+
+const findCookie = (res: Response, name: string): string | undefined =>
+  res.headers.getSetCookie().find((line) => line.startsWith(`${name}=`));
 
 describe('/v1 auth middleware (ADR-0029 Z6)', () => {
   it('is wired into buildApp: GET /v1/me without a token gets 401 AUTH_REQUIRED', async () => {
@@ -105,9 +122,16 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
     );
   });
 
-  it('lets the public paths through without a token', async () => {
-    const res = await gate.request('/v1/config/public');
-    expect(res.status).toBe(200);
+  it('lets exactly the public paths through without a token', async () => {
+    for (const p of PUBLIC_PATHS) {
+      for (const method of ['GET', 'POST']) {
+        const res = await gate.request(p, { method });
+        expect(res.status, `${method} ${p}`).toBe(200);
+      }
+    }
+    for (const p of ['/v1/config/public/', '/v1/auth/login/extra', '/v1/config/publicx']) {
+      await expectProblem(await gate.request(p), 401, 'AUTH_REQUIRED', 'Sign in to use the app');
+    }
   });
 
   it('answers a missing token with 401 AUTH_REQUIRED', async () => {
@@ -137,7 +161,7 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
     );
   });
 
-  it('answers a dead session with 401 and clears both auth cookies', async () => {
+  it('answers a dead session with 401 and clears the auth cookies and the hint', async () => {
     const { accessToken, refreshToken } = await login();
     const out = await app.request('/v1/auth/logout', {
       method: 'POST',
@@ -150,12 +174,33 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
       headers: { authorization: `Bearer ${accessToken}` },
     });
     const cookies = res.headers.getSetCookie();
-    for (const name of ['gymos_access', 'gymos_refresh']) {
+    for (const name of ['gymos_access', 'gymos_refresh', 'gymos_hint']) {
       const cleared = cookies.find((line) => line.startsWith(`${name}=`));
       expect(cleared, name).toBeDefined();
       expect(cleared).toMatch(/Max-Age=0/i);
     }
     await expectProblem(res, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
+  });
+
+  it('checks the token and the session before the site: cross-site POSTs with a dead session or a bad JWT get 401', async () => {
+    const { accessToken, refreshToken } = await login();
+    const out = await app.request('/v1/auth/logout', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    expect(out.status).toBe(200);
+    for (const token of [accessToken, 'not-a-jwt']) {
+      await expectProblem(
+        await gate.request('/v1/probe', {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}`, 'sec-fetch-site': 'cross-site' },
+        }),
+        401,
+        'AUTH_REQUIRED',
+        'Session expired. Please sign in again',
+      );
+    }
   });
 
   it('blocks a cross-site non-GET with 403 CROSS_SITE_BLOCKED, and only that', async () => {
@@ -198,6 +243,94 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
       const res = await gate.request('/v1/probe', { headers });
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ userId });
+    }
+  });
+});
+
+describe('gymos_hint cookie (ADR-0029 Z3)', () => {
+  const parseHint = (line: string | undefined) => {
+    expect(line).toBeDefined();
+    const match = /^gymos_hint=(\d+)\.(\d+);/.exec(line ?? '');
+    expect(match, line).not.toBeNull();
+    const maxAge = /Max-Age=(\d+)/i.exec(line ?? '');
+    return {
+      accessExp: Number(match?.[1]),
+      sessionExp: Number(match?.[2]),
+      maxAge: Number(maxAge?.[1]),
+    };
+  };
+
+  const expectHint = (res: Response, tokens: Tokens) => {
+    const line = findCookie(res, 'gymos_hint');
+    const hint = parseHint(line);
+    const nowSec = Math.floor(Date.now() / 1000);
+    // Access token lives 15 minutes; the session about 30 days.
+    expect(Math.abs(hint.accessExp - (nowSec + 15 * 60))).toBeLessThanOrEqual(5);
+    expect(hint.sessionExp - nowSec).toBeGreaterThan(29 * 24 * 3600);
+    expect(Math.abs(hint.maxAge - (hint.sessionExp - nowSec))).toBeLessThanOrEqual(5);
+    // Max-Age matches the refresh cookie's: both are the session's remaining life.
+    const refresh = findCookie(res, 'gymos_refresh');
+    expect(/Max-Age=(\d+)/i.exec(refresh ?? '')?.[1]).toBe(String(hint.maxAge));
+    expect(line).toMatch(/; Path=\/(;|$)/);
+    expect(line).toMatch(/; SameSite=Lax(;|$)/);
+    expect(line).not.toMatch(/HttpOnly/i);
+    expect(line).not.toMatch(/Secure/i);
+    // Only the two expiries: no token in it.
+    expect(line).not.toContain(tokens.accessToken);
+    expect(line).not.toContain(tokens.refreshToken);
+    return hint;
+  };
+
+  it('login and refresh set the hint with the expiries and attributes; the hint holds no token', async () => {
+    const res = await app.request('/v1/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+    });
+    expect(res.status).toBe(200);
+    const tokens = (await res.json()) as Tokens;
+    expectHint(res, tokens);
+
+    const refreshed = await app.request('/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken: tokens.refreshToken }),
+    });
+    expect(refreshed.status).toBe(200);
+    expectHint(refreshed, (await refreshed.json()) as Tokens);
+  });
+
+  it('is Secure over https, like the session cookies', async () => {
+    const res = await app.request('/v1/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-proto': 'https' },
+      body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+    });
+    expect(res.status).toBe(200);
+    expect(findCookie(res, 'gymos_hint')).toMatch(/; Secure(;|$)/);
+  });
+
+  it('logout and a failed refresh clear the hint with the session cookies', async () => {
+    const { refreshToken } = await login();
+    const out = await app.request('/v1/auth/logout', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    expect(out.status).toBe(200);
+    const failed = await app.request('/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken: 'not-a-real-token' }),
+    });
+    expect(failed.status).toBe(401);
+    for (const res of [out, failed]) {
+      for (const name of ['gymos_access', 'gymos_refresh', 'gymos_hint']) {
+        const cleared = findCookie(res, name);
+        expect(cleared, name).toBeDefined();
+        expect(cleared).toMatch(/Max-Age=0/i);
+        expect(cleared).toMatch(/Path=\//);
+      }
     }
   });
 });
