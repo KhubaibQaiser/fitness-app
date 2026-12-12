@@ -573,6 +573,53 @@ describe('contracts client — body-token transport header (ADR-0029 Z1)', () =>
     expect(access).toBe('fresh');
   });
 
+  it('native omits cookies on every fetch; web keeps same-origin', async () => {
+    const credentialsSeen = (): (RequestCredentials | undefined)[] => {
+      const seen: (RequestCredentials | undefined)[] = [];
+      globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+        seen.push(init?.credentials);
+        const headers = init?.headers as Record<string, string>;
+        if (String(url).endsWith('/v1/auth/refresh')) {
+          return Promise.resolve(
+            jsonResponse({ accessToken: 'fresh', refreshToken: 'r2', expiresIn: 900, me }, 200),
+          );
+        }
+        return Promise.resolve(
+          headers.authorization === 'Bearer fresh'
+            ? jsonResponse({ count: 1 }, 200)
+            : jsonResponse({ code: 'AUTH_REQUIRED', title: 'Missing or expired token' }, 401),
+        );
+      }) as unknown as typeof fetch;
+      return seen;
+    };
+
+    let access: string | null = 'stale';
+    configureApiClient({
+      baseUrl: '',
+      clientPlatform: 'mobile',
+      getAccessToken: () => access,
+      setAccessToken: (token) => {
+        access = token;
+      },
+      getRefreshToken: () => 'refresh-abc',
+      setRefreshToken: () => undefined,
+    });
+    // React Native's XMLHttpRequest replays stored cookies unless the fetch says 'omit'.
+    const native = credentialsSeen();
+    await api.notifications.unreadCount();
+    // The 401 call, the refresh, and the retry.
+    expect(native).toEqual(['omit', 'omit', 'omit']);
+
+    configureApiClient({ clientPlatform: 'web' });
+    const web: (RequestCredentials | undefined)[] = [];
+    globalThis.fetch = vi.fn((_url: string | URL, init?: RequestInit) => {
+      web.push(init?.credentials);
+      return Promise.resolve(jsonResponse({ expiresIn: 900, me }, 200));
+    }) as unknown as typeof fetch;
+    await api.login('coach@example.com', 'pw');
+    expect(web).toEqual(['same-origin']);
+  });
+
   it('web never sends the header', async () => {
     configureApiClient({ baseUrl: '', clientPlatform: 'web' });
     const seen = captureHeaders({ expiresIn: 900, me });

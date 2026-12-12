@@ -104,6 +104,12 @@ const platformHeaders = (): Record<string, string> => ({
   ...(isNative() ? { [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY } : {}),
 });
 
+/**
+ * Native sends no cookies: React Native's XMLHttpRequest replays stored Set-Cookie values unless the
+ * fetch says `omit`, and a request with a session cookie gets no body tokens (ADR-0029 Z1).
+ */
+const fetchCredentials = (): RequestCredentials => (isNative() ? 'omit' : 'same-origin');
+
 /** Native keeps the body's tokens; web ignores them, its cookies carry the session. */
 const storeTokens = async (data: T.AuthTokens): Promise<void> => {
   if (!isNative()) return;
@@ -201,7 +207,7 @@ const requestRefresh = async (): Promise<Response> => {
 
   return fetch(`${config.baseUrl}/v1/auth/refresh`, {
     method: 'POST',
-    credentials: 'same-origin',
+    credentials: fetchCredentials(),
     headers,
     body: JSON.stringify(body),
   });
@@ -357,7 +363,7 @@ const send = async (
 
   const response = await fetch(`${config.baseUrl}${path}`, {
     method,
-    credentials: 'same-origin',
+    credentials: fetchCredentials(),
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
