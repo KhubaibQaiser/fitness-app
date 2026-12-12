@@ -55,7 +55,10 @@
     "./features/settings/meal-instructions": "./src/features/settings/meal-instructions/index.tsx",
     "./features/nutrition-criteria": "./src/features/nutrition-criteria/index.tsx",
     "./features/tools": "./src/features/tools/index.tsx",
-    "./features/meal-composition": "./src/features/meal-composition/index.tsx"
+    "./features/meal-composition": "./src/features/meal-composition/index.tsx",
+    "./components/route-fallback": "./src/components/route-fallback.tsx",
+    "./components/route-error": "./src/components/route-error.tsx",
+    "./components/client-only": "./src/components/client-only.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -94,6 +97,8 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.2.4",
+    "react-dom": "^19.3.0",
     "typescript": "^5.9.3"
   }
 }

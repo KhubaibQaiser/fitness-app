@@ -18,6 +18,16 @@ export const blockBoxes = (page: Page): Promise<Record<string, Box>> =>
     return found;
   }, BLOCKS);
 
+/**
+ * Whether the route's fallback (`RouteFallback`, ADR-0028 W6) is on the page and shown: `null` when there is
+ * none (a return visit), `false` during its 150 ms delay, `true` after it.
+ */
+export const routeFallbackShown = (page: Page): Promise<boolean | null> =>
+  page.evaluate(() => {
+    const el = document.querySelector('.route-fallback');
+    return el === null ? null : getComputedStyle(el).visibility === 'visible';
+  });
+
 /** Fails when a block the skeleton drew is missing from the loaded screen or moved or resized by more than `tolerance` px. */
 export const expectBlocksStill = (
   skeleton: Record<string, Box>,
