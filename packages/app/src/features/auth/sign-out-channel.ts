@@ -1,3 +1,5 @@
+import { isWeb } from '@gymos/platform';
+
 /**
  * Sign-out across tabs (ADR-0029 Z5): the tab that signs out posts `logout` on `gymos-auth`, and every
  * other tab of the app goes to /login. Where there is no BroadcastChannel (native, old browsers) both
@@ -9,7 +11,8 @@ const LOGOUT = 'logout';
 /** One channel per tab for posting and listening: a channel never hears its own posts, so this tab skips them. */
 let channel: BroadcastChannel | null = null;
 const tabChannel = (): BroadcastChannel | null => {
-  if (typeof BroadcastChannel === 'undefined') return null;
+  // Native has no tabs; Node's own BroadcastChannel (native tests) would hold the process open.
+  if (!isWeb || typeof BroadcastChannel === 'undefined') return null;
   channel ??= new BroadcastChannel(AUTH_CHANNEL);
   return channel;
 };
