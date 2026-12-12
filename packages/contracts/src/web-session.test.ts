@@ -299,6 +299,54 @@ describe('ensureFreshSession (ADR-0029 Z2)', () => {
     expect(refreshes()).toBe(1);
   });
 
+  it('a client clock far ahead of the server does not loop: at most 1 refresh inside the 30 s gap', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-13T10:00:00Z') });
+    // The client clock runs 20 min ahead, so every hint the server writes is already in the past.
+    const doc = browser(hint(nowSec() - 1200));
+    const { api } = await loadTab();
+    let refreshes = 0;
+    globalThis.fetch = vi.fn((url: string | URL) => {
+      if (String(url).endsWith('/v1/auth/refresh')) {
+        refreshes += 1;
+        doc.cookie = hint(nowSec() - 300);
+        return Promise.resolve(jsonResponse({}, 200));
+      }
+      return Promise.resolve(jsonResponse({ count: 3 }, 200));
+    }) as unknown as typeof fetch;
+
+    await api.notifications.unreadCount();
+    expect(refreshes).toBe(1);
+
+    // Neither the proactive timer nor sequential requests refresh again inside the gap.
+    await vi.advanceTimersByTimeAsync(10_000);
+    for (let i = 0; i < 3; i += 1) await api.notifications.unreadCount();
+    await vi.advanceTimersByTimeAsync(19_000);
+    expect(refreshes).toBe(1);
+  });
+
+  it('a 401 inside the gap still refreshes, once per request', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-13T10:00:00Z') });
+    const doc = browser(hint(nowSec() - 1200));
+    const { api } = await loadTab();
+    let refreshes = 0;
+    let fresh = false;
+    globalThis.fetch = vi.fn((url: string | URL) => {
+      if (String(url).endsWith('/v1/auth/refresh')) {
+        refreshes += 1;
+        fresh = true;
+        doc.cookie = hint(nowSec() - 300);
+        return Promise.resolve(jsonResponse({}, 200));
+      }
+      return Promise.resolve(fresh ? jsonResponse({ count: 3 }, 200) : unauthorized());
+    }) as unknown as typeof fetch;
+
+    await api.notifications.unreadCount();
+    expect(refreshes).toBe(1);
+    fresh = false;
+    await expect(api.notifications.unreadCount()).resolves.toEqual({ count: 3 });
+    expect(refreshes).toBe(2);
+  });
+
   it('a hidden tab waits for visibilitychange instead of refreshing', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-13T10:00:00Z') });
     const doc = browser(hint(nowSec() + 120));

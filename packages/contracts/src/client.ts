@@ -146,6 +146,18 @@ const REFRESH_LOCK = 'gymos-refresh';
 /** The proactive refresh runs this long before the access token expires. */
 const PROACTIVE_LEAD_MS = 60_000;
 
+/**
+ * No proactive or pre-request refresh runs this soon after a successful one. A client clock ahead
+ * of the server reads every new hint as already due; without this gap it would refresh in a loop.
+ * A 401 still refreshes, once per request.
+ */
+const MIN_REFRESH_GAP_MS = 30_000;
+
+/** When the last refresh succeeded (this tab's clock); 0 before any. */
+let lastRefreshAt = 0;
+
+const inRefreshGap = (now: number): boolean => now - lastRefreshAt < MIN_REFRESH_GAP_MS;
+
 /** The hint as a comparable value; `"null"` when there is none (always, on native). */
 const hintKey = (): string => JSON.stringify(currentSessionHint());
 
@@ -210,6 +222,7 @@ const performRefresh = async (): Promise<boolean> => {
       problem?.requestId,
     );
   }
+  lastRefreshAt = Date.now();
   // Web reads nothing from the body: the response's cookies are the new session.
   if (isNative()) await storeTokens((await response.json()) as T.AuthTokens);
   else scheduleProactiveRefresh();
@@ -259,7 +272,12 @@ const runProactiveRefresh = (): void => {
   }
   const hint = currentSessionHint();
   // Another tab may have refreshed already: only a hint that is still due refreshes.
-  if (hint?.kind !== 'session' || hint.accessExp * 1000 - PROACTIVE_LEAD_MS > Date.now()) {
+  const now = Date.now();
+  if (
+    hint?.kind !== 'session' ||
+    hint.accessExp * 1000 - PROACTIVE_LEAD_MS > now ||
+    inRefreshGap(now)
+  ) {
     scheduleProactiveRefresh();
     return;
   }
@@ -277,9 +295,14 @@ const scheduleProactiveRefresh = (): void => {
   if (proactiveFor === hint.accessExp) return;
   proactiveFor = hint.accessExp;
   clearTimeout(proactiveTimer);
+  const now = Date.now();
   proactiveTimer = setTimeout(
     runProactiveRefresh,
-    Math.max(0, hint.accessExp * 1000 - PROACTIVE_LEAD_MS - Date.now()),
+    Math.max(
+      0,
+      hint.accessExp * 1000 - PROACTIVE_LEAD_MS - now,
+      lastRefreshAt + MIN_REFRESH_GAP_MS - now,
+    ),
   );
 };
 
@@ -288,7 +311,12 @@ const accessExpired = (): boolean => {
   if (isNative()) return false;
   const hint = currentSessionHint();
   const now = Date.now();
-  return hint?.kind === 'session' && isSessionHintLive(hint, now) && hint.accessExp * 1000 <= now;
+  return (
+    hint?.kind === 'session' &&
+    isSessionHintLive(hint, now) &&
+    hint.accessExp * 1000 <= now &&
+    !inRefreshGap(now)
+  );
 };
 
 /** One authenticated call, refreshing at most once. The caller reads the status. */
