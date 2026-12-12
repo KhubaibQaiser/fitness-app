@@ -1,6 +1,6 @@
 # ADR-0028: Coach routes are static shells, and their data loads in the browser through suspense queries
 
-- **Status**: Proposed
+- **Status**: Accepted (owner, 2026-12-13)
 - **Date**: 2026-12-12 (revised 2026-12-13)
 - **Relates to**: supersedes most of ADR-0027; changes how ADR-0019's theme mode reaches first paint; keeps ADR-0016 and ADR-0025; keeps ADR-0002's token model, whose web transport and lifetimes change in [ADR-0029](0029-security-and-tenancy-hardening.md) (proposed; the link resolves once both ADRs merge); changes ruling O312 (amended by O357) and O69 (amended by O360), and keeps O107, O131, O147, O200, O225 and O235 (all in "What this overrides and why"). ADR-0018 (UI revamp program), rulings O349 and O350 to O361 in `docs/revamp/rulings.md`.
 
