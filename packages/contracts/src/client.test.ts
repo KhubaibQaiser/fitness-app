@@ -503,3 +503,139 @@ describe('contracts client — pulse', () => {
     await expect(api.pulse('"abc"')).rejects.toMatchObject({ status: 503, code: 'UPSTREAM' });
   });
 });
+
+describe('contracts client — body-token transport header (ADR-0029 Z1)', () => {
+  const HEADER = 'x-token-transport';
+  const me = { userId: 'u1', name: 'Coach' };
+
+  const captureHeaders = (body: unknown): Record<string, string>[] => {
+    const seen: Record<string, string>[] = [];
+    globalThis.fetch = vi.fn((_url: string | URL, init?: RequestInit) => {
+      seen.push({ ...(init?.headers as Record<string, string>) });
+      return Promise.resolve(jsonResponse(body, 200));
+    }) as unknown as typeof fetch;
+    return seen;
+  };
+
+  it('native asks for body tokens on sign-in and sign-up confirm, and stores both', async () => {
+    const stored: (string | null)[] = [];
+    configureApiClient({
+      baseUrl: '',
+      clientPlatform: 'mobile',
+      getAccessToken: () => null,
+      setAccessToken: (token) => {
+        stored.push(token);
+      },
+      getRefreshToken: () => 'refresh-abc',
+      setRefreshToken: (token) => {
+        stored.push(token);
+      },
+    });
+    const seen = captureHeaders({ accessToken: 'a1', refreshToken: 'r1', expiresIn: 900, me });
+
+    await api.login('coach@example.com', 'pw');
+    await api.signupCoachConfirm('coach@example.com', '123456');
+
+    expect(seen.map((h) => h[HEADER])).toEqual(['body', 'body']);
+    expect(stored).toEqual(['a1', 'r1', 'a1', 'r1']);
+  });
+
+  it('native asks for body tokens on refresh', async () => {
+    let access: string | null = 'stale';
+    configureApiClient({
+      baseUrl: '',
+      clientPlatform: 'mobile',
+      getAccessToken: () => access,
+      setAccessToken: (token) => {
+        access = token;
+      },
+      getRefreshToken: () => 'refresh-abc',
+      setRefreshToken: () => undefined,
+    });
+    let refreshHeader: string | undefined;
+    globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+      const headers = init?.headers as Record<string, string>;
+      if (String(url).endsWith('/v1/auth/refresh')) {
+        refreshHeader = headers[HEADER];
+        return Promise.resolve(
+          jsonResponse({ accessToken: 'fresh', refreshToken: 'r2', expiresIn: 900, me }, 200),
+        );
+      }
+      return Promise.resolve(
+        headers.authorization === 'Bearer fresh'
+          ? jsonResponse({ count: 1 }, 200)
+          : jsonResponse({ code: 'AUTH_REQUIRED', title: 'Missing or expired token' }, 401),
+      );
+    }) as unknown as typeof fetch;
+
+    await expect(api.notifications.unreadCount()).resolves.toEqual({ count: 1 });
+    expect(refreshHeader).toBe('body');
+    expect(access).toBe('fresh');
+  });
+
+  it('native omits cookies on every fetch; web keeps same-origin', async () => {
+    const credentialsSeen = (): (RequestCredentials | undefined)[] => {
+      const seen: (RequestCredentials | undefined)[] = [];
+      globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+        seen.push(init?.credentials);
+        const headers = init?.headers as Record<string, string>;
+        if (String(url).endsWith('/v1/auth/refresh')) {
+          return Promise.resolve(
+            jsonResponse({ accessToken: 'fresh', refreshToken: 'r2', expiresIn: 900, me }, 200),
+          );
+        }
+        return Promise.resolve(
+          headers.authorization === 'Bearer fresh'
+            ? jsonResponse({ count: 1 }, 200)
+            : jsonResponse({ code: 'AUTH_REQUIRED', title: 'Missing or expired token' }, 401),
+        );
+      }) as unknown as typeof fetch;
+      return seen;
+    };
+
+    let access: string | null = 'stale';
+    configureApiClient({
+      baseUrl: '',
+      clientPlatform: 'mobile',
+      getAccessToken: () => access,
+      setAccessToken: (token) => {
+        access = token;
+      },
+      getRefreshToken: () => 'refresh-abc',
+      setRefreshToken: () => undefined,
+    });
+    // React Native's XMLHttpRequest replays stored cookies unless the fetch says 'omit'.
+    const native = credentialsSeen();
+    await api.notifications.unreadCount();
+    // The 401 call, the refresh, and the retry.
+    expect(native).toEqual(['omit', 'omit', 'omit']);
+
+    configureApiClient({ clientPlatform: 'web' });
+    const web: (RequestCredentials | undefined)[] = [];
+    globalThis.fetch = vi.fn((_url: string | URL, init?: RequestInit) => {
+      web.push(init?.credentials);
+      return Promise.resolve(jsonResponse({ expiresIn: 900, me }, 200));
+    }) as unknown as typeof fetch;
+    await api.login('coach@example.com', 'pw');
+    expect(web).toEqual(['same-origin']);
+  });
+
+  it('web never sends the header', async () => {
+    configureApiClient({ baseUrl: '', clientPlatform: 'web' });
+    const seen = captureHeaders({ expiresIn: 900, me });
+
+    await api.login('coach@example.com', 'pw');
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.[HEADER]).toBeUndefined();
+  });
+
+  it('native fails loudly when a sign-in response carries no access token', async () => {
+    const setAccessToken = vi.fn();
+    configureApiClient({ baseUrl: '', clientPlatform: 'mobile', setAccessToken });
+    captureHeaders({ expiresIn: 900, me });
+
+    await expect(api.login('coach@example.com', 'pw')).rejects.toThrow(/no access token/);
+    expect(setAccessToken).not.toHaveBeenCalled();
+  });
+});

@@ -7,7 +7,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { Hono } from 'hono';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { SESSION_HINT_COOKIE } from '@gymos/core';
+import { SESSION_HINT_COOKIE, TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, type Db } from '@gymos/db';
 import { hashPassword } from '@gymos/modules/identity';
 import {
@@ -43,7 +43,7 @@ let gate: Hono<{ Variables: GymosVars }>;
 const login = async (): Promise<Tokens> => {
   const res = await app.request('/v1/auth/login', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
     body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
   });
   expect(res.status).toBe(200);
@@ -298,7 +298,10 @@ describe(`${SESSION_HINT_COOKIE} cookie (ADR-0029 Z3)`, () => {
   it('login and refresh set the hint with the expiries and attributes; the hint holds no token', async () => {
     const res = await app.request('/v1/auth/login', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
       body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
     });
     expect(res.status).toBe(200);
@@ -307,7 +310,10 @@ describe(`${SESSION_HINT_COOKIE} cookie (ADR-0029 Z3)`, () => {
 
     const refreshed = await app.request('/v1/auth/refresh', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
       body: JSON.stringify({ refreshToken: tokens.refreshToken }),
     });
     expect(refreshed.status).toBe(200);
@@ -317,7 +323,11 @@ describe(`${SESSION_HINT_COOKIE} cookie (ADR-0029 Z3)`, () => {
   it('is Secure over https, like the session cookies', async () => {
     const res = await app.request('/v1/auth/login', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-forwarded-proto': 'https' },
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+        'x-forwarded-proto': 'https',
+      },
       body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
     });
     expect(res.status).toBe(200);
@@ -334,7 +344,10 @@ describe(`${SESSION_HINT_COOKIE} cookie (ADR-0029 Z3)`, () => {
     expect(out.status).toBe(200);
     const failed = await app.request('/v1/auth/refresh', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
       body: JSON.stringify({ refreshToken: 'not-a-real-token' }),
     });
     expect(failed.status).toBe(401);
@@ -360,7 +373,10 @@ describe(`${SESSION_HINT_COOKIE} cookie (ADR-0029 Z3)`, () => {
   it('a refresh with no token clears the hint with the session cookies', async () => {
     const res = await app.request('/v1/auth/refresh', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
       body: '{}',
     });
     await expectProblem(res, 401, 'AUTH_REQUIRED', 'Missing refresh token');
@@ -371,7 +387,10 @@ describe(`${SESSION_HINT_COOKIE} cookie (ADR-0029 Z3)`, () => {
     const { refreshToken } = await login();
     const rotated = await app.request('/v1/auth/refresh', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
       body: JSON.stringify({ refreshToken }),
     });
     expect(rotated.status).toBe(200);
@@ -382,7 +401,10 @@ describe(`${SESSION_HINT_COOKIE} cookie (ADR-0029 Z3)`, () => {
       .where(and(eq(schema.sessions.userId, userId), isNotNull(schema.sessions.revokedAt)));
     const reused = await app.request('/v1/auth/refresh', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
       body: JSON.stringify({ refreshToken }),
     });
     expectAllCleared(reused);
@@ -403,5 +425,96 @@ describe(`${SESSION_HINT_COOKIE} cookie (ADR-0029 Z3)`, () => {
     });
     expect(res.status).toBe(200);
     expectAllCleared(res);
+  });
+});
+
+describe('body tokens only for native (ADR-0029 Z1)', () => {
+  const native = { [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY };
+  const json = { 'content-type': 'application/json' };
+
+  const post = (path: string, headers: Record<string, string>, body: unknown) =>
+    app.request(path, {
+      method: 'POST',
+      headers: { ...json, ...headers },
+      body: JSON.stringify(body),
+    });
+
+  /** The `name=value` pair of a Set-Cookie line, ready to send back as a Cookie header. */
+  const cookiePair = (res: Response, name: string): string => {
+    const line = findCookie(res, name);
+    expect(line, name).toBeDefined();
+    return (line ?? '').split(';')[0] ?? '';
+  };
+
+  const expectNoBodyTokens = async (res: Response) => {
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('accessToken');
+    expect(body).not.toHaveProperty('refreshToken');
+    expect(body).toHaveProperty('me');
+    expect(body).toHaveProperty('expiresIn');
+    // Web still gets its session through the cookies.
+    expect(findCookie(res, 'gymos_access')).toBeDefined();
+    expect(findCookie(res, 'gymos_refresh')).toBeDefined();
+  };
+
+  const expectBodyTokens = async (res: Response): Promise<Tokens> => {
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Partial<Tokens>;
+    expect(typeof body.accessToken).toBe('string');
+    expect(typeof body.refreshToken).toBe('string');
+    return body as Tokens;
+  };
+
+  it('a web login (no header) returns no tokens in the body', async () => {
+    await expectNoBodyTokens(
+      await post('/v1/auth/login', {}, { email: EMAIL, password: PASSWORD }),
+    );
+  });
+
+  it('a web refresh by cookie returns no tokens in the body', async () => {
+    const signedIn = await post('/v1/auth/login', {}, { email: EMAIL, password: PASSWORD });
+    const refreshed = await post(
+      '/v1/auth/refresh',
+      { cookie: cookiePair(signedIn, 'gymos_refresh') },
+      {},
+    );
+    await expectNoBodyTokens(refreshed);
+  });
+
+  it('a refresh token read from a cookie is never echoed, even with the header', async () => {
+    const signedIn = await post('/v1/auth/login', {}, { email: EMAIL, password: PASSWORD });
+    const cookie = cookiePair(signedIn, 'gymos_refresh');
+    const refreshed = await post('/v1/auth/refresh', { ...native, cookie }, {});
+    const text = await refreshed.clone().text();
+    expect(text).not.toContain(cookie.split('=')[1]);
+    await expectNoBodyTokens(refreshed);
+  });
+
+  it('the header with a session cookie gets no body tokens', async () => {
+    const signedIn = await post('/v1/auth/login', {}, { email: EMAIL, password: PASSWORD });
+    const cookie = cookiePair(signedIn, 'gymos_access');
+    await expectNoBodyTokens(
+      await post('/v1/auth/login', { ...native, cookie }, { email: EMAIL, password: PASSWORD }),
+    );
+  });
+
+  it('a native login and a body refresh with the header return both tokens', async () => {
+    const tokens = await expectBodyTokens(
+      await post('/v1/auth/login', native, { email: EMAIL, password: PASSWORD }),
+    );
+    const rotated = await expectBodyTokens(
+      await post('/v1/auth/refresh', native, { refreshToken: tokens.refreshToken }),
+    );
+    expect(rotated.refreshToken).not.toBe(tokens.refreshToken);
+  });
+
+  it('a body refresh without the header returns no tokens in the body', async () => {
+    const tokens = await expectBodyTokens(
+      await post('/v1/auth/login', native, { email: EMAIL, password: PASSWORD }),
+    );
+    await expectNoBodyTokens(
+      await post('/v1/auth/refresh', {}, { refreshToken: tokens.refreshToken }),
+    );
   });
 });

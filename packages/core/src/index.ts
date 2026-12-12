@@ -3,3 +3,4 @@
 export * from './shared/client-intake';
 export * from './shared/result';
 export * from './shared/session-hint';
+export * from './shared/token-transport';

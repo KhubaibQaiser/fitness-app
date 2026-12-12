@@ -5,6 +5,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, seed, type Db } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
 import { notify } from '@gymos/modules/notifications';
@@ -160,7 +161,7 @@ beforeAll(async () => {
   });
   const login = await app.request('/v1/auth/login', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
     body: JSON.stringify({ email: 'coach@pilot.local', password: COACH_PASSWORD }),
   });
   accessToken = ((await login.json()) as { accessToken: string }).accessToken;

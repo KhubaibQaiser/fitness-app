@@ -1,4 +1,4 @@
-import { SESSION_HINT_COOKIE } from '@gymos/core';
+import { SESSION_HINT_COOKIE, TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import type * as T from './types';
 
 /**
@@ -7,9 +7,9 @@ import type * as T from './types';
  *
  * Web (default): relative URLs; the HttpOnly `gymos_access` and `gymos_refresh` cookies carry the
  * session. Web never holds a token in JavaScript and sends no `Authorization` header (ADR-0029 Z2);
- * any token in a response body is ignored. The readable `gymos_hint` cookie tells it when to refresh.
+ * the API sends it no token in a body (Z1). The readable `gymos_hint` cookie tells it when to refresh.
  * Mobile: call `configureApiClient` with an absolute `baseUrl` and secure-store
- * backed token getters/setters.
+ * backed token getters/setters; it sends the body-transport header to get its tokens in bodies.
  */
 
 export class ApiError extends Error {
@@ -94,9 +94,28 @@ const isNative = (): boolean => config.clientPlatform === 'mobile';
 const bearerToken = async (): Promise<string | null> =>
   isNative() ? ((await config.getAccessToken?.()) ?? null) : null;
 
+/**
+ * Headers on every call. Native also asks for its tokens in response bodies (ADR-0029 Z1); web
+ * never does, so the API sends web no token.
+ */
+const platformHeaders = (): Record<string, string> => ({
+  'x-client-version': isNative() ? 'pilot-mobile' : 'pilot-web',
+  'x-client-platform': config.clientPlatform,
+  ...(isNative() ? { [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY } : {}),
+});
+
+/**
+ * Native sends no cookies: React Native's XMLHttpRequest replays stored Set-Cookie values unless the
+ * fetch says `omit`, and a request with a session cookie gets no body tokens (ADR-0029 Z1).
+ */
+const fetchCredentials = (): RequestCredentials => (isNative() ? 'omit' : 'same-origin');
+
 /** Native keeps the body's tokens; web ignores them, its cookies carry the session. */
 const storeTokens = async (data: T.AuthTokens): Promise<void> => {
   if (!isNative()) return;
+  if (data.accessToken === undefined) {
+    throw new Error('Auth response carried no access token; native must ask for body tokens');
+  }
   await config.setAccessToken?.(data.accessToken);
   if (data.refreshToken) await config.setRefreshToken?.(data.refreshToken);
 };
@@ -178,8 +197,7 @@ const isSignedOut = (): boolean => {
 const requestRefresh = async (): Promise<Response> => {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
-    'x-client-version': isNative() ? 'pilot-mobile' : 'pilot-web',
-    'x-client-platform': config.clientPlatform,
+    ...platformHeaders(),
   };
   const body: { refreshToken?: string } = {};
   if (isNative()) {
@@ -189,7 +207,7 @@ const requestRefresh = async (): Promise<Response> => {
 
   return fetch(`${config.baseUrl}/v1/auth/refresh`, {
     method: 'POST',
-    credentials: 'same-origin',
+    credentials: fetchCredentials(),
     headers,
     body: JSON.stringify(body),
   });
@@ -333,8 +351,7 @@ const send = async (
 
   const headers: Record<string, string> = {
     ...options.headers,
-    'x-client-version': isNative() ? 'pilot-mobile' : 'pilot-web',
-    'x-client-platform': config.clientPlatform,
+    ...platformHeaders(),
   };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (options.idempotent === true) headers['idempotency-key'] = uuid();
@@ -346,7 +363,7 @@ const send = async (
 
   const response = await fetch(`${config.baseUrl}${path}`, {
     method,
-    credentials: 'same-origin',
+    credentials: fetchCredentials(),
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });

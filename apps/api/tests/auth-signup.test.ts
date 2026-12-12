@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, seed, type Db } from '@gymos/db';
 import {
   createMemoryEmailSender,
@@ -88,6 +89,7 @@ describe('coach signup + password reset API', () => {
 
     const confirm = await req('/v1/auth/signup/coach/confirm', {
       method: 'POST',
+      headers: { [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
       json: { email: 'api-coach@example.com', code },
     });
     expect(confirm.status).toBe(200);
@@ -98,6 +100,31 @@ describe('coach signup + password reset API', () => {
       headers: { authorization: `Bearer ${tokens.accessToken}` },
     });
     expect(me.status).toBe(200);
+  });
+
+  it('a web confirm (no header) gets no tokens in the body, only the session cookies', async () => {
+    const start = await req('/v1/auth/signup/coach/start', {
+      method: 'POST',
+      json: {
+        name: 'Web Coach',
+        email: 'web-coach@example.com',
+        phone: '03001234568',
+        password: 'signup-password-99',
+      },
+    });
+    expect(start.status).toBe(200);
+    const code = mail.sent.find((m) => m.to === 'web-coach@example.com')?.code;
+    const confirm = await req('/v1/auth/signup/coach/confirm', {
+      method: 'POST',
+      json: { email: 'web-coach@example.com', code },
+    });
+    expect(confirm.status).toBe(200);
+    const body = (await confirm.json()) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('accessToken');
+    expect(body).not.toHaveProperty('refreshToken');
+    const cookies = confirm.headers.getSetCookie();
+    expect(cookies.some((line) => line.startsWith('gymos_access='))).toBe(true);
+    expect(cookies.some((line) => line.startsWith('gymos_refresh='))).toBe(true);
   });
 
   it('forgot → reset → login', async () => {
