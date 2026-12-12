@@ -76,7 +76,7 @@ const draw = async (node: ReactNode) => {
   await act(async () => {
     r.render(
       <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-        <platform.ThemeModeProvider systemScheme="light">{node}</platform.ThemeModeProvider>
+        <platform.ThemeModeProvider>{node}</platform.ThemeModeProvider>
       </ui.TamaguiProvider>,
     );
     await Promise.resolve();
@@ -158,5 +158,23 @@ describe('the 404 signed out, the public layout (5.13)', () => {
     await press('Go to sign in');
     expect(push).toHaveBeenLastCalledWith('/login');
     expect(animated).toHaveLength(8);
+  });
+});
+
+// ADR-0028 W1a: the static shell paints from the <html> class the head script sets, so nothing below <html> may
+// carry a theme. Here because this is the web package's one test that draws the shell with the web providers.
+describe('no theme below <html> (ADR-0028 W1a)', () => {
+  it('the theme provider draws no theme span; the sky and glass carry no mode or inline mode colour', async () => {
+    await draw(
+      <shell.AppShell>
+        <nf.NotFoundDeckScreen signedIn />
+      </shell.AppShell>,
+    );
+    expect(document.querySelector('.gd-sky')).not.toBeNull();
+    expect(document.querySelector('.gd-glass')).not.toBeNull();
+    expect(document.body.querySelector('.t_sub_theme, .t_light, .t_dark')).toBeNull();
+    expect(document.querySelector('.gd-sky[data-gd-mode], .gd-glass[data-gd-mode]')).toBeNull();
+    for (const pool of document.querySelectorAll<HTMLElement>('.gd-pool'))
+      expect(pool.style.getPropertyValue('--gd-pool-c')).toBe('');
   });
 });

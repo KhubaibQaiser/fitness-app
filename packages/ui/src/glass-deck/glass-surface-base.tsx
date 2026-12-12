@@ -3,7 +3,6 @@
 import { View, type ViewProps } from 'tamagui';
 import type { GlassSurfaceBaseProps } from './glass-surface-base-types';
 import { GD_GLASS_CLASS, GD_GLASS_STYLE_HREF, glassDeckWebCss } from './glass-web-css';
-import { useGlassDeckMode } from './use-glass-deck-mode';
 
 /**
  * Web: one glass surface (shared design.md section 4). `backdrop-filter`, the tint, sheen, edge, shadow,
@@ -21,7 +20,6 @@ export const GlassSurfaceBase = ({
 }: GlassSurfaceBaseProps) => (
   <View
     className={className === undefined ? GD_GLASS_CLASS : `${GD_GLASS_CLASS} ${className}`}
-    data-gd-mode={useGlassDeckMode()}
     data-gd-depth={depth}
     data-gd-look={look}
     data-gd-tint={tint}

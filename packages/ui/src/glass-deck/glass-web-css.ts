@@ -3,7 +3,7 @@ import { gdVar, glassDeckVarsCss } from './web-vars';
 
 /**
  * The web glass rules (shared design.md section 4), reading only the `--gd-*` custom properties of
- * `web-vars.ts`. A surface is `<el class="gd-glass" data-gd-mode data-gd-depth>`, optionally
+ * `web-vars.ts`. A surface is `<el class="gd-glass" data-gd-depth>`, optionally
  * `data-gd-tint="g1|gd2|g2f"` (the dock, the card two back, a turning card) and `data-gd-look` (the
  * "Solid bars" preference, which the stylesheet cannot see). `@supports not`, Reduce Transparency and
  * high contrast are CSS, so they hold before hydration, as `glass/web-css.ts` does for Floodlight. The

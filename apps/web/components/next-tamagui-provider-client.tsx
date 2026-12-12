@@ -4,7 +4,7 @@ import { useServerInsertedHTML } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { TamaguiProvider } from 'tamagui';
-import { ThemeModeProvider, type ThemeMode } from '@gymos/platform';
+import { ThemeModeProvider } from '@gymos/platform';
 import { createThemeStyleFlush, tamaguiConfig } from '@gymos/ui';
 
 const rnwStyleSheet = StyleSheet as unknown as {
@@ -15,13 +15,10 @@ type Props = {
   /** The tenant's validated #RRGGBB, from the server half. */
   brand: string;
   children: ReactNode;
-  initialTheme?: ThemeMode | undefined;
-  systemScheme?: ThemeMode | undefined;
 };
 
 /** Tamagui + react-native-web SSR style insertion (per the Tamagui Next guide; getSheet() is RNW's). */
 export const NextTamaguiClientProvider = (props: Props) => {
-  const { children, initialTheme, systemScheme } = props;
   // The theme CSS and the tenant's brand go in once per request, on the first flush.
   const [flushThemeStyles] = useState(() => createThemeStyleFlush(props.brand));
   useServerInsertedHTML(() => {
@@ -33,13 +30,15 @@ export const NextTamaguiClientProvider = (props: Props) => {
       </>
     );
   });
-  const mode = initialTheme ?? systemScheme ?? 'light';
-
+  // The root theme draws no element (`addThemeClassName: 'html'`): it puts its class on <html>, where the head
+  // script already set the stored mode, and keeps it in step after hydration (ADR-0028 W1a).
   return (
-    <TamaguiProvider config={tamaguiConfig} defaultTheme={mode} disableInjectCSS>
-      <ThemeModeProvider initialMode={initialTheme} systemScheme={systemScheme}>
-        {children}
-      </ThemeModeProvider>
-    </TamaguiProvider>
+    <ThemeModeProvider>
+      {(mode) => (
+        <TamaguiProvider config={tamaguiConfig} defaultTheme={mode} disableInjectCSS>
+          {props.children}
+        </TamaguiProvider>
+      )}
+    </ThemeModeProvider>
   );
 };

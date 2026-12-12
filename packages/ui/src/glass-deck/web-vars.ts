@@ -39,11 +39,20 @@ export const glassDeckVars = (mode: GlassDeckMode): Record<string, string> => {
   return vars;
 };
 
-/** The custom properties of both themes, scoped by the `data-gd-mode` attribute every surface carries. */
+/**
+ * The custom properties of both themes, keyed on the `<html>` theme class the head script sets before paint
+ * (light by default), so the sky and glass are right before hydration (ADR-0028 W1a). A component that still
+ * carries `data-gd-mode` (until W1b) sets its own.
+ */
+const VARS_SCOPE: Record<GlassDeckMode, string> = {
+  light: ':root,[data-gd-mode="light"]',
+  dark: 'html.t_dark,[data-gd-mode="dark"]',
+};
+
 export const glassDeckVarsCss = (): string =>
   GLASS_DECK_MODES.map((mode) => {
     const body = Object.entries(glassDeckVars(mode))
       .map(([name, value]) => `${name}:${value};`)
       .join('');
-    return `[data-gd-mode="${mode}"]{${body}}`;
+    return `${VARS_SCOPE[mode]}{${body}}`;
   }).join('');
