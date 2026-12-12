@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { isSessionHintLive, readSessionHint } from './client';
+import { isSessionHintLive, readSessionHint, SESSION_HINT_COOKIE } from './client';
+
+const H = SESSION_HINT_COOKIE;
 
 describe('readSessionHint (ADR-0029 Z3)', () => {
   it('reads the two expiries from among other cookies', () => {
-    expect(readSessionHint('brand=x; gymos_hint=1700000900.1702592000; other=1')).toEqual({
+    expect(readSessionHint(`brand=x; ${H}=1700000900.1702592000; other=1`)).toEqual({
       kind: 'session',
       accessExp: 1700000900,
       sessionExp: 1702592000,
     });
-    expect(readSessionHint('gymos_hint=1.2')).toEqual({
+    expect(readSessionHint(`${H}=1.2`)).toEqual({
       kind: 'session',
       accessExp: 1,
       sessionExp: 2,
@@ -16,20 +18,20 @@ describe('readSessionHint (ADR-0029 Z3)', () => {
   });
 
   it('reads the signed-out marker', () => {
-    expect(readSessionHint('gymos_hint=signed-out')).toEqual({ kind: 'signed-out' });
+    expect(readSessionHint(`${H}=signed-out`)).toEqual({ kind: 'signed-out' });
   });
 
   it('returns null when the cookie is absent or malformed', () => {
     for (const cookie of [
       '',
       'other=1',
-      'xgymos_hint=1.2',
-      'gymos_hint=',
-      'gymos_hint=1',
-      'gymos_hint=1.2.3',
-      'gymos_hint=a.b',
-      'gymos_hint=-1.2',
-      'gymos_hint=signed-out-x',
+      `x${H}=1.2`,
+      `${H}=`,
+      `${H}=1`,
+      `${H}=1.2.3`,
+      `${H}=a.b`,
+      `${H}=-1.2`,
+      `${H}=signed-out-x`,
     ]) {
       expect(readSessionHint(cookie), cookie).toBeNull();
     }

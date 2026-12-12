@@ -7,10 +7,10 @@ import { useMe } from '../../api';
 import { setSessionPresence } from './session-presence';
 import { useAfterSessionChange } from './use-after-session-change';
 
-export { AUTH_HINT_KEY } from './session-presence';
-
 /**
- * Overlay + sign-out only after silent refresh already failed (401). Not a first-paint router. Web moves
+ * Overlay + sign-out only after silent refresh already failed (401): the client's `ensureFreshSession`
+ * tried once and then stops refreshing until a new sign-in. Not a first-paint router. On web
+ * presence is the `gymos_hint` cookie, and `setSessionPresence(false)` marks this page signed out. Web moves
  * to /signed-out, which removes the dead cookies and continues to /login; native's root guard moves by
  * itself once the session flips (bug D).
  */

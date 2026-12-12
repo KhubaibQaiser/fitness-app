@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { Hono } from 'hono';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { SESSION_HINT_COOKIE } from '@gymos/core';
 import { schema, type Db } from '@gymos/db';
 import { hashPassword } from '@gymos/modules/identity';
 import {
@@ -174,7 +176,7 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
       headers: { authorization: `Bearer ${accessToken}` },
     });
     const cookies = res.headers.getSetCookie();
-    for (const name of ['gymos_access', 'gymos_refresh', 'gymos_hint']) {
+    for (const name of ['gymos_access', 'gymos_refresh', SESSION_HINT_COOKIE]) {
       const cleared = cookies.find((line) => line.startsWith(`${name}=`));
       expect(cleared, name).toBeDefined();
       expect(cleared).toMatch(/Max-Age=0/i);
@@ -201,6 +203,18 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
         'Session expired. Please sign in again',
       );
     }
+  });
+
+  it('answers a cross-site POST with no token with 401, not 403: auth is checked first', async () => {
+    await expectProblem(
+      await gate.request('/v1/probe', {
+        method: 'POST',
+        headers: { 'sec-fetch-site': 'cross-site' },
+      }),
+      401,
+      'AUTH_REQUIRED',
+      'Sign in to use the app',
+    );
   });
 
   it('blocks a cross-site non-GET with 403 CROSS_SITE_BLOCKED, and only that', async () => {
@@ -247,10 +261,10 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
   });
 });
 
-describe('gymos_hint cookie (ADR-0029 Z3)', () => {
+describe(`${SESSION_HINT_COOKIE} cookie (ADR-0029 Z3)`, () => {
   const parseHint = (line: string | undefined) => {
     expect(line).toBeDefined();
-    const match = /^gymos_hint=(\d+)\.(\d+);/.exec(line ?? '');
+    const match = new RegExp(`^${SESSION_HINT_COOKIE}=(\\d+)\\.(\\d+);`).exec(line ?? '');
     expect(match, line).not.toBeNull();
     const maxAge = /Max-Age=(\d+)/i.exec(line ?? '');
     return {
@@ -261,7 +275,7 @@ describe('gymos_hint cookie (ADR-0029 Z3)', () => {
   };
 
   const expectHint = (res: Response, tokens: Tokens) => {
-    const line = findCookie(res, 'gymos_hint');
+    const line = findCookie(res, SESSION_HINT_COOKIE);
     const hint = parseHint(line);
     const nowSec = Math.floor(Date.now() / 1000);
     // Access token lives 15 minutes; the session about 30 days.
@@ -307,7 +321,7 @@ describe('gymos_hint cookie (ADR-0029 Z3)', () => {
       body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
     });
     expect(res.status).toBe(200);
-    expect(findCookie(res, 'gymos_hint')).toMatch(/; Secure(;|$)/);
+    expect(findCookie(res, SESSION_HINT_COOKIE)).toMatch(/; Secure(;|$)/);
   });
 
   it('logout and a failed refresh clear the hint with the session cookies', async () => {
@@ -325,12 +339,69 @@ describe('gymos_hint cookie (ADR-0029 Z3)', () => {
     });
     expect(failed.status).toBe(401);
     for (const res of [out, failed]) {
-      for (const name of ['gymos_access', 'gymos_refresh', 'gymos_hint']) {
+      for (const name of ['gymos_access', 'gymos_refresh', SESSION_HINT_COOKIE]) {
         const cleared = findCookie(res, name);
         expect(cleared, name).toBeDefined();
         expect(cleared).toMatch(/Max-Age=0/i);
         expect(cleared).toMatch(/Path=\//);
       }
     }
+  });
+
+  const expectAllCleared = (res: Response) => {
+    for (const name of ['gymos_access', 'gymos_refresh', SESSION_HINT_COOKIE]) {
+      const cleared = findCookie(res, name);
+      expect(cleared, name).toBeDefined();
+      expect(cleared).toMatch(/Max-Age=0/i);
+      expect(cleared).toMatch(/Path=\//);
+    }
+  };
+
+  it('a refresh with no token clears the hint with the session cookies', async () => {
+    const res = await app.request('/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    await expectProblem(res, 401, 'AUTH_REQUIRED', 'Missing refresh token');
+    expectAllCleared(res);
+  });
+
+  it('a reused refresh token (outside the grace window) clears the hint with the session cookies', async () => {
+    const { refreshToken } = await login();
+    const rotated = await app.request('/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    expect(rotated.status).toBe(200);
+    // Age the rotation past the reuse grace window, so the old token's reuse reads as theft.
+    await db
+      .update(schema.sessions)
+      .set({ revokedAt: new Date(Date.now() - 60_000).toISOString() })
+      .where(and(eq(schema.sessions.userId, userId), isNotNull(schema.sessions.revokedAt)));
+    const reused = await app.request('/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    expectAllCleared(reused);
+    await expectProblem(
+      reused,
+      401,
+      'REUSE_DETECTED',
+      'Refresh token reused. All sessions revoked for safety',
+    );
+  });
+
+  it('logout-all clears the hint with the session cookies', async () => {
+    const { accessToken } = await login();
+    const res = await app.request('/v1/auth/logout-all', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+      body: '{}',
+    });
+    expect(res.status).toBe(200);
+    expectAllCleared(res);
   });
 });
