@@ -10,7 +10,14 @@ const source = vi.hoisted(() => ({
   pattern: null as string | null,
 }));
 vi.mock('@gymos/platform', () => ({ usePathname: () => source.provided }));
-vi.mock('./shell-pattern', () => ({ useShellPattern: () => source.pattern }));
+// The wait for a late slot, and the throw outside the shell, are `useRequiredShellPattern`'s
+// (apps/web/components/shell-pattern-wait.test.tsx).
+vi.mock('./shell-pattern', () => ({
+  useRequiredShellPattern: () => {
+    if (source.pattern === null) throw new Error('no pattern in this case');
+    return source.pattern;
+  },
+}));
 vi.mock('solito/navigation', () => ({
   usePathname: () => {
     throw new Error('the web shell must not read the URL for its structure');
@@ -36,9 +43,5 @@ describe('where the shell reads the path', () => {
   it('reads the @chrome slot’s pattern on web, never the URL', () => {
     source.pattern = '/clients/[clientId]/journey';
     expect(useWebChrome()).toEqual(getAppRouteChromePolicy('/clients/[clientId]/journey'));
-  });
-
-  it('fails loudly on web when no slot named a pattern (the slot did not render first)', () => {
-    expect(() => useWebChrome()).toThrow(/@chrome slot/);
   });
 });
