@@ -1,8 +1,9 @@
 'use client';
 
-import { ViewTransition, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { GlassTarget } from '@gymos/platform';
 import { GlassDeckSky, YStack } from '@gymos/ui';
+import { RouteTransition } from './route-transition';
 import { OLD_PANEL_CLASS } from './shell-styles';
 import { ShellTopBar } from './shell-top-bar';
 import type { AppShellModel } from './use-app-shell';
@@ -23,7 +24,6 @@ export const OldScreenFrame = ({ s, children }: { s: AppShellModel; children: Re
     <YStack className={OLD_PANEL_CLASS} backgroundColor="bgCanvas" overflow="hidden">
       <ShellTopBar
         overlay={s.overlay}
-        clientId={s.clientId}
         crumbs={s.crumbs}
         title={s.title}
         task={!s.chrome.allowMobileTabBar}
@@ -31,11 +31,7 @@ export const OldScreenFrame = ({ s, children }: { s: AppShellModel; children: Re
         onSearch={s.palette.show}
       />
       <GlassTarget style={{ minHeight: 0 }}>
-        <ViewTransition default={s.transition}>
-          <YStack id="main" role="main" tabIndex={-1} flex={1} minHeight={0} overflow="hidden">
-            {children}
-          </YStack>
-        </ViewTransition>
+        <RouteTransition>{children}</RouteTransition>
       </GlassTarget>
     </YStack>
   </>

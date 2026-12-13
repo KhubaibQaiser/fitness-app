@@ -4,6 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
+import type * as RouteMapModule from '../../../packages/app/src/features/shell/route-map';
+import type * as PatternMarkModule from '../../../packages/app/src/features/shell/shell-pattern-mark';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 const dims = vi.hoisted(() => ({ width: 1440, height: 1000, scale: 1, fontScale: 1 }));
@@ -23,6 +25,10 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   usePathname: () => route.pathname,
+  useParams: () => {
+    const [, section, id] = route.pathname.split('/');
+    return section === 'clients' && id !== undefined && id !== 'new' ? { clientId: id } : {};
+  },
 }));
 vi.mock('solito/link', () => ({ Link: ({ children }: { children: ReactNode }) => children }));
 vi.mock('../../../packages/app/src/api', () => ({
@@ -37,6 +43,8 @@ vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
 
 let ui: typeof UiKit;
 let shell: typeof AppShellModule;
+let routeMap: typeof RouteMapModule;
+let patternMark: typeof PatternMarkModule;
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // jsdom has no media queries.
@@ -58,6 +66,8 @@ beforeAll(async () => {
     ({ finished: Promise.resolve(), cancel: () => undefined }) as unknown as Animation;
   ui = await import('@gymos/ui');
   shell = await import('../../../packages/app/src/features/shell/app-shell');
+  routeMap = await import('../../../packages/app/src/features/shell/route-map');
+  patternMark = await import('../../../packages/app/src/features/shell/shell-pattern-mark');
 }, 60_000);
 
 let root: Root | undefined;
@@ -72,7 +82,14 @@ const draw = async (pathname: string) => {
   await act(async () => {
     r.render(
       <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-        <shell.AppShell>
+        <shell.AppShell
+          // The `@chrome` slot page of the URL: its route pattern (ADR-0028 W4-shell).
+          chrome={
+            <patternMark.ShellPatternMark
+              pattern={routeMap.matchRoute(pathname)?.pattern ?? '/[...missing]'}
+            />
+          }
+        >
           <span data-testid="screen">{pathname}</span>
         </shell.AppShell>
       </ui.TamaguiProvider>,

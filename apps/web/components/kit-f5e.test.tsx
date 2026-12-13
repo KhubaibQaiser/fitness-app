@@ -6,7 +6,10 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen';
+import type * as RouteMapModule from '../../../packages/app/src/features/shell/route-map';
 import type * as ShellLayoutModule from '../../../packages/app/src/features/shell/shell-layout';
+import type * as PatternMarkModule from '../../../packages/app/src/features/shell/shell-pattern-mark';
+import type * as PatternRootModule from '../../../packages/app/src/features/shell/shell-pattern-root';
 import type * as ShellStylesModule from '../../../packages/app/src/features/shell/shell-styles';
 import type * as ShellTopBarModule from '../../../packages/app/src/features/shell/shell-top-bar';
 
@@ -26,6 +29,10 @@ const path = vi.hoisted(() => ({ current: '/' }));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => path.current,
+  useParams: () => {
+    const [, section, id] = path.current.split('/');
+    return section === 'clients' && id !== undefined && id !== 'new' ? { clientId: id } : {};
+  },
 }));
 vi.mock('../../../packages/app/src/api', () => ({
   useMe: () => ({ data: { userId: 'coach-a', name: 'Coach' } }),
@@ -41,6 +48,9 @@ let app: typeof AppScreenModule;
 let css: typeof ShellStylesModule;
 let media: typeof ShellLayoutModule;
 let topBar: typeof ShellTopBarModule;
+let routeMap: typeof RouteMapModule;
+let patternMark: typeof PatternMarkModule;
+let patternRoot: typeof PatternRootModule;
 beforeAll(async () => {
   // jsdom has no media queries; a 390 px phone matches none of the shell's min-width queries.
   // The same stand-in as the F6 shell test; React Native Web still listens with the old addListener.
@@ -62,11 +72,23 @@ beforeAll(async () => {
   css = await import('../../../packages/app/src/features/shell/shell-styles');
   media = await import('../../../packages/app/src/features/shell/shell-layout');
   topBar = await import('../../../packages/app/src/features/shell/shell-top-bar');
+  routeMap = await import('../../../packages/app/src/features/shell/route-map');
+  patternMark = await import('../../../packages/app/src/features/shell/shell-pattern-mark');
+  patternRoot = await import('../../../packages/app/src/features/shell/shell-pattern-root');
 }, 60_000);
 
+// Under the `@chrome` slot's pattern for the current URL, as every screen is in the app (ADR-0028 W4-shell).
 const themed = (node: ReactNode) => (
   <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-    {node}
+    <patternRoot.ShellPatternRoot
+      chrome={
+        <patternMark.ShellPatternMark
+          pattern={routeMap.matchRoute(path.current)?.pattern ?? '/[...missing]'}
+        />
+      }
+    >
+      {node}
+    </patternRoot.ShellPatternRoot>
   </ui.TamaguiProvider>
 );
 const row = (props: Partial<ComponentProps<typeof UiKit.QueueRow>>) => (
@@ -445,7 +467,6 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
         <>
           <topBar.ShellTopBar
             overlay="none"
-            clientId=""
             crumbs={[]}
             title="Today"
             task={false}
@@ -625,7 +646,6 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
   const bar = () => (
     <topBar.ShellTopBar
       overlay="none"
-      clientId=""
       crumbs={[]}
       title="Today"
       task={false}

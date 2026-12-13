@@ -1,13 +1,14 @@
-'use client';
-
-import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
-import { ClientsDeck } from '@gymos/app/features/clients/clients-deck';
+import { Suspense, type ReactNode } from 'react';
+import { ClientsUrlDeck } from './clients-url-deck';
 
 // A layout keeps its state across its pages' navigations (Next's layouts and pages guide), so the roster stays
-// mounted from `/clients` to `/clients/{id}` and back.
+// mounted from `/clients` to `/clients/{id}` and back. The deck reads the URL (the open client), which Next can't
+// while it builds the static shell of a `[clientId]` route, so it waits under Suspense there; the shell around it
+// is still built (ADR-0028 W4-shell). Their skeletons come with later route tasks.
 const Layout = ({ children }: { children: ReactNode }) => (
-  <ClientsDeck pathname={usePathname()}>{children}</ClientsDeck>
+  <Suspense fallback={null}>
+    <ClientsUrlDeck>{children}</ClientsUrlDeck>
+  </Suspense>
 );
 
 export default Layout;
