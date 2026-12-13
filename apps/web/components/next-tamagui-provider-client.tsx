@@ -12,15 +12,13 @@ const rnwStyleSheet = StyleSheet as unknown as {
 };
 
 type Props = {
-  /** The tenant's validated #RRGGBB, from the server half. */
-  brand: string;
   children: ReactNode;
 };
 
 /** Tamagui + react-native-web SSR style insertion (per the Tamagui Next guide; getSheet() is RNW's). */
 export const NextTamaguiClientProvider = (props: Props) => {
-  // The theme CSS and the tenant's brand go in once per request, on the first flush.
-  const [flushThemeStyles] = useState(() => createThemeStyleFlush(props.brand));
+  // The theme CSS goes in once per request, on the first flush.
+  const [flushThemeStyles] = useState(createThemeStyleFlush);
   useServerInsertedHTML(() => {
     const sheet = rnwStyleSheet.getSheet();
     return (

@@ -1,3 +1,10 @@
+import {
+  BRAND_FREE_PATHS,
+  BRAND_READ_TIMEOUT_MS,
+  TENANT_BRAND_STORAGE_KEY,
+  TENANT_BRAND_STYLE_ID,
+} from '@gymos/ui/tenant-brand';
+
 export type ThemeMode = 'light' | 'dark';
 
 /** The stored choice: follow the system (the default), or force one mode. */
@@ -85,3 +92,18 @@ export const persistThemePreferenceCookie = (preference: ThemePreference): void 
     typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${THEME_MODE_KEY}=${preference}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
 };
+
+/**
+ * The head script's brand step (ADR-0028 W4b, O360, O361), run right after `themeBootstrapScript`. It puts
+ * the last brand the app stored in a `<style>` (the same text as `tenantBrandCssFromKeys`) and, on an app
+ * route, turns it on with `data-tenant-brand`; on an app route with no valid stored brand it sets
+ * `data-brand-pending`, the splash (globals.css), until the app's read of `/v1/config/public` returns. Public
+ * pages show the GymOS default (O361). Only `#RRGGBB` values under plain key names reach the CSS. It writes
+ * nothing. Its catch is on purpose: storage that cannot be read counts as nothing stored, so the splash, not
+ * the default brand, covers an app route, and the app's read lifts it. A hard cap at native's
+ * BRAND_READ_TIMEOUT_MS lifts a splash nothing else has lifted (a hung or offline read, chunks that never load,
+ * a root error) and sets `data-brand-capped`, so the app never puts it back: the GymOS default shows, nothing
+ * is stored, and one line is logged, as for a failed read (O360 ruling 2026-12-13).
+ */
+export const brandBootstrapScript = (): string =>
+  `(function(){var r=document.documentElement,p=location.pathname.replace(/\\/$/,"")||"/",app=${JSON.stringify(BRAND_FREE_PATHS)}.indexOf(p)<0;try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(TENANT_BRAND_STORAGE_KEY)})||"null"),ok=!!s&&typeof s==="object",css="";["light","dark"].forEach(function(m){var k=ok?s[m]:null,d="";if(!k||typeof k!=="object"){ok=false;return}for(var n in k){if(!/^[A-Za-z0-9]+$/.test(n)||!/^#[0-9A-Fa-f]{6}$/.test(k[n]))ok=false;d+="--"+n+":"+k[n]+" !important;"}css+="html[data-tenant-brand].t_"+m+",html[data-tenant-brand] .t_"+m+"{"+d+"}"});if(ok){var e=document.createElement("style");e.id=${JSON.stringify(TENANT_BRAND_STYLE_ID)};e.textContent=css;document.head.appendChild(e);if(app)r.setAttribute("data-tenant-brand","")}else if(app)r.setAttribute("data-brand-pending","")}catch(e){if(app)r.setAttribute("data-brand-pending","")}setTimeout(function(){if(r.hasAttribute("data-brand-pending")){r.removeAttribute("data-brand-pending");console.error("Tenant brand (web): no brand within ${BRAND_READ_TIMEOUT_MS} ms; showing the GymOS default, nothing stored")}r.setAttribute("data-brand-capped","")},${BRAND_READ_TIMEOUT_MS})})();`;

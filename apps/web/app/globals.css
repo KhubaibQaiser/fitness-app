@@ -48,6 +48,20 @@ html[data-theme='dark'] body {
   color-scheme: dark;
 }
 
+/*
+ * The first visit's splash (ADR-0028 W4b, O360): on an app route with no stored brand, the head script sets
+ * data-brand-pending and this covers the app until the brand read returns, so the default brand never paints
+ * inside it. It is the native app's splash (apps/mobile/app.json, expo-splash-screen): the app icon, 280 wide,
+ * on its blue. Static, so reduced motion needs nothing.
+ */
+html[data-brand-pending] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: #0e4c90 url('/icon-512.png') center / 280px no-repeat;
+}
+
 /* The theme's focus ring (the brand's text-safe tone): it follows light, dark and the tenant's brand. */
 *:focus-visible {
   outline: 2px solid var(--focusRing);

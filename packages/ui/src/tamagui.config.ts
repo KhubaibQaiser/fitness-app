@@ -18,7 +18,7 @@ import { withLegacyAliases } from './tokens/legacy-aliases';
 type BaseTheme = { [Key in keyof typeof v4LightTheme]: string };
 
 // The compiled brand, from the bootstrap manifest. The tenant's own brand replaces it at runtime
-// (theme/tenant-brand.ts): CSS variables in the web server render, `updateTheme` on native.
+// (theme/tenant-brand.ts): CSS variables set in the browser on web (ADR-0028 W4b), `updateTheme` on native.
 const brand = deriveBrandTheme(COMPILED_BRAND);
 for (const line of brand.log) console.warn(line);
 

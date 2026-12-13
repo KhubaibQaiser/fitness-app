@@ -2,6 +2,7 @@ export { storage, hydrateStorage } from './storage';
 export { ThemeModeProvider, useThemeMode } from './theme-mode-provider';
 export type { ThemeMode } from './theme-mode-provider';
 export { themeBootstrapScript, THEME_MODE_KEY } from './theme-mode';
+export { brandBootstrapScript } from './theme-mode';
 export { useDebouncedValue } from './use-debounced-value';
 export { downloadBlob } from './download-blob';
 export { useSafeAreaInsets } from './safe-area';

@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { type ReactNode } from 'react';
 import { AppProviders } from '@gymos/app/provider';
-import { themeBootstrapScript } from '@gymos/platform';
+import { brandBootstrapScript, themeBootstrapScript } from '@gymos/platform';
 import { AuthLayer } from '../components/auth-layer';
 import { NextTamaguiProvider } from '../components/next-tamagui-provider';
+import { TenantBrandSync } from '../components/tenant-brand-sync';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -29,12 +30,14 @@ export const viewport: Viewport = {
 const LOCALE = 'en-PK';
 const DIRECTION = LOCALE.startsWith('ur') ? 'rtl' : 'ltr';
 
-// The theme reaches <html> only through the head script (ADR-0028 W1a): no class, data-theme or style from JSX,
-// so the HTML is the same for every user and React never overwrites what the script set.
+// The theme and the stored tenant brand reach <html> only through the head script (ADR-0028 W1a, W4b): no class,
+// data-theme or style from JSX, so the HTML is the same for every user and React never overwrites what the script set.
 const RootLayout = ({ children }: { children: ReactNode }) => (
   <html lang={LOCALE} dir={DIRECTION} suppressHydrationWarning>
     <head>
-      <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
+      <script
+        dangerouslySetInnerHTML={{ __html: themeBootstrapScript() + brandBootstrapScript() }}
+      />
     </head>
     {/* The app inherits the theme's text colour, as it did from the theme element the provider no longer draws. */}
     <body style={{ margin: 0, WebkitFontSmoothing: 'antialiased', color: 'var(--color)' }}>
@@ -42,6 +45,7 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
         <AppProviders>
           {children}
           <AuthLayer />
+          <TenantBrandSync />
         </AppProviders>
       </NextTamaguiProvider>
     </body>
