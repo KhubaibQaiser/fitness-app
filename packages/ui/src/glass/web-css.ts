@@ -2,7 +2,7 @@ import { TABLET_RANGE_MIN_PX } from '../breakpoints';
 import { glass } from '../tokens/floodlight.generated';
 import { glassBlurPx, glassPaint, type GlassLook, type GlassTier } from './rules';
 
-/** The web glass surface's class and attributes; `GlassSurface` (web) sets them. */
+/** The web glass surface's class and attributes; `GlassSurface` (web) sets them. The mode is the `<html>` theme class. */
 export const GLASS_CLASS = 'gymos-glass';
 export const GLASS_STYLE_HREF = 'gymos-glass';
 
@@ -56,7 +56,10 @@ const paint = (v: (key: GlassCssKey) => string, look: GlassLook, prefix = '') =>
 export const glassWebCss = (v: (key: GlassCssKey) => string): string => {
   const modes = MODES.map((mode) => {
     const t = glass[mode];
-    const sel = `${S}[data-glass-mode="${mode}"]`;
+    // Light is the default. Dark is the same rules under the `<html>` theme class, later in the sheet, so it wins
+    // (ADR-0028 Decision 5.3: no attribute written from JavaScript while drawing). `:where()` adds no specificity,
+    // so the fallbacks below still beat both, as they did when these keyed on an attribute.
+    const sel = `${mode === 'dark' ? ':where(html.t_dark) ' : ''}${S}`;
     const blur = (tier: GlassTier, width: number) =>
       backdrop(`blur(${glassBlurPx(tier, width, mode)}px) saturate(${t.saturate})`);
     return (
