@@ -164,6 +164,72 @@ for (const hint of LIVE_HINTS) {
   }
 }
 
+// A live hint with no session cookie (the cookie expired or was cleared while the hint lived on). The coach layout
+// draws the shell for every address, so `GateGuard` mounts, sees the 401 and moves to /login (issue 467, W3).
+test('a live hint with no session cookie ends on /login through the shell', async ({
+  browser,
+  baseURL,
+}) => {
+  const ctx = await browser.newContext();
+  try {
+    await withHint(ctx, baseURL, LIVE_HINTS[0].value);
+    const page = await ctx.newPage();
+    await page.route('**/v1/**', (r) =>
+      r.fulfill({ status: 401, json: { error: 'unauthorized' } }),
+    );
+    await page.goto('/');
+    await page.waitForURL((u) => u.pathname === '/login');
+    await expect(page.getByLabel('Email')).toBeVisible();
+  } finally {
+    await ctx.close();
+  }
+});
+
+// An unknown address under a public auth page is the public 404: no coach shell, no GateGuard redirect, no API call.
+for (const path of ['/login/missing', '/signup/x', '/forgot-password/x']) {
+  test(`signed out: ${path} shows the 404 with no coach shell and no session call`, async ({
+    page,
+  }) => {
+    const calls: string[] = [];
+    page.on('request', (r) => {
+      const { pathname } = new URL(r.url());
+      // The public config is the root provider's, read for every visitor; nothing here needs a session.
+      if (pathname.startsWith('/v1/') && pathname !== '/v1/config/public') calls.push(pathname);
+    });
+    await page.goto(path);
+    await expect(page.getByText("This screen isn't on the roster")).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(new URL(page.url()).pathname).toBe(path);
+    await expect(page.locator('[aria-label="Main"]')).toHaveCount(0);
+    expect(calls).toEqual([]);
+  });
+}
+
+// A hard load of `/` signed in: the shell draws from the HTML alone, then `me` arrives from the browser (W3).
+test('a hard load of / draws the shell before me answers', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext();
+  try {
+    await withHint(ctx, baseURL, LIVE_HINTS[0].value);
+    const page = await ctx.newPage();
+    let meAnswered = false;
+    await page.route('**/v1/**', async (r) => {
+      if (new URL(r.request().url()).pathname !== '/v1/me')
+        return r.fulfill({ status: 404, json: { error: 'not in this test' } });
+      await new Promise((done) => setTimeout(done, 2000));
+      meAnswered = true;
+      return r.fulfill({ json: ME });
+    });
+    await page.goto('/');
+    await page.waitForSelector('[aria-label="Main"]', { state: 'visible', timeout: 1500 });
+    expect(meAnswered).toBe(false);
+    await expect.poll(() => meAnswered).toBe(true);
+    await expect(page.locator('[aria-label="Main"]').first()).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/');
+  } finally {
+    await ctx.close();
+  }
+});
+
 test.describe('the server gates nothing and clears nothing', () => {
   // A router prefetch, an RSC fetch and a plain GET; none may end a session (probe P7, ADR-0029 Z5).
   const FETCHES: Record<string, string>[] = [
@@ -182,11 +248,24 @@ test.describe('the server gates nothing and clears nothing', () => {
           headers: { ...headers, cookie: COOKIE },
           maxRedirects: 0,
         });
-        // The status is not checked: with no API a signed-in server render can fail (until W3), and it still must not sign out.
+        // With no API reachable none of these may be a server error either: the coach layout reads nothing (W3).
+        expect(res.status()).toBeLessThan(500);
         expect(res.headersArray().filter((h) => h.name.toLowerCase() === 'set-cookie')).toEqual([]);
       }
     });
   }
+
+  // A failed sign-out leaves the refresh cookie behind with the hint marked `signed-out`. With the API down, `/`
+  // used to be a 500 (the layout's server read threw); the layout makes no API call now (issue 467, W3).
+  test('after a failed sign-out with the API down, / is not a server error', async ({
+    request,
+  }) => {
+    const res = await request.get('/', {
+      headers: { cookie: 'gymos_refresh=x; gymos_hint=signed-out' },
+      maxRedirects: 0,
+    });
+    expect(res.status()).toBeLessThan(500);
+  });
 
   test('/signed-out only continues to /login', async ({ request }) => {
     const res = await request.get('/signed-out', { maxRedirects: 0 });
