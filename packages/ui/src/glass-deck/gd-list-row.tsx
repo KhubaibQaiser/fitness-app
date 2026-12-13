@@ -4,7 +4,6 @@ import { GdListRowContent } from './gd-list-row-content';
 import type { GdListRowProps } from './gd-list-row-props';
 import { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './gd-parts-web-css';
 import { useGdRow } from './use-gd-row';
-import { useGlassDeckMode } from './use-glass-deck-mode';
 
 /**
  * Web list row (shared design.md 9.16): one button. The press and the hover come from `use-gd-row.ts`; the
@@ -22,7 +21,6 @@ export const GdListRow = ({
     row.selected ?? false,
     arrive,
   );
-  const mode = useGlassDeckMode();
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,7 +28,7 @@ export const GdListRow = ({
       onPress={onPress}
       {...pressableProps}
       // `data-gd-row`: the row's focus ring is the parts stylesheet's rule for it (react-native-web's `dataSet`).
-      {...{ dataSet: { gdRow: mode } }}
+      {...{ dataSet: { gdRow: 'true' } }}
     >
       <style href={GD_PARTS_STYLE_HREF} precedence="default">
         {gdPartsWebCss()}

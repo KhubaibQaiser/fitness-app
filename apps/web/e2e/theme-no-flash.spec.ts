@@ -88,6 +88,18 @@ const paint = (page: Page) =>
     };
   });
 
+/**
+ * ADR-0028 W1b: the `--gd-ink` each element painted with inline `var(--gd-…)` colours resolves to. A Glass Deck
+ * component that read the mode in JavaScript drew literals instead, and a boundary hydrating after the theme
+ * flipped kept the wrong ones (the W4-shell dark regression).
+ */
+const gdInline = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[style*="var(--gd-"]')].map((el) =>
+      getComputedStyle(el).getPropertyValue('--gd-ink').trim(),
+    ),
+  );
+
 for (const route of ROUTES) {
   for (const c of CASES) {
     test(`${route.path}: ${c.name} paints ${c.mode} before hydration and keeps it`, async ({
@@ -181,6 +193,55 @@ for (const route of ROUTES) {
         await ctx.close();
       }
     });
+  }
+
+  if (route.signedIn) {
+    for (const mode of ['dark', 'light'] as const) {
+      test(`${route.path}: Glass Deck components paint ${mode} from variables, before and after hydration`, async ({
+        browser,
+        baseURL,
+      }) => {
+        test.skip(!apiUp, NEEDS_API);
+        const ctx = await browser.newContext({
+          colorScheme: mode === 'dark' ? 'light' : 'dark',
+          viewport: { width: 1440, height: 900 },
+        });
+        try {
+          await ctx.addCookies([
+            { name: 'gymos.themePreference', value: mode, url: baseURL as string },
+            { name: 'gymos_refresh', value: 'e2e', url: baseURL as string },
+            { name: 'gymos_hint', value: liveHint(), url: baseURL as string },
+          ]);
+          const page = await ctx.newPage();
+          await page.route('**/v1/**', (r) =>
+            new URL(r.request().url()).pathname === '/v1/me'
+              ? r.fulfill({ json: ME })
+              : r.fulfill({ status: 404, json: { error: 'not in this test' } }),
+          );
+          const held: Route[] = [];
+          let holding = true;
+          await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, (r) =>
+            holding ? void held.push(r) : r.continue(),
+          );
+          await page.goto(route.path, { waitUntil: 'domcontentloaded' });
+          const before = await gdInline(page);
+          // Whatever Glass Deck markup the static HTML holds (a component that reads no mode), the variables it
+          // paints with already resolve to the stored mode.
+          for (const v of before) expect(v).toBe(GLASS_DECK_COLORS[mode].ink);
+          holding = false;
+          await Promise.all(held.map((r) => r.continue()));
+          await page.waitForFunction(() =>
+            Object.keys(document).some((k) => k.startsWith('__reactContainer')),
+          );
+          await expect
+            .poll(async () => (await gdInline(page)).length, { message: 'no Glass Deck component' })
+            .toBeGreaterThan(0);
+          for (const v of await gdInline(page)) expect(v).toBe(GLASS_DECK_COLORS[mode].ink);
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
   }
 
   test(`${route.path}: the static HTML carries no theme below <html>`, async ({ request }) => {

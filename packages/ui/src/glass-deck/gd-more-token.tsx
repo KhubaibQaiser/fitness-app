@@ -1,12 +1,11 @@
 import { Text, View } from 'react-native';
 import type { GlassLook } from '../glass/rules';
-import { GLASS_DECK_COLORS } from './colors';
 import { GD_TOKEN } from './gd-avatar-logic';
 import { GdFarPlate } from './gd-far-plate';
 import { gdTextProps } from './gd-text-props';
 import { GD_RADIUS_ROUND } from './radii';
 import { gdTextStyle } from './text-style';
-import { useGlassDeckMode } from './use-glass-deck-mode';
+import { useGdColors } from './use-gd-colors';
 
 /**
  * The phone row's "+N" token (shared design.md 9.4, Today 3.4): a 44 px far-glass disc with "+N" at 13 px
@@ -14,7 +13,7 @@ import { useGlassDeckMode } from './use-glass-deck-mode';
  */
 export const GdMoreToken = ({ more, look }: { more: number; look: GlassLook }) => {
   if (!Number.isInteger(more) || more < 1) throw new Error(`GdMoreToken: bad count ${more}`);
-  const ink = GLASS_DECK_COLORS[useGlassDeckMode()].ink;
+  const ink = useGdColors().ink;
   return (
     <View
       accessible

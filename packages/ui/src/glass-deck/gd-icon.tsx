@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { GdIconName } from './gd-icon-shapes';
 import { GD_ICON_USES, type GdIconUse } from './gd-icon-strokes';
+import { gdSvgPaint } from './gd-svg-paint';
 import { useGdIconShapes } from './use-gd-icon-shapes';
 
 export type GdIconProps = {
@@ -28,7 +29,7 @@ export const GdIcon = ({ name, use = 'default', color }: GdIconProps) => {
         height={size}
         viewBox="0 0 24 24"
         fill="none"
-        stroke={color}
+        {...gdSvgPaint({ stroke: color })}
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeLinejoin="round"

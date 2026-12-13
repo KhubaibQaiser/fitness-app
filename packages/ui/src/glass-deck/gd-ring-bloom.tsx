@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import { gdSvgPaint } from './gd-svg-paint';
 
 /**
  * The bloom's disc (9.5): a radial glow, the light colour at its centre to transparent at its edge, drawn
@@ -17,8 +18,8 @@ export const GdRingBloom = ({ diameter, color }: { diameter: number; color: stri
     >
       <Defs>
         <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-          <Stop offset={0} stopColor={color} />
-          <Stop offset={1} stopColor={color} stopOpacity={0} />
+          <Stop offset={0} {...gdSvgPaint({ stopColor: color })} />
+          <Stop offset={1} {...gdSvgPaint({ stopColor: color })} stopOpacity={0} />
         </RadialGradient>
       </Defs>
       <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${id})`} />

@@ -2,12 +2,10 @@
 
 import { View } from 'tamagui';
 import { useReducedMotion } from '../motion/use-reduced-motion';
-import { GLASS_DECK_COLORS } from './colors';
 import { GD_LIST, gdRowHeight, type GdListLayout } from './gd-list-logic';
 import { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './gd-parts-web-css';
 import { GD_RADIUS_ROUND } from './radii';
-import { GLASS_TINTS } from './tuning';
-import { useGlassDeckMode } from './use-glass-deck-mode';
+import { useGdColors } from './use-gd-colors';
 
 /**
  * Web waiting row (9.16, O200): the disc on `field` with an `edge` ring and no initials, a name bar 58% wide
@@ -22,11 +20,10 @@ export const GdWaitingRow = ({
   layout: GdListLayout;
   still?: boolean;
 }) => {
-  const mode = useGlassDeckMode();
   const reduced = useReducedMotion();
   // A bar with no class keeps its full opacity.
   const breathe = still ? '' : reduced ? 'gd-breathe gd-rm' : 'gd-breathe';
-  const field = GLASS_TINTS[mode].field;
+  const { field, edge } = useGdColors();
   const w = GD_LIST.waiting;
   const r = GD_LIST.row;
   return (
@@ -51,7 +48,7 @@ export const GdWaitingRow = ({
           borderRadius: GD_RADIUS_ROUND,
           backgroundColor: field,
           borderWidth: 1,
-          borderColor: GLASS_DECK_COLORS[mode].edge,
+          borderColor: edge,
         }}
       />
       <View style={{ flex: 1, minWidth: 0 }}>
