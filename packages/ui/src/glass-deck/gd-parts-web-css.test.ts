@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { GLASS_DECK_COLORS } from './colors';
 import { GD_SKELETON } from './gd-controls-spec';
 import { GD_LIST } from './gd-list-logic';
 import { gdPartsWebCss } from './gd-parts-web-css';
@@ -20,12 +19,9 @@ describe("the waiting row's breath on the web (9.8, 9.16)", () => {
 
 describe("the list row's focus ring (9.16, section 12), carried by the row on every screen", () => {
   const css = gdPartsWebCss();
-  it.each(['light', 'dark'] as const)(
-    '%s: 2 px `focus`, 2 px inside, on the row radius',
-    (mode) => {
-      expect(css).toContain(
-        `[role=listitem] [data-gd-row=${mode}]:focus-visible{outline:2px solid ${GLASS_DECK_COLORS[mode].focus};outline-offset:-2px;border-radius:${GD_LIST.row.radius}px}`,
-      );
-    },
-  );
+  it('2 px `focus` (the theme variable), 2 px inside, on the row radius, in either theme', () => {
+    expect(css).toContain(
+      `[role=listitem] [data-gd-row]:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-2px;border-radius:${GD_LIST.row.radius}px}`,
+    );
+  });
 });

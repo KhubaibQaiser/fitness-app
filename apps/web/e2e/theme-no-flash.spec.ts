@@ -88,6 +88,40 @@ const paint = (page: Page) =>
     };
   });
 
+/**
+ * ADR-0028 W1b: what every Glass Deck element painted with inline `var(--gd-…)` colours really uses. A component
+ * that read the mode in JavaScript drew literals, and a boundary hydrating after the theme flipped kept the wrong
+ * ones (the W4-shell dark regression). Each variable an element uses must resolve, to the value `<html>` has: a
+ * stuck `[data-gd-mode]` scope or an undefined variable sits in between otherwise. `hydrated` is React's own
+ * per-node key, written when the node is hydrated (the root's `__reactContainer` only says hydration is queued).
+ */
+const gdPaint = (page: Page) =>
+  page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    return [...document.querySelectorAll('[style*="var(--gd-"]')].map((el) => {
+      const here = getComputedStyle(el);
+      const used = [...(el.getAttribute('style') ?? '').matchAll(/var\((--gd-[a-z0-9-]+)/g)].map(
+        (m) => m[1] as string,
+      );
+      return {
+        hydrated: Object.keys(el).some((k) => k.startsWith('__reactFiber')),
+        vars: used.map((v) => ({
+          v,
+          here: here.getPropertyValue(v).trim(),
+          root: root.getPropertyValue(v).trim(),
+        })),
+      };
+    });
+  });
+
+const expectGdVarsFromRoot = async (page: Page) => {
+  for (const el of await gdPaint(page))
+    for (const x of el.vars) {
+      expect(x.here, `${x.v} resolves`).not.toBe('');
+      expect(x.here, `${x.v} equals <html>'s`).toBe(x.root);
+    }
+};
+
 for (const route of ROUTES) {
   for (const c of CASES) {
     test(`${route.path}: ${c.name} paints ${c.mode} before hydration and keeps it`, async ({
@@ -181,6 +215,73 @@ for (const route of ROUTES) {
         await ctx.close();
       }
     });
+  }
+
+  if (route.signedIn) {
+    for (const mode of ['dark', 'light'] as const) {
+      test(`${route.path}: Glass Deck components paint ${mode} from variables, before and after hydration`, async ({
+        browser,
+        baseURL,
+      }) => {
+        test.skip(!apiUp, NEEDS_API);
+        const ctx = await browser.newContext({
+          colorScheme: mode === 'dark' ? 'light' : 'dark',
+          viewport: { width: 1440, height: 900 },
+        });
+        try {
+          await ctx.addCookies([
+            { name: 'gymos.themePreference', value: mode, url: baseURL as string },
+          ]);
+          const page = await ctx.newPage();
+          // Signed in for real: a Glass Deck element that survives hydration needs the screens' own data, and a
+          // stubbed `me` leaves Today in its error state with none.
+          await page.goto('/login');
+          await page.getByLabel('Email').fill('coach@pilot.local');
+          await page
+            .getByPlaceholder('Your password')
+            .fill(process.env.PILOT_COACH_PASSWORD as string);
+          await page.getByRole('button', { name: 'Sign in' }).click();
+          await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+          const errors: string[] = [];
+          page.on('console', (m) => {
+            if ((m.type() === 'error' || m.type() === 'warning') && HYDRATION_ERROR.test(m.text()))
+              errors.push(m.text());
+          });
+          page.on('pageerror', (e) => errors.push(e.message));
+          const held: Route[] = [];
+          let holding = true;
+          await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, (r) =>
+            holding ? void held.push(r) : r.continue(),
+          );
+          await page.goto(route.path, { waitUntil: 'domcontentloaded' });
+          expect(held.length, 'no JS chunk was held').toBeGreaterThan(0);
+          // Before hydration: whatever Glass Deck markup the static HTML holds paints from the stored mode.
+          expect(
+            await page.evaluate(() =>
+              getComputedStyle(document.documentElement).getPropertyValue('--gd-ink').trim(),
+            ),
+          ).toBe(GLASS_DECK_COLORS[mode].ink);
+          await expectGdVarsFromRoot(page);
+          holding = false;
+          await Promise.all(held.map((r) => r.continue()));
+          // Hydrated for real: at least one Glass Deck element, and every one carries React's per-node key (late
+          // boundaries too). An empty list proves nothing, so it does not count.
+          await expect
+            .poll(
+              async () => {
+                const els = await gdPaint(page);
+                return els.length > 0 && els.every((el) => el.hydrated);
+              },
+              { message: 'every Glass Deck element hydrated' },
+            )
+            .toBe(true);
+          await expectGdVarsFromRoot(page);
+          expect(errors).toEqual([]);
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
   }
 
   test(`${route.path}: the static HTML carries no theme below <html>`, async ({ request }) => {

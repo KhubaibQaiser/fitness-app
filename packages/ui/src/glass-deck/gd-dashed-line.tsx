@@ -1,4 +1,5 @@
 import Svg, { Line } from 'react-native-svg';
+import { gdSvgPaint } from './gd-svg-paint';
 
 /**
  * The no-data line: 1 px dashed across the full width at mid-height. The doc gives no dash and gap lengths
@@ -16,7 +17,7 @@ export const GdDashedLine = ({ color, opacity }: { color: string; opacity: numbe
       y1="0.5"
       x2="100%"
       y2="0.5"
-      stroke={color}
+      {...gdSvgPaint({ stroke: color })}
       strokeWidth={1}
       strokeDasharray="4 4"
       opacity={opacity}

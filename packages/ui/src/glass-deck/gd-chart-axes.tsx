@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { GD_CHART, type GdChartScale } from './gd-chart-maths';
 import type { GdChartDate } from './gd-chart-model';
+import { gdSvgPaint } from './gd-svg-paint';
 import { gdTextProps } from './gd-text-props';
 import { gdTextStyle } from './text-style';
 import { useGdChartAxes } from './use-gd-chart-axes';
@@ -41,7 +42,7 @@ export const GdChartAxes = ({
   const label = gdTextProps(gdTextStyle('smallLabel', 'phone'), ink2);
   const style = [label.style, { fontVariant: ['tabular-nums' as const] }];
   const line = (d: string, stroke: string) => (
-    <Path d={d} stroke={stroke} strokeWidth={1} fill="none" />
+    <Path d={d} {...gdSvgPaint({ stroke })} strokeWidth={1} fill="none" />
   );
   // Half-pixel offsets put each 1 px stroke on one row or column of pixels, as a CSS border would.
   return (

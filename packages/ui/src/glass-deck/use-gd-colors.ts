@@ -1,0 +1,25 @@
+import { GLASS_DECK_COLORS, type GlassDeckColors } from './colors';
+import { gdVar } from './web-vars';
+
+/** The colours a Glass Deck component paints with: the tokens plus the three tints and lights it also reads. */
+export type GdColors = GlassDeckColors & {
+  /** Inset field fill. */
+  field: string;
+  /** The focus lens's own fill. */
+  lensFill: string;
+  /** The week ring bloom's `clear` light. */
+  pcmClear: string;
+};
+
+const KEYS: readonly (keyof GdColors)[] = [
+  ...(Object.keys(GLASS_DECK_COLORS.light) as (keyof GlassDeckColors)[]),
+  'field',
+  'lensFill',
+  'pcmClear',
+];
+
+/** Each colour as `var(--gd-…)`: one value for both themes, so what renders never depends on the mode in JS. */
+const VARS = Object.fromEntries(KEYS.map((k) => [k, gdVar(k)])) as GdColors;
+
+/** Web: the colours are CSS variables keyed on `html.t_dark` (`web-vars.ts`), so the HTML is the same in either theme. Native: `use-gd-colors.native.ts`. */
+export const useGdColors = (): GdColors => VARS;

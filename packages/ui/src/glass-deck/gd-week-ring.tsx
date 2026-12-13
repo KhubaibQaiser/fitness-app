@@ -4,7 +4,6 @@ import { Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { View } from 'tamagui';
 import { useReducedMotion } from '../motion/use-reduced-motion';
-import { GLASS_DECK_COLORS } from './colors';
 import { GdFarPlate } from './gd-far-plate';
 import { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './gd-parts-web-css';
 import { GdRingBloom } from './gd-ring-bloom';
@@ -20,13 +19,13 @@ import {
   gdRingLabel,
 } from './gd-ring-maths';
 import { GdRoll } from './gd-roll';
+import { gdSvgPaint } from './gd-svg-paint';
 import { gdTextProps } from './gd-text-props';
 import { isHeroSize, type GdWeekRingProps } from './gd-week-ring-props';
-import { KIND_LIGHT_PCM } from './kind-lights';
 import { GD_RADIUS_ROUND } from './radii';
 import { gdTextStyle } from './text-style';
+import { useGdColors } from './use-gd-colors';
 import { useGdRingBump } from './use-gd-ring-bump';
-import { useGlassDeckMode } from './use-glass-deck-mode';
 
 /**
  * Web week ring (shared design.md 9.5): a far-glass disc, an SVG track and arc, the rolling figure. The arc
@@ -43,8 +42,7 @@ export const GdWeekRing = ({
   empty = false,
   look,
 }: GdWeekRingProps) => {
-  const mode = useGlassDeckMode();
-  const c = GLASS_DECK_COLORS[mode];
+  const c = useGdColors();
   const reduced = useReducedMotion();
   const hero = isHeroSize(size);
   const d = gdRingDiameter(size, viewportHeight);
@@ -67,7 +65,7 @@ export const GdWeekRing = ({
           pointerEvents="none"
           style={{ position: 'absolute', top: 0, start: 0, opacity: 0, zIndex: -1 }}
         >
-          <GdRingBloom diameter={d} color={KIND_LIGHT_PCM[mode].clear} />
+          <GdRingBloom diameter={d} color={c.pcmClear} />
         </View>
         <GdFarPlate look={look} radius={GD_RADIUS_ROUND} style={{ width: d, height: d }} />
         <Svg
@@ -81,7 +79,7 @@ export const GdWeekRing = ({
             cy={GD_RING_BOX / 2}
             r={GD_RING_RADIUS}
             fill="none"
-            stroke={c.arc}
+            {...gdSvgPaint({ stroke: c.arc })}
             strokeWidth={GD_RING_SIZES[size].stroke}
           />
           <Circle
@@ -89,7 +87,7 @@ export const GdWeekRing = ({
             cy={GD_RING_BOX / 2}
             r={GD_RING_RADIUS}
             fill="none"
-            stroke={c.lens}
+            {...gdSvgPaint({ stroke: c.lens })}
             strokeWidth={GD_RING_SIZES[size].stroke}
             opacity={empty ? 0 : 1}
             strokeLinecap="round"
