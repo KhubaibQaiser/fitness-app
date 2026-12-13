@@ -58,9 +58,6 @@ export const BASELINE: Readonly<Record<string, number>> = {
   'packages/app/src/features/today-deck/use-today-handoff-face.ts': 2,
   'packages/app/src/features/today-deck/use-today-screen.ts': 1,
   'packages/app/src/features/today-deck/use-today-wells.ts': 2,
-  'packages/platform/src/blur-android-state.ts': 1,
-  'packages/platform/src/blur-look.ts': 4,
-  'packages/platform/src/blur-surface.tsx': 3,
   'packages/ui/src/components/avatar.tsx': 1,
   'packages/ui/src/components/checkbox-chip.tsx': 1,
   'packages/ui/src/components/confirm-dialog.tsx': 1,
@@ -93,4 +90,4 @@ export const BASELINE: Readonly<Record<string, number>> = {
 };
 
 /** The size of the list above. Lower it with every entry you lower; the test fails until they agree. */
-export const BASELINE_TOTAL = { files: 81, reads: 104 };
+export const BASELINE_TOTAL = { files: 78, reads: 96 };

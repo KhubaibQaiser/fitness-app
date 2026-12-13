@@ -23,6 +23,19 @@ describe('web glass rules (F3 requirement 1)', () => {
     }
   });
 
+  it('keys dark on the <html> theme class with no added specificity, and nothing on an attribute', () => {
+    expect(css).not.toContain('data-glass-mode');
+    expect(css).toContain(':where(html.t_dark) .gymos-glass{--gymos-glass-highlight:');
+    expect(css).toContain(':where(html.t_dark) .gymos-glass[data-glass-tier="sheet"]{');
+    // Light first, dark after it, and both before every fallback, so the fallbacks win as before.
+    const light = css.indexOf('.gymos-glass{--gymos-glass-highlight:');
+    expect(light).toBeGreaterThan(-1);
+    expect(css.indexOf(':where(html.t_dark) .gymos-glass{')).toBeGreaterThan(light);
+    expect(css.indexOf('[data-glass-look="solid"]')).toBeGreaterThan(
+      css.lastIndexOf(':where(html.t_dark) .gymos-glass[data-glass-tier="sheet"]'),
+    );
+  });
+
   it('caps the sheet at 20 px on phones and uses its 32 px token from 744 px', () => {
     const wide = block('@media (min-width:744px)');
     expect(wide).toContain('[data-glass-tier="sheet"]');

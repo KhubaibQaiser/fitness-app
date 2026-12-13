@@ -37,11 +37,12 @@ describe('web GlassSurface wiring (review N3)', () => {
     unmount();
   });
 
-  it('is glass with nothing asking for solid, and carries the tier, mode and stylesheet', () => {
+  it('is glass with nothing asking for solid, and carries the tier and stylesheet', () => {
     const host = surfaceOf('topBar', 'none');
     expect(host.props['data-glass-look']).toBe('glass');
     expect(host.props['data-glass-tier']).toBe('chrome');
-    expect(host.props['data-glass-mode']).toBe('light');
+    // The mode is the <html> theme class, not an attribute written while drawing (ADR-0028 Decision 5.3).
+    expect(host.props).not.toHaveProperty('data-glass-mode');
     const style = host.queryAll((n) => n.type === 'style')[0];
     expect(style?.props.href).toBe('gymos-glass');
     expect(style?.children).toEqual([expect.stringContaining('var(--glassFallback)')]);
