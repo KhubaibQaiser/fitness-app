@@ -70,6 +70,13 @@ const VARS_SCOPE: Record<GlassDeckMode, string> = {
   dark: 'html.t_dark,[data-gd-mode="dark"]',
 };
 
+/**
+ * The variables' own stylesheet, which the web coach shell draws so they are in every coach route's static HTML,
+ * also where the route's sky and glass arrive later in the stream (ADR-0028 W4-shell fix). The sky and glass
+ * sheets keep their copy, so each still works alone; React keeps one sheet per href.
+ */
+export const GD_VARS_STYLE_HREF = 'gd-vars';
+
 export const glassDeckVarsCss = (): string =>
   GLASS_DECK_MODES.map((mode) => {
     const body = Object.entries(glassDeckVars(mode))
