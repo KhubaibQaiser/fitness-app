@@ -53,7 +53,25 @@ export const resolveThemeMode = ({
  * and the theme provider applies the mode after hydration.
  */
 export const themeBootstrapScript = (): string =>
-  `(function(){try{var m=document.cookie.match(/(?:^|; )gymos\\.themePreference=(light|dark)(?:;|$)/);var mode=m?m[1]:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.dataset.theme=mode;r.style.colorScheme=mode;r.classList.remove("t_light","t_dark");r.classList.add("t_"+mode)}catch(e){}})();`;
+  `(function(){try{var m=document.cookie.match(/(?:^|; )gymos\\.themePreference=(light|dark)(?:;|$)/);var mode=m?m[1]:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.dataset.theme=mode;r.style.colorScheme=mode;r.classList.remove("t_light","t_dark");r.classList.add("t_"+mode)}catch(e){}})();` +
+  routeGateScript();
+
+/** Pages a live session skips; every other page needs one (ADR-0028 Decision 2). */
+const PUBLIC_PATHS = ['/login', '/signup', '/forgot-password'];
+
+/**
+ * The head script's route gate (ADR-0028 Decision 2, W2): a UX gate only, the API's per-route checks stay the
+ * security gate. It reads `gymos_hint` the way `readSessionHint` and `isSessionHintLive` do (ADR-0029 Z3): live
+ * only for `<accessExp>.<sessionExp>` with sessionExp in the future, so `signed-out`, an expired session, a
+ * missing or a malformed hint are all signed out. A page with no live hint goes to /login; /login, /signup and
+ * /forgot-password with one go to /. Both sides read the one cookie the same way, so they cannot bounce. It hides
+ * the page before leaving, so the wrong screen never paints. Static files (`/sw.js`, images) never run it.
+ * `/dev/today` stays open in development, its fixture page needs no session.
+ */
+export const routeGateScript = (nodeEnv: string | undefined = process.env.NODE_ENV): string => {
+  const open = nodeEnv === 'development' ? ['/dev/today'] : [];
+  return `(function(){var p=location.pathname;var pub=${JSON.stringify(PUBLIC_PATHS)}.some(function(x){return p===x||p.indexOf(x+"/")===0});var m=document.cookie.match(/(?:^|;\\s*)gymos_hint=([^;]*)/);var s=m?/^(\\d{1,12})\\.(\\d{1,12})$/.exec(m[1]):null;var live=s!==null&&Number(s[2])*1000>Date.now();var to=pub?(live?"/":null):live||${JSON.stringify(open)}.indexOf(p)>=0?null:"/login";if(to!==null){document.documentElement.style.visibility="hidden";location.replace(to)}})();`;
+};
 
 /**
  * Keeps `data-theme` (the page background in globals.css) and `color-scheme` in step after hydration. The
