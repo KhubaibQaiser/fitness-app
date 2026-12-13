@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View } from 'react-native';
-import { GdFocusLens, GdListTray, gdRowHeight, GdWaitingRow, GLASS_DECK_COLORS } from '@gymos/ui';
+import { GdFocusLens, GdListTray, gdRowHeight, GdWaitingRow } from '@gymos/ui';
 import { CLIENTS_WORDS } from './clients-copy';
 import { CLIENTS_MOTION } from './clients-motion';
 import { ClientsRow } from './clients-row';
@@ -53,9 +53,7 @@ export const ClientsTray = ({ m }: { m: ClientsScreenModel }) => {
         </View>
       </GdListTray>
       <View ref={end as never} style={{ paddingTop: 16, alignItems: 'center' }}>
-        <Text style={[clientsText(13, 400), { color: GLASS_DECK_COLORS[m.theme].ink2 }]}>
-          {CLIENTS_WORDS.end}
-        </Text>
+        <Text style={[clientsText(13, 400), { color: m.c.ink2 }]}>{CLIENTS_WORDS.end}</Text>
       </View>
     </>
   );

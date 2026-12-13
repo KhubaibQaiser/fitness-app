@@ -57,6 +57,24 @@ const GD_SCREENS = [
       'the empty note': '[role=status]',
     },
   },
+  // W1b-3: the feature folders. `:client` is the first client of the roster, found after sign-in.
+  { path: '/tools', parts: { 'the weight field': '[aria-label="Weight, in kg"]' } },
+  {
+    path: '/clients/:client/journey',
+    parts: {
+      'the roster title': 'h1[role=heading]',
+      'the search well': '[role=searchbox]',
+      'the header button': '[data-gd-button-ring]',
+    },
+  },
+  {
+    path: '/clients/:client/check-in',
+    parts: {
+      'the weight field': '[aria-label="Today\'s weight, in kilograms"]',
+      'the verdict button': 'button[role=button]',
+    },
+  },
+  { path: '/settings', parts: { 'the account pane': '[data-testid="account-block-pane"]' } },
 ] as const;
 
 const ME = {
@@ -75,6 +93,16 @@ const ME = {
 const liveHint = () => {
   const now = Math.floor(Date.now() / 1000);
   return `${now + 900}.${now + 86_400}`;
+};
+
+/** Opens the first roster row and reads its client id from the URL it lands on. */
+const firstClientId = async (page: Page) => {
+  await page.goto('/clients');
+  await page.locator('#clients-row-0').click();
+  await page.waitForURL(/\/clients\/[0-9a-f-]{36}/);
+  const id = /\/clients\/([0-9a-f-]{36})/.exec(page.url())?.[1];
+  if (id === undefined) throw new Error(`no client id in ${page.url()}`);
+  return id;
 };
 
 const HYDRATION_ERROR = /hydrat|#418|#419|#423|#425/i;
@@ -277,6 +305,9 @@ for (const route of ROUTES) {
             .fill(process.env.PILOT_COACH_PASSWORD as string);
           await page.getByRole('button', { name: 'Sign in' }).click();
           await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+          const path = screen.path.includes(':client')
+            ? screen.path.replace(':client', await firstClientId(page))
+            : screen.path;
           const errors: string[] = [];
           page.on('console', (m) => {
             if ((m.type() === 'error' || m.type() === 'warning') && HYDRATION_ERROR.test(m.text()))
@@ -288,7 +319,7 @@ for (const route of ROUTES) {
           await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, (r) =>
             holding ? void held.push(r) : r.continue(),
           );
-          await page.goto(screen.path, { waitUntil: 'domcontentloaded' });
+          await page.goto(path, { waitUntil: 'domcontentloaded' });
           expect(held.length, 'no JS chunk was held').toBeGreaterThan(0);
           // Before hydration: whatever Glass Deck markup the static HTML holds paints from the stored mode.
           expect(

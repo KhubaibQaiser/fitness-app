@@ -53,7 +53,6 @@ export const ClientPageScreen = ({
     <View
       ref={m.refs.root as never}
       className={`gd-cp${m.reduced ? ' rm' : ''}${m.switched ? ' sw' : ''}${m.closing ? ' cl' : ''}`}
-      data-gd-mode={m.theme}
     >
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
         {glassDeckWebCss()}

@@ -16,7 +16,7 @@ import {
   gdPlatePinned,
   gdRowHeight,
   glassDeckLook,
-  useGlassDeckMode,
+  useGdColors,
   useReducedMotion,
 } from '@gymos/ui';
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
@@ -102,7 +102,7 @@ export const useClientsScreen = (openId: string | null = null) => {
   const desktop = layout.list === 'desktop';
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
-  const theme = useGlassDeckMode();
+  const c = useGdColors();
   const router = useRouter();
 
   // The server knows neither the window nor the day: the screen draws after the first client frame.
@@ -511,7 +511,7 @@ export const useClientsScreen = (openId: string | null = null) => {
     desktop,
     reduced,
     look,
-    theme,
+    c,
     today,
     roster,
     /** The chips' counts, and whether they are hidden (loading). */

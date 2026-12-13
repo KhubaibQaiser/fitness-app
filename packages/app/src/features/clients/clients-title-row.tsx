@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View } from 'react-native';
-import { GD_BUTTON, GLASS_DECK_COLORS } from '@gymos/ui';
+import { GD_BUTTON } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
 import { gdText } from '../../glass-deck/gd-text';
 import { CLIENTS_WORDS } from './clients-copy';
@@ -33,7 +33,7 @@ export const ClientsTitleRow = ({ m }: { m: ClientsScreenModel }) => {
         role="heading"
         aria-level={1}
         numberOfLines={1}
-        style={[gdText('screenTitle', m.layout.bp), { color: GLASS_DECK_COLORS[m.theme].inkSky }]}
+        style={[gdText('screenTitle', m.layout.bp), { color: m.c.inkSky }]}
       >
         {CLIENTS_WORDS.title}
       </Text>
