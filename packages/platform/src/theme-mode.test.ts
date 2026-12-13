@@ -58,7 +58,9 @@ const bootstrap = (cookie: string, prefersDark: boolean) => {
     documentElement: root,
   };
   const window = { matchMedia: () => ({ matches: prefersDark }) };
-  runInNewContext(themeBootstrapScript(), { document, window });
+  // /login with no hint: the route gate after the theme step stays put (its own tests: route-gate-script.test.ts).
+  const location = { pathname: '/login', replace: () => undefined };
+  runInNewContext(themeBootstrapScript(), { document, window, location });
   return {
     mode: root.dataset.theme,
     colorScheme: root.style.colorScheme,
