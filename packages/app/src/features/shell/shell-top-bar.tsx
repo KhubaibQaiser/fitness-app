@@ -4,6 +4,7 @@ import { GlassSurface } from '@gymos/platform';
 import { Text, XStack, YStack, type GlassOverlay } from '@gymos/ui';
 import { ClientName } from './client-name';
 import { PaletteSearchField } from './palette-search-field';
+import { RouteIds } from './route-ids';
 import type { Crumb } from './route-map';
 import { ShellBreadcrumbs } from './shell-breadcrumbs';
 import { TOP_BAR_MIN_HEIGHT } from './shell-styles';
@@ -27,7 +28,6 @@ const titleText = (task: boolean) =>
  */
 export const ShellTopBar = ({
   overlay,
-  clientId,
   crumbs,
   title,
   task,
@@ -35,7 +35,7 @@ export const ShellTopBar = ({
   onSearch,
 }: {
   overlay: GlassOverlay;
-  clientId: string;
+  /** The route pattern's crumbs; their `[clientId]` is filled in from the URL. */
   crumbs: Crumb[];
   /** The route's label; null is the client the route is about. */
   title: string | null | undefined;
@@ -70,20 +70,34 @@ export const ShellTopBar = ({
       paddingStart="16px tablet:24px desktop:24px"
       paddingEnd="8px tablet:16px desktop:16px"
     >
-      {/* Phones: the screen's title as the mock draws it, a headline beside Close on a task (N3). */}
-      <XStack className="gymos-below-tablet" flex={1} alignItems="center" minWidth={0} gap="1">
-        {task && crumbs.length > 1 ? (
-          <TaskCloseButton parentHref={crumbs[crumbs.length - 2]?.href ?? '/'} />
-        ) : null}
-        {title === null ? (
-          <ClientName clientId={clientId} {...titleText(task)} />
-        ) : title ? (
-          <Text {...titleText(task)}>{title}</Text>
-        ) : null}
-      </XStack>
-      <XStack className="gymos-from-tablet" flex={1} minWidth={0}>
-        <ShellBreadcrumbs crumbs={crumbs} clientId={clientId} />
-      </XStack>
+      {/* The ids (crumb hrefs, the client's name) come from the URL, in a leaf (ADR-0028 W4-shell). */}
+      <RouteIds
+        crumbs={crumbs}
+        draw={(ids, id) => (
+          <>
+            {/* Phones: the screen's title as the mock draws it, a headline beside Close on a task (N3). */}
+            <XStack
+              className="gymos-below-tablet"
+              flex={1}
+              alignItems="center"
+              minWidth={0}
+              gap="1"
+            >
+              {task && ids.length > 1 ? (
+                <TaskCloseButton parentHref={ids[ids.length - 2]?.href ?? '/'} />
+              ) : null}
+              {title === null ? (
+                <ClientName clientId={id} {...titleText(task)} />
+              ) : title ? (
+                <Text {...titleText(task)}>{title}</Text>
+              ) : null}
+            </XStack>
+            <XStack className="gymos-from-tablet" flex={1} minWidth={0}>
+              <ShellBreadcrumbs crumbs={ids} clientId={id} />
+            </XStack>
+          </>
+        )}
+      />
       <PaletteSearchField shortcut={shortcut} onPress={onSearch} />
     </XStack>
   </GlassSurface>
