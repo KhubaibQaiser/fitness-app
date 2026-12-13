@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { config } from '../tamagui.config';
 import { BRAND_KEYS, brandThemeKeys, deriveBrandTheme } from '../tokens/brand-theme';
@@ -6,10 +6,8 @@ import { themes as floodlight } from '../tokens/floodlight.generated';
 import { legacyAliases, withLegacyAliases } from '../tokens/legacy-aliases';
 import {
   BRAND_READ_TIMEOUT_MS,
-  brandServerFetch,
   COMPILED_BRAND,
   parseTenantBrand,
-  PUBLIC_CONFIG_MAX_AGE_S,
   readTenantBrand,
   tenantBrandCss,
   tenantBrandFrom,
@@ -145,26 +143,6 @@ describe('readTenantBrand and tenantBrandFrom (the built-in brand, cause logged)
   });
 });
 
-describe('brandServerFetch (web: bounded, and cached for the API max-age)', () => {
-  it("passes the read's signal and Next's 300 s revalidate, and drops serverApiGet's no-store", async () => {
-    const fetchImpl = vi.fn<Parameters<typeof brandServerFetch>[0]>(() =>
-      Promise.resolve(new Response('{}')),
-    );
-    const signal = new AbortController().signal;
-    await brandServerFetch(fetchImpl, signal)('http://api.test/v1/config/public', {
-      headers: { 'x-client-platform': 'web' },
-      cache: 'no-store',
-    } as { headers: Record<string, string> });
-    expect(PUBLIC_CONFIG_MAX_AGE_S).toBe(300);
-    const [url, init] = fetchImpl.mock.calls[0] ?? [];
-    expect(url).toBe('http://api.test/v1/config/public');
-    expect(Object.keys(init ?? {}).sort()).toEqual(['headers', 'next', 'signal']);
-    expect(init?.signal).toBe(signal);
-    expect(init?.next).toEqual({ revalidate: 300 });
-    expect(Object.fromEntries(init?.headers ?? [])).toEqual({ 'x-client-platform': 'web' });
-  });
-});
-
 describe('the runtime brand keys (guardrails)', () => {
   const brandKeys: readonly string[] = BRAND_KEYS;
   const aliasesOfBrand = Object.entries(legacyAliases)
@@ -216,8 +194,9 @@ describe('tenantBrandCss (web: two tenants recolour without a rebuild)', () => {
       expect(rule(css, selector)).toEqual(tenantThemeKeys(brand, mode));
     expect(rule(css, '.t_light').actionBg).toBe(hex);
     expect(rule(css, '.t_light').primary).toBe(hex);
-    // The root rules cover a page whose root has no theme class yet.
-    expect(css).toContain('@media (prefers-color-scheme: dark){:root{');
+    // On only where the page turns it on: app routes, not the public pages (O361).
+    expect(css).toContain('html[data-tenant-brand].t_dark,html[data-tenant-brand] .t_dark{');
+    expect(css).not.toMatch(/(^|})\.t_(light|dark)\{|:root/);
   });
 
   it('differs between tenants, and from the compiled brand', () => {
@@ -232,27 +211,21 @@ describe('tenantBrandCss (web: two tenants recolour without a rebuild)', () => {
 
 describe('createThemeStyleFlush (web SSR)', () => {
   const styles = (node: ReactNode) =>
-    isValidElement<{ children: ReactNode }>(node)
-      ? Children.toArray(node.props.children).flatMap((child) =>
-          isValidElement<{ id: string; dangerouslySetInnerHTML: { __html: string } }>(child)
-            ? [{ id: child.props.id, html: child.props.dangerouslySetInnerHTML.__html }]
-            : [],
-        )
+    isValidElement<{ id: string; dangerouslySetInnerHTML: { __html: string } }>(node)
+      ? [{ id: node.props.id, html: node.props.dangerouslySetInnerHTML.__html }]
       : [];
 
-  it('inserts the theme CSS and the tenant brand once across many flushes', () => {
-    const flush = createThemeStyleFlush(GREEN);
+  // ADR-0028 W4b: the brand is not in the server's HTML; the head script and the app put it on the page.
+  it('inserts the theme CSS once across many flushes, and no brand', () => {
+    const flush = createThemeStyleFlush();
     const flushes = Array.from({ length: 5 }, () => styles(flush()));
-    expect(flushes[0]?.map((s) => s.id)).toEqual(['tamagui-css', 'gymos-tenant-brand']);
+    expect(flushes[0]?.map((s) => s.id)).toEqual(['tamagui-css']);
     expect(flushes[0]?.[0]?.html).toBe(config.getCSS());
-    expect(flushes[0]?.[1]?.html).toBe(tenantBrandCss(deriveBrandTheme(GREEN)));
+    expect(flushes[0]?.[0]?.html).not.toContain('data-tenant-brand');
     expect(flushes.slice(1)).toEqual([[], [], [], []]);
   });
 
   it('starts again for the next request', () => {
-    expect(styles(createThemeStyleFlush(GREEN)())).toHaveLength(2);
-    expect(styles(createThemeStyleFlush(SUNFLOWER)())[1]?.html).toContain(
-      `--actionBg:${SUNFLOWER}`,
-    );
+    expect(styles(createThemeStyleFlush()())).toHaveLength(1);
   });
 });
