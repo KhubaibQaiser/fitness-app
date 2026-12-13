@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALLOWLIST } from './no-render-mode-read.allowlist';
-import { BASELINE } from './no-render-mode-read.baseline';
+import { BASELINE, BASELINE_TOTAL } from './no-render-mode-read.baseline';
 
 /**
  * ADR-0028 Decision 5.3, repo-wide: no web file reads the theme mode in JavaScript while drawing, so a Suspense
@@ -23,9 +23,17 @@ const NOT_WEB = /\.(native|ios|android|test|spec)\.|\.d\.ts$/;
 // The glass-deck folders pass `mode` into pure colour functions that native calls; their hooks are still banned.
 const TABLES_ALLOWED_IN = ['packages/ui/src/glass-deck/', 'packages/app/src/glass-deck/'];
 
-/** A mode-reading hook call, or a Tamagui `useTheme()` (every `.val` read in web code hangs off it). */
-const HOOK_CALL =
-  /\b(?:useThemeName|useThemeMode|useGlassDeckMode|useGlassMode|useColorScheme|useTheme)\s*\(/g;
+const PRIMITIVES = [
+  'useThemeName',
+  'useThemeMode',
+  'useGlassDeckMode',
+  'useGlassMode',
+  'useColorScheme',
+  'useTheme',
+];
+/** A call of one of `names`: the primitives (Tamagui `useTheme()` carries every `.val` read) and the wrappers. */
+const hookCall = (names: readonly string[]) =>
+  new RegExp(`(?<!function\\s)\\b(?:${names.join('|')})\\s*\\(`, 'g');
 /** The mode written into an attribute or class the stylesheets select on. */
 const MODE_ATTRIBUTE = [
   /\bdata-[a-z-]*mode(?:=\{|=`|['"]\s*:)/g,
@@ -45,9 +53,13 @@ const stripComments = (text: string) =>
   text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\'"`])\/\/.*$/gm, '$1');
 
 /** How many times `text` reads the theme mode (the table form only when `tables` is true). */
-export const countModeReads = (text: string, tables = true): number => {
+export const countModeReads = (
+  text: string,
+  tables = true,
+  hooks: readonly string[] = PRIMITIVES,
+): number => {
   const code = stripComments(text);
-  const forms = [HOOK_CALL, ...MODE_ATTRIBUTE, ...(tables ? [MODE_TABLE] : [])];
+  const forms = [hookCall(hooks), ...MODE_ATTRIBUTE, ...(tables ? [MODE_TABLE] : [])];
   return forms.reduce((total, re) => total + count(code, re), 0);
 };
 
@@ -64,11 +76,28 @@ const scanRoots = [
 ].filter((dir) => existsSync(dir));
 const files = scanRoots.flatMap(walk);
 
+/**
+ * A hook exported from a file that reads the mode (a baseline or allowlist file) hides that read from its callers,
+ * so its name counts as a read too: a new component calling `useAvatarColors()` fails like one calling
+ * `useThemeName()`. Derived from the lists, so converting a file removes its hooks from the ban.
+ */
+const wrapperHooks = [
+  ...new Set(
+    Object.keys(BASELINE).flatMap(
+      (path) =>
+        readFileSync(join(root, path), 'utf8').match(
+          /(?<=export (?:const|function) )use[A-Za-z0-9]+/g,
+        ) ?? [],
+    ),
+  ),
+];
+const hooks = [...new Set([...PRIMITIVES, ...wrapperHooks])];
+
 const measured = new Map(
   files.map((file) => {
     const path = relative(root, file);
     const tables = !TABLES_ALLOWED_IN.some((dir) => path.startsWith(dir));
-    return [path, countModeReads(readFileSync(file, 'utf8'), tables)] as const;
+    return [path, countModeReads(readFileSync(file, 'utf8'), tables, hooks)] as const;
   }),
 );
 
@@ -85,8 +114,9 @@ describe('the detector', () => {
     ['<View className={`gd-auth gd-auth-${mode}`} />', 1],
     ['const c = GLASS_DECK_COLORS[m.theme]; const s = GLASS_TINTS[mode].g1;', 2],
     ['const c = KIND_LIGHT_PCM[mode][k]; const h = GLASS_DECK_SHADOWS[mode].shadow;', 2],
+    ['const { bg } = useAvatarColors(id);', 1],
   ])('counts a read: %s', (text, reads) => {
-    expect(countModeReads(text)).toBe(reads);
+    expect(countModeReads(text, true, [...PRIMITIVES, 'useAvatarColors'])).toBe(reads);
   });
   it.each([
     ['import { useThemeMode, useGlassDeckMode } from "@gymos/ui";'],
@@ -94,9 +124,10 @@ describe('the detector', () => {
     ['// useThemeName() would read it here\n/* useGlassMode() */'],
     ['const w = tokens.size.$4.val + sizes.gap.val;'],
     ['const css = `[data-glass-mode="${mode}"]{color:red}`;'],
+    ['export function useAvatarColors(key) {}'],
     ['const c = GLASS_DECK_COLORS; const keys = Object.keys(GLASS_TINTS);'],
   ])('does not count: %s', (text) => {
-    expect(countModeReads(text)).toBe(0);
+    expect(countModeReads(text, true, [...PRIMITIVES, 'useAvatarColors'])).toBe(0);
   });
 });
 
@@ -147,10 +178,12 @@ describe('every web file in packages/*/src and apps/web', () => {
     expect(problems).toEqual([]);
   });
 
-  it('prints the baseline total', () => {
-    const total = Object.values(BASELINE).reduce((sum, n) => sum + n, 0);
-    // The batch PRs of ADR-0028 step 2 can only shrink this. It must be 0 before Decision 5.4.
-    console.info(`theme-mode read baseline: ${Object.keys(BASELINE).length} files, ${total} reads`);
-    expect(total).toBeGreaterThanOrEqual(0);
+  it('pins the baseline total and prints it', () => {
+    const reads = Object.values(BASELINE).reduce((sum, n) => sum + n, 0);
+    const total = { files: Object.keys(BASELINE).length, reads };
+    // Written to stdout so the default reporter (and turbo's cached replay) shows it. ADR-0028 step 2 batches
+    // can only shrink it; it must be 0 before Decision 5.4.
+    process.stdout.write(`theme-mode read baseline: ${total.files} files, ${total.reads} reads\n`);
+    expect(total).toEqual(BASELINE_TOTAL);
   });
 });
