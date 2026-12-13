@@ -187,15 +187,17 @@ export const applyTenantBrandKeys = (
 
 /**
  * Web: on an app route, the brand on the page, or the splash while there is none and the read is still out
- * (O360); on a public page, neither (O361). A failed read with nothing stored lifts the splash and shows the
- * GymOS default, so the app is never held behind it.
+ * (O360); on a public page, neither (O361). A failed read with nothing stored, or the head script's cap, lifts
+ * the splash and shows the GymOS default, so the app is never held behind it.
  */
 export const showTenantBrand = (pathname: string, readFailed: boolean): void => {
   const app = !isBrandFreePath(pathname);
   const onPage = document.getElementById(TENANT_BRAND_STYLE_ID) !== null;
   const root = document.documentElement;
   root.toggleAttribute('data-tenant-brand', app && onPage);
-  root.toggleAttribute('data-brand-pending', app && !onPage && !readFailed);
+  // Past the head script's cap (`data-brand-capped`) the splash never comes back.
+  const capped = root.hasAttribute('data-brand-capped');
+  root.toggleAttribute('data-brand-pending', app && !onPage && !readFailed && !capped);
 };
 
 /** Web: a failed read changes nothing (O131); this says why, on one line. */

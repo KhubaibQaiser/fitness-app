@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import {
+  BRAND_READ_TIMEOUT_MS,
   parseTenantBrand,
   storedTenantBrand,
   TENANT_BRAND_STORAGE_KEY,
@@ -16,8 +17,14 @@ const bootstrap = (path: string, stored: string | null | Error) => {
   const attributes = new Map<string, string>();
   const appended: { id: string; textContent: string }[] = [];
   const writes: string[] = [];
+  const timers: { run: () => void; ms: number }[] = [];
+  const logged: string[] = [];
   const document = {
-    documentElement: { setAttribute: (name: string, value: string) => attributes.set(name, value) },
+    documentElement: {
+      setAttribute: (name: string, value: string) => attributes.set(name, value),
+      hasAttribute: (name: string) => attributes.has(name),
+      removeAttribute: (name: string) => attributes.delete(name),
+    },
     createElement: () => ({ id: '', textContent: '' }),
     head: { appendChild: (el: { id: string; textContent: string }) => appended.push(el) },
   };
@@ -29,8 +36,25 @@ const bootstrap = (path: string, stored: string | null | Error) => {
     setItem: (key: string) => writes.push(key),
     removeItem: (key: string) => writes.push(key),
   };
-  runInNewContext(brandBootstrapScript(), { document, localStorage, location: { pathname: path } });
-  return { attributes: Object.fromEntries(attributes), appended, writes };
+  runInNewContext(brandBootstrapScript(), {
+    document,
+    localStorage,
+    location: { pathname: path },
+    setTimeout: (run: () => void, ms: number) => timers.push({ run, ms }),
+    console: { error: (line: string) => logged.push(line) },
+  });
+  return {
+    attributes: Object.fromEntries(attributes),
+    appended,
+    writes,
+    timers,
+    logged,
+    /** What is on <html> once the timers have run: the read never answered. */
+    afterTimers: () => {
+      for (const t of timers) t.run();
+      return Object.fromEntries(attributes);
+    },
+  };
 };
 
 describe('the head script brand step (ADR-0028 W4b)', () => {
@@ -93,5 +117,31 @@ describe('the head script brand step (ADR-0028 W4b)', () => {
   it('writes nothing to storage', () => {
     for (const stored of [JSON.stringify(GREEN), null, '{'])
       expect(bootstrap('/', stored).writes).toEqual([]);
+  });
+
+  // Blocker fix (PR 468 review): a hung or offline read, chunks that fail to load, or a root error that unmounts
+  // TenantBrandSync must not leave the splash up. The script lifts it at native's BRAND_READ_TIMEOUT_MS.
+  it('lifts the splash within the cap when the read never answers, logging once and storing nothing', () => {
+    const run = bootstrap('/', null);
+    expect(run.attributes).toEqual({ 'data-brand-pending': '' });
+    expect(run.timers.map((t) => t.ms)).toEqual([BRAND_READ_TIMEOUT_MS]);
+    expect(BRAND_READ_TIMEOUT_MS).toBe(2000);
+    expect(run.afterTimers()).toEqual({ 'data-brand-capped': '' });
+    expect(run.logged).toEqual([
+      `Tenant brand (web): no brand within ${BRAND_READ_TIMEOUT_MS} ms; showing the GymOS default, nothing stored`,
+    ]);
+    expect(run.writes).toEqual([]);
+  });
+
+  it('logs nothing at the cap when the brand is already on the page', () => {
+    const run = bootstrap('/', JSON.stringify(GREEN));
+    expect(run.afterTimers()).toEqual({ 'data-tenant-brand': '', 'data-brand-capped': '' });
+    expect(run.logged).toEqual([]);
+  });
+
+  it('lifts the splash at the cap when storage cannot be read', () => {
+    const run = bootstrap('/', new Error('SecurityError'));
+    expect(run.afterTimers()).toEqual({ 'data-brand-capped': '' });
+    expect(run.logged).toHaveLength(1);
   });
 });

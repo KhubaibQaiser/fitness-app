@@ -83,6 +83,7 @@ afterEach(() => {
   style()?.remove();
   root().removeAttribute('data-tenant-brand');
   root().removeAttribute('data-brand-pending');
+  root().removeAttribute('data-brand-capped');
   route.pathname = '/';
   vi.restoreAllMocks();
 });
@@ -176,5 +177,13 @@ describe('TenantBrandSync (the read after load)', () => {
     await mount();
     expect(root().hasAttribute('data-brand-pending')).toBe(true);
     expect(root().hasAttribute('data-tenant-brand')).toBe(false);
+  });
+
+  it("never brings the splash back once the head script's cap has lifted it", async () => {
+    root().setAttribute('data-brand-capped', '');
+    read.fn = () => new Promise(() => undefined);
+    await mount();
+    expect(root().hasAttribute('data-brand-pending')).toBe(false);
+    expect(localStorage.length).toBe(0);
   });
 });

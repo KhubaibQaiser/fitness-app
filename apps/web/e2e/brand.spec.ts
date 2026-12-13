@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page, type Route } from '@playwright/test';
 import {
+  BRAND_READ_TIMEOUT_MS,
   COMPILED_BRAND,
   parseTenantBrand,
   storedTenantBrand,
@@ -248,6 +249,29 @@ test.describe('the app routes (signed in)', () => {
         });
       expect(await page.evaluate(() => Reflect.get(window, 'liftedWith'))).toBe(fillOf(GREEN));
       expect(await storedOn(page)).toBe(JSON.stringify(keysOf(GREEN)));
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('a read that never answers lifts the splash at the 2 s cap, showing the default and storing nothing', async ({
+    browser,
+  }) => {
+    const { ctx, page, brandLogs } = await open(browser, {
+      stored: null,
+      signedIn: true,
+      read: 'hold',
+    });
+    try {
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      expect(await brand(page)).toMatchObject({ splash: true });
+      await expect
+        .poll(() => brand(page), { timeout: BRAND_READ_TIMEOUT_MS + 1500 })
+        .toEqual({ fill: DEFAULT_FILL, on: false, splash: false, splashDrawn: false });
+      expect(brandLogs).toContain(
+        `Tenant brand (web): no brand within ${BRAND_READ_TIMEOUT_MS} ms; showing the GymOS default, nothing stored`,
+      );
+      expect(await storedOn(page)).toBeNull();
     } finally {
       await ctx.close();
     }
