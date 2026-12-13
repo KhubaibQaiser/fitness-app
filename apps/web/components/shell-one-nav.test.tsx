@@ -169,3 +169,14 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
     expect(document.querySelector('[role=main] [data-testid=screen]')).not.toBeNull();
   });
 });
+
+// ADR-0028 W4-shell fix: on a `[clientId]` route the page (with its sky and glass, which carry the Glass Deck
+// variables) streams in after the static shell, so the shell draws the variables itself.
+describe('the Glass Deck variables come with the shell', () => {
+  it('draws the gd-vars sheet, with both themes’ variables, on a client route before its page', async () => {
+    await draw('/clients/c1/journey');
+    const sheet = document.head.querySelector('style[data-href~="gd-vars"]');
+    expect(sheet?.textContent).toContain('html.t_dark');
+    expect(sheet?.textContent).toContain('--gd-ink:');
+  });
+});
