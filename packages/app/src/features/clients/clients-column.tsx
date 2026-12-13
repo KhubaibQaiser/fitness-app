@@ -11,7 +11,7 @@ import { ClientsScrubber } from './clients-scrubber';
 import { ClientsSortLine } from './clients-sort-line';
 import { ClientsTitleRow } from './clients-title-row';
 import { ClientsTray } from './clients-tray';
-import { CLIENTS_STYLE_HREF, clientsRingClass, clientsWebCss } from './clients-web-css';
+import { CLIENTS_RING_CLASS, CLIENTS_STYLE_HREF, clientsWebCss } from './clients-web-css';
 import { CLIENTS_COLUMN_ID } from './use-clients-keys';
 import type { ClientsScreenModel } from './use-clients-screen';
 
@@ -33,7 +33,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
       : null;
   const listed = !bare && note === null;
   const sortLine = listed ? (
-    <ClientsSortLine sort={m.sort} theme={m.theme} rolls={m.listKey !== null} onPress={m.onSort} />
+    <ClientsSortLine sort={m.sort} ink={m.c.inkSky} rolls={m.listKey !== null} onPress={m.onSort} />
   ) : null;
   const scroll = {
     ref: m.refs.scroller,
@@ -43,7 +43,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
   } as const;
   return (
     <Box
-      className={clientsRingClass(m.theme)}
+      className={CLIENTS_RING_CLASS}
       // Phone: while a client is open the column is faded out and held inert (shared 9.20). Desktop: it stays
       // as it is beside the page (client page design.md 3.2, 7.2).
       id={CLIENTS_COLUMN_ID}

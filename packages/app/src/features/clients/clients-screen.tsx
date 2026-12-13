@@ -6,7 +6,7 @@ import { GD_MS, GlassDeckSky } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { ClientsColumn } from './clients-column';
 import { CLIENTS_NOTE, CLIENTS_PICK } from './clients-copy';
-import { clientsRingClass } from './clients-web-css';
+import { CLIENTS_RING_CLASS } from './clients-web-css';
 import { useClientsScreen } from './use-clients-screen';
 
 const HIDDEN = {
@@ -61,7 +61,7 @@ export const ClientsScreen = ({ openId = null }: { openId?: string | null }) => 
           {note === null ? null : (
             // Lifted off the bottom at every width, as the prototype's `#note` (measured title at 361 and 439).
             <Box
-              className={clientsRingClass(m.theme)}
+              className={CLIENTS_RING_CLASS}
               style={{ position: 'absolute', inset: 0, zIndex: 3, paddingBottom: m.noteBottom }}
               pointerEvents="box-none"
             >
