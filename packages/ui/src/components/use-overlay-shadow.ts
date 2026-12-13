@@ -1,6 +1,5 @@
-import { useThemeName } from 'tamagui';
-import { overlayShadow } from './field-css';
-
-/** The overlay shadow for the nearest theme's mode, as `use-sheet-glass.ts` picks its mode. */
-export const useOverlayShadow = (): string =>
-  overlayShadow(useThemeName().startsWith('dark') ? 'dark' : 'light');
+/**
+ * The overlay shadow. Web: the `overlayShadow` theme key as a CSS variable, so it follows `html.t_dark` and the
+ * HTML is the same in either theme (ADR-0028 Decision 5.3). Phones: `use-overlay-shadow.native.ts`.
+ */
+export const useOverlayShadow = (): string => 'var(--overlayShadow)';

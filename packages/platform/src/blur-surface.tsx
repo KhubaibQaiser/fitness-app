@@ -6,6 +6,9 @@ import { useGlassLook, type GlassSurfaceProps } from './blur-look';
 
 export type { GlassSurfaceProps } from './blur-look';
 
+// The rules over the theme's CSS variables, which follow the `<html>` theme class. The same string every render.
+const GLASS_CSS = glassWebCss((key) => `var(--${key})`);
+
 /**
  * Web glass (F3 requirement 1): the class and attributes the glass stylesheet keys on. The stylesheet
  * is rendered once (React hoists and dedupes it by `href`), so it is in the server HTML and the
@@ -15,8 +18,6 @@ export type { GlassSurfaceProps } from './blur-look';
 export const GlassSurface = ({ surface, overlay, children, ...rest }: GlassSurfaceProps) => {
   // No backdrop-filter is the stylesheet's `@supports not` rule, not a JS check.
   const look = useGlassLook(surface, overlay, false);
-  // The rules over the theme's CSS variables, which follow the `<html>` theme class.
-  const css = glassWebCss((key) => `var(--${key})`);
   return (
     <YStack
       className={GLASS_CLASS}
@@ -25,7 +26,7 @@ export const GlassSurface = ({ surface, overlay, children, ...rest }: GlassSurfa
       {...rest}
     >
       <style href={GLASS_STYLE_HREF} precedence="default">
-        {css}
+        {GLASS_CSS}
       </style>
       {children}
     </YStack>
