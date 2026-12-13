@@ -3,9 +3,9 @@
 import { useWindowDimensions } from 'react-native';
 import {
   gdChipSizing,
-  gdPlateShadow,
+  gdPlateShadowWith,
   gdRingFigureText,
-  useGlassDeckMode,
+  useGdColors,
   useReducedMotion,
 } from '@gymos/ui';
 import type { GdSearchChip } from './gd-search-plate-types';
@@ -24,6 +24,6 @@ export const useGdSearchPlate = (chips: readonly GdSearchChip[], pinned: boolean
     count: gdRingFigureText(count),
     ...(count > 999 ? { name: `${label}, ${count}` } : {}),
   }));
-  const shadow = gdPlateShadow(useGlassDeckMode(), pinned, useReducedMotion());
+  const shadow = gdPlateShadowWith(useGdColors().shadow, pinned, useReducedMotion());
   return { sizing, items, shadow };
 };

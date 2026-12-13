@@ -9,6 +9,13 @@ export type GdColors = GlassDeckColors & {
   lensFill: string;
   /** The week ring bloom's `clear` light. */
   pcmClear: string;
+  /** The waiting primary's band of light: its middle and its transparent ends (9.14). */
+  ls: string;
+  ls0: string;
+  /** The field's soft error edge: `flag` at 62% (9.11). */
+  errorEdge: string;
+  /** The far drop shadow (a pinned search plate's). */
+  shadow: string;
 };
 
 const KEYS: readonly (keyof GdColors)[] = [
@@ -16,6 +23,10 @@ const KEYS: readonly (keyof GdColors)[] = [
   'field',
   'lensFill',
   'pcmClear',
+  'ls',
+  'ls0',
+  'errorEdge',
+  'shadow',
 ];
 
 /** Each colour as `var(--gd-…)`: one value for both themes, so what renders never depends on the mode in JS. */

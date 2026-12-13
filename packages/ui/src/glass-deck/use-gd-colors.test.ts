@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { colorAndOpacity, hexWithAlpha } from './color-mix';
 import { GLASS_DECK_COLORS } from './colors';
 import { GD_GOAL_LINE_MIX, gdHaloColor } from './gd-chart-maths';
+import { gdErrorEdge } from './gd-form-logic';
+import { GD_LIGHT_SWEEP } from './gd-form-tokens';
 import { gdRowStatusLook } from './gd-list-logic';
 import { KIND_LIGHT_PCM } from './kind-lights';
+import { GLASS_DECK_SHADOWS, shadowsCss } from './shadows';
 import { GLASS_LENS_FILL, GLASS_TINTS } from './tuning';
 import { useGdColors } from './use-gd-colors';
 import { glassDeckVars } from './web-vars';
@@ -20,6 +23,10 @@ describe('the web colours are variables of both themes (ADR-0028 W1b)', () => {
         field: GLASS_TINTS[mode].field,
         lensFill: GLASS_LENS_FILL[mode],
         pcmClear: KIND_LIGHT_PCM[mode].clear,
+        ls: GD_LIGHT_SWEEP[mode].ls,
+        ls0: GD_LIGHT_SWEEP[mode].ls0,
+        errorEdge: gdErrorEdge(GLASS_DECK_COLORS[mode].flag),
+        shadow: shadowsCss(GLASS_DECK_SHADOWS[mode].shadow),
       };
       for (const [key, value] of Object.entries(colors))
         expect(vars[name(value)], `${mode} ${key}`).toBe(expected[key as keyof typeof expected]);

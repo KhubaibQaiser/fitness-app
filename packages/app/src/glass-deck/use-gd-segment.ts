@@ -5,8 +5,7 @@ import {
   GD_SEGMENTED,
   gdBreakpoint,
   gdSegmentLabelStyle,
-  GLASS_DECK_COLORS,
-  useGlassDeckMode,
+  useGdColors,
   type GdSegmentedVariant,
 } from '@gymos/ui';
 import { gdText } from './gd-text';
@@ -14,7 +13,7 @@ import { gdText } from './gd-text';
 /** What one segmented button draws from: its spec (9.1), the label and count text styles, and the ink. */
 export const useGdSegment = (variant: GdSegmentedVariant, active: boolean, hover: boolean) => {
   const spec = GD_SEGMENTED[variant];
-  const c = GLASS_DECK_COLORS[useGlassDeckMode()];
+  const c = useGdColors();
   const breakpoint = gdBreakpoint(useWindowDimensions().width);
   return {
     spec,

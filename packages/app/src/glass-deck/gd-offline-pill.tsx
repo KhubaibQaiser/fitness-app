@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View, type ViewStyle } from 'react-native';
-import { GD_RADIUS, GdIcon, GLASS_DECK_COLORS, GlassDeckRecipe, useGlassDeckMode } from '@gymos/ui';
+import { GD_RADIUS, GdIcon, GlassDeckRecipe, useGdColors } from '@gymos/ui';
 import { gdText } from './gd-text';
 
 /**
@@ -9,7 +9,7 @@ import { gdText } from './gd-text';
  * `ink-2` on the field fill with the edge ring, radius 10. The screen places it through `style`.
  */
 export const GdOfflinePill = ({ words, style }: { words: string; style?: ViewStyle }) => {
-  const c = GLASS_DECK_COLORS[useGlassDeckMode()];
+  const c = useGdColors();
   return (
     <View role="status" style={style}>
       <GlassDeckRecipe

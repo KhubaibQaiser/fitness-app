@@ -40,6 +40,25 @@ const BODY_BG: Record<Mode, string> = { light: 'rgb(245, 248, 255)', dark: 'rgb(
 /** The static shell renders the sky at 13:00 (`use-sky-hour.ts`); the clock is held there so the hour does not move it. */
 const SKY_HOUR = 13;
 
+/**
+ * The signed-in screens the Glass Deck cases read, with the components each must draw (ADR-0028 W1b-2). A part is a
+ * selector; every match must be hydrated, and one of them, or something inside it, paints with an inline
+ * `var(--gd-…)`. Without the list a screen that quietly lost a component would still pass.
+ */
+const GD_SCREENS = [
+  { path: '/', parts: { 'the dock buttons': '[data-gd-nav] [role=button]' } },
+  {
+    path: '/clients',
+    parts: {
+      'the dock buttons': '[data-gd-nav] [role=button]',
+      'the chips': '[data-gd-seg] [role=button]',
+      'the header button': '[data-gd-button-ring]',
+      'the search well': '[role=searchbox]',
+      'the empty note': '[role=status]',
+    },
+  },
+] as const;
+
 const ME = {
   userId: 'coach-a',
   name: 'Coach',
@@ -121,6 +140,20 @@ const expectGdVarsFromRoot = async (page: Page) => {
       expect(x.here, `${x.v} equals <html>'s`).toBe(x.root);
     }
 };
+
+/** Every match of `selector` is hydrated, and one of them paints with an inline Glass Deck variable. */
+const partsReady = (page: Page, selector: string) =>
+  page.evaluate((sel) => {
+    const els = [...document.querySelectorAll(sel)];
+    const painted = (el: Element) =>
+      el.matches('[style*="var(--gd-"]') || el.querySelector('[style*="var(--gd-"]') !== null;
+    return {
+      hydrated:
+        els.length > 0 &&
+        els.every((el) => Object.keys(el).some((k) => k.startsWith('__reactFiber'))),
+      painted: els.some(painted),
+    };
+  }, selector);
 
 for (const route of ROUTES) {
   for (const c of CASES) {
@@ -218,8 +251,10 @@ for (const route of ROUTES) {
   }
 
   if (route.signedIn) {
-    for (const mode of ['dark', 'light'] as const) {
-      test(`${route.path}: Glass Deck components paint ${mode} from variables, before and after hydration`, async ({
+    for (const [screen, mode] of GD_SCREENS.flatMap((s) =>
+      (['dark', 'light'] as const).map((m) => [s, m] as const),
+    )) {
+      test(`${screen.path}: Glass Deck components paint ${mode} from variables, before and after hydration`, async ({
         browser,
         baseURL,
       }) => {
@@ -253,7 +288,7 @@ for (const route of ROUTES) {
           await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, (r) =>
             holding ? void held.push(r) : r.continue(),
           );
-          await page.goto(route.path, { waitUntil: 'domcontentloaded' });
+          await page.goto(screen.path, { waitUntil: 'domcontentloaded' });
           expect(held.length, 'no JS chunk was held').toBeGreaterThan(0);
           // Before hydration: whatever Glass Deck markup the static HTML holds paints from the stored mode.
           expect(
@@ -275,6 +310,12 @@ for (const route of ROUTES) {
               { message: 'every Glass Deck element hydrated' },
             )
             .toBe(true);
+          for (const [name, selector] of Object.entries(screen.parts))
+            await expect
+              .poll(() => partsReady(page, selector), {
+                message: `${name} (${selector}) hydrated and painted from variables`,
+              })
+              .toEqual({ hydrated: true, painted: true });
           await expectGdVarsFromRoot(page);
           expect(errors).toEqual([]);
         } finally {

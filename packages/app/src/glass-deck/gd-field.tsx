@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { View as RnView, Text, TextInput, type TextStyle, type ViewStyle } from 'react-native';
 import { View } from 'tamagui';
-import { GD_FORM, GD_FORM_STYLE_HREF, GD_MS, gdFormWebCss, gdWellShadowCss } from '@gymos/ui';
+import { GD_FORM, GD_FORM_STYLE_HREF, GD_MS, gdFormWebCss, gdWellShadowWith } from '@gymos/ui';
 import { GdFieldMessage } from './gd-field-message';
 import type { GdFieldProps } from './gd-field-types';
 import { GdPasswordReveal } from './gd-password-reveal';
@@ -85,7 +85,7 @@ export const GdField = ({
             height: field.height,
             borderRadius: field.radius,
             backgroundColor: f.focused ? f.fieldFill : f.c.well,
-            boxShadow: gdWellShadowCss(f.mode, f.edge),
+            boxShadow: gdWellShadowWith(f.c, f.edge),
             ...(f.focused ? ringStyle(f.c.focus) : null),
           })}
         >
