@@ -20,32 +20,72 @@ button .is_Text {
   white-space: nowrap;
 }
 
+/*
+ * html and body take the sky's base colour per theme (GLASS_DECK_COLORS.base, ADR-0025), so whatever Safari's
+ * bars, the rubber band or the installed app's status bar reveal matches the sky. Its test keeps them equal.
+ */
 html,
 body {
   height: 100%;
   margin: 0;
-  background: #f5f8ff;
+  background: #e4eceb;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]),
   html:not([data-theme]) body {
-    background: #0b1220;
+    background: #0a2329;
     color-scheme: dark;
   }
 }
 
 html[data-theme='light'],
 html[data-theme='light'] body {
-  background: #f5f8ff;
+  background: #e4eceb;
   color-scheme: light;
 }
 
 html[data-theme='dark'],
 html[data-theme='dark'] body {
-  background: #0b1220;
+  background: #0a2329;
   color-scheme: dark;
+}
+
+/*
+ * The one inset source of the web (ADR-0025): the shared Glass Deck layer reads these, never env() itself.
+ * `--gd-window-h` is the full window: 100dvh in a tab; installed with the translucent status bar iOS lays the
+ * page out one status bar short (WebKit 316008), where 100vh is the whole screen.
+ */
+:root {
+  --gd-safe-t: env(safe-area-inset-top, 0px);
+  --gd-safe-b: env(safe-area-inset-bottom, 0px);
+  --gd-window-h: 100dvh;
+}
+
+@media (display-mode: standalone) {
+  :root {
+    --gd-window-h: 100vh;
+  }
+}
+
+/*
+ * Phone web scrolls the document on the shared screen layer (ADR-0025). iOS keeps its rubber band (it shows
+ * the sky base); Android Chrome's pull-to-refresh is off. overscroll-behavior would also stop the rubber band
+ * in Safari 16 and later, so the rule skips iOS WebKit, the only engine that supports -webkit-touch-callout.
+ * On the root element, which the viewport's overscroll follows.
+ */
+@media (max-width: 1023.98px) {
+  @supports not (-webkit-touch-callout: none) {
+    html {
+      overscroll-behavior-y: contain;
+    }
+  }
+}
+
+/* Every full-window frame (the shell's, auth's, the signed-out 404's) wears this class. */
+.gd-window-h {
+  height: var(--gd-window-h) !important;
 }
 
 /* The theme's focus ring (the brand's text-safe tone): it follows light, dark and the tenant's brand. */

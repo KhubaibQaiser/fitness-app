@@ -26,8 +26,6 @@ export const NOT_FOUND_DECK = {
 /** The area's padding on its other sides, and the gap between the buttons. */
 export const NOT_FOUND_PAD = 24;
 export const NOT_FOUND_BUTTON_GAP = 8;
-/** The phone dock's height above the bottom safe area (5.12: `safe-b + 84px`). */
-const DOCK_CLEARANCE = 84;
 
 export type NotFoundAction = {
   label: string;
@@ -44,30 +42,23 @@ export const notFoundActions = (signedIn: boolean): readonly NotFoundAction[] =>
       ]
     : [{ label: 'Go to sign in', kind: 'btn2', href: '/login' }];
 
-type Insets = { top: number; bottom: number };
-
 /**
- * Where the area sits (5.12, 5.13): signed in, between the safe area and the phone dock, or right of the
- * sidebar from 1024; signed out, down to the bottom with 76 above the content (from 1024 the whole window, 92).
+ * Where the area sits (5.12, 5.13): on the phone the screen's column, from the top safe area to the phone
+ * dock's `safe-b + 84` signed in (both kept by `GdScreen`, ADR-0025), or to the bottom signed out with 76
+ * above the content; from 1024 right of the sidebar signed in, the whole window signed out (92 above).
  */
-export const notFoundArea = (breakpoint: GdBreakpoint, signedIn: boolean, insets: Insets) => {
+export const notFoundArea = (breakpoint: GdBreakpoint, signedIn: boolean) => {
   if (breakpoint === 'phone')
-    return {
-      top: insets.top,
-      bottom: signedIn ? insets.bottom + DOCK_CLEARANCE : 0,
-      start: 0,
-      end: 0,
-      paddingTop: signedIn ? NOT_FOUND_PAD : 76,
-    };
+    return { top: 0, bottom: 0, start: 0, end: 0, paddingTop: signedIn ? NOT_FOUND_PAD : 76 };
   if (!signedIn) return { top: 0, bottom: 0, start: 0, end: 0, paddingTop: 92 };
   return breakpoint === 'desktop'
     ? { top: 0, bottom: 0, start: 136, end: 32, paddingTop: NOT_FOUND_PAD }
     : { top: 0, bottom: 0, start: 116, end: 24, paddingTop: NOT_FOUND_PAD };
 };
 
-/** The signed-out wordmark (5.13): 24, `safe-t + 24` on the phone; 32, 42 from 1024. */
-export const notFoundWordmarkPlace = (breakpoint: GdBreakpoint, insets: Insets) =>
-  breakpoint === 'phone' ? { start: 24, top: insets.top + 24 } : { start: 32, top: 42 };
+/** The signed-out wordmark (5.13), in the area: 24, 24 on the phone (below the top safe area); 32, 42 from 1024. */
+export const notFoundWordmarkPlace = (breakpoint: GdBreakpoint) =>
+  breakpoint === 'phone' ? { start: 24, top: 24 } : { start: 32, top: 42 };
 
 /** The sizes (5.12): the phone's, and from 1024 up the larger deck and type. */
 export const notFoundSizes = (breakpoint: GdBreakpoint) =>

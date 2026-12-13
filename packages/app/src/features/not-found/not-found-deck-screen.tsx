@@ -4,6 +4,7 @@ import { Text, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GlassDeckSky } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
+import { GdScreen } from '../../glass-deck/gd-screen';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { AuthThemeToggle } from '../auth/auth-theme-toggle';
 import { NotFoundDeck } from './not-found-deck';
@@ -17,13 +18,6 @@ import {
 import { useNotFoundScreen } from './use-not-found-screen';
 
 const TITLE_ID = 'gd-not-found-title';
-
-/** Signed out there is no shell: the window itself (`dvh` is outside React Native's types). */
-const WINDOW = {
-  position: 'relative',
-  height: '100dvh',
-  overflow: 'hidden',
-} as unknown as ViewStyle;
 
 /** The round veil behind the content (5.12): `vig` to 30% then clear, as the day-cleared hero's. Web only. */
 const veil = (vig: string) =>
@@ -42,42 +36,39 @@ const veil = (vig: string) =>
 /**
  * The Glass Deck 404 (inbox design.md 5.12, 5.13): the deck with its top card missing on the sky (no veil, no vignette), the
  * title, one line and the ways back. Signed in it sits in the shell's main landmark with the dock; signed out
- * it is the window, with the wordmark and the theme button. Web; the native 404 is not rebuilt yet.
+ * it is the window, with the wordmark and the theme button. It stands on the shared screen layer (`GdScreen`,
+ * ADR-0025), which owns the safe areas and who scrolls. Web; the native 404 is not rebuilt yet.
  */
 export const NotFoundDeckScreen = ({ signedIn }: { signedIn: boolean }) => {
   const m = useNotFoundScreen(signedIn);
   const a = m.area;
   return (
-    <Box
+    <GdScreen
       {...(signedIn ? {} : { role: 'main' as const })}
       className={NOT_FOUND_SKY_CLASS}
-      style={signedIn ? { flex: 1, overflow: 'hidden' } : WINDOW}
+      window={!signedIn}
+      dock={signedIn}
     >
       <style href={NOT_FOUND_STYLE_HREF} precedence="default">
         {notFoundWebCss()}
       </style>
       <GlassDeckSky />
       {m.mounted && !signedIn ? (
-        <>
-          <Text ref={m.bind('wordmark')} style={m.wordmark}>
-            {NOT_FOUND_COPY.wordmark}
-          </Text>
-          <View
-            ref={m.bind('theme')}
-            pointerEvents="box-none"
-            style={{ position: 'absolute', inset: 0, zIndex: 3 }}
-          >
-            <AuthThemeToggle />
-          </View>
-        </>
+        <View
+          ref={m.bind('theme')}
+          pointerEvents="box-none"
+          style={{ position: 'absolute', inset: 0, zIndex: 3 }}
+        >
+          <AuthThemeToggle />
+        </View>
       ) : null}
       {m.mounted ? (
         <View
           ref={m.bind('area')}
           role="region"
           aria-labelledby={TITLE_ID}
+          {...({ dataSet: { gdCol: '' } } as object)}
           style={{
-            position: 'absolute',
             top: a.top,
             bottom: a.bottom,
             start: a.start,
@@ -85,6 +76,11 @@ export const NotFoundDeckScreen = ({ signedIn }: { signedIn: boolean }) => {
             zIndex: 2,
           }}
         >
+          {signedIn ? null : (
+            <Text ref={m.bind('wordmark')} style={m.wordmark}>
+              {NOT_FOUND_COPY.wordmark}
+            </Text>
+          )}
           <GdScreenScroll
             foot="none"
             contentContainerStyle={{
@@ -135,6 +131,6 @@ export const NotFoundDeckScreen = ({ signedIn }: { signedIn: boolean }) => {
           </GdScreenScroll>
         </View>
       ) : null}
-    </Box>
+    </GdScreen>
   );
 };

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useWindowDimensions, type TextStyle } from 'react-native';
 import { useRouter } from 'solito/navigation';
-import { isWeb, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
+import { isWeb, useGlassAccessibility } from '@gymos/platform';
 import {
   gdBreakpoint,
   gdFontFace,
@@ -36,7 +36,6 @@ export const useNotFoundScreen = (signedIn: boolean) => {
   const mode = useGlassDeckMode();
   const c = GLASS_DECK_COLORS[mode];
   const breakpoint = gdBreakpoint(useWindowDimensions().width);
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const [mounted, setMounted] = useState(false);
@@ -49,14 +48,14 @@ export const useNotFoundScreen = (signedIn: boolean) => {
     c,
     look,
     sizes: s,
-    area: notFoundArea(breakpoint, signedIn, insets),
+    area: notFoundArea(breakpoint, signedIn),
     wordmark: [
       authType(breakpoint).wordmark,
       {
         position: 'absolute',
         zIndex: 3,
         color: c.inkSky,
-        ...notFoundWordmarkPlace(breakpoint, insets),
+        ...notFoundWordmarkPlace(breakpoint),
       },
     ] as TextStyle[],
     actions: notFoundActions(signedIn),

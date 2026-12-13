@@ -5,10 +5,13 @@ import type { View } from 'react-native';
 import { gdAnimate, gdSpringCurve, gdSpringEasing, useReducedMotion } from '@gymos/ui';
 
 /**
- * Web: moves an element from `from` to its place on the layout spring while its glass (or, with none, the
+ * Web: moves (and scales) an element from `from` to its place on the layout spring while its glass (or, with none, the
  * element) fades in, on the same timing (9.3, 10.5). Reduced motion: a 120 ms fade, no delay. Runs once, when the element mounts.
  */
-export const useGdSpringEnter = (from: { x: number; y: number }, delayMs: number) => {
+export const useGdSpringEnter = (
+  from: { x: number; y: number; scale: number },
+  delayMs: number,
+) => {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const reduced = useReducedMotion();
   const played = useRef(false);
@@ -23,7 +26,10 @@ export const useGdSpringEnter = (from: { x: number; y: number }, delayMs: number
     };
     void gdAnimate(
       el,
-      [{ transform: `translate(${from.x}px,${from.y}px)` }, { transform: 'none' }],
+      [
+        { transform: `translate(${from.x}px,${from.y}px) scale(${from.scale})` },
+        { transform: 'none' },
+      ],
       timing,
       { reduced },
     );
@@ -34,6 +40,6 @@ export const useGdSpringEnter = (from: { x: number; y: number }, delayMs: number
       timing,
       { reduced },
     );
-  }, [from.x, from.y, delayMs, reduced]);
+  }, [from.x, from.y, from.scale, delayMs, reduced]);
   return ref;
 };

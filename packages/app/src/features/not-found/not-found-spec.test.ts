@@ -15,27 +15,25 @@ vi.mock('@gymos/ui', async () => ({
   ...(await import('../../../../ui/src/glass-deck/gd-spring-curve')),
 }));
 
-const insets = { top: 47, bottom: 34 };
-
 describe('the 404 area (inbox design.md 5.12, 5.13)', () => {
-  it('signed in on the phone: under the safe area, above the dock (safe-b + 84), padded 24', () => {
-    expect(notFoundArea('phone', true, insets)).toEqual({
-      top: 47,
-      bottom: 118,
+  it('signed in on the phone: the column, padded 24 (the safe area and the dock belong to the shared layer)', () => {
+    expect(notFoundArea('phone', true)).toEqual({
+      top: 0,
+      bottom: 0,
       start: 0,
       end: 0,
       paddingTop: 24,
     });
   });
   it('signed in from 1280: right of the sidebar (136) to 32 from the edge; 1024 to 1279: 116 and 24', () => {
-    expect(notFoundArea('desktop', true, insets)).toEqual({
+    expect(notFoundArea('desktop', true)).toEqual({
       top: 0,
       bottom: 0,
       start: 136,
       end: 32,
       paddingTop: 24,
     });
-    expect(notFoundArea('compact', true, insets)).toEqual({
+    expect(notFoundArea('compact', true)).toEqual({
       top: 0,
       bottom: 0,
       start: 116,
@@ -44,15 +42,15 @@ describe('the 404 area (inbox design.md 5.12, 5.13)', () => {
     });
   });
   it('signed out: no dock, the area reaches the bottom, 76 above the content (desktop: the whole window, 92)', () => {
-    expect(notFoundArea('phone', false, insets)).toEqual({
-      top: 47,
+    expect(notFoundArea('phone', false)).toEqual({
+      top: 0,
       bottom: 0,
       start: 0,
       end: 0,
       paddingTop: 76,
     });
     for (const bp of ['compact', 'desktop'] as const)
-      expect(notFoundArea(bp, false, insets)).toEqual({
+      expect(notFoundArea(bp, false)).toEqual({
         top: 0,
         bottom: 0,
         start: 0,
@@ -60,9 +58,9 @@ describe('the 404 area (inbox design.md 5.12, 5.13)', () => {
         paddingTop: 92,
       });
   });
-  it('the wordmark at 24, safe-t + 24 on the phone; 32, 42 from 1024', () => {
-    expect(notFoundWordmarkPlace('phone', insets)).toEqual({ start: 24, top: 71 });
-    expect(notFoundWordmarkPlace('compact', insets)).toEqual({ start: 32, top: 42 });
+  it('the wordmark at 24, 24 in the column on the phone (under the safe area); 32, 42 from 1024', () => {
+    expect(notFoundWordmarkPlace('phone')).toEqual({ start: 24, top: 24 });
+    expect(notFoundWordmarkPlace('compact')).toEqual({ start: 32, top: 42 });
   });
 });
 

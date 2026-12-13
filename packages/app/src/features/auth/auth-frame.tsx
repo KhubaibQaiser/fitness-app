@@ -34,7 +34,7 @@ export const AuthFrame = ({
   over?: boolean;
   children: ReactNode;
 }) => (
-  <View className={`gd-auth gd-auth-${mode}`} style={over ? OVER : WINDOW}>
+  <View className={`gd-auth gd-auth-${mode} gd-window-h`} style={over ? OVER : WINDOW}>
     <style href={AUTH_STYLE_HREF} precedence="default">
       {authWebCss()}
     </style>

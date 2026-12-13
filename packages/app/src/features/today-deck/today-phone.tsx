@@ -23,6 +23,7 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
         flex: 1,
         width: layout.width,
         alignSelf: 'center',
+        paddingTop: layout.pad.top,
         paddingBottom: layout.pad.bottom,
       }}
     >
