@@ -6,9 +6,8 @@ import {
   gdSheetLayout,
   gdSheetMotion,
   gdSheetWaits,
-  GLASS_DECK_COLORS,
   isRtl,
-  useGlassDeckMode,
+  useGdColors,
   useReducedMotion,
 } from '@gymos/ui';
 import type { GdSheetProps } from './gd-sheet-types';
@@ -20,7 +19,6 @@ import { useGdSheetPresence } from './use-gd-sheet-presence';
  * reduced or not) and whether it is mounted and shown yet.
  */
 export const useGdSheet = ({ open }: Pick<GdSheetProps, 'open'>) => {
-  const mode = useGlassDeckMode();
   const reduced = useReducedMotion();
   const layout = gdSheetLayout(useWindowDimensions().width);
   const out = gdSheetMotion(false, reduced);
@@ -32,7 +30,7 @@ export const useGdSheet = ({ open }: Pick<GdSheetProps, 'open'>) => {
     reduced,
     waits: gdSheetWaits(layout, isRtl()),
     motion: gdSheetMotion(presence.shown, reduced),
-    c: GLASS_DECK_COLORS[mode],
+    c: useGdColors(),
     titleId: `${id}-t`,
     hintId: `${id}-h`,
     text: { title: gdText('sheetTitle', 'phone'), hint: gdText('caption', 'phone') },

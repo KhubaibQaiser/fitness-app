@@ -1,5 +1,4 @@
 import { Text, View } from 'react-native';
-import { GLASS_DECK_COLORS } from './colors';
 import {
   GD_CHART,
   GD_HALO_OPACITY,
@@ -11,8 +10,7 @@ import { GdDashedLine } from './gd-dashed-line';
 import { gdTextProps } from './gd-text-props';
 import { GD_RADIUS } from './radii';
 import { gdTextStyle } from './text-style';
-import { GLASS_TINTS } from './tuning';
-import { useGlassDeckMode } from './use-glass-deck-mode';
+import { useGdColors } from './use-gd-colors';
 
 /**
  * The no-data plot (9.18): a 72 px strip with a dashed line at mid-height and a note pill on it; with one
@@ -28,8 +26,7 @@ export const GdChartNote = ({
   dotColor: string;
   height?: number;
 }) => {
-  const m = useGlassDeckMode();
-  const c = GLASS_DECK_COLORS[m];
+  const c = useGdColors();
   const [padY, padX] = GD_CHART.noData.pillPadding;
   const h = Math.max(height, GD_CHART.noData.height);
   const dot = GD_CHART.dot;
@@ -77,7 +74,7 @@ export const GdChartNote = ({
           paddingVertical: padY,
           paddingHorizontal: padX,
           borderRadius: GD_RADIUS.notePill,
-          backgroundColor: GLASS_TINTS[m].field,
+          backgroundColor: c.field,
           borderWidth: 1,
           borderColor: c.edge,
         }}

@@ -1,4 +1,4 @@
-import { hexToRgb, rgbString } from './color-mix';
+import { hexToRgb, isGdVar, rgbString } from './color-mix';
 
 /** The weigh-in chart, Today's subset (shared design.md section 9.18). `gd-chart-maths.test.ts` compares it with the doc. */
 export const GD_CHART = {
@@ -221,5 +221,12 @@ export const gdChartLatest = (weighIns: readonly GdWeighIn[]): string | null => 
 /** The end dot's halo is its colour at this opacity (`--c` mixed 20% with transparent), drawn as a separate disc. */
 export const GD_HALO_OPACITY = 0.2;
 
-/** The halo disc's colour (opaque `rgb()`; the caller sets `GD_HALO_OPACITY`). A hex token only; anything else throws. */
-export const gdHaloColor = (hex: string): string => rgbString(hexToRgb(hex));
+/** The goal line's dash colour is `ink-2` at 60% (shared 9.18); its label keeps full `ink-2`. */
+export const GD_GOAL_LINE_MIX = 0.6;
+
+/**
+ * The halo disc's colour (opaque `rgb()`; the caller sets `GD_HALO_OPACITY`). A hex token or a `var(--gd-…)`, which
+ * is already the kind's opaque colour; anything else throws.
+ */
+export const gdHaloColor = (color: string): string =>
+  isGdVar(color) ? color : rgbString(hexToRgb(color));

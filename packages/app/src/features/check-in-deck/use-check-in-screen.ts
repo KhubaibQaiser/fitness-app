@@ -12,7 +12,7 @@ import {
 import { useWindowDimensions, type ScrollView } from 'react-native';
 import { useRouter, useSearchParams } from 'solito/navigation';
 import { api, ApiError, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
-import { useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import { useReducedMotion } from '@gymos/ui';
 import {
   qk,
   useApplyAdjustment,
@@ -76,7 +76,6 @@ export const useCheckInScreen = ({
   const params = useSearchParams<{ from: string; next: string }>();
   const { width } = useWindowDimensions();
   const desktop = width >= 1024;
-  const theme = useGlassDeckMode();
   const reduced = useReducedMotion();
   const offline = !useSyncExternalStore(subscribeOnline, isOnline, onServer);
   const [mounted, setMounted] = useState(false);
@@ -404,7 +403,6 @@ export const useCheckInScreen = ({
   return {
     mounted,
     desktop,
-    theme,
     reduced,
     offline,
     mode,

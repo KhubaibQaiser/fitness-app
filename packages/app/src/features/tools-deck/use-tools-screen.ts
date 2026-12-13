@@ -4,7 +4,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import type { ActivityLevel, GoalPreset, GoalRate, Sex } from '@gymos/core/nutrition';
-import { useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import { useReducedMotion } from '@gymos/ui';
 import { useMe, usePublicConfig } from '../../api';
 import { weeklyDeltaKgFromPublicConfig } from '../../lib/goal-pace';
 import type { MacroPresetId } from '../../lib/macro-split';
@@ -29,7 +29,6 @@ const onlineOnServer = () => true;
 export const useToolsScreen = () => {
   const { width } = useWindowDimensions();
   const desktop = width >= 1024;
-  const theme = useGlassDeckMode();
   const reduced = useReducedMotion();
   const me = useMe();
   const config = usePublicConfig();
@@ -119,7 +118,6 @@ export const useToolsScreen = () => {
     desktop,
     // Under 375 the Sex row stacks and its buttons share the width (3.5).
     narrow: width < 375,
-    theme,
     reduced,
     loading,
     failed,

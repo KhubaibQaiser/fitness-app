@@ -37,7 +37,7 @@ export const AccountScreen = () => {
   const titleId = useId();
   const root = ['gd-account', m.reduced ? 'rm' : null].filter(Boolean).join(' ');
   return (
-    <View className={root} data-gd-mode={m.theme}>
+    <View className={root}>
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
         {glassDeckWebCss()}
       </style>

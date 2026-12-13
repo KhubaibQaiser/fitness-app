@@ -7,7 +7,7 @@ import {
   GD_SEARCH_STYLE_HREF,
   GdIcon,
   gdSearchWebCss,
-  gdWellShadowCss,
+  gdWellShadowWith,
 } from '@gymos/ui';
 import { GdSearchClear } from './gd-search-clear';
 import { GdSearchKey } from './gd-search-key';
@@ -45,7 +45,7 @@ const SEARCH_ATTRS = {
  */
 export const GdSearchWell = (props: GdSearchWellProps) => {
   const w = useGdSearchWell(props);
-  const { c, fieldFill, mode } = w;
+  const { c, fieldFill } = w;
   return (
     <RnView>
       <style href={GD_SEARCH_STYLE_HREF} precedence="default">
@@ -58,7 +58,7 @@ export const GdSearchWell = (props: GdSearchWellProps) => {
           height: well.height,
           borderRadius: well.radius,
           backgroundColor: w.focused ? fieldFill : c.well,
-          boxShadow: gdWellShadowCss(mode),
+          boxShadow: gdWellShadowWith(c),
           ...(w.focused ? ringStyle(c.focus) : null),
         })}
       >

@@ -11,6 +11,7 @@ import {
   gdFormWebCss,
   GdRoll,
   gdSpringEasing,
+  gdSvgPaint,
 } from '@gymos/ui';
 import type { GdGoBodyProps } from './gd-go-types';
 import { gdWebStyle } from './gd-web-style';
@@ -72,7 +73,7 @@ export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps
           height={go.check.size}
           viewBox="0 0 24 24"
           fill="none"
-          stroke={color}
+          {...gdSvgPaint({ stroke: color })}
           strokeWidth={go.check.stroke}
           strokeLinecap="round"
           strokeLinejoin="round"

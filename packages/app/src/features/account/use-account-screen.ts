@@ -6,7 +6,7 @@ import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import type { Me, UnitPrefs } from '@gymos/contracts';
 import { setSolidBars, useSolidBars, useThemeMode } from '@gymos/platform';
-import { gdInitials, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import { gdInitials, useReducedMotion } from '@gymos/ui';
 import { qk, useMe, useUpdateMe } from '../../api';
 import { useLogout } from '../auth/use-logout';
 import {
@@ -35,7 +35,6 @@ type Errors = Partial<Record<AccountUnit, string>>;
 export const useAccountScreen = () => {
   const { width } = useWindowDimensions();
   const router = useRouter();
-  const theme = useGlassDeckMode();
   const reduced = useReducedMotion();
   const me = useMe();
   const queryClient = useQueryClient();
@@ -117,7 +116,6 @@ export const useAccountScreen = () => {
     desktop: width >= 1024,
     narrow: width < 375,
     tiny: width < 360,
-    theme,
     reduced,
     loading,
     failed,

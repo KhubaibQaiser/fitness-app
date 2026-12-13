@@ -15,8 +15,7 @@ vi.mock('react', async () => ({
 vi.mock('react-native', () => ({ useWindowDimensions: () => ({ width: mocks.width.value }) }));
 vi.mock('@gymos/ui', () => ({
   ...spec,
-  GLASS_DECK_COLORS: { light: { scrim: 'scrim-light' } },
-  useGlassDeckMode: () => 'light',
+  useGdColors: () => ({ scrim: 'scrim-light' }),
   isRtl: () => mocks.rtl.value,
   useReducedMotion: () => mocks.reduced.value,
 }));
@@ -69,7 +68,7 @@ describe('what the sheet draws from (9.6)', () => {
     vi.advanceTimersByTime(1);
     expect((await at(false)).mounted).toBe(false);
   });
-  it('names the dialog from its title and hint and draws the scrim colour of the mode', async () => {
+  it('names the dialog from its title and hint and draws the scrim colour', async () => {
     const s = await at(true);
     expect([s.titleId, s.hintId, s.c.scrim]).toEqual(['id-t', 'id-h', 'scrim-light']);
   });

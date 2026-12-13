@@ -5,7 +5,6 @@ import { fakeReact, resetRuntime } from './fake-react-test-runtime';
 // The field is read as the element tree it returns; its parts and the ui package are stood in for.
 const colors = { ink: 'ink', ink2: 'ink2', flag: 'flag', well: 'well', focus: 'focus' };
 const field = {
-  mode: 'light',
   c: colors,
   fieldFill: 'fill',
   reduced: false,
@@ -30,8 +29,9 @@ vi.mock('@gymos/ui', () => ({
   GD_MS: { reduced: 120 },
   GD_FORM_STYLE_HREF: 'gd-form',
   gdFormWebCss: () => '',
-  gdWellShadowCss: () => '',
+  gdWellShadowWith: () => '',
   gdWellShadowNative: () => [],
+  useGlassDeckMode: () => 'light',
 }));
 vi.mock('./gd-field-message', () => ({ GdFieldMessage: 'Message' }));
 vi.mock('./gd-password-reveal', () => ({ GdPasswordReveal: 'Reveal' }));

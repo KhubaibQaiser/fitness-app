@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { useWindowDimensions } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { downloadBlob } from '@gymos/platform';
-import { GD_COMPACT_MIN_PX, GD_MS, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import { GD_COMPACT_MIN_PX, GD_MS, useReducedMotion } from '@gymos/ui';
 import {
   useClientDetail,
   useClientNotes,
@@ -91,7 +91,6 @@ export const useClientPage = (
 ) => {
   const router = useRouter();
   const reduced = useReducedMotion();
-  const theme = useGlassDeckMode();
   const desktop = useWindowDimensions().width >= GD_COMPACT_MIN_PX;
   const detail = useClientDetail(clientId);
   const progress = useClientProgress(clientId);
@@ -368,7 +367,6 @@ export const useClientPage = (
   return {
     clientId,
     reduced,
-    theme,
     desktop,
     hydrated,
     entrance,

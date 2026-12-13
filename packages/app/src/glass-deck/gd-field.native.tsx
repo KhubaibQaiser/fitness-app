@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, TextInput, View, type TextStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { GD_FORM, gdWellShadowNative } from '@gymos/ui';
+import { GD_FORM } from '@gymos/ui';
 import { GdFieldMessage } from './gd-field-message';
 import type { GdFieldProps } from './gd-field-types';
 import { GdPasswordReveal } from './gd-password-reveal';
@@ -9,6 +9,7 @@ import { GdShake } from './gd-shake';
 import { useGdField } from './use-gd-field';
 import { useGdFieldMotion } from './use-gd-field-motion.native';
 import { useGdForwardedRef } from './use-gd-forwarded-ref';
+import { useGdWellShadow } from './use-gd-well-shadow.native';
 
 const { field } = GD_FORM;
 
@@ -33,6 +34,10 @@ export const GdField = ({
   input,
 }: GdFieldProps) => {
   const f = useGdField({ id, required, helper, error });
+  const boxShadow = useGdWellShadow({
+    ...(f.edge === undefined ? {} : { edge: f.edge }),
+    ...(f.focused ? { focusRing: f.c.focus } : {}),
+  });
   const motion = useGdFieldMotion(f.focused, f.reduced, {
     well: f.c.well,
     field: f.fieldFill,
@@ -53,10 +58,7 @@ export const GdField = ({
             {
               height: field.height,
               borderRadius: field.radius,
-              boxShadow: gdWellShadowNative(f.mode, {
-                ...(f.edge === undefined ? {} : { edge: f.edge }),
-                ...(f.focused ? { focusRing: f.c.focus } : {}),
-              }),
+              boxShadow,
             },
             motion.wellStyle,
           ]}

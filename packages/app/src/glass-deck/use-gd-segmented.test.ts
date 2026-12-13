@@ -7,7 +7,6 @@ vi.mock('@gymos/ui', () => ({
   activeKey,
   thumbPlace,
   isRtl: () => false,
-  useGlassDeckMode: () => 'light',
 }));
 
 beforeEach(() => {

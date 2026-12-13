@@ -200,6 +200,10 @@ export { GLASS_DECK_STRENGTH, KIND_LIGHT_PCM } from './glass-deck/kind-lights';
 export type { LightKind } from './glass-deck/kind-lights';
 export type { GlassDeckMode } from './glass-deck/mode';
 export { useGlassDeckMode } from './glass-deck/use-glass-deck-mode';
+export { useGdColors } from './glass-deck/use-gd-colors';
+export type { GdColors } from './glass-deck/use-gd-colors';
+export { gdSvgPaint } from './glass-deck/gd-svg-paint';
+export { gdVar } from './glass-deck/web-vars';
 export {
   GD_COMPACT_MIN_PX,
   GD_TYPE_ROLES,
@@ -307,6 +311,7 @@ export {
   gdPlateHeight,
   gdPlatePinned,
   gdPlateShadow,
+  gdPlateShadowWith,
 } from './glass-deck/gd-search-spec';
 export { GD_SEARCH_STYLE_HREF, gdSearchWebCss } from './glass-deck/gd-search-web-css';
 export {
@@ -361,7 +366,7 @@ export {
   GD_CHECK_D,
   GD_REVEAL_SHAPES,
 } from './glass-deck/gd-form-logic';
-export { gdWellShadowCss, gdWellShadowNative } from './glass-deck/gd-form-look';
+export { gdWellShadowCss, gdWellShadowNative, gdWellShadowWith } from './glass-deck/gd-form-look';
 export { GD_FORM_STYLE_HREF, gdFormWebCss } from './glass-deck/gd-form-web-css';
 export { GD_GLASS_CLASS, GD_GLASS_STYLE_HREF, glassDeckWebCss } from './glass-deck/glass-web-css';
 export type { GdBox, GdCodeCell, GdGoPhase } from './glass-deck/gd-form-logic';

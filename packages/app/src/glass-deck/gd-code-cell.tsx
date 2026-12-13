@@ -1,7 +1,7 @@
 'use client';
 
 import { View } from 'tamagui';
-import { GD_FORM, gdWellShadowCss } from '@gymos/ui';
+import { GD_FORM, gdWellShadowWith } from '@gymos/ui';
 import type { GdCodeCellProps } from './gd-code-cells-types';
 import { GdCodeDigit } from './gd-code-digit';
 import { gdWebStyle } from './gd-web-style';
@@ -29,7 +29,7 @@ export const GdCodeCell = ({ cell, focused, edge, arrive, delayMs }: GdCodeCellP
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: lit ? f.fieldFill : f.c.well,
-        boxShadow: gdWellShadowCss(f.mode, edge),
+        boxShadow: gdWellShadowWith(f.c, edge),
         ...(lit
           ? {
               outlineStyle: 'solid',

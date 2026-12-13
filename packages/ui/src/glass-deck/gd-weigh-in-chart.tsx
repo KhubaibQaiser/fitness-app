@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { GLASS_DECK_COLORS } from './colors';
 import { gdFontFace } from './font-family';
 import { GdChartAxes } from './gd-chart-axes';
 import { GdChartLayers } from './gd-chart-layers';
@@ -19,7 +18,7 @@ import { GdChartNote } from './gd-chart-note';
 import { gdTextProps } from './gd-text-props';
 import { gdTextStyle } from './text-style';
 import { useGdChartDraw } from './use-gd-chart-draw';
-import { useGlassDeckMode } from './use-glass-deck-mode';
+import { useGdColors } from './use-gd-colors';
 
 /** Today's and Clients' scale: the drawn weights (9.18). */
 const indexScale = (weighIns: readonly GdWeighIn[]) => {
@@ -80,7 +79,7 @@ export const GdWeighInChart = ({
   captionEnd,
   drawDelayMs,
 }: GdWeighInChartProps) => {
-  const c = GLASS_DECK_COLORS[useGlassDeckMode()];
+  const c = useGdColors();
   const mode = model === null ? gdChartMode(weighIns.length) : 'trend';
   const { size, onLayout, plotRef, plotStyle, parts } = useGdChartDraw(
     weighIns,

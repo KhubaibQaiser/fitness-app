@@ -10,6 +10,7 @@ import {
   gdHaloColor,
   gdLinePath,
 } from './gd-chart-maths';
+import { gdSvgPaint } from './gd-svg-paint';
 
 export type GdChartParts = {
   /** The line and the area as components with their props, so native can pass animated ones (draw-in). */
@@ -61,20 +62,24 @@ export const GdChartLayers = ({
       >
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset={0} stopColor={ink} stopOpacity={GD_CHART.areaOpacityTop} />
-            <Stop offset={1} stopColor={ink} stopOpacity={0} />
+            <Stop
+              offset={0}
+              {...gdSvgPaint({ stopColor: ink })}
+              stopOpacity={GD_CHART.areaOpacityTop}
+            />
+            <Stop offset={1} {...gdSvgPaint({ stopColor: ink })} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Area d={gdAreaPath(px, width, height)} fill={`url(#${id})`} {...areaProps} />
         <Path
           d={`M0 ${height} H${width}`}
-          stroke={rule}
+          {...gdSvgPaint({ stroke: rule })}
           strokeWidth={GD_CHART.baselineStroke}
           fill="none"
         />
         <Line
           d={gdLinePath(px)}
-          stroke={ink}
+          {...gdSvgPaint({ stroke: ink })}
           strokeWidth={GD_CHART.lineStroke}
           strokeLinecap="round"
           strokeLinejoin="round"

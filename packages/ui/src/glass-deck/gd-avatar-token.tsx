@@ -4,7 +4,6 @@ import { Text } from 'react-native';
 import { View } from 'tamagui';
 import type { GlassLook } from '../glass/rules';
 import { useReducedMotion } from '../motion/use-reduced-motion';
-import { GLASS_DECK_COLORS } from './colors';
 import { GD_TOKEN, gdInitials, gdTokenLook, type GdTokenState } from './gd-avatar-logic';
 import { GdFarPlate } from './gd-far-plate';
 import { GdIcon } from './gd-icon';
@@ -12,9 +11,8 @@ import { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './gd-parts-web-css';
 import { gdTextProps } from './gd-text-props';
 import { GD_RADIUS_ROUND } from './radii';
 import { gdTextStyle } from './text-style';
-import { GLASS_TINTS } from './tuning';
+import { useGdColors } from './use-gd-colors';
 import { useGdTokenPop } from './use-gd-token-pop';
-import { useGlassDeckMode } from './use-glass-deck-mode';
 
 export type GdAvatarTokenProps = {
   name: string;
@@ -48,8 +46,7 @@ export const GdAvatarToken = ({
 }: GdAvatarTokenProps) => {
   if (badge !== undefined && size !== 'phone')
     throw new Error('GdAvatarToken: only the phone token has a badge');
-  const mode = useGlassDeckMode();
-  const c = GLASS_DECK_COLORS[mode];
+  const c = useGdColors();
   const reduced = useReducedMotion();
   const rm = reduced ? ' gd-rm' : '';
   const d = GD_TOKEN[size];
@@ -72,7 +69,7 @@ export const GdAvatarToken = ({
         style={{
           ...fill,
           borderRadius: GD_RADIUS_ROUND,
-          backgroundColor: GLASS_TINTS[mode].field,
+          backgroundColor: c.field,
           borderWidth: 1,
           borderColor: c.edge,
           opacity: state === 'loading' ? 1 : 0,

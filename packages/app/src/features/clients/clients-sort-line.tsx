@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View } from 'react-native';
-import { GdIcon, GdRoll, GLASS_DECK_COLORS, type GlassDeckMode } from '@gymos/ui';
+import { GdIcon, GdRoll } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import { CLIENTS_SORT, clientsSortName, type ClientsSort } from './clients-copy';
 import { CLIENTS_SORT_LINE } from './clients-layout';
@@ -14,17 +14,16 @@ import { clientsText } from './clients-type';
  */
 export const ClientsSortLine = ({
   sort,
-  theme,
+  ink,
   rolls,
   onPress,
 }: {
   sort: ClientsSort;
-  theme: GlassDeckMode;
+  ink: string;
   /** False until the first answer: the label is set fresh, with no roll (7.1). */
   rolls: boolean;
   onPress: () => void;
 }) => {
-  const ink = GLASS_DECK_COLORS[theme].inkSky;
   const type = clientsText(13, 500);
   return (
     <View
