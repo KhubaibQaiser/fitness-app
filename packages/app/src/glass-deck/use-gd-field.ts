@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { gdErrorEdge, gdFieldA11y, gdLine } from '@gymos/ui';
+import { gdFieldA11y, gdLine } from '@gymos/ui';
 import type { GdFieldProps } from './gd-field-types';
 import { gdText } from './gd-text';
 import { useGdFormColors } from './use-gd-form-colors';
 
 /**
- * What a field well draws from (9.11): the colours of the mode, its focus, the error edge, the
+ * What a field well draws from (9.11): the colours, its focus, the error edge, the
  * accessibility attributes and the four text styles. The well, label and message line share it.
  */
 export const useGdField = ({
@@ -17,7 +17,7 @@ export const useGdField = ({
   error: errorProp,
   group,
 }: Pick<GdFieldProps, 'id' | 'required' | 'helper' | 'error' | 'group'>) => {
-  const { mode, c, fieldFill, reduced } = useGdFormColors();
+  const { c, fieldFill, reduced } = useGdFormColors();
   const [focused, setFocused] = useState(false);
   const helper = gdLine(helperProp);
   const error = gdLine(errorProp);
@@ -30,7 +30,6 @@ export const useGdField = ({
         ? messageId
         : undefined;
   return {
-    mode,
     c,
     fieldFill,
     reduced,
@@ -46,7 +45,7 @@ export const useGdField = ({
       invalid,
       describedBy,
     }),
-    edge: invalid ? gdErrorEdge(c.flag) : undefined,
+    edge: invalid ? c.errorEdge : undefined,
     text: {
       label: gdText('fieldLabel', 'phone'),
       value: gdText('fieldValue', 'phone'),

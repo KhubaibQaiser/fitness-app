@@ -1,17 +1,19 @@
 import { TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { GD_SEARCH, GdIcon, gdWellShadowNative } from '@gymos/ui';
+import { GD_SEARCH, GdIcon } from '@gymos/ui';
 import { GdSearchClear } from './gd-search-clear';
 import type { GdSearchWellProps } from './gd-search-plate-types';
 import { useGdFieldMotion } from './use-gd-field-motion.native';
 import { useGdSearchWell } from './use-gd-search-well';
+import { useGdWellShadow } from './use-gd-well-shadow.native';
 
 const { well } = GD_SEARCH;
 
 /** Native: the search well (9.17). No key cap (a phone has no "/" key). Web: `gd-search-well.tsx`. */
 export const GdSearchWell = (props: GdSearchWellProps) => {
   const w = useGdSearchWell(props);
-  const { c, fieldFill, mode } = w;
+  const { c, fieldFill } = w;
+  const boxShadow = useGdWellShadow(w.focused ? { focusRing: c.focus } : {});
   const motion = useGdFieldMotion(w.focused, w.reduced, {
     well: c.well,
     field: fieldFill,
@@ -24,7 +26,7 @@ export const GdSearchWell = (props: GdSearchWellProps) => {
         {
           height: well.height,
           borderRadius: well.radius,
-          boxShadow: gdWellShadowNative(mode, w.focused ? { focusRing: c.focus } : {}),
+          boxShadow,
         },
         motion.wellStyle,
       ]}

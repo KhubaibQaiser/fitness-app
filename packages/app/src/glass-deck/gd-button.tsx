@@ -98,14 +98,7 @@ export const GdButton = ({
 }: GdButtonProps) => {
   if (form !== undefined && kind !== 'primary')
     throw new Error(`GdButton: form is for the primary, not ${kind}`);
-  const {
-    look: kindLook,
-    lens,
-    color,
-    text: kindText,
-    reduced,
-    mode,
-  } = useGdButton(kind, todayRow);
+  const { look: kindLook, lens, color, text: kindText, reduced } = useGdButton(kind, todayRow);
   const text =
     box?.type === undefined
       ? kindText
@@ -162,7 +155,7 @@ export const GdButton = ({
       role={role}
       hitSlopY={hitSlopY}
       aria-label={form === undefined ? (name ?? label) : gdGoWords(label, form)}
-      {...(ringed ? { dataSet: { gdButtonRing: mode } } : {})}
+      {...(ringed ? { dataSet: { gdButtonRing: 'true' } } : {})}
       {...(shortcuts === undefined ? {} : { 'aria-keyshortcuts': shortcuts })}
       disabled={disabled}
       onPress={form === undefined || gdGoCanPress(form.phase) ? onPress : ignorePress}

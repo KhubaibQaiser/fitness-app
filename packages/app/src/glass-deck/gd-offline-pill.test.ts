@@ -5,9 +5,8 @@ vi.mock('react-native', () => ({ Text: 'Text', View: 'View' }));
 vi.mock('@gymos/ui', () => ({
   GD_RADIUS: { notePill: 10 },
   GdIcon: 'Icon',
-  GLASS_DECK_COLORS: { light: { ink2: 'ink-2' } },
   GlassDeckRecipe: 'Recipe',
-  useGlassDeckMode: () => 'light',
+  useGdColors: () => ({ ink2: 'ink-2' }),
 }));
 vi.mock('./gd-text', () => ({ gdText: (role: string) => ({ role }) }));
 

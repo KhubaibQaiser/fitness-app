@@ -7,8 +7,7 @@ vi.mock('@gymos/ui', () => ({
   GD_MS: { reduced: 120, move: 240, ui: 390 },
   gdDockBadgeRose: () => false,
   gdSpringEasing: () => 'linear',
-  GLASS_DECK_COLORS: { light: {} },
-  useGlassDeckMode: () => 'light',
+  useGdColors: () => ({}),
   useReducedMotion: () => false,
 }));
 

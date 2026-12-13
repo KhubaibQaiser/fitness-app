@@ -51,14 +51,18 @@ export const gdPlatePinned = (scrollTop: number, titleHeight: number): boolean =
  * in and out over 240 ms on the browser's default `ease`, as the prototype's `.bar` has it. Reduced motion
  * keeps no box-shadow transition (10.6), so it cuts.
  */
-export const gdPlateShadow = (
-  mode: GlassDeckMode,
+export const gdPlateShadowWith = (
+  shadow: string,
   pinned: boolean,
   reduced: boolean,
 ): { boxShadow: string; transition: string } => ({
-  boxShadow: pinned ? shadowsCss(GLASS_DECK_SHADOWS[mode].shadow) : 'none',
+  boxShadow: pinned ? shadow : 'none',
   transition: reduced ? 'none' : `box-shadow ${GD_SEARCH.shadowMs}ms ease`,
 });
+
+/** The same, with the far shadow of one mode. The web passes `var(--gd-shadow)` through `gdPlateShadowWith`. */
+export const gdPlateShadow = (mode: GlassDeckMode, pinned: boolean, reduced: boolean) =>
+  gdPlateShadowWith(shadowsCss(GLASS_DECK_SHADOWS[mode].shadow), pinned, reduced);
 
 /** A chip's side padding, inner gap and text size by width (the 9.17 table: under 360, phone, 1024 to 1279, from 1280). */
 export const gdChipSizing = (width: number): { padX: number; gap: number; size: number } =>

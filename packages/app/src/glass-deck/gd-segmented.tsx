@@ -30,7 +30,6 @@ export const GdSegmented = ({
 }: GdSegmentedProps) => {
   const spec = GD_SEGMENTED[variant];
   const {
-    mode,
     place,
     jump,
     track: trackRef,
@@ -103,7 +102,7 @@ export const GdSegmented = ({
       role="group"
       aria-label={label}
       onLayout={onTrackLayout}
-      {...{ dataSet: { gdSeg: mode } }}
+      {...{ dataSet: { gdSeg: 'true' } }}
       style={spec.lastAtFoot ? { flex: 1 } : undefined}
     >
       <GdSegmentedRing />
