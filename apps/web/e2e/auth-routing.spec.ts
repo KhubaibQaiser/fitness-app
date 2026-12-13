@@ -185,6 +185,26 @@ test('a live hint with no session cookie ends on /login through the shell', asyn
   }
 });
 
+// An unknown address under a public auth page is the public 404: no coach shell, no GateGuard redirect, no API call.
+for (const path of ['/login/missing', '/signup/x', '/forgot-password/x']) {
+  test(`signed out: ${path} shows the 404 with no coach shell and no session call`, async ({
+    page,
+  }) => {
+    const calls: string[] = [];
+    page.on('request', (r) => {
+      const { pathname } = new URL(r.url());
+      // The public config is the root provider's, read for every visitor; nothing here needs a session.
+      if (pathname.startsWith('/v1/') && pathname !== '/v1/config/public') calls.push(pathname);
+    });
+    await page.goto(path);
+    await expect(page.getByText("This screen isn't on the roster")).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(new URL(page.url()).pathname).toBe(path);
+    await expect(page.locator('[aria-label="Main"]')).toHaveCount(0);
+    expect(calls).toEqual([]);
+  });
+}
+
 // A hard load of `/` signed in: the shell draws from the HTML alone, then `me` arrives from the browser (W3).
 test('a hard load of / draws the shell before me answers', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext();
