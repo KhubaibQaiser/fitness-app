@@ -3,6 +3,9 @@ import { gdSideAt } from './gd-side-css';
 import { skyWebCss } from './sky-web-css';
 
 describe('skyWebCss', () => {
+  it('leaves the Glass Deck variables to their one gd-vars sheet (ADR-0028 W4-shell fix)', () => {
+    expect(skyWebCss()).not.toContain('--gd-base:');
+  });
   it('does not move the pools (ruling O237)', () => {
     const css = skyWebCss();
     expect(css).not.toContain('animation');

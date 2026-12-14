@@ -86,6 +86,9 @@ describe('recipes', () => {
 
 describe('web stylesheet', () => {
   const css = glassDeckWebCss();
+  it('leaves the Glass Deck variables to their one gd-vars sheet (ADR-0028 W4-shell fix)', () => {
+    expect(css).not.toContain('--gd-base:');
+  });
   it('carries the fallbacks, high contrast last', () => {
     expect(css).toContain('@supports not ((backdrop-filter:blur(1px))');
     expect(css).toContain('@media (prefers-reduced-transparency:reduce)');

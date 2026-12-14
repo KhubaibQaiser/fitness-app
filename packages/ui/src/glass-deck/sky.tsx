@@ -1,6 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import { GlassDeckVarsStyle } from './glass-deck-vars-style';
 import { poolColors, poolPlaces, SKY_OVERHANG_PX } from './sky-maths';
 import { GD_SKY_CLASS, GD_SKY_STYLE_HREF, skyWebCss } from './sky-web-css';
 import { useSkyHour } from './use-sky-hour';
@@ -31,6 +32,7 @@ export const GlassDeckSky = ({ veil = false }: { veil?: boolean | 'inbox' }) => 
   const dark = poolColors(hour, 'dark');
   return (
     <div className={GD_SKY_CLASS} aria-hidden="true">
+      <GlassDeckVarsStyle />
       <style href={GD_SKY_STYLE_HREF} precedence="default">
         {skyWebCss()}
       </style>

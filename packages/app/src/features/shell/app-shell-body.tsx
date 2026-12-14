@@ -2,7 +2,7 @@
 
 import { Suspense, type ReactNode } from 'react';
 import { GlassProvider } from '@gymos/platform';
-import { GD_VARS_STYLE_HREF, glassDeckVarsCss } from '@gymos/ui';
+import { GlassDeckVarsStyle } from '@gymos/ui';
 import { CommandPalette } from './command-palette';
 import { FullViewportFrame } from './full-viewport-frame';
 import { GestureRoot } from './gesture-root';
@@ -28,10 +28,8 @@ export const AppShellBody = ({ children }: { children: ReactNode }) => {
           {SHELL_CSS}
         </style>
         {/* The Glass Deck variables, keyed on the <html> theme class, in the static HTML of every coach route: on a
-            `[clientId]` route the page's sky and glass (which also carry them) stream in after it. */}
-        <style href={GD_VARS_STYLE_HREF} precedence="default">
-          {glassDeckVarsCss()}
-        </style>
+            `[clientId]` route the page's sky and glass (which draw the same one sheet) stream in after it. */}
+        <GlassDeckVarsStyle />
         <ShellFrame>
           {s.chrome.fullViewport ? (
             <FullViewportFrame>{children}</FullViewportFrame>
