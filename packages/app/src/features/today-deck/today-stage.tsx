@@ -1,7 +1,6 @@
 'use client';
 
 import { View } from 'react-native';
-import { GLASS_DECK_COLORS } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { TodayCardSkeleton } from './today-card-skeleton';
 import { emptyFilterNote, ERROR_COPY, KIND_COPY } from './today-deck-copy';
@@ -17,7 +16,7 @@ import type { TodayScreenModel } from './use-today-screen';
  */
 export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
   const { layout, reduced } = m;
-  const c = GLASS_DECK_COLORS[m.theme];
+  const { c } = m;
   const hero = m.mode === 'cleared' && m.ring.at === 'hero';
   const lightKind = m.failed
     ? null
@@ -49,13 +48,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
   });
   return (
     <View ref={handoff.stage} style={{ flex: 1, position: 'relative', minHeight: 0 }}>
-      <TodayStageLight
-        ref={m.refs.light}
-        kind={lightKind}
-        phone={layout.phone}
-        mode={m.theme}
-        reduced={reduced}
-      />
+      <TodayStageLight ref={m.refs.light} kind={lightKind} phone={layout.phone} reduced={reduced} />
       {m.failed ? (
         <GdEmptyNote
           icon="alert"

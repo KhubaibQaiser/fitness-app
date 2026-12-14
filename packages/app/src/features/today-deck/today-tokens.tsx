@@ -5,9 +5,7 @@ import {
   GdAvatarToken,
   GdMoreToken,
   gdVisibleTokens,
-  GLASS_DECK_COLORS,
-  GLASS_TINTS,
-  type GlassDeckMode,
+  type GdColors,
   type GlassLook,
 } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
@@ -26,7 +24,7 @@ export type TodayTokensProps = {
   /** Waiting tokens while loading (O225). */
   waiting: number;
   look: GlassLook;
-  mode: GlassDeckMode;
+  c: GdColors;
   reduced: boolean;
   /** A token box's ref for the rise and filter motion (`useTokenMotion`, 5.1). */
   register: (id: string) => (node: unknown) => void;
@@ -55,7 +53,7 @@ export const TodayTokens = ({
   pop,
   waiting,
   look,
-  mode,
+  c: tint,
   reduced,
   register,
   quiet,
@@ -99,8 +97,8 @@ export const TodayTokens = ({
           width: ring.size,
           height: ring.size,
           borderRadius: ring.size / 2,
-          backgroundColor: GLASS_TINTS[mode].g1,
-          boxShadow: `inset 0 0 0 2px ${GLASS_DECK_COLORS[mode].lens}`,
+          backgroundColor: tint.g1,
+          boxShadow: `inset 0 0 0 2px ${tint.lens}`,
           transform: [{ translateX: ring.x }],
           opacity: index < 0 ? 0 : 1,
           zIndex: 0,

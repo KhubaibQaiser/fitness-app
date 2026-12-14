@@ -5,6 +5,10 @@ import { gdVar } from './web-vars';
 export type GdColors = GlassDeckColors & {
   /** Inset field fill. */
   field: string;
+  /** Far glass tint (the stack's current-client ring). */
+  g1: string;
+  /** Near glass tint (the Skip stamp's fill). */
+  g3: string;
   /** The focus lens's own fill. */
   lensFill: string;
   /** The week ring bloom's `clear` light. */
@@ -16,17 +20,22 @@ export type GdColors = GlassDeckColors & {
   errorEdge: string;
   /** The far drop shadow (a pinned search plate's). */
   shadow: string;
+  /** The near drop shadow (a card's). */
+  shadowNear: string;
 };
 
 const KEYS: readonly (keyof GdColors)[] = [
   ...(Object.keys(GLASS_DECK_COLORS.light) as (keyof GlassDeckColors)[]),
   'field',
+  'g1',
+  'g3',
   'lensFill',
   'pcmClear',
   'ls',
   'ls0',
   'errorEdge',
   'shadow',
+  'shadowNear',
 ];
 
 /** Each colour as `var(--gd-…)`: one value for both themes, so what renders never depends on the mode in JS. */
