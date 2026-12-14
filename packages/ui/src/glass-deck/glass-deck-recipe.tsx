@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
 import { View, type ViewProps } from 'tamagui';
+import { GlassDeckVarsStyle } from './glass-deck-vars-style';
 import { GD_GLASS_STYLE_HREF, glassDeckWebCss } from './glass-web-css';
 import type { GlassDeckRecipeName } from './recipe-styles';
 
@@ -40,6 +41,7 @@ export const GlassDeckRecipe = ({
       (radius === undefined ? style : { borderRadius: radius, ...style }) as ViewProps['style']
     }
   >
+    <GlassDeckVarsStyle />
     <style href={GD_GLASS_STYLE_HREF} precedence="default">
       {glassDeckWebCss()}
     </style>

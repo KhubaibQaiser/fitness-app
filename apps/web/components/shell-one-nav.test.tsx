@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
@@ -170,13 +171,43 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
   });
 });
 
-// ADR-0028 W4-shell fix: on a `[clientId]` route the page (with its sky and glass, which carry the Glass Deck
-// variables) streams in after the static shell, so the shell draws the variables itself.
+// ADR-0028 W4-shell fix: on a `[clientId]` route the page (with its sky and glass) streams in after the static shell,
+// so the shell draws the Glass Deck variables itself, once, in the static HTML.
 describe('the Glass Deck variables come with the shell', () => {
-  it('draws the gd-vars sheet, with both themes’ variables, on a client route before its page', async () => {
-    await draw('/clients/c1/journey');
-    const sheet = document.head.querySelector('style[data-href~="gd-vars"]');
-    expect(sheet?.textContent).toContain('html.t_dark');
-    expect(sheet?.textContent).toContain('--gd-ink:');
-  });
+  const serve = (pathname: string) => {
+    route.pathname = pathname;
+    return renderToString(
+      <html>
+        <head />
+        <body>
+          <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+            <shell.AppShell
+              chrome={
+                <patternMark.ShellPatternMark
+                  pattern={routeMap.matchRoute(pathname)?.pattern ?? '/[...missing]'}
+                />
+              }
+            >
+              <span data-testid="screen">{pathname}</span>
+            </shell.AppShell>
+          </ui.TamaguiProvider>
+        </body>
+      </html>,
+    );
+  };
+
+  // `/settings/meal-planner` is an old screen: its frame draws the sky too, which draws the same sheet.
+  it.each(['/clients/c1/journey', '/settings/meal-planner'])(
+    'puts one gd-vars sheet, with both themes’ variables, in %s’s server HTML before <main>',
+    (pathname) => {
+      const html = serve(pathname);
+      const vars = ui.glassDeckVarsCss();
+      expect(vars).toContain(':root{');
+      expect(vars).toContain('html.t_dark{');
+      expect(html.split(vars).length - 1).toBe(1);
+      expect(html.match(/data-href="[^"]*\bgd-vars\b[^"]*"/g)).toHaveLength(1);
+      expect(html.indexOf(vars)).toBeGreaterThan(-1);
+      expect(html.indexOf(vars)).toBeLessThan(html.indexOf('id="main"'));
+    },
+  );
 });
