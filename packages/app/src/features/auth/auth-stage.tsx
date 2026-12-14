@@ -29,14 +29,14 @@ export const AuthStage = ({
   onRoute: (base: AuthBase) => void;
 }) => {
   const a = useAuthScreen(route, onRoute);
-  const { breakpoint, mode } = a.look;
+  const { breakpoint } = a.look;
   // The server and the first client render draw only the sky: the layout depends on the window's width.
-  if (a.load.phase === null) return <AuthFrame mode={mode}>{null}</AuthFrame>;
+  if (a.load.phase === null) return <AuthFrame>{null}</AuthFrame>;
   const { handoff } = a;
   const phone = breakpoint === 'phone';
   const d = breakpoint === 'compact' ? AUTH.compact : AUTH.desktop;
   return (
-    <AuthFrame mode={mode} over={handoff.over}>
+    <AuthFrame over={handoff.over}>
       {/* First in the tab order, as it is first on screen. */}
       <AuthThemeToggle />
       <ScrollView
