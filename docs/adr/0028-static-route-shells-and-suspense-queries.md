@@ -30,7 +30,7 @@ The owner ruled on 2026-12-14, after an Opus architecture review of the W4-shell
 - **The Tamagui `Math.random` patch** on the W4 branch is kept, with the upstream issue linked as its removal trigger (O367).
 - **No issue is filed** for main's pre-stream 404 that may skip the head script (inferred, not measured on the repo). PR C fixes it and checks the head script in CI (O368).
 
-Until PR B merges, main keeps the slot mechanism as described below; the W4-shell row in the plan describes the outcome, and v2 is how it is built.
+PR B builds v2: the `@chrome` slot and its pattern store are gone, and the W4-shell row in the plan describes v2.
 
 ## Revision 2026-12-13
 
