@@ -7,6 +7,7 @@ import type * as UiKit from '@gymos/ui';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
 import type * as RouteMapModule from '../../../packages/app/src/features/shell/route-map';
 import type * as PatternMarkModule from '../../../packages/app/src/features/shell/shell-pattern-mark';
+import { glassDeckVarsCss } from '../../../packages/ui/src/glass-deck/web-vars';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 const dims = vi.hoisted(() => ({ width: 1440, height: 1000, scale: 1, fontScale: 1 }));
@@ -201,7 +202,7 @@ describe('the Glass Deck variables come with the shell', () => {
     'puts one gd-vars sheet, with both themes’ variables, in %s’s server HTML before <main>',
     (pathname) => {
       const html = serve(pathname);
-      const vars = ui.glassDeckVarsCss();
+      const vars = glassDeckVarsCss();
       expect(vars).toContain(':root{');
       expect(vars).toContain('html.t_dark{');
       expect(html.split(vars).length - 1).toBe(1);
