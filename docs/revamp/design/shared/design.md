@@ -703,6 +703,7 @@ Introduced by Clients (the roster) and shared with Today's desktop rail (the own
 | Edge, shadow     | `inset 0 0 0 1px edge`, **no drop shadow**                                                                         | `inset 0 0 0 1px edge` plus `shadow` (far glass)  |
 | Radius           | 28                                                                                                                 | 28                                                |
 | Inner padding    | 8 top and bottom (`padding: 8px 0`, `box-sizing: content-box`); rows and the lens are placed 8 from left and right | 8 on every side                                   |
+| Gap above        | 12 below the search plate (`GD_LIST.tray.gapBelowPlate`; Inbox's tray under its filter plate too, B12)             | 12 below the header (the same token)              |
 | Gap between rows | 0: rows sit edge to edge at `i × row height`                                                                       | 4                                                 |
 | Height           | `count × row height` plus the 16 px of padding, known at once from the count (9.16, long lists)                    | its content, up to `100% - 12px`, then it scrolls |
 | Scrolls          | with the page column it sits in; as built from 1024, inside a box of its own (O290, Clients 3.2)                   | inside itself, up and down                        |

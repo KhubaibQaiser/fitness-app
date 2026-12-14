@@ -1209,3 +1209,4 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Tooling.** `scripts/perf/tab-switch.mjs` (`FIRST_VISIT=1` for a first visit) and `delay-proxy.mjs`.
 
 - 2026-12-14 B11: scroller square always (owner, 'Drop the pinned clip'); rounding it while pinned ended iOS momentum scrolling.
+- 2026-12-14 B12: the Clients tray had lost its 12 px gap under the search plate when the sort line was removed (627f5dd7); restored on phone and desktop from one token, `GD_LIST.tray.gapBelowPlate`, which Inbox and Today's rail now read too (owner, 'New token, all three').
