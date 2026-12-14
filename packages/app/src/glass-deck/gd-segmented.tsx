@@ -50,6 +50,7 @@ export const GdSegmented = ({
           {...(item.count === undefined ? {} : { count: item.count })}
           {...(item.icon === undefined ? {} : { icon: item.icon })}
           {...(item.name === undefined ? {} : { name: item.name })}
+          dim={item.dim === true}
           {...(item.badge === undefined ? {} : { badge: item.badge })}
           foot={spec.lastAtFoot && i === items.length - 1}
           active={item.id === value}

@@ -23,6 +23,7 @@ export type GdSegmentProps = {
   name?: string;
   /** A count in a lens (the dock's Inbox, 9.3): on the icon when the button is stacked, at the row's end otherwise. */
   badge?: string | null;
+  dim: boolean;
   /** Pushed to the foot of a column (`margin-top: auto`): the sidebar's Account (9.33). */
   foot: boolean;
   active: boolean;
@@ -50,6 +51,7 @@ export const GdSegment = ({
   icon,
   name,
   badge,
+  dim,
   foot,
   active,
   semantics,
@@ -88,7 +90,10 @@ export const GdSegment = ({
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}
-      style={equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}}
+      style={{
+        ...(equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}),
+        ...(dim ? { opacity: 0.5 } : {}),
+      }}
       contentStyle={{
         // The phone dock stacks its icon over its label; the sidebar's row runs from its start (9.33); a tab
         // puts its count after its label. The track's own direction does not decide it.

@@ -24,6 +24,7 @@ beforeEach(() => {
 const chips = [
   { id: 'all', label: 'All', count: 300 },
   { id: 'attention', label: 'Needs you', count: 1234 },
+  { id: 'new', label: 'New', count: 0 },
 ];
 
 describe('the search plate chips (9.17, 5.2)', () => {
@@ -33,6 +34,7 @@ describe('the search plate chips (9.17, 5.2)', () => {
     expect(items).toEqual([
       { id: 'all', label: 'All', count: '300' },
       { id: 'attention', label: 'Needs you', count: '1.2k', name: 'Needs you, 1234' },
+      { id: 'new', label: 'New', count: '0', dim: true },
     ]);
   });
   it('sizes the chips by the window width', async () => {

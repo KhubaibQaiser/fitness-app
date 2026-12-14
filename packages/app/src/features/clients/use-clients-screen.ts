@@ -184,15 +184,15 @@ export const useClientsScreen = (openId: string | null = null) => {
 
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const search = useRef<GdInputInstance>(null);
-  // Desktop: the title row, the plate and the sort line, fixed over the tray's own scroller.
+  // Desktop: the title row and the plate, fixed over the tray's own scroller.
   const head = useRef<unknown>(null);
   useClientsWheel(head, scroller, mounted && desktop);
   const [store] = useState(createClientsScrollStore);
 
   // The window is asked for before the count is known (the count comes with the rows), then held inside it.
   // `useGdListWindow` measures from the tray's top and is handed the scroller's offset. On desktop that is the
-  // tray's own scroller, so the two agree; on the phone the column's offset is further along by the title, the
-  // plate and the sort line (three or four rows): its overscan of six covers that.
+  // tray's own scroller, so the two agree; on the phone the column's offset is further along by the title and the
+  // plate (three rows): its overscan of six covers that.
   const raw = useGdListWindow(Number.MAX_SAFE_INTEGER, layout.list, layout.height);
   // A jump moves the window with it, so the rows (or waiting rows) at the new place are there at once.
   const scrollTo = (top: number) => {

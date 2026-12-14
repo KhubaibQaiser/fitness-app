@@ -15,8 +15,8 @@ const rings = (): string => {
     // A chip (shared 9.1) and a row (9.16, on the row's radius): 2 px inside.
     `${at} [role=group] [role=button]:focus-visible{outline-offset:-2px;}` +
     `${at} [role=listitem] [role=button]:focus-visible{outline-offset:-2px;border-radius:20px;}` +
-    // The sort button: 3 px outside its 28 px box (5.3).
-    `${at} [aria-label^="Order:"]:focus-visible{outline-offset:3px;}` +
+    // The order button, at the end of the search row: 2 px inside its 44 px well (5.3).
+    `${at} [role=button][aria-label^="Order:"]:focus-visible{outline-offset:-2px;}` +
     // The clear button: round, around its 28 px disc (shared 9.17).
     `${at} [aria-label="Clear search"]:focus-visible{outline-offset:-8px;border-radius:50%;}` +
     // A note's primary button is on the lens colour: `on-lens`, 4 px inside (shared 9.2).

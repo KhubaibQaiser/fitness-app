@@ -756,6 +756,10 @@ Motion: `transform` over 390 ms on the control spring curve (`t-ui`, `sp-ui`), `
 
 Introduced by Clients. Search and narrowing are one object: a search well over a row of chips, on one plate that pins to the top of a scrolling column. Source: `.bar`, `.srch`, `.clr`, `.kbd`, `.chips` in [`../clients/prototype.html`](../clients/prototype.html).
 
+**Order button (Clients, owner 2026-12-14).** The search row may carry one control at its end, level with the well: Clients' order button, a 44 px well of its own, 84.2 wide with "Urgent", 4 px from the search well, which takes the rest of the row (clients design 5.3). The plate's height stays 92.
+
+**A chip with a count of 0** is drawn at half strength (`opacity: .5`) and stays where it is, so the bar never jumps (Clients, owner 2026-12-14).
+
 **Plate.** `display: grid`, gap 4, padding 4, radius 24. Height 92 (search 44 + gap 4 + chips 36 + padding 8; measured 358 × 92 at 390 wide, 356 × 92 at 1440). `position: sticky; top: 0; z-index: 5` inside its scroller.
 
 | Plate state                   | Glass                                                            | Shadow                         |

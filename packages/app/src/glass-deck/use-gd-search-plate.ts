@@ -22,6 +22,7 @@ export const useGdSearchPlate = (chips: readonly GdSearchChip[], pinned: boolean
     id,
     label,
     count: gdRingFigureText(count),
+    ...(count === 0 ? { dim: true } : {}),
     ...(count > 999 ? { name: `${label}, ${count}` } : {}),
   }));
   const shadow = gdPlateShadowWith(useGdColors().shadow, pinned, useReducedMotion());
