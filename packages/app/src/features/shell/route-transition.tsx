@@ -5,9 +5,9 @@ import { OldScreenMain } from './old-screen-main';
 import { RouteTransitionView } from './route-transition-view';
 
 /**
- * The old frame's content under F4's route transition. The transition needs the URL, which Next cannot read
+ * The panel frame's content under F4's route transition. The transition needs the URL, which Next cannot read
  * while it builds the static shell of a `[clientId]` route, so the static shell has the empty main landmark
- * there; the page content of those routes waits for the URL anyway (the Clients layout).
+ * there; the page content of those routes waits for the URL anyway (their `loading.tsx`).
  */
 export const RouteTransition = ({ children }: { children: ReactNode }) => (
   <Suspense fallback={<OldScreenMain />}>

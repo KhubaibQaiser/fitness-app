@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getAppRouteChromePolicy } from './route-chrome-policy';
-import { fillRouteIds } from './route-ids-fill';
 import { breadcrumbs, matchRoute, ROUTE_MAP } from './route-map';
 import { shellDockActive } from './shell-dock-active';
 
 // The dock's items read only their ids here; @gymos/ui's index loads React Native.
 vi.mock('@gymos/ui', () => ({}));
 
-// ADR-0028 W4-shell: the web shell draws its structure from the route's pattern, which the `@chrome` slot names
-// at build, and fills in ids from the URL in leaves. Every slot pattern, the catch-all included.
+// ADR-0028 W4-shell v2: each route pattern's shell structure. The frame is the route group the pattern's page sits
+// in (route-group-frames.test.tsx checks the folders against `fullViewport`); the rest is read from the URL in leaves.
+// Every route pattern, the catch-all included.
 const structure = (pattern: string) => {
   const chrome = getAppRouteChromePolicy(pattern);
   return {
@@ -85,7 +85,7 @@ describe('the shell structure of each route pattern', () => {
       'How targets work',
       ['Tools', 'Account', 'How targets work'],
     ],
-    // The coach 404 (the slot's catch-all, and its default): no dock item, the Glass Deck 404, no bars.
+    // The coach 404 (the catch-all): no dock item, the Glass Deck 404, no bars.
     ['/[...missing]', null, 'deck', true, undefined, []],
   ] as const)(
     '%s: dock %s, %s frame, tab bar %s, title %s',
@@ -95,12 +95,12 @@ describe('the shell structure of each route pattern', () => {
   );
 
   it('covers every route of the map', () => {
-    // The table above names these; a new route needs a row there and a slot page (chrome-slot-pages.test.ts).
+    // The table above names these; a new route needs a row there and a page in its group (route-group-frames.test.tsx).
     expect(ROUTE_MAP).toHaveLength(20);
   });
 });
 
-// The pattern gives what the URL gave before W4-shell, once the leaf fills in the ids.
+// A pattern and its URL draw the same shell, so the frame a group gives a pattern is the one its URLs need.
 const ids: Record<string, string> = { clientId: 'c1', checkInId: 'k9' };
 const urlOf = (pattern: string) =>
   pattern.replace(/\[([^\]]+)\]/g, (_, key: string) => ids[key] ?? '');
@@ -113,16 +113,5 @@ describe('a pattern and its URL draw the same shell', () => {
     expect(fromPattern).toEqual(fromUrl);
     expect(shellDockActive(pattern)).toBe(shellDockActive(url));
     expect(matchRoute(pattern)?.label).toBe(matchRoute(url)?.label);
-    expect(fillRouteIds(breadcrumbs(pattern), ids)).toEqual(breadcrumbs(url));
-  });
-});
-
-describe('the crumbs while the ids are unknown (the static shell)', () => {
-  it('links a crumb that needs an id to the tab root, never to a malformed address', () => {
-    expect(fillRouteIds(breadcrumbs('/clients/[clientId]/vitals/new'), {})).toEqual([
-      { href: '/clients', label: 'Clients' },
-      { href: '/clients', label: null },
-      { href: '/clients', label: 'Vitals' },
-    ]);
   });
 });

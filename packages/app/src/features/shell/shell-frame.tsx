@@ -5,7 +5,8 @@ import { YStack } from '@gymos/ui';
 import type { GdDockHref } from '../../glass-deck/gd-dock-items';
 import { GdShell } from '../../glass-deck/gd-shell';
 import { HANDOFF_FRAME_ATTR } from '../handoff/handoff-spec';
-import { useShellNav } from './use-shell-nav';
+import { ShellDock } from './shell-dock';
+import { useShellReady } from './use-shell-ready';
 
 /**
  * The window of every signed-in coach screen on web: the viewport and, mounted once above the routes, the
@@ -20,7 +21,7 @@ export const ShellFrame = ({
   /** The current item for a page that is not under one of the five routes (the dev fixture of Today). */
   current?: GdDockHref;
 }) => {
-  const nav = useShellNav(current);
+  const ready = useShellReady();
   return (
     <YStack
       height="100dvh"
@@ -30,7 +31,7 @@ export const ShellFrame = ({
       zIndex={0}
       {...{ [HANDOFF_FRAME_ATTR]: '' }}
     >
-      <GdShell active={nav.active} onNavigate={nav.go} ready={nav.ready}>
+      <GdShell ready={ready} dock={(enters) => <ShellDock current={current} enters={enters} />}>
         {children}
       </GdShell>
     </YStack>

@@ -4,8 +4,7 @@ import { GlassSurface } from '@gymos/platform';
 import { Text, XStack, YStack, type GlassOverlay } from '@gymos/ui';
 import { ClientName } from './client-name';
 import { PaletteSearchField } from './palette-search-field';
-import { RouteIds } from './route-ids';
-import type { Crumb } from './route-map';
+import { RouteBar } from './route-bar';
 import { ShellBreadcrumbs } from './shell-breadcrumbs';
 import { TOP_BAR_MIN_HEIGHT } from './shell-styles';
 import { TaskCloseButton } from './task-close-button';
@@ -28,18 +27,10 @@ const titleText = (task: boolean) =>
  */
 export const ShellTopBar = ({
   overlay,
-  crumbs,
-  title,
-  task,
   shortcut,
   onSearch,
 }: {
   overlay: GlassOverlay;
-  /** The route pattern's crumbs; their `[clientId]` is filled in from the URL. */
-  crumbs: Crumb[];
-  /** The route's label; null is the client the route is about. */
-  title: string | null | undefined;
-  task: boolean;
   shortcut: string;
   onSearch: () => void;
 }) => (
@@ -70,10 +61,9 @@ export const ShellTopBar = ({
       paddingStart="16px tablet:24px desktop:24px"
       paddingEnd="8px tablet:16px desktop:16px"
     >
-      {/* The ids (crumb hrefs, the client's name) come from the URL, in a leaf (ADR-0028 W4-shell). */}
-      <RouteIds
-        crumbs={crumbs}
-        draw={(ids, id) => (
+      {/* The title, crumbs and Close come from the URL, in a leaf (ADR-0028 W4-shell v2, O363). */}
+      <RouteBar
+        draw={({ crumbs, title, task }, id) => (
           <>
             {/* Phones: the screen's title as the mock draws it, a headline beside Close on a task (N3). */}
             <XStack
@@ -83,8 +73,8 @@ export const ShellTopBar = ({
               minWidth={0}
               gap="1"
             >
-              {task && ids.length > 1 ? (
-                <TaskCloseButton parentHref={ids[ids.length - 2]?.href ?? '/'} />
+              {task && crumbs.length > 1 ? (
+                <TaskCloseButton parentHref={crumbs[crumbs.length - 2]?.href ?? '/'} />
               ) : null}
               {title === null ? (
                 <ClientName clientId={id} {...titleText(task)} />
@@ -93,7 +83,7 @@ export const ShellTopBar = ({
               ) : null}
             </XStack>
             <XStack className="gymos-from-tablet" flex={1} minWidth={0}>
-              <ShellBreadcrumbs crumbs={ids} clientId={id} />
+              <ShellBreadcrumbs crumbs={crumbs} clientId={id} />
             </XStack>
           </>
         )}
