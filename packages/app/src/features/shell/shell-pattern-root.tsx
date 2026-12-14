@@ -19,8 +19,8 @@ import { useShellPatternRoot } from './use-shell-pattern-root';
  * which hydrates on its own, so the frame must suspend in a boundary below the slot's parent, or the root never
  * finishes hydrating (shell-pattern-wait.test.tsx fails without it). The frame picks the page's parent from the
  * pattern (`AppShellBody`), so the page cannot render before it either. It also catches any page under `(coach)`
- * that suspends without a Suspense or `loading.tsx` of its own: that page's static HTML then has this empty fallback
- * instead of the frame and `<main>`.
+ * that suspends or throws (`notFound()`) without a Suspense or `loading.tsx` of its own: that page's static HTML then
+ * has this empty fallback instead of the frame and `<main>` (why `app/(coach)/[...missing]/loading.tsx` exists).
  *
  * RISK: the same happens if the slot ever suspended on the server. Nothing on this branch catches that yet; W4's
  * `static-shells.spec.ts` (`id="main"` in every coach route's HTML) lands with W4 and is its hard gate.
