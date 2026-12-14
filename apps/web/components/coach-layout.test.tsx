@@ -9,8 +9,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * throws, so a layout that still reads one fails here.
  */
 vi.mock('../app/(coach)/coach-shell', () => ({
-  CoachShell: ({ chrome, children }: { chrome: ReactNode; children: ReactNode }) =>
-    createElement('div', { 'data-testid': 'shell' }, chrome, children),
+  CoachShell: ({ children }: { children: ReactNode }) =>
+    createElement('div', { 'data-testid': 'shell' }, children),
 }));
 
 afterEach(() => {
@@ -24,16 +24,12 @@ describe('CoachLayout', () => {
     const { default: CoachLayout } = await import('../app/(coach)/layout');
 
     // Not awaited: a layout that is async (it reads the request) is a Promise here, not an element.
-    const tree = CoachLayout({
-      // The `@chrome` slot, which names the route pattern the shell draws from (ADR-0028 W4-shell).
-      chrome: createElement('i', null, 'slot'),
-      children: createElement('p', null, 'child'),
-    });
+    const tree = CoachLayout({ children: createElement('p', null, 'child') });
     expect(tree).not.toBeInstanceOf(Promise);
     const html = renderToString(tree);
 
     expect(html).toContain('data-testid="shell"');
-    expect(html).toContain('<i>slot</i><p>child</p>');
+    expect(html).toContain('<p>child</p>');
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

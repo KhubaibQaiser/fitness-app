@@ -1,7 +1,7 @@
 import { GD_COMPACT_MIN_PX, GD_SIDE_START, gdSideMoveCss } from '@gymos/ui';
 import { BELOW_TABLET, PALETTE_MEDIA } from './shell-layout';
 
-/** The plain panel an older screen sits on, in the shell's content area (`OldScreenFrame`). */
+/** The plain panel an older screen sits on, in the shell's content area (`PanelFrame`). */
 export const OLD_PANEL_CLASS = 'gymos-old-panel';
 
 /** React hoists and dedupes the shell's `<style>` by this href, so it is in the server HTML. */

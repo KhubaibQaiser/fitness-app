@@ -5,8 +5,9 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
+import type * as FullViewportModule from '../../../packages/app/src/features/shell/full-viewport-frame';
+import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
 import type * as RouteMapModule from '../../../packages/app/src/features/shell/route-map';
-import type * as PatternMarkModule from '../../../packages/app/src/features/shell/shell-pattern-mark';
 import { glassDeckVarsCss } from '../../../packages/ui/src/glass-deck/web-vars';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
@@ -46,7 +47,19 @@ vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
 let ui: typeof UiKit;
 let shell: typeof AppShellModule;
 let routeMap: typeof RouteMapModule;
-let patternMark: typeof PatternMarkModule;
+let deck: typeof FullViewportModule;
+let panel: typeof PanelFrameModule;
+// The route's group layout, as Next draws it (ADR-0028 W4-shell v2; route-group-frames.test.tsx pins the folders):
+// `(viewport)` for a Glass Deck route and the 404, `(panel)` for the rest.
+const routeScreen = (pathname: string) => {
+  const entry = routeMap.matchRoute(pathname);
+  const screen = <span data-testid="screen">{pathname}</span>;
+  return entry === undefined || entry.fullViewport === true ? (
+    <deck.FullViewportFrame>{screen}</deck.FullViewportFrame>
+  ) : (
+    <panel.PanelFrame>{screen}</panel.PanelFrame>
+  );
+};
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // jsdom has no media queries.
@@ -69,7 +82,8 @@ beforeAll(async () => {
   ui = await import('@gymos/ui');
   shell = await import('../../../packages/app/src/features/shell/app-shell');
   routeMap = await import('../../../packages/app/src/features/shell/route-map');
-  patternMark = await import('../../../packages/app/src/features/shell/shell-pattern-mark');
+  deck = await import('../../../packages/app/src/features/shell/full-viewport-frame');
+  panel = await import('../../../packages/app/src/features/shell/panel-frame');
 }, 60_000);
 
 let root: Root | undefined;
@@ -84,16 +98,7 @@ const draw = async (pathname: string) => {
   await act(async () => {
     r.render(
       <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-        <shell.AppShell
-          // The `@chrome` slot page of the URL: its route pattern (ADR-0028 W4-shell).
-          chrome={
-            <patternMark.ShellPatternMark
-              pattern={routeMap.matchRoute(pathname)?.pattern ?? '/[...missing]'}
-            />
-          }
-        >
-          <span data-testid="screen">{pathname}</span>
-        </shell.AppShell>
+        <shell.AppShell>{routeScreen(pathname)}</shell.AppShell>
       </ui.TamaguiProvider>,
     );
     await Promise.resolve();
@@ -132,12 +137,17 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
     expect(current()).toContain(item);
   });
 
-  it('keeps the same navigation element from an old screen to a Glass Deck screen and back', async () => {
-    await draw('/notifications');
+  // ADR-0028 W4-shell v2: the frame is the route group's layout, which Next remounts across `(panel)` and
+  // `(viewport)`; the dock sits above both in the shell, so it must stay the same element (shared 9.3, 9.33).
+  it('keeps the same navigation element from a panel screen to a Glass Deck screen and back', async () => {
+    await draw('/settings/meal-planner');
+    expect(document.querySelector('[role=banner]')).not.toBeNull();
     const nav = navs()[0];
     await draw('/');
+    expect(document.querySelector('[role=banner]')).toBeNull();
     expect(navs()[0]).toBe(nav);
-    await draw('/tools');
+    await draw('/tools/meals');
+    expect(document.querySelector('[role=banner]')).not.toBeNull();
     expect(navs()[0]).toBe(nav);
     expect(current()).toContain('Tools');
   });
@@ -182,15 +192,7 @@ describe('the Glass Deck variables come with the shell', () => {
         <head />
         <body>
           <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-            <shell.AppShell
-              chrome={
-                <patternMark.ShellPatternMark
-                  pattern={routeMap.matchRoute(pathname)?.pattern ?? '/[...missing]'}
-                />
-              }
-            >
-              <span data-testid="screen">{pathname}</span>
-            </shell.AppShell>
+            <shell.AppShell>{routeScreen(pathname)}</shell.AppShell>
           </ui.TamaguiProvider>
         </body>
       </html>,

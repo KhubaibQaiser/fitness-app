@@ -185,6 +185,16 @@ test('a live hint with no session cookie ends on /login through the shell', asyn
   }
 });
 
+// A signed-out visit to an unknown coach path ends on /login (O357). Its 404 is Next's pre-stream error document,
+// which has no head script, so here `GateGuard`'s 401 moves it, after the 404 paints; W4 adds the 404 route's
+// `loading.tsx`, which serves the prerendered shell with the head script, and tightens this to "no paint" (O368).
+test('signed out: an unknown coach path ends on /login', async ({ page }) => {
+  await page.route('**/v1/**', (r) => r.fulfill({ status: 401, json: { error: 'unauthorized' } }));
+  await page.goto('/no/such/page');
+  await page.waitForURL((u) => u.pathname === '/login');
+  await expect(page.getByLabel('Email')).toBeVisible();
+});
+
 // An unknown address under a public auth page is the public 404: no coach shell, no GateGuard redirect, no API call.
 for (const path of ['/login/missing', '/signup/x', '/forgot-password/x']) {
   test(`signed out: ${path} shows the 404 with no coach shell and no session call`, async ({
@@ -272,6 +282,30 @@ test.describe('the server gates nothing and clears nothing', () => {
     expect(res.status()).toBe(307);
     expect(new URL(res.headers().location as string, 'http://x').pathname).toBe('/login');
   });
+
+  // ADR-0028 O365: nothing waits around the coach pages, so `notFound()` runs before the response starts and an
+  // unknown path answers 404, signed in or not, under a tab's path or not. The 404 screen is still the shell's.
+  for (const path of ['/no/such/page', '/clients/c1/nope', '/tools/nope']) {
+    test(`a GET of the unknown ${path} answers HTTP 404, noindex`, async ({ request }) => {
+      for (const cookie of [COOKIE, undefined]) {
+        const res = await request.get(path, {
+          ...(cookie === undefined ? {} : { headers: { cookie } }),
+          maxRedirects: 0,
+        });
+        expect(res.status()).toBe(404);
+        expect(await res.text()).toMatch(/<meta name="robots" content="noindex"/);
+      }
+    });
+  }
+
+  // O365's other half: an unknown or foreign client id is a known route whose data loads in the browser, so the
+  // server answers 200 and the screen shows its own state; only Proxy could check an id per request (rejected).
+  for (const path of ['/clients/not-a-real-id', '/clients/not-a-real-id/journey']) {
+    test(`a GET of ${path}, an unknown client id, answers HTTP 200`, async ({ request }) => {
+      const res = await request.get(path, { headers: { cookie: COOKIE }, maxRedirects: 0 });
+      expect(res.status()).toBe(200);
+    });
+  }
 
   // The service worker must register while signed out (probe P6), and a page's files must load on /login.
   for (const path of ['/sw.js', '/icon.png', '/manifest.webmanifest', '/']) {

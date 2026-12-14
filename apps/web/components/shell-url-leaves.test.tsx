@@ -1,0 +1,171 @@
+// @vitest-environment jsdom
+import { act, Suspense, use, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as UiKit from '@gymos/ui';
+import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
+import type * as FullViewportModule from '../../../packages/app/src/features/shell/full-viewport-frame';
+import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
+
+// The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+
+/**
+ * ADR-0028 W4-shell v2: the shell and its frames draw without the URL, which Next cannot read while it builds the
+ * static shell of a `[clientId]` route. Only leaves read it: the dock (after mount), the panel's `RouteBar` (O363),
+ * and the clients deck; the panel's route transition reads none (`transitionTypes`, PR 508). Here
+ * the URL suspends, as it does in that prerender, and the frame must still draw.
+ */
+
+const url = vi.hoisted(() => ({ read: (): string => '/' }));
+vi.mock('solito/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => url.read(),
+  useParams: () => ({}),
+}));
+vi.mock('solito/link', () => ({ Link: ({ children }: { children: ReactNode }) => children }));
+vi.mock('../../../packages/app/src/api', () => ({
+  useMe: () => ({ data: { userId: 'coach-a', name: 'Coach' } }),
+  usePulse: () => ({ isError: false, data: { pulse: { unreadCount: 0 } } }),
+  useRoster: () => ({ data: undefined, isPending: false, isError: false }),
+  useClientDetail: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
+}));
+vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
+  GestureRoot: ({ children }: { children: unknown }) => children,
+}));
+
+let ui: typeof UiKit;
+let shell: typeof AppShellModule;
+let deck: typeof FullViewportModule;
+let panel: typeof PanelFrameModule;
+beforeAll(async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom has no media queries. React Native Web still listens with the old addListener.
+  window.matchMedia = (query: string) => {
+    const mql = {
+      media: query,
+      matches: false,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    };
+    return mql;
+  };
+  // jsdom has no Web Animations; the entrance is not what these cases read.
+  Element.prototype.animate = () =>
+    ({ finished: Promise.resolve(), cancel: () => undefined }) as unknown as Animation;
+  ui = await import('@gymos/ui');
+  shell = await import('../../../packages/app/src/features/shell/app-shell');
+  deck = await import('../../../packages/app/src/features/shell/full-viewport-frame');
+  panel = await import('../../../packages/app/src/features/shell/panel-frame');
+}, 60_000);
+
+/** The URL as a `[clientId]` route's static shell sees it: unknown until `resolve`. */
+const urlUnknownUntil = (path: string) => {
+  const settle: { resolve: () => void } = {
+    resolve: () => {
+      throw new Error('the URL was resolved before its promise existed');
+    },
+  };
+  const known = new Promise<void>((r) => {
+    settle.resolve = () => r();
+  });
+  url.read = () => {
+    use(known);
+    return path;
+  };
+  return () => settle.resolve();
+};
+
+const OUTER = '<i data-outer-fallback=""></i>';
+const serve = (node: ReactNode) =>
+  renderToString(
+    <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+      <Suspense fallback={<i data-outer-fallback="" />}>
+        <shell.AppShell>{node}</shell.AppShell>
+      </Suspense>
+    </ui.TamaguiProvider>,
+  );
+
+describe('the frame never reads the URL while drawing', () => {
+  it('the Glass Deck frame: the shell and its main draw, and no dock, while the URL is unknown', () => {
+    urlUnknownUntil('/clients/c1/journey');
+    const html = serve(
+      <deck.FullViewportFrame>
+        <p>Screen</p>
+      </deck.FullViewportFrame>,
+    );
+    expect(html).not.toContain(OUTER);
+    expect(html).toMatch(/id="main"[^>]*role="main"|role="main"[^>]*id="main"/);
+    expect(html).toContain('<p>Screen</p>');
+    // The dock reads the URL; it draws only after mount, never on the server.
+    expect(html).not.toContain('aria-label="Main"');
+  });
+
+  it('the panel frame: the top bar and its search field draw, with no title, Close or crumbs', () => {
+    urlUnknownUntil('/clients/c1/vitals/new');
+    const html = serve(
+      <panel.PanelFrame>
+        <p>Screen</p>
+      </panel.PanelFrame>,
+    );
+    expect(html).not.toContain(OUTER);
+    expect(html).toContain('role="banner"');
+    expect(html).toContain('aria-label="Search clients and actions');
+    expect(html).not.toContain('aria-label="Close"');
+    // The crumbs' landmark draws empty: no tab root, no client, no task.
+    expect(html).not.toContain('Clients');
+    expect(html).not.toContain('Vitals');
+  });
+});
+
+let root: Root | undefined;
+afterEach(async () => {
+  await act(async () => {
+    root?.unmount();
+    await Promise.resolve();
+  });
+  root = undefined;
+  document.body.innerHTML = '';
+});
+
+describe("the panel's RouteBar leaf (O363)", () => {
+  it('draws the bar without the title until the URL is known, then the title, Close and crumbs', async () => {
+    const known = urlUnknownUntil('/clients/c1/vitals/new');
+    const host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    const r = root;
+    await act(async () => {
+      r.render(
+        <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+          <shell.AppShell>
+            <panel.PanelFrame>
+              <p>Screen</p>
+            </panel.PanelFrame>
+          </shell.AppShell>
+        </ui.TamaguiProvider>,
+      );
+      await Promise.resolve();
+    });
+    const banner = () => document.querySelector('[role="banner"]');
+    expect(banner()).not.toBeNull();
+    expect(banner()?.querySelector('[aria-label^="Search clients"]')).not.toBeNull();
+    expect(banner()?.textContent).not.toContain('Vitals');
+    expect(banner()?.querySelector('[aria-label="Close"]')).toBeNull();
+    expect(banner()?.querySelector('[aria-label="Breadcrumbs"]')?.textContent).toBe('');
+
+    await act(async () => {
+      known();
+      await Promise.resolve();
+    });
+    expect(banner()?.querySelector('.gymos-below-tablet')?.textContent).toContain('Vitals');
+    expect(banner()?.querySelector('[aria-label="Close"]')).not.toBeNull();
+    expect(banner()?.querySelector('[aria-label="Breadcrumbs"]')?.textContent).toContain('Clients');
+  });
+});

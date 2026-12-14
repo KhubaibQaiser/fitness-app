@@ -6,7 +6,7 @@ import type * as Platform from '@gymos/platform';
 import type * as UiKit from '@gymos/ui';
 import type * as NotFoundModule from '../../../packages/app/src/features/not-found/not-found-deck-screen';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
-import type * as PatternMarkModule from '../../../packages/app/src/features/shell/shell-pattern-mark';
+import type * as CoachNotFoundModule from '../app/(coach)/not-found';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 const dims = vi.hoisted(() => ({ width: 390, height: 844, scale: 1, fontScale: 1 }));
@@ -41,7 +41,7 @@ const animated: Element[] = [];
 let platform: typeof Platform;
 let ui: typeof UiKit;
 let shell: typeof AppShellModule;
-let patternMark: typeof PatternMarkModule;
+let coachNotFound: typeof CoachNotFoundModule;
 let nf: typeof NotFoundModule;
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -66,7 +66,7 @@ beforeAll(async () => {
   platform = await import('@gymos/platform');
   ui = await import('@gymos/ui');
   shell = await import('../../../packages/app/src/features/shell/app-shell');
-  patternMark = await import('../../../packages/app/src/features/shell/shell-pattern-mark');
+  coachNotFound = await import('../app/(coach)/not-found');
   nf = await import('../../../packages/app/src/features/not-found/not-found-deck-screen');
 }, 60_000);
 
@@ -113,8 +113,9 @@ describe('the 404 signed in, inside the shell (5.12)', () => {
     async (pathname) => {
       route.pathname = pathname;
       await draw(
-        <shell.AppShell chrome={<patternMark.ShellPatternMark pattern="/[...missing]" />}>
-          <nf.NotFoundDeckScreen signedIn />
+        // The coach group's not-found file, as Next draws it in the coach layout's place for children.
+        <shell.AppShell>
+          <coachNotFound.default />
         </shell.AppShell>,
       );
       expect(document.querySelector('[role=navigation][aria-label=Main]')).not.toBeNull();
@@ -169,8 +170,8 @@ describe('the 404 signed out, the public layout (5.13)', () => {
 describe('no theme below <html> (ADR-0028 W1a)', () => {
   it('the theme provider draws no theme span; the sky and glass carry no mode or inline mode colour', async () => {
     await draw(
-      <shell.AppShell chrome={<patternMark.ShellPatternMark pattern="/[...missing]" />}>
-        <nf.NotFoundDeckScreen signedIn />
+      <shell.AppShell>
+        <coachNotFound.default />
       </shell.AppShell>,
     );
     expect(document.querySelector('.gd-sky')).not.toBeNull();

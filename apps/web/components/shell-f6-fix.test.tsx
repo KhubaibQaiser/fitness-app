@@ -7,9 +7,7 @@ import type * as AppScreenModule from '../../../packages/app/src/features/shell/
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
 import type * as PaletteModule from '../../../packages/app/src/features/shell/command-palette';
 import type * as FocusTrapModule from '../../../packages/app/src/features/shell/focus-trap';
-import type * as RouteMapModule from '../../../packages/app/src/features/shell/route-map';
-import type * as PatternMarkModule from '../../../packages/app/src/features/shell/shell-pattern-mark';
-import type * as PatternRootModule from '../../../packages/app/src/features/shell/shell-pattern-root';
+import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
 import type * as ShellStylesModule from '../../../packages/app/src/features/shell/shell-styles';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
@@ -49,7 +47,7 @@ const loadedClient = {
 };
 // Read at render time, so a case can swap in a failed load.
 let mockClientDetail: object = loadedClient;
-// The ids the screens asked for: always the URL's, never the route pattern's `[clientId]` (ADR-0028 W4-shell).
+// The ids the screens asked for: always the URL's, never a route pattern's `[clientId]`.
 const askedClients: string[] = [];
 vi.mock('../../../packages/app/src/api', () => ({
   useMe: () => ({ data: { userId: 'coach-a', name: 'Coach' } }),
@@ -65,40 +63,19 @@ vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
 }));
 // The navigation has its own test (shell-one-nav.test.tsx); here it is not drawn.
-vi.mock('../../../packages/app/src/features/shell/use-shell-nav', () => ({
-  useShellNav: () => ({ active: null, ready: false, go: () => undefined }),
+vi.mock('../../../packages/app/src/features/shell/use-shell-ready', () => ({
+  useShellReady: () => false,
 }));
-let mockShell = {};
-vi.mock('../../../packages/app/src/features/shell/use-app-shell', () => ({
-  useAppShell: () => mockShell,
-}));
-
-const shellState = (title: string | null, task = false) => ({
-  // The shell draws from the route's pattern; the ids come from the URL (ADR-0028 W4-shell).
-  chrome: { pathname: patternOf(mockPathname), activeHref: '/tools', allowMobileTabBar: !task },
-  crumbs: task
-    ? [
-        { href: '/clients', label: 'Clients' },
-        { href: '/clients/[clientId]', label: null },
-        { href: '/clients/[clientId]/check-in', label: 'Check-in' },
-      ]
-    : [],
-  title,
-  palette: { open: false, show: vi.fn(), hide: vi.fn(), shortcut: '⌘K' },
-  overlay: 'none' as const,
-});
 
 let ui: typeof UiKit;
 let shell: typeof AppShellModule;
-let routeMap: typeof RouteMapModule;
-let patternMark: typeof PatternMarkModule;
-let patternRoot: typeof PatternRootModule;
-// The `@chrome` slot page of the current URL: the route's pattern, or the 404's.
-const patternOf = (path: string) => routeMap.matchRoute(path)?.pattern ?? '/[...missing]';
-const chromeSlot = () => <patternMark.ShellPatternMark pattern={patternOf(mockPathname)} />;
-// A screen drawn without the shell still sits under the slot's pattern, as in the app.
-const atRoute = (node: ReactNode) => (
-  <patternRoot.ShellPatternRoot chrome={chromeSlot()}>{node}</patternRoot.ShellPatternRoot>
+let panel: typeof PanelFrameModule;
+// The `(coach)/(panel)` layout under the coach shell, as Next draws a panel route (ADR-0028 W4-shell v2): its top
+// bar reads the title, crumbs and Close from the URL.
+const inPanel = (node: ReactNode) => (
+  <shell.AppShell>
+    <panel.PanelFrame>{node}</panel.PanelFrame>
+  </shell.AppShell>
 );
 let screenModule: typeof AppScreenModule;
 let palette: typeof PaletteModule;
@@ -122,9 +99,7 @@ beforeAll(async () => {
   };
   ui = await import('@gymos/ui');
   shell = await import('../../../packages/app/src/features/shell/app-shell');
-  routeMap = await import('../../../packages/app/src/features/shell/route-map');
-  patternMark = await import('../../../packages/app/src/features/shell/shell-pattern-mark');
-  patternRoot = await import('../../../packages/app/src/features/shell/shell-pattern-root');
+  panel = await import('../../../packages/app/src/features/shell/panel-frame');
   screenModule = await import('../../../packages/app/src/features/shell/app-screen');
   palette = await import('../../../packages/app/src/features/shell/command-palette');
   trap = await import('../../../packages/app/src/features/shell/focus-trap');
@@ -183,12 +158,7 @@ describe('the skip link and the main landmark (N5)', () => {
   });
 
   it('jumps to the main landmark', async () => {
-    mockShell = shellState('Tools');
-    await mount(
-      <shell.AppShell chrome={chromeSlot()}>
-        <p>Page</p>
-      </shell.AppShell>,
-    );
+    await mount(inPanel(<p>Page</p>));
     const skip = document.querySelector('a.gymos-skip-link');
     expect(skip?.getAttribute('href')).toBe('#main');
     const main = document.getElementById('main');
@@ -199,24 +169,39 @@ describe('the skip link and the main landmark (N5)', () => {
 
 describe("the phone top bar's title (N3)", () => {
   it("shows a read screen's title", async () => {
-    mockShell = shellState('Tools');
-    await mount(<shell.AppShell chrome={chromeSlot()}>{null}</shell.AppShell>);
+    await mount(inPanel(null));
     expect(document.querySelector('[role="banner"]')?.textContent).toContain('Tools');
   });
 
-  it('names the client on the hub, and the task beside Close on a task screen', async () => {
-    mockPathname = '/clients/c1';
-    mockShell = shellState(null);
-    await mount(<shell.AppShell chrome={chromeSlot()}>{null}</shell.AppShell>);
-    expect(document.querySelector('[role="banner"]')?.textContent).toContain('Demo client 14');
-    await flush(() => root?.unmount());
-
-    mockPathname = '/clients/c1/check-in';
-    mockShell = shellState('Check-in', true);
-    await mount(<shell.AppShell chrome={chromeSlot()}>{null}</shell.AppShell>);
+  // The panel title leaf (ADR-0028 W4-shell v2, O363): the title and Close come from the URL, the client's name
+  // in the crumbs from its id. Every route of the `(panel)` group.
+  it.each([
+    ['/clients/new', 'New client', true],
+    ['/clients/c1/vitals/new', 'Vitals', true],
+    ['/clients/c1/goal/new', 'Goal', true],
+    ['/clients/c1/dietary', 'Dietary profile', true],
+    ['/clients/c1/plan', 'Plan editor', true],
+    ['/tools/meals', 'How meals are planned', false],
+    ['/tools/targets', 'How targets work', false],
+    ['/settings/meal-planner', 'Meal planner', false],
+  ])('%s: the title %s, Close %s', async (path, title, close) => {
+    mockPathname = path;
+    await mount(inPanel(null));
     const banner = document.querySelector('[role="banner"]');
-    expect(banner?.querySelector('[aria-label="Close"]')).not.toBeNull();
-    expect(banner?.textContent).toContain('Check-in');
+    const phone = banner?.querySelector('.gymos-below-tablet');
+    expect(phone?.textContent).toContain(title);
+    expect(phone?.querySelector('[aria-label="Close"]') !== null).toBe(close);
+    if (path.startsWith('/clients/c1/'))
+      expect(banner?.querySelector('.gymos-from-tablet')?.textContent).toContain('Demo client 14');
+  });
+
+  it("names the client on a route whose label is the client's", async () => {
+    // No panel route has one today; the leaf still draws the name for a null label (`/clients/[clientId]`).
+    mockPathname = '/clients/c1';
+    await mount(inPanel(null));
+    expect(document.querySelector('[role="banner"] .gymos-below-tablet')?.textContent).toContain(
+      'Demo client 14',
+    );
   });
 });
 
@@ -224,11 +209,9 @@ describe("a phone task screen's client line (N3)", () => {
   it('names the client with a chip per severe allergy only', async () => {
     mockPathname = '/clients/c1/check-in';
     await mount(
-      atRoute(
-        <screenModule.AppScreen>
-          <p>Form</p>
-        </screenModule.AppScreen>,
-      ),
+      <screenModule.AppScreen>
+        <p>Form</p>
+      </screenModule.AppScreen>,
     );
     const text = document.body.textContent;
     expect(text).toContain('Demo client 14');
@@ -241,11 +224,9 @@ describe("a phone task screen's client line (N3)", () => {
   it("isn't drawn on a read screen", async () => {
     mockPathname = '/clients/c1';
     await mount(
-      atRoute(
-        <screenModule.AppScreen>
-          <p>Hub</p>
-        </screenModule.AppScreen>,
-      ),
+      <screenModule.AppScreen>
+        <p>Hub</p>
+      </screenModule.AppScreen>,
     );
     expect(document.body.textContent).not.toContain('Severe allergy');
   });
@@ -256,11 +237,9 @@ describe("a phone task screen's client line (N3)", () => {
     mockClientDetail = { data: undefined, isError: true, refetch };
     mockPathname = '/clients/c1/check-in';
     await mount(
-      atRoute(
-        <screenModule.AppScreen>
-          <p>Form</p>
-        </screenModule.AppScreen>,
-      ),
+      <screenModule.AppScreen>
+        <p>Form</p>
+      </screenModule.AppScreen>,
     );
     const alert = document.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain(
@@ -279,22 +258,18 @@ describe("a task screen's footer on web (B3)", () => {
   it('sits in the safe-area wrapper on a task screen, and not on a tab screen', async () => {
     mockPathname = '/clients/c1/check-in';
     await mount(
-      atRoute(
-        <screenModule.AppScreen footer={<p>Save bar</p>}>
-          <p>Form</p>
-        </screenModule.AppScreen>,
-      ),
+      <screenModule.AppScreen footer={<p>Save bar</p>}>
+        <p>Form</p>
+      </screenModule.AppScreen>,
     );
     expect(document.querySelector('.gymos-safe-bottom')?.textContent).toBe('Save bar');
     await flush(() => root?.unmount());
 
     mockPathname = '/tools';
     await mount(
-      atRoute(
-        <screenModule.AppScreen footer={<p>Save bar</p>}>
-          <p>Body</p>
-        </screenModule.AppScreen>,
-      ),
+      <screenModule.AppScreen footer={<p>Save bar</p>}>
+        <p>Body</p>
+      </screenModule.AppScreen>,
     );
     expect(document.body.textContent).toContain('Save bar');
     expect(document.querySelector('.gymos-safe-bottom')).toBeNull();
