@@ -8,7 +8,7 @@ import type { GdDockHref } from '../../glass-deck/gd-dock-items';
 import { handoffTodayDraws } from '../handoff/handoff-spec';
 import { useHandoff } from '../handoff/use-handoff';
 import { shellDockActive } from './shell-dock-active';
-import { useShellPattern } from './shell-pattern';
+import { useShellPattern } from './use-shell-pattern';
 
 /**
  * The shell's one navigation (shared 9.3, 9.33): the current item from the route's pattern (the `@chrome` slot,

@@ -2,9 +2,9 @@
 import { act, Activity, memo } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
-import { useShellPattern } from '../../../packages/app/src/features/shell/shell-pattern';
 import { ShellPatternMark } from '../../../packages/app/src/features/shell/shell-pattern-mark';
 import { ShellPatternRoot } from '../../../packages/app/src/features/shell/shell-pattern-root';
+import { useShellPattern } from '../../../packages/app/src/features/shell/use-shell-pattern';
 
 /**
  * ADR-0028 W4-shell. With Cache Components, Next keeps the routes a coach left in hidden Activity trees and shows

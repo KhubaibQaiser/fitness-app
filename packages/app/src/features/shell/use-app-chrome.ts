@@ -1,7 +1,7 @@
 'use client';
 
 import { getAppRouteChromePolicy, type AppRouteChromePolicy } from './route-chrome-policy';
-import { useRequiredShellPattern } from './shell-pattern';
+import { useRequiredShellPattern } from './use-shell-pattern';
 
 /**
  * Route-only chrome policy on web, from the route pattern the `@chrome` slot names (ADR-0028 W4-shell), so the
