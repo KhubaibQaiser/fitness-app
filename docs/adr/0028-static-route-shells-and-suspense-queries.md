@@ -1,8 +1,36 @@
 # ADR-0028: Coach routes are static shells, and their data loads in the browser through suspense queries
 
 - **Status**: Accepted (owner, 2026-12-13)
-- **Date**: 2026-12-12 (revised 2026-12-13)
+- **Date**: 2026-12-12 (revised 2026-12-13, 2026-12-14)
 - **Relates to**: supersedes most of ADR-0027; changes how ADR-0019's theme mode reaches first paint; keeps ADR-0016 and ADR-0025; keeps ADR-0002's token model, whose web transport and lifetimes change in [ADR-0029](0029-security-and-tenancy-hardening.md) (proposed; the link resolves once both ADRs merge); changes ruling O312 (amended by O357) and O69 (amended by O360), and keeps O107, O131, O147, O200, O225 and O235 (all in "What this overrides and why"). ADR-0018 (UI revamp program), rulings O349 and O350 to O361 in `docs/revamp/rulings.md`.
+
+## Revision 2026-12-14
+
+The owner ruled on 2026-12-14, after an Opus architecture review of the W4-shell fix (PR 500) and two code reviews of it: **replace the `@chrome` slot mechanism with route-group frames (W4-shell v2)** (O362).
+
+- **The cause.** The slot wrote the route pattern into a shared store during render (`use-shell-pattern-mark.ts`) and relied on rendering before the shell. React does not guarantee render order, and components must not change outside values during render (react.dev "Keeping Components Pure"). The slot-wait fix (PR 500) had to put a Suspense boundary above every coach page. That boundary started the stream before a page's `notFound()`, so an unknown coach path answered HTTP 200 (Next.js 16.4.6 `streaming.md`, "The HTTP contract").
+- **The standard design** follows the Next.js 16.4.6 bundled docs:
+  - `(coach)/(viewport)` and `(coach)/(panel)` route groups, each drawing its own frame (`route-groups.md`);
+  - URL reads only in small leaves (`migrating-to-cache-components.md`, `layout.md`), such as the dock after mount, the panel title and the clients deck;
+  - no Suspense around any layout's `children`; boundaries live in each route's `loading.tsx` and in leaves (`optimizing-the-static-shell.md`).
+- **Order (O362):**
+  - **PR A:** emit the Glass Deck variables once per page (from PR 500's `c8f11eb4`).
+  - **PR B:** W4-shell v2, with the flags off and the 404 restored.
+  - **PR C:** W4, rebased on B, with a `loading.tsx` on the 404 route and CI checks for the 404 status, `<main>` and the head script.
+  - PR 500 closes unmerged.
+- **The panel title** on the four `[clientId]` panel routes is a small leaf, as in Next's breadcrumbs example (O363).
+- **The clients layout's** Suspense around all `/clients/*` pages is the same anti-pattern. v2 fixes it: the deck sits beside `children` (O364).
+- **Unknown paths answer 404, always**, with the flags off and on (O365, replacing the "unknown path answers HTTP 200" part of O358).
+- **Unknown or foreign client ids** (a known path, an id that is unknown or not the coach's) show the in-screen not-found, sent as 200 with `noindex`. This is Next's documented contract under Cache Components (`streaming.md`, "The HTTP contract": a request-time 404 needs Proxy). A Proxy id check was rejected for three reasons (O365):
+  - it adds an API call before every client page, so those pages lose the static shell;
+  - it splits authorization between the proxy and the API;
+  - the status buys nothing on signed-in, noindex pages.
+    The same screen for "unknown" and "not yours" also reveals no ids.
+- **The W2 gate** (head script, no `proxy.ts`) differs from Next's documented Proxy optimistic check. It is revisited in a separate ADR revision after W4 and does not block v2 (O366).
+- **The Tamagui `Math.random` patch** on the W4 branch is kept, with the upstream issue linked as its removal trigger (O367).
+- **No issue is filed** for main's pre-stream 404 that may skip the head script (inferred, not measured on the repo). PR C fixes it and checks the head script in CI (O368).
+
+Until PR B merges, main keeps the slot mechanism as described below; the W4-shell row in the plan describes the outcome, and v2 is how it is built.
 
 ## Revision 2026-12-13
 
