@@ -18,7 +18,11 @@ export const navTransition = (from: string, to: string): NavTransition => {
   return 'nav-peer';
 };
 
-/** A navigation's `transitionTypes` (Next `push`, `replace` and `Link`): from the path on show to `href`'s path. */
-export const navTransitionTypes = (from: string, href: string): NavTransition[] => [
-  navTransition(from, href.replace(/[?#].*$/s, '')),
-];
+/**
+ * A navigation's `transitionTypes` (Next `push` and `replace`): from the path on show to `href`'s path. None for an
+ * href that is not an app path (an external or protocol-relative URL), which leaves the app anyway.
+ */
+export const navTransitionTypes = (from: string, href: string): NavTransition[] =>
+  href.startsWith('/') && !href.startsWith('//')
+    ? [navTransition(from, href.replace(/[?#].*$/s, ''))]
+    : [];

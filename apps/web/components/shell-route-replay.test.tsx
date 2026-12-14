@@ -13,23 +13,18 @@ import type * as RouterModule from '../../../packages/app/src/features/shell/use
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const route = vi.hoisted(() => ({ pathname: '/' }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
-  usePathname: () => route.pathname,
+  usePathname: () => {
+    throw new Error('a navigation source must not read the URL while drawing');
+  },
 }));
-const linked = vi.hoisted(() => [] as { href: string; transitionTypes: string[] }[]);
+type Linked = { href: string; onNavigate: (e: { preventDefault: () => void }) => void };
+const linked = vi.hoisted(() => [] as Linked[]);
 vi.mock('solito/link', () => ({
-  Link: ({
-    children,
-    ...rest
-  }: {
-    href: string;
-    transitionTypes: string[];
-    children: ReactNode;
-  }) => {
-    linked.push({ href: rest.href, transitionTypes: rest.transitionTypes });
+  Link: ({ children, ...rest }: Linked & { children: ReactNode }) => {
+    linked.push({ href: rest.href, onNavigate: rest.onNavigate });
     return children;
   },
 }));
@@ -81,7 +76,7 @@ describe('the navigation sources tag the route transition', () => {
   });
 
   it('a breadcrumb back to the client runs nav-back, as a press there does', () => {
-    route.pathname = '/clients/abc/plan';
+    window.history.replaceState(null, '', '/clients/abc/plan');
     draw(
       <crumbs.ShellBreadcrumbs
         clientId="abc"
@@ -92,9 +87,11 @@ describe('the navigation sources tag the route transition', () => {
         ]}
       />,
     );
-    expect(linked).toEqual([
-      { href: '/clients', transitionTypes: ['nav-back'] },
-      { href: '/clients/abc', transitionTypes: ['nav-back'] },
+    expect(linked.map((l) => l.href)).toEqual(['/clients', '/clients/abc']);
+    for (const l of linked) l.onNavigate({ preventDefault: () => undefined });
+    expect(push.mock.calls).toEqual([
+      ['/clients', { transitionTypes: ['nav-back'] }],
+      ['/clients/abc', { transitionTypes: ['nav-back'] }],
     ]);
   });
 });

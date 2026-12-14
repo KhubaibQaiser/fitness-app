@@ -71,27 +71,32 @@ describe('useAppRouter', () => {
 });
 
 describe('AppLink', () => {
-  it('hands Next its href, props and the type from the path on show', () => {
+  it('reads no URL while drawing and hands Next its href and props', () => {
+    route.pathname = undefined;
     draw(
       <link.AppLink href="/clients/abc?from=list" className="gymos-nav-link" target="_blank">
         Ana
       </link.AppLink>,
     );
-    expect(linked).toEqual([
-      {
-        href: '/clients/abc?from=list',
-        className: 'gymos-nav-link',
-        target: '_blank',
-        transitionTypes: ['nav-forward'],
-      },
-    ]);
+    expect(linked).toHaveLength(1);
+    const { onNavigate, ...rest } = linked[0] as { onNavigate: unknown };
+    expect(rest).toEqual({
+      href: '/clients/abc?from=list',
+      className: 'gymos-nav-link',
+      target: '_blank',
+    });
+    expect(typeof onNavigate).toBe('function');
   });
 
-  it('throws outside the Next router rather than guessing the path', () => {
-    route.pathname = undefined;
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(() => draw(<link.AppLink href="/">Today</link.AppLink>)).toThrow(
-      'usePathname returned undefined',
-    );
+  it("takes over Next's client navigation and pushes it typed from the path on show at click time", () => {
+    draw(<link.AppLink href="/clients/abc/plan">Plan</link.AppLink>);
+    const { onNavigate } = linked[0] as { onNavigate: (e: { preventDefault: () => void }) => void };
+    window.history.replaceState(null, '', '/clients/abc');
+    const preventDefault = vi.fn();
+    onNavigate({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(next.push).toHaveBeenCalledWith('/clients/abc/plan', {
+      transitionTypes: ['nav-forward'],
+    });
   });
 });

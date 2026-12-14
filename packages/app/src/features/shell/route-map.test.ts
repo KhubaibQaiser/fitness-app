@@ -3,7 +3,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { bellBadge, bellLabel, nextSeenBaseline } from './bell';
-import { navTransition } from './nav-transition';
+import { navTransition, navTransitionTypes } from './nav-transition';
 import { paletteOptions } from './palette-options';
 import { activeNavHref, PRIMARY_NAV } from './primary-nav';
 import { getAppRouteChromePolicy, ownsViewport } from './route-chrome-policy';
@@ -252,6 +252,13 @@ describe('web route transitions', () => {
     ['/tools', '/tools', 'none'],
   ] as const)('%s to %s is %s', (from, to, kind) => {
     expect(navTransition(from, to)).toBe(kind);
+  });
+
+  it('types an app path from its path only, and gives no type to an href outside the app', () => {
+    expect(navTransitionTypes('/clients', '/clients/c1?from=today#top')).toEqual(['nav-forward']);
+    expect(navTransitionTypes('/clients/c1', 'https://wa.me/15550100')).toEqual([]);
+    expect(navTransitionTypes('/clients/c1', '//evil.example/x')).toEqual([]);
+    expect(navTransitionTypes('/clients/c1', 'mailto:coach@pilot.local')).toEqual([]);
   });
 });
 
