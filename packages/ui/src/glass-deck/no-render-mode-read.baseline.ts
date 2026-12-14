@@ -9,20 +9,6 @@
  * entry below until then.
  */
 export const BASELINE: Readonly<Record<string, number>> = {
-  'packages/app/src/features/auth/auth-brand.tsx': 1,
-  'packages/app/src/features/auth/auth-footer.tsx': 1,
-  'packages/app/src/features/auth/auth-frame.tsx': 1,
-  'packages/app/src/features/auth/auth-info-line.tsx': 1,
-  'packages/app/src/features/auth/auth-link.tsx': 1,
-  'packages/app/src/features/auth/auth-notice.tsx': 1,
-  'packages/app/src/features/auth/auth-sentence.tsx': 1,
-  'packages/app/src/features/auth/auth-skeleton.tsx': 2,
-  'packages/app/src/features/auth/auth-stage.tsx': 1,
-  'packages/app/src/features/auth/auth-theme-toggle.tsx': 1,
-  'packages/app/src/features/auth/auth-web-css.ts': 1,
-  'packages/app/src/features/auth/use-auth-look.ts': 2,
-  'packages/app/src/features/auth/use-auth-screen.ts': 1,
-  'packages/app/src/features/auth/use-auth-theme-toggle.ts': 2,
   'packages/app/src/features/charts/progress-ring.tsx': 1,
   'packages/app/src/features/inbox/inbox-end.tsx': 1,
   'packages/app/src/features/inbox/inbox-group-label.tsx': 1,
@@ -47,4 +33,4 @@ export const BASELINE: Readonly<Record<string, number>> = {
 };
 
 /** The size of the list above. Lower it with every entry you lower; the test fails until they agree. */
-export const BASELINE_TOTAL = { files: 35, reads: 43 };
+export const BASELINE_TOTAL = { files: 21, reads: 26 };
