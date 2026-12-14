@@ -100,7 +100,8 @@ const open = async (page: Page, path: string, lands: string) => {
 };
 
 for (const hint of SIGNED_OUT_HINTS) {
-  for (const path of ['/', '/clients', '/settings']) {
+  // An unknown path too: the signed-out 404 is no longer drawn (O357).
+  for (const path of ['/', '/clients', '/settings', '/no/such/page']) {
     test(`signed out (${hint.name}): ${path} lands on /login with no coach-shell paint`, async ({
       browser,
       baseURL,
@@ -272,6 +273,21 @@ test.describe('the server gates nothing and clears nothing', () => {
     expect(res.status()).toBe(307);
     expect(new URL(res.headers().location as string, 'http://x').pathname).toBe('/login');
   });
+
+  // ADR-0028 O365: nothing waits around the coach pages, so `notFound()` runs before the response starts and an
+  // unknown path answers 404, signed in or not, under a tab's path or not. The 404 screen is still the shell's.
+  for (const path of ['/no/such/page', '/clients/c1/nope', '/tools/nope']) {
+    test(`a GET of the unknown ${path} answers HTTP 404, noindex`, async ({ request }) => {
+      for (const cookie of [COOKIE, undefined]) {
+        const res = await request.get(path, {
+          ...(cookie === undefined ? {} : { headers: { cookie } }),
+          maxRedirects: 0,
+        });
+        expect(res.status()).toBe(404);
+        expect(await res.text()).toMatch(/<meta name="robots" content="noindex"/);
+      }
+    });
+  }
 
   // The service worker must register while signed out (probe P6), and a page's files must load on /login.
   for (const path of ['/sw.js', '/icon.png', '/manifest.webmanifest', '/']) {
