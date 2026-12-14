@@ -67,7 +67,12 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
               {...scroll}
               showsVerticalScrollIndicator={false}
               style={[
-                { flex: 1, marginBottom: layout.padBottom, borderRadius: GD_LIST.tray.radius },
+                {
+                  flex: 1,
+                  marginTop: GD_LIST.tray.gapBelowPlate,
+                  marginBottom: layout.padBottom,
+                  borderRadius: GD_LIST.tray.radius,
+                },
                 CONTAIN,
               ]}
             >
@@ -86,7 +91,9 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
           <ClientsTitleRow m={m} />
           {bare ? null : <ClientsPlate m={m} />}
           {bare ? null : note === null ? (
-            <ClientsTray m={m} />
+            <View style={{ marginTop: GD_LIST.tray.gapBelowPlate }}>
+              <ClientsTray m={m} />
+            </View>
           ) : (
             <ClientsChipNote m={m} note={note} />
           )}

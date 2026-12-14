@@ -85,6 +85,9 @@ describe('tray and rows', () => {
     expect(gdRowOffset(2, 'desktop')).toBe(112);
     expect(() => gdRowOffset(-1, 'phone')).toThrow();
   });
+  it('the tray sits 12 below the plate over it, one token for Clients, Inbox and Today (B12)', () => {
+    expect(GD_LIST.tray.gapBelowPlate).toBe(12);
+  });
 });
 
 describe('the lens travel', () => {
