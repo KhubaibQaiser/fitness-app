@@ -13,6 +13,7 @@ The owner ruled on 2026-12-14, after an Opus architecture review of the W4-shell
   - `(coach)/(viewport)` and `(coach)/(panel)` route groups, each drawing its own frame (`route-groups.md`);
   - URL reads only in small leaves (`migrating-to-cache-components.md`, `layout.md`), such as the dock after mount, the panel title and the clients deck;
   - no Suspense around any layout's `children`; boundaries live in each route's `loading.tsx` and in leaves (`optimizing-the-static-shell.md`).
+  - the panel's route transition (F4) has no Suspense either: each navigation source tags its transition type (`transitionTypes` on `push`, `replace` and `Link`, `view-transitions.md`) through `useAppRouter` and `AppLink`, and `RouteTransitionView` maps the type to a class without reading the URL (the `transitionTypes` PR, before PR B).
 - **Order (O362):**
   - **PR A:** emit the Glass Deck variables once per page (from PR 500's `c8f11eb4`).
   - **PR B:** W4-shell v2, with the flags off and the 404 restored.

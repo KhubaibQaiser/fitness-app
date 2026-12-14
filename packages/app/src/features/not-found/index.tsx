@@ -1,7 +1,5 @@
 'use client';
 
-import { Link } from 'solito/link';
-import { useRouter } from 'solito/navigation';
 import {
   AppErrorBoundary,
   FadeIn,
@@ -13,6 +11,8 @@ import {
   XStack,
   YStack,
 } from '@gymos/ui';
+import { AppLink } from '../shell/app-link';
+import { useAppRouter } from '../shell/use-app-router';
 
 const RING = 220;
 const MID = 160;
@@ -102,7 +102,7 @@ const MissedMark = () => (
 );
 
 const NotFoundBody = () => {
-  const router = useRouter();
+  const router = useAppRouter();
 
   return (
     <Screen chrome="bare" justifyContent="center" minHeight="100%" backgroundColor="screenBg">
@@ -143,11 +143,11 @@ const NotFoundBody = () => {
               <PrimaryButton onPress={() => router.replace('/')} width="100%">
                 Back to home
               </PrimaryButton>
-              <Link href="/clients">
+              <AppLink href="/clients">
                 <Muted fontSize={13} color="accent">
                   View clients
                 </Muted>
-              </Link>
+              </AppLink>
             </YStack>
           </YStack>
         </FadeIn>

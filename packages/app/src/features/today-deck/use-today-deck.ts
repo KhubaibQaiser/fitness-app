@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import { useSafeAreaInsets } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { useHandoffDataHold } from '../handoff/use-handoff-data-hold';
 import { isNetworkFailure } from '../home/today-queue';
+import { useAppRouter } from '../shell/use-app-router';
 import { parseTodayDeck } from './today-deck-data';
 import { deckLayout } from './today-deck-layout';
 import { actionHref, deckView } from './today-deck-queue';
@@ -22,7 +22,7 @@ const NO_COUNTS = { all: 0, overdue: 0, draft: 0, flag: 0 } as const;
  * screen renders this; motion lives in the parts' own hooks.
  */
 export const useTodayDeck = () => {
-  const router = useRouter();
+  const router = useAppRouter();
   const today = useTodaySource();
   const { width, height } = useWindowDimensions();
   const layout = deckLayout(width, height, useSafeAreaInsets().bottom, useGdContentStart());

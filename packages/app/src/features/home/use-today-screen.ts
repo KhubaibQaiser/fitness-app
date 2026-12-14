@@ -2,12 +2,12 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { useRouter } from 'solito/navigation';
 import type { ClientScope } from '@gymos/contracts';
 import { haptic } from '@gymos/platform';
 import { rosterQueryOptions, useMe, usePublicConfig, useToday } from '../../api';
 import { formatTime } from '../../lib/format';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { useAppRouter } from '../shell/use-app-router';
 import { focusRow, rowIndexOf } from './queue-focus';
 import { setScopeChoice, showsScopeSwitch, useScopeChoice } from './scope-choice';
 import {
@@ -25,7 +25,7 @@ import { useLeadHandOff } from './use-lead-hand-off';
 
 /** Everything Today draws, from one GET /v1/today (S02). The screen only renders this. */
 export const useTodayScreen = () => {
-  const router = useRouter();
+  const router = useAppRouter();
   const me = useMe();
   const config = usePublicConfig();
   const userId = me.data?.userId;

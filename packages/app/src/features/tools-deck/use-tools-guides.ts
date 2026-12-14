@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { useRouter } from 'solito/navigation';
 import { OVERVIEW_STEPS } from '../nutrition-criteria/overview-steps';
+import { useAppRouter } from '../shell/use-app-router';
 import type { ToolsCalc } from './use-tools-screen';
 
 /** The small line under each step's title (Tools 5.12: the file's, or the shipped wording where it differs). */
@@ -30,7 +30,7 @@ export const TOOLS_GUIDE_STEPS = OVERVIEW_STEPS.map((s) => ({
  * panel and open their screen.
  */
 export const useToolsGuides = (calc: ToolsCalc) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<string | null>(null);
   const openHeader = useRef<HTMLButtonElement>(null);

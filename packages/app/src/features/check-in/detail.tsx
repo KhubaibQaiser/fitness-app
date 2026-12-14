@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'solito/navigation';
 import {
   AlertTriangle,
   Badge,
@@ -25,6 +24,7 @@ import {
 import { useApplyAdjustment, useCheckIn, useUpdateCheckIn } from '../../api';
 import { MacroDonut, ProgressRing } from '../charts';
 import { AppScreen } from '../shell/app-screen';
+import { useAppRouter } from '../shell/use-app-router';
 import { adherenceBarTone, adherencePctToRating, adherenceRatingToPct } from './adherence';
 import { CheckInDetailSkeleton } from './check-in-detail-skeleton';
 import { shownVerdict } from './stored-verdict';
@@ -55,7 +55,7 @@ export const CheckInDetailScreen = ({
   clientId: string;
   checkInId: string;
 }) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const detail = useCheckIn(checkInId);
   const update = useUpdateCheckIn(clientId);
   const apply = useApplyAdjustment(clientId);

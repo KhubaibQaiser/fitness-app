@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility } from '@gymos/platform';
 import { glassDeckLook, useGdColors } from '@gymos/ui';
 import { useHandoff } from '../handoff/use-handoff';
+import { useAppRouter } from '../shell/use-app-router';
 import { MORE_KEY } from './today-token-moves';
 import type { ViewHandle } from './today-view-handle';
 import { useHeroVeil } from './use-hero-veil';
@@ -27,7 +27,7 @@ const asDom = (r: RefObject<ViewHandle | null>) => r as unknown as RefObject<HTM
 /** The Today screen's whole model: the deck, the glass look, the DOM handles the motion needs, the keys. */
 export const useTodayScreen = () => {
   const m = useTodayDeck();
-  const router = useRouter();
+  const router = useAppRouter();
   const flying = useHandoff().phase !== 'idle';
   // The entrance whose top card was last nudged (5.6): held here, above the stack, which mounts again at 1024.
   const nudged = useRef(0);

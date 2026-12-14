@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCheckInDone } from './use-check-in-done';
 
 // The web build of the hook (vitest resolves use-check-in-done.ts). It calls no React hook of its
-// own, so with Solito mocked it runs as a plain function.
+// own, so with Solito and the app's router mocked it runs as a plain function.
 const router = { back: vi.fn(), replace: vi.fn(), push: vi.fn() };
 let query = '';
 
@@ -10,6 +10,8 @@ vi.mock('solito/navigation', () => ({
   useRouter: () => router,
   useSearchParams: () => new URLSearchParams(query),
 }));
+// The app's router tags the route transition (`app-navigation-wrappers.test.tsx`); here only the targets count.
+vi.mock('../shell/use-app-router', () => ({ useAppRouter: () => router }));
 
 beforeEach(() => {
   vi.clearAllMocks();

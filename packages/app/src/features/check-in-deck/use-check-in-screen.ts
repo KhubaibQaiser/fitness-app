@@ -10,7 +10,7 @@ import {
   type ComponentRef,
 } from 'react';
 import { useWindowDimensions, type ScrollView } from 'react-native';
-import { useRouter, useSearchParams } from 'solito/navigation';
+import { useSearchParams } from 'solito/navigation';
 import { api, ApiError, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
 import { useReducedMotion } from '@gymos/ui';
 import {
@@ -29,6 +29,7 @@ import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold'
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
+import { useAppRouter } from '../shell/use-app-router';
 import { checkInAround, publishedPlan } from './check-in-context';
 import {
   checkInEditPayload,
@@ -70,7 +71,7 @@ export const useCheckInScreen = ({
   clientId: string;
   checkInId: string | null;
 }) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const queryClient = useQueryClient();
   const leave = useCheckInDone(clientId);
   const params = useSearchParams<{ from: string; next: string }>();

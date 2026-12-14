@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { GlassProvider } from '@gymos/platform';
 import { GlassDeckVarsStyle } from '@gymos/ui';
 import { CommandPalette } from './command-palette';
@@ -9,7 +9,6 @@ import { GestureRoot } from './gesture-root';
 import { OldScreenFrame } from './old-screen-frame';
 import { ShellFrame } from './shell-frame';
 import { SHELL_CSS, SHELL_STYLE_HREF } from './shell-styles';
-import { ShownUrl } from './shown-url';
 import { useAppShell } from './use-app-shell';
 
 /**
@@ -38,10 +37,6 @@ export const AppShellBody = ({ children }: { children: ReactNode }) => {
           )}
         </ShellFrame>
         {s.palette.open ? <CommandPalette onClose={s.palette.hide} /> : null}
-        {/* Reads the URL, which a `[clientId]` route's static shell can't: a leaf under Suspense. */}
-        <Suspense fallback={null}>
-          <ShownUrl />
-        </Suspense>
       </GlassProvider>
     </GestureRoot>
   );

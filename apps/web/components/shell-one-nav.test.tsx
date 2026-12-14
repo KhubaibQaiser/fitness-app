@@ -153,7 +153,7 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
       inbox?.click();
       await Promise.resolve();
     });
-    expect(push).toHaveBeenCalledWith('/notifications');
+    expect(push).toHaveBeenCalledWith('/notifications', { transitionTypes: ['nav-forward'] });
     expect(document.querySelector('[role=banner] [aria-label^="Inbox"]')).toBeNull();
   });
 

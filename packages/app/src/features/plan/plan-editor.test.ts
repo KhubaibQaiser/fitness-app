@@ -44,7 +44,7 @@ vi.mock('@gymos/ui', () =>
     'YStack',
   ),
 );
-vi.mock('solito/link', () => tags('Link'));
+vi.mock('../../lib/link', () => tags('Link'));
 vi.mock('../shell/app-screen', () => tags('AppScreen'));
 vi.mock('./override-prompt', () => tags('OverridePrompt'));
 vi.mock('./plan-food-picker', () => tags('PlanFoodPicker'));

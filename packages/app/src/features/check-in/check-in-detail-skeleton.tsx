@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'solito/navigation';
 import {
   Card,
   OutlineButton,
@@ -15,6 +14,7 @@ import {
   YStack,
 } from '@gymos/ui';
 import { AppScreen } from '../shell/app-screen';
+import { useAppRouter } from '../shell/use-app-router';
 
 const FieldBone = ({ label, unit }: { label: string; unit: string }) => (
   <YStack gap="1-5" width="100%">
@@ -46,7 +46,7 @@ const FieldBone = ({ label, unit }: { label: string; unit: string }) => (
 
 /** Twin of CheckInDetailScreen — header, verdict card, form, two-button footer. */
 export const CheckInDetailSkeleton = ({ clientId }: { clientId: string }) => {
-  const router = useRouter();
+  const router = useAppRouter();
 
   return (
     <AppScreen

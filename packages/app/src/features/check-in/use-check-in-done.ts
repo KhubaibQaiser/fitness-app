@@ -1,7 +1,8 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'solito/navigation';
+import { useSearchParams } from 'solito/navigation';
 import { useBackOr } from '../../lib/use-back-navigation';
+import { useAppRouter } from '../shell/use-app-router';
 
 /**
  * Web build: where the check-in's Done and Cancel go. `from` is a fixed word, never a destination:
@@ -10,7 +11,7 @@ import { useBackOr } from '../../lib/use-back-navigation';
  * Native build: `use-check-in-done.native.ts`.
  */
 export const useCheckInDone = (clientId: string) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const cancel = useBackOr(`/clients/${clientId}`);
   const from = useSearchParams<{ from: string }>()?.getAll('from');
   if (from?.length === 1 && from[0] === 'today') {

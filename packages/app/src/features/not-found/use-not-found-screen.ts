@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useWindowDimensions, type TextStyle } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import { isWeb, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import { gdBreakpoint, gdFontFace, glassDeckLook, useGdColors } from '@gymos/ui';
 import { authType } from '../auth/auth-spec';
+import { useAppRouter } from '../shell/use-app-router';
 import {
   notFoundActions,
   notFoundArea,
@@ -30,7 +30,7 @@ export const useNotFoundScreen = (signedIn: boolean) => {
   const c = useGdColors();
   const breakpoint = gdBreakpoint(useWindowDimensions().width);
   const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const router = useAppRouter();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);

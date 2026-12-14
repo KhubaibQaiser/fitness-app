@@ -215,7 +215,9 @@ describe('Glass Deck Today', () => {
     const host = mount();
     tick(1000);
     act(() => button(host, 'Start check-in').click());
-    expect(push).toHaveBeenCalledWith('/clients/c1/check-in?from=today&next=c2,c3');
+    expect(push).toHaveBeenCalledWith('/clients/c1/check-in?from=today&next=c2,c3', {
+      transitionTypes: ['nav-peer'],
+    });
   });
 
   it('Right arrow takes the action; a modified key such as Cmd+K is left alone', () => {
@@ -280,7 +282,7 @@ describe('Glass Deck Today', () => {
     expect(host.textContent).toContain('Today is clear.');
     expect(host.textContent).toContain('Next check-in 9 Dec.');
     act(() => button(host, 'Open Clients').click());
-    expect(push).toHaveBeenCalledWith('/clients');
+    expect(push).toHaveBeenCalledWith('/clients', { transitionTypes: ['nav-peer'] });
   });
 
   it('Skip names what it does and its key (3.10)', () => {
