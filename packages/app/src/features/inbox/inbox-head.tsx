@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View } from 'react-native';
-import { GLASS_DECK_COLORS } from '@gymos/ui';
+import type { GdColors } from '@gymos/ui';
 import { gdText } from '../../glass-deck/gd-text';
 import { INBOX_WORDS } from './inbox-copy';
 import type { InboxLayout } from './inbox-layout';
@@ -11,7 +11,7 @@ import type { InboxLayout } from './inbox-layout';
  * title centred in the rest (as Clients' head with its button, so a dock switch does not move it). From 1024 the
  * shell's page header (shared 9.33): the title from the top of a 76 px block.
  */
-export const InboxHead = ({ layout, theme }: { layout: InboxLayout; theme: 'light' | 'dark' }) => {
+export const InboxHead = ({ layout, c }: { layout: InboxLayout; c: GdColors }) => {
   const phone = layout.list === 'phone';
   return (
     <View
@@ -27,7 +27,7 @@ export const InboxHead = ({ layout, theme }: { layout: InboxLayout; theme: 'ligh
         aria-level={1}
         nativeID="inbox-title"
         numberOfLines={1}
-        style={[gdText('screenTitle', layout.bp), { color: GLASS_DECK_COLORS[theme].inkSky }]}
+        style={[gdText('screenTitle', layout.bp), { color: c.inkSky }]}
       >
         {INBOX_WORDS.title}
       </Text>

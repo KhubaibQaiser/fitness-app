@@ -24,9 +24,9 @@ export const InboxTray = ({ m }: { m: InboxScreenModel }) => {
   if (m.loading)
     return (
       <GdFarPlate look={m.look} radius={28} style={plate}>
-        <InboxWaitingRow layout={layout} mode={m.theme} reduced={m.reduced} label />
+        <InboxWaitingRow layout={layout} c={m.c} reduced={m.reduced} label />
         {Array.from({ length: m.layout.waitingRows }, (_, i) => (
-          <InboxWaitingRow key={i} layout={layout} mode={m.theme} reduced={m.reduced} />
+          <InboxWaitingRow key={i} layout={layout} c={m.c} reduced={m.reduced} />
         ))}
       </GdFarPlate>
     );
@@ -50,14 +50,14 @@ export const InboxTray = ({ m }: { m: InboxScreenModel }) => {
           aria-label={inboxListLabel(m.rowCount)}
           style={{ position: 'relative' }}
         >
-          {m.desktop ? null : <InboxLens box={m.lensBox} theme={m.theme} reduced={m.reduced} />}
+          {m.desktop ? null : <InboxLens box={m.lensBox} c={m.c} reduced={m.reduced} />}
           {m.drawn.map((e) =>
             e.type === 'label' ? (
               <InboxGroupLabel
                 key={e.key}
                 boxRef={m.motion.register(e.key)}
                 text={e.text}
-                theme={m.theme}
+                c={m.c}
               />
             ) : (
               <InboxRow

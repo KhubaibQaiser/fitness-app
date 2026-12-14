@@ -1,7 +1,6 @@
 'use client';
 
 import { Pressable, View, type ViewStyle } from 'react-native';
-import { GLASS_DECK_COLORS } from '@gymos/ui';
 import type { InboxNotice } from './inbox-copy';
 import { InboxMark } from './inbox-mark';
 import { InboxRowContent } from './inbox-row-content';
@@ -58,7 +57,7 @@ export const InboxRow = ({
           scale={swipe.seat.scale}
           armed={swipe.seat.armed}
           seatRef={swipe.seat.ref}
-          theme={m.theme}
+          c={m.c}
           reduced={m.reduced}
         />
       ) : null}
@@ -76,7 +75,7 @@ export const InboxRow = ({
             style={[
               {
                 borderRadius: 20,
-                backgroundColor: hovered ? GLASS_DECK_COLORS[m.theme].hover : 'transparent',
+                backgroundColor: hovered ? m.c.hover : 'transparent',
               },
               style,
             ]}
@@ -84,7 +83,7 @@ export const InboxRow = ({
             <InboxRowContent
               n={n}
               layout={m.layout.list}
-              theme={m.theme}
+              c={m.c}
               look={m.look}
               onLens={m.lens === n.id}
               delay={delay}
@@ -99,7 +98,7 @@ export const InboxRow = ({
           desktop={desktop}
           delay={delay}
           reduced={m.reduced}
-          theme={m.theme}
+          c={m.c}
           onPress={() => m.onMark(n)}
         />
       </View>

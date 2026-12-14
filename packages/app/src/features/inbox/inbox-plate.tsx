@@ -65,7 +65,7 @@ export const InboxPlate = ({ m }: { m: InboxScreenModel }) => (
         pad={m.sizing.markPad}
         gap={6}
         reduced={m.reduced}
-        theme={m.theme}
+        c={m.c}
         onPress={m.onMarkAll}
       />
     </View>
