@@ -9,12 +9,10 @@ import { describe, expect, it } from 'vitest';
  */
 describe('the auth theme toggle mounts only after the sky-only first render', () => {
   const stage = readFileSync(join(import.meta.dirname, 'auth-stage.tsx'), 'utf8');
-  it('returns the bare frame while the load phase is null, before the toggle is drawn', () => {
-    const early = stage.indexOf('a.load.phase === null');
+  const EARLY = 'if (a.load.phase === null) return <AuthFrame>{null}</AuthFrame>;';
+  it('returns the bare frame, in full, while the load phase is null, before the toggle is drawn', () => {
+    const early = stage.indexOf(EARLY);
     expect(early).toBeGreaterThan(-1);
     expect(stage.indexOf('<AuthThemeToggle')).toBeGreaterThan(early);
-  });
-  it('draws nothing inside that bare frame', () => {
-    expect(stage).toContain('<AuthFrame>{null}</AuthFrame>');
   });
 });
