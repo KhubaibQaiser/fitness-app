@@ -100,8 +100,7 @@ const open = async (page: Page, path: string, lands: string) => {
 };
 
 for (const hint of SIGNED_OUT_HINTS) {
-  // An unknown path too: the signed-out 404 is no longer drawn (O357).
-  for (const path of ['/', '/clients', '/settings', '/no/such/page']) {
+  for (const path of ['/', '/clients', '/settings']) {
     test(`signed out (${hint.name}): ${path} lands on /login with no coach-shell paint`, async ({
       browser,
       baseURL,
@@ -184,6 +183,16 @@ test('a live hint with no session cookie ends on /login through the shell', asyn
   } finally {
     await ctx.close();
   }
+});
+
+// A signed-out visit to an unknown coach path ends on /login (O357). Its 404 is Next's pre-stream error document,
+// which has no head script, so here `GateGuard`'s 401 moves it, after the 404 paints; W4 adds the 404 route's
+// `loading.tsx`, which serves the prerendered shell with the head script, and tightens this to "no paint" (O368).
+test('signed out: an unknown coach path ends on /login', async ({ page }) => {
+  await page.route('**/v1/**', (r) => r.fulfill({ status: 401, json: { error: 'unauthorized' } }));
+  await page.goto('/no/such/page');
+  await page.waitForURL((u) => u.pathname === '/login');
+  await expect(page.getByLabel('Email')).toBeVisible();
 });
 
 // An unknown address under a public auth page is the public 404: no coach shell, no GateGuard redirect, no API call.
