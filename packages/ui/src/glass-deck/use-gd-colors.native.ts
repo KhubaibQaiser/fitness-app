@@ -14,12 +14,15 @@ const BY_MODE = Object.fromEntries(
     {
       ...GLASS_DECK_COLORS[m],
       field: GLASS_TINTS[m].field,
+      g1: GLASS_TINTS[m].g1,
+      g3: GLASS_TINTS[m].g3,
       lensFill: GLASS_LENS_FILL[m],
       pcmClear: KIND_LIGHT_PCM[m].clear,
       ls: GD_LIGHT_SWEEP[m].ls,
       ls0: GD_LIGHT_SWEEP[m].ls0,
       errorEdge: gdErrorEdge(GLASS_DECK_COLORS[m].flag),
       shadow: shadowsCss(GLASS_DECK_SHADOWS[m].shadow),
+      shadowNear: shadowsCss(GLASS_DECK_SHADOWS[m].shadowNear),
     },
   ]),
 ) as Record<'light' | 'dark', GdColors>;

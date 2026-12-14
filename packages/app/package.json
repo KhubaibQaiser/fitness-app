@@ -35,7 +35,7 @@
     "./features/client-page/client-page-screen": "./src/features/client-page/client-page-screen.tsx",
     "./features/tools-deck/tools-screen": "./src/features/tools-deck/tools-screen.tsx",
     "./features/account/account-screen": "./src/features/account/account-screen.tsx",
-    "./features/today-deck/today-native-screen": "./src/features/today-deck/today-native-screen.tsx",
+    "./features/today-deck/today-native-screen.native": "./src/features/today-deck/today-native-screen.native.tsx",
     "./features/today-deck/today-fixture-frame": "./src/features/today-deck/today-fixture-frame.tsx",
     "./features/shell/full-viewport-frame": "./src/features/shell/full-viewport-frame.tsx",
     "./features/shell/shell-frame": "./src/features/shell/shell-frame.tsx",

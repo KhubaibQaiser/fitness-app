@@ -24,7 +24,6 @@ export const BASELINE: Readonly<Record<string, number>> = {
   'packages/app/src/features/auth/use-auth-screen.ts': 1,
   'packages/app/src/features/auth/use-auth-theme-toggle.ts': 2,
   'packages/app/src/features/charts/progress-ring.tsx': 1,
-  'packages/app/src/features/home/home-screen.tsx': 1,
   'packages/app/src/features/inbox/inbox-end.tsx': 1,
   'packages/app/src/features/inbox/inbox-group-label.tsx': 1,
   'packages/app/src/features/inbox/inbox-head.tsx': 1,
@@ -43,24 +42,9 @@ export const BASELINE: Readonly<Record<string, number>> = {
   'packages/app/src/features/not-found/use-not-found-screen.ts': 2,
   'packages/app/src/features/shell/app-screen.tsx': 1,
   'packages/app/src/features/shell/use-app-screen.ts': 1,
-  'packages/app/src/features/today-deck/today-card.tsx': 2,
-  'packages/app/src/features/today-deck/today-deck-screen.tsx': 1,
-  'packages/app/src/features/today-deck/today-desktop.tsx': 1,
-  'packages/app/src/features/today-deck/today-handoff-face.tsx': 1,
-  'packages/app/src/features/today-deck/today-native-screen.tsx': 1,
-  'packages/app/src/features/today-deck/today-phone.tsx': 1,
-  'packages/app/src/features/today-deck/today-stage-light.tsx': 2,
-  'packages/app/src/features/today-deck/today-stage.tsx': 1,
-  'packages/app/src/features/today-deck/today-tokens.tsx': 2,
-  'packages/app/src/features/today-deck/today-turn-button.tsx': 1,
-  'packages/app/src/features/today-deck/today-wells.tsx': 1,
-  'packages/app/src/features/today-deck/use-today-card.ts': 4,
-  'packages/app/src/features/today-deck/use-today-handoff-face.ts': 2,
-  'packages/app/src/features/today-deck/use-today-screen.ts': 1,
-  'packages/app/src/features/today-deck/use-today-wells.ts': 2,
   'packages/ui/src/motion/demo/motion-demo.tsx': 1,
   'packages/ui/src/motion/demo/use-motion-demo.ts': 1,
 };
 
 /** The size of the list above. Lower it with every entry you lower; the test fails until they agree. */
-export const BASELINE_TOTAL = { files: 51, reads: 67 };
+export const BASELINE_TOTAL = { files: 35, reads: 43 };
