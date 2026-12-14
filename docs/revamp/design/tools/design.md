@@ -48,7 +48,7 @@ One column that scrolls, inside the phone frame (max width 520, centred). The ti
 #scroll  position:absolute; inset:0; overflow: hidden auto; no scroll bar; overscroll-behavior: contain;
          padding-bottom: safe-b + 96px        (no border-radius: the prototype's `28px 28px 0 0` cut the title's corner and the
          help button on the phone; removed on the owner's word, O314. While the results pane is pinned, the inputs show
-         in the two corner notches beside its rounded top corners.)
+         in the two corner notches beside its rounded top corners; the scroller stays square, B11.)
   head (title, help button; min-height 52, 12 below) → offline pill (folds) → the deck
 .deck    display grid, one column, gap 12: the plate → the results pane → the inputs pane
 ```

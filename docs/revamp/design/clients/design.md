@@ -58,7 +58,7 @@ One column that scrolls, inside the phone frame (max width 520, centred). The ti
 ```
 .col     position:absolute; inset: (safe-t + 12px) 16px 0       (16 px gutter, 12 px under the safe area)
 #scroll  position:absolute; inset:0; overflow: hidden auto; no scroll bar; overscroll-behavior: contain;
-         padding-bottom: safe-b + 96px; border-radius: 24px 24px 0 0   (top corners = the plate's corners)
+         padding-bottom: safe-b + 96px; square at all times (B11, 2026-12-14)
   header (title row) → search plate (sticky) → sort line → tray of rows → "End of the list" → empty note slot
 scrubber: inside .col, outside the scroller (shared 9.19)
 ```
@@ -190,7 +190,7 @@ Phone, as drawn and as built:
 
 - The title row scrolls away with the content. The plate is `position: sticky; top: 0` inside the scroller, so it pins at the column's top (12 below the safe area on the phone, 24 from the top on desktop).
 - The plate changes from far glass to near glass, and takes its shadow, when `scrollTop > title row height - 1` (shared 9.17).
-- Rows go out of view under the plate's top edge, because the scroller's top corners are radius 24, the plate's own.
+- Rows go out of view under the plate. The scroller stays square (B11, owner 2026-12-14 "Drop the pinned clip"), so while the plate is pinned, rows may show square in the small gaps beside its 24 px corners.
 - The bottom of the list stays clear of the dock: the scroller's bottom padding is `safe-b + 96px` on the phone (the dock is 64 tall at `safe-b + 12px`), 24 on desktop.
 - A new result set (search, chip or order) starts at its top: if the list was scrolled past the title row, `scrollTop` is set to the title row's height, so the plate stays pinned and the first row sits under it.
 - Arrow keys scroll the moved-to row into view, keeping it `plate height + 16` px below the top and, at the bottom, 32 px (desktop) or `scroller bottom padding + 8` px (phone) above the bottom. The scroll is instant.

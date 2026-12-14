@@ -344,7 +344,7 @@ Exceptions kept from the two source prototypes, all in the file: segmented contr
 | Dock / its thumb and buttons, phone                                                              | 26 / 22 |
 | Dock / its thumb and buttons, desktop                                                            | 28 / 24 |
 | Desktop rail row and its cursor; list row and the focus lens; search well; chips and their thumb | 20      |
-| Search plate (and its scroller's top corners)                                                    | 24      |
+| Search plate                                                                                     | 24      |
 | List tray                                                                                        | 28      |
 | Scrubber bubble                                                                                  | 18      |
 | Header button ("New client")                                                                     | 14      |
