@@ -6,7 +6,7 @@ import { useEffect, type RefObject } from 'react';
 const LINE = 40;
 
 /**
- * Web, desktop: the wheel or trackpad over the fixed title row, plate and sort line scrolls the tray under
+ * Web, desktop: the wheel or trackpad over the fixed title row and plate scrolls the tray under
  * them, so no part of the column is dead to it. Sideways moves and a pinch (Control + wheel) are left alone.
  */
 export const useClientsWheel = (

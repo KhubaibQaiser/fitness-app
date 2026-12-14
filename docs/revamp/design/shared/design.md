@@ -389,7 +389,7 @@ Inline SVG symbols on a 24-unit view box, `fill:none; stroke:currentColor; strok
 | 20 px | 1.75   | The search well's `search` icon                                                                 |
 | 18 px | 2      | `plus` in the header button ("New client")                                                      |
 | 16 px | 2.2    | `x` in the client page's back button                                                            |
-| 14 px | 2.2    | List row status icons (`flag`, `clock`, `se`), the sort line's `sort`                           |
+| 14 px | 2.2    | List row status icons (`flag`, `clock`, `se`), the order button's `sort`                        |
 | 14 px | 2.4    | `x` in the search well's clear button                                                           |
 | 14 px | 2.2    | The notice row's status icons and its action's `right`, the offline pill's `off` (Inbox)        |
 | 16 px | 2.2    | `check` in the mark button, the swipe's seat and "Mark all read" (Inbox)                        |
@@ -758,7 +758,7 @@ Introduced by Clients. Search and narrowing are one object: a search well over a
 
 **Order button (Clients, owner 2026-12-14).** The search row may carry one control at its end, level with the well: Clients' order button, a 44 px well of its own, 84.2 wide with "Urgent", 4 px from the search well, which takes the rest of the row (clients design 5.3). The plate's height stays 92.
 
-**A chip with a count of 0** is drawn at half strength (`opacity: .5`) and stays where it is, so the bar never jumps (Clients, owner 2026-12-14).
+**A chip with a count of 0** has its label and count drawn at half strength (`opacity: .5`, on the words, so the focus ring stays whole) and stays where it is, unless it is the pressed chip or the counts are not shown yet, so the bar never jumps (Clients, owner 2026-12-14).
 
 **Plate.** `display: grid`, gap 4, padding 4, radius 24. Height 92 (search 44 + gap 4 + chips 36 + padding 8; measured 358 × 92 at 390 wide, 356 × 92 at 1440). `position: sticky; top: 0; z-index: 5` inside its scroller.
 

@@ -32,7 +32,7 @@ export const GdSearchPlate = ({
   testID,
   ...well
 }: GdSearchPlateProps) => {
-  const { sizing, items, shadow } = useGdSearchPlate(chips, pinned);
+  const { sizing, items, shadow } = useGdSearchPlate(chips, pinned, chip, busy);
   return (
     <View
       testID={testID}

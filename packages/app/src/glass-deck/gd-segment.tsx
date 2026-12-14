@@ -75,6 +75,8 @@ export const GdSegment = ({
   } = useGdSegment(variant, active, hover);
   const stacked = gdSegmentStacked(spec.buttonAlign, iconOnly);
   const names = gdSegmentNames(label, name, iconOnly);
+  // A chip with nothing in it: its words at half strength; the control, and so its focus ring, stays whole.
+  const dimmed = dim ? { opacity: 0.5 } : null;
   const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
   const button = (
     <GdPressable
@@ -90,10 +92,7 @@ export const GdSegment = ({
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}
-      style={{
-        ...(equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}),
-        ...(dim ? { opacity: 0.5 } : {}),
-      }}
+      style={equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}}
       contentStyle={{
         // The phone dock stacks its icon over its label; the sidebar's row runs from its start (9.33); a tab
         // puts its count after its label. The track's own direction does not decide it.
@@ -113,7 +112,7 @@ export const GdSegment = ({
         </View>
       )}
       {iconOnly ? null : (
-        <Text style={[labelStyle, { color }, size, FADE]} numberOfLines={1}>
+        <Text style={[labelStyle, { color }, size, FADE, dimmed]} numberOfLines={1}>
           {label}
         </Text>
       )}
@@ -125,7 +124,7 @@ export const GdSegment = ({
             StyleSheet.flatten([
               countStyle,
               size,
-              { color: countColor, opacity: countHidden ? 0 : 1 },
+              { color: countColor, opacity: countHidden ? 0 : dim ? 0.5 : 1 },
             ]) as TextStyle
           }
         />
