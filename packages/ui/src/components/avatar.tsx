@@ -1,8 +1,7 @@
 'use client';
 
 import { Text } from 'tamagui';
-import { avatarInitials } from './avatar-color';
-import { useAvatarColors } from './use-avatar-colors';
+import { avatarInitials, avatarSlot } from './avatar-color';
 
 /**
  * Initials on one of six hues keyed by the client id (O66). Beside a name it is hidden from assistive
@@ -21,7 +20,8 @@ export const Avatar = ({
   size?: number;
   alone?: boolean;
 }) => {
-  const { bg, fg } = useAvatarColors(id ?? name);
+  // The hue's fill and initials are theme keys (`component-theme-keys.ts`): the theme class picks the mode.
+  const slot = avatarSlot(id ?? name);
   return (
     <Text
       {...(alone ? { role: 'img' as const, 'aria-label': name } : { 'aria-hidden': true })}
@@ -30,8 +30,8 @@ export const Avatar = ({
       flexShrink={0}
       borderRadius={size / 2}
       overflow="hidden"
-      backgroundColor={bg}
-      color={fg}
+      backgroundColor={`avatarBg${slot}`}
+      color={`avatarFg${slot}`}
       textAlign="center"
       lineHeight={`${size}px`}
       fontFamily="heading"

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSignatureColours } from './use-signature-colours';
+import { useSignatureColours } from './use-signature-colours.native';
 
 /**
  * Phones: the pad's state over the app's surface. A theme switch redraws the surface's page empty, so the

@@ -1039,13 +1039,15 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
     const light = selected(control);
     expect(has(light.on, 'var(--bgRaised)')).toBe(true);
     expect(has(light.on, 'border', 'var(--borderSubtle)')).toBe(true);
-    expect(has(light.on, 'box-shadow')).toBe(true);
+    expect(has(light.on, 'box-shadow', 'var(--segmentShadow)')).toBe(true);
     light.m.unmount();
-    // The approved text (O66): the ring in both modes, the shadow in light only.
+    // The approved text (O66): the ring in both modes, the shadow in light only. The shadow is the
+    // `segmentShadow` theme key, so the rule is the same in both modes and `html.t_dark` makes it `none`
+    // (component-theme-keys.test.ts holds the values).
     const dark = selected(<ui.Theme name="dark">{control}</ui.Theme>);
     expect(has(dark.on, 'var(--bgRaised)')).toBe(true);
     expect(has(dark.on, 'border', 'var(--borderSubtle)')).toBe(true);
-    expect(has(dark.on, 'box-shadow')).toBe(false);
+    expect(has(dark.on, 'box-shadow', 'var(--segmentShadow)')).toBe(true);
     expect(rulesFor(dark.on, 'border').join('\n')).toContain('1px');
     dark.m.unmount();
   });
