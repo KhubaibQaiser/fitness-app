@@ -9,9 +9,14 @@ import type * as RouterModule from '../../../packages/app/src/features/shell/use
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const route = vi.hoisted((): { pathname: string | undefined } => ({ pathname: '/clients' }));
 const next = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
-vi.mock('solito/navigation', () => ({ useRouter: () => next, usePathname: () => route.pathname }));
+// Neither wrapper may read the URL while drawing (Next `use-pathname.md`, "Cache Components"), so this throws.
+vi.mock('solito/navigation', () => ({
+  useRouter: () => next,
+  usePathname: () => {
+    throw new Error('a navigation wrapper read the URL while drawing');
+  },
+}));
 const linked = vi.hoisted(() => [] as Record<string, unknown>[]);
 vi.mock('solito/link', () => ({
   Link: ({ children, ...rest }: { children: ReactNode }) => {
@@ -34,7 +39,6 @@ afterEach(() => {
   linked.length = 0;
   vi.clearAllMocks();
   vi.restoreAllMocks();
-  route.pathname = '/clients';
   window.history.replaceState(null, '', '/');
 });
 const draw = (node: ReactNode) => {
@@ -72,7 +76,6 @@ describe('useAppRouter', () => {
 
 describe('AppLink', () => {
   it('reads no URL while drawing and hands Next its href and props', () => {
-    route.pathname = undefined;
     draw(
       <link.AppLink href="/clients/abc?from=list" className="gymos-nav-link" target="_blank">
         Ana

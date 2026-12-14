@@ -1,9 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { Link } from 'solito/link';
-
-type Props = { href: string; target?: '_blank'; className?: string; children: ReactNode };
+import type { AppLinkProps as Props } from './app-link-props';
 
 /**
  * Native: Solito's Link as it is; the stack draws its own transitions. `target` and `className` are web-only and

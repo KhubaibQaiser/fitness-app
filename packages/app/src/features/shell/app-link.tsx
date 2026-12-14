@@ -1,10 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { Link } from 'solito/link';
+import type { AppLinkProps as Props } from './app-link-props';
 import { useAppRouter } from './use-app-router';
-
-type Props = { href: string; target?: '_blank'; className?: string; children: ReactNode };
 
 /**
  * Web: the app's link, Next's Link (Solito's on web). A plain click goes through `useAppRouter`, which tags F4's
