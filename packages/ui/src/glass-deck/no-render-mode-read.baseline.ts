@@ -8,10 +8,7 @@
  * once no web file still reads the mode in JavaScript, and a late-hydrating Suspense boundary exposes every
  * entry below until then.
  */
-export const BASELINE: Readonly<Record<string, number>> = {
-  'packages/ui/src/motion/demo/motion-demo.tsx': 1,
-  'packages/ui/src/motion/demo/use-motion-demo.ts': 1,
-};
+export const BASELINE: Readonly<Record<string, number>> = {};
 
 /** The size of the list above. Lower it with every entry you lower; the test fails until they agree. */
-export const BASELINE_TOTAL = { files: 2, reads: 2 };
+export const BASELINE_TOTAL = { files: 0, reads: 0 };
