@@ -2,7 +2,7 @@
 
 import { View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
-import { GD_RADIUS_ROUND, GdIcon, GLASS_DECK_COLORS, type GlassDeckMode } from '@gymos/ui';
+import { GD_RADIUS_ROUND, GdIcon, type GdColors } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 
 /**
@@ -17,7 +17,7 @@ export const InboxMark = ({
   desktop,
   delay,
   reduced,
-  theme,
+  c,
   onPress,
 }: {
   label: string;
@@ -26,10 +26,9 @@ export const InboxMark = ({
   desktop: boolean;
   delay: number;
   reduced: boolean;
-  theme: GlassDeckMode;
+  c: GdColors;
   onPress: () => void;
 }) => {
-  const c = GLASS_DECK_COLORS[theme];
   const ms = reduced ? 120 : 240;
   const off = !unread || offline;
   return (

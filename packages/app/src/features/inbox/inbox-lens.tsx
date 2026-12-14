@@ -2,7 +2,7 @@
 
 import type { ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
-import { GLASS_DECK_COLORS, GLASS_LENS_FILL, GlassDeckRecipe, type GlassDeckMode } from '@gymos/ui';
+import { GlassDeckRecipe, type GdColors } from '@gymos/ui';
 import { useInboxLens } from './use-inbox-lens';
 
 /**
@@ -12,14 +12,13 @@ import { useInboxLens } from './use-inbox-lens';
  */
 export const InboxLens = ({
   box,
-  theme,
+  c,
   reduced,
 }: {
   box: { top: number; height: number } | null;
-  theme: GlassDeckMode;
+  c: GdColors;
   reduced: boolean;
 }) => {
-  const c = GLASS_DECK_COLORS[theme];
   const lens = useInboxLens(box, reduced);
   return (
     <Box
@@ -46,7 +45,7 @@ export const InboxLens = ({
         style={{
           position: 'absolute',
           inset: 0,
-          backgroundColor: GLASS_LENS_FILL[theme],
+          backgroundColor: c.lensFill,
           boxShadow: `inset 0 1px 0 ${c.edgeLo}, inset 0 0 0 1px ${c.rule}`,
         }}
       />
