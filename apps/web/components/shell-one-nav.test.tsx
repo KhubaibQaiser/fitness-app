@@ -137,12 +137,17 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
     expect(current()).toContain(item);
   });
 
-  it('keeps the same navigation element from an old screen to a Glass Deck screen and back', async () => {
-    await draw('/notifications');
+  // ADR-0028 W4-shell v2: the frame is the route group's layout, which Next remounts across `(panel)` and
+  // `(viewport)`; the dock sits above both in the shell, so it must stay the same element (shared 9.3, 9.33).
+  it('keeps the same navigation element from a panel screen to a Glass Deck screen and back', async () => {
+    await draw('/settings/meal-planner');
+    expect(document.querySelector('[role=banner]')).not.toBeNull();
     const nav = navs()[0];
     await draw('/');
+    expect(document.querySelector('[role=banner]')).toBeNull();
     expect(navs()[0]).toBe(nav);
-    await draw('/tools');
+    await draw('/tools/meals');
+    expect(document.querySelector('[role=banner]')).not.toBeNull();
     expect(navs()[0]).toBe(nav);
     expect(current()).toContain('Tools');
   });
