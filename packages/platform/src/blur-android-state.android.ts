@@ -1,8 +1,8 @@
 import { useContext } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { glassBlurPx, glassPaint, type GlassOverlay, type GlassSurfaceKind } from '@gymos/ui';
-import { useGlassSurface } from './blur-look';
 import { GlassTargetContext } from './blur-target-context';
+import { useGlassSurface } from './glass-mode.native';
 
 // Efficient blur needs RenderNode (API 31). Below it the fallback is solid.
 export const BLUR_API = typeof Platform.Version === 'number' && Platform.Version >= 31;

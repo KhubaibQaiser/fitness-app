@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useThemeName } from 'tamagui';
 import { createSignatureController, type CanvasLike } from './signature-controller';
 import { EXPORT_INK } from './signature-strokes';
 
@@ -7,14 +6,13 @@ type PointerLike = { clientX: number; clientY: number; preventDefault: () => voi
 
 /**
  * Web drawing: pointer strokes on a canvas through `createSignatureController`, repainted on resize and on
- * a theme switch, so the ink follows the theme (non-blocking 6). Clear on an empty pad does nothing.
+ * a theme switch (the `<html>` class), so the ink follows the theme (non-blocking 6). Clear on an empty pad does nothing.
  */
 export const useSignatureCanvas = (onChange: (pngBase64: string | null) => void) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const latestOnChange = useRef(onChange);
   latestOnChange.current = onChange;
   const [signed, setSigned] = useState(false);
-  const theme = useThemeName();
   const controller = useRef(
     createSignatureController({
       canvas: () => canvasRef.current as CanvasLike | null,
@@ -37,9 +35,12 @@ export const useSignatureCanvas = (onChange: (pngBase64: string | null) => void)
     return () => observer.disconnect();
   }, [controller]);
 
+  // The ink is `--fgPrimary` under the `<html>` theme class, read when painting: repaint when that class changes.
   useEffect(() => {
-    controller.paint();
-  }, [controller, theme]);
+    const observer = new MutationObserver(() => controller.paint());
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, [controller]);
 
   const point = (event: PointerLike) => {
     const rect = canvasRef.current?.getBoundingClientRect();

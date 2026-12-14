@@ -15,6 +15,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'));
 // The barrel's components pull in native-only packages a node test can't load; the provider uses only these two.
 vi.mock('@gymos/ui', async () => ({
   createThemeStyleFlush: (await import('@gymos/ui/theme-style-flush')).createThemeStyleFlush,
+  glassWebCss: () => '',
   tamaguiConfig: (await import('@gymos/ui/tamagui-config')).config,
 }));
 

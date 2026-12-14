@@ -1,7 +1,7 @@
 'use client';
 
 import { View } from 'react-native';
-import { GD_FORM, GD_RADIUS, GLASS_TINTS, GlassDeckRecipe } from '@gymos/ui';
+import { GD_FORM, GD_RADIUS, GlassDeckRecipe } from '@gymos/ui';
 import { GdSkeletonBlock } from '../../glass-deck/gd-skeleton-block';
 import { authSkeletonLeave } from './auth-motion';
 import { AUTH } from './auth-spec';
@@ -17,7 +17,7 @@ const { field, panel, go } = GD_FORM;
  * `leaving` lays it over the arriving form and fades it out in place. Hidden from assistive technology.
  */
 export const AuthSkeleton = ({ shown, leaving = false }: { shown: boolean; leaving?: boolean }) => {
-  const { mode } = useAuthLook();
+  const { c } = useAuthLook();
   const box = useAuthArrive(authSkeletonLeave, leaving);
   const well = (
     <GlassDeckRecipe
@@ -52,7 +52,7 @@ export const AuthSkeleton = ({ shown, leaving = false }: { shown: boolean; leavi
           height: field.height,
           marginTop: go.extraTop,
           borderRadius: GD_RADIUS.well,
-          backgroundColor: GLASS_TINTS[mode].field,
+          backgroundColor: c.field,
         }}
       />
       <View

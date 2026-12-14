@@ -1,7 +1,6 @@
 'use client';
 
 import { View } from 'react-native';
-import { GLASS_DECK_COLORS } from '@gymos/ui';
 import { TodayActions } from './today-actions';
 import { KIND_COPY } from './today-deck-copy';
 import { TodayFilters } from './today-filters';
@@ -15,7 +14,7 @@ import type { TodayScreenModel } from './use-today-screen';
 /** Phone (design.md 2.1): header and week, filters, tokens, the stage, then Skip and the primary. */
 export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) => {
   const { layout } = m;
-  const c = GLASS_DECK_COLORS[m.theme];
+  const { c } = m;
   const emptyFilter = m.mode === 'emptyFilter';
   return (
     <View
@@ -64,7 +63,7 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
               pop={m.pop}
               waiting={m.waiting}
               look={m.look}
-              mode={m.theme}
+              c={c}
               reduced={m.reduced}
               register={m.registerToken}
               quiet={m.ring.at === 'hero'}

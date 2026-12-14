@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility } from '@gymos/platform';
-import { glassDeckLook, useGlassDeckMode } from '@gymos/ui';
+import { glassDeckLook, useGdColors } from '@gymos/ui';
 import { useHandoff } from '../handoff/use-handoff';
 import { MORE_KEY } from './today-token-moves';
 import type { ViewHandle } from './today-view-handle';
@@ -31,8 +31,9 @@ export const useTodayScreen = () => {
   const flying = useHandoff().phase !== 'idle';
   // The entrance whose top card was last nudged (5.6): held here, above the stack, which mounts again at 1024.
   const nudged = useRef(0);
+  // The colours, as `var(--gd-…)` strings on the web: the same HTML in either theme.
+  const c = useGdColors();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
-  const theme = useGlassDeckMode();
   // The server does not know the window: the screen draws after the first client frame.
   // After the first one in this tab it starts true: a later mount is a client navigation, which never drew on
   // the server, and a first frame without the screen would flash between the route's skeleton and the page.
@@ -79,7 +80,7 @@ export const useTodayScreen = () => {
   return {
     ...m,
     look,
-    theme,
+    c,
     mounted,
     nudged,
     visible: visible ?? [],

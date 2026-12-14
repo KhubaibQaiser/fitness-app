@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { depthPlace } from '@gymos/app/features/today-deck/today-native-frames';
-import { TodayNativeScreen } from '@gymos/app/features/today-deck/today-native-screen';
+import { TodayNativeScreen } from '@gymos/app/features/today-deck/today-native-screen.native';
 import type { Today } from '@gymos/contracts';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 

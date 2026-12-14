@@ -2,7 +2,7 @@
 
 import { forwardRef } from 'react';
 import { View } from 'react-native';
-import { GLASS_DECK_STRENGTH, KIND_LIGHT_PCM, type GlassDeckMode } from '@gymos/ui';
+import { gdVar } from '@gymos/ui';
 import { tr, webStyle } from './today-motion-style';
 import type { ViewHandle } from './today-view-handle';
 
@@ -13,7 +13,6 @@ export type TodayStageLightProps = {
   /** The top card's light, `clear` for the cleared day, null with nobody up. */
   kind: LightKind | null;
   phone: boolean;
-  mode: GlassDeckMode;
   reduced: boolean;
 };
 
@@ -22,8 +21,9 @@ export type TodayStageLightProps = {
  * card changes kind. The drag moves the whole light at 60% of the card (5.5).
  */
 export const TodayStageLight = forwardRef<ViewHandle, TodayStageLightProps>(
-  function TodayStageLight({ kind, phone, mode, reduced }, ref) {
-    const strength = GLASS_DECK_STRENGTH[mode].needA;
+  function TodayStageLight({ kind, phone, reduced }, ref) {
+    // Opacity and colours are the `html.t_dark` variables, so the HTML is the same in either theme.
+    const strength = gdVar('needA');
     const inset = phone
       ? { top: '-14%', bottom: '-24%', start: '-34%', end: '-34%' }
       : { top: '10%', bottom: '-10%', start: 0, end: 0 };
@@ -40,10 +40,14 @@ export const TodayStageLight = forwardRef<ViewHandle, TodayStageLightProps>(
             style={[
               { position: 'absolute', ...inset, borderRadius: 9999 } as never,
               {
-                opacity: kind === k ? (k === 'clear' ? strength * 0.7 : strength) : 0,
+                opacity: (kind === k
+                  ? k === 'clear'
+                    ? `calc(${strength} * 0.7)`
+                    : strength
+                  : 0) as never,
               },
               webStyle({
-                backgroundImage: `radial-gradient(closest-side, ${KIND_LIGHT_PCM[mode][k]}, transparent)`,
+                backgroundImage: `radial-gradient(closest-side, ${gdVar(`pcm-${k}`)}, transparent)`,
               }),
               tr('light', reduced),
             ]}

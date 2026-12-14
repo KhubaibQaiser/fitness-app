@@ -1,6 +1,7 @@
 import { animations } from '@tamagui/config/animations-css';
 import { createTamagui } from 'tamagui';
 import { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
+import { componentThemeKeys } from './components/component-theme-keys';
 import {
   v4DarkTheme,
   v4LightTheme,
@@ -30,6 +31,7 @@ const modeTheme = (v4Base: BaseTheme, mode: 'light' | 'dark') =>
   withLegacyAliases({
     ...v4Base,
     ...withTenantBrand(floodlight[mode], brandThemeKeys(brand, mode)),
+    ...componentThemeKeys(mode),
   });
 
 /** Tamagui 3's component skins read kebab-case theme keys; alias them to the values above. */

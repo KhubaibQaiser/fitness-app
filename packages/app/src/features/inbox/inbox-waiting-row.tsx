@@ -6,10 +6,8 @@ import {
   GD_PARTS_STYLE_HREF,
   GD_RADIUS_ROUND,
   gdPartsWebCss,
-  GLASS_DECK_COLORS,
-  GLASS_TINTS,
+  type GdColors,
   type GdListLayout,
-  type GlassDeckMode,
 } from '@gymos/ui';
 
 /**
@@ -20,17 +18,17 @@ import {
  */
 export const InboxWaitingRow = ({
   layout,
-  mode,
+  c,
   reduced,
   label,
 }: {
   layout: GdListLayout;
-  mode: GlassDeckMode;
+  c: GdColors;
   reduced: boolean;
   label?: boolean;
 }) => {
   const breathe = reduced ? 'gd-breathe gd-rm' : 'gd-breathe';
-  const field = GLASS_TINTS[mode].field;
+  const field = c.field;
   const bar = (width: DimensionValue, height: number, top: number, bottom: number) => (
     <Box
       className={breathe}
@@ -78,7 +76,7 @@ export const InboxWaitingRow = ({
           borderRadius: GD_RADIUS_ROUND,
           backgroundColor: field,
           borderWidth: 1,
-          borderColor: GLASS_DECK_COLORS[mode].edge,
+          borderColor: c.edge,
         }}
       />
       <View style={{ flex: 1, minWidth: 0 }}>

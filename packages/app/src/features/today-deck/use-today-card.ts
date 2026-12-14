@@ -2,7 +2,7 @@
 
 import { createRef, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
-import { GLASS_DECK_COLORS, GLASS_DECK_SHADOWS, shadowsCss, useGlassDeckMode } from '@gymos/ui';
+import { useGdColors } from '@gymos/ui';
 import type { CardParts, CardRegistry } from './today-card-registry';
 import { shortCard } from './today-deck-layout';
 import { useCardMotion, type CardMotion } from './use-card-motion';
@@ -27,7 +27,7 @@ type PartRefs = Record<keyof CardParts, RefObject<HTMLElement | null>>;
  * drag, turn and throw; its height decides which lines a short card drops.
  */
 export const useTodayCard = (id: string, registry: CardRegistry, motion: CardMotion) => {
-  const mode = useGlassDeckMode();
+  const c = useGdColors();
   const [refs] = useState(
     () => Object.fromEntries(PART_NAMES.map((n) => [n, createRef<HTMLElement>()])) as PartRefs,
   );
@@ -52,10 +52,9 @@ export const useTodayCard = (id: string, registry: CardRegistry, motion: CardMot
   return {
     // React Native's View takes its own ref type; on the web the element is the DOM node.
     refs: refs as unknown as Record<keyof CardParts, RefObject<never>>,
-    c: GLASS_DECK_COLORS[mode],
-    mode,
-    shadowNear: shadowsCss(GLASS_DECK_SHADOWS[mode].shadowNear),
-    shadow: shadowsCss(GLASS_DECK_SHADOWS[mode].shadow),
+    c,
+    shadowNear: c.shadowNear,
+    shadow: c.shadow,
     short,
     onLayout: (e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height),
   };

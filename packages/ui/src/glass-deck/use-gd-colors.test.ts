@@ -21,12 +21,15 @@ describe('the web colours are variables of both themes (ADR-0028 W1b)', () => {
       const expected = {
         ...GLASS_DECK_COLORS[mode],
         field: GLASS_TINTS[mode].field,
+        g1: GLASS_TINTS[mode].g1,
+        g3: GLASS_TINTS[mode].g3,
         lensFill: GLASS_LENS_FILL[mode],
         pcmClear: KIND_LIGHT_PCM[mode].clear,
         ls: GD_LIGHT_SWEEP[mode].ls,
         ls0: GD_LIGHT_SWEEP[mode].ls0,
         errorEdge: gdErrorEdge(GLASS_DECK_COLORS[mode].flag),
         shadow: shadowsCss(GLASS_DECK_SHADOWS[mode].shadow),
+        shadowNear: shadowsCss(GLASS_DECK_SHADOWS[mode].shadowNear),
       };
       for (const [key, value] of Object.entries(colors))
         expect(vars[name(value)], `${mode} ${key}`).toBe(expected[key as keyof typeof expected]);

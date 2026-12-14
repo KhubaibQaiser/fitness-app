@@ -203,6 +203,7 @@ export { useGlassDeckMode } from './glass-deck/use-glass-deck-mode';
 export { useGdColors } from './glass-deck/use-gd-colors';
 export type { GdColors } from './glass-deck/use-gd-colors';
 export { gdSvgPaint } from './glass-deck/gd-svg-paint';
+export { useThemeColours } from './components/use-theme-colours';
 export { GD_VARS_STYLE_HREF, gdVar, glassDeckVarsCss } from './glass-deck/web-vars';
 export {
   GD_COMPACT_MIN_PX,

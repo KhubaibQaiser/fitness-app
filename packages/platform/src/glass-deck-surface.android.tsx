@@ -2,11 +2,11 @@ import { BlurView } from 'expo-blur';
 import { useContext } from 'react';
 import { StyleSheet } from 'react-native';
 import { GLASS_BLUR, GlassSurfaceBase } from '@gymos/ui';
-import { BLUR_API } from './blur-android-state';
-import { useGlassMode } from './blur-look';
+import { BLUR_API } from './blur-android-state.android';
 import { GlassTargetContext } from './blur-target-context';
 import { useGlassDeckLook } from './glass-deck-look';
 import type { GlassDeckSurfaceProps } from './glass-deck-surface-types';
+import { useGlassMode } from './glass-mode.native';
 
 export type { GlassDeckSurfaceProps } from './glass-deck-surface-types';
 

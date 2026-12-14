@@ -2,7 +2,9 @@
 
 import type { ReactNode } from 'react';
 import { Circle, Defs, LinearGradient, Stop, Svg } from 'react-native-svg';
-import { Text, useTheme, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
+import { gdSvgPaint } from '../glass-deck/gd-svg-paint';
+import { useThemeColours } from './use-theme-colours';
 
 export type GradientRingRole = 'coach' | 'client' | 'milestone';
 
@@ -15,6 +17,13 @@ type GradientRingProps = {
   children?: ReactNode;
 };
 
+/** The theme keys of each role's gradient ends. */
+const ROLE_KEYS = {
+  coach: ['gradientStart', 'gradientEnd'],
+  client: ['clientGradientStart', 'clientGradientEnd'],
+  milestone: ['milestoneStroke1', 'milestoneStroke2'],
+} as const;
+
 const clampPct = (value: number): number => Math.min(Math.max(value, 0), 100);
 
 export const GradientRing = ({
@@ -25,41 +34,32 @@ export const GradientRing = ({
   role = 'coach',
   children,
 }: GradientRingProps) => {
-  const theme = useTheme();
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const pct = clampPct(value);
   const offset = circumference * (1 - pct / 100);
   const gradientId = `ring-${id}`;
 
-  const start =
-    role === 'milestone'
-      ? String(theme.milestoneStroke1?.val ?? '#FBBF24')
-      : role === 'client'
-        ? String(theme.clientGradientStart?.val ?? '#FB923C')
-        : String(theme.gradientStart?.val ?? '#0EA5E9');
-  const end =
-    role === 'milestone'
-      ? String(theme.milestoneStroke2?.val ?? '#F59E0B')
-      : role === 'client'
-        ? String(theme.clientGradientEnd?.val ?? '#F43F5E')
-        : String(theme.gradientEnd?.val ?? '#2563EB');
-  const track = String(theme.track?.val ?? '#E4E4E7');
+  const [startKey, endKey] = ROLE_KEYS[role];
+  const colours = useThemeColours([startKey, endKey, 'track']);
+  const start = colours[startKey];
+  const end = colours[endKey];
+  const track = colours.track;
 
   return (
     <YStack width={size} height={size} alignItems="center" justifyContent="center" flexShrink={0}>
       <Svg width={size} height={size}>
         <Defs>
           <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0%" stopColor={start} />
-            <Stop offset="100%" stopColor={end} />
+            <Stop offset="0%" {...gdSvgPaint({ stopColor: start })} />
+            <Stop offset="100%" {...gdSvgPaint({ stopColor: end })} />
           </LinearGradient>
         </Defs>
         <Circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={track}
+          {...gdSvgPaint({ stroke: track })}
           strokeWidth={stroke}
           fill="none"
         />

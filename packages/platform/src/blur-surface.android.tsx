@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { StyleSheet } from 'react-native';
 import { YStack } from 'tamagui';
-import { useAndroidGlass } from './blur-android-state';
+import { useAndroidGlass } from './blur-android-state.android';
 import type { GlassSurfaceProps } from './blur-look';
 import { GlassSolid } from './blur-solid';
 

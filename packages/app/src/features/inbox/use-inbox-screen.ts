@@ -16,9 +16,9 @@ import { useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import {
   GD_LIST,
   gdPlatePinned,
-  gdPlateShadow,
+  gdPlateShadowWith,
   glassDeckLook,
-  useGlassDeckMode,
+  useGdColors,
   useReducedMotion,
 } from '@gymos/ui';
 import { useMarkNotices, useNotifications, usePulse } from '../../api';
@@ -68,7 +68,7 @@ export const useInboxScreen = () => {
   const desktop = layout.list === 'desktop';
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
-  const theme = useGlassDeckMode();
+  const c = useGdColors();
   const router = useRouter();
 
   // The server knows neither the window nor the clock: the screen draws after the first client frame.
@@ -302,7 +302,7 @@ export const useInboxScreen = () => {
     desktop,
     reduced,
     look,
-    theme,
+    c,
     loading,
     failed,
     offline,
@@ -317,7 +317,7 @@ export const useInboxScreen = () => {
     plate,
     end: !loading && fading === null && rows.length === 50,
     pinned,
-    plateShadow: gdPlateShadow(theme, pinned, reduced),
+    plateShadow: gdPlateShadowWith(c.shadow, pinned, reduced),
     sizing: inboxPlateSizing(width),
     offlineHeight,
     lens,

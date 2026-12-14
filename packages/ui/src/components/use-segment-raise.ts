@@ -1,17 +1,10 @@
-import { useThemeName } from 'tamagui';
-
-// Light: the `border.subtle` ring and the light card shadow (`elevation.card`).
-const LIGHT = {
+/**
+ * The selected segment's ring and shadow. Web: the shadow is the `segmentShadow` theme key as a CSS variable,
+ * so it follows `html.t_dark` (ADR-0028 Decision 5.3). Phones: `use-segment-raise.native.ts`.
+ */
+const RAISE = {
   borderColor: 'borderSubtle',
-  shadow: {
-    shadowColor: 'rgba(22,26,32,0.06)',
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 2,
-  },
+  shadow: { boxShadow: 'var(--segmentShadow)' },
 } as const;
-// Dark: the same ring and no shadow, the approved text (O66, `docs/revamp/20-foundation.md`: "a subtle ring
-// and, in light, the card shadow"); dark's `elevation.card` is none.
-const DARK = { borderColor: 'borderSubtle', shadow: {} } as const;
 
-/** The selected segment's ring and shadow for the nearest theme's mode, as `use-overlay-shadow.ts` picks its mode. */
-export const useSegmentRaise = () => (useThemeName().startsWith('dark') ? DARK : LIGHT);
+export const useSegmentRaise = () => RAISE;
