@@ -24,7 +24,7 @@ export const GD_ICON_USES = {
   dots: { size: 16, stroke: 3 },
   /** Well headings. */
   wellHeading: { size: 14, stroke: 2.2 },
-  /** List row status icons (`flag`, `clock`, `se`), the sort line's `sort`. */
+  /** List row status icons (`flag`, `clock`, `se`), the order button's `sort`. */
   listStatus: { size: 14, stroke: 2.2 },
   /** The `x` in the search well's clear button (9.17). */
   clearSearch: { size: 14, stroke: 2.4 },

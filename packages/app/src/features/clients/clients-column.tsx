@@ -8,7 +8,6 @@ import { ClientsChipNote } from './clients-chip-note';
 import { clientsEmptyNote } from './clients-copy';
 import { ClientsPlate } from './clients-plate';
 import { ClientsScrubber } from './clients-scrubber';
-import { ClientsSortLine } from './clients-sort-line';
 import { ClientsTitleRow } from './clients-title-row';
 import { ClientsTray } from './clients-tray';
 import { CLIENTS_RING_CLASS, CLIENTS_STYLE_HREF, clientsWebCss } from './clients-web-css';
@@ -21,7 +20,7 @@ const CONTAIN = { overscrollBehavior: 'contain' } as unknown as ViewStyle;
 /**
  * The roster column (design.md 3.1, 3.2, 4), with the scrubber beside its list. Under 1024: one scroller holding
  * the title row, the search plate (which pins) and the list. Desktop (ruled 2026-12-10, as Today's rail): the
- * title row, the plate and the sort line stay, and the tray scrolls in its own box under them, clipped to the
+ * title row and the plate stay, and the tray scrolls in its own box under them, clipped to the
  * tray's radius. With no roster to show (first run, error) only the title row is here; the screen draws the note.
  */
 export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolean }) => {
@@ -32,9 +31,6 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
       ? clientsEmptyNote({ q: m.q, show: m.show, all: roster.counts?.all ?? 0 })
       : null;
   const listed = !bare && note === null;
-  const sortLine = listed ? (
-    <ClientsSortLine sort={m.sort} ink={m.c.inkSky} rolls={m.listKey !== null} onPress={m.onSort} />
-  ) : null;
   const scroll = {
     ref: m.refs.scroller,
     onScroll: m.onScroll,
@@ -65,7 +61,6 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
           <View ref={m.refs.head as never}>
             <ClientsTitleRow m={m} />
             {bare ? null : <ClientsPlate m={m} />}
-            {sortLine}
           </View>
           {listed ? (
             <ScrollView
@@ -91,10 +86,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
           <ClientsTitleRow m={m} />
           {bare ? null : <ClientsPlate m={m} />}
           {bare ? null : note === null ? (
-            <View>
-              {sortLine}
-              <ClientsTray m={m} />
-            </View>
+            <ClientsTray m={m} />
           ) : (
             <ClientsChipNote m={m} note={note} />
           )}

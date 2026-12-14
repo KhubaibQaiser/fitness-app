@@ -147,6 +147,12 @@ export const clientsRowView = (row: RosterRow, today: string): ClientsRowView =>
   return { kind, statusText, figure: undefined, label: `${row.name}. ${statusText}` };
 };
 
+/** The order button's one word (5.3). */
+export const CLIENTS_ORDER: Readonly<Record<ClientsSort, string>> = {
+  status: 'Urgent',
+  name: 'A to Z',
+};
+
 /** "Order: {current}. Change to {other}" (5.3). */
 export const clientsSortName = (sort: ClientsSort): string =>
   `Order: ${CLIENTS_SORT[sort]}. Change to ${CLIENTS_SORT[sort === 'status' ? 'name' : 'status']}`;

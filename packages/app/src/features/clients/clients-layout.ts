@@ -74,14 +74,10 @@ export const clientsLayout = (
 export const clientsTitleHeight = (l: ClientsLayout, button: boolean): number =>
   l.list === 'phone' && !button ? 48 : l.titleHeight;
 
-/** The sort line's height (5.3). */
-export const CLIENTS_SORT_LINE = 52;
-
-const headHeight = (l: ClientsLayout): number =>
-  l.titleHeight + gdPlateHeight() + CLIENTS_SORT_LINE;
+const headHeight = (l: ClientsLayout): number => l.titleHeight + gdPlateHeight();
 
 /**
- * Desktop (ruled 2026-12-10, as Today's rail): the title row, the plate and the sort line stay, and the tray
+ * Desktop (ruled 2026-12-10, as Today's rail): the title row and the plate stay, and the tray
  * scrolls in a box of its own under them, `padBottom` clear of the window's bottom. `top` is from the column's
  * top. Under 1024 there is no box (null): the whole column scrolls.
  */
@@ -100,7 +96,7 @@ export const clientsScrubStrip = (l: ClientsLayout): { top: number; height: numb
     : { top: box.top + SCRUB_INSET, height: Math.max(0, box.height - 2 * SCRUB_INSET) };
 };
 
-/** Where the tray starts in its scroller: at its top on desktop; under the title row, the plate and the sort line on the phone. */
+/** Where the tray starts in its scroller: at its top on desktop; under the title row and the plate on the phone. */
 export const clientsTrayTop = (l: ClientsLayout): number =>
   l.list === 'desktop' ? 0 : headHeight(l);
 
