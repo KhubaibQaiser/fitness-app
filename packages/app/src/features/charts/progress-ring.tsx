@@ -1,8 +1,9 @@
 'use client';
 
 import { Circle, Svg } from 'react-native-svg';
-import { Text, useTheme, YStack } from 'tamagui';
-import { Muted } from '@gymos/ui';
+import { Text, YStack } from 'tamagui';
+import { gdSvgPaint, Muted } from '@gymos/ui';
+import { useProgressRingColours } from './use-progress-ring-colours';
 
 export const ProgressRing = ({
   value,
@@ -19,20 +20,11 @@ export const ProgressRing = ({
   label?: string;
   tone?: 'primary' | 'success' | 'danger' | 'warning';
 }) => {
-  const theme = useTheme();
+  const colours = useProgressRingColours(tone);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const pct = Math.min(Math.max(value / max, 0), 1);
   const offset = circumference * (1 - pct);
-
-  const toneColors: Record<string, string> = {
-    primary: String(theme.primary?.val ?? '#1D4ED8'),
-    success: String(theme.success?.val ?? '#0EA600'),
-    danger: String(theme.danger?.val ?? '#EF4444'),
-    warning: String(theme.warning?.val ?? '#F59E0B'),
-  };
-  const strokeColor = toneColors[tone] ?? toneColors.primary ?? '#1D4ED8';
-  const trackColor = String(theme.track?.val ?? '#E4E4E7');
 
   return (
     <YStack alignItems="center" justifyContent="center" width={size} height={size}>
@@ -41,7 +33,7 @@ export const ProgressRing = ({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={trackColor}
+          {...gdSvgPaint({ stroke: colours.track })}
           strokeWidth={strokeWidth}
           fill="none"
         />
@@ -49,7 +41,7 @@ export const ProgressRing = ({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={strokeColor}
+          {...gdSvgPaint({ stroke: colours.stroke })}
           strokeWidth={strokeWidth}
           fill="none"
           strokeDasharray={`${circumference} ${circumference}`}

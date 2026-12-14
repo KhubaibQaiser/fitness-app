@@ -4,13 +4,7 @@ import { useEffect, useState } from 'react';
 import { useWindowDimensions, type TextStyle } from 'react-native';
 import { useRouter } from 'solito/navigation';
 import { isWeb, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
-import {
-  gdBreakpoint,
-  gdFontFace,
-  GLASS_DECK_COLORS,
-  glassDeckLook,
-  useGlassDeckMode,
-} from '@gymos/ui';
+import { gdBreakpoint, gdFontFace, glassDeckLook, useGdColors } from '@gymos/ui';
 import { authType } from '../auth/auth-spec';
 import {
   notFoundActions,
@@ -33,8 +27,7 @@ const web = (css: object) => (isWeb ? css : {}) as TextStyle;
  * server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
  */
 export const useNotFoundScreen = (signedIn: boolean) => {
-  const mode = useGlassDeckMode();
-  const c = GLASS_DECK_COLORS[mode];
+  const c = useGdColors();
   const breakpoint = gdBreakpoint(useWindowDimensions().width);
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -45,7 +38,6 @@ export const useNotFoundScreen = (signedIn: boolean) => {
   const s = notFoundSizes(breakpoint);
   return {
     mounted,
-    mode,
     c,
     look,
     sizes: s,

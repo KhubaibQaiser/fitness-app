@@ -9,15 +9,9 @@
  * entry below until then.
  */
 export const BASELINE: Readonly<Record<string, number>> = {
-  'packages/app/src/features/charts/progress-ring.tsx': 1,
-  'packages/app/src/features/not-found/not-found-deck-screen.tsx': 1,
-  'packages/app/src/features/not-found/not-found-web-css.ts': 1,
-  'packages/app/src/features/not-found/use-not-found-screen.ts': 2,
-  'packages/app/src/features/shell/app-screen.tsx': 1,
-  'packages/app/src/features/shell/use-app-screen.ts': 1,
   'packages/ui/src/motion/demo/motion-demo.tsx': 1,
   'packages/ui/src/motion/demo/use-motion-demo.ts': 1,
 };
 
 /** The size of the list above. Lower it with every entry you lower; the test fails until they agree. */
-export const BASELINE_TOTAL = { files: 8, reads: 9 };
+export const BASELINE_TOTAL = { files: 2, reads: 2 };

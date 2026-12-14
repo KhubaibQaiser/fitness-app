@@ -82,7 +82,8 @@ export const AppScreen = ({
       contentContainerStyle={sideInsets}
       // Native only: React Native Web has no pull gesture, and its ScrollView wraps itself in a copy of its style.
       {...(onRefresh !== undefined &&
-        !isWeb && {
+        !isWeb &&
+        refreshTint !== undefined && {
           refreshControl: (
             <RefreshControl
               refreshing={refreshing}

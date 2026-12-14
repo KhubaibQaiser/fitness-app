@@ -1,4 +1,4 @@
-import { GLASS_DECK_COLORS, type GlassDeckMode } from '@gymos/ui';
+import { gdVar } from '@gymos/ui';
 
 export const NOT_FOUND_STYLE_HREF = 'gd-not-found';
 
@@ -6,7 +6,7 @@ export const NOT_FOUND_STYLE_HREF = 'gd-not-found';
 export const NOT_FOUND_SKY_CLASS = 'gd-nf-sky';
 
 /** The class the 404's buttons carry, so the rings below replace the app's global one there. */
-export const notFoundRingClass = (mode: GlassDeckMode): string => `gd-nf-${mode}`;
+export const NOT_FOUND_RING_CLASS = 'gd-nf-ring';
 
 /**
  * Web: the 404's focus rings (shared 12, inbox design.md 9.3), which a style prop cannot write. The quiet
@@ -18,13 +18,5 @@ export const notFoundWebCss = (): string =>
   // ponytail: hidden from here, not by a sky prop, to stay clear of PR 398's change to sky.tsx; move it to a
   // prop once that lands.
   `.${NOT_FOUND_SKY_CLASS} .gd-vig{display:none;}` +
-  (['light', 'dark'] as const)
-    .map((mode) => {
-      const c = GLASS_DECK_COLORS[mode];
-      const at = `.${notFoundRingClass(mode)} [role=link]`;
-      return (
-        `${at}:focus-visible{outline:2px solid ${c.focus};outline-offset:-3px;}` +
-        `${at}:first-child:focus-visible{outline-color:${c.onLens};outline-offset:-4px;}`
-      );
-    })
-    .join('');
+  `.${NOT_FOUND_RING_CLASS} [role=link]:focus-visible{outline:2px solid ${gdVar('focus')};outline-offset:-3px;}` +
+  `.${NOT_FOUND_RING_CLASS} [role=link]:first-child:focus-visible{outline-color:${gdVar('onLens')};outline-offset:-4px;}`;
