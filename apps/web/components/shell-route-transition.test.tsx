@@ -7,9 +7,10 @@ import type * as RouteTransitionModule from '../../../packages/app/src/features/
 import type * as ShownUrlModule from '../../../packages/app/src/features/shell/shown-url';
 
 /**
- * ADR-0028 W4-shell: the shell's structure comes from the route pattern, but the route transition still reads the
- * URL (in a leaf), so a move between two clients' pages runs it, and an old frame that mounts on a navigation
- * starts from the URL the coach came from, as when the transition lived at the top of the shell.
+ * ADR-0028 W4-shell v2: the frame comes from the route group, and the panel frame's route transition reads the URL,
+ * so a move between two clients' pages runs it, and a panel frame that mounts on a navigation starts from the URL
+ * the coach came from, as when the transition lived at the top of the shell. It is the one boundary around a
+ * layout's children until the `transitionTypes` follow-up (ADR-0028, owner 2026-12-14).
  */
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
