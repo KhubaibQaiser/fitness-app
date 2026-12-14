@@ -1,7 +1,7 @@
 'use client';
 
-import { usePathname } from 'solito/navigation';
 import { getAppRouteChromePolicy, type AppRouteChromePolicy } from './route-chrome-policy';
+import { useWebPathname } from './use-web-pathname';
 
 /**
  * Route-only chrome policy on web: Next's pathname through Solito. Read by screens (`AppScreen`), which render
@@ -10,4 +10,4 @@ import { getAppRouteChromePolicy, type AppRouteChromePolicy } from './route-chro
  * presentation is owned by the shell's CSS, so SSR and hydration never swap structure.
  */
 export const useAppChrome = (): AppRouteChromePolicy =>
-  getAppRouteChromePolicy(usePathname() ?? '/');
+  getAppRouteChromePolicy(useWebPathname('useAppChrome'));

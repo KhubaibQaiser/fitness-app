@@ -1,10 +1,11 @@
 'use client';
 
 import { useOptimistic, useTransition } from 'react';
-import { usePathname, useRouter } from 'solito/navigation';
+import { useRouter } from 'solito/navigation';
 import { gdDockHeld } from '../../glass-deck/gd-dock-hold';
 import type { GdDockHref } from '../../glass-deck/gd-dock-items';
 import { shellDockActive } from './shell-dock-active';
+import { useWebPathname } from './use-web-pathname';
 
 /**
  * The shell's one navigation (shared 9.3, 9.33): the current item from the URL, and where a press goes. Read only
@@ -15,7 +16,8 @@ import { shellDockActive } from './shell-dock-active';
  */
 export const useShellNav = (fixed?: GdDockHref) => {
   const router = useRouter();
-  const item = fixed ?? shellDockActive(usePathname() ?? '/');
+  const pathname = useWebPathname('ShellDock');
+  const item = fixed ?? shellDockActive(pathname);
   const [active, setActive] = useOptimistic(item);
   const [, startTransition] = useTransition();
   return {
