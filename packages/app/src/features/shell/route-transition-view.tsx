@@ -13,10 +13,8 @@ const BY_TYPE = {
 
 /**
  * F4's route transition (F6 requirement 3, motion.md §4.2), from the navigation's transition type, so it reads no
- * URL. The frame leaving with the old screen runs nothing, as before.
+ * URL. The map is the default for enter, exit and update, as the single class was.
  */
 export const RouteTransitionView = ({ children }: { children: ReactNode }) => (
-  <ViewTransition default={BY_TYPE} exit="none">
-    {children}
-  </ViewTransition>
+  <ViewTransition default={BY_TYPE}>{children}</ViewTransition>
 );

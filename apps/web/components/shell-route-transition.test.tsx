@@ -51,7 +51,7 @@ const draw = (node: ReactNode) => {
 };
 
 describe('the route transition, from the navigation type', () => {
-  it('maps each type to its class; no type, and the frame leaving, run nothing', () => {
+  it('maps each type to its class for enter, exit and update; no type runs nothing', () => {
     draw(<transition.RouteTransition>page</transition.RouteTransition>);
     expect(props).toEqual([
       {
@@ -61,7 +61,6 @@ describe('the route transition, from the navigation type', () => {
           'nav-peer': 'nav-peer',
           default: 'none',
         },
-        exit: 'none',
       },
     ]);
     expect(host?.querySelector('main')?.textContent).toBe('page');
