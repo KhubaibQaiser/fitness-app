@@ -76,7 +76,7 @@ export const GdSegment = ({
   const stacked = gdSegmentStacked(spec.buttonAlign, iconOnly);
   const names = gdSegmentNames(label, name, iconOnly);
   // A chip with nothing in it: its words at half strength; the control, and so its focus ring, stays whole.
-  const dimmed = dim ? { opacity: 0.5 } : null;
+  const dimmed = dim ? { opacity: 0.8 } : null;
   const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
   const button = (
     <GdPressable
@@ -124,7 +124,7 @@ export const GdSegment = ({
             StyleSheet.flatten([
               countStyle,
               size,
-              { color: countColor, opacity: countHidden ? 0 : dim ? 0.5 : 1 },
+              { color: countColor, opacity: countHidden ? 0 : dim ? 0.8 : 1 },
             ]) as TextStyle
           }
         />

@@ -758,7 +758,7 @@ Introduced by Clients. Search and narrowing are one object: a search well over a
 
 **Order button (Clients, owner 2026-12-14).** The search row may carry one control at its end, level with the well: Clients' order button, a 44 px well of its own, 84.2 wide with "Urgent", 4 px from the search well, which takes the rest of the row (clients design 5.3). The plate's height stays 92.
 
-**A chip with a count of 0** has its label and count drawn at half strength (`opacity: .5`, on the words, so the focus ring stays whole) and stays where it is, unless it is the pressed chip or the counts are not shown yet, so the bar never jumps (Clients, owner 2026-12-14).
+**A chip with a count of 0** has its label and count drawn at four-fifths strength (`opacity: .8`, 4.9:1 light and 7.7:1 dark, owner 2026-12-14 after the .5 of the mock measured 2.4:1 and 3.8:1, on the words, so the focus ring stays whole) and stays where it is, unless it is the pressed chip or the counts are not shown yet, so the bar never jumps (Clients, owner 2026-12-14).
 
 **Plate.** `display: grid`, gap 4, padding 4, radius 24. Height 92 (search 44 + gap 4 + chips 36 + padding 8; measured 358 × 92 at 390 wide, 356 × 92 at 1440). `position: sticky; top: 0; z-index: 5` inside its scroller.
 

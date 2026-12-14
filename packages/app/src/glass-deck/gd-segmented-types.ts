@@ -8,7 +8,7 @@ export type GdSegmentedItem = {
   icon?: GdIconName;
   /** The accessible name when it must say more than the label and count (a count past 999 reads "1.2k"). */
   name?: string;
-  /** Drawn at half strength and kept in place (a chip with nothing in it, 9.17). */
+  /** Its words drawn at four-fifths strength, kept in place (a chip with nothing in it, 9.17). */
   dim?: boolean;
   /** A count in a lens on the item (the dock's Inbox, 9.3). Null: no badge now, but the item can have one. */
   badge?: string | null;

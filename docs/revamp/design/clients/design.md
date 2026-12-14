@@ -205,7 +205,7 @@ Phone, as drawn and as built:
 
 ### 5.2 The search plate
 
-The shared search plate (shared 9.17). Chips, each with a rolling count (shared 10.4): **All**, **Needs you**, **New**, **On track**. The group is named "Show"; the pressed chip is `aria-pressed="true"`. Choosing a chip narrows the list (a re-flow, 7.4) and announces the count. The counts are for the current search, whatever chip is on. **A chip whose count is 0 has its label and count dimmed to half strength (`opacity: .5`) and stays in its place; the pressed chip is never dimmed, nor are any while the counts are hidden (loading), so the bar never jumps (owner, 2026-12-14).**
+The shared search plate (shared 9.17). Chips, each with a rolling count (shared 10.4): **All**, **Needs you**, **New**, **On track**. The group is named "Show"; the pressed chip is `aria-pressed="true"`. Choosing a chip narrows the list (a re-flow, 7.4) and announces the count. The counts are for the current search, whatever chip is on. **A chip whose count is 0 has its label and count dimmed to four-fifths strength (`opacity: .8`, 4.9:1 light and 7.7:1 dark, owner 2026-12-14 after the .5 of the mock measured 2.4:1 and 3.8:1) and stays in its place; the pressed chip is never dimmed, nor are any while the counts are hidden (loading), so the bar never jumps (owner, 2026-12-14).**
 
 | Chip      | Clients in it (the file)                    | Server chip (2.2)                              |
 | --------- | ------------------------------------------- | ---------------------------------------------- |
