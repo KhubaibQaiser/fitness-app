@@ -9,9 +9,9 @@ import { AuthThemeToggle } from '../auth/auth-theme-toggle';
 import { NotFoundDeck } from './not-found-deck';
 import { NOT_FOUND_BUTTON_GAP, NOT_FOUND_COPY, NOT_FOUND_PAD } from './not-found-spec';
 import {
+  NOT_FOUND_RING_CLASS,
   NOT_FOUND_SKY_CLASS,
   NOT_FOUND_STYLE_HREF,
-  notFoundRingClass,
   notFoundWebCss,
 } from './not-found-web-css';
 import { useNotFoundScreen } from './use-not-found-screen';
@@ -112,7 +112,7 @@ export const NotFoundDeckScreen = ({ signedIn }: { signedIn: boolean }) => {
               </Text>
               <Box
                 ref={m.bind('buttons')}
-                className={notFoundRingClass(m.mode)}
+                className={NOT_FOUND_RING_CLASS}
                 style={{
                   flexDirection: 'row',
                   flexWrap: 'wrap',
