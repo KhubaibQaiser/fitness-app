@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useOptimistic, useState, useTransition } from 'react';
-import { useRouter } from 'solito/navigation';
 import { useReducedMotion } from '@gymos/ui';
 import { gdDockHeld } from '../../glass-deck/gd-dock-hold';
 import type { GdDockHref } from '../../glass-deck/gd-dock-items';
@@ -9,6 +8,7 @@ import { handoffTodayDraws } from '../handoff/handoff-spec';
 import { useHandoff } from '../handoff/use-handoff';
 import { shellDockActive } from './shell-dock-active';
 import { useShellPattern } from './shell-pattern';
+import { useAppRouter } from './use-app-router';
 
 /**
  * The shell's one navigation (shared 9.3, 9.33): the current item from the route's pattern (the `@chrome` slot,
@@ -19,7 +19,7 @@ import { useShellPattern } from './shell-pattern';
  * screen before it (auth design.md 7.9). `fixed` names the item for a page outside the five (the dev fixture).
  */
 export const useShellNav = (fixed?: GdDockHref) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const pattern = useShellPattern();
   const item = fixed ?? shellDockActive(pattern ?? '/');
   const [active, setActive] = useOptimistic(item);

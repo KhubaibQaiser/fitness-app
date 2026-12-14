@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'solito/navigation';
 import { ApiError } from '@gymos/contracts';
 import { formatWeight } from '@gymos/core/units';
 import {
@@ -26,6 +25,7 @@ import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { useBackOr } from '../../lib/use-back-navigation';
 import { resolveWeightKg } from '../client-onboarding/validate-step';
 import { AppScreen } from '../shell/app-screen';
+import { useAppRouter } from '../shell/use-app-router';
 import { GoalFields, type GoalFieldsValue } from './goal-fields';
 
 const activityLevelFrom = (value: number | null): ActivityLevelValue =>
@@ -33,7 +33,7 @@ const activityLevelFrom = (value: number | null): ActivityLevelValue =>
 
 /** Goal setup/edit — presets in, deterministic Layer-1 targets out. */
 export const GoalFormScreen = ({ clientId }: { clientId: string }) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const goBack = useBackOr(`/clients/${clientId}`);
   const detail = useClientDetail(clientId);
   const me = useMe();

@@ -1,93 +1,100 @@
 // @vitest-environment jsdom
-import { act, createElement, useLayoutEffect, useState, type ReactNode } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
-import { useNavTransition } from '../../../packages/app/src/features/shell/use-nav-transition';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as BreadcrumbsModule from '../../../packages/app/src/features/shell/shell-breadcrumbs';
+import type * as RouterModule from '../../../packages/app/src/features/shell/use-app-router';
 
 /**
- * The route's transition class must not outlive the navigation. `AppShell` hands the hook's value to
- * `<ViewTransition default>` around `#main`, and React reads that prop from the shell's last commit: an
- * update inside `#main` does not render the shell again. So the shell itself has to commit `none` right
- * after the navigating commit, or a later transition in the content replays the route animation.
+ * The route transition runs once per navigation and never replays: only a navigation carries a type, so a later
+ * update inside `#main` (no type) maps to `none` (`shell-route-transition.test.tsx`). This pins the types the
+ * navigation sources hand Next: a peer move, a deeper route and a shallower one, links and presses alike.
  */
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// What the shell committed, in order: the value its `<ViewTransition default>` would hold after each commit.
-let committed: string[] = [];
-let bumpContent = (): void => {
-  throw new Error('Content has not rendered');
-};
+const route = vi.hoisted(() => ({ pathname: '/' }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('solito/navigation', () => ({
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => route.pathname,
+}));
+const linked = vi.hoisted(() => [] as { href: string; transitionTypes: string[] }[]);
+vi.mock('solito/link', () => ({
+  Link: ({
+    children,
+    ...rest
+  }: {
+    href: string;
+    transitionTypes: string[];
+    children: ReactNode;
+  }) => {
+    linked.push({ href: rest.href, transitionTypes: rest.transitionTypes });
+    return children;
+  },
+}));
+vi.mock('@gymos/ui', () => ({
+  XStack: ({ children }: { children?: ReactNode }) => children,
+  Text: ({ children }: { children?: ReactNode }) => children,
+  GlassLink: ({ children }: { children?: ReactNode }) => children,
+}));
+vi.mock('../../../packages/app/src/features/shell/client-name', () => ({
+  ClientName: () => 'Ana',
+}));
 
-/** Stands in for a screen inside `#main`: its own state changes without the shell rendering. */
-const Content = () => {
-  const [n, setN] = useState(0);
-  bumpContent = () => setN((v) => v + 1);
-  return createElement('span', { 'data-content': true }, n);
-};
-
-/** Stands in for `AppShell`: the hook's value goes on the wrapper, as it goes to `default` there. */
-const Shell = ({ pathname, children }: { pathname: string; children: ReactNode }) => {
-  const transition = useNavTransition(pathname);
-  useLayoutEffect(() => {
-    committed.push(transition);
-  });
-  return createElement('div', { id: 'main', 'data-transition': transition }, children);
-};
-
-let root: Root | undefined;
-let host: HTMLElement | undefined;
-// One element for the content, so a shell re-render with a new path bails out of it, as `children` does.
-const content = createElement(Content);
-
-const show = (pathname: string) => {
-  if (!root) {
-    host = document.createElement('div');
-    document.body.append(host);
-    root = createRoot(host);
-  }
-  const r = root;
-  act(() => r.render(createElement(Shell, { pathname, children: content })));
-};
-const wrapper = () => host?.querySelector('#main')?.getAttribute('data-transition');
-
-afterEach(() => {
-  const r = root;
-  if (r) act(() => r.unmount());
-  host?.remove();
-  root = undefined;
-  host = undefined;
-  committed = [];
+let crumbs: typeof BreadcrumbsModule;
+let router: typeof RouterModule;
+beforeAll(async () => {
+  crumbs = await import('../../../packages/app/src/features/shell/shell-breadcrumbs');
+  router = await import('../../../packages/app/src/features/shell/use-app-router');
 });
 
-describe('the route transition class', () => {
+let root: Root | undefined;
+afterEach(() => {
+  act(() => root?.unmount());
+  root = undefined;
+  linked.length = 0;
+  push.mockClear();
+  window.history.replaceState(null, '', '/');
+});
+const draw = (node: ReactNode) => {
+  root = createRoot(document.createElement('div'));
+  act(() => root?.render(node));
+};
+
+describe('the navigation sources tag the route transition', () => {
   it.each([
     ['/', '/clients', 'nav-peer'],
     ['/clients', '/clients/abc', 'nav-forward'],
     ['/clients/abc', '/clients', 'nav-back'],
-  ] as const)('%s to %s commits %s once, then none', (from, to, kind) => {
-    show(from);
-    expect(committed).toEqual(['none']);
-    show(to);
-    // The navigating commit carries the class; the shell then commits `none` by itself.
-    expect(committed).toEqual(['none', kind, 'none']);
-    expect(wrapper()).toBe('none');
+    ['/clients/c1/plan', '/clients/c2/plan', 'nav-peer'],
+  ] as const)('a press from %s to %s pushes %s', (from, to, type) => {
+    window.history.replaceState(null, '', from);
+    let go: ((href: string) => void) | undefined;
+    const Probe = () => {
+      go = router.useAppRouter().push;
+      return null;
+    };
+    draw(<Probe />);
+    act(() => go?.(to));
+    expect(push).toHaveBeenCalledWith(to, { transitionTypes: [type] });
   });
 
-  it('is none when a later update inside #main commits', () => {
-    show('/clients');
-    show('/clients/abc');
-    const shellCommits = committed.length;
-    act(() => bumpContent());
-    expect(host?.querySelector('[data-content]')?.textContent).toBe('1');
-    // The content updated without the shell rendering, so the wrapper holds what the shell last committed.
-    expect(committed).toHaveLength(shellCommits);
-    expect(wrapper()).toBe('none');
-  });
-
-  it('stays none, with no further render, when the path does not change', () => {
-    show('/clients');
-    show('/clients');
-    expect(committed).toEqual(['none', 'none']);
+  it('a breadcrumb back to the client runs nav-back, as a press there does', () => {
+    route.pathname = '/clients/abc/plan';
+    draw(
+      <crumbs.ShellBreadcrumbs
+        clientId="abc"
+        crumbs={[
+          { href: '/clients', label: 'Clients' },
+          { href: '/clients/abc', label: null },
+          { href: '/clients/abc/plan', label: 'Plan' },
+        ]}
+      />,
+    );
+    expect(linked).toEqual([
+      { href: '/clients', transitionTypes: ['nav-back'] },
+      { href: '/clients/abc', transitionTypes: ['nav-back'] },
+    ]);
   });
 });

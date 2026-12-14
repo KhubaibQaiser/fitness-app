@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
-import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import { glassDeckLook, useGlassDeckMode } from '@gymos/ui';
+import { useAppRouter } from '../shell/use-app-router';
 import { deckLayout } from './today-deck-layout';
 import { useHeroVeil } from './use-hero-veil';
 import { useRingFlight } from './use-ring-flight.native';
@@ -23,7 +23,7 @@ const PHONE_MAX_WIDTH = 1023;
  */
 export const useTodayScreen = () => {
   const m = useTodayDeck();
-  const router = useRouter();
+  const router = useAppRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });

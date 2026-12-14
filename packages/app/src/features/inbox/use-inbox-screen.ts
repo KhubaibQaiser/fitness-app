@@ -11,7 +11,6 @@ import {
 } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
 import { useWindowDimensions } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import {
   GD_LIST,
@@ -24,6 +23,7 @@ import {
 import { useMarkNotices, useNotifications, usePulse } from '../../api';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { AlertTimeError } from '../notifications/alert-time';
+import { useAppRouter } from '../shell/use-app-router';
 import {
   INBOX_WORDS,
   inboxEntries,
@@ -69,7 +69,7 @@ export const useInboxScreen = () => {
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const c = useGdColors();
-  const router = useRouter();
+  const router = useAppRouter();
 
   // The server knows neither the window nor the clock: the screen draws after the first client frame.
   const [mounted, setMounted] = useState(false);

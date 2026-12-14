@@ -1,11 +1,11 @@
 'use client';
 
-import { useRouter } from 'solito/navigation';
 import type { OnboardClientInput } from '@gymos/contracts';
 import { Body, Card, PageHeader, YStack } from '@gymos/ui';
 import { useMe, useOnboardClient, usePublicConfig } from '../../api';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { AppScreen } from '../shell/app-screen';
+import { useAppRouter } from '../shell/use-app-router';
 import { OnboardingFooter } from './onboarding-footer';
 import { buildOnboardingPreview } from './onboarding-preview';
 import { OnboardingProgress } from './onboarding-progress';
@@ -30,7 +30,7 @@ import {
 
 /** Full-screen multi-step client onboarding wizard. */
 export const ClientOnboardingScreen = () => {
-  const router = useRouter();
+  const router = useAppRouter();
   const onboard = useOnboardClient();
   const me = useMe();
   const config = usePublicConfig();

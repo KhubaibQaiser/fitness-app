@@ -8,7 +8,6 @@ import type {
   ScrollView,
 } from 'react-native';
 import { useWindowDimensions } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import { storage, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import {
   GD_LIST,
@@ -22,6 +21,7 @@ import {
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
+import { useAppRouter } from '../shell/use-app-router';
 import { clientsAddressRead, clientsAddressWrite } from './clients-address';
 import { clientsFocusAfterClose, clientsIndexOf } from './clients-card-data';
 import {
@@ -103,7 +103,7 @@ export const useClientsScreen = (openId: string | null = null) => {
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const c = useGdColors();
-  const router = useRouter();
+  const router = useAppRouter();
 
   // The server knows neither the window nor the day: the screen draws after the first client frame.
   const [mounted, setMounted] = useState(false);
