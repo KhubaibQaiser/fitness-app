@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useRouter } from 'solito/navigation';
 import { type Verdict } from '@gymos/contracts';
 import {
   AlertTriangle,
@@ -24,6 +23,7 @@ import {
 } from '@gymos/ui';
 import { useApplyAdjustment, useCompleteCheckIn } from '../../api';
 import { AppScreen } from '../shell/app-screen';
+import { useAppRouter } from '../shell/use-app-router';
 import { adherenceBarTone, adherencePctToRating } from './adherence';
 import { useCheckInDone } from './use-check-in-done';
 import { VERDICT_COPY } from './verdict-copy';
@@ -51,7 +51,7 @@ const BAR_COLOR = {
 
 /** Weekly check-in: capture → deterministic verdict → one-tap apply. */
 export const CheckInScreen = ({ clientId }: { clientId: string }) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const leave = useCheckInDone(clientId);
   const goBack = leave.cancel;
   const complete = useCompleteCheckIn(clientId);

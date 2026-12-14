@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { useRouter } from 'solito/navigation';
 import { useDebouncedValue } from '@gymos/platform';
 import { useMe, useRoster } from '../../api';
 import { trapTab } from './focus-trap';
@@ -9,6 +8,7 @@ import { paletteKeyAction } from './palette-key';
 import { paletteOptions, type PaletteOption } from './palette-options';
 import { readRecentClients, rememberClient } from './recent-clients';
 import { PALETTE_MEDIA } from './shell-layout';
+import { useAppRouter } from './use-app-router';
 
 export type PaletteStatus = 'recent' | 'loading' | 'ready' | 'empty' | 'error';
 
@@ -54,7 +54,7 @@ export const usePaletteShortcut = () => {
 
 /** The palette's query, results (roster search, F7.2), selection and keys (O71). */
 export const useCommandPalette = (onClose: () => void) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const listId = useId();
   const dialogId = useId();
   const [query, setQuery] = useState('');

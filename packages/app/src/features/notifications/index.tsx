@@ -1,6 +1,5 @@
 'use client';
 
-import { Link } from 'solito/link';
 import {
   Badge,
   Bell,
@@ -14,6 +13,7 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useMarkAllRead, useNotifications } from '../../api';
+import { AppLink } from '../shell/app-link';
 import { AppScreen } from '../shell/app-screen';
 import { alertRows } from './alert-time';
 import { NotificationsSkeleton } from './notifications-skeleton';
@@ -91,9 +91,9 @@ export const NotificationsScreen = () => {
               />
             );
             return n.deepLink !== null ? (
-              <Link key={n.id} href={n.deepLink}>
+              <AppLink key={n.id} href={n.deepLink}>
                 {body}
-              </Link>
+              </AppLink>
             ) : (
               <YStack key={n.id}>{body}</YStack>
             );

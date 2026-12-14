@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useRouter } from 'solito/navigation';
 import { type ClientIntake } from '@gymos/contracts';
 import { downloadBlob } from '@gymos/platform';
 import { ErrorState, StickyHeader } from '@gymos/ui';
@@ -13,6 +12,7 @@ import {
 } from '../../api';
 import { AppScreen } from '../shell/app-screen';
 import { ScreenBody } from '../shell/screen-body';
+import { useAppRouter } from '../shell/use-app-router';
 import { ClientHubHeader } from './client-hub-header';
 import { ClientHubHistory } from './client-hub-history';
 import { ClientHubJourney } from './client-hub-journey';
@@ -67,7 +67,7 @@ export const ClientDetailScreen = ({
   clientId: string;
   tab: ClientHubTabId;
 }) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const detail = useClientDetail(clientId);
   const vitals = useVitals(clientId);
   const checkIns = useClientCheckIns(clientId);

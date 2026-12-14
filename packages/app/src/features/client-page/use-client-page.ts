@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import { downloadBlob } from '@gymos/platform';
 import { GD_COMPACT_MIN_PX, GD_MS, useReducedMotion } from '@gymos/ui';
 import {
@@ -28,6 +27,7 @@ import {
   clientsSwitchSubscribe,
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
+import { useAppRouter } from '../shell/use-app-router';
 import { clientPageFacts } from './client-page-facts';
 import { historyEmptyLine, historyRows } from './client-page-history';
 import { journeyRail } from './client-page-journey';
@@ -89,7 +89,7 @@ export const useClientPage = (
   gone = false,
   onGone: () => void = () => undefined,
 ) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const reduced = useReducedMotion();
   const desktop = useWindowDimensions().width >= GD_COMPACT_MIN_PX;
   const detail = useClientDetail(clientId);

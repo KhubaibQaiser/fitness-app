@@ -1,10 +1,10 @@
 'use client';
 
 import { useOptimistic, useTransition } from 'react';
-import { useRouter } from 'solito/navigation';
 import { gdDockHeld } from '../../glass-deck/gd-dock-hold';
 import type { GdDockHref } from '../../glass-deck/gd-dock-items';
 import { shellDockActive } from './shell-dock-active';
+import { useAppRouter } from './use-app-router';
 import { useWebPathname } from './use-web-pathname';
 
 /**
@@ -15,7 +15,7 @@ import { useWebPathname } from './use-web-pathname';
  * item for a page outside the five (the dev fixture).
  */
 export const useShellNav = (fixed?: GdDockHref) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const pathname = useWebPathname('ShellDock');
   const item = fixed ?? shellDockActive(pathname);
   const [active, setActive] = useOptimistic(item);

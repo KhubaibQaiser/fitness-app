@@ -1,8 +1,8 @@
 'use client';
 
 import { Fragment } from 'react';
-import { Link } from 'solito/link';
 import { GlassLink, Text, XStack } from '@gymos/ui';
+import { AppLink } from './app-link';
 import { ClientName } from './client-name';
 import type { Crumb } from './route-map';
 
@@ -33,11 +33,11 @@ export const ShellBreadcrumbs = ({ crumbs, clientId }: { crumbs: Crumb[]; client
               </Text>
             )
           ) : (
-            <Link href={crumb.href} className="gymos-nav-link">
+            <AppLink href={crumb.href} className="gymos-nav-link">
               <XStack minHeight={44} alignItems="center" paddingHorizontal="1">
                 <GlassLink numberOfLines={1}>{label}</GlassLink>
               </XStack>
-            </Link>
+            </AppLink>
           )}
         </Fragment>
       );

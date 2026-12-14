@@ -45,6 +45,19 @@ const physicalDirection = [
   { selector: `Property > Literal.key[value=/^(${PHYSICAL})$/]`, message: PHYSICAL_MESSAGE },
 ];
 
+/** Import bans for all of packages/app (feature-code block below). */
+const appImportBans = [
+  {
+    name: 'react-native',
+    importNames: ['Platform'],
+    message: 'Zero Platform.OS in feature code — use packages/platform façades.',
+  },
+  {
+    name: 'msw',
+    message: 'Hand-written mocks are banned — use generated handlers from @gymos/contracts.',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -191,23 +204,7 @@ export default tseslint.config(
   {
     files: ['packages/app/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            {
-              name: 'react-native',
-              importNames: ['Platform'],
-              message: 'Zero Platform.OS in feature code — use packages/platform façades.',
-            },
-            {
-              name: 'msw',
-              message:
-                'Hand-written mocks are banned — use generated handlers from @gymos/contracts.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { paths: appImportBans }],
       'no-restricted-syntax': [
         'error',
         {
@@ -219,6 +216,39 @@ export default tseslint.config(
           message: 'Raw <div> is banned in packages/app — use RN primitives via @gymos/ui.',
         },
         ...physicalDirection,
+      ],
+    },
+  },
+
+  // Navigation goes through the app's router and link, which tag F4's route transition type (ADR-0028, O362).
+  // ESLint keeps one `no-restricted-imports` per file, so this block repeats the bans above.
+  {
+    files: ['packages/app/src/features/**/*.{ts,tsx}'],
+    ignores: [
+      'packages/app/src/features/shell/use-app-router*.ts',
+      'packages/app/src/features/shell/app-link*.tsx',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            ...appImportBans,
+            ...['solito/navigation', 'solito/router', 'next/navigation', 'next/router'].map(
+              (name) => ({
+                name,
+                importNames: ['useRouter'],
+                message:
+                  'Use useAppRouter (features/shell/use-app-router): it tags the route transition.',
+              }),
+            ),
+            ...['solito/link', 'next/link'].map((name) => ({
+              name,
+              message:
+                'Use AppLink (features/shell/app-link) or lib/link: they tag the route transition.',
+            })),
+          ],
+        },
       ],
     },
   },

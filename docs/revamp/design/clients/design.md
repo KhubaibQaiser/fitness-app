@@ -75,12 +75,12 @@ Measured at 390x844, 12 demo clients:
 | Search well              | 20    | 68        | 261.8 | 44      | beside the order button, 4 apart                                             |
 | Chips                    | 20    | 116       | 350   | 36      | All 66.4, Needs you 112.7, New 71.8, On track 99.1 wide                      |
 | Order button             | 285.8 | 68        | 84.2  | 44      | 5.3, in the search row; the well is 261.8 wide beside it                     |
-| Tray                     | 16    | 156       | 358   | 832     | `12 × 68 + 16`                                                               |
-| First row                | 24    | 164       | 342   | 68      | 8 in from the tray on each side and the top                                  |
-| Its disc                 | 36    | 230       | 40    | 40      |                                                                              |
-| Its name / status line   | 88    | 230 / 250 | 262   | 20 / 20 |                                                                              |
+| Tray                     | 16    | 168       | 358   | 832     | `12 × 68 + 16`; 12 below the plate (shared 9.16, B12)                        |
+| First row                | 24    | 176       | 342   | 68      | 8 in from the tray on each side and the top                                  |
+| Its disc                 | 36    | 242       | 40    | 40      |                                                                              |
+| Its name / status line   | 88    | 242 / 262 | 262   | 20 / 20 |                                                                              |
 | A row's figure ("109 d") | 309.4 | +24       | 40.6  | 20      | ends 16 from the row's right edge                                            |
-| "End of the list"        | 16    | 1040      | 358   | 36      | below the fold with 12 clients                                               |
+| "End of the list"        | 16    | 1052      | 358   | 36      | below the fold with 12 clients                                               |
 | Scrubber strip           | 354   | 116       | 28    | 636     | only on a long list (shared 9.19)                                            |
 | Dock                     | 16    | 768       | 358   | 64      | shared 9.3                                                                   |
 
@@ -97,38 +97,38 @@ Three parts, as Today: the dock on the left edge, the roster column, and the sta
 ```
 .col    position:absolute; top 24; left 144; width 356; bottom 0      (#scroll padding-bottom 24)
 .stage  position:absolute; inset: 0 32px 0 532px
-tray box (as built, O290): top 208 of the column (64 + 92 + 52), bottom 24 above the window; radius 28
+tray box (as built, O290): top 180 of the column (the shell's 76 header + 92 plate + 12 gap, B12), bottom 24 above the window; radius 28
 --rh: 56px  --top: 88px  --cw: 440px
 --chc: the card's content height (script: .cb height + the content's bottom padding)
 --ch:  min(--chc, 100% - --top - 128px)                               (of the stage's height)
 card (resting): top --top; left and right (100% - --cw) / 2; height --ch
 ```
 
-Measured at 1440x1000 (the file). **As built (O290):** the column no longer scrolls on desktop. The title row and the plate keep the boxes below and stay put (the 52 px order line under them was removed on 2026-12-14, 5.3); under them the tray scrolls inside a box of its own, 144, 180, 356 × 796 at 1440x1000 (564 tall at 1024x768), computed from `clientsTrayBox` (`packages/app/src/features/clients/clients-layout.ts`): it starts 156 below the column's top and ends 24 above the window's bottom, the clearance the list already had. The box carries the tray's radius, 28, so rows leave at rounded corners. It holds the tray at its full height (`count × 56 + 16`), then "End of the list"; the tray's first row is where the table puts it at scroll 0. The scrubber's strip is the box less 16 at each end: 480, 184, 28 × 752 (`clientsScrubStrip`), where the file has 480, 132, 28 × 852 (5.10).
+Measured at 1440x1000 (the file). **As built (O290):** the column no longer scrolls on desktop. The title row and the plate keep the boxes below and stay put (the 52 px order line under them was removed on 2026-12-14, 5.3); under them the tray scrolls inside a box of its own, 144, 204, 356 × 772 at 1440x1000 (540 tall at 1024x768), computed from `clientsTrayBox` (`packages/app/src/features/clients/clients-layout.ts`): it starts 180 below the column's top, the column being 24 from the window's top (the shell's 76 px page header, the 92 px plate and the 12 px gap below it, shared 9.16; restored by B12, 2026-12-14) and ends 24 above the window's bottom, the clearance the list already had. The box carries the tray's radius, 28, so rows leave at rounded corners. It holds the tray at its full height (`count × 56 + 16`), then "End of the list"; the tray's first row is where the table puts it at scroll 0. The scrubber's strip is the box less 16 at each end: 480, 220, 28 × 740 (`clientsScrubStrip`), where the file has 480, 132, 28 × 852 (5.10).
 
-| Part                   | x     | y         | Width     | Height   | Notes                                                                                                                   |
-| ---------------------- | ----- | --------- | --------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Column / scroller      | 144   | 24        | 356       | 976      |                                                                                                                         |
-| Title row              | 144   | 24        | 356       | 64       | `min-height: 64px`, no bottom padding                                                                                   |
-| Title                  | 144   | 38        | 103.7     | 36       | 32/36                                                                                                                   |
-| "New client"           | 382   | 36        | 118       | 40       |                                                                                                                         |
-| Search plate           | 144   | 88        | 356       | 92       |                                                                                                                         |
-| Search well            | 148   | 92        | 259.8     | 44       | key cap "/" at its right                                                                                                |
-| Chips                  | 148   | 140       | 348       | 36       | 64.3, 114.2, 70.1, 99.5 wide; 14 px                                                                                     |
-| Order button           | 515.8 | 92        | 84.2      | 44       | at the end of the search row                                                                                            |
-| Tray                   | 144   | 180       | 356       | 688      | `12 × 56 + 16`; as built inside the tray's box                                                                          |
-| Tray's box (as built)  | 144   | 180       | 356       | 744      | O290; scrolls; radius 28; computed, not in the file                                                                     |
-| First row              | 152   | 188       | 340       | 56       | disc 164, 248; name 216, 248, 260 wide                                                                                  |
-| Scrubber strip         | 480   | 132       | 28        | 852      | long list only; as built 480, 184, 28 × 752 (O290; the box is 52 px taller since the sort line was removed, 2026-12-14) |
-| Stage                  | 532   | 0         | 876       | 1000     |                                                                                                                         |
-| Stage light            | 532   | 0         | 876       | 704      | `top + ch` tall (5.9)                                                                                                   |
-| Card (red flag client) | 750   | 88        | 440       | 616      | as tall as its content (`--chc`), centred in the stage                                                                  |
-| Strip / name           | 782   | 88 / 136  | 376       | 44 / 44  | content 376 wide (32 padding each side)                                                                                 |
-| Sentence / figure row  | 782   | 188 / 252 | 376       | 48 / 56  |                                                                                                                         |
-| Chart caption / plot   | 782   | 324 / 352 | 376 / 372 | 20 / 112 |                                                                                                                         |
-| Details well           | 782   | 484       | 376       | 188      | rows 36 tall, 344 wide (16 padding)                                                                                     |
-| "Open client"          | 750   | 728       | 440       | 56       | 24 below the card                                                                                                       |
-| Dock                   | 28    | 352       | 84        | 296      | five items (O261): 28, 316, 84 × 368, shared 9.3                                                                        |
+| Part                   | x     | y         | Width     | Height   | Notes                                                                                                                                                                   |
+| ---------------------- | ----- | --------- | --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Column / scroller      | 144   | 24        | 356       | 976      |                                                                                                                                                                         |
+| Title row              | 144   | 24        | 356       | 64       | `min-height: 64px`, no bottom padding                                                                                                                                   |
+| Title                  | 144   | 38        | 103.7     | 36       | 32/36                                                                                                                                                                   |
+| "New client"           | 382   | 36        | 118       | 40       |                                                                                                                                                                         |
+| Search plate           | 144   | 88        | 356       | 92       |                                                                                                                                                                         |
+| Search well            | 148   | 92        | 259.8     | 44       | key cap "/" at its right                                                                                                                                                |
+| Chips                  | 148   | 140       | 348       | 36       | 64.3, 114.2, 70.1, 99.5 wide; 14 px                                                                                                                                     |
+| Order button           | 515.8 | 92        | 84.2      | 44       | at the end of the search row                                                                                                                                            |
+| Tray                   | 144   | 204       | 356       | 688      | `12 × 56 + 16`; as built inside the tray's box, 12 below the plate (B12)                                                                                                |
+| Tray's box (as built)  | 144   | 204       | 356       | 772      | O290; scrolls; radius 28; computed, not in the file                                                                                                                     |
+| First row              | 152   | 212       | 340       | 56       | disc 164, 248; name 216, 248, 260 wide                                                                                                                                  |
+| Scrubber strip         | 480   | 132       | 28        | 852      | long list only; as built 480, 220, 28 × 740 (O290; the box is 52 px taller since the sort line was removed, then 12 lower for the gap below the plate, B12, 2026-12-14) |
+| Stage                  | 532   | 0         | 876       | 1000     |                                                                                                                                                                         |
+| Stage light            | 532   | 0         | 876       | 704      | `top + ch` tall (5.9)                                                                                                                                                   |
+| Card (red flag client) | 750   | 88        | 440       | 616      | as tall as its content (`--chc`), centred in the stage                                                                                                                  |
+| Strip / name           | 782   | 88 / 136  | 376       | 44 / 44  | content 376 wide (32 padding each side)                                                                                                                                 |
+| Sentence / figure row  | 782   | 188 / 252 | 376       | 48 / 56  |                                                                                                                                                                         |
+| Chart caption / plot   | 782   | 324 / 352 | 376 / 372 | 20 / 112 |                                                                                                                                                                         |
+| Details well           | 782   | 484       | 376       | 188      | rows 36 tall, 344 wide (16 padding)                                                                                                                                     |
+| "Open client"          | 750   | 728       | 440       | 56       | 24 below the card                                                                                                                                                       |
+| Dock                   | 28    | 352       | 84        | 296      | five items (O261): 28, 316, 84 × 368, shared 9.3                                                                                                                        |
 
 Card heights measured by kind (1440x1000): red flag 616, overdue 556 (one-line sentence, four details rows), due 556, on track with five rows 592, new client with one weigh-in 480, new client with no weigh-ins 408. The card's height (`bottom`) moves over 390 ms on the control spring curve when the content changes.
 

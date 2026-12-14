@@ -3,12 +3,12 @@
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import type { Me, UnitPrefs } from '@gymos/contracts';
 import { setSolidBars, useSolidBars, useThemeMode } from '@gymos/platform';
 import { gdInitials, useReducedMotion } from '@gymos/ui';
 import { qk, useMe, useUpdateMe } from '../../api';
 import { useLogout } from '../auth/use-logout';
+import { useAppRouter } from '../shell/use-app-router';
 import {
   accountRoleWords,
   accountSave,
@@ -34,7 +34,7 @@ type Errors = Partial<Record<AccountUnit, string>>;
  */
 export const useAccountScreen = () => {
   const { width } = useWindowDimensions();
-  const router = useRouter();
+  const router = useAppRouter();
   const reduced = useReducedMotion();
   const me = useMe();
   const queryClient = useQueryClient();

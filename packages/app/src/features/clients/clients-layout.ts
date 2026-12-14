@@ -76,6 +76,9 @@ export const clientsTitleHeight = (l: ClientsLayout, button: boolean): number =>
 
 const headHeight = (l: ClientsLayout): number => l.titleHeight + gdPlateHeight();
 
+/** Where the tray starts below the column's top: under the head and the shared gap below the plate (B12). */
+const trayStart = (l: ClientsLayout): number => headHeight(l) + GD_LIST.tray.gapBelowPlate;
+
 /**
  * Desktop (ruled 2026-12-10, as Today's rail): the title row and the plate stay, and the tray
  * scrolls in a box of its own under them, `padBottom` clear of the window's bottom. `top` is from the column's
@@ -83,7 +86,7 @@ const headHeight = (l: ClientsLayout): number => l.titleHeight + gdPlateHeight()
  */
 export const clientsTrayBox = (l: ClientsLayout): { top: number; height: number } | null => {
   if (l.list !== 'desktop') return null;
-  const top = headHeight(l);
+  const top = trayStart(l);
   return { top, height: Math.max(0, l.height - top - l.padBottom) };
 };
 
@@ -96,9 +99,9 @@ export const clientsScrubStrip = (l: ClientsLayout): { top: number; height: numb
     : { top: box.top + SCRUB_INSET, height: Math.max(0, box.height - 2 * SCRUB_INSET) };
 };
 
-/** Where the tray starts in its scroller: at its top on desktop; under the title row and the plate on the phone. */
+/** Where the tray starts in its scroller: at its top on desktop; under the title row, the plate and its gap on the phone. */
 export const clientsTrayTop = (l: ClientsLayout): number =>
-  l.list === 'desktop' ? 0 : headHeight(l);
+  l.list === 'desktop' ? 0 : trayStart(l);
 
 /** Where a new result set starts: the tray's top on desktop; on the phone the title scrolled away, the plate still pinned. */
 export const clientsResetTop = (l: ClientsLayout): number =>

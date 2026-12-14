@@ -15,7 +15,7 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 /**
  * ADR-0028 W4-shell v2: the shell and its frames draw without the URL, which Next cannot read while it builds the
  * static shell of a `[clientId]` route. Only leaves read it: the dock (after mount), the panel's `RouteBar` (O363),
- * `ShownUrl` and the panel's route transition (the known exception until the `transitionTypes` follow-up). Here
+ * and the clients deck; the panel's route transition reads none (`transitionTypes`, PR 508). Here
  * the URL suspends, as it does in that prerender, and the frame must still draw.
  */
 

@@ -141,9 +141,9 @@ describe('the 404 signed in, inside the shell (5.12)', () => {
     await draw(<nf.NotFoundDeckScreen signedIn />);
     expect(document.querySelector('[aria-label="Go to sign in"]')).toBeNull();
     await press('Back to Today');
-    expect(push).toHaveBeenLastCalledWith('/');
+    expect(push).toHaveBeenLastCalledWith('/', { transitionTypes: ['none'] });
     await press('View clients');
-    expect(push).toHaveBeenLastCalledWith('/clients');
+    expect(push).toHaveBeenLastCalledWith('/clients', { transitionTypes: ['nav-peer'] });
   });
 
   it('plays the entrance once: the three deck parts, the title, the line and the buttons', async () => {
@@ -160,7 +160,7 @@ describe('the 404 signed out, the public layout (5.13)', () => {
     expect(document.querySelector('[aria-label="Back to Today"]')).toBeNull();
     expect(document.querySelector('[role=navigation]')).toBeNull();
     await press('Go to sign in');
-    expect(push).toHaveBeenLastCalledWith('/login');
+    expect(push).toHaveBeenLastCalledWith('/login', { transitionTypes: ['nav-peer'] });
     expect(animated).toHaveLength(8);
   });
 });

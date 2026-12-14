@@ -16,10 +16,6 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
  * frame it renders does. Each coach layout is drawn, as Next draws it, around a page that suspends, under one
  * boundary of the test's own: that boundary's fallback must be what shows. A boundary inside the layout would
  * catch the page first, start the stream and turn the 404 into HTTP 200 (O365).
- *
- * One exception, by name: the `(panel)` frame's F4 `RouteTransition`, which reads the URL for its view transition.
- * It never suspends with the W4 flags off, and the `transitionTypes` follow-up PR removes it before PR C (owner,
- * 2026-12-14). When that lands, its case here fails until it moves to the plain list.
  */
 
 vi.mock('solito/navigation', () => ({
@@ -67,9 +63,6 @@ const LAYOUTS: Record<string, () => Promise<{ default: Layout }>> = {
     import('../app/(coach)/(viewport)/settings/(account)/layout'),
 };
 
-// The one allowed boundary, by layout and by the component that draws it. Remove it with the follow-up PR.
-const ALLOWED: Record<string, string> = { '(coach)/(panel)/layout.tsx': 'RouteTransition' };
-
 const never = new Promise<never>(() => undefined);
 const SuspendingPage = () => use(never);
 
@@ -110,7 +103,7 @@ describe('no coach layout puts a boundary around its children (O362)', () => {
     expect(found.sort()).toEqual(Object.keys(LAYOUTS).sort());
   });
 
-  it.each(Object.keys(LAYOUTS).filter((name) => !(name in ALLOWED)))(
+  it.each(Object.keys(LAYOUTS))(
     '%s: a page that suspends reaches the boundary above the layout',
     async (name) => {
       const { default: Layout } = await (LAYOUTS[name] as () => Promise<{ default: Layout }>)();
@@ -119,17 +112,6 @@ describe('no coach layout puts a boundary around its children (O362)', () => {
         name === '(coach)/layout.tsx' ? node : <shell.AppShell>{node}</shell.AppShell>,
       );
       expect(html).toContain(OUTER);
-    },
-  );
-
-  it.each(Object.entries(ALLOWED))(
-    '%s: only %s catches the page (the known exception, until the transitionTypes follow-up)',
-    async (name) => {
-      const { default: Layout } = await (LAYOUTS[name] as () => Promise<{ default: Layout }>)();
-      const html = draw(Layout, (node) => <shell.AppShell>{node}</shell.AppShell>);
-      expect(html).not.toContain(OUTER);
-      // RouteTransition's fallback is the empty panel main; nothing else in the frame may catch the page.
-      expect(html).toMatch(/id="main"[^>]*><\/div>/);
     },
   );
 });
