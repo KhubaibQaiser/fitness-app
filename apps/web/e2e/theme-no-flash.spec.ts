@@ -138,8 +138,8 @@ const paint = (page: Page) =>
 /**
  * ADR-0028 W1b: what every Glass Deck element painted with inline `var(--gd-…)` colours really uses. A component
  * that read the mode in JavaScript drew literals, and a boundary hydrating after the theme flipped kept the wrong
- * ones (the W4-shell dark regression). Each variable an element uses must resolve, to the value `<html>` has: a
- * stuck `[data-gd-mode]` scope or an undefined variable sits in between otherwise. `hydrated` is React's own
+ * ones (the W4-shell dark regression). Each variable an element uses must resolve, to the value `<html>` has: an
+ * undefined variable or a stale scope between the element and `<html>` would break that. `hydrated` is React's own
  * per-node key, written when the node is hydrated (the root's `__reactContainer` only says hydration is queued).
  */
 const gdPaint = (page: Page) =>

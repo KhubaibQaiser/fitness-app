@@ -1,6 +1,7 @@
 'use client';
 
 import { View, type ViewProps } from 'tamagui';
+import { GlassDeckVarsStyle } from './glass-deck-vars-style';
 import type { GlassSurfaceBaseProps } from './glass-surface-base-types';
 import { GD_GLASS_CLASS, GD_GLASS_STYLE_HREF, glassDeckWebCss } from './glass-web-css';
 
@@ -28,6 +29,7 @@ export const GlassSurfaceBase = ({
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
     style={{ borderRadius: radius, ...style } as ViewProps['style']}
   >
+    <GlassDeckVarsStyle />
     <style href={GD_GLASS_STYLE_HREF} precedence="default">
       {glassDeckWebCss()}
     </style>

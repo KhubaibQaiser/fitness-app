@@ -1,5 +1,5 @@
 import { GLASS_LIGHT_EDGE, raisedChipRecipe, wellRecipe } from './glass-spec';
-import { gdVar, glassDeckVarsCss } from './web-vars';
+import { gdVar } from './web-vars';
 
 /**
  * The web glass rules (shared design.md section 4), reading only the `--gd-*` custom properties of
@@ -44,7 +44,6 @@ const recipeRules = () =>
   `box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge),${chip.drop.x}px ${chip.drop.y}px ${chip.drop.blur}px var(--gd-well-sh);}`;
 
 export const glassDeckWebCss = (): string =>
-  glassDeckVarsCss() +
   recipeRules() +
   `${S}{position:relative;--gd-edge-now:var(--gd-edge);` +
   `background:linear-gradient(180deg,var(--gd-sheen),transparent 42%),var(--gd-fill);` +

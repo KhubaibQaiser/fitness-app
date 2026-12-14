@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
 import type * as RouteMapModule from '../../../packages/app/src/features/shell/route-map';
 import type * as PatternMarkModule from '../../../packages/app/src/features/shell/shell-pattern-mark';
+import { glassDeckVarsCss } from '../../../packages/ui/src/glass-deck/web-vars';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 const dims = vi.hoisted(() => ({ width: 1440, height: 1000, scale: 1, fontScale: 1 }));
@@ -168,4 +170,45 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
     expect(document.querySelector('[role=banner]')).toBeNull();
     expect(document.querySelector('[role=main] [data-testid=screen]')).not.toBeNull();
   });
+});
+
+// ADR-0028 W4-shell fix: on a `[clientId]` route the page (with its sky and glass) streams in after the static shell,
+// so the shell draws the Glass Deck variables itself, once, in the static HTML.
+describe('the Glass Deck variables come with the shell', () => {
+  const serve = (pathname: string) => {
+    route.pathname = pathname;
+    return renderToString(
+      <html>
+        <head />
+        <body>
+          <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+            <shell.AppShell
+              chrome={
+                <patternMark.ShellPatternMark
+                  pattern={routeMap.matchRoute(pathname)?.pattern ?? '/[...missing]'}
+                />
+              }
+            >
+              <span data-testid="screen">{pathname}</span>
+            </shell.AppShell>
+          </ui.TamaguiProvider>
+        </body>
+      </html>,
+    );
+  };
+
+  // `/settings/meal-planner` is an old screen: its frame draws the sky too, which draws the same sheet.
+  it.each(['/clients/c1/journey', '/settings/meal-planner'])(
+    'puts one gd-vars sheet, with both themes’ variables, in %s’s server HTML before <main>',
+    (pathname) => {
+      const html = serve(pathname);
+      const vars = glassDeckVarsCss();
+      expect(vars).toContain(':root{');
+      expect(vars).toContain('html.t_dark{');
+      expect(html.split(vars).length - 1).toBe(1);
+      expect(html.match(/data-href="[^"]*\bgd-vars\b[^"]*"/g)).toHaveLength(1);
+      expect(html.indexOf(vars)).toBeGreaterThan(-1);
+      expect(html.indexOf(vars)).toBeLessThan(html.indexOf('id="main"'));
+    },
+  );
 });

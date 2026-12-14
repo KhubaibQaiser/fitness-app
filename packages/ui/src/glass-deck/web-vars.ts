@@ -62,13 +62,19 @@ export const glassDeckVars = (mode: GlassDeckMode): Record<string, string> => {
 
 /**
  * The custom properties of both themes, keyed on the `<html>` theme class the head script sets before paint
- * (light by default), so the sky and glass are right before hydration (ADR-0028 W1a). A component that still
- * carries `data-gd-mode` (until W1b) sets its own.
+ * (light by default), so the sky and glass are right before hydration (ADR-0028 W1a).
  */
 const VARS_SCOPE: Record<GlassDeckMode, string> = {
-  light: ':root,[data-gd-mode="light"]',
-  dark: 'html.t_dark,[data-gd-mode="dark"]',
+  light: ':root',
+  dark: 'html.t_dark',
 };
+
+/**
+ * The variables' own stylesheet, emitted once per page (ADR-0028 W4-shell fix). The web coach shell draws it, so it
+ * is in every coach route's static HTML also where the route's sky and glass arrive later in the stream; the sky
+ * and glass draw it too (`GlassDeckVarsStyle`), so each still works alone. React keeps one sheet per href.
+ */
+export const GD_VARS_STYLE_HREF = 'gd-vars';
 
 export const glassDeckVarsCss = (): string =>
   GLASS_DECK_MODES.map((mode) => {

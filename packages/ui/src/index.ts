@@ -205,6 +205,7 @@ export type { GdColors } from './glass-deck/use-gd-colors';
 export { gdSvgPaint } from './glass-deck/gd-svg-paint';
 export { useThemeColours } from './components/use-theme-colours';
 export { gdVar } from './glass-deck/web-vars';
+export { GlassDeckVarsStyle } from './glass-deck/glass-deck-vars-style';
 export {
   GD_COMPACT_MIN_PX,
   GD_TYPE_ROLES,

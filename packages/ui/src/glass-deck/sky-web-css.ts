@@ -1,6 +1,5 @@
 import { gdSideAt } from './gd-side-css';
 import { GRAIN_TILE_PX, SKY_OVERHANG_PX } from './sky-maths';
-import { glassDeckVarsCss } from './web-vars';
 
 /** The grain tile, exactly as shared design.md section 3 writes it (an SVG turbulence filter). */
 export const GRAIN_DATA_URI = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${GRAIN_TILE_PX}' height='${GRAIN_TILE_PX}'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='${GRAIN_TILE_PX}' height='${GRAIN_TILE_PX}' filter='url(%23n)'/%3E%3C/svg%3E")`;
@@ -16,7 +15,6 @@ export const GD_SKY_STYLE_HREF = 'gd-sky';
  * move (ruling O237); place and colour follow the hour.
  */
 export const skyWebCss = (): string =>
-  glassDeckVarsCss() +
   `.gd-sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:var(--gd-base);}` +
   `.gd-sky-in{position:absolute;inset:-${SKY_OVERHANG_PX}px;}` +
   `.gd-pool{position:absolute;left:var(--gd-pool-x);top:var(--gd-pool-y);width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;opacity:var(--gd-pool-a);` +
