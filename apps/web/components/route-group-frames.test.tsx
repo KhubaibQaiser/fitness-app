@@ -22,11 +22,12 @@ const pages = (dir: string, at: string[] = []): string[] =>
     return name === 'page.tsx' ? [`/${at.join('/')}`] : [];
   });
 
-const layouts = (dir: string): string[] =>
+// Each folder (relative to `(coach)`) that holds a page.
+const pageDirs = (dir: string, at = ''): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return layouts(path);
-    return name === 'layout.tsx' ? [path] : [];
+    if (statSync(path).isDirectory()) return pageDirs(path, at === '' ? name : `${at}/${name}`);
+    return name === 'page.tsx' ? [at] : [];
   });
 
 const sorted = (list: readonly string[]) => [...list].sort();
@@ -66,11 +67,27 @@ describe('the coach route groups', () => {
     expect(existsSync(join(coach, '@chrome'))).toBe(false);
   });
 
-  it('no coach layout wraps its children in Suspense (only URL leaves get a boundary)', () => {
-    for (const path of layouts(coach)) {
-      const source = readFileSync(path, 'utf8');
-      expect(source, path).not.toMatch(/<Suspense[^>]*>\s*\{children\}/);
-      expect(source, path).not.toMatch(/<Suspense[^>]*>\s*<[A-Za-z]+[^>]*>\s*\{children\}/);
-    }
+  // The boundary around layout children is checked by drawing each layout (layout-boundaries.test.tsx).
+
+  // Under Cache Components (W4, PR C) a page that reads `[param]` through `use(params)` must have its own boundary,
+  // its route's `loading.tsx`, or the build fails. With the flags off they are not needed and would change client
+  // navigation, so PR B adds none (owner, 2026-12-14): these six wait for PR C, which empties the list.
+  const WAITING_FOR_PR_C = [
+    '(panel)/clients/[clientId]/dietary',
+    '(panel)/clients/[clientId]/goal/new',
+    '(panel)/clients/[clientId]/plan',
+    '(panel)/clients/[clientId]/vitals/new',
+    '(viewport)/clients/[clientId]/check-in',
+    '(viewport)/clients/[clientId]/check-ins/[checkInId]',
+  ];
+
+  it('every page that reads its params has a loading.tsx beside it, or is listed as waiting for PR C', () => {
+    const readers = pageDirs(coach).filter((dir) =>
+      readFileSync(join(coach, dir, 'page.tsx'), 'utf8').includes('use(params)'),
+    );
+    const missing = readers.filter((dir) => !existsSync(join(coach, dir, 'loading.tsx')));
+    // Fail-closed both ways: a new reader without its file fails, and a listed route that gained its file must
+    // leave the list.
+    expect(sorted(missing)).toEqual(sorted(WAITING_FOR_PR_C));
   });
 });
