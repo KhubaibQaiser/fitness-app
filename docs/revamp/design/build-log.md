@@ -1207,3 +1207,5 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 3. **Zero shift, enforced.** Marked blocks (`*-block-*`) are compared waiting against loaded, and a return visit is checked for no waiting frame and no shift on the refresh, by `apps/web/e2e/route-skeletons.spec.ts` (1 px, 390 and 1440, light, every layout-shift entry counted). A very first visit still moves the roster's chip labels once (clients design.md 7.1); the tests are for a returning coach.
 4. **Dropped from the first cut of PR 439.** The instant route skeleton (`RouteSkeleton`, `TODAY_ROUTE_LOADING`) is gone: the layout draws the real screen, so a skeleton is only the screen's own loading state.
 5. **Tooling.** `scripts/perf/tab-switch.mjs` (`FIRST_VISIT=1` for a first visit) and `delay-proxy.mjs`.
+
+- 2026-12-14 B11: scroller square always (owner, 'Drop the pinned clip'); rounding it while pinned ended iOS momentum scrolling.

@@ -78,17 +78,12 @@ describe('screen scrollers', () => {
       for (const tag of scrollerTags(source)) expect(tag).not.toMatch(ANY_RADIUS_RN);
   });
 
-  it.each([
-    ['clients/clients-column.tsx', 'GD_SEARCH.plate.radius'],
-    ['inbox/inbox-column.tsx', 'GD_SEARCH.plate.radius'],
-    ['tools-deck/tools-screen.tsx', 'TOOLS_PANE_RADIUS'],
-  ])(
-    '%s rounds its scroller only while its pinned glass is stuck, at that glass radius',
-    (name, radius) => {
+  it.each(['clients/clients-column.tsx', 'inbox/inbox-column.tsx', 'tools-deck/tools-screen.tsx'])(
+    '%s does not pass its scroller a pin or a radius (B11)',
+    (name) => {
       const source = files.find((f) => f.name === name)?.source ?? '';
       const tag = /<GdScreenScroll\b[\s\S]*?(?<!=)>/.exec(source)?.[0] ?? '';
-      expect(tag).toMatch(/\bpinned=\{[^}]+\}/);
-      expect(tag).toContain(`pinRadius={${radius}}`);
+      expect(tag).not.toMatch(/\bpinned=|\bpinRadius=/);
     },
   );
 
