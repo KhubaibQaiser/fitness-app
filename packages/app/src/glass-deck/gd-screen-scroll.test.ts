@@ -1,12 +1,6 @@
 import { readFileSync } from 'node:fs';
-import type { ComponentProps } from 'react';
 import { describe, expect, it } from 'vitest';
-import type { GdScreenScroll } from './gd-screen-scroll';
-import {
-  GD_SCREEN_SCROLL_GUTTER,
-  GD_SCREEN_SCROLL_PIN_RADII,
-  gdScreenScrollWebCss,
-} from './gd-screen-scroll-web-css';
+import { GD_SCREEN_SCROLL_GUTTER, gdScreenScrollWebCss } from './gd-screen-scroll-web-css';
 
 const rules = gdScreenScrollWebCss()
   .replace(/@media[^{]*\{/g, '')
@@ -17,29 +11,18 @@ const rule = (pick: (selector: string) => boolean) =>
   rules.filter((r) => pick(r.slice(0, r.indexOf('{'))));
 const selectorOf = (r: string) => r.slice(0, r.indexOf('{'));
 
-describe('the shared screen scroller: square at rest, rounded only while pinned', () => {
-  it('is square at rest', () => {
+describe('the shared screen scroller: square at all times', () => {
+  it('is square', () => {
     const base = rule((s) => s === '[data-gd-scroll][data-gd-scroll]');
     expect(base).toHaveLength(1);
     expect(base[0]).toContain('border-radius:0;');
+    for (const r of rules) expect(r.replace('border-radius:0;', '')).not.toMatch(/radius/);
   });
 
-  it('rounds only through the pinned rule, never the wide scroller', () => {
-    for (const r of rules.filter((x) => /radius:(?!0;)/.test(x)))
-      expect(selectorOf(r)).toMatch(/\[data-gd-pin="\d+"\]$/);
-    for (const r of rule((s) => s.includes('[data-gd-wide]'))) expect(r).not.toMatch(/radius/);
-  });
-
-  it.each(GD_SCREEN_SCROLL_PIN_RADII)(
-    'while pinned under a %i plate takes that radius on its top corners only',
-    (radius) => {
-      const [pin] = rule((s) => s.endsWith(`[data-gd-pin="${radius}"]`));
-      expect(pin).toContain(`border-radius:${radius}px ${radius}px 0 0;`);
-    },
-  );
-
-  it('switches its corners as a cut, so the switch cannot be seen mid-way', () => {
-    expect(gdScreenScrollWebCss()).not.toMatch(/transition/);
+  it('changes nothing on the scroller from a state attribute, so iOS momentum is not ended (B11)', () => {
+    expect(gdScreenScrollWebCss()).not.toMatch(/data-gd-pin/);
+    // Only the foot and wide attributes select; both are fixed at mount, and neither sets a property on the scroller itself except wide's gutter margins.
+    for (const r of rules) expect(selectorOf(r)).not.toMatch(/\[data-gd-(?!scroll|wide)/);
   });
 
   it('keeps the wide scroller reaching into the gutters and padding back (9.43 shadows)', () => {
@@ -67,22 +50,5 @@ describe('the shared screen scroller: square at rest, rounded only while pinned'
     expect(source).not.toMatch(/\|\s*'style'/);
     expect(source).not.toMatch(/\bstyle=\{/);
     expect(source, 'no rest spread: a style could ride in it at runtime').not.toMatch(/\.\.\.rest/);
-  });
-});
-
-type Props = ComponentProps<typeof GdScreenScroll>;
-
-describe('the scroller prop type (checked by typecheck)', () => {
-  it('forbids pinned with wide, a pin without its radius and a radius no plate has', () => {
-    const shapes: Props[] = [
-      // @ts-expect-error pinned with wide: its corner would not sit on the plate's
-      { children: null, wide: true, pinned: true, pinRadius: 24 },
-      // @ts-expect-error pinned without its radius
-      { children: null, pinned: true },
-      // @ts-expect-error a radius the plates do not have
-      { children: null, pinned: true, pinRadius: 44 },
-      { children: null, pinned: false, pinRadius: 28 },
-    ];
-    expect(shapes).toHaveLength(4);
   });
 });
