@@ -21,6 +21,7 @@ import {
   useReducedMotion,
 } from '@gymos/ui';
 import { useMarkNotices, useNotifications, usePulse } from '../../api';
+import { useInBrowser } from '../../components/use-in-browser';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { AlertTimeError } from '../notifications/alert-time';
 import { useAppRouter } from '../shell/use-app-router';
@@ -72,8 +73,7 @@ export const useInboxScreen = () => {
   const router = useAppRouter();
 
   // The server knows neither the window nor the clock: the screen draws after the first client frame.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useInBrowser();
 
   const list = useNotifications();
   const pulse = usePulse();

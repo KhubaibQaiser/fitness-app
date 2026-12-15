@@ -25,6 +25,7 @@ import {
   usePublicConfig,
   useUpdateCheckIn,
 } from '../../api';
+import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { parseStoredVerdict } from '../check-in/stored-verdict';
@@ -79,8 +80,7 @@ export const useCheckInScreen = ({
   const desktop = width >= 1024;
   const reduced = useReducedMotion();
   const offline = !useSyncExternalStore(subscribeOnline, isOnline, onServer);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useInBrowser();
 
   const me = useMe();
   const config = usePublicConfig();

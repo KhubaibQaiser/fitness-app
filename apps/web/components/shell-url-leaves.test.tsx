@@ -32,6 +32,31 @@ vi.mock('../../../packages/app/src/api', () => ({
   useRoster: () => ({ data: undefined, isPending: false, isError: false }),
   useClientDetail: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
 }));
+// The prerender draws no dock (`useInBrowser` is false there); a client render with the URL held models it, so
+// the gate stays false until the URL is known, then opens, as it does after hydration.
+const browser = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  let open = false;
+  return {
+    set: (next: boolean) => {
+      open = next;
+      listeners.forEach((l) => l());
+    },
+    open: () => open,
+    subscribe: (l: () => void) => {
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+  };
+});
+vi.mock('../../../packages/app/src/components/use-in-browser', async () => {
+  const { useSyncExternalStore } = await import('react');
+  return {
+    useInBrowser: () => useSyncExternalStore(browser.subscribe, browser.open, () => false),
+  };
+});
 vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
 }));
@@ -79,7 +104,10 @@ const urlUnknownUntil = (path: string) => {
     use(known);
     return path;
   };
-  return () => settle.resolve();
+  return () => {
+    settle.resolve();
+    browser.set(true);
+  };
 };
 
 const OUTER = '<i data-outer-fallback=""></i>';
@@ -126,6 +154,7 @@ describe('the frame never reads the URL while drawing', () => {
 
 let root: Root | undefined;
 afterEach(async () => {
+  browser.set(false);
   await act(async () => {
     root?.unmount();
     await Promise.resolve();

@@ -7,6 +7,7 @@ import type { Me, UnitPrefs } from '@gymos/contracts';
 import { setSolidBars, useSolidBars, useThemeMode } from '@gymos/platform';
 import { gdInitials, useReducedMotion } from '@gymos/ui';
 import { qk, useMe, useUpdateMe } from '../../api';
+import { useInBrowser } from '../../components/use-in-browser';
 import { useLogout } from '../auth/use-logout';
 import { useAppRouter } from '../shell/use-app-router';
 import {
@@ -44,8 +45,7 @@ export const useAccountScreen = () => {
   const { logout, logoutAll, isPending: signingOut, error: signOutError } = useLogout();
 
   // The server knows neither the window nor the theme: the screen draws after the first client frame.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useInBrowser();
 
   const loading = me.isPending;
   // A failed refetch keeps the last data on screen; only a first load that failed shows the note (state 3).

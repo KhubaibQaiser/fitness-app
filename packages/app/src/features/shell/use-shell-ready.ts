@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useReducedMotion } from '@gymos/ui';
+import { useInBrowser } from '../../components/use-in-browser';
 import { handoffTodayDraws } from '../handoff/handoff-spec';
 import { useHandoff } from '../handoff/use-handoff';
 
@@ -10,8 +10,7 @@ import { useHandoff } from '../handoff/use-handoff';
  * draw, so the navigation arrives with Today and not under the auth screen before it (auth design.md 7.9).
  */
 export const useShellReady = () => {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useInBrowser();
   const draws = handoffTodayDraws(useHandoff().phase, useReducedMotion());
   return mounted && draws;
 };
