@@ -13,6 +13,7 @@ import {
   usePublicConfig,
   useVitals,
 } from '../../api';
+import { useInBrowser } from '../../components/use-in-browser';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { clientHubPath, type ClientHubTabId } from '../client-detail/client-hub-tabs';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
@@ -102,9 +103,8 @@ export const useClientPage = (
   const notes = useClientNotes(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
-  // False on the server and the first client render, so markup that reads `desktop` matches before it switches.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  // False on the server and during hydration, so markup that reads `desktop` matches before it switches.
+  const hydrated = useInBrowser();
   const [section, setSection] = useState<ClientHubTabId>(initial);
   const [stuck, setStuck] = useState(false);
   const [say, setSay] = useState('');

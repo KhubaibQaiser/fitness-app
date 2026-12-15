@@ -37,10 +37,26 @@ describe('mount gates (no two-pass `mounted` flag)', () => {
     expect(code).not.toContain('setMounted');
   });
 
-  it('leaves no other effect-set mount flag in the app, except the places reported open', () => {
-    const open = ['features/client-page/use-client-page.ts'];
-    const found = sources('').filter((rel) => FLAG_EFFECT.test(read(rel)));
-    expect(found).toEqual(open);
+  it('gates Clients on useInBrowser and reads its address, day and counts as first state', () => {
+    const screen = read('features/clients/clients-screen.tsx');
+    const hook = read('features/clients/use-clients-screen.ts');
+    expect(screen).toContain('useInBrowser() ?');
+    expect(hook).not.toMatch(/\[mounted|setMounted|setToday|setLastCounts|\bmounted &&/);
+    expect(hook).toMatch(/\(\) =>\s*clientsCountsRead\(/);
+    expect(hook).toContain('clientsAddressRead(window.location.hash)');
+  });
+
+  it('reads the client page `hydrated` from useInBrowser', () => {
+    const code = read('features/client-page/use-client-page.ts');
+    expect(code).toContain('const hydrated = useInBrowser();');
+    expect(code).not.toContain('setHydrated');
+  });
+
+  it('leaves no effect-set mount flag anywhere in the app', () => {
+    const found = sources('').filter(
+      (rel) => FLAG_EFFECT.test(read(rel)) || /\bsetMounted\(/.test(read(rel)),
+    );
+    expect(found).toEqual([]);
   });
 
   it('draws nothing gated on the server: the server snapshot is false, as before', () => {
