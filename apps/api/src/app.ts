@@ -111,7 +111,15 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
 
   app.onError((error, c) => {
     if (error instanceof ProblemError) {
-      return problemResponse(c, error.status, error.code, error.title, error.detail);
+      return problemResponse(
+        c,
+        error.status,
+        error.code,
+        error.title,
+        error.detail,
+        undefined,
+        error.errors,
+      );
     }
     console.error(`[${c.get('requestId')}]`, error);
     return problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');

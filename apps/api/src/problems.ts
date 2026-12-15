@@ -1,5 +1,8 @@
 import { type Context } from 'hono';
 
+/** One failing field of a validation problem (RFC 9457 section 3, an extension member). */
+export type ProblemFieldError = { pointer: string; detail: string };
+
 type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 410 | 422 | 429 | 500;
 
 /**
@@ -13,6 +16,7 @@ export class ProblemError extends Error {
     readonly code: string,
     readonly title: string,
     readonly detail?: string,
+    readonly errors?: readonly ProblemFieldError[],
   ) {
     super(`${code}: ${title}`);
   }
@@ -26,6 +30,7 @@ export const problemResponse = (
   detail?: string,
   /** Whole seconds to wait: sent in the body and as the `Retry-After` header. */
   retryAfterSeconds?: number,
+  errors?: readonly ProblemFieldError[],
 ): Response => {
   const requestId: unknown = c.get('requestId');
   const body = {
@@ -35,6 +40,7 @@ export const problemResponse = (
     code,
     ...(detail !== undefined ? { detail } : {}),
     ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
+    ...(errors !== undefined ? { errors } : {}),
     ...(typeof requestId === 'string' ? { requestId } : {}),
   };
   return c.body(JSON.stringify(body), status, {
@@ -43,7 +49,16 @@ export const problemResponse = (
   });
 };
 
-/** A 422 for a request that failed validation; the detail lists each issue as `path: message`. */
+/** A JSON pointer (RFC 6901) in URI fragment form to the field an issue's path names: `#/clientId`, `#/a/0/b`. */
+const pointerOf = (path: readonly PropertyKey[]): string =>
+  path.length === 0
+    ? '#'
+    : `#/${path.map((k) => String(k).replaceAll('~', '~0').replaceAll('/', '~1')).join('/')}`;
+
+/**
+ * A 422 for a request that failed validation. `detail` lists each issue as `path: message` for people; `errors`
+ * names each failing field by JSON pointer, which is what a client matches on (RFC 9457 section 3).
+ */
 export const validationProblem = (
   issues: readonly { path: PropertyKey[]; message: string }[],
   title = 'Request validation failed',
@@ -53,4 +68,5 @@ export const validationProblem = (
     'VALIDATION_FAILED',
     title,
     issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+    issues.map((i) => ({ pointer: pointerOf(i.path), detail: i.message })),
   );

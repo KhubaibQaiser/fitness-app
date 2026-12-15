@@ -186,6 +186,22 @@
           "detail": {
             "type": "string"
           },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pointer": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": ["pointer", "detail"]
+            },
+            "description": "Validation failures (422): one per failing field, `pointer` a JSON pointer such as `#/clientId` (RFC 9457 section 3)."
+          },
           "retryAfterSeconds": {
             "type": "integer",
             "description": "Whole seconds to wait before trying again; also sent as the Retry-After header."

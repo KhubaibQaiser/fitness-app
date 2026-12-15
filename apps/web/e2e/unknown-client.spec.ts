@@ -40,12 +40,24 @@ const CLIENT_ROUTES = [
   '/dietary',
 ];
 
-type Mode = 'missing' | 'malformed' | 'offline' | 'server-error' | 'no-coach' | 'real-client';
+type Mode =
+  | 'missing'
+  | 'malformed'
+  | 'offline'
+  | 'server-error'
+  | 'no-coach'
+  | 'real-client'
+  | 'malformed-check-in';
 
-const problem = (status: number, code: string, title: string, detail?: string) => ({
+const problem = (
+  status: number,
+  code: string,
+  title: string,
+  errors?: { pointer: string; detail: string }[],
+) => ({
   status,
   contentType: 'application/problem+json',
-  json: { status, code, title, ...(detail === undefined ? {} : { detail }) },
+  json: { status, code, title, ...(errors === undefined ? {} : { errors }) },
 });
 
 /**
@@ -61,8 +73,18 @@ const stub = async (page: Page, mode: Mode) => {
     if (pathname === '/v1/me') return r.fulfill({ json: ME });
     if (mode === 'real-client' && pathname.startsWith('/v1/check-ins/'))
       return r.fulfill(problem(404, 'NOT_FOUND', 'Resource not found'));
+    if (mode === 'malformed-check-in' && pathname.startsWith('/v1/check-ins/'))
+      return r.fulfill(
+        problem(422, 'VALIDATION_FAILED', 'Request validation failed', [
+          { pointer: '#/id', detail: 'Invalid UUID' },
+        ]),
+      );
     // The client's own reads are still on their way (never answered): only the saved check-in's 404 is under test.
-    if (mode === 'real-client' && pathname.startsWith('/v1/clients/')) return;
+    if (
+      (mode === 'real-client' || mode === 'malformed-check-in') &&
+      pathname.startsWith('/v1/clients/')
+    )
+      return;
     if (pathname.startsWith(`/v1/clients/${ID}`)) {
       if (mode === 'offline') return r.abort('connectionrefused');
       if (mode === 'server-error') return r.fulfill(problem(500, 'INTERNAL', 'Server error'));
@@ -70,12 +92,9 @@ const stub = async (page: Page, mode: Mode) => {
         return r.fulfill(problem(403, 'COACH_REQUIRED', 'This action requires a coach account'));
       return mode === 'malformed'
         ? r.fulfill(
-            problem(
-              422,
-              'VALIDATION_FAILED',
-              'Request validation failed',
-              'clientId: Invalid UUID',
-            ),
+            problem(422, 'VALIDATION_FAILED', 'Request validation failed', [
+              { pointer: '#/clientId', detail: 'Invalid UUID' },
+            ]),
           )
         : r.fulfill(problem(404, 'NOT_FOUND', 'Resource not found'));
     }
@@ -104,6 +123,8 @@ for (const route of CLIENT_ROUTES) {
     expect(res?.status()).toBe(200);
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
     await expect(page.getByText(LOAD_ERROR)).toHaveCount(0);
+    // The 404 replaces the whole panel: the old top bar (its breadcrumbs and search) is gone too.
+    await expect(page.getByRole('banner')).toHaveCount(0);
     expect(new URL(page.url()).pathname).toBe(`/clients/${ID}${route}`);
     expect(await noindex(page)).toContain('noindex, nofollow');
     // The way back works: the 404's own button leaves for Clients.
@@ -152,6 +173,12 @@ test('a malformed client id (422 on clientId) shows the not-found screen', async
 
 test('an unknown saved check-in on a real client shows the not-found screen', async ({ page }) => {
   await stub(page, 'real-client');
+  await page.goto(`/clients/${ID}/check-ins/${ID}`);
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
+});
+
+test('a malformed check-in id (422 on id) shows the not-found screen', async ({ page }) => {
+  await stub(page, 'malformed-check-in');
   await page.goto(`/clients/${ID}/check-ins/${ID}`);
   await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
 });

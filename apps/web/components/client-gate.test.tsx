@@ -28,6 +28,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const invalid = (errors: { pointer: string; detail: string }[], detail = 'x') =>
+  Promise.reject(
+    new ApiError(422, 'VALIDATION_FAILED', 'Invalid', detail, undefined, undefined, errors),
+  );
 const gone = () => Promise.reject(new ApiError(404, 'NOT_FOUND', 'Not found'));
 const fine = () => Promise.resolve({} as never);
 
@@ -66,9 +70,17 @@ describe('the client gate', () => {
     expect(text).toBe('NOT FOUND');
   });
 
-  it('draws the 404 for a malformed client id (422 VALIDATION_FAILED on clientId)', async () => {
+  it('draws the 404 for a malformed client id (422 with a #/clientId pointer)', async () => {
+    const { text } = await draw(() => invalid([{ pointer: '#/clientId', detail: 'Invalid UUID' }]));
+    expect(text).toBe('NOT FOUND');
+  });
+
+  it('draws the 404 when the clientId pointer is one of several failures', async () => {
     const { text } = await draw(() =>
-      Promise.reject(new ApiError(422, 'VALIDATION_FAILED', 'Invalid', 'clientId: Invalid UUID')),
+      invalid([
+        { pointer: '#/name', detail: 'Required' },
+        { pointer: '#/clientId', detail: 'Invalid UUID' },
+      ]),
     );
     expect(text).toBe('NOT FOUND');
   });
@@ -79,9 +91,9 @@ describe('the client gate', () => {
     expect(text).toBe('NOT FOUND');
   });
 
-  it('draws the 404 for a malformed check-in id (422 on id)', async () => {
+  it('draws the 404 for a malformed check-in id (422 with a #/id pointer)', async () => {
     const { text } = await draw(fine, 'k1', () =>
-      Promise.reject(new ApiError(422, 'VALIDATION_FAILED', 'Invalid', 'id: Invalid UUID')),
+      invalid([{ pointer: '#/id', detail: 'Invalid UUID' }]),
     );
     expect(text).toBe('NOT FOUND');
   });
@@ -93,10 +105,15 @@ describe('the client gate', () => {
       'a 403 COACH_REQUIRED',
       () => Promise.reject(new ApiError(403, 'COACH_REQUIRED', 'Coach needed')),
     ],
-    // Only the id's own validation failure counts: any other 422 is a real problem.
+    // Only a pointer at the id counts, never the detail text.
+    ['another 422', () => invalid([{ pointer: '#/name', detail: 'Required' }])],
     [
-      'another 422',
-      () => Promise.reject(new ApiError(422, 'VALIDATION_FAILED', 'Invalid', 'name: Required')),
+      'a 422 whose detail text names the id but has no errors',
+      () => invalid([], 'clientId: Invalid UUID'),
+    ],
+    [
+      'a 422 pointing at the check-in id on the client read',
+      () => invalid([{ pointer: '#/id', detail: 'x' }]),
     ],
   ])('keeps the screen for %s', async (_name, answer) => {
     const { text } = await draw(answer);

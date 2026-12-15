@@ -50,13 +50,23 @@ describe('the coach route groups', () => {
     expect(sorted(panel)).toEqual(sorted(old));
   });
 
-  it('each group layout draws its frame', () => {
+  it('(viewport) draws its frame in the group layout', () => {
     expect(readFileSync(join(coach, '(viewport)', 'layout.tsx'), 'utf8')).toContain(
       '<FullViewportFrame>{children}</FullViewportFrame>',
     );
-    expect(readFileSync(join(coach, '(panel)', 'layout.tsx'), 'utf8')).toContain(
-      '<PanelFrame>{children}</PanelFrame>',
-    );
+  });
+
+  // The panel's frame is per subtree, so `[clientId]` can put its gate outside it (O365): there is no `(panel)`
+  // layout, and exactly one layout between `(panel)` and each panel page draws the frame.
+  it('every (panel) page has exactly one PanelFrame layout above it, and the group has none', () => {
+    expect(existsSync(join(coach, '(panel)', 'layout.tsx'))).toBe(false);
+    for (const dir of pageDirs(join(coach, '(panel)'))) {
+      const parts = dir.split('/');
+      const frames = parts
+        .map((_, i) => join(coach, '(panel)', ...parts.slice(0, i + 1), 'layout.tsx'))
+        .filter((file) => existsSync(file) && readFileSync(file, 'utf8').includes('<PanelFrame>'));
+      expect(frames, dir).toHaveLength(1);
+    }
   });
 
   it('the coach 404 draws the Glass Deck frame itself, under the coach layout and outside the groups', () => {
