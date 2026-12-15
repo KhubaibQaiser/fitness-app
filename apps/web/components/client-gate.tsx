@@ -2,6 +2,7 @@
 
 import { type ReactNode } from 'react';
 import { NotFoundDeckScreen } from '@gymos/app/features/not-found/not-found-deck-screen';
+import type { NotFoundPlacement } from '@gymos/app/features/not-found/not-found-spec';
 import { useClientGone } from './use-client-gone';
 
 /**
@@ -17,12 +18,12 @@ export const ClientGate = ({
 }: {
   clientId: string;
   checkInId?: string;
-  /** `panel` inside the old panel's frame (its `main` clears the sidebar, top bar and dock); the window by default. */
-  placement?: 'panel';
+  /** Passed straight to the screen, which owns the default (the window): `panel` inside the old panel's frame. */
+  placement?: NotFoundPlacement | undefined;
   children: ReactNode;
 }) =>
   useClientGone(clientId, checkInId) ? (
-    <NotFoundDeckScreen signedIn placement={placement ?? 'window'} />
+    <NotFoundDeckScreen signedIn placement={placement} />
   ) : (
     children
   );

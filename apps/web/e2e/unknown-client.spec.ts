@@ -189,18 +189,20 @@ test('a malformed check-in id (422 on id) shows the not-found screen', async ({ 
 
 // The 404 inside the old panel sits in the area under the top bar: the panel's `main` runs under the bar, so the
 // screen's own area starts below it and clears nothing twice (the window placement would sit off-centre).
+// `centred`: the column fits the area under the bar and is centred in it; `scrolls`: it is taller and scrolls.
 const VIEWPORTS = [
-  { name: '390x844', width: 390, height: 844 },
-  { name: '1440x900', width: 1440, height: 900 },
-  { name: '844x390 landscape', width: 844, height: 390 },
-];
+  { name: '390x844', width: 390, height: 844, expects: 'centred' },
+  { name: '1440x900', width: 1440, height: 900, expects: 'centred' },
+  { name: '844x390 landscape', width: 844, height: 390, expects: 'scrolls' },
+] as const;
 for (const vp of VIEWPORTS) {
   test(`the panel 404 is centred in the area under the top bar at ${vp.name}`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await stub(page, 'missing');
     await page.goto(`/clients/${ID}/plan`);
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
-    await page.waitForTimeout(1200); // the entrance has finished
+    // The entrance has finished when the title has risen to full opacity (auto-waiting, no fixed delay).
+    await expect(page.getByRole('heading', { name: TITLE })).toHaveCSS('opacity', '1');
     const m = await page.evaluate(() => {
       const box = (e: Element) => e.getBoundingClientRect();
       const title = document.querySelector('#gd-not-found-title') as HTMLElement;
@@ -223,6 +225,8 @@ for (const vp of VIEWPORTS) {
     const dx = (m.left + m.right) / 2 - (m.mainBox.left + m.mainBox.right) / 2;
     expect(Math.abs(dx)).toBeLessThanOrEqual(2);
     const fits = m.bottom - m.top <= m.mainBox.bottom - areaTop;
+    // The viewport's declared outcome first, so a regression cannot fall through to the other branch.
+    expect(fits ? 'centred' : 'scrolls').toBe(vp.expects);
     if (fits) {
       const dy = (m.top + m.bottom) / 2 - (areaTop + m.mainBox.bottom) / 2;
       expect(Math.abs(dy)).toBeLessThanOrEqual(2);
@@ -245,7 +249,11 @@ for (const vp of VIEWPORTS) {
         sc.scrollTop = 0;
         const startGap = first.getBoundingClientRect().top - bar;
         sc.scrollTop = sc.scrollHeight;
-        const endGap = innerHeight - last[last.length - 1]!.getBoundingClientRect().bottom;
+        // Against the panel's `main` (the dock sits below it), not the window.
+        const main = area.closest('main, [role=main]') as HTMLElement;
+        const endGap =
+          main.getBoundingClientRect().bottom -
+          last[last.length - 1]!.getBoundingClientRect().bottom;
         return { startGap, endGap };
       });
       expect(reach.startGap).toBeGreaterThanOrEqual(-2);

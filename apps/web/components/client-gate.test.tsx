@@ -42,6 +42,7 @@ const draw = async (
   clientAnswer: () => Promise<never>,
   checkInId?: string,
   checkInAnswer: () => Promise<never> = fine,
+  placement?: 'panel',
 ) => {
   const client = vi.spyOn(api.clients, 'detail').mockImplementation(clientAnswer);
   const checkIn = vi.spyOn(api.checkIns, 'get').mockImplementation(checkInAnswer);
@@ -53,7 +54,11 @@ const draw = async (
   act(() => {
     r.render(
       <QueryClientProvider client={queries}>
-        <gate.ClientGate clientId="c1" {...(checkInId === undefined ? {} : { checkInId })}>
+        <gate.ClientGate
+          clientId="c1"
+          {...(checkInId === undefined ? {} : { checkInId })}
+          {...(placement === undefined ? {} : { placement })}
+        >
           <p>SCREEN</p>
         </gate.ClientGate>
       </QueryClientProvider>,
@@ -76,6 +81,13 @@ describe('the client gate', () => {
     await draw(gone);
     expect(document.querySelector('[data-placement]')?.getAttribute('data-placement')).toBe(
       'window',
+    );
+  });
+
+  it('passes placement="panel" straight to the 404', async () => {
+    await draw(gone, undefined, fine, 'panel');
+    expect(document.querySelector('[data-placement]')?.getAttribute('data-placement')).toBe(
+      'panel',
     );
   });
 

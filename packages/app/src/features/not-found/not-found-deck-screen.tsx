@@ -55,7 +55,7 @@ export const NotFoundDeckScreen = ({
 }: {
   signedIn: boolean;
   /** `panel`: drawn inside the old panel's `main`, which already clears the sidebar, top bar and dock. */
-  placement?: NotFoundPlacement;
+  placement?: NotFoundPlacement | undefined;
 }) => {
   const m = useNotFoundScreen(signedIn, placement);
   const a = m.area;

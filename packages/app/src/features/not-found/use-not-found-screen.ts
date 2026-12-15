@@ -2,16 +2,10 @@
 
 import { useWindowDimensions, type TextStyle } from 'react-native';
 import { isWeb, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
-import {
-  gdBreakpoint,
-  gdFontFace,
-  glassDeckLook,
-  TABLET_RANGE_MIN_PX,
-  useGdColors,
-} from '@gymos/ui';
+import { gdBreakpoint, gdFontFace, glassDeckLook, useGdColors } from '@gymos/ui';
 import { useInBrowser } from '../../components/use-in-browser';
 import { authType } from '../auth/auth-spec';
-import { TOP_BAR_PHONE_PX, TOP_BAR_WIDE_PX } from '../shell/shell-styles';
+import { topBarPx } from '../shell/shell-styles';
 import { useAppRouter } from '../shell/use-app-router';
 import {
   notFoundActions,
@@ -52,10 +46,7 @@ export const useNotFoundScreen = (signedIn: boolean, placement: NotFoundPlacemen
     sizes: s,
     area:
       placement === 'panel'
-        ? notFoundPanelArea(
-            width >= TABLET_RANGE_MIN_PX ? TOP_BAR_WIDE_PX : TOP_BAR_PHONE_PX,
-            insets,
-          )
+        ? notFoundPanelArea(topBarPx(width), insets)
         : notFoundArea(breakpoint, signedIn, insets),
     wordmark: [
       authType(breakpoint).wordmark,
