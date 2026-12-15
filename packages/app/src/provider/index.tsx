@@ -28,9 +28,11 @@ export const AppProviders = ({
           queries: {
             staleTime: 15_000,
             retry: (failureCount, error) => {
-              // Never retry gate/authz failures — redirect handles those.
+              // Never retry gate/authz failures — redirect handles those — nor a request the API rejected as
+              // invalid (422, e.g. a malformed id): the same request gets the same answer (ADR-0028 O365).
               const status = (error as { status?: number }).status;
-              if (status === 401 || status === 403 || status === 404) return false;
+              if (status === 401 || status === 403 || status === 404 || status === 422)
+                return false;
               return failureCount < 2;
             },
           },

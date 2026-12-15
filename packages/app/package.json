@@ -32,6 +32,7 @@
     "./features/not-found/not-found-deck-screen": "./src/features/not-found/not-found-deck-screen.tsx",
     "./features/today-deck/today-deck-screen": "./src/features/today-deck/today-deck-screen.tsx",
     "./features/clients/clients-deck": "./src/features/clients/clients-deck.tsx",
+    "./features/clients/clients-deck-route": "./src/features/clients/clients-deck-route.ts",
     "./features/client-page/client-page-screen": "./src/features/client-page/client-page-screen.tsx",
     "./features/tools-deck/tools-screen": "./src/features/tools-deck/tools-screen.tsx",
     "./features/account/account-screen": "./src/features/account/account-screen.tsx",
