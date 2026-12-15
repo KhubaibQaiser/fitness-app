@@ -509,7 +509,7 @@ Search, chip and order live in the address fragment: `#q={query}&show={attention
 
 "{N} clients." / "{N} client." or "{N} matches for {query}." / "{N} match for {query}." (600 ms after typing, and on a chip or clear); "Order: {label}"; "{name}. {status line}." (selection, arrow keys); "{name}. Client page, stand-in." (open; the real page's words are S04's); "Back to clients."; "Stand-in: the intake flow would start here." As built (pull request 397), opening says nothing of its own: the client page takes over (7.7). As built (pull request 410): "No client selected" is said once when it first shows and again when a page closes.
 
-Nothing is announced on load; a filter restored from the address is shown by the pressed chip (WCAG 4.1.3: status messages are for changes). Owner ruling, 2026-12-15.
+The count is not announced on load; a filter restored from the address is shown by the pressed chip (WCAG 4.1.3: status messages are for changes; owner ruling, 2026-12-15). On desktop, "No client selected" is still said once when it first shows (above).
 
 ### 9.3 Focus order
 

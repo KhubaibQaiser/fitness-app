@@ -7,7 +7,7 @@ import { useInBrowser } from '../../components/use-in-browser';
 const src = fileURLToPath(new URL('../../', import.meta.url));
 const read = (rel: string) => readFileSync(`${src}${rel}`, 'utf8');
 
-// The screens whose "draw after the first client frame" gate reads `useInBrowser`, so a client navigation draws on its
+// The screens whose draw gate (after hydration on a hard load, the first commit of a client navigation) reads `useInBrowser`, so a client navigation draws on its
 // first commit (ADR-0028 follow-up). Each hook names the gate `mounted` and sets no flag in an effect.
 const GATED = [
   'features/check-in-deck/use-check-in-screen.ts',
@@ -21,6 +21,8 @@ const GATED = [
 
 // An effect that sets a flag to true on mount, plain or braced, with other statements before or after it: no `if`
 // guard before the set, no other effect in between, and `[]` as its deps.
+// The scan skips: an effect with an `if` in its body, bodies over 300 characters, deps on their own line, and any
+// folder but `packages/app/src`.
 const BODY = '(?:(?!use(?:Layout)?Effect|if \\()[^])';
 const FLAG_EFFECT = new RegExp(
   `use(?:Layout)?Effect\\(\\s*\\(\\)\\s*=>\\s*\\{?${BODY}{0,300}?set\\w+\\(true\\)${BODY}{0,300}?\\},?\\s*\\[\\]\\)|useEffect\\(\\(\\) => set\\w+\\(true\\), \\[\\]\\)`,

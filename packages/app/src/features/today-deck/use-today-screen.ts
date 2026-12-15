@@ -72,7 +72,7 @@ export const useTodayScreen = () => {
     waiting,
     heroVeil,
     registerToken,
-    // Drawn only after mount (the gate above), so the server and the client never disagree on the day.
+    // Drawn only once `mounted` (the gate above: after hydration, or the first commit of a client navigation), so the server and the client never disagree on the day.
     date: new Date().toLocaleDateString('en-GB', {
       weekday: 'long',
       day: 'numeric',

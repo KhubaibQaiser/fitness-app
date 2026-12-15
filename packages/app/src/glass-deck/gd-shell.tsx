@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { useGdShell } from './use-gd-shell';
 
 export type GdShellProps = {
-  /** False until the shell knows the window (its first client frame): no navigation is drawn before that. */
+  /** False until the shell knows the window (after hydration on a hard load; true on the first commit of a client
+   * navigation): no navigation is drawn before that. */
   ready: boolean;
   /** The dock (`GdDock`); `enters` is false when it is only re-seated across 1024 (9.33). Drawn only when `ready`. */
   dock: (enters: boolean) => ReactNode;
