@@ -29,7 +29,7 @@ const web = (css: object) => (isWeb ? css : {}) as TextStyle;
  * the ways back and the entrance. The parts mount after hydration on a hard load and on the first commit of a
  * client navigation (the window is unknown on the server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
  */
-export const useNotFoundScreen = (signedIn: boolean, placement: NotFoundPlacement = 'window') => {
+export const useNotFoundScreen = (signedIn: boolean, placement: NotFoundPlacement) => {
   const c = useGdColors();
   const { width } = useWindowDimensions();
   const breakpoint = gdBreakpoint(width);

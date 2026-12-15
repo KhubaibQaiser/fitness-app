@@ -196,12 +196,13 @@ const VIEWPORTS = [
   { name: '844x390 landscape', width: 844, height: 390, expects: 'scrolls' },
 ] as const;
 for (const vp of VIEWPORTS) {
-  test(`the panel 404 is centred in the area under the top bar at ${vp.name}`, async ({ page }) => {
+  test(`the panel 404 is ${vp.expects} under the top bar at ${vp.name}`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await stub(page, 'missing');
     await page.goto(`/clients/${ID}/plan`);
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
-    // The entrance has finished when the title has risen to full opacity (auto-waiting, no fixed delay).
+    // Wait until the title has appeared (auto-waiting, no fixed delay). The column's box, which is what is measured,
+    // is not moved by the entrance's transforms, so later parts still easing in cannot skew it.
     await expect(page.getByRole('heading', { name: TITLE })).toHaveCSS('opacity', '1');
     const m = await page.evaluate(() => {
       const box = (e: Element) => e.getBoundingClientRect();

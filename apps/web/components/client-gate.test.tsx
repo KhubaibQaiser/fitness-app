@@ -13,7 +13,7 @@ import type * as GateModule from './client-gate';
 
 vi.mock('@gymos/app/features/not-found/not-found-deck-screen', () => ({
   NotFoundDeckScreen: ({ placement }: { placement?: string }) => (
-    <p data-placement={placement ?? 'window'}>NOT FOUND</p>
+    <p data-placement={placement ?? 'unset'}>NOT FOUND</p>
   ),
 }));
 
@@ -77,10 +77,10 @@ describe('the client gate', () => {
     expect(text).toBe('NOT FOUND');
   });
 
-  it('places the 404 for the whole window by default, and for the panel when told', async () => {
+  it('leaves the default placement to the screen', async () => {
     await draw(gone);
     expect(document.querySelector('[data-placement]')?.getAttribute('data-placement')).toBe(
-      'window',
+      'unset',
     );
   });
 
