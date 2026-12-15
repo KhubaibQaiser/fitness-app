@@ -44,7 +44,7 @@ export const useAccountScreen = () => {
   const solid = useSolidBars();
   const { logout, logoutAll, isPending: signingOut, error: signOutError } = useLogout();
 
-  // The server knows neither the window nor the theme: the screen draws after the first client frame.
+  // The server knows neither the window nor the theme: the screen draws after hydration on a hard load, and on the first commit of a client navigation.
   const mounted = useInBrowser();
 
   const loading = me.isPending;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, Suspense, use, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
@@ -32,31 +32,6 @@ vi.mock('../../../packages/app/src/api', () => ({
   useRoster: () => ({ data: undefined, isPending: false, isError: false }),
   useClientDetail: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
 }));
-// The prerender draws no dock (`useInBrowser` is false there); a client render with the URL held models it, so
-// the gate stays false until the URL is known, then opens, as it does after hydration.
-const browser = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  let open = false;
-  return {
-    set: (next: boolean) => {
-      open = next;
-      listeners.forEach((l) => l());
-    },
-    open: () => open,
-    subscribe: (l: () => void) => {
-      listeners.add(l);
-      return () => {
-        listeners.delete(l);
-      };
-    },
-  };
-});
-vi.mock('../../../packages/app/src/components/use-in-browser', async () => {
-  const { useSyncExternalStore } = await import('react');
-  return {
-    useInBrowser: () => useSyncExternalStore(browser.subscribe, browser.open, () => false),
-  };
-});
 vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
 }));
@@ -104,10 +79,7 @@ const urlUnknownUntil = (path: string) => {
     use(known);
     return path;
   };
-  return () => {
-    settle.resolve();
-    browser.set(true);
-  };
+  return () => settle.resolve();
 };
 
 const OUTER = '<i data-outer-fallback=""></i>';
@@ -154,7 +126,6 @@ describe('the frame never reads the URL while drawing', () => {
 
 let root: Root | undefined;
 afterEach(async () => {
-  browser.set(false);
   await act(async () => {
     root?.unmount();
     await Promise.resolve();
@@ -163,26 +134,58 @@ afterEach(async () => {
   document.body.innerHTML = '';
 });
 
+const tree = (node: ReactNode) => (
+  <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+    <Suspense fallback={<i data-outer-fallback="" />}>
+      <shell.AppShell>{node}</shell.AppShell>
+    </Suspense>
+  </ui.TamaguiProvider>
+);
+
+/** What React recovered from while hydrating; each case says which it expects. */
+const recoverable: string[] = [];
+
+/** The server's HTML in a host, then hydrated: the real `useInBrowser` is false for the hydration, true after it. */
+const hydrate = async (node: ReactNode) => {
+  recoverable.length = 0;
+  const host = document.createElement('div');
+  host.innerHTML = renderToString(tree(node));
+  document.body.append(host);
+  await act(async () => {
+    root = hydrateRoot(host, tree(node), {
+      onRecoverableError: (error) => recoverable.push(String(error)),
+    });
+    await Promise.resolve();
+  });
+  return host;
+};
+
+describe('the dock and the real useInBrowser', () => {
+  it('is absent from the server HTML and present after hydration', async () => {
+    url.read = () => '/';
+    const node = (
+      <deck.FullViewportFrame>
+        <p>Screen</p>
+      </deck.FullViewportFrame>
+    );
+    expect(renderToString(tree(node))).not.toContain('aria-label="Main"');
+    const host = await hydrate(node);
+    expect(host.querySelector('[aria-label="Main"]')).not.toBeNull();
+    expect(recoverable).toEqual([]);
+  });
+});
+
 describe("the panel's RouteBar leaf (O363)", () => {
   it('draws the bar without the title until the URL is known, then the title, Close and crumbs', async () => {
     const known = urlUnknownUntil('/clients/c1/vitals/new');
-    const host = document.createElement('div');
-    document.body.append(host);
-    root = createRoot(host);
-    const r = root;
-    await act(async () => {
-      r.render(
-        <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-          <shell.AppShell>
-            <panel.PanelFrame>
-              <p>Screen</p>
-            </panel.PanelFrame>
-          </shell.AppShell>
-        </ui.TamaguiProvider>,
-      );
-      await Promise.resolve();
-    });
-    const banner = () => document.querySelector('[role="banner"]');
+    const host = await hydrate(
+      <panel.PanelFrame>
+        <p>Screen</p>
+      </panel.PanelFrame>,
+    );
+    // The prerender suspends on the unknown URL, so React replaces its aborted HTML on the client: that, and only that.
+    expect(recoverable.every((e) => e.includes('Switched to client rendering'))).toBe(true);
+    const banner = () => host.querySelector('[role="banner"]');
     expect(banner()).not.toBeNull();
     expect(banner()?.querySelector('[aria-label^="Search clients"]')).not.toBeNull();
     expect(banner()?.textContent).not.toContain('Vitals');

@@ -9,7 +9,7 @@ import { useWebPathname } from './use-web-pathname';
 
 /**
  * The shell's one navigation (shared 9.3, 9.33): the current item from the URL, and where a press goes. Read only
- * by the dock, which draws after the first client frame (`useShellReady`), so the URL is never read while Next
+ * by the dock, which draws after hydration on a hard load, and on the first commit of a client navigation (`useShellReady`), so the URL is never read while Next
  * builds a static shell (ADR-0028 W4-shell v2). A press moves the thumb at once and the route follows; if the
  * route does not change, the thumb goes back to the route's item when the navigation settles. `fixed` names the
  * item for a page outside the five (the dev fixture).

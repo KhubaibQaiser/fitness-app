@@ -23,8 +23,8 @@ const web = (css: object) => (isWeb ? css : {}) as TextStyle;
 
 /**
  * What the 404 draws from (inbox design.md 5.12, 5.13): the width's sizes and area, the colours, the type,
- * the ways back and the entrance. The parts mount after the first client frame (the window is unknown on the
- * server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
+ * the ways back and the entrance. The parts mount after hydration on a hard load, and on the first commit of a client navigation (the window is
+ * unknown on the server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
  */
 export const useNotFoundScreen = (signedIn: boolean) => {
   const c = useGdColors();

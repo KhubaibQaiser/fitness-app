@@ -38,7 +38,7 @@ export const useToolsScreen = () => {
   const failed = !loading && (me.isError || config.isError);
   const units = unitPrefsFrom(me.data, config.data);
 
-  // The server knows neither the window nor the theme: the screen draws after the first client frame.
+  // The server knows neither the window nor the theme: the screen draws after hydration on a hard load, and on the first commit of a client navigation.
   const mounted = useInBrowser();
   const [calc, setCalc] = useState<ToolsCalc>('tdee');
   // The weight starts in the coach's unit (75 kg or 165 lb), once the units are known.

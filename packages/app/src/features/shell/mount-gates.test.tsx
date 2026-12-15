@@ -19,8 +19,22 @@ const GATED = [
   'features/shell/use-shell-ready.ts',
 ];
 
-// An effect that only flips a flag on mount: `useEffect(() => setX(true), [])`.
-const FLAG_EFFECT = /useEffect\(\(\) => set\w+\(true\), \[\]\)/;
+// An effect that sets a flag to true on mount, plain or braced, with other statements before or after it: no `if`
+// guard before the set, no other effect in between, and `[]` as its deps.
+const BODY = '(?:(?!use(?:Layout)?Effect|if \\()[^])';
+const FLAG_EFFECT = new RegExp(
+  `use(?:Layout)?Effect\\(\\s*\\(\\)\\s*=>\\s*\\{?${BODY}{0,300}?set\\w+\\(true\\)${BODY}{0,300}?\\},?\\s*\\[\\]\\)|useEffect\\(\\(\\) => set\\w+\\(true\\), \\[\\]\\)`,
+);
+
+// Effects the scan finds that are not mount gates, each with the reason.
+const NOT_GATES: Record<string, string> = {
+  'features/handoff/use-handoff-gate.ts':
+    'tells the hand-off store the route mounted (a store call, not state that gates a draw)',
+  'features/today-deck/use-today-handoff-face.ts':
+    'a timer: the hand-off face draws at a set time after sign-in',
+  'features/today-deck/use-token-row.ts':
+    'rAF timing: scroll animates only after the first frame settled',
+};
 
 const sources = (dir: string): string[] =>
   readdirSync(`${src}${dir}`).flatMap((name) => {
@@ -40,7 +54,7 @@ describe('mount gates (no two-pass `mounted` flag)', () => {
   it('gates Clients on useInBrowser and reads its address, day and counts as first state', () => {
     const screen = read('features/clients/clients-screen.tsx');
     const hook = read('features/clients/use-clients-screen.ts');
-    expect(screen).toContain('useInBrowser() ?');
+    expect(screen).toContain('{inBrowser ? <ClientsScreenBrowser');
     expect(hook).not.toMatch(/\[mounted|setMounted|setToday|setLastCounts|\bmounted &&/);
     expect(hook).toMatch(/\(\) =>\s*clientsCountsRead\(/);
     expect(hook).toContain('clientsAddressRead(window.location.hash)');
@@ -52,11 +66,19 @@ describe('mount gates (no two-pass `mounted` flag)', () => {
     expect(code).not.toContain('setHydrated');
   });
 
-  it('leaves no effect-set mount flag anywhere in the app', () => {
+  it('leaves no effect-set mount flag anywhere in the app, except the listed non-gates', () => {
     const found = sources('').filter(
       (rel) => FLAG_EFFECT.test(read(rel)) || /\bsetMounted\(/.test(read(rel)),
     );
-    expect(found).toEqual([]);
+    expect(found).toEqual(Object.keys(NOT_GATES).sort());
+  });
+
+  it.each([
+    ['plain', 'useEffect(() => setMounted(true), []);'],
+    ['braced', 'useEffect(() => {\n  setMounted(true);\n}, []);'],
+    ['multi-statement', 'useLayoutEffect(() => {\n  setToday(day());\n  setReady(true);\n}, []);'],
+  ])('the scan catches a %s effect flag', (_name, code) => {
+    expect(FLAG_EFFECT.test(code)).toBe(true);
   });
 
   it('draws nothing gated on the server: the server snapshot is false, as before', () => {
