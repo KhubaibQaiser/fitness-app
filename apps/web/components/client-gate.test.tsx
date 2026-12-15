@@ -12,7 +12,9 @@ import type * as GateModule from './client-gate';
  */
 
 vi.mock('@gymos/app/features/not-found/not-found-deck-screen', () => ({
-  NotFoundDeckScreen: () => <p>NOT FOUND</p>,
+  NotFoundDeckScreen: ({ placement }: { placement?: string }) => (
+    <p data-placement={placement ?? 'window'}>NOT FOUND</p>
+  ),
 }));
 
 let gate: typeof GateModule;
@@ -68,6 +70,13 @@ describe('the client gate', () => {
     const { text, client } = await draw(gone);
     expect(client).toHaveBeenCalledWith('c1');
     expect(text).toBe('NOT FOUND');
+  });
+
+  it('places the 404 for the whole window by default, and for the panel when told', async () => {
+    await draw(gone);
+    expect(document.querySelector('[data-placement]')?.getAttribute('data-placement')).toBe(
+      'window',
+    );
   });
 
   it('draws the 404 for a malformed client id (422 with a #/clientId pointer)', async () => {

@@ -12,9 +12,17 @@ import { useClientGone } from './use-client-gone';
 export const ClientGate = ({
   clientId,
   checkInId,
+  placement,
   children,
 }: {
   clientId: string;
   checkInId?: string;
+  /** `panel` inside the old panel's frame (its `main` clears the sidebar, top bar and dock); the window by default. */
+  placement?: 'panel';
   children: ReactNode;
-}) => (useClientGone(clientId, checkInId) ? <NotFoundDeckScreen signedIn /> : children);
+}) =>
+  useClientGone(clientId, checkInId) ? (
+    <NotFoundDeckScreen signedIn placement={placement ?? 'window'} />
+  ) : (
+    children
+  );

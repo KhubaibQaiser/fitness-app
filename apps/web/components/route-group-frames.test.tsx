@@ -79,7 +79,7 @@ describe('the coach route groups', () => {
       join(coach, '(panel)', 'clients', '[clientId]', 'layout.tsx'),
       'utf8',
     );
-    expect(source).toContain('<ClientGate clientId={clientId}>');
+    expect(source).toContain('<ClientGate clientId={clientId} placement="panel">');
     expect(source).not.toMatch(/<(PanelFrame|FullViewportFrame)>/);
   });
 

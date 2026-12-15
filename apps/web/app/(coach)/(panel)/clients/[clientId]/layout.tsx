@@ -16,7 +16,11 @@ const Layout = ({
   params: Promise<{ clientId: string }>;
 }) => {
   const { clientId } = use(params);
-  return <ClientGate clientId={clientId}>{children}</ClientGate>;
+  return (
+    <ClientGate clientId={clientId} placement="panel">
+      {children}
+    </ClientGate>
+  );
 };
 
 export default Layout;

@@ -13,9 +13,9 @@ import { usePaletteShortcut } from './use-command-palette';
 /**
  * The web coach shell (F6, ADR-0020: screens stay shared, only the shell splits). Native draws its own tabs and
  * stacks in `apps/mobile/app/(coach)/`. One frame for every signed-in route, with the Glass Deck navigation
- * mounted once above the screens (shared 9.3, 9.33). The frame inside it is the route's layout (ADR-0028
- * W4-shell v2, O362): `(coach)/(viewport)` draws a Glass Deck screen's `<main>` (ruling O210), and
- * `(coach)/(panel)` the old panel with its top bar. Nothing here reads the URL while drawing, and nothing waits around `children`.
+ * mounted once above the screens (shared 9.3, 9.33). The frame inside it is the route's group layout (ADR-0028
+ * W4-shell v2, O362): `(coach)/(viewport)` draws a Glass Deck screen's `<main>` (ruling O210), `(coach)/(panel)`
+ * the old panel with its top bar. Nothing here reads the URL while drawing, and nothing waits around `children`.
  */
 export const AppShell = ({ children }: { children: ReactNode }) => {
   const palette = usePaletteShortcut();

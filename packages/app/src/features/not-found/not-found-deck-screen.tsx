@@ -7,7 +7,12 @@ import { GdButton } from '../../glass-deck/gd-button';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { AuthThemeToggle } from '../auth/auth-theme-toggle';
 import { NotFoundDeck } from './not-found-deck';
-import { NOT_FOUND_BUTTON_GAP, NOT_FOUND_COPY, NOT_FOUND_PAD } from './not-found-spec';
+import {
+  NOT_FOUND_BUTTON_GAP,
+  NOT_FOUND_COPY,
+  NOT_FOUND_PAD,
+  type NotFoundPlacement,
+} from './not-found-spec';
 import {
   NOT_FOUND_RING_CLASS,
   NOT_FOUND_SKY_CLASS,
@@ -44,8 +49,15 @@ const veil = (vig: string) =>
  * title, one line and the ways back. Signed in it sits in the shell's main landmark with the dock; signed out
  * it is the window, with the wordmark and the theme button. Web; the native 404 is not rebuilt yet.
  */
-export const NotFoundDeckScreen = ({ signedIn }: { signedIn: boolean }) => {
-  const m = useNotFoundScreen(signedIn);
+export const NotFoundDeckScreen = ({
+  signedIn,
+  placement = 'window',
+}: {
+  signedIn: boolean;
+  /** `panel`: drawn inside the old panel's `main`, which already clears the sidebar, top bar and dock. */
+  placement?: NotFoundPlacement;
+}) => {
+  const m = useNotFoundScreen(signedIn, placement);
   const a = m.area;
   return (
     <Box

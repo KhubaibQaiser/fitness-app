@@ -186,3 +186,70 @@ test('a malformed check-in id (422 on id) shows the not-found screen', async ({ 
   await page.goto(`/clients/${ID}/check-ins/${ID}`);
   await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
 });
+
+// The 404 inside the old panel sits in the area under the top bar: the panel's `main` runs under the bar, so the
+// screen's own area starts below it and clears nothing twice (the window placement would sit off-centre).
+const VIEWPORTS = [
+  { name: '390x844', width: 390, height: 844 },
+  { name: '1440x900', width: 1440, height: 900 },
+  { name: '844x390 landscape', width: 844, height: 390 },
+];
+for (const vp of VIEWPORTS) {
+  test(`the panel 404 is centred in the area under the top bar at ${vp.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await stub(page, 'missing');
+    await page.goto(`/clients/${ID}/plan`);
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
+    await page.waitForTimeout(1200); // the entrance has finished
+    const m = await page.evaluate(() => {
+      const box = (e: Element) => e.getBoundingClientRect();
+      const title = document.querySelector('#gd-not-found-title') as HTMLElement;
+      const area = title.closest('[role=region]') as HTMLElement;
+      const main = area.closest('main, [role=main]') as HTMLElement;
+      const bar = (document.querySelector('[role=banner]') as HTMLElement).getBoundingClientRect();
+      // The column the area centres: the deck, the words and the buttons (the screen's own spacing is inside it).
+      const column = box(title.parentElement as Element);
+      const { top, bottom, left, right } = column;
+      return {
+        barBottom: bar.bottom,
+        mainBox: { left: box(main).left, right: box(main).right, bottom: box(main).bottom },
+        top,
+        bottom,
+        left,
+        right,
+      };
+    });
+    const areaTop = m.barBottom;
+    const dx = (m.left + m.right) / 2 - (m.mainBox.left + m.mainBox.right) / 2;
+    expect(Math.abs(dx)).toBeLessThanOrEqual(2);
+    const fits = m.bottom - m.top <= m.mainBox.bottom - areaTop;
+    if (fits) {
+      const dy = (m.top + m.bottom) / 2 - (areaTop + m.mainBox.bottom) / 2;
+      expect(Math.abs(dy)).toBeLessThanOrEqual(2);
+    } else {
+      // A short window scrolls: the start of the content clears the bar and its end reaches the area's end.
+      const reach = await page.evaluate(() => {
+        const area = (document.querySelector('#gd-not-found-title') as HTMLElement).closest(
+          '[role=region]',
+        ) as HTMLElement;
+        const sc = [area, ...area.querySelectorAll('*')].find(
+          (e) =>
+            e.scrollHeight > e.clientHeight + 2 &&
+            /auto|scroll/.test(getComputedStyle(e).overflowY),
+        ) as HTMLElement;
+        const bar = (document.querySelector('[role=banner]') as HTMLElement).getBoundingClientRect()
+          .bottom;
+        const first = (document.querySelector('#gd-not-found-title') as HTMLElement)
+          .previousElementSibling as Element;
+        const last = area.querySelectorAll('[role=link]');
+        sc.scrollTop = 0;
+        const startGap = first.getBoundingClientRect().top - bar;
+        sc.scrollTop = sc.scrollHeight;
+        const endGap = innerHeight - last[last.length - 1]!.getBoundingClientRect().bottom;
+        return { startGap, endGap };
+      });
+      expect(reach.startGap).toBeGreaterThanOrEqual(-2);
+      expect(reach.endGap).toBeGreaterThanOrEqual(-2);
+    }
+  });
+}

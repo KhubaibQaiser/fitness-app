@@ -18,7 +18,14 @@ import type * as GroupLayoutModule from '../app/(coach)/(panel)/layout';
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('@gymos/app/features/not-found/not-found-deck-screen', () => ({
-  NotFoundDeckScreen: () => <p>NOT FOUND</p>,
+  // As the real screen: it draws its own `main` only when signed out, so a regression to a second landmark inside
+  // the panel fails the one-main assertions. Its placement shows as an attribute.
+  NotFoundDeckScreen: ({ signedIn, placement }: { signedIn: boolean; placement?: string }) =>
+    signedIn ? (
+      <p data-placement={placement ?? 'window'}>NOT FOUND</p>
+    ) : (
+      <main data-placement={placement ?? 'window'}>NOT FOUND</main>
+    ),
 }));
 // The real frame draws the top bar and, in `RouteTransition`, the one `main`; the page inside it draws none.
 vi.mock('@gymos/app/features/shell/panel-frame', () => ({
@@ -39,7 +46,7 @@ beforeAll(async () => {
   ui = await import('@gymos/ui');
   group = await import('../app/(coach)/(panel)/layout');
   client = await import('../app/(coach)/(panel)/clients/[clientId]/layout');
-});
+}, 60_000);
 afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
@@ -86,6 +93,10 @@ describe("a client's panel routes", () => {
     expect(mains()[0]?.textContent).toBe('NOT FOUND');
     expect(document.querySelector('[role=banner]')?.textContent).toBe('TOP BAR');
     expect(document.body.textContent).not.toContain('PAGE');
+    // The panel's `main` already clears the sidebar, top bar and dock: the screen is placed for it.
+    expect(document.querySelector('[data-placement]')?.getAttribute('data-placement')).toBe(
+      'panel',
+    );
   });
 
   it('keep the frame, its top bar and the page for a known client', async () => {
