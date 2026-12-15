@@ -138,6 +138,19 @@ type RequestOptions = {
 const parseProblem = async (response: Response): Promise<T.Problem | null> =>
   (await response.json().catch(() => null)) as T.Problem | null;
 
+/** `errors` as the API sends it, or undefined when it is not an array of `{ pointer, detail }` strings. */
+const fieldErrorsOf = (value: unknown): { pointer: string; detail: string }[] | undefined =>
+  Array.isArray(value) &&
+  value.every(
+    (e: unknown) =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as { pointer?: unknown }).pointer === 'string' &&
+      typeof (e as { detail?: unknown }).detail === 'string',
+  )
+    ? (value as { pointer: string; detail: string }[])
+    : undefined;
+
 const throwApiError = async (response: Response): Promise<never> => {
   const problem = await parseProblem(response);
   throw new ApiError(
@@ -147,7 +160,7 @@ const throwApiError = async (response: Response): Promise<never> => {
     problem?.detail,
     problem?.requestId,
     problem?.retryAfterSeconds,
-    problem?.errors,
+    fieldErrorsOf(problem?.errors),
   );
 };
 

@@ -125,6 +125,8 @@ for (const route of CLIENT_ROUTES) {
     await expect(page.getByText(LOAD_ERROR)).toHaveCount(0);
     // The 404 replaces the whole panel: the old top bar (its breadcrumbs and search) is gone too.
     await expect(page.getByRole('banner')).toHaveCount(0);
+    // ...and the page keeps exactly one main landmark.
+    await expect(page.getByRole('main')).toHaveCount(1);
     expect(new URL(page.url()).pathname).toBe(`/clients/${ID}${route}`);
     expect(await noindex(page)).toContain('noindex, nofollow');
     // The way back works: the 404's own button leaves for Clients.

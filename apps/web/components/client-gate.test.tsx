@@ -108,6 +108,10 @@ describe('the client gate', () => {
     // Only a pointer at the id counts, never the detail text.
     ['another 422', () => invalid([{ pointer: '#/name', detail: 'Required' }])],
     [
+      'a 422 with no errors member',
+      () => Promise.reject(new ApiError(422, 'VALIDATION_FAILED', 'Invalid', 'x')),
+    ],
+    [
       'a 422 whose detail text names the id but has no errors',
       () => invalid([], 'clientId: Invalid UUID'),
     ],

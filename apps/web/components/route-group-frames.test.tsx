@@ -6,7 +6,7 @@ import { ROUTE_MAP } from '../../../packages/app/src/features/shell/route-map';
 
 /**
  * ADR-0028 W4-shell v2 (O362): the frame of a coach route is its place in the route tree. `(coach)/(viewport)`
- * draws the Glass Deck `<main>` (`RouteEntry.fullViewport`), `(coach)/(panel)` the old panel with its top bar.
+ * draws the Glass Deck `<main>` (`RouteEntry.fullViewport`), each `(coach)/(panel)` subtree the old panel with its top bar.
  * Each row of the route map has one page, in the group its row names, and the coach 404's catch-all is in
  * `(viewport)`. Nothing is drawn from a store or a slot, and no layout puts a boundary around its children.
  */
