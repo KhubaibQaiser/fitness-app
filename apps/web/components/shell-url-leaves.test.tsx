@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, Suspense, use, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
@@ -14,7 +14,7 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 
 /**
  * ADR-0028 W4-shell v2: the shell and its frames draw without the URL, which Next cannot read while it builds the
- * static shell of a `[clientId]` route. Only leaves read it: the dock (after mount), the panel's `RouteBar` (O363),
+ * static shell of a `[clientId]` route. Only leaves read it: the dock (after hydration on a hard load, at once on a client navigation), the panel's `RouteBar` (O363),
  * and the clients deck; the panel's route transition reads none (`transitionTypes`, PR 508). Here
  * the URL suspends, as it does in that prerender, and the frame must still draw.
  */
@@ -83,14 +83,15 @@ const urlUnknownUntil = (path: string) => {
 };
 
 const OUTER = '<i data-outer-fallback=""></i>';
-const serve = (node: ReactNode) =>
-  renderToString(
-    <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-      <Suspense fallback={<i data-outer-fallback="" />}>
-        <shell.AppShell>{node}</shell.AppShell>
-      </Suspense>
-    </ui.TamaguiProvider>,
-  );
+const tree = (node: ReactNode) => (
+  <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+    <Suspense fallback={<i data-outer-fallback="" />}>
+      <shell.AppShell>{node}</shell.AppShell>
+    </Suspense>
+  </ui.TamaguiProvider>
+);
+
+const serve = (node: ReactNode) => renderToString(tree(node));
 
 describe('the frame never reads the URL while drawing', () => {
   it('the Glass Deck frame: the shell and its main draw, and no dock, while the URL is unknown', () => {
@@ -103,7 +104,7 @@ describe('the frame never reads the URL while drawing', () => {
     expect(html).not.toContain(OUTER);
     expect(html).toMatch(/id="main"[^>]*role="main"|role="main"[^>]*id="main"/);
     expect(html).toContain('<p>Screen</p>');
-    // The dock reads the URL; it draws only after mount, never on the server.
+    // The dock reads the URL; it draws after hydration, never in the server HTML.
     expect(html).not.toContain('aria-label="Main"');
   });
 
@@ -134,26 +135,55 @@ afterEach(async () => {
   document.body.innerHTML = '';
 });
 
+/** What React recovered from while hydrating; each case says which it expects. */
+const recoverable: string[] = [];
+// How many recoverable errors React reports for the aborted prerender (measured: 4); an empty list would fail.
+const RECOVERED = 4;
+
+/** The server's HTML in a host, then hydrated: the real `useInBrowser` is false for the hydration, true after it. */
+const hydrate = async (node: ReactNode) => {
+  recoverable.length = 0;
+  const host = document.createElement('div');
+  host.innerHTML = renderToString(tree(node));
+  document.body.append(host);
+  await act(async () => {
+    root = hydrateRoot(host, tree(node), {
+      onRecoverableError: (error) => recoverable.push(String(error)),
+    });
+    await Promise.resolve();
+  });
+  return host;
+};
+
+describe('the dock and the real useInBrowser', () => {
+  it('is absent from the server HTML and present after hydration', async () => {
+    url.read = () => '/';
+    const node = (
+      <deck.FullViewportFrame>
+        <p>Screen</p>
+      </deck.FullViewportFrame>
+    );
+    expect(renderToString(tree(node))).not.toContain('aria-label="Main"');
+    const host = await hydrate(node);
+    expect(host.querySelector('[aria-label="Main"]')).not.toBeNull();
+    expect(recoverable).toEqual([]);
+  });
+});
+
 describe("the panel's RouteBar leaf (O363)", () => {
   it('draws the bar without the title until the URL is known, then the title, Close and crumbs', async () => {
     const known = urlUnknownUntil('/clients/c1/vitals/new');
-    const host = document.createElement('div');
-    document.body.append(host);
-    root = createRoot(host);
-    const r = root;
-    await act(async () => {
-      r.render(
-        <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-          <shell.AppShell>
-            <panel.PanelFrame>
-              <p>Screen</p>
-            </panel.PanelFrame>
-          </shell.AppShell>
-        </ui.TamaguiProvider>,
-      );
-      await Promise.resolve();
-    });
-    const banner = () => document.querySelector('[role="banner"]');
+    const host = await hydrate(
+      <panel.PanelFrame>
+        <p>Screen</p>
+      </panel.PanelFrame>,
+    );
+    // The prerender suspends on the unknown URL, so React replaces its aborted HTML on the client: that, and only that.
+    expect(recoverable).toHaveLength(RECOVERED);
+    expect(
+      recoverable.every((e) => /server rendering aborted due to|does not support Suspense/.test(e)),
+    ).toBe(true);
+    const banner = () => host.querySelector('[role="banner"]');
     expect(banner()).not.toBeNull();
     expect(banner()?.querySelector('[aria-label^="Search clients"]')).not.toBeNull();
     expect(banner()?.textContent).not.toContain('Vitals');

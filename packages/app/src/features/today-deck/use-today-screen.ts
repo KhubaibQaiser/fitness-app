@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useGlassAccessibility } from '@gymos/platform';
 import { glassDeckLook, useGdColors } from '@gymos/ui';
+import { useInBrowser } from '../../components/use-in-browser';
 import { useHandoff } from '../handoff/use-handoff';
 import { useAppRouter } from '../shell/use-app-router';
 import { MORE_KEY } from './today-token-moves';
@@ -16,10 +17,6 @@ import { useTokenMotion } from './use-token-motion';
 // Before the count is known the row shows 6 waiting tokens (phone) or 8 waiting rows (desktop); a later
 // load keeps the last count it knew (O225).
 let knownCount: number | null = null;
-// Set by the first Today mount in this tab. Read through `useSyncExternalStore`, whose server snapshot is false, so a
-// hydration (which must agree with the server's blank first frame) never sees it.
-let clientMounted = false;
-const noSubscription = () => () => undefined;
 export const WAITING = { phone: 6, desktop: 8 } as const;
 
 const asDom = (r: RefObject<ViewHandle | null>) => r as unknown as RefObject<HTMLElement | null>;
@@ -34,20 +31,8 @@ export const useTodayScreen = () => {
   // The colours, as `var(--gd-…)` strings on the web: the same HTML in either theme.
   const c = useGdColors();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
-  // The server does not know the window: the screen draws after the first client frame.
-  // After the first one in this tab it starts true: a later mount is a client navigation, which never drew on
-  // the server, and a first frame without the screen would flash between the route's skeleton and the page.
-  const [mountedAfterEffect, setMounted] = useState(false);
-  const mounted =
-    useSyncExternalStore(
-      noSubscription,
-      () => clientMounted,
-      () => false,
-    ) || mountedAfterEffect;
-  useEffect(() => {
-    clientMounted = true;
-    setMounted(true);
-  }, []);
+  // The server does not know the window: the screen draws after hydration, and at once on a client navigation.
+  const mounted = useInBrowser();
 
   const light = useRef<ViewHandle>(null);
   const skipButton = useRef<ViewHandle>(null);
@@ -87,7 +72,7 @@ export const useTodayScreen = () => {
     waiting,
     heroVeil,
     registerToken,
-    // Drawn only after mount (the gate above), so the server and the client never disagree on the day.
+    // Drawn only once `mounted` (the gate above: after hydration, or the first commit of a client navigation), so the server and the client never disagree on the day.
     date: new Date().toLocaleDateString('en-GB', {
       weekday: 'long',
       day: 'numeric',

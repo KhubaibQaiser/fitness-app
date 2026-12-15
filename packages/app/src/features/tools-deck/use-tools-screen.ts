@@ -6,6 +6,7 @@ import { useWindowDimensions } from 'react-native';
 import type { ActivityLevel, GoalPreset, GoalRate, Sex } from '@gymos/core/nutrition';
 import { useReducedMotion } from '@gymos/ui';
 import { useMe, usePublicConfig } from '../../api';
+import { useInBrowser } from '../../components/use-in-browser';
 import { weeklyDeltaKgFromPublicConfig } from '../../lib/goal-pace';
 import type { MacroPresetId } from '../../lib/macro-split';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
@@ -37,9 +38,8 @@ export const useToolsScreen = () => {
   const failed = !loading && (me.isError || config.isError);
   const units = unitPrefsFrom(me.data, config.data);
 
-  // The server knows neither the window nor the theme: the screen draws after the first client frame.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // The server knows neither the window nor the theme: the screen draws after hydration on a hard load, and on the first commit of a client navigation.
+  const mounted = useInBrowser();
   const [calc, setCalc] = useState<ToolsCalc>('tdee');
   // The weight starts in the coach's unit (75 kg or 165 lb), once the units are known.
   const [weight, setWeight] = useState<string | null>(null);

@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useWindowDimensions, type TextStyle } from 'react-native';
 import { isWeb, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import {
@@ -10,6 +9,7 @@ import {
   TABLET_RANGE_MIN_PX,
   useGdColors,
 } from '@gymos/ui';
+import { useInBrowser } from '../../components/use-in-browser';
 import { authType } from '../auth/auth-spec';
 import { TOP_BAR_PHONE_PX, TOP_BAR_WIDE_PX } from '../shell/shell-styles';
 import { useAppRouter } from '../shell/use-app-router';
@@ -32,8 +32,8 @@ const web = (css: object) => (isWeb ? css : {}) as TextStyle;
 
 /**
  * What the 404 draws from (inbox design.md 5.12, 5.13): the width's sizes and area, the colours, the type,
- * the ways back and the entrance. The parts mount after the first client frame (the window is unknown on the
- * server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
+ * the ways back and the entrance. The parts mount after hydration on a hard load and on the first commit of a
+ * client navigation (the window is unknown on the server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
  */
 export const useNotFoundScreen = (signedIn: boolean, placement: NotFoundPlacement = 'window') => {
   const c = useGdColors();
@@ -42,8 +42,7 @@ export const useNotFoundScreen = (signedIn: boolean, placement: NotFoundPlacemen
   const insets = useSafeAreaInsets();
   const router = useAppRouter();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useInBrowser();
   const entrance = useNotFoundEntrance(signedIn, mounted);
   const s = notFoundSizes(breakpoint);
   return {
