@@ -70,7 +70,7 @@ vi.mock('../../../packages/app/src/features/shell/use-shell-ready', () => ({
 let ui: typeof UiKit;
 let shell: typeof AppShellModule;
 let panel: typeof PanelFrameModule;
-// A `(coach)/(panel)` subtree's layout under the coach shell, as Next draws a panel route (ADR-0028 W4-shell v2): its top
+// The `(coach)/(panel)` layout under the coach shell, as Next draws a panel route (ADR-0028 W4-shell v2): its top
 // bar reads the title, crumbs and Close from the URL.
 const inPanel = (node: ReactNode) => (
   <shell.AppShell>

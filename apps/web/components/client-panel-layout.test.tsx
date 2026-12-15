@@ -5,12 +5,13 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
-import type * as LayoutModule from '../app/(coach)/(panel)/clients/[clientId]/layout';
+import type * as ClientLayoutModule from '../app/(coach)/(panel)/clients/[clientId]/layout';
+import type * as GroupLayoutModule from '../app/(coach)/(panel)/layout';
 
 /**
- * ADR-0028 O365: on a client's panel routes the gate sits outside the panel frame, so an unknown client draws the
- * coach 404 inside the Glass Deck frame, which owns the one `main` landmark: no panel top bar, one landmark. A known
- * client keeps the panel frame and its top bar around the page.
+ * ADR-0028 O365 (owner, 2026-12-15): the panel's one `PanelFrame` is drawn by the `(panel)` group layout, and a
+ * client's layout sits inside it. An unknown client draws the coach 404 inside the frame's one `main`, under the top
+ * bar; a known client or a real failure keeps the page there.
  */
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
@@ -19,23 +20,25 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('@gymos/app/features/not-found/not-found-deck-screen', () => ({
   NotFoundDeckScreen: () => <p>NOT FOUND</p>,
 }));
-// The panel frame draws the top bar (`banner`) and no landmark of its own; the page inside it draws `main`.
+// The real frame draws the top bar and, in `RouteTransition`, the one `main`; the page inside it draws none.
 vi.mock('@gymos/app/features/shell/panel-frame', () => ({
   PanelFrame: ({ children }: { children: ReactNode }) => (
     <section>
       <header role="banner">TOP BAR</header>
-      {children}
+      <main>{children}</main>
     </section>
   ),
 }));
 
 let ui: typeof UiKit;
-let layout: typeof LayoutModule;
+let group: typeof GroupLayoutModule;
+let client: typeof ClientLayoutModule;
 let root: Root | undefined;
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   ui = await import('@gymos/ui');
-  layout = await import('../app/(coach)/(panel)/clients/[clientId]/layout');
+  group = await import('../app/(coach)/(panel)/layout');
+  client = await import('../app/(coach)/(panel)/clients/[clientId]/layout');
 });
 afterEach(() => {
   act(() => root?.unmount());
@@ -54,14 +57,17 @@ const draw = async (answer: () => Promise<never>) => {
   document.body.append(host);
   root = createRoot(host);
   const r = root;
-  const Layout = layout.default;
+  const Group = group.default;
+  const Client = client.default;
   act(() => {
     r.render(
       <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
         <QueryClientProvider client={queries}>
-          <Layout params={settled({ clientId: 'c1' })}>
-            <main>PAGE</main>
-          </Layout>
+          <Group>
+            <Client params={settled({ clientId: 'c1' })}>
+              <p>PAGE</p>
+            </Client>
+          </Group>
         </QueryClientProvider>
       </ui.TamaguiProvider>,
     );
@@ -71,26 +77,27 @@ const draw = async (answer: () => Promise<never>) => {
   });
 };
 
-describe("a client's panel layout", () => {
-  it('draws the 404 inside one main landmark, with no panel top bar, for an unknown client', async () => {
+const mains = () => document.querySelectorAll('[role=main], main');
+
+describe("a client's panel routes", () => {
+  it('draw the 404 inside the frame: one main, under the top bar, not the page', async () => {
     await draw(() => Promise.reject(new ApiError(404, 'NOT_FOUND', 'Not found')));
-    expect(document.querySelectorAll('[role=main], main')).toHaveLength(1);
-    expect(document.querySelector('[role=main], main')?.textContent).toBe('NOT FOUND');
-    expect(document.querySelector('[role=banner]')).toBeNull();
+    expect(mains()).toHaveLength(1);
+    expect(mains()[0]?.textContent).toBe('NOT FOUND');
+    expect(document.querySelector('[role=banner]')?.textContent).toBe('TOP BAR');
     expect(document.body.textContent).not.toContain('PAGE');
   });
 
-  it('keeps the panel frame, its top bar and the page for a known client', async () => {
+  it('keep the frame, its top bar and the page for a known client', async () => {
     await draw(() => Promise.resolve({} as never));
-    expect(document.querySelector('[role=banner]')?.textContent).toBe('TOP BAR');
-    expect(document.querySelectorAll('[role=main], main')).toHaveLength(1);
-    expect(document.body.textContent).toContain('PAGE');
-    expect(document.body.textContent).not.toContain('NOT FOUND');
+    expect(mains()).toHaveLength(1);
+    expect(mains()[0]?.textContent).toBe('PAGE');
+    expect(document.querySelector('[role=banner]')).not.toBeNull();
   });
 
-  it('keeps the panel frame for a real failure, so the screen shows its retry state', async () => {
+  it('keep the page for a real failure, so the screen shows its retry state', async () => {
     await draw(() => Promise.reject(new ApiError(500, 'INTERNAL', 'Server error')));
-    expect(document.querySelector('[role=banner]')).not.toBeNull();
-    expect(document.body.textContent).toContain('PAGE');
+    expect(mains()).toHaveLength(1);
+    expect(mains()[0]?.textContent).toBe('PAGE');
   });
 });

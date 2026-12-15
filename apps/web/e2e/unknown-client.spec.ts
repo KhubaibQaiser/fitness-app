@@ -26,6 +26,8 @@ const ID = '00000000-0000-7000-8000-000000000000';
 const TITLE = "This screen isn't on the roster";
 const LOAD_ERROR = "Can't load this client";
 
+const PANEL_ROUTES = ['/plan', '/vitals/new', '/goal/new', '/dietary'];
+
 /** Every client route: the deck's four sections, check-in and a saved one, and the four panel routes. */
 const CLIENT_ROUTES = [
   '',
@@ -123,9 +125,9 @@ for (const route of CLIENT_ROUTES) {
     expect(res?.status()).toBe(200);
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
     await expect(page.getByText(LOAD_ERROR)).toHaveCount(0);
-    // The 404 replaces the whole panel: the old top bar (its breadcrumbs and search) is gone too.
-    await expect(page.getByRole('banner')).toHaveCount(0);
-    // ...and the page keeps exactly one main landmark.
+    // On the old panel routes the 404 draws inside the panel, under its top bar (until they are Glass Deck).
+    await expect(page.getByRole('banner')).toHaveCount(PANEL_ROUTES.includes(route) ? 1 : 0);
+    // One main landmark, whichever frame draws it.
     await expect(page.getByRole('main')).toHaveCount(1);
     expect(new URL(page.url()).pathname).toBe(`/clients/${ID}${route}`);
     expect(await noindex(page)).toContain('noindex, nofollow');

@@ -57,10 +57,7 @@ type Layout = ComponentType<{ children: ReactNode; params: Promise<typeof PARAMS
 const LAYOUTS: Record<string, () => Promise<{ default: Layout }>> = {
   '(coach)/layout.tsx': () => import('../app/(coach)/layout'),
   '(coach)/(viewport)/layout.tsx': () => import('../app/(coach)/(viewport)/layout'),
-  '(coach)/(panel)/settings/layout.tsx': () => import('../app/(coach)/(panel)/settings/layout'),
-  '(coach)/(panel)/tools/layout.tsx': () => import('../app/(coach)/(panel)/tools/layout'),
-  '(coach)/(panel)/clients/new/layout.tsx': () =>
-    import('../app/(coach)/(panel)/clients/new/layout'),
+  '(coach)/(panel)/layout.tsx': () => import('../app/(coach)/(panel)/layout'),
   '(coach)/(panel)/clients/[clientId]/layout.tsx': () =>
     import('../app/(coach)/(panel)/clients/[clientId]/layout'),
   '(coach)/(viewport)/(today)/layout.tsx': () => import('../app/(coach)/(viewport)/(today)/layout'),

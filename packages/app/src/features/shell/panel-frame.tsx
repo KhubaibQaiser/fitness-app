@@ -9,7 +9,7 @@ import { ShellTopBar } from './shell-top-bar';
 import { useShellPalette } from './use-shell-palette';
 
 /**
- * The frame of a screen that is not Glass Deck yet, drawn by each `(coach)/(panel)` subtree's layout (ADR-0028 W4-shell v2):
+ * The frame of a screen that is not Glass Deck yet, drawn once by the `(coach)/(panel)` group layout (ADR-0028 W4-shell v2):
  * the sky behind the navigation, and the screen as it was on a plain canvas panel in the content area (from
  * x 248 from 1024; above the dock under it). The panel keeps the old top bar, without its bell: the title or
  * the breadcrumbs, Close on a task screen, and the search field. A route change runs F4's view transition
