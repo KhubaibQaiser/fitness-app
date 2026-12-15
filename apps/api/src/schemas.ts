@@ -484,6 +484,13 @@ export const problem = z
     status: z.number().int(),
     code: z.string(),
     detail: z.string().optional(),
+    errors: z
+      .array(z.object({ pointer: z.string(), detail: z.string() }))
+      .optional()
+      .openapi({
+        description:
+          'Validation failures (422): one per failing field, `pointer` a JSON pointer such as `#/clientId` (RFC 9457 section 3).',
+      }),
     retryAfterSeconds: z.number().int().optional().openapi({
       description:
         'Whole seconds to wait before trying again; also sent as the Retry-After header.',

@@ -46,6 +46,9 @@ export const notFoundActions = (signedIn: boolean): readonly NotFoundAction[] =>
 
 type Insets = { top: number; bottom: number };
 
+/** Where the 404 is drawn: the whole window's frame (the default), or inside the old panel's `main` (O365). */
+export type NotFoundPlacement = 'window' | 'panel';
+
 /**
  * Where the area sits (5.12, 5.13): signed in, between the safe area and the phone dock, or right of the
  * sidebar from 1024; signed out, down to the bottom with 76 above the content (from 1024 the whole window, 92).
@@ -64,6 +67,19 @@ export const notFoundArea = (breakpoint: GdBreakpoint, signedIn: boolean, insets
     ? { top: 0, bottom: 0, start: 136, end: 32, paddingTop: NOT_FOUND_PAD }
     : { top: 0, bottom: 0, start: 116, end: 24, paddingTop: NOT_FOUND_PAD };
 };
+
+/**
+ * Where the area sits inside the old panel's `main` (O365). The panel frame already clears the sidebar and the phone
+ * dock, but its `main` runs under the top bar (the bar overlays it), so the area starts below the bar and its safe-area
+ * inset and clears nothing else. `topBarPx` is the bar's height at this width (`shell-styles`).
+ */
+export const notFoundPanelArea = (topBarPx: number, insets: Insets) => ({
+  top: insets.top + topBarPx,
+  bottom: 0,
+  start: 0,
+  end: 0,
+  paddingTop: NOT_FOUND_PAD,
+});
 
 /** The signed-out wordmark (5.13): 24, `safe-t + 24` on the phone; 32, 42 from 1024. */
 export const notFoundWordmarkPlace = (breakpoint: GdBreakpoint, insets: Insets) =>

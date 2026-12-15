@@ -781,6 +781,8 @@ export type Problem = {
   status: number;
   code: string;
   detail?: string;
+  /** Validation failures (422), one per failing field; `pointer` is a JSON pointer such as `#/clientId`. */
+  errors?: { pointer: string; detail: string }[];
   /** Whole seconds to wait before trying again (a 429 with a wait: `ACCOUNT_LOCKED`). */
   retryAfterSeconds?: number;
   /** Request reference the API logs under; quote it when reporting a failure. */

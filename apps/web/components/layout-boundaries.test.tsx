@@ -32,7 +32,8 @@ vi.mock('../../../packages/app/src/api', () => ({
   useMe: () => ({ data: { userId: 'coach-a', name: 'Coach' }, isSuccess: true }),
   usePulse: () => ({ isError: false, data: { pulse: { unreadCount: 0 } } }),
   useRoster: () => ({ data: undefined, isPending: false, isError: false }),
-  useClientDetail: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
+  useClientDetail: () => ({ data: undefined, isError: false, error: null, refetch: vi.fn() }),
+  useCheckIn: () => ({ data: undefined, isError: false, error: null }),
 }));
 vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
@@ -48,11 +49,17 @@ vi.mock('@gymos/app/features/account/account-screen', () => ({ AccountScreen: no
 vi.mock('@gymos/app/features/tools-deck/tools-screen', () => ({ ToolsScreen: none }));
 vi.mock('@gymos/app/features/clients/clients-deck', () => ({ ClientsDeck: none }));
 
-type Layout = ComponentType<{ children: ReactNode }>;
+// A layout's `params` is a promise (Next `layout.md`); the test's is already settled, as a client layout reads it.
+const settled = <T,>(value: T) =>
+  Object.assign(Promise.resolve(value), { status: 'fulfilled' as const, value });
+const PARAMS = { clientId: 'c1' };
+type Layout = ComponentType<{ children: ReactNode; params: Promise<typeof PARAMS> }>;
 const LAYOUTS: Record<string, () => Promise<{ default: Layout }>> = {
   '(coach)/layout.tsx': () => import('../app/(coach)/layout'),
   '(coach)/(viewport)/layout.tsx': () => import('../app/(coach)/(viewport)/layout'),
   '(coach)/(panel)/layout.tsx': () => import('../app/(coach)/(panel)/layout'),
+  '(coach)/(panel)/clients/[clientId]/layout.tsx': () =>
+    import('../app/(coach)/(panel)/clients/[clientId]/layout'),
   '(coach)/(viewport)/(today)/layout.tsx': () => import('../app/(coach)/(viewport)/(today)/layout'),
   '(coach)/(viewport)/notifications/layout.tsx': () =>
     import('../app/(coach)/(viewport)/notifications/layout'),
@@ -79,7 +86,7 @@ const draw = (Layout: Layout, wrap: (node: ReactNode) => ReactNode) =>
     <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
       <Suspense fallback={<i data-outer-fallback="" />}>
         {wrap(
-          <Layout>
+          <Layout params={settled(PARAMS)}>
             <SuspendingPage />
           </Layout>,
         )}

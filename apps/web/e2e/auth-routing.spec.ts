@@ -299,7 +299,8 @@ test.describe('the server gates nothing and clears nothing', () => {
   }
 
   // O365's other half: an unknown or foreign client id is a known route whose data loads in the browser, so the
-  // server answers 200 and the screen shows its own state; only Proxy could check an id per request (rejected).
+  // server answers 200 and the screen shows the coach 404 (unknown-client.spec.ts); only Proxy could check an id
+  // per request (rejected).
   for (const path of ['/clients/not-a-real-id', '/clients/not-a-real-id/journey']) {
     test(`a GET of ${path}, an unknown client id, answers HTTP 200`, async ({ request }) => {
       const res = await request.get(path, { headers: { cookie: COOKIE }, maxRedirects: 0 });

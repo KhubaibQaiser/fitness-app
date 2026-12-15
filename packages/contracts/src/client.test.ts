@@ -639,3 +639,39 @@ describe('contracts client — body-token transport header (ADR-0029 Z1)', () =>
     expect(setAccessToken).not.toHaveBeenCalled();
   });
 });
+
+describe('contracts client — validation problems carry their field errors', () => {
+  const failWith = async (errors: unknown) => {
+    configureApiClient({ baseUrl: '', clientPlatform: 'web' });
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(
+        jsonResponse({ code: 'VALIDATION_FAILED', title: 'Invalid', status: 422, errors }, 422),
+      ),
+    );
+    try {
+      await api.notifications.unreadCount();
+    } catch (e) {
+      if (e instanceof ApiError) return e;
+      throw e;
+    }
+    throw new Error('the request was expected to fail');
+  };
+
+  it('keeps errors that are an array of { pointer, detail } strings', async () => {
+    const e = await failWith([{ pointer: '#/clientId', detail: 'Invalid UUID' }]);
+    expect(e.errors).toEqual([{ pointer: '#/clientId', detail: 'Invalid UUID' }]);
+  });
+
+  it.each([
+    ['a string', 'oops'],
+    ['an object', { pointer: '#/id' }],
+    ['an array with a non-object', [1]],
+    ['an entry without a detail', [{ pointer: '#/id' }]],
+    ['an entry with a non-string pointer', [{ pointer: 3, detail: 'x' }]],
+    ['null', null],
+  ])('drops errors that are %s, so a malformed body cannot throw later', async (_n, errors) => {
+    const e = await failWith(errors);
+    expect(e).toBeInstanceOf(ApiError);
+    expect(e.errors).toBeUndefined();
+  });
+});

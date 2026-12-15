@@ -50,13 +50,37 @@ describe('the coach route groups', () => {
     expect(sorted(panel)).toEqual(sorted(old));
   });
 
-  it('each group layout draws its frame', () => {
+  it('(viewport) draws its frame in the group layout', () => {
     expect(readFileSync(join(coach, '(viewport)', 'layout.tsx'), 'utf8')).toContain(
       '<FullViewportFrame>{children}</FullViewportFrame>',
     );
+  });
+
+  // One `PanelFrame` for the whole group, so it persists across panel sections (owner, 2026-12-15). The gate of a
+  // client's panel routes sits inside it, under its `main`: the 404 draws in the panel until those screens move to
+  // the Glass Deck frame (O365).
+  it('(panel) draws one PanelFrame in the group layout, and no other layout under it draws a frame', () => {
     expect(readFileSync(join(coach, '(panel)', 'layout.tsx'), 'utf8')).toContain(
       '<PanelFrame>{children}</PanelFrame>',
     );
+    const layouts = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) return layouts(path);
+        return name === 'layout.tsx' ? [path] : [];
+      });
+    const nested = layouts(join(coach, '(panel)')).filter(
+      (file) => !file.endsWith(join('(panel)', 'layout.tsx')),
+    );
+    expect(nested.map((f) => f.slice(coach.length))).toEqual([
+      join('/(panel)/clients/[clientId]/layout.tsx'),
+    ]);
+    const source = readFileSync(
+      join(coach, '(panel)', 'clients', '[clientId]', 'layout.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('<ClientGate clientId={clientId} placement="panel">');
+    expect(source).not.toMatch(/<(PanelFrame|FullViewportFrame)>/);
   });
 
   it('the coach 404 draws the Glass Deck frame itself, under the coach layout and outside the groups', () => {

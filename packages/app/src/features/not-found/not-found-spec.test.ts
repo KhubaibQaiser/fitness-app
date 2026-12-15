@@ -5,6 +5,7 @@ import {
   notFoundActions,
   notFoundArea,
   notFoundEntrance,
+  notFoundPanelArea,
   notFoundSizes,
   notFoundWordmarkPlace,
 } from './not-found-spec';
@@ -16,6 +17,20 @@ vi.mock('@gymos/ui', async () => ({
 }));
 
 const insets = { top: 47, bottom: 34 };
+
+describe('the 404 area in the panel (owner, 2026-12-15)', () => {
+  // The panel's `main` runs under its top bar and already clears the sidebar and the phone dock.
+  it('starts below the top bar and its safe-area inset and clears nothing else, padded 24', () => {
+    expect(notFoundPanelArea(56, insets)).toEqual({
+      top: 47 + 56,
+      bottom: 0,
+      start: 0,
+      end: 0,
+      paddingTop: 24,
+    });
+    expect(notFoundPanelArea(64, { top: 0, bottom: 0 }).top).toBe(64);
+  });
+});
 
 describe('the 404 area (inbox design.md 5.12, 5.13)', () => {
   it('signed in on the phone: under the safe area, above the dock (safe-b + 84), padded 24', () => {
