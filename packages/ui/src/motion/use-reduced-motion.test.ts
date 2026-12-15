@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({
   initial: false,
+  never: false,
   listeners: [] as ((value: boolean) => void)[],
 }));
 
 vi.mock('react-native', () => ({
   AccessibilityInfo: {
-    isReduceMotionEnabled: () => Promise.resolve(native.initial),
+    isReduceMotionEnabled: () =>
+      native.never ? new Promise<boolean>(() => undefined) : Promise.resolve(native.initial),
     addEventListener: (_event: string, listener: (value: boolean) => void) => {
       native.listeners.push(listener);
       return { remove: () => undefined };
@@ -21,6 +23,7 @@ describe('reduced-motion store', () => {
   beforeEach(() => {
     vi.resetModules();
     native.initial = false;
+    native.never = false;
     native.listeners = [];
   });
 
@@ -58,5 +61,16 @@ describe('reduced-motion store', () => {
     store.subscribe(notify);
     native.listeners[0]?.(false);
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('on the web knows the setting at once, before the async read answers, so a first-commit entrance is right', async () => {
+    native.never = true; // the async read has not answered yet
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+    try {
+      const store = await load();
+      expect(store.getSnapshot()).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
