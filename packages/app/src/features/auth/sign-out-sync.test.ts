@@ -89,10 +89,34 @@ describe('sign-out across tabs', () => {
     vi.stubGlobal('BroadcastChannel', undefined);
     const tab = await loadTab();
     const stop = tab.onSignOutElsewhere(vi.fn());
+    const stopEnded = tab.onSessionEndedElsewhere(vi.fn());
     expect(() => {
       tab.broadcastSignOut();
+      tab.broadcastSessionEnded();
       stop();
+      stopEnded();
     }).not.toThrow();
+  });
+
+  it('a session-ended post reaches the other tab, not itself, and logout does not', async () => {
+    fakeBroadcastChannel();
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    const endedA = vi.fn();
+    const endedB = vi.fn();
+    const signedOutB = vi.fn();
+    tabA.onSessionEndedElsewhere(endedA);
+    tabB.onSessionEndedElsewhere(endedB);
+    tabB.onSignOutElsewhere(signedOutB);
+
+    tabA.broadcastSessionEnded();
+    expect(endedB).toHaveBeenCalledOnce();
+    expect(endedA).not.toHaveBeenCalled();
+    expect(signedOutB).not.toHaveBeenCalled();
+
+    tabA.broadcastSignOut();
+    expect(signedOutB).toHaveBeenCalledOnce();
+    expect(endedB).toHaveBeenCalledOnce();
   });
 });
 

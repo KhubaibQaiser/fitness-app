@@ -3,17 +3,13 @@ import type { ReactNode } from 'react';
 import { I18nManager, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppScreen } from '@gymos/app/features/shell/app-screen';
-import { GateGuard } from '@gymos/app/features/shell/gate-guard';
 import { ScreenPath } from '@gymos/app/features/shell/screen-path';
-import { getSessionPresence, setSessionPresence } from '@gymos/app/features/shell/session-presence';
-import { ApiError } from '@gymos/contracts';
 import { PathnameProvider, usePathname } from '@gymos/platform';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 
 /**
  * F6 fix round 2 on native: a task screen's footer clears the home indicator (B3), a tab screen keeps
- * no 96 px web tab-bar band, each stack screen reads its own route (N7), and the gate's 401 leaves the
- * move to the root guard (N2, the bug D pattern).
+ * no 96 px web tab-bar band, and each stack screen reads its own route (N7).
  */
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -34,12 +30,10 @@ jest.mock('@gymos/platform', () => ({
   },
 }));
 
-const mockReplace = jest.fn();
 jest.mock('solito/navigation', () => ({
-  useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ replace: jest.fn(), push: jest.fn(), back: jest.fn() }),
 }));
 
-// Read at render time, so the gate case can swap in a 401.
 let mockMe: object = { isSuccess: true, data: { userId: 'coach-a' } };
 jest.mock('@gymos/app/api', () => ({
   useMe: () => mockMe,
@@ -79,7 +73,6 @@ const allNodes = (node: Instance): Instance[] => [
 
 beforeEach(() => {
   mockValues.clear();
-  mockReplace.mockClear();
   mockMe = { isSuccess: true, data: { userId: 'coach-a' } };
 });
 
@@ -223,21 +216,5 @@ describe('ScreenPath (N7)', () => {
       </ScreenPath>,
     );
     expect(screen.getByText('/clients/c2')).toBeTruthy();
-  });
-});
-
-describe('the gate on a 401 (N2)', () => {
-  it('clears the session and leaves the move to the root guard', async () => {
-    setSessionPresence(true);
-    mockMe = { isSuccess: false, error: new ApiError(401, 'unauthorized', 'Unauthorized') };
-    await renderAt(
-      '/',
-      <GateGuard>
-        <Text>Today</Text>
-      </GateGuard>,
-    );
-    expect(getSessionPresence()).toBe(false);
-    // Navigating in the same tick as the session flips names a group the root stack hasn't mounted.
-    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

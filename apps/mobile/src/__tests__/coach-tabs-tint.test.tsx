@@ -1,5 +1,4 @@
 import { render } from '@testing-library/react-native';
-import { type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { getVariableValue } from 'tamagui';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
@@ -25,9 +24,6 @@ jest.mock('expo-router/native-tabs', () => {
   return { NativeTabs };
 });
 jest.mock('expo-router', () => ({ usePathname: () => '/' }));
-jest.mock('@gymos/app/features/shell/gate-guard', () => ({
-  GateGuard: ({ children }: { children: ReactNode }) => children,
-}));
 jest.mock('../tab-symbols', () => ({ boldSymbols: {}, outlineSymbols: {} }));
 
 const tintIn = async (mode: 'light' | 'dark') => {

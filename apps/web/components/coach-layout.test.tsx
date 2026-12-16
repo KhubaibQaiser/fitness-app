@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * ADR-0028 W3: the coach layout reads nothing from the request and calls no API. It draws the shell for every
- * address, so a live hint with no session cookie reaches `GateGuard` (which handles the 401), and a failed sign-out
+ * address, so a live hint with no session cookie reaches the shell (a failed refresh signs the coach out), and a failed sign-out
  * with the API down is not a 500 (issue 467). `next/headers` is not mocked: outside a request, reading a cookie
  * throws, so a layout that still reads one fails here.
  */
