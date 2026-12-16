@@ -231,17 +231,17 @@ Tenancy key used below: a kitchen belongs to **one coach inside one organisation
 
 Proposed changes to the existing table:
 
-| Column           | Type                                                   | Rule                                                                                                                                                                                                   |
-| ---------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `org_id`         | `uuid null` → `organizations.id`                       | null on catalog rows                                                                                                                                                                                   |
-| `owner_coach_id` | `uuid null` → `coaches.id`                             | null on catalog rows                                                                                                                                                                                   |
-| `confirmed_by`   | `uuid null` → `users.id`                               | who confirmed a coach food                                                                                                                                                                             |
-| `native_unit_id` | `uuid null`                                            | the native unit the catalog `max_units` is counted in; composite FK `(id, native_unit_id)` → `food_serving_units (food_id, id)`, deferrable so food and unit insert in one transaction                 |
-| `meal_slots`     | `meal_slot[] null`                                     | a coach food's "use it at" (D21); null means any meal                                                                                                                                                  |
-| `protein_kind`   | `text null`                                            | `CHECK (protein_kind IN ('meat','poultry','fish','egg','dairy','legume'))` (D7). Set by data migration on the catalog's protein-group foods and paneer (4.8); null is not counted by the one-meat rule |
-| `confirmed_at`   | `timestamptz null`                                     | when                                                                                                                                                                                                   |
-| `archived_at`    | `timestamptz null`                                     | a coach food is archived, never deleted: `meal_plan_items.food_id` references it                                                                                                                       |
-| `name_key`       | `text generated always as (lower(btrim(name))) stored` | the uniqueness key (issue 523)                                                                                                                                                                         |
+| Column           | Type                                                   | Rule                                                                                                                                                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `org_id`         | `uuid null` → `organizations.id`                       | null on catalog rows                                                                                                                                                                                                                                                                              |
+| `owner_coach_id` | `uuid null` → `coaches.id`                             | null on catalog rows                                                                                                                                                                                                                                                                              |
+| `confirmed_by`   | `uuid null` → `users.id`                               | who confirmed a coach food                                                                                                                                                                                                                                                                        |
+| `native_unit_id` | `uuid null`                                            | the native unit the catalog `max_units` is counted in; composite FK `(id, native_unit_id)` → `food_serving_units (food_id, id)`, deferrable so food and unit insert in one transaction                                                                                                            |
+| `meal_slots`     | `meal_slot[] null`                                     | a coach food's "use it at" (D21); null means any meal                                                                                                                                                                                                                                             |
+| `protein_kind`   | `text null`                                            | `CHECK (protein_kind IN ('meat','poultry','fish','egg','dairy','legume'))` (D7). Set by data migration on the catalog's protein-group foods and paneer (4.8); null is not counted by the one-meat rule, so a coach protein-group food may not be null (`foods_coach_protein_kind_ck` below, O394) |
+| `confirmed_at`   | `timestamptz null`                                     | when                                                                                                                                                                                                                                                                                              |
+| `archived_at`    | `timestamptz null`                                     | a coach food is archived, never deleted: `meal_plan_items.food_id` references it                                                                                                                                                                                                                  |
+| `name_key`       | `text generated always as (lower(btrim(name))) stored` | the uniqueness key (issue 523)                                                                                                                                                                                                                                                                    |
 
 Constraints:
 
@@ -254,6 +254,7 @@ Constraints:
 - `foods_coach_allergens_ck`: for coach rows, `allergen_tags <@ ARRAY[...]` over the 14 `ALLERGENS` codes (`restrictions.ts:3`), so a typo such as "peanuts" cannot defeat both allergen checks; `foods_coach_group_ck`: `food_group` is one of the solver's `FoodGroup` values. The API validates both with zod built from the same core constants (`isAllergen`, `restrictions.ts:50`), and the database check is the second wall. ADR-0024's "allergen and dietary flags set explicitly" is checked here for allergens (this check) and for dietary flags (`foods_coach_flags_ck`).
 - `ON DELETE`: `org_id`, `owner_coach_id`, `confirmed_by` all `NO ACTION`.
 - `foods_coach_energy_ck` (D14, 15% margin): for coach rows, `kcal` must be within 15% of `4·protein + 4·carbs + 9·fat` (per 100 g). The API runs the same function from core, and K2's drafts reuse it.
+- `foods_coach_protein_kind_ck` (D7 check, O394): `CHECK (owner_coach_id IS NULL OR food_group <> 'protein' OR protein_kind IS NOT NULL)`. A coach-owned food in the protein group must say what it is, so it cannot dodge the one-meat rule with a null. The API validates the same rule with zod (a `superRefine` on the coach-food body: `foodGroup === 'protein'` requires `proteinKind`, a member of the six values) and refuses with HTTP 422 `PROTEIN_KIND_REQUIRED`, message "A protein food needs a protein kind: meat, poultry, fish, egg, dairy or legume." Catalog rows are exempt from the check; K1-2 sets their kind (4.8).
 
 Indexes:
 
@@ -391,7 +392,7 @@ Both:
 - RLS: `kitchen_rules` by organisation (coach scope in the application). `client_rules` with the client-table policy of ADR-0029 T6a: organisation first, then `app.org_wide`, `app.outlet_ids`, `app.assigned_client_ids`, exactly like `client_dietary_profiles`, plus the coach term (D12): a row is visible only when `coach_id` is the client's current coach. No `app.coach_id` setting exists today (D1), so the term is the application filter now and moves into the policy if ADR-0029 adds that setting.
 - A rule is refused on save, with the reason, when it conflicts with the client's current restrictions (for example `prefer_food` of a food carrying the client's allergen).
 - **A later conflict refuses generation (D13, O384, against the recommendation).** When a later change to the client's diet makes a saved client rule conflict, generation is refused with a clear error (`RULE_CONFLICT`) naming the rule (id, kind, food and the restriction) until the coach changes or removes it. The check is the save-time function, run before the solve. This is not the unreachable-meal case of D16 (3.5), which reports and still generates.
-- **Handover (D12, O383, against the recommendation).** Rules belong to the coach-client pair. When a client is reassigned the new coach reads no old rows and starts empty. The old coach's rows are kept but inactive: nothing is written on the handover, and if the client returns to that coach the rows apply again. Archiving them on handover is the alternative; flagged for the owner's review.
+- **Handover (D12, O383, against the recommendation).** Rules belong to the coach-client pair. When a client is reassigned the new coach reads no old rows and starts empty. The old coach's rows are kept but inactive: nothing is written on the handover, and if the client returns to that coach the rows apply again. Archiving them on handover is the alternative, not chosen (ruled, O394).
 - Free-text coach instructions stay in `coach_meal_instructions` and stay narration-only (ADR-0015 D2).
 
 ### 4.8 Data migration from today's seed and catalog
@@ -409,7 +410,7 @@ In K0, in this order, inside the migration that adds the unique name index:
 
 Catalog default caps (`foods.max_units`): migration 0015 added the column without a backfill, so a database seeded before 2026-08-23 has none, and seed changes never reach an already-seeded database (`seed.ts:60-62`). The approved caps (`APPROVED_CAPS_2026_12_09` in PR 522, all 33 foods) are written to existing databases in the same release as the house rules, after the owner's read-only pilot query (D6, O377). Migration 0002's `UPDATE "foods" ... WHERE "name" IN (...)` is the precedent.
 
-`foods.protein_kind` (D7) is backfilled for the 33 catalog foods in a data migration (K1-2), by name, with the list in the PR for the owner to check. The same migration moves paneer from the `dairy` group to the `protein` group (issue 525) with `protein_kind = 'dairy'`; because the lunch and dinner protein pools change, the PR shows the bench's per-meal difference.
+`foods.protein_kind` (D7) is backfilled for the 33 catalog foods in a data migration (K1-2), by name, with the list in the PR for the owner to check. The same migration moves paneer from the `dairy` group to the `protein` group (issue 525) with `protein_kind = 'dairy'`. Every catalog row in the protein group must have a non-null `protein_kind` when K1-2 finishes: the migration ends with an assertion that raises if any catalog protein-group food (paneer included) is still null, so a food added to the list later cannot slip through; because the lunch and dinner protein pools change, the PR shows the bench's per-meal difference.
 
 ## 5. Safety: how each rule still holds
 
@@ -487,7 +488,7 @@ K1-3 must not merge before K1-14 is ready to follow it in the same release. K0-1
 
 ## 8. Decisions (all ruled 2026-12-17)
 
-The owner answered every decision in the question tool on 2026-12-17; his words are quoted exactly. D20 was ruled earlier (O371). Rulings are recorded in [`docs/revamp/rulings.md`](../revamp/rulings.md) as O372 to O393, one per decision (D20 keeps O371). Five rulings went against the recommendation and are marked **against the recommendation**: D5, D7, D10, D12, D13. The evidence and options behind each decision are in the coordinator's notes `.agent-notes/brief-question-kitchen-decisions-2026-12-16.md` and `-v2.md`.
+The owner answered every decision in the question tool on 2026-12-17; his words are quoted exactly. D20 was ruled earlier (O371). Rulings are recorded in [`docs/revamp/rulings.md`](../revamp/rulings.md) as O372 to O394 (O394 rules the six flagged details), one per decision (D20 keeps O371). Five rulings went against the recommendation and are marked **against the recommendation**: D5, D7, D10, D12, D13. The evidence and options behind each decision are in the coordinator's notes `.agent-notes/brief-question-kitchen-decisions-2026-12-16.md` and `-v2.md`.
 
 ### D1. Isolation
 
@@ -602,6 +603,17 @@ The owner answered every decision in the question tool on 2026-12-17; his words 
 
 - **Ruled (O393, 2026-12-17)**: "Rows per coach (Recommended)".
 - **In the spec**: `kitchen_rules` rows are created for each coach's kitchen and backfilled for existing coaches (4.7, 4.3a).
+
+### Flags ruled 2026-12-17 (O394)
+
+Six details the rulings left open were flagged for the owner with the simplest reading. His answer: "Accept defaults + D7 check (Recommended)". All six are now ruled; none is open.
+
+1. **D5**: "kitchen created at" lives in the `coach_kitchens` table (4.3a).
+2. **D12**: the old coach's rows are kept but inactive; nothing is written on handover (4.7).
+3. **D10**: go-to meals in name-then-id order; option i takes go-to meal i; the rest come from the pattern; a part's slots are the food's `allowed_slots`; the mapping is stored in `plan_generations.validation` (3.3a).
+4. **D14**: `kcal` must sit within 15% of the 4/4/9 macro sum (4.1).
+5. **D13**: refusal covers client rules only, not kitchen rules (4.7).
+6. **D7 check, added**: a coach-owned protein-group food must have a non-null `protein_kind`: database CHECK `foods_coach_protein_kind_ck`, matching zod validation and the 422 `PROTEIN_KIND_REQUIRED` refusal (4.1); catalog foods get their kind in K1-2 (4.8).
 
 ## Acceptance (when built)
 
