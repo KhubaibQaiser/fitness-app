@@ -17,12 +17,17 @@ import {
 export type { ToastVariant };
 export type ToastAction = { label: string; onPress: () => void };
 
-type ShowToast = (message: string, action?: ToastAction) => string | number;
+type ShowToast = (message: string, action?: ToastAction, durationMs?: number) => string | number;
 
-const showVariant = (variant: ToastVariant, message: string, action?: ToastAction) =>
+const showVariant = (
+  variant: ToastVariant,
+  message: string,
+  action?: ToastAction,
+  durationMs?: number,
+) =>
   // `type` is not on ExternalToast. toast.info / warning / error / success set it.
   show[variant](message, {
-    duration: toastDuration(action !== undefined),
+    duration: durationMs ?? toastDuration(action !== undefined),
     ...(action === undefined ? {} : { data: { label: action.label, onPress: action.onPress } }),
   });
 
@@ -31,9 +36,12 @@ const showInfo: ShowToast = (message, action) => showVariant('info', message, ac
 /** `toast()` is info. `toast.warning`, `toast.error` and `toast.success` are the other looks. */
 export const toast: ShowToast & Record<ToastVariant, ShowToast> = Object.assign(showInfo, {
   info: showInfo,
-  warning: (message: string, action?: ToastAction) => showVariant('warning', message, action),
-  error: (message: string, action?: ToastAction) => showVariant('error', message, action),
-  success: (message: string, action?: ToastAction) => showVariant('success', message, action),
+  warning: (message: string, action?: ToastAction, durationMs?: number) =>
+    showVariant('warning', message, action, durationMs),
+  error: (message: string, action?: ToastAction, durationMs?: number) =>
+    showVariant('error', message, action, durationMs),
+  success: (message: string, action?: ToastAction, durationMs?: number) =>
+    showVariant('success', message, action, durationMs),
 });
 
 export const dismissToasts = (): void => {
@@ -88,31 +96,6 @@ export const ToastHost = () => {
       >
         <Toast.List renderItem={renderItem} />
       </Toast.Viewport>
-      {process.env.NODE_ENV === 'development' ? (
-        <div
-          style={{
-            position: 'fixed',
-            top: 16,
-            insetInlineStart: 16,
-            zIndex: 100000,
-            display: 'flex',
-            gap: 8,
-          }}
-        >
-          <button type="button" onClick={() => toast('Your session ended. Sign in again.')}>
-            Info
-          </button>
-          <button type="button" onClick={() => toast.warning('Check the weight before you save.')}>
-            Warning
-          </button>
-          <button type="button" onClick={() => toast.error('Could not save. Try again.')}>
-            Error
-          </button>
-          <button type="button" onClick={() => toast.success('Plan published.')}>
-            Success
-          </button>
-        </div>
-      ) : null}
     </Toast>
   );
 };

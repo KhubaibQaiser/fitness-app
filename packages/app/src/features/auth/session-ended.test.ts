@@ -8,7 +8,10 @@ import type { SessionEndedDeps } from './session-ended';
  * broadcast without posting it again.
  */
 
-const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
+const { toast } = vi.hoisted(() => {
+  const show = Object.assign(vi.fn(), { error: vi.fn() });
+  return { toast: show };
+});
 vi.mock('@gymos/ui', () => ({ toast }));
 
 const storageValues = vi.hoisted(() => new Map<string, string>());
@@ -87,6 +90,7 @@ const steps = (over: Partial<SessionEndedDeps> = {}): SessionEndedDeps => ({
 
 beforeEach(() => {
   toast.mockClear();
+  toast.error.mockClear();
   storageValues.clear();
   doc = { cookie: '', visibilityState: 'visible', addEventListener: vi.fn() };
   here = { pathname: '/clients', protocol: 'http:' };
@@ -197,9 +201,9 @@ describe('a failed refresh', () => {
       expect(replaceHeardByA).not.toHaveBeenCalled();
       expect(replaceB).toHaveBeenCalledOnce();
       expect(replaceB).toHaveBeenCalledWith('/login');
-      expect(toast).toHaveBeenCalledTimes(2);
-      expect(toast).toHaveBeenNthCalledWith(1, AUTH_SESSION_ENDED);
-      expect(toast).toHaveBeenNthCalledWith(2, AUTH_SESSION_ENDED);
+      expect(toast.error).toHaveBeenCalledTimes(2);
+      expect(toast.error).toHaveBeenNthCalledWith(1, AUTH_SESSION_ENDED, undefined, 8_000);
+      expect(toast.error).toHaveBeenNthCalledWith(2, AUTH_SESSION_ENDED, undefined, 8_000);
     },
   );
 
@@ -218,7 +222,7 @@ describe('a failed refresh', () => {
     expect(doc.cookie).toBe(hint);
     expect(tabA.presence.getSessionPresence()).toBe(true);
     expect(replaceA).not.toHaveBeenCalled();
-    expect(toast).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('a 401 after a successful refresh does not navigate', async () => {
@@ -236,7 +240,7 @@ describe('a failed refresh', () => {
     expect(doc.cookie).toBe(hint);
     expect(tabA.presence.getSessionPresence()).toBe(true);
     expect(replaceA).not.toHaveBeenCalled();
-    expect(toast).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('a logout broadcast does not show the session sentence', async () => {
@@ -246,6 +250,6 @@ describe('a failed refresh', () => {
     tabB.channel.onSessionEndedElsewhere(ended);
     tabA.channel.broadcastSignOut();
     expect(ended).not.toHaveBeenCalled();
-    expect(toast).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

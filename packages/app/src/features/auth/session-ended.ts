@@ -19,6 +19,13 @@ export type SessionEndedDeps = {
 const onAuthPath = (pathname: string): boolean =>
   pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password';
 
+/** Longer than the 4 s info toast: the coach is sent to sign-in and still needs to read it. */
+const SESSION_ENDED_TOAST_MS = 8_000;
+
+const showSessionEndedToast = (): void => {
+  toast.error(AUTH_SESSION_ENDED, undefined, SESSION_ENDED_TOAST_MS);
+};
+
 /**
  * ADR-0030 Decision 2, in this order. The tab whose refresh failed runs it. A `BroadcastChannel`
  * does not hear its own post, so this tab also toasts and leaves; the other tabs do not run this.
@@ -45,7 +52,7 @@ export const onWebAuthFailure = (): void => {
     markSignedOut,
     clearPresence: () => setSessionPresence(false),
     broadcast: broadcastSessionEnded,
-    toast,
+    toast: showSessionEndedToast,
     pathname: typeof location === 'undefined' ? '' : location.pathname,
     replace: (href) => {
       replaceLogin?.(href);
@@ -59,6 +66,6 @@ export const onWebAuthFailure = (): void => {
  */
 export const sessionEndedElsewhere = (replace: (href: '/login') => void): void => {
   setSessionPresence(false);
-  toast(AUTH_SESSION_ENDED);
+  showSessionEndedToast();
   replace('/login');
 };
