@@ -20,8 +20,8 @@ export type ToastAction = { label: string; onPress: () => void };
 type ShowToast = (message: string, action?: ToastAction) => string | number;
 
 const showVariant = (variant: ToastVariant, message: string, action?: ToastAction) =>
-  show(message, {
-    type: variant,
+  // `type` is not on ExternalToast. toast.info / warning / error / success set it.
+  show[variant](message, {
     duration: toastDuration(action !== undefined),
     ...(action === undefined ? {} : { data: { label: action.label, onPress: action.onPress } }),
   });
