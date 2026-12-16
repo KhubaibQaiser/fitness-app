@@ -26,7 +26,7 @@ import { useBackOr } from '../../lib/use-back-navigation';
 import { resolveWeightKg } from '../client-onboarding/validate-step';
 import { AppScreen } from '../shell/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
-import { GoalFields, type GoalFieldsValue } from './goal-fields';
+import { GOAL_FIELDS_START, GoalFields, type GoalFieldsValue } from './goal-fields';
 
 const activityLevelFrom = (value: number | null): ActivityLevelValue =>
   ACTIVITY_LEVELS.find((option) => Number(option.value) === value)?.value ?? '1.55';
@@ -41,14 +41,7 @@ export const GoalFormScreen = ({ clientId }: { clientId: string }) => {
   const save = useSaveActiveGoal(clientId);
   const initialized = useRef(false);
   const prefs = unitPrefsFrom(me.data, config.data);
-  const [value, setValue] = useState<GoalFieldsValue>({
-    activityLevel: '1.55',
-    goalPreset: 'LOSE',
-    goalRate: 'STANDARD',
-    startWeightKg: '',
-    targetWeightKg: '',
-    targetKcal: null,
-  });
+  const [value, setValue] = useState<GoalFieldsValue>(GOAL_FIELDS_START);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
