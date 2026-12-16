@@ -12,11 +12,13 @@ import { NextTamaguiProvider } from './next-tamagui-provider';
 
 // The web build aliases react-native to react-native-web (next.config.mjs); so does this test.
 vi.mock('react-native', () => vi.importActual('react-native-web'));
-// The barrel's components pull in native-only packages a node test can't load; the provider uses only these two.
+// The barrel's components pull in native-only packages a node test can't load.
+// The provider uses the theme flush, the config, and a toast host this render does not exercise.
 vi.mock('@gymos/ui', async () => ({
   createThemeStyleFlush: (await import('@gymos/ui/theme-style-flush')).createThemeStyleFlush,
   glassWebCss: () => '',
   tamaguiConfig: (await import('@gymos/ui/tamagui-config')).config,
+  ToastHost: () => null,
 }));
 
 afterEach(() => {
