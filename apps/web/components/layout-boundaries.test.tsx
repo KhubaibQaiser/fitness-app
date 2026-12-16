@@ -58,8 +58,6 @@ const LAYOUTS: Record<string, () => Promise<{ default: Layout }>> = {
   '(coach)/layout.tsx': () => import('../app/(coach)/layout'),
   '(coach)/(viewport)/layout.tsx': () => import('../app/(coach)/(viewport)/layout'),
   '(coach)/(panel)/layout.tsx': () => import('../app/(coach)/(panel)/layout'),
-  '(coach)/(panel)/clients/[clientId]/layout.tsx': () =>
-    import('../app/(coach)/(panel)/clients/[clientId]/layout'),
   '(coach)/(viewport)/(today)/layout.tsx': () => import('../app/(coach)/(viewport)/(today)/layout'),
   '(coach)/(viewport)/notifications/layout.tsx': () =>
     import('../app/(coach)/(viewport)/notifications/layout'),
