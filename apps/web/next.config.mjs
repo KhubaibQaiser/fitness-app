@@ -16,6 +16,9 @@ const nextConfig = {
   // next dev only serves its client runtime to localhost. The preview tunnel and
   // 127.0.0.1 are otherwise blocked, so the page stays as static HTML.
   allowedDevOrigins: ['127.0.0.1', '*.trycloudflare.com'],
+  // ADR-0028 Decision 1 (W4): static shells; Partial Prefetching keeps one prefetched App Shell per route.
+  cacheComponents: true,
+  partialPrefetching: true,
   transpilePackages: [
     'react-native',
     'react-native-web',
