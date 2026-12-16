@@ -165,7 +165,8 @@ for (const hint of LIVE_HINTS) {
 }
 
 // A live hint with no session cookie (the cookie expired or was cleared while the hint lived on). The coach layout
-// draws the shell for every address, so `GateGuard` mounts, sees the 401 and moves to /login (issue 467, W3).
+// draws the shell for every address, `/v1` answers 401, the refresh fails, and the coach is signed out to /login
+// (ADR-0030, issue 467, W3).
 test('a live hint with no session cookie ends on /login through the shell', async ({
   browser,
   baseURL,
@@ -186,7 +187,7 @@ test('a live hint with no session cookie ends on /login through the shell', asyn
 });
 
 // A signed-out visit to an unknown coach path ends on /login (O357). Its 404 is Next's pre-stream error document,
-// which has no head script, so here `GateGuard`'s 401 moves it, after the 404 paints; W4 adds the 404 route's
+// which has no head script, so here a failed refresh moves it, after the 404 paints; W4 adds the 404 route's
 // `loading.tsx`, which serves the prerendered shell with the head script, and tightens this to "no paint" (O368).
 test('signed out: an unknown coach path ends on /login', async ({ page }) => {
   await page.route('**/v1/**', (r) => r.fulfill({ status: 401, json: { error: 'unauthorized' } }));
@@ -195,7 +196,7 @@ test('signed out: an unknown coach path ends on /login', async ({ page }) => {
   await expect(page.getByLabel('Email')).toBeVisible();
 });
 
-// An unknown address under a public auth page is the public 404: no coach shell, no GateGuard redirect, no API call.
+// An unknown address under a public auth page is the public 404: no coach shell, no redirect to /login, no API call.
 for (const path of ['/login/missing', '/signup/x', '/forgot-password/x']) {
   test(`signed out: ${path} shows the 404 with no coach shell and no session call`, async ({
     page,
@@ -215,24 +216,25 @@ for (const path of ['/login/missing', '/signup/x', '/forgot-password/x']) {
   });
 }
 
-// A hard load of `/` signed in: the shell draws from the HTML alone, then `me` arrives from the browser (W3).
-test('a hard load of / draws the shell before me answers', async ({ browser, baseURL }) => {
+// A hard load of `/` signed in: the shell draws from the HTML alone, then Today's request arrives from the
+// browser (W3). The shell no longer fetches `/v1/me` (ADR-0030 removed that guard).
+test('a hard load of / draws the shell before today answers', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext();
   try {
     await withHint(ctx, baseURL, LIVE_HINTS[0].value);
     const page = await ctx.newPage();
-    let meAnswered = false;
+    let todayAnswered = false;
     await page.route('**/v1/**', async (r) => {
-      if (new URL(r.request().url()).pathname !== '/v1/me')
+      if (new URL(r.request().url()).pathname !== '/v1/today')
         return r.fulfill({ status: 404, json: { error: 'not in this test' } });
       await new Promise((done) => setTimeout(done, 2000));
-      meAnswered = true;
+      todayAnswered = true;
       return r.fulfill({ json: ME });
     });
     await page.goto('/');
     await page.waitForSelector('[aria-label="Main"]', { state: 'visible', timeout: 1500 });
-    expect(meAnswered).toBe(false);
-    await expect.poll(() => meAnswered).toBe(true);
+    expect(todayAnswered).toBe(false);
+    await expect.poll(() => todayAnswered).toBe(true);
     await expect(page.locator('[aria-label="Main"]').first()).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/');
   } finally {

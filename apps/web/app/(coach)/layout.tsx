@@ -7,7 +7,7 @@ import { CoachShell } from './coach-shell';
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 // The shell for every coach address, drawn with no request data: `me` and the rest load in the browser, and
-// `GateGuard` inside the shell moves a coach whose session has ended to /login (ADR-0028 W3). The frame is the
+// a failed refresh signs the coach out to /login (ADR-0030). The frame is the
 // route's group layout, `(viewport)` or `(panel)` (ADR-0028 W4-shell v2, O362); nothing waits around `children`,
 // so the 404's `notFound()` runs before the response starts and answers HTTP 404 (O365).
 const CoachLayout = ({ children }: { children: ReactNode }) => <CoachShell>{children}</CoachShell>;

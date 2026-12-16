@@ -32,6 +32,9 @@ export const AUTH_NEW_CODE = 'A new code is on its way.';
 /** Sign in, after a sign-out whose server call failed: this device is out, the server's session may not be. */
 export const AUTH_SIGNED_OUT_UNCONFIRMED =
   "You're signed out on this device. We couldn't confirm it with the server, so the session may stay active until it expires.";
+
+/** A failed refresh on web (ADR-0030). A deliberate Sign out does not use this sentence. */
+export const AUTH_SESSION_ENDED = 'Your session ended. Sign in again.';
 export const AUTH_RETRY = 'Try again';
 
 /** The primary's words (5.7). */
