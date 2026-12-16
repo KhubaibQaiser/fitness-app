@@ -105,10 +105,25 @@ describe('portion realism (meal-engine step 1: measure before the caps)', () => 
     }
   });
 
-  it('is deterministic: a second run prints the same report', async () => {
-    const again = await runPlanEngineBench(db, manifest, FULL_BENCH_GRID, APPROVED_CAPS_2026_12_09);
-    expect(formatRealism(again)).toBe(formatRealism(approved));
-    expect(formatCaps(today, again)).toBe(formatCaps(today, approved));
+  it('is deterministic: a fresh database (new food ids) prints the same report', async () => {
+    const pglite = drizzle(new PGlite(), { schema: s });
+    await migrate(pglite, { migrationsFolder: path.resolve(here, '../../../db/migrations') });
+    const freshDb = pglite as unknown as Db;
+    await seed(freshDb, {});
+    const [freshToday, freshApproved] = [
+      await runPlanEngineBench(freshDb, manifest, FULL_BENCH_GRID),
+      await runPlanEngineBench(freshDb, manifest, FULL_BENCH_GRID, APPROVED_CAPS_2026_12_09),
+    ];
+    expect(formatRealism(freshApproved)).toBe(formatRealism(approved));
+    expect(formatCaps(freshToday, freshApproved)).toBe(formatCaps(today, approved));
+  }, 120_000);
+
+  it('refuses a cap the solver cannot hold: off the 0.5 step, or outside 0.5 to 8', async () => {
+    for (const bad of [1.25, 0, 0.25, 8.5, -1, Number.NaN]) {
+      await expect(
+        runPlanEngineBench(db, manifest, FULL_BENCH_GRID, new Map([['Banana', bad]])),
+      ).rejects.toThrow(/Banana.*cap/);
+    }
   });
 
   it("pins today's portions", () => {

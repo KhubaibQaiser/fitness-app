@@ -186,7 +186,7 @@ export type MealRealism = {
   /** Totals whose `reach` is below the band's low edge: no plate can reach them. */
   readonly shortOf: readonly (keyof Totals)[];
   /** `solveMeal` per seed: the meal solved on its own, in band. */
-  aloneSolved: number;
+  aloneTried: number;
   aloneInBand: number;
   /** On a seed with no plate in band alone: the closest plate's kcal off target, in percent (unsigned). */
   aloneWorstKcalOffPct: number | null;
@@ -232,6 +232,8 @@ const UNIT_MAX = 8;
 const UNIT_STEP = 0.5;
 const DEFAULT_MAX_UNITS_GRAMS = 250;
 
+// Mirrors core's portion-ceiling rule (solver.ts:362-399, 442-447); follow-up: core exports
+// `portionCeiling` and the bench imports it instead of this copy.
 const unitOf = (food: CandidateFood) => food.servingUnits[0] ?? { name: 'g', grams: 100 };
 
 const ceilingOf = (food: CandidateFood): number => {
@@ -244,7 +246,9 @@ const ceilingOf = (food: CandidateFood): number => {
 /**
  * Food ids are random UUIDs in every fresh database, and the solver breaks rank ties by id, so the
  * same seed would pick different plates from run to run. The bench gives each food a stable id
- * from its name (and its data, for the rows a name has twice), in a stable order.
+ * from its name (and its data, for the rows a name has twice), in a stable order. This works
+ * around core's id tie-break (solver.ts:475): the pinned numbers are one tie order, not the only
+ * valid one. Tracked in https://github.com/KhubaibQaiser/fitness-app/issues/524.
  */
 const stableIds = (candidates: readonly CandidateFood[]): CandidateFood[] => {
   const content = (f: CandidateFood) => JSON.stringify({ ...f, id: '' });
@@ -390,6 +394,15 @@ export const runPlanEngineBench = async (
     throw new Error(`cap table names foods the catalog does not have: ${unknown.join(', ')}`);
   }
 
+  for (const [name, cap] of caps ?? []) {
+    const onStep = Number.isInteger(cap / UNIT_STEP);
+    if (!onStep || cap < UNIT_MIN || cap > UNIT_MAX) {
+      throw new Error(
+        `cap table gives ${name} a cap of ${cap} units; caps are multiples of ${UNIT_STEP} from ${UNIT_MIN} to ${UNIT_MAX}`,
+      );
+    }
+  }
+
   for (const profile of grid.profiles) {
     const targets = targetsFor(profile);
     const seedCandidates = await candidatesForRestrictions(
@@ -450,7 +463,7 @@ export const runPlanEngineBench = async (
           target,
           reach,
           shortOf,
-          aloneSolved: 0,
+          aloneTried: 0,
           aloneInBand: 0,
           aloneWorstKcalOffPct: null,
           plates: 0,
@@ -467,7 +480,7 @@ export const runPlanEngineBench = async (
       for (const seed of grid.seeds) {
         const config = { mealCount, ...tolerances, seed: `${profile.name}:${seed}` };
         for (const row of mealRows) {
-          row.aloneSolved += 1;
+          row.aloneTried += 1;
           const alone = solveMeal(row.mealIndex, targets, candidates, config);
           if (alone.ok) {
             row.aloneInBand += 1;
@@ -728,12 +741,13 @@ const outOfBand = (on: Readonly<Record<string, number>>): string =>
     .join(', ') || '-';
 
 /**
- * `can't reach`: the ceilings can't hold the target at all. `no plate in band`: not one seed, alone
+ * `no candidates`: a required part has no food. `can't reach`: the ceilings can't hold the target at all. `no plate in band`: not one seed, alone
  * or in a generated plan, found a plate in band. `partial`: some did. `pass`: all did.
  */
 export const mealVerdict = (m: MealRealism): string => {
+  if (m.reach === null) return 'no candidates';
   if (m.shortOf.length > 0) return `can't reach ${m.shortOf.map((k) => LABEL[k]).join(', ')}`;
-  if (m.aloneInBand === m.aloneSolved && m.platesInBand === m.plates) return 'pass';
+  if (m.aloneInBand === m.aloneTried && m.platesInBand === m.plates) return 'pass';
   if (m.aloneInBand === 0 && m.platesInBand === 0) return 'no plate in band';
   return 'partial';
 };
@@ -771,7 +785,7 @@ export const formatRealism = (result: BenchResult): string => {
       m.reach === null ? '-' : String(Math.round(m.reach.kcal)),
       String(Math.round(m.target.proteinG)),
       m.reach === null ? '-' : String(Math.round(m.reach.proteinG)),
-      `${m.aloneInBand}/${m.aloneSolved}`,
+      `${m.aloneInBand}/${m.aloneTried}`,
       m.aloneWorstKcalOffPct === null ? '-' : `${m.aloneWorstKcalOffPct}%`,
       `${m.platesInBand}/${m.plates}`,
       outOfBand(m.outOfBandOn),
@@ -800,7 +814,7 @@ export const formatRealism = (result: BenchResult): string => {
   return [
     `week generations: ${t.generations}, failed ${t.failures}; options in band ${t.optionsInBand}/${t.options}; days in band ${t.daysInBand}/${t.days}`,
     `items at their ceiling: ${r.itemsAtCeiling}/${r.items} (${pct(r.itemsAtCeiling, r.items)}); plates with two protein-group foods: ${r.platesTwoProteins}/${r.plates}; plate weight median ${r.plateGramsP50} g, largest ${r.plateGramsMax} g (beverages excluded)`,
-    `meals (profile x template meal): ${result.meals.length}; pass ${counts('pass')}, partial ${counts('partial')}, no plate in band ${counts('no plate')}, can't reach ${counts("can't")}`,
+    `meals (profile x template meal): ${result.meals.length}; pass ${counts('pass')}, partial ${counts('partial')}, no plate in band ${counts('no plate')}, no candidates ${counts('no cand')}, can't reach ${counts("can't")}`,
     '',
     'Per profile and meal. reach = the most a plate could hold at the ceilings, each total on its own (an upper bound); alone = solveMeal per seed, and the worst closest plate kcal off target; plates = the generated options, and the totals the out-of-band ones missed (P protein, F fat, C carbs; + over the band, - under); at ceiling = items at their food ceiling; 2 proteins = plates with two protein-group foods.',
     table(mealRows),
