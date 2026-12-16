@@ -13,6 +13,9 @@ const nextConfig = {
   // Stop `next dev` from rewriting apps/web/AGENTS.md on every run; the repo-root
   // AGENTS.md is the agent contract.
   agentRules: false,
+  // next dev only serves its client runtime to localhost. The preview tunnel and
+  // 127.0.0.1 are otherwise blocked, so the page stays as static HTML.
+  allowedDevOrigins: ['127.0.0.1', '*.trycloudflare.com'],
   transpilePackages: [
     'react-native',
     'react-native-web',

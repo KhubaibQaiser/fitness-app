@@ -142,7 +142,7 @@ The 2026-12-12 text made `apps/web/proxy.ts` the one gate. The owner ruled on 20
 - Sign-out completes through `POST /v1/auth/logout`, and when that call fails the client marks the hint `signed-out` and retries the logout on the next load (ADR-0029 task Z5). No GET path clears cookies, so a router prefetch or RSC fetch can never sign a user out (probe P7). The head script treats a `signed-out` hint as signed out.
 - `apps/web/proxy.ts` stops gating. What stays, if anything, is plain redirects such as `/enter`, or those move to `next.config` redirects. **The owner approved this `proxy.ts` change in principle (O359); W2 merges only on his word after a localhost check of the login and logout redirects (O147, O149).**
 - The coach layout's `hasSession()` branch, the server prefetch (`lib/prefetch-coach.ts`'s `dehydrateCoachQueries`), `lib/has-session.ts` and `lib/request-cookies.ts` are deleted once nothing calls them (W3).
-- `GateGuard` stays the browser's "refresh failed, sign out" path until ADR-0029's Z2 replaces it with `ensureFreshSession()`'s single sign-out path.
+- `GateGuard` stays the browser's "refresh failed, sign out" path until ADR-0029's Z2 replaces it with `ensureFreshSession()`'s single sign-out path. Z2 shipped the client flag and left the web redirect on `GateGuard`. [ADR-0030](0030-global-toast-and-session-end.md) removes `GateGuard` and sends a failed refresh to `/login`.
 
 Today the code differs: `proxy.ts` gates every page path on the refresh cookie and `/signed-out` is a GET that clears both cookies. W2 changes that, after ADR-0029's Z3 and Z5.
 
