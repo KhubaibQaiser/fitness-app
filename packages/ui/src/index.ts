@@ -106,7 +106,8 @@ export {
   gymosSheetTransition,
 } from './components/gymos-sheet-motion';
 export { Image } from 'react-native';
-export { GymosToast } from './components/gymos-toast';
+export { ToastHost, dismissToasts, toast } from './components/toast-host';
+export type { ToastAction, ToastVariant } from './components/toast-host';
 export * as motion from './motion/tokens';
 export { useReducedMotion } from './motion/use-reduced-motion';
 export { RollingNumber } from './motion/rolling-number';
