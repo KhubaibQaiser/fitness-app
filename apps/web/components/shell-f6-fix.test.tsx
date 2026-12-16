@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from 'react';
+import { act, Activity, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
@@ -160,10 +160,36 @@ describe('the skip link and the main landmark (N5)', () => {
   it('jumps to the main landmark', async () => {
     await mount(inPanel(<p>Page</p>));
     const skip = document.querySelector('a.gymos-skip-link');
-    expect(skip?.getAttribute('href')).toBe('#main');
-    const main = document.getElementById('main');
-    expect(main?.getAttribute('role')).toBe('main');
+    const main = document.querySelector('[role=main]');
+    expect(main?.id).not.toBe('');
+    expect(skip?.getAttribute('href')).toBe(`#${main?.id}`);
     expect(main?.textContent).toBe('Page');
+  });
+
+  // Cache Components keeps a route that was left in the document, hidden (`<Activity>`, Next
+  // `preserving-ui-state.md`). A fixed id would then be in the page twice, and the link would jump to the first one
+  // in the document, the hidden frame's (ADR-0028 W4, PR 505 review N9).
+  it('targets its own frame when a hidden frame is kept in the document', async () => {
+    await mount(
+      <shell.AppShell>
+        <Activity mode="hidden">
+          <panel.PanelFrame>
+            <p>Left</p>
+          </panel.PanelFrame>
+        </Activity>
+        <Activity mode="visible">
+          <panel.PanelFrame>
+            <p>Shown</p>
+          </panel.PanelFrame>
+        </Activity>
+      </shell.AppShell>,
+    );
+    const mains = [...document.querySelectorAll('[role=main]')];
+    expect(mains.map((m) => m.textContent)).toEqual(['Left', 'Shown']);
+    expect(new Set(mains.map((m) => m.id)).size).toBe(2);
+    const links = [...document.querySelectorAll('a.gymos-skip-link')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(mains.map((m) => `#${m.id}`));
+    for (const m of mains) expect(document.querySelectorAll(`[id="${m.id}"]`)).toHaveLength(1);
   });
 });
 

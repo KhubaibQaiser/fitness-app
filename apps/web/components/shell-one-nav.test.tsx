@@ -210,7 +210,7 @@ describe('the Glass Deck variables come with the shell', () => {
       expect(html.split(vars).length - 1).toBe(1);
       expect(html.match(/data-href="[^"]*\bgd-vars\b[^"]*"/g)).toHaveLength(1);
       expect(html.indexOf(vars)).toBeGreaterThan(-1);
-      expect(html.indexOf(vars)).toBeLessThan(html.indexOf('id="main"'));
+      expect(html.indexOf(vars)).toBeLessThan(html.indexOf('role="main"'));
     },
   );
 });

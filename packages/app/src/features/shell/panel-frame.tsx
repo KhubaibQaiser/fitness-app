@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { GlassTarget } from '@gymos/platform';
 import { GlassDeckSky, YStack } from '@gymos/ui';
 import { RouteTransition } from './route-transition';
@@ -14,13 +14,18 @@ import { useShellPalette } from './use-shell-palette';
  * x 248 from 1024; above the dock under it). The panel keeps the old top bar, without its bell: the title or
  * the breadcrumbs, Close on a task screen, and the search field. A route change runs F4's view transition
  * around the content.
+ *
+ * The skip link targets this frame's own `main` by a `useId` id, not a fixed one: under Cache Components Next keeps
+ * a route that was left in the document, hidden (`<Activity>`, Next `preserving-ui-state.md`), so a fixed id could
+ * be in the page twice and the link would jump to the hidden one (ADR-0028 W4).
  */
 export const PanelFrame = ({ children }: { children: ReactNode }) => {
   const palette = useShellPalette();
+  const mainId = useId();
   return (
     <>
       <GlassDeckSky />
-      <a href="#main" className="gymos-skip-link">
+      <a href={`#${mainId}`} className="gymos-skip-link">
         Skip to main content
       </a>
       <YStack className={OLD_PANEL_CLASS} backgroundColor="bgCanvas" overflow="hidden">
@@ -30,7 +35,7 @@ export const PanelFrame = ({ children }: { children: ReactNode }) => {
           onSearch={palette.show}
         />
         <GlassTarget style={{ minHeight: 0 }}>
-          <RouteTransition>{children}</RouteTransition>
+          <RouteTransition mainId={mainId}>{children}</RouteTransition>
         </GlassTarget>
       </YStack>
     </>
