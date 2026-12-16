@@ -216,24 +216,25 @@ for (const path of ['/login/missing', '/signup/x', '/forgot-password/x']) {
   });
 }
 
-// A hard load of `/` signed in: the shell draws from the HTML alone, then `me` arrives from the browser (W3).
-test('a hard load of / draws the shell before me answers', async ({ browser, baseURL }) => {
+// A hard load of `/` signed in: the shell draws from the HTML alone, then Today's request arrives from the
+// browser (W3). The shell no longer fetches `/v1/me` (ADR-0030 removed that guard).
+test('a hard load of / draws the shell before today answers', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext();
   try {
     await withHint(ctx, baseURL, LIVE_HINTS[0].value);
     const page = await ctx.newPage();
-    let meAnswered = false;
+    let todayAnswered = false;
     await page.route('**/v1/**', async (r) => {
-      if (new URL(r.request().url()).pathname !== '/v1/me')
+      if (new URL(r.request().url()).pathname !== '/v1/today')
         return r.fulfill({ status: 404, json: { error: 'not in this test' } });
       await new Promise((done) => setTimeout(done, 2000));
-      meAnswered = true;
+      todayAnswered = true;
       return r.fulfill({ json: ME });
     });
     await page.goto('/');
     await page.waitForSelector('[aria-label="Main"]', { state: 'visible', timeout: 1500 });
-    expect(meAnswered).toBe(false);
-    await expect.poll(() => meAnswered).toBe(true);
+    expect(todayAnswered).toBe(false);
+    await expect.poll(() => todayAnswered).toBe(true);
     await expect(page.locator('[aria-label="Main"]').first()).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/');
   } finally {
