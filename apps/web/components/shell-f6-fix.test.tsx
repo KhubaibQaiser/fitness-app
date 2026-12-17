@@ -7,8 +7,10 @@ import type * as AppScreenModule from '../../../packages/app/src/features/shell/
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
 import type * as PaletteModule from '../../../packages/app/src/features/shell/command-palette';
 import type * as FocusTrapModule from '../../../packages/app/src/features/shell/focus-trap';
+import type * as FullViewportFrameModule from '../../../packages/app/src/features/shell/full-viewport-frame';
 import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
 import type * as ShellStylesModule from '../../../packages/app/src/features/shell/shell-styles';
+import type * as StaticRouteModule from '../../../packages/app/src/features/shell/static-route';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -70,6 +72,7 @@ vi.mock('../../../packages/app/src/features/shell/use-shell-ready', () => ({
 let ui: typeof UiKit;
 let shell: typeof AppShellModule;
 let panel: typeof PanelFrameModule;
+let viewportFrame: typeof FullViewportFrameModule;
 // The `(coach)/(panel)` layout under the coach shell, as Next draws a panel route (ADR-0028 W4-shell v2): its top
 // bar reads the title, crumbs and Close from the URL.
 const inPanel = (node: ReactNode) => (
@@ -78,6 +81,7 @@ const inPanel = (node: ReactNode) => (
   </shell.AppShell>
 );
 let screenModule: typeof AppScreenModule;
+let staticRoute: typeof StaticRouteModule;
 let palette: typeof PaletteModule;
 let trap: typeof FocusTrapModule;
 let styles: typeof ShellStylesModule;
@@ -99,8 +103,10 @@ beforeAll(async () => {
   };
   ui = await import('@gymos/ui');
   shell = await import('../../../packages/app/src/features/shell/app-shell');
+  viewportFrame = await import('../../../packages/app/src/features/shell/full-viewport-frame');
   panel = await import('../../../packages/app/src/features/shell/panel-frame');
   screenModule = await import('../../../packages/app/src/features/shell/app-screen');
+  staticRoute = await import('../../../packages/app/src/features/shell/static-route');
   palette = await import('../../../packages/app/src/features/shell/command-palette');
   trap = await import('../../../packages/app/src/features/shell/focus-trap');
   styles = await import('../../../packages/app/src/features/shell/shell-styles');
@@ -166,16 +172,17 @@ describe('the skip link and the main landmark (N5)', () => {
     expect(main?.textContent).toBe('Page');
   });
 
-  // Cache Components keeps a route that was left in the document, hidden (`<Activity>`, Next
-  // `preserving-ui-state.md`). A fixed id would then be in the page twice, and the link would jump to the first one
-  // in the document, the hidden frame's (ADR-0028 W4, PR 505 review N9).
-  it('targets its own frame when a hidden frame is kept in the document', async () => {
+  // Cache Components keeps a page that was left in the document, hidden (`<Activity>`, Next
+  // `preserving-ui-state.md`). Each frame is in one group layout, so the hidden page is a screen of the other group,
+  // here a viewport page left for a panel one. A fixed id would be in the document twice for two panel frames, and the
+  // skip link would jump to the first one, the hidden frame's (ADR-0028 W4, PR 505 review N9).
+  it("targets its own frame when another group's hidden page is kept in the document", async () => {
     await mount(
       <shell.AppShell>
         <Activity mode="hidden">
-          <panel.PanelFrame>
+          <viewportFrame.FullViewportFrame>
             <p>Left</p>
-          </panel.PanelFrame>
+          </viewportFrame.FullViewportFrame>
         </Activity>
         <Activity mode="visible">
           <panel.PanelFrame>
@@ -186,10 +193,35 @@ describe('the skip link and the main landmark (N5)', () => {
     );
     const mains = [...document.querySelectorAll('[role=main]')];
     expect(mains.map((m) => m.textContent)).toEqual(['Left', 'Shown']);
-    expect(new Set(mains.map((m) => m.id)).size).toBe(2);
+    const shown = mains[1];
+    expect(shown?.id).not.toBe('');
+    expect(document.querySelectorAll(`[id="${shown?.id}"]`)).toHaveLength(1);
     const links = [...document.querySelectorAll('a.gymos-skip-link')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(mains.map((m) => `#${m.id}`));
-    for (const m of mains) expect(document.querySelectorAll(`[id="${m.id}"]`)).toHaveLength(1);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([`#${shown?.id}`]);
+  });
+});
+
+// The phone bar drops its glass while a pinned header is stuck under it (`BAR_UNDER_PINNED`). A page Next keeps
+// hidden (`<Activity>`) keeps its stuck header in the document, so the rule must not see a hidden one
+// (`preserving-ui-state.md`, ADR-0028 W4).
+describe('the bar under a stuck header', () => {
+  const stuckSelector = () => {
+    const rule = /(:root:has\(.*?\)) \[data-top-bar\]\{/.exec(styles.SHELL_CSS)?.[1];
+    if (rule === undefined)
+      throw new Error('the shell CSS has no rule for the bar under a stuck header');
+    return rule.replace(/^:root:has\(/, '').replace(/\)$/, '');
+  };
+
+  it('matches a stuck header in shown content, and not one in an Activity that is hidden', async () => {
+    const page = (id: string) => <div id={id} className="gymos-pinned-header" data-stuck="" />;
+    await mount(
+      <>
+        <Activity mode="hidden">{page('left')}</Activity>
+        <Activity mode="visible">{page('shown')}</Activity>
+      </>,
+    );
+    const matched = [...document.querySelectorAll(stuckSelector())].map((el) => el.id);
+    expect(matched).toEqual(['shown']);
   });
 });
 
@@ -255,6 +287,35 @@ describe("a phone task screen's client line (N3)", () => {
       </screenModule.AppScreen>,
     );
     expect(document.body.textContent).not.toContain('Severe allergy');
+  });
+
+  // A `loading.tsx` draws the screen in the static shell, where the URL is unknown: the line is its own leaf under
+  // Suspense, so the client's name is there when the shell hydrates and the page's commit shifts nothing (ADR-0028 W4).
+  it("is drawn in a static shell's skeleton from the URL's client, in its own leaf", async () => {
+    mockPathname = '/clients/c1/plan';
+    await mount(
+      <staticRoute.StaticRoute pattern="/clients/[clientId]/plan">
+        <screenModule.AppScreen>
+          <p>Skeleton</p>
+        </screenModule.AppScreen>
+      </staticRoute.StaticRoute>,
+    );
+    expect(document.body.textContent).toContain('Skeleton');
+    expect(document.body.textContent).toContain('Demo client 14');
+    expect(document.body.textContent).toContain('Severe allergy · Peanut');
+    expect(askedClients).not.toContain('[clientId]');
+  });
+
+  it("isn't drawn in a static shell's read screen", async () => {
+    mockPathname = '/clients/c1/history';
+    await mount(
+      <staticRoute.StaticRoute pattern="/clients/[clientId]/history">
+        <screenModule.AppScreen>
+          <p>Skeleton</p>
+        </screenModule.AppScreen>
+      </staticRoute.StaticRoute>,
+    );
+    expect(document.body.textContent).not.toContain('Demo client 14');
   });
 
   // Check-in, vitals and the plan editor don't load the client themselves, so the line owns this error.
