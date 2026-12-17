@@ -27,6 +27,7 @@ import { resolveWeightKg } from '../client-onboarding/validate-step';
 import { AppScreen } from '../shell/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
 import { GOAL_FIELDS_START, GoalFields, type GoalFieldsValue } from './goal-fields';
+import { GOAL_FORM_FOOTNOTE, GOAL_FORM_SUBTITLE } from './goal-form-copy';
 
 const activityLevelFrom = (value: number | null): ActivityLevelValue =>
   ACTIVITY_LEVELS.find((option) => Number(option.value) === value)?.value ?? '1.55';
@@ -173,7 +174,7 @@ export const GoalFormScreen = ({ clientId }: { clientId: string }) => {
     >
       <PageHeader
         title={isEditing ? 'Edit goal' : 'Set goal'}
-        subtitle="Named paces stay inside the safety band. A manual calorie override warns instead of blocking."
+        subtitle={GOAL_FORM_SUBTITLE}
         action={
           <Link href="/settings/nutrition">
             <GhostButton>How it works</GhostButton>
@@ -203,9 +204,7 @@ export const GoalFormScreen = ({ clientId }: { clientId: string }) => {
           </Body>
         ) : null}
 
-        <Muted fontSize={12}>
-          The AI never invents numbers. Weekly check-ins keep the plan adaptive.
-        </Muted>
+        <Muted fontSize={12}>{GOAL_FORM_FOOTNOTE}</Muted>
       </Card>
     </AppScreen>
   );

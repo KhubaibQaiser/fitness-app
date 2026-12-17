@@ -7,12 +7,14 @@ import {
   OutlineButton,
   PageHeader,
   PrimaryButton,
+  SkeletonRegion,
   StickyFormFooter,
 } from '@gymos/ui';
 import { Link } from '../../lib/link';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { AppScreen } from '../shell/app-screen';
 import { GOAL_FIELDS_START, GoalFields } from './goal-fields';
+import { GOAL_FORM_FOOTNOTE, GOAL_FORM_SUBTITLE } from './goal-form-copy';
 import { useGoalFormSkeleton } from './use-goal-form-skeleton';
 
 /**
@@ -35,29 +37,29 @@ export const GoalFormSkeleton = () => {
         </StickyFormFooter>
       }
     >
-      <PageHeader
-        title="Set goal"
-        subtitle="Named paces stay inside the safety band. A manual calorie override warns instead of blocking."
-        action={
-          <Link href="/settings/nutrition">
-            <GhostButton>How it works</GhostButton>
-          </Link>
-        }
-      />
-      <Card gap="4">
-        {chain.toolbar}
-        <GoalFields
-          value={GOAL_FIELDS_START}
-          errors={{}}
-          prefs={unitPrefsFrom()}
-          onChange={ignore}
-          onClearError={ignore}
-          bind={chain.bind}
+      <SkeletonRegion label="Loading goal" gap="4">
+        <PageHeader
+          title="Set goal"
+          subtitle={GOAL_FORM_SUBTITLE}
+          action={
+            <Link href="/settings/nutrition">
+              <GhostButton>How it works</GhostButton>
+            </Link>
+          }
         />
-        <Muted fontSize={12}>
-          The AI never invents numbers. Weekly check-ins keep the plan adaptive.
-        </Muted>
-      </Card>
+        <Card gap="4">
+          {chain.toolbar}
+          <GoalFields
+            value={GOAL_FIELDS_START}
+            errors={{}}
+            prefs={unitPrefsFrom()}
+            onChange={ignore}
+            onClearError={ignore}
+            bind={chain.bind}
+          />
+          <Muted fontSize={12}>{GOAL_FORM_FOOTNOTE}</Muted>
+        </Card>
+      </SkeletonRegion>
     </AppScreen>
   );
 };

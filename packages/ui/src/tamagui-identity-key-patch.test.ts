@@ -1,9 +1,9 @@
-import { copyFileSync, mkdtempSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * patches/@tamagui__web@3.3.3.patch (ADR-0028 W4): `objectIdentityKey` tags objects with a counter, not
@@ -20,6 +20,7 @@ const BUILDS = [
   'dist/cjs/helpers/objectIdentityKey.native.cjs',
 ];
 
+const copyDirs: string[] = [];
 type KeyFn = (obj: object) => string;
 const load = async (file: string): Promise<KeyFn> => {
   const path = join(webDir, file);
@@ -28,12 +29,17 @@ const load = async (file: string): Promise<KeyFn> => {
       .objectIdentityKey;
   // dist/cjs: CommonJS. The package says "type": "module", so Node won't load the .native.js one as CommonJS
   // (Metro bundles it); load a byte-identical copy named .cjs instead.
-  const copy = join(mkdtempSync(join(tmpdir(), 'tamagui-key-')), 'objectIdentityKey.cjs');
+  const dir = mkdtempSync(join(tmpdir(), 'tamagui-key-'));
+  copyDirs.push(dir);
+  const copy = join(dir, 'objectIdentityKey.cjs');
   copyFileSync(path, copy);
   return (fromTamagui(copy) as { objectIdentityKey: KeyFn }).objectIdentityKey;
 };
 
 afterEach(() => vi.restoreAllMocks());
+afterAll(() => {
+  for (const dir of copyDirs) rmSync(dir, { recursive: true });
+});
 
 describe.each(BUILDS)('patched objectIdentityKey in %s', (file) => {
   it('gives one object the same key, two objects different keys, and never calls Math.random', async () => {
