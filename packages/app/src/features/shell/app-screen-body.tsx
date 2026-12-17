@@ -47,8 +47,14 @@ export const AppScreenBody = ({
   refreshing = false,
   pinnedHeader,
   beforePinned,
+  taskLine,
   ...rest
-}: AppScreenProps & { policy: AppRouteChromePolicy; taskClientId: string | null }) => {
+}: AppScreenProps & {
+  policy: AppRouteChromePolicy;
+  taskClientId: string | null;
+  /** The client line, when the client is not known yet: a static shell's own leaf (`AppScreen`). */
+  taskLine?: ReactNode;
+}) => {
   // With content above it, the header is in the flow at rest and takes its glass only once pinned.
   const tracksStuck = pinnedHeader !== undefined && beforePinned !== undefined;
   const {
@@ -68,6 +74,7 @@ export const AppScreenBody = ({
   // Web glass reaches up from the header behind the bar, so a client line above it would sit under the
   // glass: after one, the header scrolls with the content (no screen pins chips under a client line yet).
   const webPinned = isWeb && taskClientId === null;
+  const line = taskClientId === null ? taskLine : <TaskClientLine clientId={taskClientId} />;
 
   const scroll = (
     <ScrollView
@@ -111,10 +118,8 @@ export const AppScreenBody = ({
       {/* Web: content starts below the glass top bar and scrolls under it (shell-styles.ts). */}
       {isWeb ? <YStack className="gymos-top-spacer" aria-hidden /> : null}
       {/* Web from 744 px names the client in the breadcrumbs instead. */}
-      {taskClientId === null ? null : (
-        <YStack {...(isWeb ? { className: 'gymos-below-tablet' } : {})}>
-          <TaskClientLine clientId={taskClientId} />
-        </YStack>
+      {line === undefined ? null : (
+        <YStack {...(isWeb ? { className: 'gymos-below-tablet' } : {})}>{line}</YStack>
       )}
       {beforePinned === undefined ? null : (
         // In the flow above the pinned header, where the screen's content would start.
