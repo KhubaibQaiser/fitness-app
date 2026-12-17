@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type APIResponse } from '@playwright/test';
 
 /**
@@ -9,29 +11,26 @@ import { expect, test, type APIResponse } from '@playwright/test';
  * reads, no browser and no API.
  */
 
-// One concrete path per coach route in the build; `[clientId]` and `[checkInId]` take made-up ids. An id that names
-// no client is still a known route: 200 with `noindex`, and the screen draws its own not-found state (O365).
-const COACH_ROUTES = [
-  '/',
-  '/clients',
-  '/clients/new',
-  '/clients/c-1',
-  '/clients/c-1/check-in',
-  '/clients/c-1/check-ins/k-1',
-  '/clients/c-1/dietary',
-  '/clients/c-1/goal/new',
-  '/clients/c-1/history',
-  '/clients/c-1/journey',
-  '/clients/c-1/meal-plan',
-  '/clients/c-1/plan',
-  '/clients/c-1/vitals/new',
-  '/notifications',
-  '/settings',
-  '/settings/meal-planner',
-  '/tools',
-  '/tools/meals',
-  '/tools/targets',
-];
+// One concrete path per page of the `app/(coach)` folder, read from the folder so a new page joins the gate on its own:
+// route groups `(x)` leave the path, `[clientId]` and `[checkInId]` take made-up ids, the `[...missing]` catch-all is the
+// 404 below, and `/settings/nutrition` is a redirect, tested on its own. An id that names no client is still a known
+// route: 200 with `noindex`, and the screen draws its own not-found state (O365).
+const COACH_DIR = join(__dirname, '..', 'app', '(coach)');
+const IDS: Record<string, string> = { '[clientId]': 'c-1', '[checkInId]': 'k-1' };
+const OTHER_COACH_PAGES = ['/settings/nutrition'];
+const pagePaths = (dir: string, segments: string[]): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isFile()) return entry.name === 'page.tsx' ? [`/${segments.join('/')}`] : [];
+    if (!entry.isDirectory() || entry.name.startsWith('[...')) return [];
+    const isGroup = entry.name.startsWith('(') && entry.name.endsWith(')');
+    return pagePaths(
+      join(dir, entry.name),
+      isGroup ? segments : [...segments, IDS[entry.name] ?? entry.name],
+    );
+  });
+const COACH_ROUTES = pagePaths(COACH_DIR, [])
+  .filter((path) => !OTHER_COACH_PAGES.includes(path))
+  .sort();
 // No coach route matches these: the `(viewport)` catch-all answers, under a deck prefix and a panel prefix alike.
 const UNKNOWN_PATHS = ['/no/such/page', '/clients/c-1/nope', '/tools/nope', '/settings/x/y'];
 const PUBLIC_ROUTES = ['/login', '/signup', '/forgot-password'];
@@ -49,6 +48,20 @@ const expectCoachShell = (html: string) => {
   expect(html).toContain('gymos\\.themePreference');
   expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"\/?>/);
 };
+
+// A broken walk would run no test and pass, so the list is checked against the routes that must be in it.
+test('the coach routes are read from the app folder', () => {
+  expect(COACH_ROUTES).toEqual(
+    expect.arrayContaining([
+      '/',
+      '/clients',
+      '/clients/c-1',
+      '/clients/c-1/check-ins/k-1',
+      '/tools/targets',
+    ]),
+  );
+  expect(COACH_ROUTES.every((path) => !path.includes('(') && !path.includes('['))).toBe(true);
+});
 
 for (const path of COACH_ROUTES) {
   test(`${path} is served from the build's prerender, with the coach shell`, async ({
