@@ -429,7 +429,10 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
     return document.querySelector('.gymos-pinned-header');
   };
   // With a stuck pinned header on the page, the phone rule takes the glass off the top bar.
-  const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header[data-stuck]) [data-top-bar]';
+  // A stuck header in a page Next keeps hidden (`<Activity>`, an inline `display: none`) doesn't count.
+  const STUCK_HEADER =
+    '.gymos-pinned-header[data-stuck]:not([style*="display: none"], [style*="display: none"] *)';
+  const BAR_UNDER_PINNED = `:root:has(${STUCK_HEADER}) [data-top-bar]`;
   // The phone bar is 56 px (the F6 mock and the owner's ruling O160), so the pin offset, the watched line and
   // the glass follow it. The names are on the chips and on the glass surface, never on the header.
   const NAMED =
@@ -455,7 +458,11 @@ describe("AppScreen's pinned header and refresh control on web (F5e)", () => {
       ),
     );
     const glass = [...document.querySelectorAll('.gymos-glass')];
-    const dropped = [...document.querySelectorAll(BAR_UNDER_PINNED)];
+    // jsdom can't match `:root:has(:not(...))`: the rule is the stuck header's selector, then the bars.
+    const dropped =
+      document.querySelector(STUCK_HEADER) === null
+        ? []
+        : [...document.querySelectorAll('[data-top-bar]')];
     return { glass, dropped, drawn: glass.filter((el) => !dropped.includes(el)) };
   };
 

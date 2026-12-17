@@ -5,8 +5,9 @@ import { INITIAL_DRAFT } from '../../../../packages/app/src/features/client-onbo
 import { StepIdentity } from '../../../../packages/app/src/features/client-onboarding/step-identity';
 
 /**
- * ADR-0028 W4: the date of birth's bounds read the clock after mount, never during the first render (the
- * static prerender refuses a clock read in a client component). Once mounted, the bounds are as before.
+ * ADR-0028 W4: the date of birth's bounds come from `useInBrowser`, which is false in the web's prerender, so the
+ * clock is never read there (`use-dob-bounds.test.tsx` covers it). A native app has no prerender and no
+ * hydration, so its first render already has the bounds: the last 120 years.
  */
 
 const dateProps: { maxDate: string | undefined; minDate: string | undefined }[] = [];
@@ -27,7 +28,7 @@ const Providers = ({ children }: { children: ReactNode }) => (
   </TamaguiProvider>
 );
 
-it('StepIdentity reads no clock on its first render, then bounds the date of birth to the last 120 years', async () => {
+it('StepIdentity bounds the date of birth to the last 120 years from its first render', async () => {
   const noop = () => undefined;
   await render(
     <StepIdentity
@@ -39,12 +40,12 @@ it('StepIdentity reads no clock on its first render, then bounds the date of bir
     />,
     { wrapper: Providers },
   );
-  expect(dateProps[0]).toEqual({ maxDate: undefined, minDate: undefined });
   const now = new Date();
   const iso = (y: number) =>
     `${y}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  expect(dateProps.at(-1)).toEqual({
+  expect(dateProps[0]).toEqual({
     maxDate: iso(now.getFullYear()),
     minDate: iso(now.getFullYear() - 120),
   });
+  expect(dateProps.at(-1)).toEqual(dateProps[0]);
 });
