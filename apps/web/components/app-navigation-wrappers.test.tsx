@@ -3,6 +3,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as AppLinkModule from '../../../packages/app/src/features/shell/app-link';
+import type * as PrefetchModule from '../../../packages/app/src/features/shell/router-prefetch-context';
 import type * as RouterModule from '../../../packages/app/src/features/shell/use-app-router';
 
 /** The two navigation wrappers (ADR-0028, O362): each hands Next the route transition's type. */
@@ -27,9 +28,12 @@ vi.mock('solito/link', () => ({
 
 let link: typeof AppLinkModule;
 let router: typeof RouterModule;
+let prefetchContext: typeof PrefetchModule;
 beforeAll(async () => {
   link = await import('../../../packages/app/src/features/shell/app-link');
   router = await import('../../../packages/app/src/features/shell/use-app-router');
+  prefetchContext =
+    await import('../../../packages/app/src/features/shell/router-prefetch-context');
 });
 
 let root: Root | undefined;
@@ -67,6 +71,26 @@ describe('useAppRouter', () => {
     });
     r.replace('/clients');
     expect(next.replace).toHaveBeenCalledWith('/clients', { transitionTypes: ['nav-back'] });
+  });
+
+  // A typed move from a viewport screen into a panel route has no prefetched `loading` boundary to wait on, so Next
+  // does the move with no route transition (F4). Prefetching first, as `use-router.md` has it, gives it one.
+  it('prefetches the route before it pushes', () => {
+    const calls: string[] = [];
+    const prefetch = vi.fn((href: string) => calls.push(`prefetch ${href}`));
+    next.push.mockImplementation((href: string) => calls.push(`push ${href}`));
+    let r: ReturnType<typeof router.useAppRouter> | undefined;
+    const Probe = () => {
+      r = router.useAppRouter();
+      return null;
+    };
+    draw(
+      <prefetchContext.RouterPrefetchContext value={prefetch}>
+        <Probe />
+      </prefetchContext.RouterPrefetchContext>,
+    );
+    r?.push('/clients/abc/vitals/new');
+    expect(calls).toEqual(['prefetch /clients/abc/vitals/new', 'push /clients/abc/vitals/new']);
   });
 
   it('leaves back untyped, like the browser Back', () => {
