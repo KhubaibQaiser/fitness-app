@@ -59,7 +59,7 @@ describe('the client page web CSS', () => {
     expect(desktop).toContain('.gd-cp .tl .nb,.gd-cp .none{max-width:640px;}');
     expect(desktop).toContain('.gd-cp .addn{width:280px;}');
     // Each run keeps its rule, 1 px up; the wrapper clips the one at the top of a column (5.6).
-    expect(css).toContain('.gd-cp .kvw{overflow:hidden;}');
+    expect(css).toContain('.gd-cp .kvw{display:block;overflow:hidden;}');
     expect(css).toContain(
       '.gd-cp .kvw>div{position:relative;top:-1px;break-inside:avoid;border-top:1px solid var(--gd-rule);}',
     );

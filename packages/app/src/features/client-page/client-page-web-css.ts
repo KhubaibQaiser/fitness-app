@@ -165,7 +165,8 @@ export const clientPageWebCss = (): string => {
     `${T} .kv em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
     // Owner, 2026-12-11: more runs in the same well, one rule between them; the measurements run has a label. Layout v3
     // (5.6): each run keeps its rule 1 px up and the wrapper clips the one at the top of a column, so none starts with a line.
-    `${T} .kvw{overflow:hidden;}` +
+    // A block box, not the View's flex column, so `columns` can flow the runs from 1024.
+    `${T} .kvw{display:block;overflow:hidden;}` +
     `${T} .kvw>div{position:relative;top:-1px;break-inside:avoid;border-top:1px solid var(--gd-rule);}` +
     `${T} .kvh{display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:16px;margin:0;padding:12px 0 4px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:12px;font:500 12px/16px var(--f-ui);background:var(--gd-thumb);` +
