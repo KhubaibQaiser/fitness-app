@@ -12,11 +12,14 @@ export const PlanDeckStrip = ({
   onBack,
   onMore,
   moreOpen,
+  inert = false,
 }: {
   name: string | null;
   onBack: () => void;
   onMore: () => void;
   moreOpen: boolean;
+  /** The static shell's strip, drawn before the client is known: Back is there for the box and does nothing. */
+  inert?: boolean;
 }) => (
   <View className="strip">
     <button
@@ -25,6 +28,7 @@ export const PlanDeckStrip = ({
       aria-label="Back to the client"
       aria-keyshortcuts="Escape"
       title="Escape"
+      disabled={inert}
       onClick={onBack}
     >
       <span>

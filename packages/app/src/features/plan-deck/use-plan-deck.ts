@@ -14,6 +14,7 @@ import {
   usePlanDrift,
 } from '../../api';
 import { useAppRouter } from '../shell/use-app-router';
+import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import {
   escapeGoesBack,
   generateHolds,
@@ -98,6 +99,9 @@ export const usePlanDeck = (clientId: string) => {
           diff: state.diff,
         })
       : null;
+
+  // The More sheet's one row goes to the classic editor, a panel route: ready when the sheet draws (finding 7, O400).
+  useRoutePrefetch(moreOpen ? `/clients/${clientId}/plan/classic` : null);
 
   const back = () => router.push(`/clients/${clientId}/meal-plan`);
 

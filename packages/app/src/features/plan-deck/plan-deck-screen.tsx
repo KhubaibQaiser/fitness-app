@@ -22,6 +22,8 @@ const LIGHT = {
   error: 'over',
 } as const;
 
+// The skeleton never rises: the entrance plays once, on the page that follows it (the same boxes in the route's
+// `loading.tsx`, `PlanDeckLoading`).
 /**
  * Glass Deck Plan screen, web (docs/revamp/design/plan/design.md), part 2: the frame and the plan read only. The
  * veiled sky and the light of the state behind one full-size pane of glass whose content scrolls inside it (O347);
@@ -54,7 +56,10 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
               <span>{m.safety}</span>
             </View>
           )}
-          <View key={m.arrival} className={m.reduced ? 'pg' : 'pg rise'}>
+          <View
+            key={m.arrival}
+            className={m.reduced || m.state.kind === 'loading' ? 'pg' : 'pg rise'}
+          >
             <PlanDeckPage m={m} />
           </View>
         </View>

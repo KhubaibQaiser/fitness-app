@@ -33,6 +33,7 @@ type Mocks = {
   listen: ReturnType<typeof vi.fn>;
   push: ReturnType<typeof vi.fn>;
   diffFor: Mock<(id: string | null) => void>;
+  prefetch: Mock<(href: string | null) => void>;
 };
 const m = vi.hoisted((): Mocks => ({
   detail: undefined,
@@ -42,10 +43,12 @@ const m = vi.hoisted((): Mocks => ({
   listen: vi.fn(),
   push: vi.fn(),
   diffFor: vi.fn(),
+  prefetch: vi.fn(),
 }));
 
 vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
 vi.mock('../shell/use-app-router', () => ({ useAppRouter: () => ({ push: m.push }) }));
+vi.mock('../shell/use-route-prefetch', () => ({ useRoutePrefetch: m.prefetch }));
 vi.mock('@gymos/platform', () => ({ downloadBlob: vi.fn() }));
 vi.mock('@gymos/ui', () => ({ useReducedMotion: () => false }));
 vi.mock('../../api', async () => ({
@@ -309,6 +312,14 @@ describe('usePlanDeck: navigation goes through the app router, so it carries its
     hook().more.onClassic();
     expect(m.push).toHaveBeenLastCalledWith('/clients/c1/plan/classic');
     expect(hook().more.open).toBe(false);
+  });
+  it('prefetches the classic editor when the More sheet draws, and nothing before', () => {
+    m.prefetch.mockClear();
+    hook();
+    expect(m.prefetch).toHaveBeenLastCalledWith(null);
+    hook().more.show();
+    hook();
+    expect(m.prefetch).toHaveBeenLastCalledWith('/clients/c1/plan/classic');
   });
 });
 

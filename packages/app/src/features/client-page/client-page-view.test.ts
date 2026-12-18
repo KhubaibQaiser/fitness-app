@@ -281,7 +281,7 @@ describe('Escape on the client page', () => {
 });
 
 describe('clientPagePanelHrefs (finding 7, O400)', () => {
-  it('is the four panel routes the page and its menu go to, goal, plan, dietary and vitals', () => {
+  it('is the four routes the page and its menu go to, prefetched: goal, plan (viewport, prefetch only), dietary and vitals', () => {
     expect(clientPagePanelHrefs('c1')).toEqual([
       '/clients/c1/goal/new',
       '/clients/c1/plan',

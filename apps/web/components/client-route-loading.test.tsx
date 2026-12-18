@@ -86,6 +86,25 @@ describe("the client routes' loading.tsx", () => {
   );
 });
 
+// The Plan's fallback keeps the screen's boxes (PR 440): the busy "Meal plan" region, the strip row, then `.pg`
+// holding the head and the meals skeletons; none of it rises, so the entrance plays once, on the loaded plan.
+describe('the plan loading.tsx structure', () => {
+  it('draws the busy region, the strip and the .pg grid with both skeleton blocks, without a rise', async () => {
+    const { default: Fallback } =
+      await import('../app/(coach)/(viewport)/clients/[clientId]/plan/loading');
+    const html = renderToString(
+      <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+        <Fallback />
+      </ui.TamaguiProvider>,
+    );
+    expect(html).toMatch(/role="article"[^>]*aria-label="Meal plan"[^>]*aria-busy="true"/);
+    expect(html).toMatch(/class="[^"]*\bstrip\b[^"]*"/);
+    expect(html).toMatch(/class="[^"]*\bpg\b[^"]*"[^>]*><div[^>]*class="[^"]*\bskel\b[^"]*\bhd\b/);
+    expect(html).toMatch(/class="[^"]*\bskel\b[^"]*\br-main\b/);
+    expect(html).not.toMatch(/class="[^"]*\brise\b/);
+  }, 60_000);
+});
+
 // The saved check-in: the sky alone on a hard load (the server, the prerender and hydration), the finished
 // check-in's skeleton too on a client navigation's first commit (owner D2, 2026-12-16).
 describe('the saved check-in loading.tsx', () => {

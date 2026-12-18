@@ -36,4 +36,11 @@ describe('the Plan web CSS', () => {
   it("a changed amount's plate stays one line tall when the food's name wraps to two (seen on PR 440's pictures)", () => {
     expect(planDeckWebCss()).toMatch(/\.gd-pl \.op \.fa\.ch\{[^}]*align-self:start;/);
   });
+  it('under prefers-reduced-motion the rise, the skeleton pulse and the stage dot stop (7.10)', () => {
+    const css = planDeckWebCss();
+    const mq = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
+    expect(mq.slice(0, mq.indexOf('}}') + 2)).toBe(
+      '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .skel i,.gd-pl .stage-l .dot{animation:none;}}',
+    );
+  });
 });

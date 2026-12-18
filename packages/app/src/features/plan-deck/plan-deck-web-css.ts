@@ -166,7 +166,7 @@ export const planDeckWebCss = (): string => {
     // The outgoing word rests hidden only at its animation's end: with no roll it leaves at once (7.10).
     `${T}.rm .roll .r-out{display:none;}` +
     `${T}.rm .strip{transition-duration:${GD_MS.reduced}ms;}${T}.rm .act:active{transform:none;opacity:.8;}` +
-    `@media (prefers-reduced-motion:reduce){${T} .rise>*{animation:none;}}` +
+    `@media (prefers-reduced-motion:reduce){${T} .rise>*,${T} .skel i,${T} .stage-l .dot{animation:none;}}` +
     `@media (max-width:359px){${T} .pl-h h1{font-size:24px;line-height:28px;}${T} .num{font-size:40px;line-height:40px;}}` +
     `@media (min-width:768px) and (max-width:1023px){${T} .pane{inset-inline:max(${P.edge}px,calc(50% - ${P.column / 2 - P.edge}px));}}` +
     // From 1024 (3.2, 3.3): the sidebar shell's column.
