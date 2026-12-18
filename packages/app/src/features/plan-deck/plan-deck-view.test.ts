@@ -158,6 +158,17 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
     expect(v.pdf).toBe(false);
     expect(v.light).toBe('draft');
   });
+  it('a draft started from the live version names it (17.3); a draft with no live version does not', () => {
+    const draft = plan('DRAFT', { publishedAt: null });
+    const live = (v: PlanDiff['live']): PlanDiff => ({ planId: 'p3', live: v, entries: [] });
+    expect(view(draft, drift(), [], live({ id: 'p2', version: 2 })).line).toEqual({
+      text: 'Started from version 2. The client cannot see this version until you publish.',
+      warn: false,
+    });
+    expect(view(draft, drift(), [], live(null)).line?.text).toBe(
+      'The client cannot see this version until you publish.',
+    );
+  });
   it('needs review: the flag chip and the warn line naming the allergens in conflict', () => {
     const v = view(
       plan('NEEDS_REVIEW'),
@@ -445,7 +456,7 @@ describe('the option sheet (5.8, read-only)', () => {
     const s = view(plan('PUBLISHED')).meals[0]?.options[1]?.sheet;
     expect(s?.title).toBe('Breakfast, option B');
     expect(s?.hint).toBe(
-      'This meal should come to about 473 kcal, give or take 5%. A live plan cannot be edited.',
+      'This meal should come to about 473 kcal, give or take 5%. A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.',
     );
     expect(s?.rows).toEqual([
       { id: 'i3', name: 'Oats', kcal: '190 kcal', amount: '50 g', allergen: null },
@@ -473,8 +484,12 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
     targets: plan('PUBLISHED').plan.targets,
     publishedAt,
   });
-  const versions = (p: PlanWithItems, plans: ReturnType<typeof summary>[]) =>
-    planDeckView({ detail: detail({ plans }), plan: p, drift: drift(), now: NOW }).versions;
+  const versions = (
+    p: PlanWithItems,
+    plans: ReturnType<typeof summary>[],
+    diff: PlanDiff | null = null,
+  ) =>
+    planDeckView({ detail: detail({ plans }), plan: p, drift: drift(), diff, now: NOW }).versions;
 
   it('the live row opens with "Since" its date, the replaced ones with their span, newest first', () => {
     expect(
@@ -528,6 +543,14 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       ['Version 4', 'Draft', 'From the 30 Jul check-in, not published yet', true],
       ['Version 3', 'Live', 'Since 6 Aug · 5 weeks', false],
     ]);
+  });
+  it('a draft compared with a live version says "From version n" (17.5)', () => {
+    const rows = versions(
+      plan('DRAFT', { id: 'p4', version: 4, publishedAt: null }),
+      [summary(4, 'DRAFT', null), summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00')],
+      { planId: 'p4', live: { id: 'p3', version: 3 }, entries: [] },
+    );
+    expect(rows?.[0]?.line).toBe('From version 3, not published yet');
   });
   it('a draft not from a check-in says only that it is not published', () => {
     const rows = versions(plan('DRAFT', { id: 'p4', version: 4, publishedAt: null }), [

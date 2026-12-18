@@ -36,6 +36,8 @@ export type GdSegmentProps = {
   /** Side padding and inner gap: the variant's, or the screen's override. */
   padX: number;
   gap: number;
+  /** The button's least width, when the screen sets one. */
+  minWidth?: number;
   /** Takes its label's width plus a share of the rest (`flex: 1 1 auto`): the chips. */
   grow: boolean;
   labelSize: number | undefined;
@@ -61,6 +63,7 @@ export const GdSegment = ({
   equal,
   padX,
   gap,
+  minWidth,
   grow,
   labelSize,
   countHidden,
@@ -105,6 +108,7 @@ export const GdSegment = ({
         justifyContent: spec.buttonAlign === 'row' && !iconOnly ? 'flex-start' : 'center',
         gap,
         minHeight: spec.buttonMinHeight,
+        ...(minWidth === undefined ? {} : { minWidth }),
         paddingHorizontal: iconOnly ? 0 : padX,
         borderRadius: spec.buttonRadius,
       }}

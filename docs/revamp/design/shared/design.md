@@ -453,6 +453,7 @@ Tools also uses `target`, `food`, `user`, `doc`, `alert`, `right`, `off` and the
 - Motion: the thumb's `transform`, `width` and `height` move over 390 ms on the control spring curve (section 10.1). Label colour changes over 140 ms `linear`. On first layout and on resize the thumb jumps without a transition, then transitions return on the next frame.
 - Hover (pointer devices only, `@media (hover: hover)`): label goes to `ink` over the label's 140 ms `linear`. In the dock the icon follows (it draws in `currentColor`).
 - Focus ring: offset −2 px.
+- Optional, per item and per screen (Plan 17.6; no other caller sets them): an item's `alert` (`over` or `flag`) draws a 12 px `alert` (stroke 2.4) after the label in that tone; `buttonMinWidth` sets a least width on each button.
 - React Native: one shared value per control, `withSpring({stiffness: 380, damping: 32})`.
 
 ### 9.2 Buttons
@@ -1041,7 +1042,8 @@ Introduced by the client page, each a few values.
 | `dl`     | Client page | `<path d="M12 4.500v11M7 11l5 5 5-5M5 19.500h14"/>`                                                                                                                                                                                                          |
 | `target` | Client page | `<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01" stroke-width="2.6"/>`                                                                                                                                                |
 | `path`   | Client page | `<path d="M4 18c3 0 4-3 6-6s3-6 6-6h4M16.500 3l3.500 3-3.500 3"/>`                                                                                                                                                                                           |
-| `trend`  | Plan        | `<path d="M4 19.500h16.500M5 15l4.500-5 3.500 3 6-7.500M15 5.500h4v4"/>` (the Versions well, plan design 5.6)                                                                                                                                                |
+
+Plan adds one more, `trend`, drawn `<path d="M4 19.500h16.500M5 15l4.500-5 3.500 3 6-7.500M15 5.500h4v4"/>` (the Versions well, plan design 5.6).
 
 Which `left` and which `plus` the build keeps as the one shared symbol is not specified in the prototypes (open point 36).
 

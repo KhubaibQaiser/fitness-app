@@ -30,6 +30,7 @@ type Mocks = {
     mutate: ReturnType<typeof vi.fn>;
     reset: ReturnType<typeof vi.fn>;
   };
+  pdf: { isPending: boolean; mutate: ReturnType<typeof vi.fn> };
   listen: ReturnType<typeof vi.fn>;
   push: ReturnType<typeof vi.fn>;
   diffFor: Mock<(id: string | null) => void>;
@@ -40,6 +41,7 @@ const m = vi.hoisted((): Mocks => ({
   plan: undefined,
   drift: undefined,
   generate: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
+  pdf: { isPending: false, mutate: vi.fn() },
   listen: vi.fn(),
   push: vi.fn(),
   diffFor: vi.fn(),
@@ -67,7 +69,7 @@ vi.mock('../../api', async () => ({
     };
   },
   useGeneratePlan: () => m.generate,
-  useDownloadDietPlanPdf: () => ({ isPending: false, mutate: vi.fn() }),
+  useDownloadDietPlanPdf: () => m.pdf,
 }));
 vi.stubGlobal('document', { addEventListener: m.listen, removeEventListener: vi.fn() });
 
@@ -147,6 +149,7 @@ beforeEach(() => {
   m.plan = q(empty);
   m.drift = q(staleDrift);
   m.generate = { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() };
+  m.pdf = { isPending: false, mutate: vi.fn() };
 });
 
 const hook = () => render(() => usePlanDeck('c1'));
@@ -250,6 +253,76 @@ describe('usePlanDeck: failures are logged with their context', () => {
       clientId: 'c1',
     });
     log.mockRestore();
+  });
+});
+
+describe('usePlanDeck: a failed PDF download is shown and logged', () => {
+  it('logs the plan id and the cause, then shows the error line', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    hook().onPdf();
+    const cause = new Error('boom');
+    const opts = m.pdf.mutate.mock.calls[0]?.[1] as { onError: (e: unknown) => void };
+    opts.onError(cause);
+    expect(log).toHaveBeenCalledWith('[plan.pdf] download failed', { planId: 'p1', cause });
+    expect(hook().pdfError).not.toBeNull();
+    log.mockRestore();
+  });
+});
+
+describe('usePlanDeck: the option tabs (17.6)', () => {
+  const twoOptions = planOf([
+    ...filled.items,
+    { ...filled.items[0], id: 'i2', day: 2, foodName: 'eggs' },
+  ] as PlanWithItems['items']);
+  const drift2 = driftOf([
+    ...freshDrift.options,
+    { ...freshDrift.options[0], option: 2 },
+  ] as PlanDrift['options']);
+  const setup = () => {
+    m.plan = q(twoOptions);
+    m.drift = q(drift2);
+  };
+  it('every meal opens on option A, and the slide is unset', () => {
+    setup();
+    const h = hook();
+    const meal = h.view?.meals[0];
+    if (meal === undefined) throw new Error('no meal');
+    expect(h.options.chosen(meal)).toBe(meal.options[0]?.key);
+    expect(h.options.slide(meal.key)).toBeNull();
+  });
+  it('choosing B slides right and says "{Meal}, option B"; going back slides left', () => {
+    setup();
+    const meal = hook().view?.meals[0];
+    if (meal === undefined) throw new Error('no meal');
+    const b = meal.options[1]?.key ?? '';
+    hook().options.choose(meal, b);
+    const h = hook();
+    expect(h.options.chosen(meal)).toBe(b);
+    expect(h.options.slide(meal.key)).toBe('r');
+    expect(h.say.text).toBe(`${meal.name}, option B`);
+    h.options.choose(meal, meal.options[0]?.key ?? '');
+    const back = hook();
+    expect(back.options.slide(meal.key)).toBe('l');
+    expect(back.say.text).toBe(`${meal.name}, option A`);
+  });
+  it('choosing the option already shown says and changes nothing', () => {
+    setup();
+    const meal = hook().view?.meals[0];
+    if (meal === undefined) throw new Error('no meal');
+    hook().options.choose(meal, meal.options[0]?.key ?? '');
+    const h = hook();
+    expect(h.say.n).toBe(0);
+    expect(h.options.slide(meal.key)).toBeNull();
+  });
+  it('a chosen key the plan no longer holds falls back to A', () => {
+    setup();
+    const meal = hook().view?.meals[0];
+    if (meal === undefined) throw new Error('no meal');
+    hook().options.choose(meal, meal.options[1]?.key ?? '');
+    const gone = { ...meal, options: [meal.options[0]] } as typeof meal;
+    expect(hook().options.chosen(gone)).toBe(meal.options[0]?.key);
   });
 });
 

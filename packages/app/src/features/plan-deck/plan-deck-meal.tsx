@@ -39,6 +39,7 @@ export const PlanDeckMeal = ({
               label={`${m.name} options`}
               buttonPadX={18}
               gap={4}
+              buttonMinWidth={44}
               value={o.key}
               onChange={onChoose}
               items={m.options.map((x) => ({

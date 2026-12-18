@@ -209,7 +209,10 @@ export const usePlanDeck = (clientId: string) => {
     setPdfFailed(false);
     pdf.mutate(undefined, {
       onSuccess: (blob) => downloadBlob(blob, pdfName(clientName)),
-      onError: () => setPdfFailed(true),
+      onError: (cause) => {
+        console.error('[plan.pdf] download failed', { planId, cause });
+        setPdfFailed(true);
+      },
     });
   };
 

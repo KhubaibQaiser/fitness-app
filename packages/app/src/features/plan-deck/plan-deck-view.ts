@@ -108,6 +108,8 @@ const versionRows = (
   plans: ClientDetail['plans'],
   shown: PlanWithItems['plan'],
   now: Date,
+  /** The live version the shown draft is compared with (its diff); null when there is none or no diff. */
+  liveVersion: number | null,
 ): PlanDeckVersionRow[] | null => {
   if (!plans.some((v) => v.publishedAt !== null)) return null;
   const newest = [...plans].sort((a, b) => b.version - a.version);
@@ -121,9 +123,11 @@ const versionRows = (
           name,
           chip: CHIP.DRAFT,
           line:
-            checkIn === null
-              ? 'Not published yet'
-              : `From the ${formatDate(checkIn.scheduledFor)} check-in, not published yet`,
+            checkIn !== null
+              ? `From the ${formatDate(checkIn.scheduledFor)} check-in, not published yet`
+              : v.id === shown.id && liveVersion !== null
+                ? `From version ${liveVersion}, not published yet`
+                : 'Not published yet',
           draft: true,
         },
       ];
@@ -298,7 +302,7 @@ export const planDeckView = ({
           hint:
             m.about === null
               ? null
-              : `This meal should come to about ${thousands.format(m.about)} kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited.' : ''}`,
+              : `This meal should come to about ${thousands.format(m.about)} kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.' : ''}`,
           rows: items.map((i) => {
             const hit = bad.find((c) => c.itemId === i.id);
             return {
@@ -340,7 +344,10 @@ export const planDeckView = ({
           warn: true,
         }
       : p.plan.status === 'DRAFT'
-        ? { text: 'The client cannot see this version until you publish.', warn: false }
+        ? {
+            text: `${p.plan.checkIn === null && from !== null ? `Started from version ${from.version}. ` : ''}The client cannot see this version until you publish.`,
+            warn: false,
+          }
         : null;
 
   return {
@@ -366,7 +373,7 @@ export const planDeckView = ({
           : ('draft' as const),
     safety: planSafety(detail),
     meals,
-    versions: versionRows(detail.plans, p.plan, now),
+    versions: versionRows(detail.plans, p.plan, now, from?.version ?? null),
     keptOut: [
       severe.length > 0
         ? {

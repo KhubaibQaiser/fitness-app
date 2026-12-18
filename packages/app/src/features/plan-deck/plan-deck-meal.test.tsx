@@ -17,6 +17,7 @@ vi.mock('../../glass-deck/gd-segmented', () => ({
         value: p.value,
         buttonPadX: p.buttonPadX,
         gap: p.gap,
+        buttonMinWidth: p.buttonMinWidth,
         items: p.items,
       })}
     />
@@ -60,6 +61,7 @@ const props = (h: string) => {
     value: string;
     buttonPadX: number;
     gap: number;
+    buttonMinWidth: number;
     items: { id: string; label: string; name: string; alert?: string }[];
   };
 };
@@ -81,6 +83,7 @@ describe('a meal shows one option at a time (v5 17.6, O415 to O417)', () => {
       value: '0.2',
       buttonPadX: 18,
       gap: 4,
+      buttonMinWidth: 44,
     });
     expect(p.items.map((i) => [i.id, i.label, i.name])).toEqual([
       ['0.1', 'A', 'Option A, in range'],
