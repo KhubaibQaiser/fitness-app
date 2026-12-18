@@ -134,6 +134,10 @@ export const planDeckWebCss = (): string => {
     // Loading (6, shared 9.8) and generating (7.8, shared 9.56).
     `@keyframes gdpl-breathe{to{opacity:.35;}}` +
     `${T} .skel i{display:block;border-radius:8px;background:var(--gd-field);animation:gdpl-breathe 1.3s ease-in-out infinite alternate;}` +
+    // The head's skeleton blocks take the loaded head's sizes (design 6): the same wrappers, fixed heights.
+    `${T} .sk-n{width:40%;height:32px;}${T} .sk-c{width:72px;height:24px;border-radius:12px;}` +
+    `${T} .sk-num{width:56%;height:48px;}${T} .sk-act{height:48px;}` +
+    `${T} .sk-key{display:flex;flex-direction:column;gap:4px;margin-top:10px;}${T} .sk-key i{width:80%;height:20px;}` +
     `${T} .stage-l{display:flex;flex-direction:row;align-items:center;gap:8px;margin-top:16px;font-weight:500;}` +
     `${T} .stage-l .dot{width:8px;height:8px;border-radius:50%;background:var(--gd-ink);animation:gdpl-breathe 600ms ease-in-out infinite alternate;}` +
     `${T} .roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;white-space:nowrap;height:24px;}` +
@@ -177,6 +181,7 @@ export const planDeckWebCss = (): string => {
     `${T} .strip{height:56px;padding:0 24px;}` +
     `${T} .peek b{font-size:18px;line-height:24px;}` +
     `${T} .pl-h h1{font-size:36px;line-height:40px;}${T} .num{font-size:56px;line-height:56px;}` +
+    `${T} .sk-n{height:40px;}${T} .sk-num{height:56px;}${T} .sk-act{height:24px;}${T} .sk-key i+i{display:none;}` +
     `${T} .pl-a .act{height:56px;border-radius:16px;font-size:16px;}${T} .pl-a .act.ic{width:56px;}` +
     `${T} .m-h b{font-size:20px;}` +
     `${T} .well{padding:16px;}${T} .well.flat{padding:4px 16px;}` +
