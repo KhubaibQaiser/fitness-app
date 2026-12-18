@@ -106,7 +106,7 @@ export const planBlock = (d: ClientDetail, s: ProgressSeries): PlanBlock => {
           : null,
     action:
       p.status === 'PUBLISHED'
-        ? { label: 'Open plan', primary: false }
+        ? { label: 'View plan', primary: false }
         : { label: p.status === 'DRAFT' ? 'Review draft' : 'Review plan', primary: true },
     href: `${base}/plan`,
   };

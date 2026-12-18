@@ -7,7 +7,6 @@ import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { ClientPageDetails } from './client-page-details';
 import { ClientPageFigure } from './client-page-figure';
-import { ClientPageLastNote } from './client-page-last-note';
 import { ClientPageMenu } from './client-page-menu';
 import { ClientPageNoteSheet } from './client-page-note-sheet';
 import { ClientPageNotes } from './client-page-notes';
@@ -116,7 +115,7 @@ export const ClientPageScreen = ({
                     />
                   </View>
                 </View>
-                <View className={m.shown === 'overview' ? 'pg' : 'pg pl'}>
+                <View className="pg">
                   {s?.steps === true ? (
                     <section className="r-step" aria-label="Next step">
                       <ClientPageSteps
@@ -139,51 +138,44 @@ export const ClientPageScreen = ({
                       logWeighInHref={m.logWeighInHref}
                     />
                   )}
-                  {s === null || m.progress.data === undefined ? null : m.shown === 'progress' ? (
-                    <View className="r-main">
-                      <ClientPageProgress
-                        query={{ ...m.progress, data: m.progress.data }}
-                        clientId={m.clientId}
-                        units={m.units}
-                        reduced={m.reduced}
-                        desktop={m.desktop}
-                        scroller={m.refs.scroller}
-                        say={m.onSay}
-                        onGo={m.go}
-                      />
-                    </View>
-                  ) : m.shown === 'plan' ? (
-                    <View className="r-main">
-                      <ClientPagePlanMain block={s.plan} desktop={m.desktop} onGo={m.go} />
-                    </View>
-                  ) : null}
+                  {/* Layout v3 (O411, O414): one column; Overview ends with the notes, Plan's wells sit under the plan. */}
                   {s === null ? null : overview ? (
-                    <aside className="r-side" aria-label="Details">
+                    <View className="r-main">
                       <ClientPageDetails
                         groups={m.facts}
                         delay={m.entrance ? WELL_RISE_MS : null}
                       />
-                      <ClientPageLastNote
-                        notes={m.notes}
-                        today={s.series.today}
-                        rise={m.entrance}
-                      />
-                    </aside>
-                  ) : m.shown === 'plan' ? (
-                    <aside className="r-side" aria-label="Goal and dietary profile">
-                      <ClientPagePlanSide
-                        goal={s.planGoal}
-                        diet={s.planDiet}
-                        goalHref={s.goalHref}
-                        dietHref={s.dietHref}
-                        onGo={m.go}
-                      />
-                    </aside>
-                  ) : m.shown === 'progress' ? (
-                    <aside className="r-side" aria-label="Notes">
                       <ClientPageNotes notes={m.notes} today={s.series.today} onAdd={m.note.show} />
-                    </aside>
-                  ) : null}
+                    </View>
+                  ) : m.shown === 'progress' ? (
+                    m.progress.data === undefined ? null : (
+                      <View className="r-main">
+                        <ClientPageProgress
+                          query={{ ...m.progress, data: m.progress.data }}
+                          clientId={m.clientId}
+                          units={m.units}
+                          reduced={m.reduced}
+                          desktop={m.desktop}
+                          scroller={m.refs.scroller}
+                          say={m.onSay}
+                          onGo={m.go}
+                        />
+                      </View>
+                    )
+                  ) : (
+                    <View className="r-main">
+                      <ClientPagePlanMain block={s.plan} desktop={m.desktop} onGo={m.go} />
+                      <View className="pl2">
+                        <ClientPagePlanSide
+                          goal={s.planGoal}
+                          diet={s.planDiet}
+                          goalHref={s.goalHref}
+                          dietHref={s.dietHref}
+                          onGo={m.go}
+                        />
+                      </View>
+                    </View>
+                  )}
                 </View>
               </>
             )}

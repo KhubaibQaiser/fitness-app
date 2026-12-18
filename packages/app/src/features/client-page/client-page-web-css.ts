@@ -77,7 +77,9 @@ export const clientPageWebCss = (): string => {
     // The page's regions (3.1, 3.2).
     `${T} .r-step{padding-top:8px;isolation:isolate;}` +
     `${T} .r-fig{margin-top:8px;}` +
-    `${T} .r-main,${T} .r-side{display:flex;flex-direction:column;gap:8px;margin-top:16px;}` +
+    `${T} .r-main{display:flex;flex-direction:column;gap:8px;margin-top:16px;}` +
+    // Plan's two wells under the plan (5.9, layout v3): stacked, side by side from 1024 when two fit.
+    `${T} .pl2{display:grid;gap:8px;margin-top:8px;}` +
     // The next-steps stack (5.4, shared 9.24).
     `${T} .steps{position:relative;display:grid;padding-top:calc(var(--bk,0)*10px);padding-bottom:12px;}` +
     `${T} .step{grid-area:1/1;position:relative;display:flex;flex-direction:column;border-radius:20px;padding:16px;overflow:hidden;background:var(--gd-thumb);` +
@@ -161,14 +163,16 @@ export const clientPageWebCss = (): string => {
     `${T} .kv dt{color:var(--gd-ink2);font-weight:400;flex:none;}` +
     `${T} .kv dd{margin:0;font-weight:500;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}` +
     `${T} .kv em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
-    // Owner, 2026-12-11: more runs in the same well, one rule between them; the measurements run has a label.
-    `${T} .kv+.kv,${T} .kv+.kvh{border-top:1px solid var(--gd-rule);}` +
+    // Owner, 2026-12-11: more runs in the same well, one rule between them; the measurements run has a label. Layout v3
+    // (5.6): each run keeps its rule 1 px up and the wrapper clips the one at the top of a column, so none starts with a line.
+    `${T} .kvw{overflow:hidden;}` +
+    `${T} .kvw>div{position:relative;top:-1px;break-inside:avoid;border-top:1px solid var(--gd-rule);}` +
     `${T} .kvh{display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:16px;margin:0;padding:12px 0 4px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:12px;font:500 12px/16px var(--f-ui);background:var(--gd-thumb);` +
     `box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge),0 1px 2px var(--gd-well-sh);}` +
     `${T} .chip i{width:6px;height:6px;border-radius:50%;background:currentColor;}` +
     `${T} .chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor;}` +
-    // Notes (5.7, 5.10, shared 9.26): the note body, the rail's items, "Add note"; the last note rises after the details.
+    // Notes (5.7, shared 9.26): the note body, the rail's items, "Add note".
     `${T} .nb{font-size:14px;line-height:20px;margin-top:2px;overflow-wrap:anywhere;}${T} .nb.n0{margin-top:0;}` +
     `${T} .nb p,${T} .nb ul,${T} .nb ol{margin:0;}${T} .nb b{font-weight:650;}` +
     `${T} .nb a{color:var(--gd-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;}` +
@@ -179,7 +183,6 @@ export const clientPageWebCss = (): string => {
     `${T} :is(.nb .et-view,.ta .eti-editor) :is(ul,ol)>li{display:list-item;}${T} :is(.nb .et-view,.ta .eti-editor) :is(ul,ol)>li::before{content:none;}` +
     `${T} :is(.nb,.nb .et-view) :is(ul,ol){margin:0;padding-left:20px;}${T} :is(.nb,.nb .et-view) ul{list-style:disc;}${T} :is(.nb,.nb .et-view) ol{list-style:decimal;}` +
     `${T} .tl .nb li{position:static;padding-left:0;}${T} .tl .nb li::before{content:none;}` +
-    `${T} .r-side>.gd-well.rise{--dl:260ms;}` +
     `${T} .nsk i{height:16px;margin:4px 0 6px;}${T} .nsk i+i{width:60%;}` +
     `${T} .addn{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:8px 0 4px;border-radius:14px;` +
     `font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
@@ -250,6 +253,12 @@ export const clientPageWebCss = (): string => {
     `${T}${T}.rm.cl .card2{animation-duration:${GD_MS.reduced}ms;}` +
     `${T} .mi{min-height:44px;border-radius:16px;}` +
     `${T} .pl-b{flex:0 1 280px;}` +
+    // Layout v3 (5.6, 5.7, 5.9): the details runs in columns of at least 300, Plan's wells side by side when two fit,
+    // a note's lines and "No notes yet." at most 640 wide, "Add note" 280 wide.
+    `${T} .kvw{columns:300px;column-gap:32px;}` +
+    `${T} .pl2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start;}` +
+    `${T} .tl .nb,${T} .none{max-width:640px;}` +
+    `${T} .addn{width:280px;}` +
     // The desktop sheet holds its buttons at its foot (5.12).
     `${T} .row2{margin-top:auto;padding-top:24px;}` +
     `}` +
@@ -257,12 +266,6 @@ export const clientPageWebCss = (): string => {
     `@media (min-width:1280px){` +
     `${T} .card2{left:${d.start}px;right:max(${d.end}px,calc(100% - ${d.start + d.maxWidth + d.end}px));}` +
     `${T} .nm{font-size:40px;line-height:44px;}${T} .num{font-size:56px;line-height:56px;}` +
-    `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 336px;column-gap:48px;align-items:start;}` +
-    `${T} .pg>.r-step,${T} .pg>.r-fig,${T} .pg>.r-main{grid-column:1;}` +
-    `${T} .pg>.r-side{grid-column:2;grid-row:1/span 3;margin-top:8px;}` +
-    `${T} .pg.pl>.r-main{margin-top:8px;}` +
-    // The skeleton keeps the page's order: the side block beside the step, not above the name (open point 13).
-    `${T} .sk.pg>.r-side{grid-row:2/span 2;}` +
     `}` +
     clientPageProgressCss(T)
   );

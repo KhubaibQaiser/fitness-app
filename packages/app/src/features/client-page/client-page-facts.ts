@@ -192,7 +192,7 @@ export const clientPageFacts = (
     progress.push({ label: 'Next check-in', value: dateWords(next.date, today) });
 
   const age = c.dob === null ? null : ageOn(c.dob, today);
-  if (age !== null) progress.push({ label: 'Age', value: String(age) });
+  if (age !== null) progress.push({ label: 'Age', value: `${age}\u00a0yr` }); // O414, question 1
   if (c.heightCm !== null)
     progress.push({ label: 'Height', value: formatHeight(c.heightCm, units.height) });
   progress.push({ label: 'Sex', value: SEX[c.sex] });

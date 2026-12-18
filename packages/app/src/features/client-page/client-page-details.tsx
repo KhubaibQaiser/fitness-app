@@ -1,12 +1,13 @@
 'use client';
 
-import { Fragment, useId } from 'react';
+import { useId } from 'react';
 import { View } from 'tamagui';
 import type { DetailGroup } from './client-page-facts';
 
 /**
  * The details well (design 5.6, widened by the owner on 2026-12-11): only what is known; no rows, no well.
- * Each row is a term and its value; the measurements are a labelled run in the same well.
+ * Each row is a term and its value; the measurements are a labelled run in the same well. Layout v3 (O414,
+ * question 3): from 1024 the runs flow into columns, a run never split (`.kvw`).
  */
 export const ClientPageDetails = ({
   groups,
@@ -22,42 +23,44 @@ export const ClientPageDetails = ({
       aria-label="Details"
       style={{ '--dl': `${delay ?? 0}ms` } as never}
     >
-      {groups.map((g, n) => (
-        <Fragment key={g.label ?? n}>
-          {g.label === undefined ? null : (
-            <h2 className="kvh" id={`${id}-${n}`}>
-              {g.label}
-              <span aria-hidden>Start → latest</span>
-            </h2>
-          )}
-          <dl className="kv" aria-labelledby={g.label === undefined ? undefined : `${id}-${n}`}>
-            {g.rows.map((r) => (
-              <View key={r.label}>
-                <dt>{r.label}</dt>
-                <dd>
-                  {r.spoken === undefined ? (
-                    r.value
-                  ) : (
-                    <>
-                      <span aria-hidden>
-                        {r.value}
-                        {r.change === undefined ? null : <em>{r.change}</em>}
-                      </span>
-                      <span className="sr">{r.spoken}</span>
-                    </>
-                  )}
-                  {r.chip === undefined ? null : (
-                    <i className={r.chip.dot === 'filled' ? 'chip' : 'chip off'}>
-                      <i />
-                      {r.chip.label}
-                    </i>
-                  )}
-                </dd>
-              </View>
-            ))}
-          </dl>
-        </Fragment>
-      ))}
+      <View className="kvw">
+        {groups.map((g, n) => (
+          <View key={g.label ?? n}>
+            {g.label === undefined ? null : (
+              <h2 className="kvh" id={`${id}-${n}`}>
+                {g.label}
+                <span aria-hidden>Start → latest</span>
+              </h2>
+            )}
+            <dl className="kv" aria-labelledby={g.label === undefined ? undefined : `${id}-${n}`}>
+              {g.rows.map((r) => (
+                <View key={r.label}>
+                  <dt>{r.label}</dt>
+                  <dd>
+                    {r.spoken === undefined ? (
+                      r.value
+                    ) : (
+                      <>
+                        <span aria-hidden>
+                          {r.value}
+                          {r.change === undefined ? null : <em>{r.change}</em>}
+                        </span>
+                        <span className="sr">{r.spoken}</span>
+                      </>
+                    )}
+                    {r.chip === undefined ? null : (
+                      <i className={r.chip.dot === 'filled' ? 'chip' : 'chip off'}>
+                        <i />
+                        {r.chip.label}
+                      </i>
+                    )}
+                  </dd>
+                </View>
+              ))}
+            </dl>
+          </View>
+        ))}
+      </View>
     </section>
   );
 };

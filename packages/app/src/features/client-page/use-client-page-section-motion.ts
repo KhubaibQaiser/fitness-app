@@ -13,7 +13,7 @@ import { leave } from './client-page-section-leave';
 const ORDER: readonly ClientPageSection[] = CLIENT_PAGE_SECTIONS.map((x) => x.id);
 /** The new blocks arrive from 24 px on the side they lie on, on the control spring at its settle time. */
 const ARRIVE_PX = 24;
-const BLOCKS = '.pg>.r-main,.pg>.r-side';
+const BLOCKS = '.pg>.r-main';
 
 /** A move cut short by a newer change, which runs its own: nothing more to do. */
 const cancelled = (error: unknown) => {
@@ -38,7 +38,6 @@ export const useClientPageSectionMotion = (
   const dir = useRef(1);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heights = useRef({ step: 0, fig: 0 });
-  // The figure keeps the form it had while it folds away from Journey or Overview.
 
   const all = (sel: string) => [...(root.current?.querySelectorAll<HTMLElement>(sel) ?? [])];
   const one = (sel: string) => root.current?.querySelector<HTMLElement>(sel) ?? null;

@@ -5,8 +5,8 @@ import { ClientPageProgressSkeleton } from './client-page-progress-skeleton';
 import type { ClientPageSection } from './client-page-section';
 
 /**
- * Loading (design 6.1): the page's own blocks breathing, on the page's grid: the name, the sections, a step,
- * the figure, the side well; on Progress the section's own blocks in place of the step and the figure, so a hard
+ * Loading (design 6.1): the page's own blocks breathing, in its one column (layout v3): the name, the sections, a
+ * step, the figure and the 156 block of the details; on Progress the section's own blocks in their place, so a hard
  * load of `/progress` lands with nothing moving. No spinner.
  */
 export const ClientPageSkeleton = ({ section }: { section: ClientPageSection }) => (
@@ -29,10 +29,10 @@ export const ClientPageSkeleton = ({ section }: { section: ClientPageSection }) 
           <i style={{ height: 150, marginTop: 20 }} />
           <i style={{ width: '70%', height: 16, marginTop: 16 }} />
         </View>
+        <View className="r-main">
+          <i style={{ height: 156, borderRadius: 16 }} />
+        </View>
       </>
     )}
-    <View className="r-side">
-      <i style={{ height: 156, borderRadius: 16 }} />
-    </View>
   </View>
 );

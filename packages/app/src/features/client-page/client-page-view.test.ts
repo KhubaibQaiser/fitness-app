@@ -248,7 +248,7 @@ describe('clientPageMenu (5.11)', () => {
       'Log weigh-in and vitals',
       'Edit goal',
       'Edit dietary profile',
-      'Open plan',
+      'View plan',
       'Add note',
       'Open WhatsApp',
       'Download intake PDF',

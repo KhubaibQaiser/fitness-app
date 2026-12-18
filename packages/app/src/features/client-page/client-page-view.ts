@@ -398,7 +398,7 @@ export const clientPageMenu = (
       href: `${base}/goal/new`,
     },
     { id: 'dietary', label: 'Edit dietary profile', icon: 'food', href: `${base}/dietary` },
-    { id: 'plan', label: 'Open plan', icon: 'doc', href: `${base}/plan` },
+    { id: 'plan', label: 'View plan', icon: 'doc', href: `${base}/plan` },
     { id: 'note', label: 'Add note', icon: 'note' },
   ];
   if (digits !== '')

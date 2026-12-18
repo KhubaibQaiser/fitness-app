@@ -143,7 +143,8 @@ describe('Plan (design 5.9)', () => {
       kcal: '2,100',
       fibreG: 30,
       line: null,
-      action: { label: 'Open plan', primary: false },
+      // Plan v5, 17.1 (O415).
+      action: { label: 'View plan', primary: false },
       href: '/clients/c1/plan',
     });
     expect(b.macros.map((m) => m.grams)).toEqual([150, 210, 70]);

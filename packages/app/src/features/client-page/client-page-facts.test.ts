@@ -143,7 +143,8 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
       ['Check-ins', '3 of 4 done'],
       ['Last check-in', 'Sun 6 Dec'],
       ['Next check-in', 'Sun 13 Dec'],
-      ['Age', '35'],
+      // O414, question 1: the unit after a non-breaking space (`pairs` reads it as a space).
+      ['Age', '35 yr'],
       ['Height', '165 cm'],
       ['Sex', 'Female'],
       ['Activity', 'Moderate'],
@@ -231,6 +232,6 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
     const born = pairs(
       clientPageFacts(detail({}, { dob: '1990-12-10' }), series([]), [], METRIC, false),
     );
-    expect(Object.fromEntries(born).Age).toBe('36');
+    expect(Object.fromEntries(born).Age).toBe('36 yr');
   });
 });
