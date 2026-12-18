@@ -17,4 +17,3 @@ graphify-out/
 docs/revamp/design/**/prototype.html
 # Copies of the approved prototypes, kept with the screen specs for review (O197).
 docs/revamp/screens/*.html
-docs/revamp/screens/progress-placement/*.html

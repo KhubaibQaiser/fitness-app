@@ -1,7 +1,7 @@
 <!doctype html>
-<!-- The client page, v2, for the owner's review. Not approved. Ruling O402 (2026-12-18, "B: replace"): the sections are Overview, Progress and Plan;
+<!-- The client page, v2. Mock approved pending the owner's final look. Rulings O402 (2026-12-18, "B: replace") and O403 (his answers on v2): the sections are Overview, Progress and Plan;
      Progress lives inside the client page and replaces Journey and History. This file is the approved client page (client-page.html, unchanged, kept as history)
-     with those two sections removed and the Progress section added. Everything else (the frame, Overview, Plan, the menu, notes, the move from the list) is as approved.
+     with those two sections removed ("The path" well with them), the Progress section added, and the check-in screen's verdict words and the formatter's adherence words throughout. Everything else (the frame, Overview, Plan, the menu, notes, the move from the list) is as approved.
      New code is marked "v2". Journey's layers of the page's own chart are still in the script and are no longer reached. -->
 <html lang="en" data-theme="light">
 <head>
@@ -755,8 +755,8 @@ const days=n=>`${n} day${n==1?'':'s'}`;
 
 /* ---- eleven demo clients. Every field stands for a field of ClientDetail, Vitals, CheckIn, PlanSummary, DietaryProfile or coach_notes (the map is in NOTES.md) ---- */
 const GOAL={LOSE:'Lose weight',GAIN:'Gain weight',MAINTAIN:'Maintain',RECOMP:'Recomposition'},RATE={CONSERVATIVE:'Conservative',STANDARD:'Standard',AGGRESSIVE:'Aggressive'};
-const ADH=['','Off plan','Mostly off plan','Partly on plan','Mostly on plan','Fully on plan'];
-const VERD={HOLD:'On track',INSUFFICIENT_DATA:'Need more data',ADHERENCE_FOCUS:'Adherence focus',PLATEAU_PROTOCOL:'Plateau',ADJUST_TARGETS:'Targets adjusted',REFER_REVIEW:'Needs review'};
+const ADH=['','Off plan','A few days','About half','Most days','Every day'];
+const VERD={HOLD:'On track',INSUFFICIENT_DATA:'Not enough data yet',ADHERENCE_FOCUS:'Adherence first',PLATEAU_PROTOCOL:'Plateau',ADJUST_TARGETS:'Adjust targets',REFER_REVIEW:'Red flag'};
 const PLAN={PUBLISHED:['Published',''],DRAFT:['Draft',' off'],NEEDS_REVIEW:['Needs review',' off']};
 const LONG='Demo client with a long double-barrelled demonstration surname';
 const h=(n,s)=>{const x=Math.sin(n*12.9898+s*78.233)*43758.5453;return x-Math.floor(x)};
@@ -989,15 +989,6 @@ function clean(el){const out=n=>{if(n.nodeType==3)return esc(n.nodeValue);if(n.n
     if(t=='BR')return '<br>';if(t=='DIV'||t=='P')return k&&k!='<br>'?k+'<br>':'<br>';return k};
   return [...el.childNodes].map(out).join('').replace(/(<br>)+$/,'')}
 function sideOverview(c){const n=c.notes[0];return kvHTML(c)+(n?`<section class="well"><h3>${ic('note')}Last note, ${fmtIn(day(n.d))}</h3><div class="nb" style="margin-top:0">${nb(n)}</div></section>`:'')}
-function sideJourney(c){const g=c.goal,e=est(c);if(!g)return '';const li=[],l=last(c),done=c.ci.filter(x=>x.status=='COMPLETED'&&x.d>=g.d0).length,sk=c.ci.filter(x=>x.status=='SKIPPED'&&x.d>=g.d0).length;
-  li.push(['',fmt(day(g.d0)),`<b>Goal began</b> at ${kg(g.startW)}`,done?`<span>${done} check-in${done==1?'':'s'} since${sk?`, ${sk} skipped`:''}</span>`:'']);
-  li.push(['now','Today',`<b>${kg(l.w)}</b>`,c.vit.length<2?'<span>The first weigh-in. The path ahead is the plan</span>':e.hold?`<span>${e.rem==0?'Right on':'Holding near'} the ${kg(g.target)} goal</span>`:`<span>${e.track=='on'?'On':e.track=='ahead'?'Ahead of':'Behind'} the planned ${kg(e.exp)} path</span>`]);
-  if(c.due!=null)li.push(['fu',fmt(day(c.due)),`<b>Check-in ${c.due<0?'overdue':'due'}</b>`,'']);
-  else if(c.nextIn)li.push(['fu',fmt(day(c.nextIn)),'<b>Next check-in</b>','']);
-  if(g.weekly&&!e.reached){const full=g.target-g.startW,prog=(l.w-g.startW)/full;
-    [[.25,'A quarter of the way'],[.5,'Halfway'],[.75,'Three quarters']].forEach(([r,t])=>{if(r<=prog)return;const w=g.startW+full*r;li.push(['fu','About '+fmtS(day(Math.abs((w-l.w)/g.weekly)*7)),`<b>${t}</b> at ${kg(w)}`,''])});
-    li.push(['fu','About '+fmtS(e.date),`<b>Goal</b> at ${kg(g.target)}`,'<span>Estimated. Progress can move this.</span>'])}
-  return `<section class="well"><h3>${ic('path')}The path</h3><ol class="tl">${li.map(([k,t,a,b])=>`<li class="${k}"><time>${t}</time><p>${a}${b?'<br>'+b:''}</p></li>`).join('')}</ol></section>`}
 function mainPlan(c){const p=c.plan,g=c.goal;
   if(!p)return `<div class="mt"><span class="e-ic glass g1">${ic(g?'doc':'target')}</span><h2>${g?'No meal plan yet':'A plan starts with a goal'}</h2><p>${g?'A 7-day draft is built from the goal and the dietary profile.':'Targets and plans are worked out from it.'}</p><button class="btn2" data-press="in" data-step="${g?'plan':'goal'}">${g?'Generate draft plan':'Set goal'}</button></div>`;
   const t=p.t,kc=[t.p*4,t.c*4,t.f*9],st=PLAN[p.status];
@@ -1011,7 +1002,7 @@ function sidePlan(c){const g=c.goal,d=c.diet,any=d.sev.length+d.oth.length+d.pre
   return (g?`<section class="well"><h3>${ic('target')}Goal<button class="lnk" data-press="in" data-flow="Goal form">Edit</button></h3><ul class="kv"><li><span>Objective</span><b>${GOAL[g.preset]}</b></li><li><span>Pace</span><b>${RATE[g.rate]}${g.weekly?`, ${Math.abs(g.weekly)} kg a week`:''}</b></li><li><span>Start</span><b>${kg(g.startW)}, ${fmtS(day(g.d0))}</b></li><li><span>Target</span><b>${kg(g.target)}</b></li><li><span>Activity</span><b>${g.act}</b></li></ul></section>`:'')+
   `<section class="well"><h3>${ic('food')}Dietary profile<button class="lnk" data-press="in" data-flow="Dietary profile">${any?'Edit':'Add'}</button></h3>${any?'':'<p class="none">No restrictions recorded.</p>'}${d.sev.length?`<p class="tg sev">${ic('alert')}Severe allergy, kept out of every plan</p>${tags(d.sev)}`:''}${d.oth.length?`<p class="tg">Restrictions</p>${tags(d.oth)}`:''}${d.pref.length?`<p class="tg">Prefers</p>${tags(d.pref)}`:''}</section>`}
 function sideHistory(c){return `<section class="well"><h3>${ic('note')}Notes</h3>${c.notes.length?`<ol class="tl">${c.notes.map(n=>`<li><time>${fmt(day(n.d))}</time><div class="nb">${nb(n)}</div></li>`).join('')}</ol>`:'<p class="none">No notes yet.</p>'}<button class="act quiet addn" data-press="in" data-a="note">${ic('plus')}Add note</button></section>`}
-function body(c){const s=S.sec;return s=='overview'?['',sideOverview(c)]:s=='progress'?['<div class="pgs" id="pgs"></div>',sideJourney(c)+sideHistory(c)]:[mainPlan(c),sidePlan(c)]}   // v2: the Progress section's root; PG fills it
+function body(c){const s=S.sec;return s=='overview'?['',sideOverview(c)]:s=='progress'?['<div class="pgs" id="pgs"></div>',sideHistory(c)]:[mainPlan(c),sidePlan(c)]}   // v2: the Progress section's root; PG fills it. The notes sit beside it (O403)
 const shows=c=>({step:S.sec=='overview',fig:S.sec=='overview'});
 
 /* ---- the page ---- */
