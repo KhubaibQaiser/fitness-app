@@ -1,7 +1,9 @@
+import { memo } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { GD_WEAVE, gdWeavePaths, type GdWeave } from './gd-chart-weave';
+import { GD_WEAVE, type GdWeave } from './gd-chart-weave';
 import { gdSvgPaint } from './gd-svg-paint';
+import { useGdWeavePaths } from './use-gd-weave-paths';
 
 const thread = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -10,7 +12,7 @@ const thread = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' }
  * (`preserveAspectRatio="none"`) with strokes that do not scale. Inside the data layer, so the draw-in uncovers it
  * with the line. Hidden from screen readers: the plot's name says the check-ins.
  */
-export const GdChartWeaveThreads = ({
+export const GdChartWeaveThreads = memo(function GdChartWeaveThreads({
   weave,
   top,
   ink,
@@ -20,8 +22,8 @@ export const GdChartWeaveThreads = ({
   top: number;
   ink: string;
   ink2: string;
-}) => {
-  const paths = gdWeavePaths(weave);
+}) {
+  const paths = useGdWeavePaths(weave);
   if (paths === null) return null;
   return (
     <View
@@ -62,4 +64,4 @@ export const GdChartWeaveThreads = ({
       </Svg>
     </View>
   );
-};
+});

@@ -10,6 +10,7 @@ import {
   gdHaloColor,
 } from './gd-chart-maths';
 import { gdChartCheckInMarks, type GdChartModel, type GdPct } from './gd-chart-model';
+import { GdChartVisitMarks } from './gd-chart-visit-marks';
 import { GD_WEAVE } from './gd-chart-weave';
 import { GdChartWeaveThreads } from './gd-chart-weave-threads';
 import { gdSvgPaint } from './gd-svg-paint';
@@ -22,11 +23,10 @@ const GOAL_LABEL_FLIP = 22;
 const GOAL_LABEL_GAP = 3;
 const MARK = 6;
 const LABEL_LINE = 16;
-/** Progress's marks (client page 5.8): a check-in 5 px with a 2 px ring, a weigh-in outside one 5 px hollow, a plan
- * version a 7 px tick, the check-in in hand 10 px with rings of 2 and 6 px, its line 20 px on down through the weave. */
+/** Progress's marks (client page 5.8): a check-in 5 px with a 2 px ring, a weigh-in outside one and a plan
+ * version are `GdChartVisitMarks`, the check-in in hand 10 px with rings of 2 and 6 px, its line 20 px on down through the weave. */
 const CHECK_IN = 5;
 const CHECK_IN_RING = 2;
-const PLAN_TICK = 7;
 const IN_HAND = 10;
 const IN_HAND_RING = 2;
 const IN_HAND_HALO = 6;
@@ -76,11 +76,11 @@ export const GdChartModelLayers = ({
   // `ink-2` at 60% (shared 9.18): on the web a variable, since a colour mix is no colour to react-native-web.
   const goalLine = isGdVar(ink2) ? gdVar('goalLine') : hexWithAlpha(ink2, GD_GOAL_LINE_MIX);
   const lensRing = isGdVar(lens) ? gdVar('lensRing') : hexWithAlpha(lens, GD_LENS_RING_MIX);
-  // A vertical rule `w` wide centred on `x` (percent): a filled box, so no border edge is needed.
+  // A vertical rule `w` wide starting at `x` (percent), as the mock's border-left does: a filled box, so no border edge is needed.
   const xLine = (x: number, top: number, h: number, w: number, color: string) => ({
     position: 'absolute' as const,
     top,
-    start: (x / 100) * width - w / 2,
+    start: (x / 100) * width,
     width: w,
     height: h,
     backgroundColor: color,
@@ -96,9 +96,6 @@ export const GdChartModelLayers = ({
   const inHand = m.inHand ?? null;
   return (
     <>
-      {m.today == null ? null : (
-        <View pointerEvents="none" style={xLine(m.today, 0, height, 1, rule)} />
-      )}
       <Svg
         style={{ position: 'absolute', inset: 0, overflow: 'visible' }}
         width={width}
@@ -184,20 +181,6 @@ export const GdChartModelLayers = ({
           style={[at(p, MARK), { backgroundColor: ink2, opacity: m.journey }]}
         />
       ))}
-      {(m.planTicks ?? []).map((x, i) => (
-        <View
-          key={`p${i}`}
-          pointerEvents="none"
-          style={xLine(x, height - PLAN_TICK, PLAN_TICK, 1.5, ink2)}
-        />
-      ))}
-      {(m.visits ?? []).map((p, i) => (
-        <View
-          key={`v${i}`}
-          pointerEvents="none"
-          style={[at(p, CHECK_IN), { backgroundColor: g2f, borderWidth: 1.5, borderColor: ink2 }]}
-        />
-      ))}
       {gdChartCheckInMarks(m.checkIns ?? []).map((p, i) => (
         <View
           key={`c${i}`}
@@ -246,6 +229,19 @@ export const GdChartModelLayers = ({
           }}
         />
       </View>
+      {m.today == null ? null : (
+        <View pointerEvents="none" style={xLine(m.today, 0, height, 1, rule)} />
+      )}
+      {(m.visits ?? []).length + (m.planTicks ?? []).length === 0 ? null : (
+        <GdChartVisitMarks
+          visits={m.visits ?? []}
+          planTicks={m.planTicks ?? []}
+          width={width}
+          height={height}
+          ink2={ink2}
+          g2f={g2f}
+        />
+      )}
       {inHand === null ? null : (
         <View
           pointerEvents="none"
