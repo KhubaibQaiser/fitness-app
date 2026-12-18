@@ -139,7 +139,7 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
       ['Left arm', '30 cm'],
       ['Body fat', '26 → 24.1% −1.9'],
       // The old goal's check-in (rating 1) does not count: (5 + 4 + 4) / 3.
-      ['Adherence', 'Mostly on plan, 4.3 of 5'],
+      ['Adherence', 'Most days, 4.3 of 5'],
       ['Check-ins', '3 of 4 done'],
       ['Last check-in', 'Sun 6 Dec'],
       ['Next check-in', 'Sun 13 Dec'],

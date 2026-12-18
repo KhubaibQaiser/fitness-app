@@ -1,9 +1,10 @@
 import type { ClientDetail, ProgressCheckIn, ProgressSeries, Vitals } from '@gymos/contracts';
 import { formatLength, formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
+import { formatAdherence } from '../../lib/format/adherence';
 import { calendarDateOf } from '../../lib/format/dates';
 import { formatBodyWeight, formatHeight } from '../../lib/format/units';
-import { CLIENTS_ADHERENCE, CLIENTS_GOAL } from '../clients/clients-copy';
+import { CLIENTS_GOAL } from '../clients/clients-copy';
 import { currentPlanOf, dateWords } from './client-page-view';
 
 export type DetailRow = {
@@ -102,11 +103,11 @@ const measurements = (vitals: readonly Vitals[], since: string | null, units: Un
   });
 };
 
-/** The 1 to 5 ratings' mean over the current goal's completed check-ins, in the Clients words and one decimal. */
+/** The 1 to 5 ratings' mean over the current goal's completed check-ins, in the formatter's words (O403) and one decimal. */
 const adherenceOverall = (ratings: readonly number[]): string => {
   if (ratings.length === 0) return 'No check-ins yet';
   const mean = ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
-  return `${CLIENTS_ADHERENCE[Math.round(mean)] ?? ''}, ${mean.toFixed(1)} of 5`;
+  return `${formatAdherence(Math.round(mean))}, ${mean.toFixed(1)} of 5`;
 };
 
 /**

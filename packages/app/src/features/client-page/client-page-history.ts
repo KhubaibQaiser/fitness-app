@@ -1,6 +1,6 @@
 import type { ProgressCheckIn, ProgressSeries } from '@gymos/contracts';
 import { formatWeight, type UnitPrefs } from '@gymos/core/units';
-import { CLIENTS_ADHERENCE } from '../clients/clients-copy';
+import { formatAdherence } from '../../lib/format/adherence';
 import { dateWords, dayNo } from './client-page-view';
 
 /** A verdict in words (design 5.10). */
@@ -56,9 +56,7 @@ export const historyRows = (
     const w = c.weightKg === null ? null : formatWeight(c.weightKg, units.weight);
     const d = c.changeKg === null ? null : formatWeight(Math.abs(c.changeKg), units.weight).value;
     const adherence =
-      c.adherenceRating === null
-        ? ''
-        : `, ${(CLIENTS_ADHERENCE[c.adherenceRating] ?? '').toLowerCase()}`;
+      c.adherenceRating === null ? '' : `, ${formatAdherence(c.adherenceRating).toLowerCase()}`;
     const late = today - dayNo(c.date);
     const owedRow = c.status === 'DUE';
     const flagged = !owedRow && c.verdict === 'REFER_REVIEW';

@@ -77,9 +77,9 @@ export const clientStatusWords = (status: RosterStatus): StatusWords => {
 const VERDICT: Record<Verdict['type'], StatusWords> = {
   HOLD: ON_TRACK,
   ADJUST_TARGETS: { label: 'Adjust targets', icon: 'Target', tone: 'warning' },
-  ADHERENCE_FOCUS: { label: 'Focus on adherence', icon: 'ClipboardList', tone: 'warning' },
+  ADHERENCE_FOCUS: { label: 'Adherence first', icon: 'ClipboardList', tone: 'warning' },
   PLATEAU_PROTOCOL: { label: 'Plateau', icon: 'Scale', tone: 'warning' },
-  REFER_REVIEW: { label: 'Refer for review', icon: 'ShieldAlert', tone: 'danger' },
+  REFER_REVIEW: { label: 'Red flag', icon: 'ShieldAlert', tone: 'danger' },
   INSUFFICIENT_DATA: { label: 'Not enough data yet', icon: 'Info', tone: 'neutral' },
 };
 

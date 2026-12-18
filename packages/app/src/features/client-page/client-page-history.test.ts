@@ -69,11 +69,11 @@ describe('historyRows (design 5.10)', () => {
       KG,
     );
     expect(rows[0]).toMatchObject({
-      state: 'Needs review, mostly on plan',
+      state: 'Needs review, most days',
       tone: 'flag',
       icon: 'flag',
     });
-    expect(rows[1]).toMatchObject({ state: 'Plateau, mostly off plan', tone: null, icon: null });
+    expect(rows[1]).toMatchObject({ state: 'Plateau, a few days', tone: null, icon: null });
   });
 
   it('every verdict has its words; a completed check-in without one says "Completed"', () => {
