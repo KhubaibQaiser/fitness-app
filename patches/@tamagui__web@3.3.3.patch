@@ -1,0 +1,122 @@
+diff --git a/dist/cjs/helpers/objectIdentityKey.cjs b/dist/cjs/helpers/objectIdentityKey.cjs
+index 501c4a7f6bee1d75fa3465180c087be5d246a283..6b7774c91112b422f8fae34c2fb834444a93f74e 100644
+--- a/dist/cjs/helpers/objectIdentityKey.cjs
++++ b/dist/cjs/helpers/objectIdentityKey.cjs
+@@ -32,7 +32,7 @@ function objectIdentityKey(obj) {
+ 		} else if (cache.has(arg)) {
+ 			k += cache.get(arg);
+ 		} else {
+-			let v = Math.random();
++			let v = ++identityTag;
+ 			cache.set(arg, v);
+ 			k += v;
+ 		}
+@@ -40,3 +40,5 @@ function objectIdentityKey(obj) {
+ 	return k;
+ }
+ const cache = /* @__PURE__ */ new WeakMap();
++// GymOS patch (ADR-0028 W4): a counter, not Math.random(), tags identities; Next 16's prerender rejects random reads.
++let identityTag = 0;
+diff --git a/dist/cjs/helpers/objectIdentityKey.native.cjs b/dist/cjs/helpers/objectIdentityKey.native.cjs
+index d36cf0c1c88aa3ba3d6ffbdf827f7fedae0ad471..90504c3664d352a130ec8d0e823223cd64db4e6b 100644
+--- a/dist/cjs/helpers/objectIdentityKey.native.cjs
++++ b/dist/cjs/helpers/objectIdentityKey.native.cjs
+@@ -34,7 +34,7 @@ function objectIdentityKey(obj) {
+ 		} else if (cache.has(arg)) {
+ 			k += cache.get(arg);
+ 		} else {
+-			var v = Math.random();
++			var v = ++identityTag;
+ 			cache.set(arg, v);
+ 			k += v;
+ 		}
+@@ -42,3 +42,5 @@ function objectIdentityKey(obj) {
+ 	return k;
+ }
+ var cache = /* @__PURE__ */ new WeakMap();
++// GymOS patch (ADR-0028 W4): a counter, not Math.random(), tags identities; Next 16's prerender rejects random reads.
++var identityTag = 0;
+diff --git a/dist/cjs/helpers/objectIdentityKey.native.js b/dist/cjs/helpers/objectIdentityKey.native.js
+index 99f5f6400ec65873d496f4e0597492405a308b1a..1a274d4c2b4784d9ed52beb5c90e5022d3aac16f 100644
+--- a/dist/cjs/helpers/objectIdentityKey.native.js
++++ b/dist/cjs/helpers/objectIdentityKey.native.js
+@@ -34,7 +34,7 @@ function objectIdentityKey(obj) {
+ 		} else if (cache.has(arg)) {
+ 			k += cache.get(arg);
+ 		} else {
+-			var v = Math.random();
++			var v = ++identityTag;
+ 			cache.set(arg, v);
+ 			k += v;
+ 		}
+@@ -42,5 +42,7 @@ function objectIdentityKey(obj) {
+ 	return k;
+ }
+ var cache = /* @__PURE__ */ new WeakMap();
++// GymOS patch (ADR-0028 W4): a counter, not Math.random(), tags identities; Next 16's prerender rejects random reads.
++var identityTag = 0;
+ 
+ //# sourceMappingURL=objectIdentityKey.native.js.map
+diff --git a/dist/esm/helpers/objectIdentityKey.mjs b/dist/esm/helpers/objectIdentityKey.mjs
+index 0fb6dd82390dbf5b8ac545e11b46feb76a860e23..28409bc5620aea9a739a995a8446d3faa488520d 100644
+--- a/dist/esm/helpers/objectIdentityKey.mjs
++++ b/dist/esm/helpers/objectIdentityKey.mjs
+@@ -9,7 +9,7 @@ function objectIdentityKey(obj) {
+ 		} else if (cache.has(arg)) {
+ 			k += cache.get(arg);
+ 		} else {
+-			let v = Math.random();
++			let v = ++identityTag;
+ 			cache.set(arg, v);
+ 			k += v;
+ 		}
+@@ -17,6 +17,8 @@ function objectIdentityKey(obj) {
+ 	return k;
+ }
+ const cache = /* @__PURE__ */ new WeakMap();
++// GymOS patch (ADR-0028 W4): a counter, not Math.random(), tags identities; Next 16's prerender rejects random reads.
++let identityTag = 0;
+ 
+ export { objectIdentityKey };
+ //# sourceMappingURL=objectIdentityKey.mjs.map
+diff --git a/dist/esm/helpers/objectIdentityKey.native.js b/dist/esm/helpers/objectIdentityKey.native.js
+index 6c6c437918311996b70596fb1dd2650d15a737e5..142bef6161ae31c99ab7d0fb4e8ef475650eb483 100644
+--- a/dist/esm/helpers/objectIdentityKey.native.js
++++ b/dist/esm/helpers/objectIdentityKey.native.js
+@@ -9,7 +9,7 @@ function objectIdentityKey(obj) {
+ 		} else if (cache.has(arg)) {
+ 			k += cache.get(arg);
+ 		} else {
+-			var v = Math.random();
++			var v = ++identityTag;
+ 			cache.set(arg, v);
+ 			k += v;
+ 		}
+@@ -17,6 +17,8 @@ function objectIdentityKey(obj) {
+ 	return k;
+ }
+ var cache = /* @__PURE__ */ new WeakMap();
++// GymOS patch (ADR-0028 W4): a counter, not Math.random(), tags identities; Next 16's prerender rejects random reads.
++var identityTag = 0;
+ 
+ export { objectIdentityKey };
+ //# sourceMappingURL=objectIdentityKey.native.js.map
+diff --git a/src/helpers/objectIdentityKey.tsx b/src/helpers/objectIdentityKey.tsx
+index b9da1c059d7f289ec74996e7bd7fa9a15caad26e..0c350cabcd06e0c026f9895e509ce22cfacebb04 100644
+--- a/src/helpers/objectIdentityKey.tsx
++++ b/src/helpers/objectIdentityKey.tsx
+@@ -9,7 +9,7 @@ export function objectIdentityKey(obj: object) {
+     } else if (cache.has(arg)) {
+       k += cache.get(arg)
+     } else {
+-      let v = Math.random()
++      let v = ++identityTag
+       cache.set(arg, v)
+       k += v
+     }
+@@ -18,3 +18,5 @@ export function objectIdentityKey(obj: object) {
+ }
+ 
+ const cache = new WeakMap()
++// GymOS patch (ADR-0028 W4): a counter, not Math.random(), tags identities; Next 16's prerender rejects random reads.
++let identityTag = 0

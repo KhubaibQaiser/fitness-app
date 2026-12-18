@@ -9,7 +9,10 @@ export const SHELL_STYLE_HREF = 'gymos-shell';
 
 // AppScreen writes `data-stuck` once the header has reached the bar (always, when nothing scrolls above it).
 // Until then the header is in the flow with no glass and the bar keeps its own. Nothing animates the swap.
-const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header[data-stuck]) [data-top-bar]';
+// A page Next keeps hidden (`<Activity>`) stays in the document with its header stuck, and React hides it with an
+// inline `display: none`, so a header under one doesn't count (`preserving-ui-state.md`).
+const BAR_UNDER_PINNED =
+  ':root:has(.gymos-pinned-header[data-stuck]:not([style*="display: none"], [style*="display: none"] *)) [data-top-bar]';
 
 /**
  * The top bar's height without the safe-area inset, one constant per width. Phones: 56, the F6 mock's

@@ -4,6 +4,7 @@ import { View } from 'tamagui';
 import type { ProgressSeries } from '@gymos/contracts';
 import { GdIcon, GdWeighInChart } from '@gymos/ui';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
+import { AppLink } from '../shell/app-link';
 import type { ChartSection } from './client-page-chart';
 import { ClientPageRoll } from './client-page-roll';
 import type { ClientPageView } from './client-page-view';
@@ -29,7 +30,7 @@ export const ClientPageFigure = ({
   rise,
   reduced,
   onSay,
-  onLogWeighIn,
+  logWeighInHref,
 }: {
   v: ClientPageView;
   series: ProgressSeries;
@@ -38,7 +39,8 @@ export const ClientPageFigure = ({
   rise: boolean;
   reduced: boolean;
   onSay: (words: string) => void;
-  onLogWeighIn: () => void;
+  /** The vitals route: "Log weigh-in" is the app's link, so Next prefetches it in view and the move starts at once (O400). */
+  logWeighInHref: string;
 }) => {
   const c = useClientPageChart(series, section, reduced, onSay);
   return (
@@ -103,10 +105,10 @@ export const ClientPageFigure = ({
         </p>
       )}
       {v.weighIns.length > 0 ? null : (
-        <button type="button" className="few-go" onClick={onLogWeighIn}>
+        <AppLink href={logWeighInHref} className="few-go">
           <GdIcon name="scale" color="currentColor" />
           Log weigh-in
-        </button>
+        </AppLink>
       )}
     </section>
   );

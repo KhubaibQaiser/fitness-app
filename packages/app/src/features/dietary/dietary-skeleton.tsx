@@ -26,9 +26,13 @@ const ChipBone = ({ code }: { code: string }) => (
   </Skeleton>
 );
 
-/** Twin of DietaryScreen — real labels, catalog-sized chips, sticky footer. */
-export const DietarySkeleton = ({ clientId }: { clientId: string }) => {
-  const goBack = useBackOr(`/clients/${clientId}`);
+/**
+ * Twin of DietaryScreen — real labels, catalog-sized chips, sticky footer. Without `clientId` it is the route's
+ * `loading.tsx` in the static shell, where the id is not known yet (ADR-0028 W4): the same pixels, and the page
+ * replaces it once it hydrates.
+ */
+export const DietarySkeleton = ({ clientId }: { clientId?: string }) => {
+  const goBack = useBackOr(clientId === undefined ? '/clients' : `/clients/${clientId}`);
 
   return (
     <AppScreen

@@ -8,6 +8,7 @@ import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { useHandoffDataHold } from '../handoff/use-handoff-data-hold';
 import { isNetworkFailure } from '../home/today-queue';
 import { useAppRouter } from '../shell/use-app-router';
+import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { parseTodayDeck } from './today-deck-data';
 import { deckLayout } from './today-deck-layout';
 import { actionHref, deckView } from './today-deck-queue';
@@ -64,6 +65,8 @@ export const useTodayDeck = () => {
   const top = queue[0] ?? null;
   const mode = view?.mode ?? null;
   const counts = view?.counts ?? NO_COUNTS;
+  // The plan editor is a panel route: ready when the action draws, so the move's transition starts at the press (O400).
+  useRoutePrefetch(top?.kind === 'draft' || top?.kind === 'blocked' ? top.href : null);
 
   return {
     layout,

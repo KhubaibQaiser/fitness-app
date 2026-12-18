@@ -1,15 +1,8 @@
 'use client';
 
-import {
-  calendarDateYearsAgo,
-  DateField,
-  FormField,
-  SegmentedControl,
-  todayCalendarDate,
-  useFocusChain,
-  YStack,
-} from '@gymos/ui';
+import { DateField, FormField, SegmentedControl, useFocusChain, YStack } from '@gymos/ui';
 import type { OnboardingDraft } from './onboarding-types';
+import { useDobBounds } from './use-dob-bounds';
 
 export const StepIdentity = ({
   draft,
@@ -25,6 +18,7 @@ export const StepIdentity = ({
   onComplete: () => void;
 }) => {
   const chain = useFocusChain(['name'], { onSubmit: onComplete });
+  const dob = useDobBounds();
 
   return (
     <YStack gap="4">
@@ -63,8 +57,7 @@ export const StepIdentity = ({
           onPatch({ dob });
           onClearError('dob');
         }}
-        maxDate={todayCalendarDate()}
-        minDate={calendarDateYearsAgo(120)}
+        {...(dob === null ? {} : { maxDate: dob.max, minDate: dob.min })}
         error={errors.dob ?? null}
         hint="Optional: Age 30 assumed for targets until set"
       />

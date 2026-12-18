@@ -113,12 +113,12 @@ export const DateField = ({
           boxShadow={field.shadow}
           opacity="enter:0 exit:0"
         >
-          {field.open ? (
+          {field.calendar ? (
             <CalendarPanel
               value={value}
-              today={field.today}
-              min={field.min}
-              max={field.max}
+              today={field.calendar.today}
+              min={field.calendar.min}
+              max={field.calendar.max}
               onPick={field.pick}
             />
           ) : null}

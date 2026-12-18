@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { AppProviders } from '@gymos/app/provider';
 import { brandBootstrapScript, themeBootstrapScript } from '@gymos/platform';
 import { AuthLayer } from '../components/auth-layer';
@@ -45,7 +45,11 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
         <AppProviders>
           {children}
           <AuthLayer />
-          <TenantBrandSync />
+          {/* It reads the pathname, URL data on a `[clientId]` route: under Suspense so that route keeps a static
+              shell (ADR-0028 W4). It draws nothing. */}
+          <Suspense fallback={null}>
+            <TenantBrandSync />
+          </Suspense>
         </AppProviders>
       </NextTamaguiProvider>
     </body>
