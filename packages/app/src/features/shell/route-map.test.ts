@@ -125,9 +125,12 @@ describe('which routes hide the tab bar', () => {
 });
 
 describe('route map (section 7)', () => {
-  it.each(ROUTE_MAP.map((r) => [r.pattern]))('resolves %s on web', (pattern) => {
-    expect(webPages.map((p) => p.url)).toContain(pattern);
-  });
+  it.each(ROUTE_MAP.filter((r) => !r.nativeOnly).map((r) => [r.pattern]))(
+    'resolves %s on web',
+    (pattern) => {
+      expect(webPages.map((p) => p.url)).toContain(pattern);
+    },
+  );
 
   it.each(ROUTE_MAP.filter((r) => !r.webOnly).map((r) => [r.pattern]))(
     'resolves %s on native, in the stack of the tab that owns its URL',
@@ -152,6 +155,16 @@ describe('route map (section 7)', () => {
   it('still redirects /enter to /login on web and native', () => {
     expect(webRedirects).toContain("{ source: '/enter', destination: '/login', permanent: true }");
     expect(nativeRoutes.find((r) => r.url === '/enter')?.file).toBe(join('enter', 'index.tsx'));
+  });
+
+  it('sends journey and history to the 404 on web, with no redirect (O406); native keeps them until PR D', () => {
+    expect(matchRoute('/clients/c1/journey')).toBeUndefined();
+    expect(matchRoute('/clients/c1/history')).toBeUndefined();
+    expect(matchRoute('/clients/c1/progress')?.label).toBe('Progress');
+    expect(ROUTE_MAP.filter((r) => r.nativeOnly).map((r) => r.pattern)).toEqual([
+      '/clients/[clientId]/journey',
+      '/clients/[clientId]/history',
+    ]);
   });
 
   it('has no native coach route outside the map', () => {
@@ -325,7 +338,9 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
     expect(ROUTE_MAP.filter((entry) => entry.fullViewport).map((e) => e.pattern)).toEqual(own);
     for (const path of own)
       expect(getAppRouteChromePolicy(path.replace(/\[\w+\]/g, 'x')).fullViewport).toBe(true);
-    for (const entry of ROUTE_MAP.filter((e) => !own.includes(e.pattern))) {
+    for (const entry of ROUTE_MAP.filter(
+      (e) => !own.includes(e.pattern) && e.nativeOnly !== true,
+    )) {
       expect(getAppRouteChromePolicy(entry.pattern.replace(/\[\w+\]/g, 'x')).fullViewport).toBe(
         false,
       );
