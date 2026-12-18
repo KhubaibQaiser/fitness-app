@@ -1018,7 +1018,7 @@ function detailsHTML(c){const g=c.goal,p=c.plan,l=c.vit[c.vit.length-1],f=c.vit[
   if(g){const mean=rated.reduce((a,x)=>a+x.adh,0)/(rated.length||1);B.push(r('Adherence',rated.length?`${ADH[Math.round(mean)]}, ${mean.toFixed(1)} of 5`:'No check-ins yet'));if(c.ci.length)B.push(r('Check-ins',`${done.length} of ${c.ci.length} done`))}
   if(done[0])B.push(r('Last check-in',fmt(day(done[0].d))));
   if(c.nextIn&&steps(c).length)B.push(r('Next check-in',fmt(day(c.nextIn))));
-  if(c.dob)B.push(r('Age',27+c.id%14));
+  if(c.dob)B.push(r('Age',`${27+c.id%14}\u00a0yr`));   // O414: the age with its unit, the Tools field's "yr"
   const since=day(f?f.d:-7);B.push(r('Height',`${162+c.id*2} cm`),r('Sex',c.id%2?'Female':'Male'));if(g&&g.act)B.push(r('Activity',g.act));B.push(r('Client since',`${MO[since.getMonth()]} ${since.getFullYear()}`));
   if(p)B.push(r('Plan',`Version ${p.version}<em class="chip${PLAN[p.status][1]}"><i></i>${PLAN[p.status][0]}</em>`));
   return `<section class="well flat" aria-label="Details"><div class="kvw">${[A,M,B].filter(x=>x.length).map(x=>`<ul class="kv">${x.join('')}</ul>`).join('')}</div></section>`}
