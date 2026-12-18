@@ -19,13 +19,13 @@ const GATED = [
   'features/shell/use-shell-ready.ts',
 ];
 
-// An effect that sets a flag to true on mount, plain or braced, with other statements before or after it: no `if`
+// An effect that sets a flag to true, or an object, on mount, plain or braced, with other statements before or after it: no `if`
 // guard before the set, no other effect in between, and `[]` as its deps.
 // The scan skips: an effect with an `if` in its body, bodies over 300 characters, deps on their own line, and any
 // folder but `packages/app/src`.
 const BODY = '(?:(?!use(?:Layout)?Effect|if \\()[^])';
 const FLAG_EFFECT = new RegExp(
-  `use(?:Layout)?Effect\\(\\s*\\(\\)\\s*=>\\s*\\{?${BODY}{0,300}?set\\w+\\(true\\)${BODY}{0,300}?\\},?\\s*\\[\\]\\)|useEffect\\(\\(\\) => set\\w+\\(true\\), \\[\\]\\)`,
+  `use(?:Layout)?Effect\\(\\s*\\(\\)\\s*=>\\s*\\{?${BODY}{0,300}?set\\w+\\((?:true|\\{)${BODY}{0,300}?\\},?\\s*\\[\\]\\)|useEffect\\(\\(\\) => set\\w+\\((?:true|\\{)[^;]{0,200}\\), \\[\\]\\)`,
 );
 
 // Effects the scan finds that are not mount gates, each with the reason.
@@ -78,6 +78,8 @@ describe('mount gates (no two-pass `mounted` flag)', () => {
   it.each([
     ['plain', 'useEffect(() => setMounted(true), []);'],
     ['braced', 'useEffect(() => {\n  setMounted(true);\n}, []);'],
+    ['plain, an object', 'useEffect(() => setBounds({ max: today(), min: past() }), []);'],
+    ['braced, an object', 'useEffect(() => {\n  setBounds({ max: today() });\n}, []);'],
     ['multi-statement', 'useLayoutEffect(() => {\n  setToday(day());\n  setReady(true);\n}, []);'],
   ])('the scan catches a %s effect flag', (_name, code) => {
     expect(FLAG_EFFECT.test(code)).toBe(true);

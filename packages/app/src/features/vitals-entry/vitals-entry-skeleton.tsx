@@ -64,9 +64,13 @@ const CARDIO = [
   { label: 'BP diastolic', unit: 'mmHg' },
 ] as const;
 
-/** Twin of VitalsEntryScreen — static labels, 48px inputs, sticky footer. */
-export const VitalsEntrySkeleton = ({ clientId }: { clientId: string }) => {
-  const goBack = useBackOr(`/clients/${clientId}`);
+/**
+ * Twin of VitalsEntryScreen — static labels, 48px inputs, sticky footer. Without `clientId` it is the route's
+ * `loading.tsx` in the static shell, where the id is not known yet (ADR-0028 W4): the same pixels, and the page
+ * replaces it once it hydrates.
+ */
+export const VitalsEntrySkeleton = ({ clientId }: { clientId?: string }) => {
+  const goBack = useBackOr(clientId === undefined ? '/clients' : `/clients/${clientId}`);
 
   return (
     <AppScreen

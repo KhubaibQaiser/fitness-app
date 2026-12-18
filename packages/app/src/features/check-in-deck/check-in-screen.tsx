@@ -2,7 +2,6 @@
 
 import { useId } from 'react';
 import { Text, View } from 'tamagui';
-import { GD_GLASS_STYLE_HREF, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdFormPanel } from '../../glass-deck/gd-form-panel';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
@@ -13,8 +12,8 @@ import { CheckInFinishedSkeleton } from './check-in-finished-skeleton';
 import { CheckInFormBody } from './check-in-form-body';
 import { CheckInHead } from './check-in-head';
 import { CheckInLeaveSheet } from './check-in-leave-sheet';
+import { CheckInSky } from './check-in-sky';
 import { CheckInSummary } from './check-in-summary';
-import { CHECK_IN_STYLE_HREF, checkInWebCss } from './check-in-web-css';
 import { CheckInWho } from './check-in-who';
 import { useCheckInBarLeave } from './use-check-in-bar-leave';
 import { useCheckInScreen } from './use-check-in-screen';
@@ -54,14 +53,7 @@ export const CheckInScreen = ({
         ? 'edit'
         : 'form';
   return (
-    <View className={m.reduced ? 'gd-check rm' : 'gd-check'}>
-      <style href={GD_GLASS_STYLE_HREF} precedence="default">
-        {glassDeckWebCss()}
-      </style>
-      <style href={CHECK_IN_STYLE_HREF} precedence="default">
-        {checkInWebCss()}
-      </style>
-      <GlassDeckSky veil />
+    <CheckInSky reduced={m.reduced}>
       {m.mounted ? (
         <View className="app">
           <View render="main" aria-labelledby={titleId} className="col">
@@ -124,6 +116,6 @@ export const CheckInScreen = ({
       <View role="alert" style={HIDDEN}>
         <Text>{m.alert}</Text>
       </View>
-    </View>
+    </CheckInSky>
   );
 };

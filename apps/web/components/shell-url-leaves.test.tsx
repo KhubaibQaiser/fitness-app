@@ -102,7 +102,7 @@ describe('the frame never reads the URL while drawing', () => {
       </deck.FullViewportFrame>,
     );
     expect(html).not.toContain(OUTER);
-    expect(html).toMatch(/id="main"[^>]*role="main"|role="main"[^>]*id="main"/);
+    expect(html).toContain('role="main"');
     expect(html).toContain('<p>Screen</p>');
     // The dock reads the URL; it draws after hydration, never in the server HTML.
     expect(html).not.toContain('aria-label="Main"');

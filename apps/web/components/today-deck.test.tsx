@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Today, TodayItem } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
+import type * as PrefetchModule from '../../../packages/app/src/features/shell/router-prefetch-context';
 import type * as LayoutModule from '../../../packages/app/src/features/today-deck/today-deck-layout';
 import type * as ScreenModule from '../../../packages/app/src/features/today-deck/today-deck-screen';
 
@@ -115,8 +116,10 @@ const today = (
 });
 const THREE = today([overdue(1, 9), overdue(2, 5), overdue(3, 2)]);
 
+const prefetch = vi.hoisted(() => vi.fn<(href: string, o?: unknown) => void>());
 let ui: typeof UiKit;
 let screen: typeof ScreenModule;
+let prefetchContext: typeof PrefetchModule;
 let deckLayout: typeof LayoutModule;
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -141,6 +144,8 @@ beforeAll(async () => {
   };
   ui = await import('@gymos/ui');
   screen = await import('../../../packages/app/src/features/today-deck/today-deck-screen');
+  prefetchContext =
+    await import('../../../packages/app/src/features/shell/router-prefetch-context');
   deckLayout = await import('../../../packages/app/src/features/today-deck/today-deck-layout');
 }, 60_000);
 
@@ -150,6 +155,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   push.mockClear();
+  prefetch.mockClear();
 });
 
 const mount = () => {
@@ -159,7 +165,9 @@ const mount = () => {
   act(() => {
     root.render(
       <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-        <screen.TodayDeckScreen />
+        <prefetchContext.RouterPrefetchContext value={prefetch}>
+          <screen.TodayDeckScreen />
+        </prefetchContext.RouterPrefetchContext>
       </ui.TamaguiProvider>,
     );
   });
@@ -168,7 +176,9 @@ const mount = () => {
     act(() => {
       root.render(
         <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-          <screen.TodayDeckScreen />
+          <prefetchContext.RouterPrefetchContext value={prefetch}>
+            <screen.TodayDeckScreen />
+          </prefetchContext.RouterPrefetchContext>
         </ui.TamaguiProvider>,
       );
     });
@@ -187,7 +197,36 @@ const button = (host: HTMLElement, name: string) => {
   return found;
 };
 
+const draft = (n: number): TodayItem => ({
+  ...overdue(n, 0),
+  reason: {
+    kind: 'DRAFT_AWAITING_PUBLISH',
+    planId: `p${n}`,
+    planVersion: 2,
+    madeAt: '2026-12-01T10:00:00.000Z',
+  },
+});
+
 describe('Glass Deck Today', () => {
+  // Finding 7 (PR 528, O400): the move into the plan editor, a panel route, finds it ready when the action draws.
+  it('prefetches the plan editor when the top card is a draft, before any press', () => {
+    vi.useFakeTimers();
+    const data = today([]);
+    api.today = query({ ...data, groups: { ...data.groups, drafts: [draft(1)] } });
+    mount();
+    tick(1000);
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual(['/clients/c1/plan']);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('prefetches nothing for a check-in, which stays in the full-viewport frame', () => {
+    vi.useFakeTimers();
+    api.today = query(THREE);
+    mount();
+    tick(1000);
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+
   it('draws no navigation of its own: the shell mounts the one navigation above the screens', () => {
     vi.useFakeTimers();
     api.today = query(THREE);

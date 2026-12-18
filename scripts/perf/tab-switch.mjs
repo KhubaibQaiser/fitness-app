@@ -35,13 +35,15 @@ const RUNS = Number(process.env.RUNS ?? 10);
 const WIDTHS = (process.env.WIDTHS ?? '390,1440').split(',').map(Number);
 
 // Runs in the page: samples every frame after the tap. A route has painted when the URL is the target's and
-// #main shows its skeleton ([data-testid="today-skeleton-card-0"]) or its title; it is loaded when the title shows, no skeleton is left and (Today) the cards are in.
+// the visible main landmark shows its skeleton ([data-testid="today-skeleton-card-0"]) or its title; it is loaded when the title shows, no skeleton is left and (Today) the cards are in.
 const WATCH = ({ path, title }) =>
   new Promise((resolve, reject) => {
     const t0 = performance.now();
     let first = null;
     const tick = () => {
-      const main = document.querySelector('#main');
+      // The visible one: Next keeps a route that was left in the document, hidden (Cache Components, ADR-0028 W4).
+      const main =
+        [...document.querySelectorAll('[role="main"]')].find((el) => el.checkVisibility()) ?? null;
       const here = location.pathname === path && main !== null;
       const skeleton = here && main.querySelector('[data-testid="today-skeleton-card-0"]') !== null;
       // Today's title and frame draw before its answer does; its actions leave their dimmed .4 when the cards are in.
@@ -95,7 +97,7 @@ try {
         if (process.env.FIRST_VISIT) {
           // A fresh load of the tab the tap starts on: the query cache is empty, so the target is a first visit.
           await page.goto(base + fromPath);
-          await page.waitForSelector('#main', { state: 'visible' });
+          await page.getByRole('main').first().waitFor({ state: 'visible' });
         } else {
           await page.locator('[aria-label="Main"]').getByText(fromLabel, { exact: true }).click();
           await page.waitForURL((u) => u.pathname === fromPath);

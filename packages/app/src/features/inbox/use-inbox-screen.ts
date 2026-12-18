@@ -81,9 +81,11 @@ export const useInboxScreen = () => {
   const marks = useMarkNotices((unread) => setSay(inboxSay.markFailed(unread)));
 
   // The times are read against the clock when the list lands (no ticking clock is specified).
+  // No list, no clock read: the static prerender has no data and must not read the clock (ADR-0028 W4).
   const parsed = useMemo(() => {
+    if (list.data === undefined) return null;
     const now = Date.now();
-    return list.data === undefined ? null : { now, ...parse(list.data.items, now) };
+    return { now, ...parse(list.data.items, now) };
   }, [list.data]);
   const now = parsed?.now ?? 0;
   const notices = parsed?.ok ? parsed.notices : [];

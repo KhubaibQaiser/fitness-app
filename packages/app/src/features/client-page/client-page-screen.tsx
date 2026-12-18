@@ -138,7 +138,7 @@ export const ClientPageScreen = ({
                       rise={m.entrance}
                       reduced={m.reduced}
                       onSay={m.onSay}
-                      onLogWeighIn={m.onLogWeighIn}
+                      logWeighInHref={m.logWeighInHref}
                     />
                   )}
                   {s === null ? null : m.shown === 'journey' && !s.figure ? (
