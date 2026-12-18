@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-theme="light" data-shell="side">
-  <!-- Plan v5 (2026-12-19, ruling O415, approved as O416 with compact meal tabs): plan-v4.html with only this changed, each change marked "V5".
+  <!-- Plan v5 (2026-12-19, ruling O415, approved as O416, compact option control and "612 of about 640 kcal" by O417): plan-v4.html with only this changed, each change marked "V5".
        1. The PDF moves into the header's More menu; More shows on every loaded plan. No action row on a live plan.
        2. From 1024 the page is two columns again: the head and the meals on the left, "Kept out of this plan" and "Versions and how they went" on the right
           (300 wide to 1279, 360 from 1280). Under 1024 the wells sit under the meals, as before.
@@ -2568,39 +2568,40 @@
     <style>
       /* ---------- V5 (O415): option tabs, adding and removing options, the PDF in More, the side column on desktop. Everything above is plan-v4.html ---------- */
       /* a meal's option bar: the segmented control (shared 9.1) when the meal has two or three options, and on a draft "Add option B/C" */
+      /* O417: the option control sits with the option, sized to its letters: shared 9.18's range control (packages/ui variant 'range':
+         padding 2, track radius 12, thumb and buttons 10, 24 tall, 12 px, a 10 px overhang above and below to 44 to touch), each button
+         at least 44 wide (padding 0 18px). No rule line and no full-width bar */
       .sw5 {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 8px 16px;
-        padding: 8px 0;
-        border-bottom: 1px solid var(--rule);
+        gap: 0 16px;
+        min-height: 44px;
+        padding-top: 4px;
       }
-      /* O416 "the meal tabs should be compact": shared 9.23's section control at its phone height at every width (packages/ui variant
-         'section': padding 3, track radius 17, thumb and buttons 14, 34 tall, a 5 px overhang to 44 to touch), as wide as its letters,
-         each button at least 44 wide (padding 0 18px) */
       .sw5 .choice {
-        padding: 3px;
-        border-radius: 17px;
+        padding: 2px;
+        border-radius: 12px;
       }
       .sw5 .choice .thumb {
-        border-radius: 14px;
+        border-radius: 10px;
       }
       .sw5 .choice button {
         flex: none;
         min-width: 44px;
-        min-height: 34px;
+        min-height: 24px;
         gap: 4px;
         padding: 0 18px;
-        border-radius: 14px;
+        border-radius: 10px;
+        font-size: 12px;
       }
       .sw5 .choice button::after {
         content: '';
         position: absolute;
-        inset: -5px 0;
+        inset: -10px 0;
       }
       .sw5 .choice b {
-        font: 650 13px/1 var(--f-display);
+        font: 650 12px/1 var(--f-display);
       }
       .sw5 .choice .i {
         width: 12px;
@@ -2616,15 +2617,28 @@
       .sw5 .choice .bz {
         cursor: default;
       }
+      .sw5 .choice .dot5 {
+        width: 6px;
+        height: 6px;
+      }
+      .sw5 + .op5 {
+        padding-top: 6px;
+      }
+      .add5 {
+        min-height: 44px;
+        font-size: 13px;
+      }
+      /* O417: the option's figure against its target, "612 of about 640 kcal" */
+      .op5 .kc small {
+        font: 400 13px/20px var(--f-ui);
+        color: var(--ink-2);
+      }
       .dot5 {
         width: 8px;
         height: 8px;
         border-radius: 50%;
         background: currentColor;
         animation: breathe calc(600ms * var(--k)) ease-in-out infinite alternate;
-      }
-      .add5 {
-        min-height: 44px;
       }
       /* the chosen option: its energy and mark on one line, then one food per line (direction A's card without the letter disc) */
       .op5 {
@@ -5094,6 +5108,10 @@
         return `<aside class="r-side" aria-label="Details">${safe}${S.ver > 1 ? vers : ''}</aside>`;
       }
       // V5 meals: tabs. Two or three options: the segmented control and the chosen option. One option: its foods, no control
+      // O417: the meal's name stands alone; a draft's snack keeps its Remove
+      function mh5(i) {
+        return `<div class="m-h in"><b>${mName(i)}</b>${editable() && mName(i) === 'Snack' ? `<button class="lnk" data-a="rmsnack" data-m="${i}" aria-label="Remove this snack" style="margin-left:auto">${ic('x')}Remove</button>` : ''}</div>`;
+      }
       function bar5(m, i, sel) {
         const busy = S.busy && S.busy.mi === i,
           n = m.length + (busy ? 1 : 0);
@@ -5116,7 +5134,8 @@
       }
       function body5(o, i, oi, c = '') {
         const k = mark(o, i);
-        return `<button class="op5${k.cls}${c}" data-op="${i}.${oi}" aria-label="${opLabel(o, i, oi)}"><span class="oh"><span class="kc">${fmt(kc(o))} <span>kcal</span></span><small class="mk">${k.m}</small></span>${fgHtml(o, i, oi)}${alLine(o)}</button>`;
+        // O417: the option's figure against its target, "612 of about 640 kcal"; the meal's title has no figure of its own
+        return `<button class="op5${k.cls}${c}" data-op="${i}.${oi}" aria-label="${mName(i)}, option ${L5[oi]}: ${o.map(([id, g]) => qty(id, g)).join(', ')}. ${fmt(kc(o))} of about ${fmt(mealT(i))} kilocalories, ${k.say}"><span class="oh"><span class="kc">${fmt(kc(o))} <small>of about ${fmt(mealT(i))} kcal</small></span><small class="mk">${k.m}</small></span>${fgHtml(o, i, oi)}${alLine(o)}</button>`;
       }
       function busy5(i, n) {
         return `<div class="op5 bz5" aria-busy="true"><p class="stage-l" role="status"><i class="dot"></i><span>Building option ${L5[n]}: allowed foods, fitted to about ${fmt(mealT(i))} kcal</span></p><div class="skel" aria-hidden="true">${[62, 48, 70, 40]
@@ -5137,7 +5156,7 @@
             .map((m, i) => {
               const busy = S.busy && S.busy.mi === i,
                 sel = Math.min(S.sel[i] || 0, m.length - 1);
-              return `<section class="meal" aria-label="${mName(i)}">${mh(i)}<div class="well flat w5">${bar5(m, i, sel)}${S.fail && S.fail.mi === i ? fail5(i) : ''}${S.undo && S.undo.mi === i && !busy ? undo5(i) : ''}${busy ? busy5(i, m.length) : body5(m[sel], i, sel)}</div></section>`;
+              return `<section class="meal" aria-label="${mName(i)}">${mh5(i)}<div class="well flat w5">${bar5(m, i, sel)}${S.fail && S.fail.mi === i ? fail5(i) : ''}${S.undo && S.undo.mi === i && !busy ? undo5(i) : ''}${busy ? busy5(i, m.length) : body5(m[sel], i, sel)}</div></section>`;
             })
             .join('') +
           `</div>` +
