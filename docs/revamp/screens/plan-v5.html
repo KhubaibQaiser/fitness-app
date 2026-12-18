@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-theme="light" data-shell="side">
-  <!-- Plan v5 (2026-12-19, ruling O415, the owner's review of v4, his pick "Opus revises v4"): plan-v4.html with only this changed, each change marked "V5".
+  <!-- Plan v5 (2026-12-19, ruling O415, approved as O416 with compact meal tabs): plan-v4.html with only this changed, each change marked "V5".
        1. The PDF moves into the header's More menu; More shows on every loaded plan. No action row on a live plan.
        2. From 1024 the page is two columns again: the head and the meals on the left, "Kept out of this plan" and "Versions and how they went" on the right
           (300 wide to 1279, 360 from 1280). Under 1024 the wells sit under the meals, as before.
@@ -2576,14 +2576,31 @@
         padding: 8px 0;
         border-bottom: 1px solid var(--rule);
       }
+      /* O416 "the meal tabs should be compact": shared 9.23's section control at its phone height at every width (packages/ui variant
+         'section': padding 3, track radius 17, thumb and buttons 14, 34 tall, a 5 px overhang to 44 to touch), as wide as its letters,
+         each button at least 44 wide (padding 0 18px) */
+      .sw5 .choice {
+        padding: 3px;
+        border-radius: 17px;
+      }
+      .sw5 .choice .thumb {
+        border-radius: 14px;
+      }
       .sw5 .choice button {
         flex: none;
-        min-width: 56px;
-        gap: 6px;
-        padding: 0 14px;
+        min-width: 44px;
+        min-height: 34px;
+        gap: 4px;
+        padding: 0 18px;
+        border-radius: 14px;
+      }
+      .sw5 .choice button::after {
+        content: '';
+        position: absolute;
+        inset: -5px 0;
       }
       .sw5 .choice b {
-        font: 650 14px/1 var(--f-display);
+        font: 650 13px/1 var(--f-display);
       }
       .sw5 .choice .i {
         width: 12px;
