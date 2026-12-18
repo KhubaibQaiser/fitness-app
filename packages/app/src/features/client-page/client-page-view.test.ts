@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientDetail, ProgressEvent, ProgressSeries } from '@gymos/contracts';
-import { clientPageMenu, clientPageView, escapeGoesBack, sentenceText } from './client-page-view';
+import {
+  clientPageMenu,
+  clientPagePanelHrefs,
+  clientPageView,
+  escapeGoesBack,
+  sentenceText,
+} from './client-page-view';
 
 const TODAY = '2026-12-10';
 
@@ -271,5 +277,22 @@ describe('Escape on the client page', () => {
   it('does not from a field, or while a sheet or dialog is open', () => {
     expect(escapeGoesBack({ ...bare, field: true })).toBe(false);
     expect(escapeGoesBack({ ...bare, overlay: true })).toBe(false);
+  });
+});
+
+describe('clientPagePanelHrefs (finding 7, O400)', () => {
+  it('is the four panel routes the page and its menu go to, goal, plan, dietary and vitals', () => {
+    expect(clientPagePanelHrefs('c1')).toEqual([
+      '/clients/c1/goal/new',
+      '/clients/c1/plan',
+      '/clients/c1/dietary',
+      '/clients/c1/vitals/new',
+    ]);
+  });
+  it('holds every panel route of the menu, so a new menu row cannot skip the prefetch', () => {
+    const menu = clientPageMenu(detail(), { pending: false, failed: false })
+      .map((r) => r.href)
+      .filter((h): h is string => h !== undefined && h.startsWith('/') && !h.endsWith('/check-in'));
+    expect([...clientPagePanelHrefs('c1')].sort()).toEqual([...menu].sort());
   });
 });

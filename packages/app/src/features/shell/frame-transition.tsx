@@ -1,7 +1,7 @@
 'use client';
 
 import { ViewTransition, type ReactNode } from 'react';
-import { BY_TYPE } from './route-transition-view';
+import { BY_TYPE } from './nav-transition';
 
 /**
  * A frame's own route transition (motion.md §4.2 across frames, ruling O400): the outermost node of each group's

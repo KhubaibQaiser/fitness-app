@@ -29,12 +29,19 @@ import {
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
 import { useAppRouter } from '../shell/use-app-router';
+import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { clientPageFacts } from './client-page-facts';
 import { historyEmptyLine, historyRows } from './client-page-history';
 import { journeyRail } from './client-page-journey';
 import { clientPageMove } from './client-page-move';
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
-import { clientPageMenu, clientPageView, escapeGoesBack, type MenuItem } from './client-page-view';
+import {
+  clientPageMenu,
+  clientPagePanelHrefs,
+  clientPageView,
+  escapeGoesBack,
+  type MenuItem,
+} from './client-page-view';
 import { useClientPageNoteSheet } from './use-client-page-note-sheet';
 import { sectionRegions, useClientPageSectionMotion } from './use-client-page-section-motion';
 
@@ -130,6 +137,8 @@ export const useClientPage = (
   const ready =
     detail.data !== undefined && progress.data !== undefined && vitals.data !== undefined;
   const view = ready ? clientPageView(detail.data, progress.data) : null;
+  // The page's goal, plan and dietary controls and its menu go to panel routes: ready when the page draws (O400).
+  useRoutePrefetch(ready ? clientPagePanelHrefs(clientId) : null);
   const units = unitPrefsFrom(me.data, config.data);
   const facts =
     ready && view !== null

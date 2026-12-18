@@ -79,7 +79,7 @@ describe('useAppRouter', () => {
   // Prefetching at the press starts in the same tick as the push, so it readies nothing (finding 7, measured); the
   // route is prefetched when its control draws (`useRoutePrefetch`).
   it('only navigates: it prefetches nothing at the press', () => {
-    const prefetch = vi.fn();
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
     let r: ReturnType<typeof router.useAppRouter> | undefined;
     const Probe = () => {
       r = router.useAppRouter();
@@ -131,27 +131,60 @@ describe('AppLink', () => {
 });
 
 describe('useRoutePrefetch', () => {
-  const Control = ({ href }: { href: string | null }) => {
+  const Control = ({ href }: { href: string | readonly string[] | null }) => {
     routePrefetch.useRoutePrefetch(href);
     return null;
   };
-  const drawn = (prefetch: (href: string) => void, href: string | null) => (
+  const drawn = (
+    prefetch: (href: string, options?: { onInvalidate?: () => void }) => void,
+    href: string | readonly string[] | null,
+  ) => (
     <prefetchContext.RouterPrefetchContext value={prefetch}>
       <Control href={href} />
     </prefetchContext.RouterPrefetchContext>
   );
 
   it('prefetches the route once when its control draws, and again only for another route', () => {
-    const prefetch = vi.fn();
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
     draw(drawn(prefetch, '/clients/abc/vitals/new'));
     act(() => root?.render(drawn(prefetch, '/clients/abc/vitals/new')));
-    expect(prefetch.mock.calls).toEqual([['/clients/abc/vitals/new']]);
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual(['/clients/abc/vitals/new']);
     act(() => root?.render(drawn(prefetch, '/clients/abc/plan')));
-    expect(prefetch.mock.calls).toEqual([['/clients/abc/vitals/new'], ['/clients/abc/plan']]);
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual([
+      '/clients/abc/vitals/new',
+      '/clients/abc/plan',
+    ]);
+  });
+
+  it('prefetches each route of a list once, and not again for an equal list', () => {
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
+    draw(drawn(prefetch, ['/clients/abc/goal/new', '/clients/abc/plan']));
+    act(() => root?.render(drawn(prefetch, ['/clients/abc/goal/new', '/clients/abc/plan'])));
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual([
+      '/clients/abc/goal/new',
+      '/clients/abc/plan',
+    ]);
+  });
+
+  // `prefetching.md`: Next calls `onInvalidate` when the entry goes stale, and the route is prefetched again.
+  it('prefetches again each time Next invalidates the entry, and stops once the control is gone', () => {
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
+    draw(drawn(prefetch, '/clients/abc/plan'));
+    expect(prefetch).toHaveBeenCalledTimes(1);
+    const stale = (prefetch.mock.calls[0] as [string, { onInvalidate: () => void }])[1];
+    act(() => stale.onInvalidate());
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual([
+      '/clients/abc/plan',
+      '/clients/abc/plan',
+    ]);
+    act(() => root?.unmount());
+    root = undefined;
+    stale.onInvalidate();
+    expect(prefetch).toHaveBeenCalledTimes(2);
   });
 
   it('prefetches nothing for no route', () => {
-    const prefetch = vi.fn();
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
     draw(drawn(prefetch, null));
     expect(prefetch).not.toHaveBeenCalled();
   });

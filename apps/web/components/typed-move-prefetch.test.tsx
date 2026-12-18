@@ -148,14 +148,14 @@ describe("the check-in's action row", () => {
     }) as unknown as CheckInModel;
 
   it('prefetches the vitals route when it draws "Log vitals", before any press', () => {
-    const prefetch = vi.fn();
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
     draw(<row.CheckInPlateRow m={model({ view: { action: 'vitals' } })} />, prefetch);
-    expect(prefetch).toHaveBeenCalledWith('/clients/c1/vitals/new');
+    expect(prefetch.mock.calls.map((c) => c[0])).toContain('/clients/c1/vitals/new');
     expect(push).not.toHaveBeenCalled();
   });
 
   it('prefetches it too when "Log vitals" is the quiet button beside the next client', () => {
-    const prefetch = vi.fn();
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
     draw(
       <row.CheckInPlateRow
         m={model({
@@ -166,17 +166,17 @@ describe("the check-in's action row", () => {
       />,
       prefetch,
     );
-    expect(prefetch.mock.calls).toEqual([['/clients/c1/vitals/new']]);
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual(['/clients/c1/vitals/new']);
   });
 
   it('prefetches the plan editor when it draws "Open draft"', () => {
-    const prefetch = vi.fn();
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
     draw(<row.CheckInPlateRow m={model({ applied: { plan: { version: 3 } } })} />, prefetch);
-    expect(prefetch.mock.calls).toEqual([['/clients/c1/plan']]);
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual(['/clients/c1/plan']);
   });
 
   it('prefetches nothing when its buttons stay on the screen', () => {
-    const prefetch = vi.fn();
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
     draw(<row.CheckInPlateRow m={model({})} />, prefetch);
     expect(prefetch).not.toHaveBeenCalled();
   });

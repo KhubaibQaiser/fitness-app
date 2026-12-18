@@ -6,8 +6,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as PlatformModule from '@gymos/platform';
 import type * as UiKit from '@gymos/ui';
 import type * as FullViewportModule from '../../../packages/app/src/features/shell/full-viewport-frame';
+import type * as NavTransitionModule from '../../../packages/app/src/features/shell/nav-transition';
 import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
-import type * as RouteTransitionViewModule from '../../../packages/app/src/features/shell/route-transition-view';
 import type * as PaletteModule from '../../../packages/app/src/features/shell/shell-palette-context';
 
 /**
@@ -47,7 +47,7 @@ let platform: typeof PlatformModule;
 let palette: typeof PaletteModule;
 let deck: typeof FullViewportModule;
 let panel: typeof PanelFrameModule;
-let view: typeof RouteTransitionViewModule;
+let nav: typeof NavTransitionModule;
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // jsdom has no media queries. React Native Web still listens with the old addListener.
@@ -69,7 +69,7 @@ beforeAll(async () => {
   palette = await import('../../../packages/app/src/features/shell/shell-palette-context');
   deck = await import('../../../packages/app/src/features/shell/full-viewport-frame');
   panel = await import('../../../packages/app/src/features/shell/panel-frame');
-  view = await import('../../../packages/app/src/features/shell/route-transition-view');
+  nav = await import('../../../packages/app/src/features/shell/nav-transition');
 }, 60_000);
 
 let root: Root | undefined;
@@ -112,8 +112,8 @@ describe('the frames enter and exit by the navigation type (O400)', () => {
     );
     expect(host.children).toHaveLength(1);
     expect(props(host.firstElementChild)).toEqual({
-      enter: view.BY_TYPE,
-      exit: view.BY_TYPE,
+      enter: nav.BY_TYPE,
+      exit: nav.BY_TYPE,
       default: 'none',
     });
     expect(host.firstElementChild?.firstElementChild?.getAttribute('role')).toBe('main');
@@ -127,12 +127,12 @@ describe('the frames enter and exit by the navigation type (O400)', () => {
     );
     expect(host.children).toHaveLength(1);
     const outer = host.firstElementChild;
-    expect(props(outer)).toEqual({ enter: view.BY_TYPE, exit: view.BY_TYPE, default: 'none' });
+    expect(props(outer)).toEqual({ enter: nav.BY_TYPE, exit: nav.BY_TYPE, default: 'none' });
     // The sky, the skip link and the panel all sit under it.
     expect(outer?.querySelector('.gymos-skip-link')).not.toBeNull();
     const inner = outer?.querySelectorAll('vt-mark');
     expect(inner).toHaveLength(1);
-    expect(props(inner?.[0])).toEqual({ default: view.BY_TYPE });
+    expect(props(inner?.[0])).toEqual({ default: nav.BY_TYPE });
     expect(inner?.[0]?.textContent).toBe('screen');
   });
 });
