@@ -47,3 +47,27 @@ describe('the section change leave', () => {
     expect(timer.current).toBeNull();
   });
 });
+
+describe('the three sections (design 5.3, O402)', () => {
+  it('draws the steps and the figure on Overview alone', async () => {
+    const { sectionRegions } = await import('./client-page-section');
+    expect(sectionRegions('overview')).toEqual({ step: true, fig: true });
+    expect(sectionRegions('progress')).toEqual({ step: false, fig: false });
+    expect(sectionRegions('plan')).toEqual({ step: false, fig: false });
+  });
+
+  it('gives each section its address, with no journey or history', async () => {
+    const { CLIENT_PAGE_SECTIONS, clientPageAddress, clientPageSectionPath } =
+      await import('./client-page-section');
+    expect(CLIENT_PAGE_SECTIONS.map((x) => x.label)).toEqual(['Overview', 'Progress', 'Plan']);
+    expect(CLIENT_PAGE_SECTIONS.map((x) => clientPageSectionPath('c1', x.id))).toEqual([
+      '/clients/c1',
+      '/clients/c1/progress',
+      '/clients/c1/meal-plan',
+    ]);
+    expect(clientPageAddress('/clients/c1/progress')).toEqual({ id: 'c1', section: 'progress' });
+    expect(clientPageAddress('/clients/c1/journey')).toBeNull();
+    expect(clientPageAddress('/clients/c1/history')).toBeNull();
+    expect(clientPageAddress('/clients/new')).toBeNull();
+  });
+});

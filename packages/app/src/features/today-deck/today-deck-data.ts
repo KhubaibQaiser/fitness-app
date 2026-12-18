@@ -182,7 +182,7 @@ const redFlag = (it: Item, since: string): Pick<DeckClient, 'figure' | 'reason' 
     reason: `${sentence.replace('{date}', date)}${tail}.${NOBODY}`,
     href:
       detail === null
-        ? `/clients/${it.clientId}/history`
+        ? `/clients/${it.clientId}/progress`
         : `/clients/${it.clientId}/check-ins/${detail.checkInId}`,
   };
 };

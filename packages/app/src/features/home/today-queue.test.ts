@@ -221,7 +221,7 @@ describe('Today queue (S02)', () => {
         entries.findIndex((e) => e.id === id),
       );
     expect(by('c15').href).toBe('/clients/c15');
-    expect(actionHref(by('c15'), entries)).toBe('/clients/c15/history');
+    expect(actionHref(by('c15'), entries)).toBe('/clients/c15/progress');
     expect(actionHref(by('c7'), entries)).toBe('/clients/c7/plan');
     expect(actionHref(by('c9'), entries)).toBe('/clients/c9/plan');
     expect(actionHref(by('d63'), entries)).toBe('/clients/new?draft=d63');

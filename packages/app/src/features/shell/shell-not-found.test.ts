@@ -16,7 +16,7 @@ describe('the 404 in the shell (inbox design.md 5.12)', () => {
   });
   it('keeps the route’s item everywhere else', () => {
     expect(shellDockActive('/')).toBe('/');
-    expect(shellDockActive('/clients/c1/journey')).toBe('/clients');
+    expect(shellDockActive('/clients/c1/progress')).toBe('/clients');
     expect(shellDockActive('/notifications')).toBe('/notifications');
     expect(shellDockActive('/settings/meal-planner')).toBe('/settings');
   });

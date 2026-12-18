@@ -140,7 +140,7 @@ const clientEntry = (group: GroupKey, item: TodayItem, unit: WeightUnit): QueueE
         ...base,
         status: status('RED_FLAG'),
         reason: detail ?? `Red flag since ${formatDate(reason.since)}`,
-        action: { label: 'Review check‑in', href: `${hub(item.clientId)}/history` },
+        action: { label: 'Review check‑in', href: `${hub(item.clientId)}/progress` },
       };
     case 'PLAN_NEEDS_REVIEW':
       return {

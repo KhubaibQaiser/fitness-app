@@ -1,8 +1,4 @@
-import {
-  clientHubTabFromSegment,
-  isClientHubPath,
-  type ClientHubTabId,
-} from '../client-detail/client-hub-tabs';
+import { clientPageAddress, type ClientPageSection } from '../client-page/client-page-section';
 
 /**
  * The open client of a client page address and its section, or null; and whether the address is the roster's
@@ -10,17 +6,16 @@ import {
  */
 export const clientsDeckRoute = (
   pathname: string,
-): { deck: boolean; openId: string | null; section: ClientHubTabId } => {
-  const hub = isClientHubPath(pathname);
-  const parts = pathname.split('/');
+): { deck: boolean; openId: string | null; section: ClientPageSection } => {
+  const page = clientPageAddress(pathname);
   return {
-    deck: pathname === '/clients' || hub,
-    openId: hub ? (parts[2] ?? null) : null,
-    section: (hub ? clientHubTabFromSegment(parts[3]) : null) ?? 'overview',
+    deck: pathname === '/clients' || page !== null,
+    openId: page?.id ?? null,
+    section: page?.section ?? 'overview',
   };
 };
 
-export type ClientsDeckShown = { id: string; section: ClientHubTabId };
+export type ClientsDeckShown = { id: string; section: ClientPageSection };
 
 /**
  * Phone (owner, 2026-12-11): the page the address just left, kept drawn so it can shrink back into its row.

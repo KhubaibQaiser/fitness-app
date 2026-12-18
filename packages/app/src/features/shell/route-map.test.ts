@@ -106,8 +106,7 @@ describe('which routes hide the tab bar', () => {
     '/notifications',
     '/clients',
     '/clients/c1',
-    '/clients/c1/journey',
-    '/clients/c1/history',
+    '/clients/c1/progress',
     '/clients/c1/meal-plan',
     '/tools',
     '/tools/meals',
@@ -248,7 +247,7 @@ describe('web route transitions', () => {
     ['/', '/clients', 'nav-peer'],
     ['/clients/c1', '/tools/meals', 'nav-peer'],
     ['/', '/notifications', 'nav-forward'],
-    ['/clients/c1/journey', '/clients/c1/history', 'nav-peer'],
+    ['/clients/c1/progress', '/clients/c1/meal-plan', 'nav-peer'],
     ['/tools', '/tools', 'none'],
   ] as const)('%s to %s is %s', (from, to, kind) => {
     expect(navTransition(from, to)).toBe(kind);
@@ -316,8 +315,7 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
       '/notifications',
       '/clients',
       '/clients/[clientId]',
-      '/clients/[clientId]/journey',
-      '/clients/[clientId]/history',
+      '/clients/[clientId]/progress',
       '/clients/[clientId]/meal-plan',
       '/clients/[clientId]/check-in',
       '/clients/[clientId]/check-ins/[checkInId]',

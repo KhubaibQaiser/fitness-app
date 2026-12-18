@@ -1,4 +1,5 @@
 import { cssBezier, GD_BEZIER, GD_MS, GD_SKY_CLASS, gdFontFace, gdSpringCurve } from '@gymos/ui';
+import { clientPageProgressCss } from './client-page-progress-css';
 
 export const CLIENT_PAGE_STYLE_HREF = 'gd-client-page';
 
@@ -36,7 +37,7 @@ export const clientPageWebCss = (): string => {
     `@supports (transition-timing-function:linear(0,1)){${T}{--sp-ui:${linear('control')};--sp-lay:${linear('layout')};}}` +
     `${T} *{box-sizing:border-box;}${T} p,${T} h1{margin:0;}` +
     // Only the page's own buttons and its "Log weigh-in" link (the shared controls render `<button>` too and keep their styles); `:where` keeps it below `.rnd` and `.mi`.
-    `${T} :where(button.rnd,button.mi,button.lnk,a.few-go,button.hb,button.addn,button.rtt){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
+    `${T} :where(button.rnd,button.mi,button.lnk,a.few-go,button.addn,button.rtt){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} :focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     `${T} [role=group] [role=button]:focus-visible{outline-offset:-2px;}` +
@@ -103,7 +104,7 @@ export const clientPageWebCss = (): string => {
     `${T} .plotwrap{margin-top:16px;}` +
     `${T} .pace{margin-top:12px;text-wrap:pretty;}${T} .pace b{font-weight:650;}` +
     // The page's chart additions (shared 9.18): the 13/20 caption that rolls (10.4), the range control in its line,
-    // Journey's legend 10 under the axis, and "Log weigh-in" 12 under the no-data plot.
+    // Progress's legend 10 under the axis, and "Log weigh-in" 12 under the no-data plot.
     `${T} .plotcap{display:block;min-height:20px;margin-inline-end:12px;font-size:13px;line-height:20px;font-weight:400;color:var(--gd-ink2);}` +
     // The plot's height moves on the layout spring (shared 9.18): the shared chart's plot box is its second child.
     `${T} .r-fig .plotwrap>div>div:nth-child(2){transition:flex-basis var(--t-lay) var(--sp-lay);}${T}.rm .r-fig .plotwrap>div>div:nth-child(2){transition:none;}` +
@@ -120,7 +121,7 @@ export const clientPageWebCss = (): string => {
     `${T} .few-go{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:fit-content;height:46px;margin-top:12px;padding:0 20px;border-radius:14px;` +
     `font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
     `${T} .few-go:focus-visible{outline-offset:-4px;}` +
-    // Journey's "The path" (5.8, shared 9.27's dated rail).
+    // The notes' dated rail (5.10, shared 9.27).
     `${T} .tl{list-style:none;margin:0;padding:4px 0 0;position:relative;display:grid;gap:10px;}` +
     `${T} .tl::before{content:"";position:absolute;left:3px;top:12px;bottom:8px;width:1px;background:var(--gd-rule);}` +
     `${T} .tl li{position:relative;padding-left:20px;}` +
@@ -167,16 +168,6 @@ export const clientPageWebCss = (): string => {
     `box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge),0 1px 2px var(--gd-well-sh);}` +
     `${T} .chip i{width:6px;height:6px;border-radius:50%;background:currentColor;}` +
     `${T} .chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor;}` +
-    // History (5.10, shared 9.27): the check-ins well's rows.
-    `${T} .hi{list-style:none;margin:0;padding:0;}${T} .hi li{border-top:1px solid var(--gd-rule);}${T} .hi li:first-child{border-top:0;}` +
-    `${T} .hb{width:100%;min-height:60px;padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;text-align:left;border-radius:10px;font-size:14px;line-height:20px;color:var(--gd-ink);}` +
-    `${T} .hb .t,${T} .hb .w{font-weight:500;}${T} .hb .w{text-align:right;white-space:nowrap;}` +
-    `${T} .hb .w em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
-    `${T} .hb .v{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:6px;min-width:0;color:var(--gd-ink2);}` +
-    `${T} .hb .v[data-c]{font-weight:500;}${T} .hb .v[data-c=flag]{color:var(--gd-flag);}${T} .hb .v[data-c=over]{color:var(--gd-over);}` +
-    `${T} .hb .v>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}${T} .hb .v>svg{flex:none;}` +
-    `${T} .hb:focus-visible{outline-offset:2px;}` +
-    `@media (hover:hover){${T} .hb:hover .t{text-decoration:underline;text-underline-offset:3px;}}` +
     // Notes (5.7, 5.10, shared 9.26): the note body, the rail's items, "Add note"; the last note rises after the details.
     `${T} .nb{font-size:14px;line-height:20px;margin-top:2px;overflow-wrap:anywhere;}${T} .nb.n0{margin-top:0;}` +
     `${T} .nb p,${T} .nb ul,${T} .nb ol{margin:0;}${T} .nb b{font-weight:650;}` +
@@ -272,6 +263,7 @@ export const clientPageWebCss = (): string => {
     `${T} .pg.pl>.r-main{margin-top:8px;}` +
     // The skeleton keeps the page's order: the side block beside the step, not above the name (open point 13).
     `${T} .sk.pg>.r-side{grid-row:2/span 2;}` +
-    `}`
+    `}` +
+    clientPageProgressCss(T)
   );
 };

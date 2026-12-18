@@ -62,6 +62,15 @@ const shown = (n: number, kind: Kind, units: UnitPrefs) =>
 const withUnit = (n: number, unit: string) =>
   `${oneDecimal.format(n)}${unit === '%' ? '' : NBSP}${unit}`;
 
+/** A weigh-in's measures in 5.6's order, "waist 92 cm, body fat 24.1%" (Progress's weigh-in line, 5.10). */
+export const measureWords = (v: Partial<Vitals>, units: UnitPrefs): string =>
+  MEASURES.flatMap(([key, label, kind]) => {
+    const n = v[key];
+    if (typeof n !== 'number') return [];
+    const s = shown(n, kind, units);
+    return [`${label.toLowerCase()} ${withUnit(s.value, s.unit)}`];
+  }).join(', ');
+
 /**
  * One measurement, start against latest (display arithmetic on stored values, owner 2026-12-11): the first
  * reading on or after the goal's start and the latest; one reading is shown once, with no change.

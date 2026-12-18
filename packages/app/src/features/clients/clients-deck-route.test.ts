@@ -12,9 +12,8 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
       section: 'overview',
     });
     for (const [segment, section] of [
-      ['journey', 'journey'],
+      ['progress', 'progress'],
       ['meal-plan', 'plan'],
-      ['history', 'history'],
     ])
       expect(clientsDeckRoute(`/clients/c1/${segment}`)).toEqual({
         deck: true,
@@ -31,6 +30,9 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
       '/clients/c1/dietary',
       '/clients/c1/plan',
       '/clients/c1/check-ins/k1',
+      // O406: the journey and history routes are gone, not redirected.
+      '/clients/c1/journey',
+      '/clients/c1/history',
     ])
       expect(clientsDeckRoute(path)).toEqual({ deck: false, openId: null, section: 'overview' });
   });

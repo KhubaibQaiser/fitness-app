@@ -1,4 +1,4 @@
-import type { ClientHubTabId } from '../client-detail/client-hub-tabs';
+import type { ClientPageSection } from './client-page-section';
 
 /** The old section's blocks leave first (shared 10.11): 90 ms, 12 px toward the side they leave by. */
 export const LEAVE_MS = 90;
@@ -16,8 +16,8 @@ export const leave = (o: {
   easing: string;
   blocks: () => HTMLElement[];
   reduced: boolean;
-  to: ClientHubTabId;
-  shown: ClientHubTabId;
+  to: ClientPageSection;
+  shown: ClientPageSection;
   place: () => void;
 }) => {
   if (o.reduced) {

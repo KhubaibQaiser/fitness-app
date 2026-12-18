@@ -28,12 +28,11 @@ const LOAD_ERROR = "Can't load this client";
 
 const PANEL_ROUTES = ['/plan', '/vitals/new', '/goal/new', '/dietary'];
 
-/** Every client route: the deck's four sections, check-in and a saved one, and the four panel routes. */
+/** Every client route: the deck's three sections, check-in and a saved one, and the four panel routes. */
 const CLIENT_ROUTES = [
   '',
-  '/journey',
+  '/progress',
   '/plan',
-  '/history',
   '/meal-plan',
   '/check-in',
   '/check-ins/c1',

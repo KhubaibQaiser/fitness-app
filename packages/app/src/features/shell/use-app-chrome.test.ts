@@ -30,7 +30,7 @@ describe('where the shell reads the path', () => {
   });
 
   it('reads the URL on web', () => {
-    source.url = '/clients/c1/journey';
-    expect(useWebChrome()).toEqual(getAppRouteChromePolicy('/clients/c1/journey'));
+    source.url = '/clients/c1/progress';
+    expect(useWebChrome()).toEqual(getAppRouteChromePolicy('/clients/c1/progress'));
   });
 });
