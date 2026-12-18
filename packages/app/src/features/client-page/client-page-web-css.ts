@@ -146,7 +146,7 @@ export const clientPageWebCss = (): string => {
     `${T} .pl-w{margin-top:16px;color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
     `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
     `${T} .pl-w.al>svg,${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
-    `${T} .pl-a{display:flex;flex-direction:row;margin-top:16px;}${T} .pl-b{flex:1;display:flex;flex-direction:row;}` +
+    `${T} .pl-a{display:flex;flex-direction:row;margin-top:16px;}${T} .pl-b{flex:1;display:flex;flex-direction:row;}${T} .pl-b>*{flex:1 1 auto;}` +
     `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:4px;}${T} .gd-well .hrow .wh{margin:0;}` +
     `${T} .lnk{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;margin-left:auto;padding:0 2px;font:500 13px/20px var(--f-ui);color:var(--gd-ink);border-radius:8px;}` +
     `${T} .lnk::after{content:"";position:absolute;inset:-8px;}${T} .lnk:focus-visible{outline-offset:3px;}` +
@@ -237,7 +237,8 @@ export const clientPageWebCss = (): string => {
     `@media (max-width:359px){${T} .secs [role=button] *{font-size:12px!important;}}` +
     // From 1024 (3.2, 3.3).
     `@media (min-width:1024px){` +
-    `${T}{--in:20px;}` +
+    // Doubled to beat the base rule's `.gd-cp.gd-cp`: text 32 from the pane's edge (3.2), as the file draws it.
+    `${T}${T}{--in:20px;}` +
     // The roster beside the pane stays usable (3.2): only the pane, the open menu and its scrim take the pointer.
     `${T}{pointer-events:none;}${T} .card2,${T} .menu.on,${T} .scrim.on{pointer-events:auto;}` +
     `${T} .card2{inset:${d.top}px ${d.compactEnd}px 24px ${d.compactStart}px;}` +

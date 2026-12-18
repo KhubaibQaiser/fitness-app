@@ -67,10 +67,10 @@ export const clientPageProgressCss = (T: string): string =>
   // From 1024: the figure block pins under the sections row (4), with two coats of the bar fill while it is stuck.
   `@media (min-width:1024px){` +
   `${T} .sk .qskp{height:264px;}` +
-  // The page skeleton's sections block on the desktop track (48 tall, 16 in, 16 under the name, 12 over the step or
+  // The page skeleton's sections block on the desktop track (48 tall, at the text inset, 16 under the name, 12 over the step or
   // the section); its caption bar 16 over the plot box. Measured within 1 px of the loaded row, the step's top and
   // Progress's metric and plot at 1100 and 1440 (s05c-v3-shift.mjs).
-  `${T} .sk .sks{height:48px!important;margin:16px -8px 12px 8px!important;}` +
+  `${T} .sk .sks{height:48px!important;margin:16px 0 12px!important;}` +
   `${T} .sk.pg .r-main>.sk.in>i:nth-child(2){margin-top:16px!important;}` +
   `${T} .qfig{position:sticky;top:var(--qtop,107px);z-index:4;margin:8px -12px 0;padding:8px 12px 12px;border-radius:0 0 20px 20px;transition:background-color var(--t-move),box-shadow var(--t-move);}` +
   `${T}.qstuck .qfig,${T}.qstuck .strip,${T}.qstuck .secw{background:linear-gradient(var(--gd-bar),var(--gd-bar)),var(--gd-bar);}` +

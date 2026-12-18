@@ -42,6 +42,15 @@ describe('the client page web CSS', () => {
     expect(css).toContain('@keyframes gdcp-out{to{opacity:0;}}');
   });
 
+  it('from 1024 the text inset is 20 (3.2), over the base rule; the plan action fills its 280 (5.9)', () => {
+    const css = clientPageWebCss();
+    expect(css).toContain('.gd-cp.gd-cp{--t-move');
+    expect(css.slice(css.indexOf('@media (min-width:1024px){'))).toContain(
+      '.gd-cp.gd-cp{--in:20px;}',
+    );
+    expect(css).toContain('.gd-cp .pl-b>*{flex:1 1 auto;}');
+  });
+
   it('layout v3 (O411, O414): one column at every width, no side column and no 1280 grid', () => {
     const css = clientPageWebCss();
     expect(css).not.toContain('r-side');
