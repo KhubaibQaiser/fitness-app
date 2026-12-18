@@ -95,6 +95,8 @@ describe.each(['Asia/Karachi', 'UTC'])('status words under TZ=%s', (tz) => {
     // The check-in doc's words (check-in design 5.14, O403 "Check-in doc words").
     expect(f.verdictWords('ADHERENCE_FOCUS').label).toBe('Adherence first');
     expect(f.verdictWords('REFER_REVIEW').label).toBe('Red flag');
+    // No verdict on a completed check-in (design 5.10, open point 28).
+    expect(f.verdictWords(null).label).toBe('Completed');
     expect(f.planStatusWords('DRAFT', 2).label).toBe('Draft v2');
     expect(f.planStatusWords('NEEDS_REVIEW', 2).label).toBe('Plan blocked');
     expect(f.notificationWords('CHECKIN_DUE').label).toBe(`Check${NBH}in due`);

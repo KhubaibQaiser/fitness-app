@@ -113,3 +113,7 @@ Run start (O5): the install switch `AGENT_GUARD_ALLOW_INSTALL=1` is set in the m
 ## Android evidence pending
 
 Tracked in #139, a checklist of the Phase 1 PRs whose Android screenshots wait for the owner's kit run (the Pixel 6, O11). It includes U3's release build and launch (#145).
+
+## Native Glass Deck
+
+O407 sets the order: the Glass Deck shell on native, Glass Deck Clients on native, then client page v2 on native. O409 (2026-12-18) rules the open points of the first two: iOS only (Android stays out, checked on the iOS simulator only), the phone layout and floating dock at every native width (the iPad sidebar shell is #535), and the rest as recorded in [`rulings.md`](rulings.md), the shared doc (9.3, 9.33, open points 19, 23, 26, 31) and the Clients doc. Plan: the native Glass Deck plan note of 2026-12-18 (owner's local agent notes).
