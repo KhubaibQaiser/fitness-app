@@ -164,7 +164,7 @@ h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky
 .opened .need{opacity:1}
 .card2{position:absolute;inset:calc(var(--safe-t) + 8px) 16px calc(var(--safe-b) + 92px);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;opacity:0;visibility:hidden}
 .opened .card2,.card2.closing{opacity:1;visibility:visible;pointer-events:auto}
-.c-in{flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 12px 12px;transition:opacity var(--t-move)}
+.c-in{scroll-padding-top:var(--qpad,0px);flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 12px 12px;transition:opacity var(--t-move)}
 .c-in::-webkit-scrollbar{display:none}
 .c-in.sw{opacity:0}
 .in{margin-left:var(--in);margin-right:var(--in)}
@@ -497,7 +497,7 @@ h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky
 
 /* ---------- v2: the Progress section (ruling O402). It replaces Journey and History. The chart is this page's weigh-in chart with its Journey layers,
    plus the kg axis of O313, a rule at today, a mark per check-in and the weave beneath it on the same time axis; under it, the record ---------- */
-.pgs{display:block}
+.pgs{display:block}.pgs:focus{outline:none}
 .pgs .metric{margin-top:8px}
 .qfig{margin-top:16px}
 .qcap .roll.is-on{color:var(--ink);font-weight:500}
@@ -711,6 +711,8 @@ div.qrw{grid-template-columns:minmax(0,1fr) auto}
     <button data-p="slow" aria-pressed="false">Slow motion (5x)</button>
     <button data-p="rm" aria-pressed="false">Reduced motion</button>
     <button data-p="long" aria-pressed="false">Long name</button>
+    <button data-p="lb" aria-pressed="false">Progress: weights in lb</button>
+    <button data-p="nt" aria-pressed="false">Progress: goal with no target</button>
     <button data-p="reset">Reset</button>
     <b>states</b>
     <button data-c="8">Rich client, nothing waiting</button>
@@ -1002,11 +1004,13 @@ function sidePlan(c){const g=c.goal,d=c.diet,any=d.sev.length+d.oth.length+d.pre
   return (g?`<section class="well"><h3>${ic('target')}Goal<button class="lnk" data-press="in" data-flow="Goal form">Edit</button></h3><ul class="kv"><li><span>Objective</span><b>${GOAL[g.preset]}</b></li><li><span>Pace</span><b>${RATE[g.rate]}${g.weekly?`, ${Math.abs(g.weekly)} kg a week`:''}</b></li><li><span>Start</span><b>${kg(g.startW)}, ${fmtS(day(g.d0))}</b></li><li><span>Target</span><b>${kg(g.target)}</b></li><li><span>Activity</span><b>${g.act}</b></li></ul></section>`:'')+
   `<section class="well"><h3>${ic('food')}Dietary profile<button class="lnk" data-press="in" data-flow="Dietary profile">${any?'Edit':'Add'}</button></h3>${any?'':'<p class="none">No restrictions recorded.</p>'}${d.sev.length?`<p class="tg sev">${ic('alert')}Severe allergy, kept out of every plan</p>${tags(d.sev)}`:''}${d.oth.length?`<p class="tg">Restrictions</p>${tags(d.oth)}`:''}${d.pref.length?`<p class="tg">Prefers</p>${tags(d.pref)}`:''}</section>`}
 function sideHistory(c){return `<section class="well"><h3>${ic('note')}Notes</h3>${c.notes.length?`<ol class="tl">${c.notes.map(n=>`<li><time>${fmt(day(n.d))}</time><div class="nb">${nb(n)}</div></li>`).join('')}</ol>`:'<p class="none">No notes yet.</p>'}<button class="act quiet addn" data-press="in" data-a="note">${ic('plus')}Add note</button></section>`}
-function body(c){const s=S.sec;return s=='overview'?['',sideOverview(c)]:s=='progress'?['<div class="pgs" id="pgs"></div>',sideHistory(c)]:[mainPlan(c),sidePlan(c)]}   // v2: the Progress section's root; PG fills it. The notes sit beside it (O403)
+function body(c){const s=S.sec;return s=='overview'?['',sideOverview(c)]:s=='progress'?['<section class="pgs" id="pgs" tabindex="-1" aria-label="Progress"></section>',sideHistory(c)]:[mainPlan(c),sidePlan(c)]}   // v2: the Progress section's root; PG fills it. The notes sit beside it (O403)
 const shows=c=>({step:S.sec=='overview',fig:S.sec=='overview'});
 
 /* ---- the page ---- */
-function fit(){if(mqDesk.matches)root.style.setProperty(card.classList.contains('pgo')?'--ph':'--chc',cw.offsetHeight+12+'px')}
+function fit(){const q=document.getElementById('qFig');   // focus is never hidden under the pinned parts: the strip, the sections row and (Progress, 1024 and up) the pinned figure, plus 12
+  root.style.setProperty('--qpad',$('#strip').offsetHeight+$('#secw').offsetHeight+(mqDesk.matches&&q&&!q.hidden?q.offsetHeight:0)+12+'px');
+  if(mqDesk.matches)root.style.setProperty(card.classList.contains('pgo')?'--ph':'--chc',cw.offsetHeight+12+'px')}
 function page(c,enter,d0=0){const sh=shows(c),[a,b]=body(c);
   $$('button',secs).forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==S.sec));pg.dataset.sec=S.sec;
   [rStep,rFig].forEach(el=>el.getAnimations().forEach(x=>x.cancel()));rStep.hidden=!sh.step;rFig.hidden=!sh.fig;
@@ -1177,7 +1181,7 @@ function sky(){const w=innerWidth,hh=innerHeight,u=(hour-5)/17,p0=[-.12*w,.46*hh
 /* ---- the address keeps the client, the section and the proto choices, so a reload (or a scripted check) lands on the same view ---- */
 function sync(){const p=new URLSearchParams;p.set('c',S.cid);if(S.open&&S.sec!='overview')p.set('sec',S.sec);if(S.onpage)p.set('page',1);if(root.dataset.theme=='dark')p.set('theme','dark');
   try{history.replaceState(null,'','#'+p)}catch(_){}}
-function readHash(){const p=new URLSearchParams(location.hash.slice(1));if(byId(+p.get('c')))S.cid=+p.get('c');S.onpage=!!p.get('page');if(SECS.includes(p.get('sec')))S._sec=p.get('sec');if(p.get('theme')=='dark')root.dataset.theme='dark';for(const k of ['rm','long','slow'])if(p.get(k))S[k]=true;S._m=p.get('m')}
+function readHash(){const p=new URLSearchParams(location.hash.slice(1));if(byId(+p.get('c')))S.cid=+p.get('c');S.onpage=!!p.get('page');if(SECS.includes(p.get('sec')))S._sec=p.get('sec');if(p.get('theme')=='dark')root.dataset.theme='dark';for(const k of ['rm','long','slow','lb','nt'])if(p.get(k))S[k]=true;S._m=p.get('m')}
 
 /* ---- the entrance: the roster stand-in with the client's row in focus, then the open move ---- */
 let startT;
@@ -1192,7 +1196,7 @@ function start(){clearTimeout(startT);clearTimeout(loadT);if(S.open)close(true);
 /* ---- prototype controls ---- */
 $('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
 function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());root.style.setProperty('--t-lay',`calc(${SP.layout.dur}ms*var(--k))`);
-  for(const k of ['rm','slow','long','onpage'])$(`[data-p=${k}]`).setAttribute('aria-pressed',!!S[k]);
+  for(const k of ['rm','slow','long','onpage','lb','nt'])$(`[data-p=${k}]`).setAttribute('aria-pressed',!!S[k]);
   $('[data-p=theme]').textContent='Theme: '+(root.dataset.theme=='dark'?'dark':'light');
   $$('#pp [data-c]').forEach(b=>b.setAttribute('aria-pressed',S.mode=='ok'&&b.dataset.c==S.cid))}
 $('#pp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p;
@@ -1200,6 +1204,7 @@ $('#pp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(p=='replay'){const k=S.onpage;S.onpage=false;start();S.onpage=k}
   if(p=='onpage'){S.onpage=!S.onpage;sync();if(S.onpage&&!S.open)open(S.cid,true)}
   if(p=='slow')S.slow=!S.slow;
+  if(p=='lb'||p=='nt'){S[p]=!S[p];if(S.open&&S.mode=='ok'&&S.sec=='progress')page(cur(),false)}
   if(p=='rm')S.rm=!S.rm;
   if(p=='long'){S.long=!S.long;roster();const c=cur();head(c);if(S.open)fit();else if(mqDesk.matches)select(S.cid)}
   if(p=='reset'){const cid=S.cid;S=fresh();ALL=clients();root.dataset.theme='light';syncProto();start()}
@@ -1207,7 +1212,7 @@ $('#pp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.m){clearTimeout(startT);clearTimeout(loadT);if(!S.open)open(S.cid,true);if(S.mode==b.dataset.m){setMode('ok');head(cur());page(cur(),true)}else setMode(b.dataset.m)}
   syncProto()});
 
-const fresh=()=>({cid:4,open:false,sec:'overview',range:'recent',mode:'ok',slow:false,long:false,onpage:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+const fresh=()=>({cid:4,open:false,sec:'overview',range:'recent',mode:'ok',slow:false,long:false,lb:false,nt:false,onpage:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
 
 /* ---- v2: three more demo clients, for the Progress section's states (a year of weekly check-ins across two goals; two check-ins; one) ---- */
 function pgYear(){const NZ=[0,.2,-.1,.3,-.2,.1,0,-.3,.2,.1,-.1,.2,-.2],dk=k=>-4-7*(52-(k<30?k:k+1)),prev={1:96.4,2:88.4},ci=[],vit=[{d:-158,w:88.4}];
@@ -1217,27 +1222,29 @@ function pgYear(){const NZ=[0,.2,-.1,.3,-.2,.1,0,-.3,.2,.1,-.1,.2,-.2],dk=k=>-4-
     if(sk){ci.push({d,status:'SKIPPED'});continue}
     w=Math.round(w*10)/10;const c=Math.round((w-prev[gid])*10)/10;prev[gid]=w;vit.push({d,w});
     // a verdict stored before F7.8 has no reason data (the ten oldest)
-    ci.push({d,status:'COMPLETED',w,chg:c,adh:k==23||k==24?2:[4,4,5,3,4,4,5,4,3,4][k%10],verdict:[0,1,30,31].includes(k)?'INSUFFICIENT_DATA':k==24?'ADHERENCE_FOCUS':k==41?'PLATEAU_PROTOCOL':k==42||k==12?'ADJUST_TARGETS':'HOLD',note:NOTE[k]||null,...(k<10?{reason:null}:{})})}
-  const vx=[{d:dk(46)+3,w:82.5,x:'body fat 24.1%, waist 92 cm'},{d:dk(34)+2,w:86.3,x:'body fat 25.6%, waist 95 cm'},{d:dk(8)+3,w:94.1,x:''}];
+    ci.push({d,status:'COMPLETED',w,chg:c,adh:k==23||k==24?2:[4,4,5,3,4,4,5,4,3,4][k%10],verdict:k==6?null:[0,1,30,31].includes(k)?'INSUFFICIENT_DATA':k==24?'ADHERENCE_FOCUS':k==41?'PLATEAU_PROTOCOL':k==42||k==12?'ADJUST_TARGETS':'HOLD',note:NOTE[k]||null,...(k<10?{reason:null}:{})})}
+  const vx=[{d:dk(46)+3,w:82.5,x:'waist 92 cm, body fat 24.1%'},{d:dk(34)+2,w:86.3,x:'waist 95 cm, body fat 25.6%'},{d:dk(8)+3,w:94.1,x:''}];
   vit.push(...vx.map(({d,w})=>({d,w})));vit.sort((a,b)=>a.d-b.d);
   return {vit,ci:ci.reverse(),vx,pubs:[{id:'p1',d:dk(0)+1,v:1},{id:'p2',d:-157,v:2},{id:'p3',d:dk(42)+1,v:3}]}}
 /* ---- v2: the Progress section (ruling O402: it replaces Journey and History). Every field it reads stands for a field of
         GET /v1/clients/{clientId}/progress (today, goal, events of kind CHECK_IN, VITALS, PLAN_PUBLISHED). It uses this page's dates, words, springs and flows ---- */
 const PG=(()=>{
+  const F=()=>S.lb?2.2046226218:1,wu=()=>S.lb?'lb':'kg',wv=(v,dp=1)=>(v*F()).toFixed(dp),WT=(v,dp=1)=>wv(v,dp)+' '+wu();   // every weight is in the coach's unit, one decimal there (formatWeight)
+  const NT=g=>g.target==null;   // a goal with no target weight: no goal line, no path ahead, no pace sentence (client-page-chart.ts:218)
   const WDN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],E=id=>document.getElementById(id);
   const fD=n=>{const d=day(n);return `${WDN[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}${yr(d)}`},f=n=>fmt(day(n)),fS=n=>fmtS(day(n));
-  const chg=v=>v==null?'':Math.abs(v)<.05?'no change':(v<0?'−':'+')+Math.abs(v).toFixed(1)+' kg';
+  const chg=v=>v==null?'':Math.abs(v)<.05?'no change':(v<0?'−':'+')+WT(Math.abs(v));
   // the reason's sentence, as the check-in screen writes it from verdictReasons. Demo figures
-  const why=(v,k,plan,verb)=>!plan?null:v=='HOLD'?`${verb} <b>${(plan+((k%5)-2)*.03).toFixed(2)} kg a week</b> against a planned ${plan.toFixed(2)} kg a week.`
-    :v=='PLATEAU_PROTOCOL'?'The trend moved <b>0.1 kg in 21 days</b> with adherence at 4.0 of 5.'
-    :v=='ADJUST_TARGETS'?`${verb} <b>0.14 kg a week</b> against a planned ${plan.toFixed(2)} kg a week. The verdict was to lower calories by <b>120</b> kcal a day.`
+  const why=(v,k,plan,verb)=>!plan?null:v=='HOLD'?`${verb} <b>${WT(plan+((k%5)-2)*.03,2)} a week</b> against a planned ${WT(plan,2)} a week.`
+    :v=='PLATEAU_PROTOCOL'?`The trend moved <b>${WT(.1)} in 21 days</b> with adherence at 4.0 of 5.`
+    :v=='ADJUST_TARGETS'?`${verb} <b>${WT(.14,2)} a week</b> against a planned ${WT(plan,2)} a week. The verdict was to lower calories by <b>120</b> kcal a day.`
     :v=='ADHERENCE_FOCUS'?'Off track, but adherence has averaged <b>2.3 of 5</b>.'
     :v=='REFER_REVIEW'?'Rapid weight loss.'
     :v=='INSUFFICIENT_DATA'?'There were <b>2 weigh-ins over 7 days</b>. A verdict needs 4 over 10.':null;
   let P={cid:null,range:'goal',filter:'ci',sel:null,open:null,all:false,mode:'ok'},D=null,M=null,tw=0,loadT=0;
   const CUT=12;   // the record opens on its newest twelve check-ins; the rest wait behind one button, so the notes under it stay in reach
   /* this page's demo client, as the progress series would send it */
-  function series(c){const g=c.goal,xs=new Map((c.vx||[]).map(v=>[v.d,v.x]));let prev=g?g.startW:null;
+  function series(c){const g=c.goal&&S.nt?{...c.goal,target:null}:c.goal,xs=new Map((c.vx||[]).map(v=>[v.d,v.x]));let prev=g?g.startW:null;
     const ci=[...c.ci].reverse().map((x,i)=>{const w=x.w==null?null:x.w,ch='chg' in x?x.chg:w==null||prev==null?null:Math.round((w-prev)*10)/10;if(w!=null)prev=w;
       return {id:'c'+i,d:x.d,status:x.status,w,chg:ch,adh:x.adh||null,verdict:x.verdict||null,note:x.note||null,reason:'reason' in x?x.reason:g?why(x.verdict,i,Math.abs(g.weekly),g.weekly>0?'Gaining':'Losing'):null}});
     const due=c.due!=null&&!c.done.has('checkin')?{d:c.due}:c.nextIn?{d:c.nextIn}:null;
@@ -1246,43 +1253,43 @@ const PG=(()=>{
       vit:c.vit.filter(v=>!c.ci.some(x=>x.d==v.d)&&!(g&&v.d==g.d0)).map((v,i)=>({id:'v'+i,d:v.d,w:v.w,x:xs.get(v.d)||''}))}}
   /* where the client stands: client-journey.ts's rules (0.25 kg; the projected date), as this page's pace sentence applies them */
   const expAt=(g,d)=>{const raw=g.startW+g.weekly*Math.max(0,(d-g.d0)/7);return g.weekly<0?Math.max(g.target,raw):Math.min(g.target,raw)};
-  function est(){const g=D.goal,l=D.w[D.w.length-1],w=l?l.w:g.startW,rem=+(g.target-w).toFixed(1);
+  function est(){const g=D.goal;if(NT(g))return null;const l=D.w[D.w.length-1],w=l?l.w:g.startW,rem=+(g.target-w).toFixed(1);
     if(!g.weekly)return {hold:true,rem,w,reached:true,weeks:0,exp:g.startW,diff:0,track:'on'};
     const reached=rem==0||Math.sign(rem)!=Math.sign(g.weekly),weeks=reached?0:Math.abs(rem/g.weekly),exp=expAt(g,0),diff=+((w-exp)*Math.sign(g.weekly)).toFixed(1);
     return {rem,w,reached,weeks,exp,diff,track:diff>.25?'ahead':diff<-.25?'behind':'on'}}
-  function pace(){const e=est(),g=D.goal,a=Math.abs(e.rem).toFixed(1);
-    if(e.hold)return e.rem==0?`Right on the <b>${kg(g.target)}</b> goal.`:`Holding <b>${a} kg</b> ${e.rem<0?'over':'under'} the ${kg(g.target)} goal.`;
-    if(e.reached)return `The <b>${kg(g.target)}</b> goal is reached.`;
-    if(D.w.length<2)return `<b>${a} kg</b> to the goal of ${kg(g.target)}.`;
-    return `<b>${a} kg</b> to go. `+(e.track=='on'?`On pace for <b>${f(e.weeks*7)}</b>.`:`<b>${Math.abs(e.diff).toFixed(1)} kg</b> ${e.track=='ahead'?'ahead of':'behind'} the planned pace.`)}
+  function pace(){const e=est(),g=D.goal;if(!e)return '';const a=wv(Math.abs(e.rem));
+    if(e.hold)return e.rem==0?`Right on the <b>${WT(g.target)}</b> goal.`:`Holding <b>${a} ${wu()}</b> ${e.rem<0?'over':'under'} the ${WT(g.target)} goal.`;
+    if(e.reached)return `The <b>${WT(g.target)}</b> goal is reached.`;
+    if(D.w.length<2)return `<b>${a} ${wu()}</b> to the goal of ${WT(g.target)}.`;
+    return `<b>${a} ${wu()}</b> to go. `+(e.track=='on'?`On pace for <b>${f(e.weeks*7)}</b>.`:`<b>${wv(Math.abs(e.diff))} ${wu()}</b> ${e.track=='ahead'?'ahead of':'behind'} the planned pace.`)}
   /* the figure: one set of numbers is tweened, so the line never jumps (this page's model, with the check-ins, today and the axis added) */
   const NQ=48,nodes=(inr,X)=>D.ci.filter(c=>c.status=='COMPLETED'&&inr(c)).map(c=>X(c.d));
-  function model(range){const g=D.goal,v=D.w,jr=range=='goal'&&g.weekly!=0,e=est();
+  function model(range){const g=D.goal,v=D.w,jr=range=='goal'&&g.weekly!=0&&!NT(g),e=est();
     let pts=range=='goal'?v.filter(p=>p.d>=g.d0):range=='all'?v:v.slice(-8);
     if(jr&&(!pts.length||pts[0].d>g.d0))pts=[{d:g.d0,w:g.startW},...pts];   // the goal's own start weight anchors the line
     if(pts.length<2&&!jr)pts=v.slice(-8);
     if(pts.length<2&&!jr)return null;
     const a=pts[0],z=pts[pts.length-1],ws=pts.map(p=>p.w);let t0=a.d,t1=z.d,lo=Math.min(...ws),hi=Math.max(...ws),gy=false,dE=0,dP=0;
     if(jr){dE=g.d0+Math.abs((g.target-g.startW)/g.weekly)*7;dP=e.reached?z.d:e.weeks*7;t0=g.d0;t1=Math.max(dE,dP,7);lo=Math.min(lo,g.target);hi=Math.max(hi,g.target);gy=true}
-    else{const s=Math.max(hi-lo,.8);if(g.target>=lo-1.2*s&&g.target<=hi+1.2*s){lo=Math.min(lo,g.target);hi=Math.max(hi,g.target);gy=true}}   // a goal far off the scale is not drawn (O207 item 9)
+    else if(!NT(g)){const s=Math.max(hi-lo,.8);if(g.target>=lo-1.2*s&&g.target<=hi+1.2*s){lo=Math.min(lo,g.target);hi=Math.max(hi,g.target);gy=true}}   // a goal far off the scale is not drawn (O207 item 9)
     const sp=Math.max(hi-lo,.8),X=d=>(d-t0)/(t1-t0||1)*100,Y=w=>8+(1-(w-lo)/sp)*84;
     const at=d=>{let i=1;while(i<pts.length-1&&pts[i].d<d)i++;const p=pts[i-1],q=pts[i]||p,u=q.d==p.d?0:Math.min(1,Math.max(0,(d-p.d)/(q.d-p.d)));return p.w+(q.w-p.w)*u};
     const Pp=Array.from({length:NQ},(_,i)=>{const d=a.d+(z.d-a.d)*i/(NQ-1);return [X(d),Y(pts.length>1?at(d):a.w)]}),dot=[X(z.d),Y(z.w)];
     const fwd=jr&&v.length>0&&!e.reached,inr=c=>c.d>=t0-.01&&c.d<=t1+.01,nx=X(0),now=jr&&nx>1&&nx<99,nd=nodes(inr,X);
-    return {range,jr,lo,sp,P:Pp,dot,gy:gy?Y(g.target):50,gOp:gy?1:0,gLab:'Goal '+kg(g.target),
+    return {range,jr,lo,sp,P:Pp,dot,gy:gy?Y(g.target):50,gOp:gy?1:0,gLab:NT(g)?'':'Goal '+WT(g.target),
       ex:jr?[X(g.d0),Y(g.startW),X(dE),Y(g.target)]:[...dot,...dot],pj:fwd?[...dot,X(dP),Y(g.target)]:[...dot,...dot],jOp:jr?1:0,pOp:fwd?1:0,nx:now?nx:dot[0],nOp:now?1:0,
       cks:D.ci.filter(c=>c.w!=null&&inr(c)).map(c=>({id:c.id,x:X(c.d),y:Y(c.w)})),
       nodes:nd,gaps:D.ci.filter(c=>c.status=='SKIPPED'&&inr(c)).map(c=>X(c.d)),tail:D.due&&D.due.d<0&&nd.length?Math.min(100,X(0)):null,
       vit:D.vit.filter(inr).map(c=>[X(c.d),Y(c.w)]),pub:D.plans.filter(inr).map(c=>X(c.d)),
       xl:jr?[[0,fS(t0),'l'],...(now?[[nx,'Today','mid']]:[]),[100,fS(t1),'r']]:[[0,fS(a.d),'l'],[100,z.d==0?'Today':fS(z.d),'r']],
-      aria:jr?`Weight from ${kg(g.startW)} on ${fD(g.d0)} to ${kg(z.w)} ${v.length?'at the last check-in':'at the start'}, and the path to the goal of ${kg(g.target)}, about ${fD(v.length?dP:dE)}.`
-        :`${pts.length} check-ins from ${fD(a.d)} to ${fD(z.d)}: ${kg(a.w)} to ${kg(z.w)}, lowest ${kg(Math.min(...ws))}, highest ${kg(Math.max(...ws))}. The goal is ${kg(g.target)}.`}}
+      aria:jr?`Weight from ${WT(g.startW)} on ${fD(g.d0)} to ${WT(z.w)} ${v.length?'at the last check-in':'at the start'}, and the path to the goal of ${WT(g.target)}, about ${fD(v.length?dP:dE)}.`
+        :`${pts.length} check-ins from ${fD(a.d)} to ${fD(z.d)}: ${WT(a.w)} to ${WT(z.w)}, lowest ${WT(Math.min(...ws))}, highest ${WT(Math.max(...ws))}.${NT(g)?'':` The goal is ${WT(g.target)}.`}`}}
   /* the y axis's ticks: O313's rule (the first step that gives 2 to 4 ticks at least 18 px apart, 8 px inside each end) */
-  function ticks(m,H){const y=v=>(8+(1-(v-m.lo)/m.sp)*84)/100*H;
-    for(const st of [.1,.2,.5,1,2,5,10,20]){if(st/m.sp*.84*H<18)continue;const o=[];
-      for(let k=Math.ceil((m.lo-m.sp*.2)/st);k<=Math.floor((m.lo+m.sp*1.2)/st);k++){const v=+(k*st).toFixed(1);if(y(v)>=8&&y(v)<=H-8)o.push(v)}
+  function ticks(m,H){const lo=m.lo*F(),sp=m.sp*F(),y=v=>(8+(1-(v-lo)/sp)*84)/100*H;   // steps are in the coach's unit
+    for(const st of [.1,.2,.5,1,2,5,10,20]){if(st/sp*.84*H<18)continue;const o=[];
+      for(let k=Math.ceil((lo-sp*.2)/st);k<=Math.floor((lo+sp*1.2)/st);k++){const v=+(k*st).toFixed(1);if(y(v)>=8&&y(v)<=H-8)o.push(v)}
       if(o.length>=2&&o.length<=4)return {v:o,dp:st<1?1:0}}
-    return {v:[m.lo,m.lo+m.sp],dp:1}}
+    return {v:[lo,lo+sp],dp:1}}
   /* the weave: thread A rises over one check-in and dips under the next; thread B does the opposite, so they cross at every check-in.
      Across a skipped check-in, and while one is overdue, both run flat as one faint line */
   function weave(m){const n=m.nodes,x=v=>v.toFixed(2);let A='',B='',W='';
@@ -1305,7 +1312,7 @@ const PG=(()=>{
       if(raw<1)tw=requestAnimationFrame(step)};
     tw=requestAnimationFrame(step)}
   /* the parts that do not morph: tick labels, grid, the check-in marks, the weave and the dates. On a range change they cross-fade */
-  function layers(m,tween){const H=E('qPl').offsetHeight,W=E('qPl').offsetWidth,tk=ticks(m,H),y=v=>8+(1-(v-m.lo)/m.sp)*84;
+  function layers(m,tween){const H=E('qPl').offsetHeight,W=E('qPl').offsetWidth,tk=ticks(m,H),y=v=>8+(1-(v-m.lo*F())/(m.sp*F()))*84;
     E('qYax').innerHTML=tk.v.map(v=>`<span style="top:${y(v)}%">${v.toFixed(tk.dp)}</span>`).join('');
     E('qGrid').innerHTML=tk.v.map(v=>`<i style="top:${y(v)}%"></i>`).join('');
     E('qCks').innerHTML=m.cks.length>26?'':m.cks.map(c=>`<i class="qck" style="left:${c.x}%;top:${c.y}%"></i>`).join('');   // a year of marks would be a second line; the weave carries them then
@@ -1315,20 +1322,21 @@ const PG=(()=>{
     E('qXl').innerHTML=m.xl.filter(([x,,al])=>al!='mid'||(x/100*W>88&&(100-x)/100*W>104)).map(([x,t,al])=>`<span class="${al}" style="${al=='r'?'right:0':'left:'+x+'%'}">${t}</span>`).join('');
     E('qPl').setAttribute('aria-label',m.aria);E('qGlT').textContent=m.gLab;E('qScr').setAttribute('aria-valuemax',Math.max(1,m.cks.length));
     if(tween)['qYax','qGrid','qCks','qXtra','qWeave','qXl'].forEach(id=>anim(E(id),[{opacity:0},{opacity:1}],{dur:240,delay:120}))}
-  const CAPS={recent:()=>`Last ${Math.min(8,D.w.length)} check-ins`,goal:()=>D.goal.weekly?'The path to the goal':'Since the goal began',all:()=>'All check-ins'};
+  const CAPS={recent:()=>`Last ${Math.min(8,D.w.length)} check-ins`,goal:()=>D.goal.weekly&&!NT(D.goal)?'The path to the goal':'Since the goal began',all:()=>'All check-ins'};
   function roll(el,h){const old=el.dataset.v;if(old===h)return;el.dataset.v=h;const nx=document.createElement('span');nx.innerHTML=h;
     if(old===undefined){el.replaceChildren(nx);return}
     const prev=el.lastElementChild;$$('span',el).forEach(s=>s!==prev&&s.parentNode===el&&s.remove());el.prepend(nx);
     anim(prev,[{transform:'none',opacity:1},{transform:'translateY(-80%)',opacity:0}],{dur:200,ease:IN,fill:'both'}).then(()=>prev.remove());
     anim(nx,[{transform:'translateY(80%)',opacity:0},{transform:'none',opacity:1}],{dur:260})}
   function caption(rolls){const el=E('qCap');if(!el)return;const c=P.sel&&D.ci.find(x=>x.id==P.sel);el.classList.toggle('is-on',!!c);
-    const h=c?`${fS(c.d)} · ${c.w!=null?kg(c.w):'skipped'}${c.chg!=null?`<small> · ${chg(c.chg)}</small>`:''}`:CAPS[P.range]();
+    const h=c?`${fS(c.d)} · ${c.w!=null?WT(c.w):'skipped'}${c.chg!=null?`<small> · ${chg(c.chg)}</small>`:''}`:CAPS[P.range]();
     if(rolls)roll(el,h);else{el.dataset.v=h;el.innerHTML=`<span>${h}</span>`}}
   /* the check-in in hand: one selection, shown on the chart, in the caption and on its row. Hover or focus picks it; an open row holds it */
   function select(id){if(P.sel==id)return;P.sel=id;const q=id&&M&&M.cks.find(x=>x.id==id),s=E('qSel'),sc=E('qScr');
     $$('.qtl>li.lit').forEach(li=>li.classList.remove('lit'));const li=id&&E('qr-'+id);li&&li.classList.add('lit');
     if(s){s.classList.toggle('is-on',!!q);if(q){s.style.left=q.x+'%';s.firstElementChild.style.top=q.y+'%'}}
-    if(sc&&q){const c=D.ci.find(x=>x.id==id);sc.setAttribute('aria-valuenow',M.cks.indexOf(q)+1);sc.setAttribute('aria-valuetext',`${fD(c.d)}, ${kg(c.w)}, ${VERD[c.verdict]}`)}
+    if(sc&&q){const c=D.ci.find(x=>x.id==id);sc.setAttribute('aria-valuenow',M.cks.indexOf(q)+1);sc.setAttribute('aria-valuetext',`${fD(c.d)}, ${WT(c.w)}, ${VERD[c.verdict]||'Completed'}`)}
+    else if(sc)sc.removeAttribute('aria-valuetext');   // set only while a check-in is picked
     caption()}
   function openRow(id,keep){if(keep&&P.open==id)return;P.open=P.open==id?null:id;
     $$('.qtl>li[data-id]').forEach(li=>{const on=li.dataset.id==P.open;li.classList.toggle('is-open',on);$('.qrw',li).setAttribute('aria-expanded',on)});
@@ -1341,9 +1349,9 @@ const PG=(()=>{
   /* the section's parts */
   const note=(i,h,p,b='')=>`<div class="mt"><span class="e-ic glass g1">${ic(i)}</span><h2>${h}</h2><p>${p}</p>${b}</div>`;
   const skel=()=>`<div class="qsk in" aria-hidden="true"><i style="width:44%;height:48px;margin-top:8px"></i><i style="width:36%;height:20px;margin-top:20px"></i><i style="height:${mqDesk.matches?264:176}px;margin-top:8px"></i><i style="width:70%;height:16px;margin-top:44px"></i></div>
-    <div class="qsk" aria-hidden="true"><i style="height:300px;border-radius:16px;margin-top:32px"></i></div><p class="sr" role="status">Loading progress</p>`;
+    <div class="qsk" aria-hidden="true"><i style="height:300px;border-radius:16px;margin-top:32px"></i></div>`;
   function headHTML(){const g=D.goal,l=D.w[D.w.length-1],w=l?l.w:g.startW,c=+(w-g.startW).toFixed(1);
-    return `<div class="in metric"><span class="num">${w.toFixed(1)}</span><span class="unit">kg</span><span class="cap">${l?(c?`${(c<0?'−':'+')+Math.abs(c).toFixed(1)} kg since the goal began`:'no change since the goal began'):`at the goal's start, ${fD(g.d0)}`}</span></div>`}
+    return `<div class="in metric"><span class="num">${wv(w)}</span><span class="unit">${wu()}</span><span class="cap">${l?(c?`${(c<0?'−':'+')+wv(Math.abs(c))} ${wu()} since the goal began`:'no change since the goal began'):`at the goal's start, ${fD(g.d0)}`}</span></div>`}
   function figHTML(){const n=D.w.length,g=D.goal;
     return `<div class="qfig" id="qFig"><div class="in"><div class="plotcap qcap"><span class="roll" id="qCap"></span>
       <div class="seg rng no-t" role="group" aria-label="Range of the chart" id="qRng"${n<3?' hidden':''}><span class="thumb"></span><button data-press="in" data-pr="recent" aria-pressed="false">Recent</button><button data-press="in" data-pr="goal" aria-pressed="false">Goal</button><button data-press="in" data-pr="all" aria-pressed="false"${n&&D.w[0].d<g.d0?'':' hidden'}>All</button></div></div>
@@ -1355,26 +1363,26 @@ const PG=(()=>{
         <div class="qweave" id="qWeave"></div>
         <div class="qscr" id="qScr" tabindex="${n?0:-1}" role="slider" aria-orientation="horizontal" aria-label="Check-in shown on the chart" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" aria-keyshortcuts="ArrowLeft ArrowRight Enter"${n?'':' hidden'}></div></div>
       <div class="qxl" id="qXl"></div></div></div>
-    <div class="in lg" id="qLg">${n?'<span><i></i>Weigh-ins</span>':''}${n&&g.weekly?'<span><i class="l2"></i>From here</span>':''}${g.weekly?'<span><i class="l3"></i>Planned</span>':''}${n>1?'<span><svg viewBox="0 0 18 8" aria-hidden="true"><path d="M0 4Q4.500-2 9 4T18 4" stroke="var(--ink)"/><path d="M0 4Q4.500 10 9 4T18 4" stroke="var(--ink-2)"/></svg>A crossing is a check-in</span>':''}</div>
-    <p class="in pace">${pace()}</p>`}
+    <div class="in lg" id="qLg">${n&&!NT(g)?'<span><i></i>Weigh-ins</span>':''}${n&&g.weekly&&!NT(g)?'<span><i class="l2"></i>From here</span>':''}${g.weekly&&!NT(g)?'<span><i class="l3"></i>Planned</span>':''}${n>1?'<span><svg viewBox="0 0 18 8" aria-hidden="true"><path d="M0 4Q4.500-2 9 4T18 4" stroke="var(--ink)"/><path d="M0 4Q4.500 10 9 4T18 4" stroke="var(--ink-2)"/></svg>A crossing is a check-in</span>':''}</div>
+    ${pace()?`<p class="in pace">${pace()}</p>`:''}`}
   function rowsHTML(){const g=D.goal,e=est(),out=[],ORD={ci:0,vit:1,plan:2};let shown=0,hid=0;
     const evs=[...D.ci.map(c=>({...c,kind:'ci'})),...(P.filter=='all'?[...D.vit.map(v=>({...v,kind:'vit'})),...D.plans.map(p=>({...p,kind:'plan'}))]:[])].sort((a,b)=>b.d-a.d||ORD[a.kind]-ORD[b.kind]);
-    if(D.w.length&&!e.reached)out.push(`<li class="qfu"><div class="qrw"><span class="rd">About ${fS(e.weeks*7)}</span><span class="rwt">${kg(g.target)}</span><span class="rv"><span>Goal. Estimated; it can move.</span></span></div></li>`);
+    if(e&&D.w.length&&!e.reached)out.push(`<li class="qfu"><div class="qrw"><span class="rd">About ${fS(e.weeks*7)}</span><span class="rwt">${WT(g.target)}</span><span class="rv"><span>Goal. Estimated; it can move.</span></span></div></li>`);
     if(D.due&&D.due.d>0)out.push(`<li class="qfu"><div class="qrw"><span class="rd">${f(D.due.d)}</span><span class="rv"><span>Next check-in</span></span></div></li>`);
-    out.push(`<li class="qtoday"><i></i><span>Today, ${fD(0)}${g.weekly&&D.w.length&&!e.reached?`<small> · planned by now ${kg(e.exp)}</small>`:''}</span></li>`);
+    out.push(`<li class="qtoday"><i></i><span>Today, ${fD(0)}${e&&g.weekly&&D.w.length&&!e.reached?`<small> · planned by now ${WT(e.exp)}</small>`:''}</span></li>`);
     if(D.due&&D.due.d<=0)out.push(`<li><div class="qrw"><span class="rd">${D.due.d<0?f(D.due.d):'Check-in'}</span><span class="rv k-overdue">${ic('clock')}<span>${D.due.d<0?`Overdue by ${days(-D.due.d)}`:'Due today'}</span></span><button type="button" class="act a-go rgo" data-press="in" data-step="checkin">Start check-in</button></div></li>`);
     for(const c of evs){
       if(!P.all&&shown>=CUT){hid+=c.kind=='ci';continue}
-      if(c.kind=='vit'){out.push(`<li><div class="qrw"><span class="rd">${f(c.d)}</span><span class="rwt">${kg(c.w)}</span><span class="rv">${ic('scale')}<span>Weigh-in logged${c.x?', '+c.x:''}</span></span></div></li>`);continue}
+      if(c.kind=='vit'){out.push(`<li><div class="qrw"><span class="rd">${f(c.d)}</span><span class="rwt">${WT(c.w)}</span><span class="rv">${ic('scale')}<span>Weigh-in logged${c.x?', '+c.x:''}</span></span></div></li>`);continue}
       if(c.kind=='plan'){out.push(`<li><div class="qrw"><span class="rd">${f(c.d)}</span><span class="rv">${ic('doc')}<span>Plan version ${c.v} published</span></span></div></li>`);continue}
-      shown++;const fl=c.verdict=='REFER_REVIEW',sk=c.status=='SKIPPED',lab=sk?'Skipped':VERD[c.verdict],b=[];
+      shown++;const fl=c.verdict=='REFER_REVIEW',sk=c.status=='SKIPPED',lab=sk?'Skipped':VERD[c.verdict]||'Completed',b=[];
       if(sk)b.push(`<p>No weight or adherence was recorded for the week of ${fD(c.d)}.</p>`);
       if(c.reason)b.push(`<p>${c.reason}</p>`);
       if(c.note)b.push(`<p class="nl">${ic('note')}Your note</p><p>${esc(c.note)}</p>`);
       if(!sk&&!c.reason&&!c.note)b.push('<p style="color:var(--ink-2)">No note was written for this check-in.</p>');
       b.push(`<button type="button" class="lnk" data-press="in" data-flow="Check-in detail">Open check-in${ic('right')}</button>`);
-      out.push(`<li id="qr-${c.id}" data-id="${c.id}"${P.open==c.id?' class="is-open"':''}><button type="button" class="qrw" aria-expanded="${P.open==c.id}" aria-controls="qb-${c.id}"><span class="rd">${f(c.d)}</span><span class="rwt">${sk?'':kg(c.w)}</span><span class="rc">${chg(c.chg)}</span><span class="rv${fl?' k-flag':''}">${fl?ic('flag'):''}<span>${lab}${c.adh?', '+ADH[c.adh].toLowerCase():''}</span></span><svg class="i rch" aria-hidden="true"><use href="#i-down"/></svg></button><div class="qrbd" id="qb-${c.id}" role="region" aria-label="Check-in, ${fD(c.d)}"><div>${b.join('')}</div></div></li>`)}
-    return out.join('')+(hid?`<li><button type="button" class="act quiet qmore" data-press="in" data-pa="all">Show all ${D.ci.length} check-ins</button></li>`:'')}
+      out.push(`<li id="qr-${c.id}" data-id="${c.id}"${P.open==c.id?' class="is-open"':''}><button type="button" class="qrw" aria-expanded="${P.open==c.id}" aria-controls="qb-${c.id}"><span class="rd">${f(c.d)}</span><span class="rwt">${sk?'':WT(c.w)}</span><span class="rc">${chg(c.chg)}</span><span class="rv${fl?' k-flag':''}">${fl?ic('flag'):''}<span>${lab}${c.adh?', '+ADH[c.adh].toLowerCase():''}</span></span><svg class="i rch" aria-hidden="true"><use href="#i-down"/></svg></button><div class="qrbd" id="qb-${c.id}" role="region" aria-label="Check-in, ${fD(c.d)}"><div>${b.join('')}</div></div></li>`)}
+    return out.join('')+(hid?`<li><button type="button" class="act quiet qmore" data-press="in" data-pa="all">Show ${hid} more</button></li>`:'')}
   const count=()=>{const done=D.ci.filter(c=>c.status=='COMPLETED').length,sk=D.ci.length-done,o=D.vit.length+D.plans.length;
     if(!D.ci.length)return 'No check-ins yet';
     return `${done} check-in${done==1?'':'s'}${sk?`, ${sk} skipped`:''}${P.filter=='all'&&o?`, ${o} other entr${o==1?'y':'ies'}`:''}`};
@@ -1389,8 +1397,8 @@ const PG=(()=>{
     if(P.cid!==c.id)P={...P,cid:c.id,range:'goal',filter:'ci',open:null,all:false};P.sel=null;card.classList.remove('qstuck');
     root.style.setProperty('--qtop',$('#strip').offsetHeight+$('#secw').offsetHeight-1+'px');
     el.setAttribute('aria-busy',P.mode=='loading');
-    if(P.mode=='loading'){el.innerHTML=skel();return fit()}
-    if(P.mode=='error'){el.innerHTML=note('alert',"Can't load progress",'Check your connection, then try again.','<button class="btn2" data-press="in" data-pa="retry">Try again</button>');return fit()}
+    if(P.mode=='loading'){el.innerHTML=skel();say('Loading progress.');return fit()}
+    if(P.mode=='error'){el.innerHTML=note('alert',"Can't load progress",'Check your connection, then try again.','<button class="btn2" data-press="in" data-pa="retry">Try again</button>');say("Can't load progress.");return fit()}
     if(!c.goal){el.innerHTML=note('path','Progress starts with a goal','Set a target weight and a pace to see the path ahead.','<button class="btn2" data-press="in" data-step="goal">Set goal</button>');return fit()}
     D=series(c);if(D.w.length<3||(P.range=='all'&&!(D.w[0].d<D.goal.d0)))P.range='goal';
     el.innerHTML=headHTML()+figHTML()+(D.ci.length||(D.due&&D.due.d<=0)?recordHTML():note('clock','No check-ins yet',D.due?`The first is due ${f(D.due.d).replace(/^(Today|Tomorrow)$/,s=>s.toLowerCase())}. Each one adds a point to this path.`:'The first one starts the record.'));
@@ -1405,8 +1413,8 @@ const PG=(()=>{
     if(t.id=='qScr'){const c=M&&near(e);if(c){select(c.id);reveal(c.id)}return}
     if(t.dataset.pr)return setRange(t.dataset.pr);
     if(t.dataset.pf)return setFilter(t.dataset.pf);
-    if(t.dataset.pa=='all'){P.all=true;rows();return say(`All ${D.ci.length} check-ins.`)}
-    if(t.dataset.pa=='retry'){P.mode='loading';mount(cur());loadT=setTimeout(()=>setMode('ok'),T(700));return}
+    if(t.dataset.pa=='all'){const n=D.ci.length-CUT;P.all=true;rows();const nr=$$('#qTl li[data-id]')[CUT];if(nr)$('.qrw',nr).focus();return say(`Showing ${n} more.`)}   // the button is gone: focus goes to the first row it added
+    if(t.dataset.pa=='retry'){P.mode='loading';mount(cur());E('pgs').focus();loadT=setTimeout(()=>setMode('ok'),T(700));return}   // the button is gone: focus goes to the section and stays there while it loads
     if(t.classList.contains('qrw'))openRow(t.parentNode.dataset.id)});
   rMain.addEventListener('pointermove',e=>{if(e.target.id!='qScr'||!M||(e.pointerType!='mouse'&&!e.buttons))return;const c=near(e);c&&select(c.id)});
   rMain.addEventListener('pointerdown',e=>{if(e.target.id!='qScr'||!M)return;const c=near(e);c&&select(c.id)});
