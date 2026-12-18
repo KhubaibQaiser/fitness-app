@@ -12,6 +12,9 @@ export const clientPageProgressCss = (T: string): string =>
   // The scrubber over the plot and the weave, from the label column's right edge (5.8, `.qscr`).
   `${T} .qscr{position:absolute;left:40px;right:4px;top:28px;display:block;border-radius:8px;cursor:crosshair;touch-action:pan-y;}` +
   `${T} .qscr:focus-visible{outline-offset:4px;}` +
+  // The check-in in hand (7.11): its mark fades in and out over 140 ms, 120 under reduced motion; it moves at once.
+  `${T} .qpb [data-gdq=hand]{transition:opacity 140ms linear;}${T}.rm .qpb [data-gdq=hand]{transition-duration:120ms;}` +
+  `@media (prefers-reduced-motion:reduce){${T} .qpb [data-gdq=hand]{transition-duration:120ms;}}` +
   `${T} .pgs .lg svg{width:18px;height:8px;overflow:visible;}` +
   `${T} .pgs .lg svg path{fill:none;stroke-width:1.25;stroke-linecap:round;}` +
   // The record (5.10).
@@ -67,7 +70,7 @@ export const clientPageProgressCss = (T: string): string =>
   // The page skeleton's sections block on the desktop track (48 tall, 16 in); measured within 1 px of the loaded
   // row and, on Progress, of the metric under it (s05c-shift.mjs).
   `${T} .sk .sks{height:48px!important;margin:24px -8px 8px 8px!important;}` +
-  `${T} .sk.pg:has(>.r-main) .sks{margin-bottom:4px!important;}` +
+  `${T} .sk.pg:not(:has(>.r-step)) .sks{margin-bottom:4px!important;}` +
   `${T} .qfig{position:sticky;top:var(--qtop,107px);z-index:4;margin:8px -12px 0;padding:8px 12px 12px;border-radius:0 0 20px 20px;transition:background-color var(--t-move),box-shadow var(--t-move);}` +
   `${T}.qstuck .qfig,${T}.qstuck .strip,${T}.qstuck .secw{background:linear-gradient(var(--gd-bar),var(--gd-bar)),var(--gd-bar);}` +
   `${T}.qstuck .qfig{-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 1px 0 var(--gd-edge),0 16px 24px -20px var(--gd-lift-sh);}` +

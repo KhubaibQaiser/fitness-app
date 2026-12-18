@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { formatShortDate } from '../../lib/format';
+import { ROUTES_ON_WEB } from '../shell/route-on-web';
 
 /**
  * Today's data at the screen's boundary (Glass Deck Today, design.md 3.6, 3.7, 8, 12.2). `GET /v1/today`
@@ -182,7 +183,8 @@ const redFlag = (it: Item, since: string): Pick<DeckClient, 'figure' | 'reason' 
     reason: `${sentence.replace('{date}', date)}${tail}.${NOBODY}`,
     href:
       detail === null
-        ? `/clients/${it.clientId}/progress`
+        ? // Native has History, not Progress, until PR D (O407); web has only Progress (O406).
+          `/clients/${it.clientId}/${ROUTES_ON_WEB ? 'progress' : 'history'}`
         : `/clients/${it.clientId}/check-ins/${detail.checkInId}`,
   };
 };

@@ -168,6 +168,33 @@ describe('Progress: the record (design 5.10)', () => {
     expect(r.rows[1]).toMatchObject({ weight: '192.9 lb', change: '−1.1 lb' });
   });
 
+  it("words an open row's reason in the coach unit (review of #537, finding 1)", () => {
+    const words = (units: UnitPrefs, over: Record<string, unknown>) => {
+      const row = progressRecord(
+        series([ci(day(1), 87.5, over)]),
+        'c1',
+        units,
+        false,
+        false,
+      ).rows.find((r) => r.kind === 'check');
+      if (row?.kind !== 'check') throw new Error('no check-in row');
+      return row.body.reason?.map((w) => w.t).join('');
+    };
+    const hold = {
+      verdict: 'HOLD',
+      verdictReasons: [{ code: 'ON_TRACK', actualKgPerWeek: -0.52, expectedKgPerWeek: -0.5 }],
+    };
+    expect(words(LB, hold)).toBe('Losing 1.15 lb a week against a planned 1.10 lb a week.');
+    expect(words(KG, hold)).toBe('Losing 0.52 kg a week against a planned 0.50 kg a week.');
+    const plateau = {
+      verdict: 'PLATEAU_PROTOCOL',
+      verdictReasons: [{ code: 'PLATEAU', trendChangeKg: 0.3, spanDays: 21.4, meanAdherence: 4.2 }],
+    };
+    expect(words(LB, plateau)).toBe(
+      'The trend moved 0.7 lb in 21 days with adherence at 4.2 of 5.',
+    );
+  });
+
   it('gives the empty line with no check-ins and none owed', () => {
     expect(progressRecord(series([]), 'c1', KG, false, false).empty).toBe(
       'The first one starts the record.',

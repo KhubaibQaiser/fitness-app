@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { daysBetween, parseTodayDeck, shortDate } from './today-deck-data';
 
 const NOW = new Date(2026, 11, 6, 9, 0);
@@ -131,6 +131,23 @@ describe('parseTodayDeck', () => {
     };
     expect(named('007')).toBe(true);
     expect(named('- . -')).toBe(false);
+  });
+});
+
+describe("a red flag's link with no check-in (review of #537, finding 2)", () => {
+  const href = (r: ReturnType<typeof parseTodayDeck>) => {
+    if (!r.ok) throw r.error;
+    return r.data.clients[0]?.href;
+  };
+  it('web: Progress', () => {
+    expect(href(parseTodayDeck(today(), NOW))).toBe('/clients/a/progress');
+  });
+  it('native: History, until native Progress lands in PR D (O407)', async () => {
+    vi.resetModules();
+    vi.doMock('../shell/route-on-web', () => ({ ROUTES_ON_WEB: false }));
+    const native = await import('./today-deck-data');
+    expect(href(native.parseTodayDeck(today(), NOW))).toBe('/clients/a/history');
+    vi.doUnmock('../shell/route-on-web');
   });
 });
 

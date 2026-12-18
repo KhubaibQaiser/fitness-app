@@ -54,6 +54,8 @@ export const GdChartAxes = ({
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
       style={{ position: 'absolute', inset: 0 }}
+      // Replaced on a range change, so a page fades it (client page 7.11, react-native-web's `dataSet`).
+      {...{ dataSet: { gdq: 'fade' } }}
     >
       <Svg
         style={{ position: 'absolute', top: 0, start: 0 }}

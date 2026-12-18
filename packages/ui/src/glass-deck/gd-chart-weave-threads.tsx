@@ -31,6 +31,8 @@ export const GdChartWeaveThreads = memo(function GdChartWeaveThreads({
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
       style={{ position: 'absolute', start: 0, end: 0, top, height: GD_WEAVE.height }}
+      // Replaced on a range change, so a page fades it (client page 7.11, react-native-web's `dataSet`).
+      {...{ dataSet: { gdq: 'fade' } }}
     >
       <Svg
         width="100%"

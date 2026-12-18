@@ -34,7 +34,16 @@ export const ClientPageRecordWell = ({
     <section className="well flat qrec" aria-label="The record">
       <ul key={p.filter} className="qtl">
         {p.record.rows.map((r) => (
-          <ClientPageRecordRow key={r.key} r={r} p={p} onGo={onGo} />
+          <ClientPageRecordRow
+            key={r.key}
+            r={r}
+            isOpen={r.kind === 'check' && p.open === r.id}
+            lit={r.kind === 'check' && p.sel === r.id}
+            onRow={p.onRow}
+            onRowIn={p.onRowIn}
+            onRowOut={p.onRowOut}
+            onGo={onGo}
+          />
         ))}
         {p.record.hidden === 0 ? null : (
           <li>

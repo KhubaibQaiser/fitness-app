@@ -94,6 +94,23 @@ describe('Progress: the range (design 5.8)', () => {
   });
 });
 
+describe('Progress: Goal with too little since the goal began (review of #537, finding 12)', () => {
+  // No pace, so no planned path: Goal needs two weighed check-ins since the start, as Overview's GOAL_RANGE_MIN.
+  const flat = goal({ expectedWeeklyDeltaKg: 0, startDate: '2026-11-20' });
+  const before = [ci('2026-10-20', 88), ci('2026-10-27', 87.6), ci('2026-11-03', 87.1)];
+  it('is not offered, and the section opens on Recent', () => {
+    const s = series([...before, ci('2026-11-24', 86.8)], flat);
+    expect(progressRanges(s).map((r) => r.id)).toEqual(['recent', 'all']);
+    expect(progressRange(s, 'goal')).toBe('recent');
+  });
+  it('drawn without a control, it is captioned as what it shows, not "Since the goal began"', () => {
+    const s = series(before.slice(0, 2), flat);
+    expect(progressRanges(s)).toEqual([]);
+    expect(progressRange(s, 'goal')).toBe('goal');
+    expect(progressCaption(s, 'goal')).toBe('Last 2 check-ins');
+  });
+});
+
 describe('Progress: the chart model (design 5.8)', () => {
   it('runs Goal from the start to the planned end with 48 points, the paths ahead, today and the weave', () => {
     const c = progressChart(series(onPath), 'goal', KG, false, 300);

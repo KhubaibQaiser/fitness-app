@@ -51,12 +51,13 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** On one day: check-ins, then weigh-ins, then plan versions (the file's order). */
 const ORDER = { CHECK_IN: 0, VITALS: 1, PLAN_PUBLISHED: 2 } as const;
 
-/** The verdict's reason in the check-in doc's words (5.14), from the stored reasons; null without them. */
-const reasonOf = (c: ProgressCheckIn): CheckInWords | null => {
+/** The verdict's reason in the check-in doc's words (5.14) and the coach's unit, from the stored reasons; null without them. */
+const reasonOf = (c: ProgressCheckIn, units: UnitPrefs): CheckInWords | null => {
   if (c.verdict === null || c.verdictReasons === null) return null;
   const body = checkInVerdictView(
     { type: c.verdict, confidence: 0, reasons: [], reasonData: c.verdictReasons },
     null,
+    (kg, dp) => weightText(kg, units, dp),
   ).body;
   return body.length === 0 ? null : body.flat();
 };
@@ -141,7 +142,7 @@ export const progressRecord = (
     else {
       shown += 1;
       const skipped = e.status === 'SKIPPED';
-      const reason = reasonOf(e);
+      const reason = reasonOf(e, units);
       const note = e.coachNotes === null || e.coachNotes.trim() === '' ? null : e.coachNotes;
       rows.push({
         kind: 'check',

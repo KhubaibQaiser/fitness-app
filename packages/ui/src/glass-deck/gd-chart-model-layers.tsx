@@ -181,25 +181,32 @@ export const GdChartModelLayers = ({
           style={[at(p, MARK), { backgroundColor: ink2, opacity: m.journey }]}
         />
       ))}
-      {gdChartCheckInMarks(m.checkIns ?? []).map((p, i) => (
-        <View
-          key={`c${i}`}
-          pointerEvents="none"
-          style={[
-            at(p, CHECK_IN + 2 * CHECK_IN_RING),
-            { backgroundColor: g2f, alignItems: 'center', justifyContent: 'center' },
-          ]}
-        >
+      {/* `data-gdq`: parts a page fades when it replaces them (client page 7.11, react-native-web's `dataSet`). */}
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', inset: 0 }}
+        {...{ dataSet: { gdq: 'fade' } }}
+      >
+        {gdChartCheckInMarks(m.checkIns ?? []).map((p, i) => (
           <View
-            style={{
-              width: CHECK_IN,
-              height: CHECK_IN,
-              borderRadius: CHECK_IN / 2,
-              backgroundColor: ink,
-            }}
-          />
-        </View>
-      ))}
+            key={`c${i}`}
+            pointerEvents="none"
+            style={[
+              at(p, CHECK_IN + 2 * CHECK_IN_RING),
+              { backgroundColor: g2f, alignItems: 'center', justifyContent: 'center' },
+            ]}
+          >
+            <View
+              style={{
+                width: CHECK_IN,
+                height: CHECK_IN,
+                borderRadius: CHECK_IN / 2,
+                backgroundColor: ink,
+              }}
+            />
+          </View>
+        ))}
+      </View>
       <View
         pointerEvents="none"
         style={[at(m.goalDot, dot), { borderWidth: 2, borderColor: ink, opacity: m.journey }]}
@@ -246,6 +253,8 @@ export const GdChartModelLayers = ({
         <View
           pointerEvents="none"
           style={{ position: 'absolute', inset: 0, opacity: inHand.opacity }}
+          // The page's stylesheet fades it over 140 ms (client page 7.11).
+          {...{ dataSet: { gdq: 'hand' } }}
         >
           <View style={xLine(inHand.at[0], 0, height + IN_HAND_BELOW, 1, ink2)} />
           <View

@@ -1,22 +1,31 @@
 'use client';
 
+import { memo } from 'react';
 import { GdIcon } from '@gymos/ui';
 import type { RecordRow } from './client-page-record';
-import type { ClientPageProgressModel } from './use-client-page-progress';
 
 /**
  * One line of the record (design 5.10): today's rule; a future, owed, weigh-in or plan row, which does not open; or
  * a check-in row, a button with the plate, the chevron and its body (the reason, the note, "Open check-in").
+ * Memoed on narrow props, so a pick on the chart redraws only the rows it lights (review of #537, finding 10).
  */
-export const ClientPageRecordRow = ({
+export const ClientPageRecordRow = memo(function ClientPageRecordRow({
   r,
-  p,
+  isOpen,
+  lit,
+  onRow,
+  onRowIn,
+  onRowOut,
   onGo,
 }: {
   r: RecordRow;
-  p: ClientPageProgressModel;
+  isOpen: boolean;
+  lit: boolean;
+  onRow: (id: string) => void;
+  onRowIn: (id: string) => void;
+  onRowOut: () => void;
   onGo: (href: string) => void;
-}) => {
+}) {
   if (r.kind === 'today')
     return (
       <li className="qtoday">
@@ -53,23 +62,22 @@ export const ClientPageRecordRow = ({
         </span>
       </li>
     );
-  const isOpen = p.open === r.id;
-  const cls = [isOpen ? 'is-open' : null, p.sel === r.id ? 'lit' : null].filter(Boolean).join(' ');
+  const cls = [isOpen ? 'is-open' : null, lit ? 'lit' : null].filter(Boolean).join(' ');
   return (
     <li
       data-id={r.id}
       className={cls === '' ? undefined : cls}
-      onMouseEnter={() => p.onRowIn(r.id)}
-      onMouseLeave={p.onRowOut}
-      onFocus={() => p.onRowIn(r.id)}
-      onBlur={p.onRowOut}
+      onMouseEnter={() => onRowIn(r.id)}
+      onMouseLeave={onRowOut}
+      onFocus={() => onRowIn(r.id)}
+      onBlur={onRowOut}
     >
       <button
         type="button"
         className="qrw"
         aria-expanded={isOpen}
         aria-controls={`qb-${r.id}`}
-        onClick={() => p.onRow(r.id)}
+        onClick={() => onRow(r.id)}
       >
         <span className="rd">{r.date}</span>
         <span className="rwt">{r.weight}</span>
@@ -120,4 +128,4 @@ export const ClientPageRecordRow = ({
       </section>
     </li>
   );
-};
+});

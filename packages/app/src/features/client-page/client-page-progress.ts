@@ -3,7 +3,7 @@ import { formatWeight, KG_PER_LB, type UnitPrefs } from '@gymos/core/units';
 import type { GdChartDate, GdChartModel, GdPct } from '@gymos/ui';
 import { formatShortDate, formatWeekdayDate } from '../../lib/format/dates';
 import { verdictWords } from '../../lib/format/status';
-import { journeyEstimate } from './client-page-chart';
+import { GOAL_RANGE_MIN, journeyEstimate } from './client-page-chart';
 import { dayNo, isoOf, paceSentence, type Sentence } from './client-page-view';
 
 export type ProgressRange = 'recent' | 'goal' | 'all';
@@ -66,23 +66,47 @@ const estimateOf = (s: ProgressSeries) => {
   return journeyEstimate(g, weighedOf(s).at(-1)?.w ?? g.startWeightKg, s.today);
 };
 
-/** The range control's options for this client (5.8): none under three; All only with a check-in older than the goal. */
+/**
+ * Goal has a line: the planned path (a pace and a target), or two weighed check-ins since the goal began, as
+ * Overview's `GOAL_RANGE_MIN`. Without one the chart would fall back to the latest weigh-ins (review of #537, finding 12).
+ */
+const goalDraws = (s: ProgressSeries): boolean => {
+  const g = s.goal;
+  if (g === null) return false;
+  if (g.expectedWeeklyDeltaKg !== 0 && g.targetWeightKg !== null) return true;
+  const d0 = dayNo(g.startDate);
+  return weighedOf(s).filter((p) => p.d >= d0).length >= GOAL_RANGE_MIN;
+};
+
+/**
+ * The range control's options for this client (5.8): none under three; Goal only when it has a line; All only with
+ * a check-in older than the goal.
+ */
 export const progressRanges = (s: ProgressSeries) => {
   const v = weighedOf(s);
   const d0 = s.goal === null ? null : dayNo(s.goal.startDate);
   if (v.length < 3) return [];
   const older = d0 !== null && (v[0]?.d ?? d0) < d0;
-  return RANGES.filter((r) => r.id !== 'all' || older);
+  const goal = goalDraws(s);
+  return RANGES.filter((r) => (r.id !== 'all' || older) && (r.id !== 'goal' || goal));
 };
 
-/** The range drawn: the pick, or Goal where the pick is not offered (the section opens on Goal, O403). */
-export const progressRange = (s: ProgressSeries, picked: ProgressRange): ProgressRange =>
-  progressRanges(s).some((r) => r.id === picked) ? picked : 'goal';
+/**
+ * The range drawn: the pick, or where it is not offered Goal (the section opens on Goal, O403), or Recent when Goal
+ * is not offered either.
+ */
+export const progressRange = (s: ProgressSeries, picked: ProgressRange): ProgressRange => {
+  const offered = progressRanges(s);
+  if (offered.some((r) => r.id === picked)) return picked;
+  return offered.length === 0 || goalDraws(s) ? 'goal' : 'recent';
+};
 
 /** The caption (5.8). */
 export const progressCaption = (s: ProgressSeries, range: ProgressRange): string => {
   const g = s.goal;
-  if (range === 'recent') return `Last ${Math.min(RECENT, weighedOf(s).length)} check-ins`;
+  // Goal with no line of its own draws the latest check-ins, so it says so.
+  if (range === 'recent' || (range === 'goal' && !goalDraws(s)))
+    return `Last ${Math.min(RECENT, weighedOf(s).length)} check-ins`;
   if (range === 'all') return 'All check-ins';
   return g !== null && g.expectedWeeklyDeltaKg !== 0 && g.targetWeightKg !== null
     ? 'The path to the goal'

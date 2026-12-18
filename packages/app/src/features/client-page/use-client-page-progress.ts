@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -12,7 +13,6 @@ import {
 } from 'react';
 import type { ProgressSeries } from '@gymos/contracts';
 import type { UnitPrefs } from '@gymos/core/units';
-import { gdChartCheckInMarks } from '@gymos/ui';
 import {
   checkInsOf,
   progressCaption,
@@ -43,6 +43,21 @@ const FILTER_SAY = {
 /** A revealed row sits this far under the pinned parts; it moves when its foot is this close to the bottom (7.11). */
 const REVEAL_BOTTOM = 80;
 const LOADING_SAY = 'Loading progress.';
+const NOTHING_PICKED = 'No check-in picked';
+/** A range change (7.11): the replaced parts fade in over 240 ms on `OUT` after 120 ms; reduced, over 120 ms. */
+const FADE_IN = [{ opacity: 0 }, { opacity: 1 }];
+const RANGE_FADE = {
+  duration: 240,
+  delay: 120,
+  easing: 'cubic-bezier(.22,1,.36,1)',
+  fill: 'backwards',
+} as const;
+const RANGE_FADE_REDUCED = {
+  duration: 120,
+  delay: 0,
+  easing: 'linear',
+  fill: 'backwards',
+} as const;
 const ERROR_SAY = "Can't load progress.";
 
 /** The progress query as the section reads it: its data, and whether a refetch failed or is running. */
@@ -82,6 +97,8 @@ export const useClientPageProgress = ({
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
+  // Where the in-hand mark was last drawn: it keeps its place while it fades out (7.11, "Let go").
+  const [held, setHeld] = useState<readonly [number, number]>([0, 0]);
   const [width, setWidth] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
   const [reveal, setReveal] = useState<string | null>(null);
@@ -96,26 +113,30 @@ export const useClientPageProgress = ({
     () => progressChart(s, range, units, everything, width),
     [s, range, weightUnit, everything, width],
   );
-  const target = useMemo(
-    () =>
-      chart === null
-        ? null
-        : { ...chart.model, checkIns: gdChartCheckInMarks(chart.model.checkIns ?? []) },
-    [chart],
-  );
-  const tweened = useClientPageTween(target, reduced);
-  const points: readonly ProgressPoint[] = chart?.points ?? [];
+  // The chart tweens on a range, filter or data change, not on a new plot width (review of #537, finding 10).
+  const drawn = useMemo(() => ({}), [s, range, weightUnit, everything]);
+  const tweened = useClientPageTween(chart?.model ?? null, reduced, drawn);
+  const points: readonly ProgressPoint[] = useMemo(() => chart?.points ?? [], [chart]);
   const cis = checkInsOf(s);
   const hand = sel === null ? undefined : cis.find((c) => c.id === sel);
   const point = points.find((p) => p.id === sel);
-  // The mark keeps its place while it fades out (7.11, "Let go").
-  const lastAt = useRef<[number, number]>([0, 0]);
-  if (point !== undefined) lastAt.current = [point.x, point.y];
   const model =
     tweened === null
       ? null
-      : { ...tweened, inHand: { at: lastAt.current, opacity: point === undefined ? 0 : 1 } };
-  const record = progressRecord(s, clientId, units, everything, all);
+      : { ...tweened, inHand: { at: held, opacity: point === undefined ? 0 : 1 } };
+  const record = useMemo(
+    () => progressRecord(s, clientId, units, everything, all),
+    [s, clientId, weightUnit, everything, all],
+  );
+  /** Takes a check-in in hand (or lets go with null); the mark goes to it at once. */
+  const pick = useCallback(
+    (id: string | null) => {
+      setSel(id);
+      const p = id === null ? undefined : points.find((q) => q.id === id);
+      if (p !== undefined) setHeld([p.x, p.y]);
+    },
+    [points],
+  );
 
   // The section's own states are said in the page's polite region (6, WCAG 4.1.3).
   const said = useRef(state);
@@ -125,6 +146,16 @@ export const useClientPageProgress = ({
     if (state === 'loading') say(LOADING_SAY);
     else if (state === 'error') say(ERROR_SAY);
   }, [state]);
+
+  // A range change (7.11): the tick labels, the grid, the check-in marks, the weave and the time labels are replaced
+  // and fade in; the line and the paths tween (`useClientPageTween`).
+  const rangeWas = useRef(range);
+  useEffect(() => {
+    if (rangeWas.current === range) return;
+    rangeWas.current = range;
+    for (const el of root.current?.querySelectorAll('[data-gdq=fade]') ?? [])
+      el.animate(FADE_IN, reduced ? RANGE_FADE_REDUCED : RANGE_FADE);
+  }, [range]);
 
   // The plot's width places "Today" (open point 23); the scrubber spans the plot.
   useEffect(() => {
@@ -172,10 +203,19 @@ export const useClientPageProgress = ({
   const toRow = (id: string) => {
     if (!record.rows.some((r) => r.key === id)) setAll(true);
     setOpen(id);
-    setSel(id);
+    pick(id);
     setReveal(id);
   };
-  const letGo = () => setSel(open);
+  // Stable while nothing opens or closes, so a memoed row redraws only when it is lit or opened (finding 10).
+  const letGo = useCallback(() => pick(open), [pick, open]);
+  const onRow = useCallback(
+    (id: string) => {
+      const next = open === id ? null : id;
+      setOpen(next);
+      pick(next);
+    },
+    [pick, open],
+  );
 
   const handText = hand === undefined ? null : progressHandCaption(hand, s.today, units);
   return {
@@ -201,16 +241,16 @@ export const useClientPageProgress = ({
       now: point === undefined ? undefined : points.indexOf(point) + 1,
       text:
         hand === undefined || point === undefined
-          ? undefined
+          ? NOTHING_PICKED
           : progressValueText(hand, s.today, units),
       onPointerMove: (e: PointerEvent) => {
         if (e.pointerType !== 'mouse' && e.buttons === 0) return;
         const p = nearest(e.clientX);
-        if (p !== null) setSel(p.id);
+        if (p !== null) pick(p.id);
       },
       onPointerDown: (e: PointerEvent) => {
         const p = nearest(e.clientX);
-        if (p !== null) setSel(p.id);
+        if (p !== null) pick(p.id);
       },
       onPointerLeave: (e: PointerEvent) => {
         if (e.pointerType === 'mouse') letGo();
@@ -226,7 +266,7 @@ export const useClientPageProgress = ({
           last !== undefined &&
           (e.target as HTMLElement).matches(':focus-visible')
         )
-          setSel(last.id);
+          pick(last.id);
       },
       onBlur: letGo,
       // The page's own arrows change section; on the chart they step through the check-ins (8.2).
@@ -249,7 +289,7 @@ export const useClientPageProgress = ({
         if (to !== undefined) {
           e.preventDefault();
           e.stopPropagation();
-          setSel(to.id);
+          pick(to.id);
         } else if ((k === 'Enter' || k === ' ') && sel !== null) {
           e.preventDefault();
           e.stopPropagation();
@@ -259,19 +299,15 @@ export const useClientPageProgress = ({
     },
     onRange: (id: string) => {
       setPicked(id as ProgressRange);
-      setSel(null);
+      pick(null);
       say(`${progressCaption(s, progressRange(s, id as ProgressRange))}.`);
     },
     onFilter: (id: string) => {
       setEverything(id === 'all');
       say(FILTER_SAY[id === 'all' ? 'all' : 'ci']);
     },
-    onRow: (id: string) => {
-      const next = open === id ? null : id;
-      setOpen(next);
-      setSel(next);
-    },
-    onRowIn: (id: string) => setSel(id),
+    onRow,
+    onRowIn: pick,
     onRowOut: letGo,
     onMore: () => {
       say(`Showing ${record.hidden} more.`);
