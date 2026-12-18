@@ -2,6 +2,7 @@
 
 **The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy of v3 (sha256 `56266a73e36c62ae91e74c20107c6ca0fa4841c68049108550e560da5ee318da`; the same file is [`../../screens/plan.html`](../../screens/plan.html)). Where this text and the file disagree, the file wins, except where this text says the file is wrong (14.3), for the parts that wait on ADR-0024 (11), and for the numbers (below).
 **Except the rows.** For the meal and option rows (3.2, 5.4, 5.5) and the option sheet's food names (5.8), [`rows-v1/direction-a.html`](rows-v1/direction-a.html) wins over the prototype: the owner picked direction A on 2026-12-18 (O401).
+**Except the layout, once approved (v4).** For the page's layout from 1024 (3.2, 3.3, 3.8) and where the "Kept out" and "Versions" wells sit (5.6), [`../../screens/plan-v4.html`](../../screens/plan-v4.html) is the proposed file: direction A with the side column removed, after the owner's words "Drop Plan's side column too" (O412, 2026-12-18). **State: proposed, waiting for his approval of the mock.** Until he approves it, 3.2's v3 grid stays the record for PR 440 as built.
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay the arrival, slow motion, reduced motion, long name, phase marks, reset, the four goal types, the thirteen states) and the dashed "glass" pill (the glass tuner) only exist to judge the prototype. Build none of it. Not the design either: the dashed monospace "phase 2" marks; the stand-in sheet that every flow with its own screen opens ("Stand-in. This flow is its own screen and gets its own prototype. Nothing is saved." with Back); the scripted chat; the timed generation; the in-page refit after a snack change (it stands in for the solver); every food, amount, date, weight and adherence figure (demo data).
 
 - **State:** approved 2026-12-09 by the owner as the v3 file stands (O315): "rest looks good to me. approved from my side", after his two changes to v2 ("client name shouldnt be that highlighted at the top. it can go in the header"; "the UI shouldnt be specific to weight loss"), which v3 draws.
@@ -75,7 +76,7 @@ Needs review: the safety line at 40, 60, 310 × 40 (two lines), the head row at 
 
 The file draws only the sidebar shell (designer's v2 note): the sidebar 16, 16, 216 × 968 and the brand 42, 44 as shared 9.33; the pane from x 248 to 16 from the window's right, from y 16 to 16 from its bottom (`.stage{inset: 0 16px 0 248px}`, `.pane{inset: 16px 0}`). Inside the pane the scroller's padding is `0 12px 24px` and text is 20 in from the wells (`--in: 20px`).
 
-From 1024 the meals stack in one column (`display: flex; flex-direction: column`, gap 20) and a meal's options sit side by side in its well (`grid-template-columns: repeat({n}, minmax(0,1fr))`, n the number of options), with a 1 px `rule` line between them and 20 padding on each side of it ([direction A](rows-v1/direction-a.html), O401; it replaced v3's two-up meal grid). From 1280 the page is two columns: the main column `minmax(0,1fr)` and a 360 side column, column gap 24, `align-items: start`; the head and the meals in column 1; the side in column 2, rows 1 to 3, 16 below the top; a note (`.full`) spans both.
+From 1024 the meals stack in one column (`display: flex; flex-direction: column`, gap 20) and a meal's options sit side by side in its well (`grid-template-columns: repeat({n}, minmax(0,1fr))`, n the number of options), with a 1 px `rule` line between them and 20 padding on each side of it ([direction A](rows-v1/direction-a.html), O401; it replaced v3's two-up meal grid). From 1280 the page is two columns: the main column `minmax(0,1fr)` and a 360 side column, column gap 24, `align-items: start`; the head and the meals in column 1; the side in column 2, rows 1 to 3, 16 below the top; a note (`.full`) spans both. **v4 (O412, proposed): no side column at any width; see 3.8.**
 
 Measured at 1440x1000, live plan (v3: no scroll, content 968 tall; direction A: content 1332 tall, so the page scrolls, O401):
 
@@ -100,6 +101,37 @@ Draft from a check-in: the line under the key 280, 262, 468.2 × 72 (44 characte
 ### 3.3 Compact desktop, 1024 to 1279 (measured at 1100x760)
 
 Pane 248, 16, 836 × 728; head 772 wide; meals in one column, 812 wide, a meal's options side by side (O401); the side column below the meals at full width (812 wide; wells 174, 174, 222, 124; its y and the content height, 714 and 1440, are v3's and grow with the direction A rows); the scroller scrolls. Everything else as 3.2.
+
+### 3.8 Layout v4: one column at every width (O412, proposed)
+
+Source: [`../../screens/plan-v4.html`](../../screens/plan-v4.html), its CSS block marked "V4"; measured on 2026-12-18 in installed Chrome (Playwright), fonts loaded, `#rm=1`. Everything not named here is 3.1 to 3.7 and direction A unchanged.
+
+- **No side column at any width.** The 1280 grid of 3.2 is removed (`.pg{display:block}` from 1280). The page is one column: the head, the meals, then the details wells (5.6). The head and the meals take the pane's full inner width.
+- **The details wells, from 1024:** a grid under the meals, `grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr))`, gap 8, `align-items: start`, 24 below the meals (20 on the phone, as before). Two wells sit side by side when both fit (every desktop width the file has); one well alone spans the row. Under 1024 they stack, as 3.1 already drew.
+- **A well 640 or wider** (a container query on the well, `container-type: inline-size`) lays its key-value rows out as three equal columns, column gap 32, the label (`ink-2`) over the value (500, left-aligned), gap 2, no rule lines, so no row stretches across the pane. Narrower, the rows are 5.6's.
+- **The pane** keeps O346 item 2: from 1024 it fills to 16 from the window's right, capped at 1176 wide (`inset: 16px max(0px, calc(100% - 1176px)) 16px 0` inside the stage); the rest of a wider window is sky (O283). This cap is the build's (`PLAN_PANE.maxWidth`), drawn here for the first time; whether it stays now that the page is one column is open point 31.
+- **The shell** is the one on `main` (shared 9.3, 9.33): five items with Inbox; from 1024 the brand and the compact toggle (28 × 28 at 184, 42; at 34, 42 when compact, the chevron turned 180°). Compact: the sidebar 64 wide and the content from x 96; only those two widths are from the code, the rest of the compact look is a stand-in. The stage starts at the content start, so the pane moves with it.
+
+Measured, live plan (version 3, so both wells show):
+
+| Size, state            | Part             | x   | y    | Width   | Height   | Notes                                                      |
+| ---------------------- | ---------------- | --- | ---- | ------- | -------- | ---------------------------------------------------------- |
+| 390x844                | Pane             | 16  | 8    | 358     | 744      | unchanged from 3.1                                         |
+| 390x844                | Meals            | 28  | 364  | 334     | 1726     |                                                            |
+| 390x844                | Wells            | 28  | 2110 | 334     | 456      | Kept out 166, Versions 282, 8 apart; content 2570 tall     |
+| 1100x760               | Pane             | 248 | 16   | 836     | 728      |                                                            |
+| 1100x760               | Head row, energy | 280 | 108  | 772     | 40, 56   | the head is the inner width                                |
+| 1100x760               | Meals            | 260 | 366  | 812     | 986      |                                                            |
+| 1100x760               | Wells            | 260 | 1376 | 402+402 | 174, 282 | side by side, 8 apart; content 1666 tall                   |
+| 1440x1000              | Pane             | 248 | 16   | 1176    | 968      |                                                            |
+| 1440x1000              | Head row         | 280 | 108  | 1112    | 40       | energy 164, macro bar 236 (1112 × 8), key 254, actions 290 |
+| 1440x1000              | Meals            | 260 | 366  | 1152    | 986      | a meal's two options 576 each                              |
+| 1440x1000              | Wells            | 260 | 1368 | 572+572 | 174, 222 | Kept out 260, Versions 840; content 1598 tall              |
+| 1440x1000, first draft | Kept out (alone) | 260 | 1632 | 1152    | 122      | three columns, each row 352 × 58                           |
+| 1440x1000, compact     | Pane             | 96  | 16   | 1176    | 968      | sky from 1272 to 1440 (the cap)                            |
+| 1920x1080              | Pane             | 248 | 16   | 1176    | 1048     | sky from 1424                                              |
+
+No sideways scroll at 390, 1100, 1440 or 1920. Motion: nothing new. The arrival (7.1) still lifts the head, the meals and the wells as three blocks, in that order; the compact toggle is the shared one (9.33) and moves the pane with no transition in the file (shared, as shipped).
 
 ### 3.4 768 to 1023
 
@@ -175,9 +207,9 @@ A button, full width, a column with gap 8, padding `12px 0 14px`, left-aligned, 
 - In a draft that has a live version, its changes sit on the food (shared 9.55), from `GET /v1/meal-plans/{id}/diff`: a changed amount on the change plate (padding `0 6px`, radius 7, `draft` at 16% with a 1 px `draft` 30% ring, `ink` text; it stays one line tall at the top of its row when the name wraps, `align-self: start`, which the file never draws) and "was {40 g}" after the name (12/16 500 `ink-2`, 6 before it); a new food's amount on the plate and "new" in `draft`; a removed food struck through (both columns, `ink-2`, 1.5 px line) after the others. The option's name for assistive technology ends "{3} changes from version {2}". A draft is not shown until this read has answered, so the marks never appear under the coach.
 - Opens the option sheet (5.8).
 
-### 5.6 The side column
+### 5.6 The side column (v4: the details wells under the meals)
 
-`aside` named "Details", column, gap 8, 20 below the meals on the phone (16 below the top in the 1280 grid). Wells use shared 9.27's recipe (padding `12px 16px`, 16 from 1024; a list well `4px 16px`).
+`aside` named "Details", column, gap 8, 20 below the meals on the phone (16 below the top in the 1280 grid). v4 (O412, proposed): the same `aside` and wells, always under the meals; from 1024 a grid of wells side by side when two fit, and a well 640 or wider shows its rows as three columns (3.8). Wells use shared 9.27's recipe (padding `12px 16px`, 16 from 1024; a list well `4px 16px`).
 
 1. **Kept out of this plan** (`food` icon; action "Edit" opens the dietary profile flow): key-value rows (`.kv`: `min-height: 36px`, padding `8px 0`, 14/20, a `rule` line above every row but the first; name `ink-2`, value 500 right-aligned): "Allergies" "None recorded" (or "Severe allergy" "{Peanut}"); "Rules" "{Halal}"; "Checked" "Before and after fitting" (needs review: "Failed on {1} option").
 2. **Rules for this client**: waits on ADR-0024 (11).
@@ -247,7 +279,7 @@ Measured: 16, 325, 358 × 194 at 390x844; 540, 403, 360 × 194 at 1440x1000; but
 
 ### 5.13 The dock and the sidebar
 
-Shared 9.3 and 9.33, Clients current. The file draws four items without Inbox; the build uses the shared five (14.3).
+Shared 9.3 and 9.33, Clients current. The file draws four items without Inbox; the build uses the shared five (14.3). The v4 file draws the shared five, the brand and the compact toggle (3.8).
 
 ### 5.14 Icons
 
@@ -483,11 +515,12 @@ Until the owner rules, the draft's action row has no AI button; what takes its p
 
 - O315 (2026-12-09): approved; "on the meal planner screen i think client name shouldnt be that highlighted at the top. it can go in the header" (the name in the strip, the plan as the heading, 5.1, 5.3); "the planner and overall coaching is not only for weight loss, there can be weight gain, recomposition, maintenance and other types (they are in the code already). so the UI shouldnt be specific to weight loss" (signed results against the goal's own pace, 5.6, 5.11); "rest looks good to me. approved from my side"; and "New draft to review (Recommended)" for "Use this plan again" (5.11: a new draft, never published directly).
 - His review of v1 (requirements note section 8, recorded by the designer): the sidebar with words and a larger page header (3.2); the AI button in place of the download button on a draft (11); no duplicate actions in the menu (5.7); "Remove option" a danger button with a confirm (5.8, 5.12); a check-in draft's changes in the rows (5.5); the plan name before generation (6, No plan); versions that open a panel with an icon that says so (5.6, 5.11); status shown once (5.1); three meals and a snack, snacks added and removed in the planner (5.4); a lock on the AI button (11).
+- O412 (2026-12-18), proposed layout v4 (3.8): on the client page he said there were "too many columns on the page" and "Rest of the screen takes whatever width is available. That makes the overall screen a bit like the information a bit easy to consume"; asked whether Plan keeps its 360 px side column from 1280, "Drop Plan's side column too". The mock waits for his approval.
 - O265: the glass values the file opens on. O281 to O283: the sidebar shell (3.2). O318: numbers are worked out in the engine (10.2 item 6).
 
 ## 13. Acceptance
 
-The built screen matches the file at 390x844, 1100x760 and 1440x1000, light and dark, in the states of section 6 (except those waiting on ADR-0024), with the motion of section 7 and the reduced-motion rules, the keys of 8.2 and the names of 9.1; every number on it comes from the API and the engine; nothing in section 11's first list is built. The owner approves the built screen's screenshots beside the file before it merges (O149).
+The built screen matches the file at 390x844, 1100x760 and 1440x1000, light and dark, in the states of section 6 (except those waiting on ADR-0024), with the motion of section 7 and the reduced-motion rules, the keys of 8.2 and the names of 9.1; every number on it comes from the API and the engine; nothing in section 11's first list is built. The owner approves the built screen's screenshots beside the file before it merges (O149). Once v4 is approved, the layout from 1024 matches [`plan-v4.html`](../../screens/plan-v4.html) at 1100x760 and 1440x1000, compact sidebar included (3.8).
 
 ## 14. Notes on the file
 
@@ -510,6 +543,7 @@ The built screen matches the file at 390x844, 1100x760 and 1440x1000, light and 
 - A snack's "Remove" is 24 tall with an 8 px overhang (40 to touch); give it 44.
 - The out-of-range mark prints "+7%" for over and "-7%" with a hyphen for under; use a true minus, as the signed figures do.
 - The number tween and the reduced-motion rules read only the file's switch, not the system setting.
+- The live state's safety line says "Severe allergy: peanut" while its "Kept out" well says "Allergies: None recorded" (demo data in the v3, direction A and v4 files). Both read the same dietary profile in the build.
 
 ## 15. React Native equivalents, in one place
 
@@ -547,3 +581,6 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 28. Native differences beyond section 15.
 29. Every part waiting on ADR-0024 (section 11): the AI button and lock, the tuning sheet and its cards, the trial line and used-up panel, client rules, meal feedback.
 30. Naming the macro that is off: an option whose calories are in range but a macro is not shows "macros off" in part 2, with no percentage (O404). Part 3 designs the words, such as "Protein 8% low", and where they sit in the row and the sheet.
+31. v4: the pane's 1176 cap (O346 item 2) now that the page is one column: keep it (proposed, the file draws it; very wide windows show sky, O283), or let the pane fill to 16 from the right at every width (the client page v3 mock offers the same choice for its 900 cap).
+32. v4: where the "Kept out of this plan" well sits: under the meals as on the phone (proposed, the file draws it), or between the head and the meals so the allergies show before the food.
+33. v4: the two wells from 1024: side by side when two fit (proposed, as client page v3's Plan wells), or always one under the other at full width.
