@@ -1,0 +1,183 @@
+// @vitest-environment jsdom
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as UiKit from '@gymos/ui';
+import type * as PlateRowModule from '../../../packages/app/src/features/check-in-deck/check-in-plate-row';
+import type { CheckInModel } from '../../../packages/app/src/features/check-in-deck/use-check-in-screen';
+import type * as FigureModule from '../../../packages/app/src/features/client-page/client-page-figure';
+import type { ClientPageView } from '../../../packages/app/src/features/client-page/client-page-view';
+import type * as PrefetchModule from '../../../packages/app/src/features/shell/router-prefetch-context';
+
+/**
+ * Finding 7 (PR 528, ruling O400): the moves from a Glass Deck screen into a panel route find the route ready, as a
+ * `Link` in view does (Next `link.md`), so the frame's transition starts at once. "Log weigh-in" is a plain
+ * navigation, so it is the app's link. The check-in's "Log vitals" and "Open draft" are Glass Deck buttons, so the
+ * row prefetches what it shows when it draws (Next `prefetching.md`: `router.prefetch` in an effect), never on the
+ * press.
+ */
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('solito/navigation', () => ({
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => '/clients/c1',
+}));
+vi.mock('solito/link', async () => {
+  const { createElement } = await import('react');
+  return {
+    Link: ({
+      href,
+      className,
+      children,
+    }: {
+      href: string;
+      className?: string;
+      children: ReactNode;
+    }) => createElement('a', { href, className }, children),
+  };
+});
+// The figure's chart is not what these cases read.
+vi.mock('../../../packages/app/src/features/client-page/use-client-page-chart', () => ({
+  useClientPageChart: () => ({ model: null, ranges: [], legend: [], caption: '', range: 'recent' }),
+}));
+vi.mock('@gymos/ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof UiKit>()),
+  GdWeighInChart: () => null,
+}));
+
+let ui: typeof UiKit;
+let row: typeof PlateRowModule;
+let figure: typeof FigureModule;
+let prefetchContext: typeof PrefetchModule;
+beforeAll(async () => {
+  // jsdom has no media queries. React Native Web still listens with the old addListener.
+  window.matchMedia = (query: string) => {
+    const mql = {
+      media: query,
+      matches: false,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    };
+    return mql;
+  };
+  ui = await import('@gymos/ui');
+  row = await import('../../../packages/app/src/features/check-in-deck/check-in-plate-row');
+  figure = await import('../../../packages/app/src/features/client-page/client-page-figure');
+  prefetchContext =
+    await import('../../../packages/app/src/features/shell/router-prefetch-context');
+}, 60_000);
+
+let root: Root | undefined;
+afterEach(() => {
+  act(() => root?.unmount());
+  root = undefined;
+  vi.clearAllMocks();
+});
+const draw = (node: ReactNode, prefetch: (href: string) => void = () => undefined) => {
+  const host = document.createElement('div');
+  root = createRoot(host);
+  act(() =>
+    root?.render(
+      <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+        <prefetchContext.RouterPrefetchContext value={prefetch}>
+          {node}
+        </prefetchContext.RouterPrefetchContext>
+      </ui.TamaguiProvider>,
+    ),
+  );
+  return host;
+};
+
+describe('the client page: "Log weigh-in"', () => {
+  it("is the app link to the client's vitals, so Next prefetches it in view", () => {
+    const v = {
+      metric: null,
+      weighIns: [],
+      state: { color: 'none' },
+      pace: null,
+    } as unknown as ClientPageView;
+    const host = draw(
+      <figure.ClientPageFigure
+        v={v}
+        series={{} as never}
+        section="overview"
+        desktop={false}
+        rise={false}
+        reduced={false}
+        onSay={() => undefined}
+        logWeighInHref="/clients/c1/vitals/new"
+      />,
+    );
+    const link = host.querySelector('a.few-go');
+    expect(link?.getAttribute('href')).toBe('/clients/c1/vitals/new');
+    expect(link?.textContent).toBe('Log weigh-in');
+    expect(host.querySelector('button.few-go')).toBeNull();
+  });
+});
+
+describe("the check-in's action row", () => {
+  const model = (over: Record<string, unknown>) =>
+    ({
+      view: { action: 'done' },
+      row: { status: 'COMPLETED' },
+      applied: null,
+      around: { latest: true },
+      plan: null,
+      applyError: null,
+      applyPhase: 'idle',
+      fromToday: false,
+      nextClient: null,
+      desktop: false,
+      first: 'Today',
+      leaveDone: vi.fn(),
+      runApply: vi.fn(),
+      nextBatch: vi.fn(),
+      logVitals: vi.fn(),
+      openDraft: vi.fn(),
+      vitalsHref: '/clients/c1/vitals/new',
+      draftHref: '/clients/c1/plan',
+      ...over,
+    }) as unknown as CheckInModel;
+
+  it('prefetches the vitals route when it draws "Log vitals", before any press', () => {
+    const prefetch = vi.fn();
+    draw(<row.CheckInPlateRow m={model({ view: { action: 'vitals' } })} />, prefetch);
+    expect(prefetch).toHaveBeenCalledWith('/clients/c1/vitals/new');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('prefetches it too when "Log vitals" is the quiet button beside the next client', () => {
+    const prefetch = vi.fn();
+    draw(
+      <row.CheckInPlateRow
+        m={model({
+          view: { action: 'vitals' },
+          fromToday: true,
+          nextClient: { clientId: 'c2', clientName: 'Demo client 2' },
+        })}
+      />,
+      prefetch,
+    );
+    expect(prefetch.mock.calls).toEqual([['/clients/c1/vitals/new']]);
+  });
+
+  it('prefetches the plan editor when it draws "Open draft"', () => {
+    const prefetch = vi.fn();
+    draw(<row.CheckInPlateRow m={model({ applied: { plan: { version: 3 } } })} />, prefetch);
+    expect(prefetch.mock.calls).toEqual([['/clients/c1/plan']]);
+  });
+
+  it('prefetches nothing when its buttons stay on the screen', () => {
+    const prefetch = vi.fn();
+    draw(<row.CheckInPlateRow m={model({})} />, prefetch);
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+});

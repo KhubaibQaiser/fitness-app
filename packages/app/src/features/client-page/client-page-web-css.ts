@@ -35,8 +35,8 @@ export const clientPageWebCss = (): string => {
     `position:absolute;inset:0;overflow:hidden;color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
     `@supports (transition-timing-function:linear(0,1)){${T}{--sp-ui:${linear('control')};--sp-lay:${linear('layout')};}}` +
     `${T} *{box-sizing:border-box;}${T} p,${T} h1{margin:0;}` +
-    // Only the page's own buttons (the shared controls render `<button>` too and keep their styles); `:where` keeps it below `.rnd` and `.mi`.
-    `${T} :where(button.rnd,button.mi,button.lnk,button.few-go,button.hb,button.addn,button.rtt){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
+    // Only the page's own buttons and its "Log weigh-in" link (the shared controls render `<button>` too and keep their styles); `:where` keeps it below `.rnd` and `.mi`.
+    `${T} :where(button.rnd,button.mi,button.lnk,a.few-go,button.hb,button.addn,button.rtt){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} :focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     `${T} [role=group] [role=button]:focus-visible{outline-offset:-2px;}` +

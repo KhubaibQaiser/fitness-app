@@ -9,7 +9,7 @@ import { DockPrefetch } from './dock-prefetch';
 
 export const CoachShell = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
-  // Next's prefetch for `useAppRouter.push` (a typed move from a screen, which a link would have prefetched).
+  // Next's prefetch for `useRoutePrefetch`: a button that moves to another route prefetches it when it draws, as a link would.
   const prefetch = useCallback((href: string) => router.prefetch(href), [router]);
   return (
     <RouterPrefetchContext value={prefetch}>

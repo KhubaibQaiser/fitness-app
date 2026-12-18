@@ -400,6 +400,8 @@ export const useCheckInScreen = ({
       `/clients/${clientId}/check-ins/${id}${window.location.search}`,
     );
   };
+  const vitalsHref = `/clients/${clientId}/vitals/new`;
+  const draftHref = `/clients/${clientId}/plan`;
 
   return {
     mounted,
@@ -469,8 +471,11 @@ export const useCheckInScreen = ({
       form.setFailure(null);
       show(id, 1);
     },
-    logVitals: () => router.push(`/clients/${clientId}/vitals/new`),
-    openDraft: () => router.push(`/clients/${clientId}/plan`),
+    /** The routes "Log vitals" and "Open draft" go to; the action row prefetches the one it shows (O400). */
+    vitalsHref,
+    draftHref,
+    logVitals: () => router.push(vitalsHref),
+    openDraft: () => router.push(draftHref),
     retry: () => {
       void me.refetch();
       void config.refetch();

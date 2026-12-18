@@ -404,7 +404,8 @@ export const useClientPage = (
     onCloseMenu: closeMenu,
     go: (href: string) => router.push(href),
     onSay: setSay,
-    onLogWeighIn: () => router.push(`/clients/${clientId}/vitals/new`),
+    /** "Log weigh-in": a link, so Next prefetches the route while it shows (O400). */
+    logWeighInHref: `/clients/${clientId}/vitals/new`,
     onItem: (item: MenuItem) => {
       if (item.disabled === true) return;
       closeMenu();

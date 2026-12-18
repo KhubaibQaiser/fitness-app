@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as AppLinkModule from '../../../packages/app/src/features/shell/app-link';
 import type * as PrefetchModule from '../../../packages/app/src/features/shell/router-prefetch-context';
 import type * as RouterModule from '../../../packages/app/src/features/shell/use-app-router';
+import type * as RoutePrefetchModule from '../../../packages/app/src/features/shell/use-route-prefetch';
 
 /** The two navigation wrappers (ADR-0028, O362): each hands Next the route transition's type. */
 
@@ -29,7 +30,9 @@ vi.mock('solito/link', () => ({
 let link: typeof AppLinkModule;
 let router: typeof RouterModule;
 let prefetchContext: typeof PrefetchModule;
+let routePrefetch: typeof RoutePrefetchModule;
 beforeAll(async () => {
+  routePrefetch = await import('../../../packages/app/src/features/shell/use-route-prefetch');
   link = await import('../../../packages/app/src/features/shell/app-link');
   router = await import('../../../packages/app/src/features/shell/use-app-router');
   prefetchContext =
@@ -73,12 +76,10 @@ describe('useAppRouter', () => {
     expect(next.replace).toHaveBeenCalledWith('/clients', { transitionTypes: ['nav-back'] });
   });
 
-  // A typed move from a viewport screen into a panel route has no prefetched `loading` boundary to wait on, so Next
-  // does the move with no route transition (F4). Prefetching first, as `use-router.md` has it, gives it one.
-  it('prefetches the route before it pushes', () => {
-    const calls: string[] = [];
-    const prefetch = vi.fn((href: string) => calls.push(`prefetch ${href}`));
-    next.push.mockImplementation((href: string) => calls.push(`push ${href}`));
+  // Prefetching at the press starts in the same tick as the push, so it readies nothing (finding 7, measured); the
+  // route is prefetched when its control draws (`useRoutePrefetch`).
+  it('only navigates: it prefetches nothing at the press', () => {
+    const prefetch = vi.fn();
     let r: ReturnType<typeof router.useAppRouter> | undefined;
     const Probe = () => {
       r = router.useAppRouter();
@@ -90,7 +91,8 @@ describe('useAppRouter', () => {
       </prefetchContext.RouterPrefetchContext>,
     );
     r?.push('/clients/abc/vitals/new');
-    expect(calls).toEqual(['prefetch /clients/abc/vitals/new', 'push /clients/abc/vitals/new']);
+    expect(next.push).toHaveBeenCalledTimes(1);
+    expect(prefetch).not.toHaveBeenCalled();
   });
 
   it('leaves back untyped, like the browser Back', () => {
@@ -125,5 +127,32 @@ describe('AppLink', () => {
     expect(next.push).toHaveBeenCalledWith('/clients/abc/plan', {
       transitionTypes: ['nav-forward'],
     });
+  });
+});
+
+describe('useRoutePrefetch', () => {
+  const Control = ({ href }: { href: string | null }) => {
+    routePrefetch.useRoutePrefetch(href);
+    return null;
+  };
+  const drawn = (prefetch: (href: string) => void, href: string | null) => (
+    <prefetchContext.RouterPrefetchContext value={prefetch}>
+      <Control href={href} />
+    </prefetchContext.RouterPrefetchContext>
+  );
+
+  it('prefetches the route once when its control draws, and again only for another route', () => {
+    const prefetch = vi.fn();
+    draw(drawn(prefetch, '/clients/abc/vitals/new'));
+    act(() => root?.render(drawn(prefetch, '/clients/abc/vitals/new')));
+    expect(prefetch.mock.calls).toEqual([['/clients/abc/vitals/new']]);
+    act(() => root?.render(drawn(prefetch, '/clients/abc/plan')));
+    expect(prefetch.mock.calls).toEqual([['/clients/abc/vitals/new'], ['/clients/abc/plan']]);
+  });
+
+  it('prefetches nothing for no route', () => {
+    const prefetch = vi.fn();
+    draw(drawn(prefetch, null));
+    expect(prefetch).not.toHaveBeenCalled();
   });
 });
