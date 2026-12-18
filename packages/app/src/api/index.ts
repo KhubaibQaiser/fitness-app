@@ -421,13 +421,9 @@ export const useGeneratePlan = (clientId: string) => {
     // Returned, so the mutation stays pending until the client and the new draft have been read again.
     onSuccess: (data) => {
       invalidateClient(queryClient, clientId);
-      return Promise.all([
-        // An empty draft is filled in place, so its cached plan, drift and diff are stale (O17).
-        queryClient.invalidateQueries({ queryKey: qk.plan(data.plan.id) }),
-        queryClient.invalidateQueries({ queryKey: qk.planDrift(data.plan.id) }),
-        queryClient.invalidateQueries({ queryKey: qk.planDiff(data.plan.id) }),
-        queryClient.invalidateQueries({ queryKey: qk.clientDetail(clientId) }),
-      ]);
+      // An empty draft is filled in place, so its cached plan is stale (O17); the key prefix covers its drift and
+      // diff, and `invalidateClient` above covers the client detail.
+      return queryClient.invalidateQueries({ queryKey: qk.plan(data.plan.id) });
     },
   });
 };

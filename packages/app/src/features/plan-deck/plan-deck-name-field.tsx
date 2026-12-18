@@ -32,7 +32,8 @@ export const PlanDeckNameField = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') onSubmit();
+          // Enter that confirms an IME candidate is not a submit.
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) onSubmit();
         }}
       />
       <p id={`${id}-h`} className="fh">

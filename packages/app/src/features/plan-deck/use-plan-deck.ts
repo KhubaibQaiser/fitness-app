@@ -76,7 +76,6 @@ export const usePlanDeck = (clientId: string) => {
   const holding = generateHolds({
     pending: generate.isPending,
     succeeded: generate.isSuccess,
-    planId,
     refetching: detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching,
   });
 

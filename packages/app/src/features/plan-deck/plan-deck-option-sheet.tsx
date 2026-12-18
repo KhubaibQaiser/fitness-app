@@ -44,12 +44,14 @@ export const PlanDeckOptionSheet = ({
             ))}
           </ul>
           <View className="tot">
-            <span className={s.total.tone === 'in' ? undefined : 'ov'}>
-              <GdIcon
-                name={s.total.tone === 'in' ? 'check' : 'alert'}
-                use="mark"
-                color="currentColor"
-              />
+            <span className={s.total.tone === 'off' ? 'ov' : undefined}>
+              {s.total.tone === 'none' ? null : (
+                <GdIcon
+                  name={s.total.tone === 'in' ? 'check' : 'alert'}
+                  use="mark"
+                  color="currentColor"
+                />
+              )}
               {s.total.text}
             </span>
             <b>{s.total.kcal} kcal</b>

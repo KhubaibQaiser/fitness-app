@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment } from 'react';
+import { Fragment, useId } from 'react';
 import { GdIcon } from '@gymos/ui';
 import type { PlanDeckOption } from './plan-deck-view';
 
@@ -17,58 +17,64 @@ export const PlanDeckOptionRow = ({
 }: {
   o: PlanDeckOption;
   onOpen: (key: string) => void;
-}) => (
-  <li>
-    <button
-      type="button"
-      className={`op${o.mark === null ? '' : TONE[o.mark.tone]}`}
-      aria-label={o.label}
-      aria-haspopup="dialog"
-      onClick={() => onOpen(o.key)}
-    >
-      <span className="oh">
-        <span className="l" aria-hidden>
-          {o.letter}
+}) => {
+  const changesId = `${useId()}-ch`;
+  return (
+    <li>
+      <button
+        type="button"
+        className={`op${o.mark === null ? '' : TONE[o.mark.tone]}`}
+        aria-label={o.label}
+        aria-describedby={o.changes === null ? undefined : changesId}
+        aria-haspopup="dialog"
+        onClick={() => onOpen(o.key)}
+      >
+        <span className="oh">
+          <span className="l" aria-hidden>
+            {o.letter}
+          </span>
+          <span className="kc">
+            {o.kcal} <span>kcal</span>
+          </span>
+          {o.mark === null ? null : (
+            <small className="mk">
+              <GdIcon
+                name={o.mark.tone === 'in' ? 'check' : 'alert'}
+                use="mark"
+                color="currentColor"
+              />
+              {o.mark.text}
+            </small>
+          )}
         </span>
-        <span className="kc">
-          {o.kcal} <span>kcal</span>
+        <span className="fg">
+          {o.foods.map((f) => (
+            <Fragment key={f.key}>
+              <span className={f.change === null ? 'fa' : 'fa ch'}>{f.amount}</span>
+              <span className="fn">
+                {f.name}
+                {f.change === null ? null : f.change.kind === 'new' ? (
+                  <small className="dl">new</small>
+                ) : (
+                  <small>was {f.change.was}</small>
+                )}
+              </span>
+            </Fragment>
+          ))}
+          {o.removed.map((f) => (
+            <Fragment key={`x-${f.key}`}>
+              <s className="fa">{f.amount}</s>
+              <s className="fn">{f.name}</s>
+            </Fragment>
+          ))}
         </span>
-        {o.mark === null ? null : (
-          <small className="mk">
-            <GdIcon
-              name={o.mark.tone === 'in' ? 'check' : 'alert'}
-              use="mark"
-              color="currentColor"
-            />
-            {o.mark.text}
-          </small>
-        )}
-      </span>
-      <span className="fg">
-        {o.foods.map((f) => (
-          <Fragment key={f.key}>
-            <span className={f.change === null ? 'fa' : 'fa ch'}>{f.amount}</span>
-            <span className="fn">
-              {f.name}
-              {f.change === null ? null : f.change.kind === 'new' ? (
-                <small className="dl">new</small>
-              ) : (
-                <small>was {f.change.was}</small>
-              )}
-            </span>
-          </Fragment>
-        ))}
-        {o.removed.map((f) => (
-          <Fragment key={`x-${f.key}`}>
-            <s className="fa">{f.amount}</s>
-            <s className="fn">
-              {f.name}
-              <span className="sr"> removed</span>
-            </s>
-          </Fragment>
-        ))}
-      </span>
-      {o.sub === null ? null : <small className="al">{o.sub}</small>}
-    </button>
-  </li>
-);
+        {o.sub === null ? null : <small className="al">{o.sub}</small>}
+      </button>
+      {o.changes === null ? null : (
+        <span id={changesId} className="sr">
+          {o.changes}
+        </span>
+      )}
+    </li>
+  );
+};

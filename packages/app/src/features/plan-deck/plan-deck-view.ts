@@ -36,7 +36,8 @@ export type PlanDeckSheet = {
     amount: string;
     allergen: string | null;
   }[];
-  total: { tone: Tone; text: string; kcal: string };
+  /** `none`: the option has no range check, so the total claims neither in nor out of range. */
+  total: { tone: Tone | 'none'; text: string; kcal: string };
 };
 
 /** A food on its own line (direction A, O401): the amount, the name, and its change from the live version. */
@@ -57,6 +58,8 @@ export type PlanDeckOption = {
   kcal: string;
   mark: { tone: Tone; text: string } | null;
   label: string;
+  /** The draft's changes in words, read by assistive tech through `aria-describedby`; null with none. */
+  changes: string | null;
   sheet: PlanDeckSheet;
 };
 
@@ -167,12 +170,24 @@ export const planDeckView = ({
             : d.offPct !== null
               ? { tone: 'off' as const, text: signedPct(d.offPct) }
               : null;
+      // `offPct` is null when the plan has no generation to check against: say so, never "out of range" (ADR-0001).
       const state =
-        allergen !== null ? 'contains an allergen' : d.inRange ? 'in range' : 'out of range';
-      const off = d.offPct ?? 0;
+        allergen !== null
+          ? 'contains an allergen'
+          : d.inRange
+            ? 'in range'
+            : d.offPct === null
+              ? 'not checked against its range'
+              : 'out of range';
       const optionChanges = changes.filter((c) => c.mealIndex === m.mealIndex && c.option === n);
       const changeOf = (i: PlanItem): PlanDeckFood['change'] => {
-        const c = optionChanges.find((e) => e.foodId === i.foodId && e.kind !== 'removed');
+        // The server keys an entry on meal, slot, option and food: match slot and food, and skip a food held twice
+        // in the option, where one entry cannot say which row it is for.
+        const same = (e: PlanDiff['entries'][number]) =>
+          e.slot === i.mealSlot && e.foodId === i.foodId && e.kind !== 'removed';
+        if (items.filter((x) => x.mealSlot === i.mealSlot && x.foodId === i.foodId).length > 1)
+          return null;
+        const c = optionChanges.find(same);
         if (c === undefined) return null;
         if (c.kind === 'added') return { kind: 'new' };
         return c.fromGrams === undefined ? null : { kind: 'was', was: grams(c.fromGrams) };
@@ -190,6 +205,14 @@ export const planDeckView = ({
           amount: c.fromGrams === undefined ? '' : grams(c.fromGrams),
           name: capital(c.foodName),
         }));
+      const changeWords = [
+        ...foods.flatMap((f) =>
+          f.change === null
+            ? []
+            : [`${f.name}, ${f.change.kind === 'new' ? 'new' : `was ${f.change.was}`}`],
+        ),
+        ...removed.map((f) => `${f.name}, removed`),
+      ];
       const changed = foods.filter((f) => f.change !== null).length + removed.length;
       return {
         key: `${m.mealIndex}.${n}`,
@@ -199,6 +222,7 @@ export const planDeckView = ({
         sub: allergen === null ? null : `Contains ${allergen}. Replace it before you publish.`,
         kcal,
         mark,
+        changes: changeWords.length === 0 ? null : `${changeWords.join('. ')}.`,
         label: `${name}, option ${letter}: ${items.map(foodText).join(', ')}. ${kcal} kilocalories, ${state}${changed === 0 || from === null ? '' : `. ${plural(changed, 'change')} from version ${from.version}`}`,
         sheet: {
           title: `${name}, option ${letter}`,
@@ -221,11 +245,13 @@ export const planDeckView = ({
           }),
           total: d.inRange
             ? { tone: 'in', text: 'In range', kcal }
-            : {
-                tone: 'off',
-                text: `${off > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(off))}%`,
-                kcal,
-              },
+            : d.offPct === null
+              ? { tone: 'none', text: 'Not checked', kcal }
+              : {
+                  tone: 'off',
+                  text: `${d.offPct > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d.offPct))}%`,
+                  kcal,
+                },
         },
       };
     });
@@ -405,7 +431,6 @@ export type PlanDeckState =
   | { kind: 'plan'; plan: PlanWithItems; drift: PlanDrift; diff: PlanDiff | null }
   | GenerateOutcome;
 
-/** Which of the screen's states shows (6): reads first, then a plan, then what a generate request answered. */
 /**
  * A generate holds the generating look until the server answered and the client, the plan and its drift have all
  * been read again (the draft can be an empty one filled in place, whose old reads are still cached).
@@ -413,10 +438,10 @@ export type PlanDeckState =
 export const generateHolds = (g: {
   pending: boolean;
   succeeded: boolean;
-  planId: string | null;
   refetching: boolean;
 }): boolean => g.pending || (g.succeeded && g.refetching);
 
+/** Which of the screen's states shows (6): reads first, then a plan, then what a generate request answered. */
 export const planDeckState = (s: {
   detail: Read<ClientDetail>;
   planId: string | null;

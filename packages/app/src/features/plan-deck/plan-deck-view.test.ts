@@ -299,6 +299,105 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
   });
 });
 
+describe('change marks match on the slot and the food (server key mealIndex:slot:day:foodId)', () => {
+  const entry = (over: Partial<PlanDiff['entries'][number]>): PlanDiff['entries'][number] => ({
+    mealIndex: 0,
+    option: 1,
+    slot: 'breakfast',
+    foodId: 'f-eggs',
+    foodName: 'eggs',
+    kind: 'portion',
+    fromGrams: 120,
+    toGrams: 100,
+    kcalDelta: 0,
+    ...over,
+  });
+  const diffOf = (entries: PlanDiff['entries']): PlanDiff => ({
+    planId: 'p3',
+    live: { id: 'p2', version: 2 },
+    entries,
+  });
+  const draft = (d: PlanDiff, p = plan('DRAFT', { publishedAt: null })) => view(p, drift(), [], d);
+
+  it('an entry for the same food in another slot marks nothing', () => {
+    const v = draft(diffOf([entry({ slot: 'lunch' })]));
+    expect(v.meals[0]?.options[0]?.foods.every((f) => f.change === null)).toBe(true);
+  });
+  it('two items with the same food in one option are not marked: the one entry cannot say which', () => {
+    const p = plan('DRAFT', { publishedAt: null });
+    const twin = {
+      ...p,
+      items: [item('t1', 0, 1, 'eggs', 100, 144, 0), item('t2', 0, 1, 'eggs', 60, 86, 1)],
+    };
+    const v = draft(diffOf([entry({})]), twin);
+    expect(v.meals[0]?.options[0]?.foods.map((f) => f.change)).toEqual([null, null]);
+  });
+});
+
+describe('an option with no range check (ADR-0001: no invented figure)', () => {
+  const unchecked: PlanDrift = {
+    ...drift(),
+    options: [
+      opt(0, 1, 1404, null, false),
+      opt(0, 2, 1190, 7, false),
+      opt(1, 1, 683, -12, false),
+      opt(2, 1, 94, 0, true),
+    ],
+  };
+  it('reads "not checked", never "out of range", with no mark and no Over or Under', () => {
+    const o = view(plan('PUBLISHED'), unchecked).meals[0]?.options[0];
+    expect(o?.mark).toBeNull();
+    expect(o?.label).toContain('1,404 kilocalories, not checked against its range');
+    expect(o?.label).not.toContain('out of range');
+    expect(o?.sheet.total).toEqual({ tone: 'none', text: 'Not checked', kcal: '1,404' });
+  });
+});
+
+describe('the changes read aloud (design 9.1)', () => {
+  it('lists every change in words, for aria-describedby; null when there are none', () => {
+    const d: PlanDiff = {
+      planId: 'p3',
+      live: { id: 'p2', version: 2 },
+      entries: [
+        {
+          mealIndex: 0,
+          option: 1,
+          slot: 'breakfast',
+          foodId: 'f-eggs',
+          foodName: 'eggs',
+          kind: 'portion',
+          fromGrams: 120,
+          toGrams: 100,
+          kcalDelta: 0,
+        },
+        {
+          mealIndex: 0,
+          option: 1,
+          slot: 'breakfast',
+          foodId: 'f-paratha',
+          foodName: 'paratha',
+          kind: 'added',
+          toGrams: 80,
+          kcalDelta: 0,
+        },
+        {
+          mealIndex: 0,
+          option: 1,
+          slot: 'breakfast',
+          foodId: 'f-toast',
+          foodName: 'toast',
+          kind: 'removed',
+          fromGrams: 40,
+          kcalDelta: 0,
+        },
+      ],
+    };
+    const v = view(plan('DRAFT', { publishedAt: null }), drift(), [], d);
+    expect(v.meals[0]?.options[0]?.changes).toBe('Eggs, was 120 g. Paratha, new. Toast, removed.');
+    expect(v.meals[0]?.options[1]?.changes).toBeNull();
+  });
+});
+
 describe('the option sheet (5.8, read-only)', () => {
   it('live: the meal target hint says a live plan cannot be edited; rows show the amount as text', () => {
     const s = view(plan('PUBLISHED')).meals[0]?.options[1]?.sheet;
