@@ -13,7 +13,7 @@ export const ClientPageSkeleton = ({ section }: { section: ClientPageSection }) 
   <View className="sk pg" aria-hidden>
     <View className="in" style={{ gridColumn: '1/-1' }}>
       <i style={{ width: '52%', height: 36, marginTop: 4 }} />
-      <i style={{ height: 40, borderRadius: 17, margin: '16px -8px 8px' }} />
+      <i className="sks" style={{ height: 40, borderRadius: 17, margin: '12px -12px 8px' }} />
     </View>
     {section === 'progress' ? (
       <View className="r-main">

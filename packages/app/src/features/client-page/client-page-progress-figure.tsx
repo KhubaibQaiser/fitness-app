@@ -29,7 +29,7 @@ export const ClientPageProgressFigure = ({
   const sl = p.slider;
   return (
     <View className="qfig">
-      <View className="qpb">
+      <View className="in qpb">
         <GdWeighInChart
           weighIns={[]}
           kind="ink"

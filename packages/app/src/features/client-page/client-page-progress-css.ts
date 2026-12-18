@@ -50,7 +50,7 @@ export const clientPageProgressCss = (T: string): string =>
   `${T} .qrbd p b{font-weight:650;}${T} .qrbd p+p{padding-top:8px;}${T} .qrbd p.q{color:var(--gd-ink2);}` +
   `${T} .qrbd .nl{display:flex;flex-direction:row;align-items:center;gap:6px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);padding-top:10px;}` +
   `${T} .qrbd .lnk{margin:8px 0 12px;}` +
-  `${T} .qtoday{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:36px;font:500 12px/16px var(--f-ui);}` +
+  `${T} .qtl>li.qtoday{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:36px;font:500 12px/16px var(--f-ui);}` +
   `${T} .qtoday::after{content:"";flex:1;height:1px;background:var(--gd-rule);}` +
   `${T} .qtoday i{flex:none;width:9px;height:9px;margin-left:-1px;border-radius:50%;background:var(--gd-lens);box-shadow:0 0 0 3px color-mix(in srgb,var(--gd-lens) 18%,transparent);}` +
   `${T} .qtoday small{font:inherit;font-weight:400;color:var(--gd-ink2);}` +
@@ -64,6 +64,10 @@ export const clientPageProgressCss = (T: string): string =>
   // From 1024: the figure block pins under the sections row (4), with two coats of the bar fill while it is stuck.
   `@media (min-width:1024px){` +
   `${T} .sk .qskp{height:264px;}` +
+  // The page skeleton's sections block on the desktop track (48 tall, 16 in); measured within 1 px of the loaded
+  // row and, on Progress, of the metric under it (s05c-shift.mjs).
+  `${T} .sk .sks{height:48px!important;margin:24px -8px 8px 8px!important;}` +
+  `${T} .sk.pg:has(>.r-main) .sks{margin-bottom:4px!important;}` +
   `${T} .qfig{position:sticky;top:var(--qtop,107px);z-index:4;margin:8px -12px 0;padding:8px 12px 12px;border-radius:0 0 20px 20px;transition:background-color var(--t-move),box-shadow var(--t-move);}` +
   `${T}.qstuck .qfig,${T}.qstuck .strip,${T}.qstuck .secw{background:linear-gradient(var(--gd-bar),var(--gd-bar)),var(--gd-bar);}` +
   `${T}.qstuck .qfig{-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 1px 0 var(--gd-edge),0 16px 24px -20px var(--gd-lift-sh);}` +
