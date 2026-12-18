@@ -14,8 +14,10 @@ const option = (over: Partial<PlanDeckOption> = {}): PlanDeckOption => ({
   removed: [],
   sub: null,
   kcal: '1,404',
+  target: '473',
+  seg: { name: 'Option A, in range', alert: null },
   mark: { tone: 'in', text: 'in range' },
-  label: 'Breakfast, option A: 100 g eggs. 1,404 kilocalories, in range',
+  label: 'Breakfast, option A: 100 g eggs. 1,404 of about 473 kilocalories, in range',
   changes: null,
   sheet: {
     title: 'Breakfast, option A',
@@ -25,17 +27,19 @@ const option = (over: Partial<PlanDeckOption> = {}): PlanDeckOption => ({
   },
   ...over,
 });
-const html = (o: PlanDeckOption) =>
-  renderToStaticMarkup(<PlanDeckOptionRow o={o} onOpen={() => undefined} />);
+const html = (o: PlanDeckOption, slide: 'r' | 'l' | null = null) =>
+  renderToStaticMarkup(<PlanDeckOptionRow o={o} slide={slide} onOpen={() => undefined} />);
 
-describe('PlanDeckOptionRow (design 5.5, direction A)', () => {
-  it('draws the letter disc, the energy with its unit, the amount and name, and the label', () => {
+describe('PlanDeckOptionRow (design 5.5, v5 17.6: the chosen option)', () => {
+  it('draws the figure against its target, the amount and name, and the label; no letter disc', () => {
     const h = html(option());
     expect(h).toContain('class="op"');
     expect(h).toContain(
-      'aria-label="Breakfast, option A: 100 g eggs. 1,404 kilocalories, in range"',
+      'aria-label="Breakfast, option A: 100 g eggs. 1,404 of about 473 kilocalories, in range"',
     );
-    expect(h).toContain('1,404 <span>kcal</span>');
+    expect(h).toContain('1,404 <small>of about 473 kcal</small>');
+    expect(h).not.toContain('class="l"');
+    expect(h).not.toContain('<li');
     expect(h).toContain('<span class="fa">100 g</span><span class="fn">Eggs</span>');
     expect(h).toContain('data-icon="check"');
     expect(h).not.toContain('aria-describedby');
@@ -56,6 +60,15 @@ describe('PlanDeckOptionRow (design 5.5, direction A)', () => {
     expect(h).toContain('class="op bad"');
     expect(h).toContain(
       '<small class="al">Contains peanut. Replace it before you publish.</small>',
+    );
+  });
+  it('without a target the figure reads "1,404 kcal"', () => {
+    expect(html(option({ target: null }))).toContain('1,404 <small>kcal</small>');
+  });
+  it('slides in from the side its letter lies on (17.11)', () => {
+    expect(html(option(), 'r')).toContain('class="op in-r"');
+    expect(html(option({ mark: { tone: 'off', text: '+7%' } }), 'l')).toContain(
+      'class="op ov in-l"',
     );
   });
   it('no mark: the plain tone and no mark element', () => {

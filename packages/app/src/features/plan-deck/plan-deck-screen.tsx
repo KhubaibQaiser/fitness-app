@@ -64,7 +64,12 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
           </View>
         </View>
       </GlassDeckSurface>
-      <PlanDeckMoreSheet open={m.more.open} onClose={m.more.close} onClassic={m.more.onClassic} />
+      <PlanDeckMoreSheet
+        open={m.more.open}
+        onClose={m.more.close}
+        onClassic={m.more.onClassic}
+        pdf={m.view?.pdf === true ? { busy: m.pdfBusy, error: m.pdfError, onPress: m.onPdf } : null}
+      />
       <PlanDeckOptionSheet sheet={m.sheet.shown} open={m.sheet.open} onClose={m.sheet.close} />
       <View aria-live="polite" className="sr">
         <Text key={m.say.n}>{m.say.text}</Text>

@@ -129,28 +129,28 @@ describe('signedPct (14.3: a true minus, "+" for over)', () => {
   });
 });
 
-describe('planDeckView head (5.3)', () => {
-  it('live: Version n, the Live chip, "since" the publish day, no line, the PDF action', () => {
+describe('planDeckView head (5.3, v5 17.3)', () => {
+  it('live: Version n and the Live chip only, no line; the PDF moves to More', () => {
     const v = view(plan('PUBLISHED'));
     expect(v.heading).toBe('Version 3');
     expect(v.chip).toEqual({ label: 'Live', tone: 'live' });
-    expect(v.caption).toBe('since 6 Aug');
+    expect(v.version).toBeNull();
+    expect(v).not.toHaveProperty('caption');
     expect(v.line).toBeNull();
     expect(v.pdf).toBe(true);
     expect(v.light).toBe('clear');
     expect(v.kcal).toBe('1,890');
   });
-  it('a named plan heads with its name and the caption starts with its version', () => {
+  it('a named plan heads with its name and keeps "version n" beside the chip', () => {
     const v = view(plan('PUBLISHED', { title: 'Ramadan plan' }));
     expect(v.heading).toBe('Ramadan plan');
-    expect(v.caption).toBe('version 3, since 6 Aug');
+    expect(v.version).toBe('version 3');
   });
-  it('a draft from a check-in: hollow Draft chip, the check-in day, the draft line, no PDF', () => {
+  it('a draft from a check-in: hollow Draft chip, the draft line, no PDF', () => {
     const v = view(
       plan('DRAFT', { checkIn: { id: 'ci', scheduledFor: '2026-07-30' }, publishedAt: null }),
     );
     expect(v.chip).toEqual({ label: 'Draft', tone: 'draft' });
-    expect(v.caption).toBe('from the 30 Jul check-in');
     expect(v.line).toEqual({
       text: 'The client cannot see this version until you publish.',
       warn: false,
@@ -158,7 +158,7 @@ describe('planDeckView head (5.3)', () => {
     expect(v.pdf).toBe(false);
     expect(v.light).toBe('draft');
   });
-  it('needs review: the flag chip, "live since", the warn line naming the allergens in conflict', () => {
+  it('needs review: the flag chip and the warn line naming the allergens in conflict', () => {
     const v = view(
       plan('NEEDS_REVIEW'),
       drift([
@@ -173,7 +173,6 @@ describe('planDeckView head (5.3)', () => {
       ]),
     );
     expect(v.chip).toEqual({ label: 'Needs review', tone: 'flag' });
-    expect(v.caption).toBe('live since 6 Aug');
     expect(v.light).toBe('flag');
     expect(v.line).toEqual({
       text: 'The dietary profile changed: peanut was added as a severe allergy. The plan is blocked until you review it.',
@@ -190,16 +189,13 @@ describe('planDeckView head (5.3)', () => {
   });
 });
 
-describe('planDeckView meals and options (5.4, 5.5)', () => {
-  it('meals follow the pattern, with "about N kcal" from the API', () => {
+describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
+  it('meals follow the pattern; the title is the name alone (O417)', () => {
     const v = view(plan('PUBLISHED'));
-    expect(v.meals.map((m) => [m.name, m.about])).toEqual([
-      ['Breakfast', 'about 473 kcal'],
-      ['Lunch', 'about 662 kcal'],
-      ['Snack', 'about 227 kcal'],
-    ]);
+    expect(v.meals.map((m) => m.name)).toEqual(['Breakfast', 'Lunch', 'Snack']);
+    expect(v.meals[0]).not.toHaveProperty('about');
   });
-  it('options are lettered, their foods in position order, energy and mark from the drift', () => {
+  it('options are lettered, their foods in position order, energy against its target and mark from the drift', () => {
     const [breakfast, lunch] = view(plan('PUBLISHED')).meals;
     const [a, b] = breakfast?.options ?? [];
     expect(a?.letter).toBe('A');
@@ -210,12 +206,32 @@ describe('planDeckView meals and options (5.4, 5.5)', () => {
     ]);
     expect(a?.removed).toEqual([]);
     expect(a?.kcal).toBe('1,404');
+    // O417: "612 of about 640 kcal", the target from the drift's `aboutKcal`.
+    expect(a?.target).toBe('473');
     expect(a?.mark).toEqual({ tone: 'in', text: 'in range' });
     expect(a?.label).toBe(
-      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 kilocalories, in range',
+      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 of about 473 kilocalories, in range',
     );
     expect(b?.mark).toEqual({ tone: 'off', text: '+7%' });
     expect(lunch?.options[0]?.mark).toEqual({ tone: 'off', text: '−12%' });
+  });
+  it('each option names its segment and carries its problem to it, so a hidden one is never missed (17.6)', () => {
+    const [breakfast] = view(plan('PUBLISHED')).meals;
+    const [a, b] = breakfast?.options ?? [];
+    expect(a?.seg).toEqual({ name: 'Option A, in range', alert: null });
+    expect(b?.seg).toEqual({ name: 'Option B, out of range', alert: 'over' });
+  });
+  it('without a target the figure stands alone: "612 kcal"', () => {
+    const d = drift();
+    const v = view(plan('PUBLISHED'), {
+      ...d,
+      options: d.options.map((o) => ({ ...o, aboutKcal: null })),
+    });
+    const a = v.meals[0]?.options[0];
+    expect(a?.target).toBeNull();
+    expect(a?.label).toBe(
+      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 kilocalories, in range',
+    );
   });
   it('an option with an allergen of the client says so in the row and its sheet', () => {
     const v = view(
@@ -235,17 +251,14 @@ describe('planDeckView meals and options (5.4, 5.5)', () => {
     expect(snack?.mark).toEqual({ tone: 'allergy', text: 'allergy' });
     expect(snack?.sub).toBe('Contains peanut. Replace it before you publish.');
     expect(snack?.label.endsWith('contains an allergen')).toBe(true);
+    expect(snack?.seg).toEqual({ name: 'Option A, contains an allergen', alert: 'flag' });
     expect(snack?.sheet.rows[0]?.allergen).toBe(
       'Contains peanut, a severe allergy for this client.',
     );
   });
-  it('a plan without a pattern takes its meals from its items, with no "about"', () => {
+  it('a plan without a pattern takes its meals from its items', () => {
     const v = view({ ...plan('PUBLISHED'), meals: [] });
-    expect(v.meals.map((m) => [m.name, m.about])).toEqual([
-      ['Breakfast', null],
-      ['Lunch', null],
-      ['Snack', null],
-    ]);
+    expect(v.meals.map((m) => m.name)).toEqual(['Breakfast', 'Lunch', 'Snack']);
   });
   it('an option the drift does not know is a broken read, not a blank row', () => {
     const d = drift();
@@ -285,7 +298,7 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
     ]);
     expect(a?.removed).toEqual([{ key: 'f-toast', amount: '40 g', name: 'Toast' }]);
     expect(a?.label).toBe(
-      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 kilocalories, in range. 3 changes from version 2',
+      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 of about 473 kilocalories, in range. 3 changes from version 2',
     );
     expect(v.meals[0]?.options[1]?.foods[0]?.change).toBeNull();
     expect(v.meals[1]?.options[0]?.removed).toEqual([
@@ -348,7 +361,9 @@ describe('calories in range, a macro off (owner O404, 2b): no percentage', () =>
     const v = view(plan('PUBLISHED'), macro);
     const a = v.meals[0]?.options[0];
     expect(a?.mark).toEqual({ tone: 'off', text: 'macros off' });
-    expect(a?.label).toContain('1,404 kilocalories, calories in range, macros out of range');
+    expect(a?.label).toContain(
+      '1,404 of about 473 kilocalories, calories in range, macros out of range',
+    );
     expect(a?.sheet.total).toEqual({ tone: 'off', text: 'Macros out of range', kcal: '1,404' });
     expect(v.meals[0]?.options[1]?.mark).toEqual({ tone: 'off', text: 'macros off' });
   });
@@ -373,7 +388,8 @@ describe('an option with no range check (ADR-0001: no invented figure)', () => {
   it('reads "not checked", never "out of range", with no mark and no Over or Under', () => {
     const o = view(plan('PUBLISHED'), unchecked).meals[0]?.options[0];
     expect(o?.mark).toBeNull();
-    expect(o?.label).toContain('1,404 kilocalories, not checked against its range');
+    expect(o?.label).toContain('1,404 of about 473 kilocalories, not checked against its range');
+    expect(o?.seg).toEqual({ name: 'Option A, not checked against its range', alert: null });
     expect(o?.label).not.toContain('out of range');
     expect(o?.sheet.total).toEqual({ tone: 'none', text: 'Not checked', kcal: '1,404' });
   });
@@ -440,6 +456,99 @@ describe('the option sheet (5.8, read-only)', () => {
     const s = view(plan('DRAFT')).meals[1]?.options[0]?.sheet;
     expect(s?.hint).toBe('This meal should come to about 662 kcal, give or take 5%.');
     expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: '683' });
+  });
+});
+
+describe('Versions and their dates (5.6, v5 17.5)', () => {
+  const NOW = new Date('2026-09-10T12:00:00+05:00');
+  const summary = (
+    version: number,
+    status: PlanWithItems['plan']['status'],
+    publishedAt: string | null,
+  ) => ({
+    id: `p${version}`,
+    version,
+    title: null,
+    status,
+    targets: plan('PUBLISHED').plan.targets,
+    publishedAt,
+  });
+  const versions = (p: PlanWithItems, plans: ReturnType<typeof summary>[]) =>
+    planDeckView({ detail: detail({ plans }), plan: p, drift: drift(), now: NOW }).versions;
+
+  it('the live row opens with "Since" its date, the replaced ones with their span, newest first', () => {
+    expect(
+      versions(plan('PUBLISHED'), [
+        summary(1, 'SUPERSEDED', '2026-06-01T09:00:00+05:00'),
+        summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00'),
+        summary(2, 'SUPERSEDED', '2026-07-02T09:00:00+05:00'),
+      ]),
+    ).toEqual([
+      {
+        key: 'p3',
+        name: 'Version 3',
+        chip: { label: 'Live', tone: 'live' },
+        line: 'Since 6 Aug · 5 weeks',
+        draft: false,
+      },
+      { key: 'p2', name: 'Version 2', chip: null, line: '2 Jul to 6 Aug · 5 weeks', draft: false },
+      { key: 'p1', name: 'Version 1', chip: null, line: '1 Jun to 2 Jul · 4 weeks', draft: false },
+    ]);
+  });
+  it('a live version 1 still shows, so its date is never lost; under a week counts days', () => {
+    expect(
+      versions(plan('PUBLISHED', { version: 1, id: 'p1' }), [
+        summary(1, 'PUBLISHED', '2026-09-07T09:00:00+05:00'),
+      ]),
+    ).toEqual([
+      {
+        key: 'p1',
+        name: 'Version 1',
+        chip: { label: 'Live', tone: 'live' },
+        line: 'Since 7 Sep · 3 days',
+        draft: false,
+      },
+    ]);
+  });
+  it('an open draft comes first and says where it came from; a discarded one is left out', () => {
+    const rows = versions(
+      plan('DRAFT', {
+        id: 'p4',
+        version: 4,
+        publishedAt: null,
+        checkIn: { id: 'ci', scheduledFor: '2026-07-30' },
+      }),
+      [
+        summary(5, 'ARCHIVED', null),
+        summary(4, 'DRAFT', null),
+        summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00'),
+      ],
+    );
+    expect(rows?.map((r) => [r.name, r.chip?.label ?? null, r.line, r.draft])).toEqual([
+      ['Version 4', 'Draft', 'From the 30 Jul check-in, not published yet', true],
+      ['Version 3', 'Live', 'Since 6 Aug · 5 weeks', false],
+    ]);
+  });
+  it('a draft not from a check-in says only that it is not published', () => {
+    const rows = versions(plan('DRAFT', { id: 'p4', version: 4, publishedAt: null }), [
+      summary(4, 'DRAFT', null),
+      summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00'),
+    ]);
+    expect(rows?.[0]?.line).toBe('Not published yet');
+  });
+  it('needs review keeps its live date under its own chip', () => {
+    const rows = versions(plan('NEEDS_REVIEW'), [
+      summary(3, 'NEEDS_REVIEW', '2026-08-06T09:00:00+05:00'),
+    ]);
+    expect(rows?.[0]?.chip).toEqual({ label: 'Needs review', tone: 'flag' });
+    expect(rows?.[0]?.line).toBe('Since 6 Aug · 5 weeks');
+  });
+  it('nothing published yet: no Versions well', () => {
+    expect(
+      versions(plan('DRAFT', { version: 1, id: 'p1', publishedAt: null }), [
+        summary(1, 'DRAFT', null),
+      ]),
+    ).toBeNull();
   });
 });
 

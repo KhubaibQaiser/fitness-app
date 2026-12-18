@@ -23,6 +23,7 @@ import {
   planDeckState,
   planDeckView,
   planSafety,
+  type PlanDeckMeal,
 } from './plan-deck-view';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
@@ -63,6 +64,10 @@ export const usePlanDeck = (clientId: string) => {
   const [sheet, setSheet] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Each meal's chosen option and the side the last switch came from (17.6, 17.11): kept while the page is open.
+  const [chosen, setChosen] = useState<Readonly<Record<string, { key: string; slide: 'r' | 'l' }>>>(
+    {},
+  );
   // A counter keys the live region, so the same words said twice are announced twice.
   const [said, setSaid] = useState({ text: '', n: 0 });
   const setSay = (text: string) => setSaid((p) => ({ text, n: p.n + 1 }));
@@ -217,6 +222,14 @@ export const usePlanDeck = (clientId: string) => {
     }
   };
 
+  const chosenOf = (meal: PlanDeckMeal): string => {
+    const c = chosen[meal.key]?.key;
+    // A for every meal on arrival (O416, open point 45); a key the plan no longer holds falls back to A too.
+    return c !== undefined && meal.options.some((o) => o.key === c)
+      ? c
+      : (meal.options[0]?.key ?? '');
+  };
+
   const shown = view?.meals.flatMap((m) => m.options).find((o) => o.key === sheet) ?? null;
 
   return {
@@ -243,6 +256,17 @@ export const usePlanDeck = (clientId: string) => {
       set: (v: string) => {
         setReason(v);
         if (reasonError !== '') setReasonError('');
+      },
+    },
+    options: {
+      chosen: chosenOf,
+      slide: (mealKey: string) => chosen[mealKey]?.slide ?? null,
+      choose: (meal: PlanDeckMeal, key: string) => {
+        const from = meal.options.findIndex((o) => o.key === chosenOf(meal));
+        const to = meal.options.findIndex((o) => o.key === key);
+        if (to < 0 || to === from) return;
+        setChosen((c) => ({ ...c, [meal.key]: { key, slide: to > from ? 'r' : 'l' } }));
+        setSay(`${meal.name}, option ${meal.options[to]?.letter ?? ''}`);
       },
     },
     sheet: {

@@ -22,7 +22,7 @@ const { planDeckWebCss } = await import('./plan-deck-web-css');
 const view = {
   heading: 'Plan',
   chip: { tone: 'live', label: 'Live' },
-  caption: 'since 1 Dec',
+  version: null,
   kcal: 2000,
   barName: 'bar',
   macros: [{ id: 'protein', kcal: 1, grams: 1 }],
@@ -38,12 +38,10 @@ const blocks = (html: string) =>
     .filter((c) => /^(pl-h|metric|mbar|sk-key|mac|pl-w)$/.test(c ?? ''));
 
 describe("the head's loading skeleton matches the loaded head (owner ruling O410, design 6)", () => {
-  it('draws the head wrappers in the head order: name and status, energy, bar, key, actions', () => {
-    const loaded = blocks(
-      renderToStaticMarkup(
-        <PlanDeckHead v={view} pdfBusy={false} pdfError={null} onPdf={() => undefined} />,
-      ),
-    ).map((c) => (c === 'mac' ? 'sk-key' : c));
+  it("draws a draft head's wrappers in its order: name and status, energy, bar, key, line", () => {
+    const loaded = blocks(renderToStaticMarkup(<PlanDeckHead v={view} />)).map((c) =>
+      c === 'mac' ? 'sk-key' : c,
+    );
     expect(loaded).toEqual(['pl-h', 'metric', 'mbar', 'sk-key', 'pl-w']);
     const skeleton = blocks(renderToStaticMarkup(<PlanDeckSkeletonHead n={0} />));
     expect(skeleton).toEqual(['pl-h', 'metric', 'mbar', 'sk-key', 'pl-w']);

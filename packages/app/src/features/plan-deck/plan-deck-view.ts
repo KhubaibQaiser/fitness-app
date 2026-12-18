@@ -56,6 +56,10 @@ export type PlanDeckOption = {
   removed: readonly { key: string; amount: string; name: string }[];
   sub: string | null;
   kcal: string;
+  /** The meal's target for this option, "640" in "612 of about 640 kcal" (O417); null without one. */
+  target: string | null;
+  /** Its segment in the meal's option control (17.6): the name, and the problem it carries while hidden. */
+  seg: { name: string; alert: 'over' | 'flag' | null };
   mark: { tone: Tone; text: string } | null;
   label: string;
   /** The draft's changes in words, read by assistive tech through `aria-describedby`; null with none. */
@@ -66,8 +70,17 @@ export type PlanDeckOption = {
 export type PlanDeckMeal = {
   key: string;
   name: string;
-  about: string | null;
   options: readonly PlanDeckOption[];
+};
+
+/** A row of "Versions and how they went" (5.6, v5 17.5): its dates now; its results wait on part 7. */
+export type PlanDeckVersionRow = {
+  key: string;
+  name: string;
+  chip: { label: string; tone: 'live' | 'flag' | 'draft' } | null;
+  line: string;
+  /** The open draft, first and disabled. */
+  draft: boolean;
 };
 
 export type PlanDeckView = ReturnType<typeof planDeckView>;
@@ -80,19 +93,58 @@ const CHIP = {
   ARCHIVED: { label: 'Archived', tone: 'draft' },
 } as const;
 
-const caption = (p: PlanWithItems['plan']): string => {
-  const since = p.publishedAt === null ? null : formatDate(p.publishedAt);
-  const words =
-    p.status === 'PUBLISHED' && since !== null
-      ? `since ${since}`
-      : p.status === 'NEEDS_REVIEW' && since !== null
-        ? `live since ${since}`
-        : p.checkIn !== null
-          ? `from the ${formatDate(p.checkIn.scheduledFor)} check-in`
-          : daysAgo(p.createdAt) === 0
-            ? 'made today'
-            : `made ${formatDate(p.createdAt)}`;
-  return p.title === null ? words : `version ${p.version}, ${words}`;
+/** "3 days", "5 weeks": whole weeks once a week has passed. */
+const span = (from: string, to: Date): string => {
+  const d = Math.max(0, daysAgo(from, to));
+  return d < 7 ? plural(d, 'day') : plural(Math.floor(d / 7), 'week');
+};
+
+/**
+ * Versions (5.6, 17.5): shown once a version has been published, newest first. The live row opens "Since {date}",
+ * a replaced one "{from} to {to}", the next publish being its end; an open draft comes first. Discarded drafts are
+ * not versions the client had, so they are left out.
+ */
+const versionRows = (
+  plans: ClientDetail['plans'],
+  shown: PlanWithItems['plan'],
+  now: Date,
+): PlanDeckVersionRow[] | null => {
+  if (!plans.some((v) => v.publishedAt !== null)) return null;
+  const newest = [...plans].sort((a, b) => b.version - a.version);
+  return newest.flatMap((v, i): PlanDeckVersionRow[] => {
+    const name = `Version ${v.version}`;
+    if (v.status === 'DRAFT') {
+      const checkIn = v.id === shown.id ? shown.checkIn : null;
+      return [
+        {
+          key: v.id,
+          name,
+          chip: CHIP.DRAFT,
+          line:
+            checkIn === null
+              ? 'Not published yet'
+              : `From the ${formatDate(checkIn.scheduledFor)} check-in, not published yet`,
+          draft: true,
+        },
+      ];
+    }
+    if (v.publishedAt === null) return [];
+    const end =
+      [...newest.slice(0, i)].reverse().find((n) => n.publishedAt !== null)?.publishedAt ?? null;
+    const current = v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW';
+    return [
+      {
+        key: v.id,
+        name,
+        chip: v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW' ? CHIP[v.status] : null,
+        line:
+          current || end === null
+            ? `Since ${formatDate(v.publishedAt)} · ${span(v.publishedAt, now)}`
+            : `${formatDate(v.publishedAt)} to ${formatDate(end)} · ${span(v.publishedAt, new Date(end))}`,
+        draft: false,
+      },
+    ];
+  });
 };
 
 const grams = (g: number) => `${g} g`;
@@ -126,12 +178,15 @@ export const planDeckView = ({
   plan: p,
   drift,
   diff = null,
+  now = new Date(),
 }: {
   detail: ClientDetail;
   plan: PlanWithItems;
   drift: PlanDrift;
   /** The draft's changes from the live version; marks show only on a draft that has one. */
   diff?: PlanDiff | null;
+  /** Today, for the versions' spans; a test pins it. */
+  now?: Date;
 }) => {
   const t = p.plan.targets;
   const e = macroEnergyShares(t);
@@ -162,6 +217,8 @@ export const planDeckView = ({
       const bad = conflicts.filter((c) => c.mealIndex === m.mealIndex && c.day === n);
       const allergen = bad[0] === undefined ? null : allergenWord(bad[0].allergen);
       const kcal = thousands.format(d.kcal);
+      const target = d.aboutKcal === null ? null : thousands.format(d.aboutKcal);
+      const figure = target === null ? kcal : `${kcal} of about ${target}`;
       // Calories within the tolerance but not in range: a macro is off. No percentage then (owner O404: the
       // kcal's "+3%" or "0%" would say nothing true); naming the macro is part 3's.
       const macrosOff = !d.inRange && d.offPct !== null && Math.abs(d.offPct) <= tol;
@@ -228,9 +285,14 @@ export const planDeckView = ({
         removed,
         sub: allergen === null ? null : `Contains ${allergen}. Replace it before you publish.`,
         kcal,
+        target,
+        seg: {
+          name: `Option ${letter}, ${state}`,
+          alert: mark === null || mark.tone === 'in' ? null : mark.tone === 'off' ? 'over' : 'flag',
+        },
         mark,
         changes: changeWords.length === 0 ? null : `${changeWords.join('. ')}.`,
-        label: `${name}, option ${letter}: ${items.map(foodText).join(', ')}. ${kcal} kilocalories, ${state}${changed === 0 || from === null ? '' : `. ${plural(changed, 'change')} from version ${from.version}`}`,
+        label: `${name}, option ${letter}: ${items.map(foodText).join(', ')}. ${figure} kilocalories, ${state}${changed === 0 || from === null ? '' : `. ${plural(changed, 'change')} from version ${from.version}`}`,
         sheet: {
           title: `${name}, option ${letter}`,
           hint:
@@ -264,12 +326,7 @@ export const planDeckView = ({
         },
       };
     });
-    return {
-      key: String(m.mealIndex),
-      name,
-      about: m.about === null ? null : `about ${thousands.format(m.about)} kcal`,
-      options,
-    };
+    return { key: String(m.mealIndex), name, options };
   });
 
   const inConflict = [...new Set(conflicts.map((c) => allergenWord(c.allergen)))];
@@ -289,7 +346,8 @@ export const planDeckView = ({
   return {
     heading: p.plan.title ?? `Version ${p.plan.version}`,
     chip: CHIP[p.plan.status],
-    caption: caption(p.plan),
+    // With a name, the number stays beside the chip (17.3); the dates are in Versions.
+    version: p.plan.title === null ? null : `version ${p.plan.version}`,
     kcal: thousands.format(t.kcal),
     macros: [
       { id: 'protein', grams: t.proteinG, kcal: e.protein.kcal },
@@ -308,6 +366,7 @@ export const planDeckView = ({
           : ('draft' as const),
     safety: planSafety(detail),
     meals,
+    versions: versionRows(detail.plans, p.plan, now),
     keptOut: [
       severe.length > 0
         ? {

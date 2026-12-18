@@ -1041,6 +1041,7 @@ Introduced by the client page, each a few values.
 | `dl`     | Client page | `<path d="M12 4.500v11M7 11l5 5 5-5M5 19.500h14"/>`                                                                                                                                                                                                          |
 | `target` | Client page | `<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01" stroke-width="2.6"/>`                                                                                                                                                |
 | `path`   | Client page | `<path d="M4 18c3 0 4-3 6-6s3-6 6-6h4M16.500 3l3.500 3-3.500 3"/>`                                                                                                                                                                                           |
+| `trend`  | Plan        | `<path d="M4 19.500h16.500M5 15l4.500-5 3.500 3 6-7.500M15 5.500h4v4"/>` (the Versions well, plan design 5.6)                                                                                                                                                |
 
 Which `left` and which `plus` the build keeps as the one shared symbol is not specified in the prototypes (open point 36).
 

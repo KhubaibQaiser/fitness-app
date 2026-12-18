@@ -14,17 +14,37 @@ describe('the Plan web CSS', () => {
   it('reduced motion hides the outgoing stage word instead of leaving it on top (7.10)', () => {
     expect(planDeckWebCss()).toContain('.gd-pl.rm .roll .r-out{display:none;}');
   });
-  it('the desktop pane stops at the drawn 1,176 px and leaves the rest to the sky (O346 item 2)', () => {
-    expect(planDeckWebCss()).toContain('max(16px,calc(100% - 1424px))');
+  it('the desktop pane starts where the content starts, beside the full or compact sidebar, and stops at 1,176 px (O346 item 2)', () => {
+    const css = planDeckWebCss();
+    expect(css).not.toContain('248px');
+    // The ground sets `--pl-start` from `useGdContentStart()`: 248, or 96 beside the compact sidebar.
+    expect(css).toContain(
+      '.gd-pl .pane{inset:16px max(16px,calc(100% - var(--pl-start) - 1176px)) 16px var(--pl-start);}',
+    );
   });
-  it("direction A (O401): from 1024 the meals stack in one column and a meal's options sit side by side", () => {
+  it('v5 (17.2): from 1024 the details go on the right, 300 wide, then 360 from 1280; the meals stay one column', () => {
     const css = planDeckWebCss();
     const desk = css.slice(css.indexOf('@media (min-width:1024px)'));
     expect(desk).toContain('.gd-pl .meals{display:flex;flex-direction:column;');
     expect(desk).toContain(
-      '.gd-pl .ops{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));}',
+      '.gd-pl .pg{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:24px;align-items:start;}',
     );
-    expect(desk).not.toContain('repeat(2,minmax(0,1fr))');
+    expect(desk).toContain('.gd-pl .pg>.r-side{grid-column:2;grid-row:1/span 3;margin-top:16px;}');
+    const wide = css.slice(css.indexOf('@media (min-width:1280px)'));
+    expect(wide).toContain('.gd-pl .pg{grid-template-columns:minmax(0,1fr) 360px;}');
+    // Direction A's side-by-side options are gone (tabs, 17.6).
+    expect(css).not.toContain('.ops');
+    expect(css).not.toContain('repeat(var(--n)');
+  });
+  it('v5 (17.6, 17.11): the option row and the 12 px slide, which stops under reduced motion', () => {
+    const css = planDeckWebCss();
+    expect(css).toContain(
+      '.gd-pl .sw5{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:44px;padding-top:4px;}',
+    );
+    expect(css).toContain('@keyframes gdpl-swr{from{opacity:0;transform:translateX(12px);}}');
+    expect(css).toContain('.gd-pl.rm .op.in-r,.gd-pl.rm .op.in-l{animation:none;}');
+    const mq = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
+    expect(mq.slice(0, mq.indexOf('}}') + 2)).toContain('.gd-pl .op.in-r,.gd-pl .op.in-l');
   });
   it('the option sheet lets a food name wrap instead of cutting it (O401)', () => {
     const css = planDeckWebCss();
@@ -36,11 +56,11 @@ describe('the Plan web CSS', () => {
   it("a changed amount's plate stays one line tall when the food's name wraps to two (seen on PR 440's pictures)", () => {
     expect(planDeckWebCss()).toMatch(/\.gd-pl \.op \.fa\.ch\{[^}]*align-self:start;/);
   });
-  it('under prefers-reduced-motion the rise, the skeleton pulse and the stage dot stop (7.10)', () => {
+  it('under prefers-reduced-motion the rise, the skeleton pulse, the stage dot and the option slide stop (7.10)', () => {
     const css = planDeckWebCss();
     const mq = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
     expect(mq.slice(0, mq.indexOf('}}') + 2)).toBe(
-      '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .skel i,.gd-pl .stage-l .dot{animation:none;}}',
+      '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .skel i,.gd-pl .stage-l .dot,.gd-pl .op.in-r,.gd-pl .op.in-l{animation:none;}}',
     );
   });
 });

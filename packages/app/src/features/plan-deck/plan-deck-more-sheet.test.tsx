@@ -19,21 +19,40 @@ vi.mock('../../glass-deck/gd-sheet', () => ({
     ) : null,
 }));
 
-describe('the More sheet (O404: the classic editor stays reachable until part 5)', () => {
-  it('holds one row, "Edit in the classic editor"', () => {
-    const h = renderToStaticMarkup(
-      <PlanDeckMoreSheet open onClose={() => undefined} onClassic={() => undefined} />,
-    );
+const sheet = (open: boolean, pdf: { busy: boolean; error: string | null } | null = null) =>
+  renderToStaticMarkup(
+    <PlanDeckMoreSheet
+      open={open}
+      onClose={() => undefined}
+      onClassic={() => undefined}
+      pdf={pdf === null ? null : { ...pdf, onPress: () => undefined }}
+    />,
+  );
+
+describe('the More sheet (O404: the classic editor stays reachable until part 5; v5 17.4)', () => {
+  it('a draft: one row, "Edit in the classic editor", and no PDF (O416, open point 37)', () => {
+    const h = sheet(true);
     expect(h).toContain('aria-label="More actions"');
     expect(h).toContain('Edit in the classic editor');
+    expect(h).not.toContain('Download as PDF');
     expect(h.match(/<button/g)).toHaveLength(1);
   });
+  it('a live plan adds "Download as PDF" with its small line', () => {
+    const h = sheet(true, { busy: false, error: null });
+    expect(h.match(/<button/g)).toHaveLength(2);
+    expect(h).toContain('data-icon="dl"');
+    expect(h).toContain('Download as PDF<small>The version the client follows</small>');
+    expect(h).toContain('aria-busy="false"');
+    expect(h).not.toContain('role="alert"');
+  });
+  it('the PDF row shows the busy state, and a failed download says so under it (moved from the head)', () => {
+    expect(sheet(true, { busy: true, error: null })).toContain('aria-busy="true"');
+    expect(sheet(true, { busy: false, error: "Couldn't prepare the PDF. Try again." })).toContain(
+      `<p class="pl-e" role="alert">Couldn&#x27;t prepare the PDF. Try again.</p>`,
+    );
+  });
   it('draws nothing while closed', () => {
-    expect(
-      renderToStaticMarkup(
-        <PlanDeckMoreSheet open={false} onClose={() => undefined} onClassic={() => undefined} />,
-      ),
-    ).toBe('');
+    expect(sheet(false)).toBe('');
   });
 });
 

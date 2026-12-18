@@ -2,8 +2,11 @@ import { cssBezier, GD_BEZIER, GD_MS, gdFontFace } from '@gymos/ui';
 
 export const PLAN_DECK_STYLE_HREF = 'gd-plan-deck';
 
-/** The desktop pane (3.2, O346 item 2): from x 248 to 16 from the right, at most the 1,176 drawn at 1440. */
-export const PLAN_PANE = { start: 248, edge: 16, maxWidth: 1176, column: 520 } as const;
+/**
+ * The desktop pane (3.2, O346 item 2): from where the shell's content starts (`--pl-start`, set by the ground from
+ * `useGdContentStart()`: 248, or 96 beside the compact sidebar) to 16 from the right, at most the 1,176 drawn at 1440.
+ */
+export const PLAN_PANE = { edge: 16, maxWidth: 1176, column: 520 } as const;
 
 /**
  * Web: the Plan screen's stylesheet (docs/revamp/design/plan/design.md 3 to 9), the approved prototype's rules
@@ -71,48 +74,57 @@ export const planDeckWebCss = (): string => {
     `${T} .pl-w{margin-top:16px;color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
     `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
     `${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
-    `${T} .pl-a{display:flex;flex-direction:row;gap:8px;margin-top:16px;}` +
+    // The option sheet's Done (5.8).
     `${T} .act{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:500;white-space:nowrap;padding:0 16px;color:var(--gd-ink);` +
     `transition:transform ${GD_MS.release}ms ${cssBezier(GD_BEZIER.controlFallback)};}` +
     `${T} .act:active{transform:scale(.96);transition-duration:${GD_MS.press}ms;transition-timing-function:ease-out;}` +
-    `${T} .act[aria-busy=true]{opacity:.6;cursor:default;}` +
-    `${T} .pl-e{margin-top:8px;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}${T} .pl-e:empty{margin:0;}` +
+    `${T} .act:focus-visible{outline-offset:-4px;}` +
     `${T} .quiet{background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
-    `${T} .pl-a .act{height:46px;border-radius:14px;font-size:15px;}${T} .act.ic{flex:none;width:46px;padding:0;}${T} .act:focus-visible{outline-offset:-4px;}` +
+    // A failed PDF download, said under its More row (17.4).
+    `${T} .pl-e{margin:4px 16px 0;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}` +
     // The page's regions (3.1, 3.2).
     `${T} .r-main,${T} .r-side{display:flex;flex-direction:column;gap:8px;margin-top:20px;}` +
     // A meal (5.4) and its option rows (5.5).
     `${T} .meal+.meal{margin-top:12px;}` +
     `${T} .m-h{display:flex;flex-direction:row;align-items:baseline;gap:8px;min-height:24px;margin-bottom:6px;}` +
     `${T} .m-h b{font:650 18px/24px var(--f-display);letter-spacing:-.01em;}` +
-    `${T} .m-h span{margin-inline-start:auto;font-size:13px;line-height:20px;color:var(--gd-ink2);font-variant-numeric:tabular-nums;}` +
     `${T} .well{flex:none;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);}` +
     `${T} .well.flat{padding:4px 16px;}` +
-    `${T} .ops li{border-top:1px solid var(--gd-rule);}${T} .ops li:first-child{border-top:0;}` +
-    // Direction A (O401): each option a card, its letter, energy and mark on one line, then its foods one per line
-    // with the amount in its own column; the change marks of a draft sit on the food (shared 9.55).
+    // v5 (17.6, O417): the option row, the compact range control sized to its letters, no rule line, 6 above the option.
+    `${T} .sw5{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:44px;padding-top:4px;}` +
+    `${T} .sw5+.op{padding-top:6px;}` +
+    // The chosen option (17.6): its figure against its target and mark on one line, then its foods one per line with
+    // the amount in its own column (no letter disc, no indent); the change marks of a draft sit on the food (9.55).
     `${T} .op{width:100%;display:flex;flex-direction:column;gap:8px;padding:12px 0 14px;text-align:start;border-radius:10px;font-size:14px;line-height:20px;color:var(--gd-ink);}` +
     `${T} .op:focus-visible{outline-offset:2px;}` +
     `${T} .op .oh{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:28px;}` +
-    `${T} .op .l{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:650 13px/1 var(--f-display);background:var(--gd-thumb);box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge);}` +
     `${T} .op .kc{font-weight:650;font-size:15px;font-variant-numeric:tabular-nums;}` +
-    `${T} .op .kc span{font-weight:400;font-size:13px;color:var(--gd-ink2);}` +
+    `${T} .op .kc small{font:400 13px/20px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .op .mk{display:flex;flex-direction:row;align-items:center;gap:4px;margin-inline-start:auto;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);white-space:nowrap;}` +
     `${T} .op.ov .mk{color:var(--gd-over);}${T} .op.bad .mk{color:var(--gd-flag);}` +
-    `${T} .op .fg{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;margin-inline-start:40px;}` +
+    `${T} .op .fg{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;}` +
     `${T} .op .fa{color:var(--gd-ink2);font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap;}` +
     `${T} .op .fn{font-weight:500;min-width:0;text-wrap:pretty;}` +
     `${T} .op .fa.ch{justify-self:end;align-self:start;padding:0 6px;margin-inline-end:-6px;border-radius:7px;color:var(--gd-ink);background:color-mix(in srgb,var(--gd-draft) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gd-draft) 30%,transparent);}` +
     `${T} .op .fg small{font:500 12px/16px var(--f-ui);color:var(--gd-ink2);margin-inline-start:6px;white-space:nowrap;}` +
     `${T} .op .fg small.dl{color:var(--gd-draft);}` +
     `${T} .op .fg s{color:var(--gd-ink2);text-decoration-thickness:1.5px;}` +
-    `${T} .op .al{display:block;margin-inline-start:40px;font:500 13px/18px var(--f-ui);color:var(--gd-flag);}` +
+    `${T} .op .al{display:block;font:500 13px/18px var(--f-ui);color:var(--gd-flag);}` +
+    // Switching options (17.11): the new one slides 12 px in from the side its letter lies on, 240 ms `out`.
+    `@keyframes gdpl-swr{from{opacity:0;transform:translateX(12px);}}@keyframes gdpl-swl{from{opacity:0;transform:translateX(-12px);}}` +
+    `${T} .op.in-r{animation:gdpl-swr ${GD_MS.move}ms var(--out);}${T} .op.in-l{animation:gdpl-swl ${GD_MS.move}ms var(--out);}` +
+    `[dir=rtl] ${T} .op.in-r{animation-name:gdpl-swl;}[dir=rtl] ${T} .op.in-l{animation-name:gdpl-swr;}` +
     `@media (hover:hover){${T} .op:hover .fn{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gd-rule);}}` +
     // The side's wells (5.6): key-value rows.
     `${T} .kv>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font-size:14px;line-height:20px;border-top:1px solid var(--gd-rule);}` +
     `${T} .kv>div:first-child{border-top:0;}${T} .kv dt{color:var(--gd-ink2);flex:none;}${T} .kv dd{font-weight:500;min-width:0;text-align:end;text-wrap:pretty;}` +
     `${T} .lnk{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;font:500 13px/20px var(--f-ui);color:var(--gd-ink);border-radius:8px;}` +
     `${T} .lnk::after{content:"";position:absolute;inset:-8px;}${T} .lnk:focus-visible{outline-offset:3px;}` +
+    // Versions (5.6, 17.5): a list well, its heading padded 8 at the top; each row the version and its dates.
+    `${T} .gd-well.vw{padding:4px 16px;}${T} .vw .wh{padding-top:8px;}` +
+    `${T} .vs{margin:0;padding:0;list-style:none;}${T} .vs li+li{border-top:1px solid var(--gd-rule);}` +
+    `${T} .vr{display:flex;flex-direction:column;justify-content:center;padding:10px 0;min-height:60px;font-size:14px;line-height:20px;}` +
+    `${T} .vr b{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500;}${T} .vr span{color:var(--gd-ink2);}` +
     `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:4px;}${T} .gd-well .hrow .wh{margin:0;}${T} .gd-well .hrow .lnk{margin-inline-start:auto;}` +
     // The in-flow notes (6, shared 9.27's `.mt`) and their fields (5.10's bordered field, O346 item 7).
     `${T} .mt{display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 16px 24px;}` +
@@ -153,6 +165,8 @@ export const planDeckWebCss = (): string => {
     `.gd-pls *{box-sizing:border-box;}.gd-pls ul{margin:0;padding:0;list-style:none;}.gd-pls p{margin:0;}` +
     `.gd-pls .sh-b{margin-top:16px;}` +
     `.gd-pls .mi{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:48px;display:flex;flex-direction:row;align-items:center;gap:12px;padding:6px 16px;border-radius:24px;font:500 16px/20px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink);-webkit-tap-highlight-color:transparent;}` +
+    `.gd-pls .mi small{display:block;font:400 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink2);}` +
+    `.gd-pls .mi[aria-busy=true]{opacity:.6;cursor:default;}` +
     `.gd-pls .mi:hover{background:var(--gd-field);}.gd-pls .mi:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-2px;}` +
     `.gd-pls .it li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--gd-rule);}` +
     `.gd-pls .it li:first-child{border-top:0;}` +
@@ -167,37 +181,34 @@ export const planDeckWebCss = (): string => {
     `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1;}` +
     // Reduced motion (7.10): no rise; transitions keep only opacity and colour, over 120 ms; nothing breathes.
     `${T}.rm .rise>*,${T}.rm .skel i,${T}.rm .stage-l .dot,${T}.rm .roll>span{animation:none;}` +
+    `${T}.rm .op.in-r,${T}.rm .op.in-l{animation:none;}` +
     // The outgoing word rests hidden only at its animation's end: with no roll it leaves at once (7.10).
     `${T}.rm .roll .r-out{display:none;}` +
     `${T}.rm .strip{transition-duration:${GD_MS.reduced}ms;}${T}.rm .act:active{transform:none;opacity:.8;}` +
-    `@media (prefers-reduced-motion:reduce){${T} .rise>*,${T} .skel i,${T} .stage-l .dot{animation:none;}}` +
+    `@media (prefers-reduced-motion:reduce){${T} .rise>*,${T} .skel i,${T} .stage-l .dot,${T} .op.in-r,${T} .op.in-l{animation:none;}}` +
     `@media (max-width:359px){${T} .pl-h h1{font-size:24px;line-height:28px;}${T} .num{font-size:40px;line-height:40px;}}` +
     `@media (min-width:768px) and (max-width:1023px){${T} .pane{inset-inline:max(${P.edge}px,calc(50% - ${P.column / 2 - P.edge}px));}}` +
     // From 1024 (3.2, 3.3): the sidebar shell's column.
     `@media (min-width:1024px){` +
     `${T}${T}{--in:20px;}` +
-    `${T} .pane{inset:${P.edge}px max(${P.edge}px,calc(100% - ${P.start + P.maxWidth}px)) ${P.edge}px ${P.start}px;}` +
+    `${T} .pane{inset:${P.edge}px max(${P.edge}px,calc(100% - var(--pl-start) - ${P.maxWidth}px)) ${P.edge}px var(--pl-start);}` +
     `${T} .c-in{padding:0 12px 24px;}` +
     `${T} .strip{height:56px;padding:0 24px;}` +
     `${T} .peek b{font-size:18px;line-height:24px;}` +
     `${T} .pl-h h1{font-size:36px;line-height:40px;}${T} .num{font-size:56px;line-height:56px;}` +
     `${T} .sk-n{height:40px;}${T} .sk-num{height:56px;}${T} .sk-act{height:24px;}${T} .sk-key i+i{display:none;}` +
-    `${T} .pl-a .act{height:56px;border-radius:16px;font-size:16px;}${T} .pl-a .act.ic{width:56px;}` +
     `${T} .m-h b{font-size:20px;}` +
     `${T} .well{padding:16px;}${T} .well.flat{padding:4px 16px;}` +
-    // Direction A (O401): the meals in one column, a meal's options side by side with a rule between them.
+    // The meals in one column at every width (O401), 20 apart.
     `${T} .meals{display:flex;flex-direction:column;align-items:stretch;gap:20px;}` +
-    `${T} .ops{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));}` +
-    `${T} .ops li{border-top:0;padding-inline-end:20px;}` +
-    `${T} .ops li+li{border-inline-start:1px solid var(--gd-rule);padding-inline-start:20px;}` +
     `${T} .meal+.meal{margin-top:0;}` +
     `.gd-pls .row2{margin-top:auto;padding-top:24px;}` +
-    `}` +
-    `@media (min-width:1280px){` +
-    `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:24px;align-items:start;}` +
+    // v5 (17.2, O416): the head and the meals on the left, the details on the right, 300 wide, then 360 from 1280.
+    `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:24px;align-items:start;}` +
     `${T} .pg>.hd,${T} .pg>.r-main{grid-column:1;}` +
     `${T} .pg>.r-side{grid-column:2;grid-row:1/span 3;margin-top:16px;}` +
     `${T} .pg>.full{grid-column:1/-1;}` +
-    `}`
+    `}` +
+    `@media (min-width:1280px){${T} .pg{grid-template-columns:minmax(0,1fr) 360px;}}`
   );
 };

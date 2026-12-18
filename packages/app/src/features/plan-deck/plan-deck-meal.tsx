@@ -1,22 +1,58 @@
 'use client';
 
 import { View } from 'tamagui';
+import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { PlanDeckOptionRow } from './plan-deck-option-row';
 import type { PlanDeckMeal as Meal } from './plan-deck-view';
 
-/** A meal (design 5.4): its title line with "about N kcal", then its options in one list well (side by side on desktop, O401). */
-export const PlanDeckMeal = ({ m, onOpen }: { m: Meal; onOpen: (key: string) => void }) => (
-  <section className="meal" aria-label={m.name}>
-    <View className="m-h in">
-      <b>{m.name}</b>
-      {m.about === null ? null : <span>{m.about}</span>}
-    </View>
-    <View className="well flat">
-      <ul className="ops" style={{ '--n': m.options.length } as never}>
-        {m.options.map((o) => (
-          <PlanDeckOptionRow key={o.key} o={o} onOpen={onOpen} />
-        ))}
-      </ul>
-    </View>
-  </section>
-);
+/**
+ * A meal (design 5.4, v5 17.6): its name alone (O417), then one well holding, with two or three options, the compact
+ * range control (shared 9.18, O417: 18 px sides, 4 between the letter and its alert, 44 × 44 to touch) and the
+ * chosen option. A meal with one option has no control. Adding an option is part 5's.
+ */
+export const PlanDeckMeal = ({
+  m,
+  chosen,
+  slide,
+  onChoose,
+  onOpen,
+}: {
+  m: Meal;
+  /** The chosen option's key: A until the coach switches (O416, open point 45). */
+  chosen: string;
+  slide: 'r' | 'l' | null;
+  onChoose: (key: string) => void;
+  onOpen: (key: string) => void;
+}) => {
+  const o = m.options.find((x) => x.key === chosen) ?? m.options[0];
+  if (o === undefined) throw new Error(`PlanDeckMeal: meal ${m.key} has no option`);
+  return (
+    <section className="meal" aria-label={m.name}>
+      <View className="m-h in">
+        <b>{m.name}</b>
+      </View>
+      <View className="well flat">
+        {m.options.length < 2 ? null : (
+          <View className="sw5">
+            <GdSegmented
+              variant="range"
+              label={`${m.name} options`}
+              buttonPadX={18}
+              gap={4}
+              value={o.key}
+              onChange={onChoose}
+              items={m.options.map((x) => ({
+                id: x.key,
+                label: x.letter,
+                name: x.seg.name,
+                ...(x.seg.alert === null ? {} : { alert: x.seg.alert }),
+              }))}
+            />
+          </View>
+        )}
+        {/* Keyed on the option, so a switch restarts the slide (17.11: a second switch restarts it). */}
+        <PlanDeckOptionRow key={o.key} o={o} slide={slide} onOpen={onOpen} />
+      </View>
+    </section>
+  );
+};

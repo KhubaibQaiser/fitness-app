@@ -10,21 +10,11 @@ const WORD = { protein: 'protein', carbs: 'carbs', fat: 'fat' } as const;
 const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as const;
 
 /**
- * The head (design 5.3): the plan as the page's one heading with its chip and caption, the day's energy, the macro
- * bar and its key, the draft or review line, and on a live plan the PDF button. Every figure is the API's.
+ * The head (design 5.3, v5 17.3): the plan as the page's one heading with its chip (and "version n" when it has a
+ * name), the day's energy, the macro bar and its key, and the draft or review line. No dates (they are in Versions)
+ * and no PDF (it is in More). Every figure is the API's.
  */
-export const PlanDeckHead = ({
-  v,
-  pdfBusy,
-  pdfError,
-  onPdf,
-}: {
-  v: PlanDeckView;
-  pdfBusy: boolean;
-  /** A failed download, said under the button until the next try (the file draws no failed state). */
-  pdfError: string | null;
-  onPdf: () => void;
-}) => (
+export const PlanDeckHead = ({ v }: { v: PlanDeckView }) => (
   <>
     <View className="pl-h">
       <Text render="h1">{v.heading}</Text>
@@ -32,7 +22,7 @@ export const PlanDeckHead = ({
         <i />
         {v.chip.label}
       </i>
-      <span className="cap">{v.caption}</span>
+      {v.version === null ? null : <span className="cap">{v.version}</span>}
     </View>
     <View className="metric">
       <span className="num">{v.kcal}</span>
@@ -63,23 +53,5 @@ export const PlanDeckHead = ({
     ) : (
       <p className="pl-w">{v.line.text}</p>
     )}
-    {v.pdf ? (
-      <View className="pl-a">
-        <button
-          type="button"
-          className="act quiet ic"
-          aria-label="Download the plan as a PDF"
-          aria-busy={pdfBusy}
-          onClick={onPdf}
-        >
-          <GdIcon name="dl" color="currentColor" />
-        </button>
-      </View>
-    ) : null}
-    {v.pdf ? (
-      <p className="pl-e" role="alert">
-        {pdfError}
-      </p>
-    ) : null}
   </>
 );

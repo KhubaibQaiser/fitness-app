@@ -111,17 +111,28 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
       return (
         <>
           <View className="hd in" style={n(0)}>
-            <PlanDeckHead v={v} pdfBusy={m.pdfBusy} pdfError={m.pdfError} onPdf={m.onPdf} />
+            <PlanDeckHead v={v} />
           </View>
           <View className="r-main" style={n(1)}>
             <View className="meals">
               {v.meals.map((meal) => (
-                <PlanDeckMeal key={meal.key} m={meal} onOpen={m.sheet.show} />
+                <PlanDeckMeal
+                  key={meal.key}
+                  m={meal}
+                  chosen={m.options.chosen(meal)}
+                  slide={m.options.slide(meal.key)}
+                  onChoose={(key) => m.options.choose(meal, key)}
+                  onOpen={m.sheet.show}
+                />
               ))}
             </View>
           </View>
           <aside className="r-side" aria-label="Details" style={n(2)}>
-            <PlanDeckSide rows={v.keptOut} onEdit={() => m.go(m.hrefs.diet)} />
+            <PlanDeckSide
+              rows={v.keptOut}
+              versions={v.versions}
+              onEdit={() => m.go(m.hrefs.diet)}
+            />
           </aside>
         </>
       );

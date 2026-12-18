@@ -7,34 +7,34 @@ import type { PlanDeckOption } from './plan-deck-view';
 const TONE = { in: '', off: ' ov', allergy: ' bad' } as const;
 
 /**
- * An option (design 5.5, direction A, O401): a card whose first line holds the letter disc, the energy and its mark
- * (`check` "in range", `alert` "+7%" in `over`, `alert` "allergy" in `flag`), then its foods one per line with the
- * amount in its own column, a draft's changes on the food (shared 9.55), and the allergen line. Opens the sheet.
+ * The meal's chosen option (design 5.5, v5 17.6): its first line holds the figure against its target, "612 of about
+ * 640 kcal" (O417), and its mark (`check` "in range", `alert` "+7%" in `over`, `alert` "allergy" in `flag`), then its
+ * foods one per line with the amount in its own column, a draft's changes on the food (shared 9.55), and the
+ * allergen line. Switched in, it slides 12 px from the side its letter lies on (17.11). Opens the sheet.
  */
 export const PlanDeckOptionRow = ({
   o,
+  slide,
   onOpen,
 }: {
   o: PlanDeckOption;
+  slide: 'r' | 'l' | null;
   onOpen: (key: string) => void;
 }) => {
   const changesId = `${useId()}-ch`;
   return (
-    <li>
+    <>
       <button
         type="button"
-        className={`op${o.mark === null ? '' : TONE[o.mark.tone]}`}
+        className={`op${o.mark === null ? '' : TONE[o.mark.tone]}${slide === null ? '' : ` in-${slide}`}`}
         aria-label={o.label}
         aria-describedby={o.changes === null ? undefined : changesId}
         aria-haspopup="dialog"
         onClick={() => onOpen(o.key)}
       >
         <span className="oh">
-          <span className="l" aria-hidden>
-            {o.letter}
-          </span>
           <span className="kc">
-            {o.kcal} <span>kcal</span>
+            {o.kcal} <small>{o.target === null ? 'kcal' : `of about ${o.target} kcal`}</small>
           </span>
           {o.mark === null ? null : (
             <small className="mk">
@@ -75,6 +75,6 @@ export const PlanDeckOptionRow = ({
           {o.changes}
         </span>
       )}
-    </li>
+    </>
   );
 };

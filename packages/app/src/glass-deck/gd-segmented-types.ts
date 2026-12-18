@@ -12,6 +12,8 @@ export type GdSegmentedItem = {
   dim?: boolean;
   /** A count in a lens on the item (the dock's Inbox, 9.3). Null: no badge now, but the item can have one. */
   badge?: string | null;
+  /** A 12 px `alert` after the label in `over` or `flag`: a problem the item holds while not shown (Plan 17.6). */
+  alert?: 'over' | 'flag';
 };
 
 export type GdSegmentedProps = {
