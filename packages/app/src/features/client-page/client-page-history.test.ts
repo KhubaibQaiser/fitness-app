@@ -69,7 +69,7 @@ describe('historyRows (design 5.10)', () => {
       KG,
     );
     expect(rows[0]).toMatchObject({
-      state: 'Needs review, most days',
+      state: 'Red flag, most days',
       tone: 'flag',
       icon: 'flag',
     });
@@ -90,10 +90,10 @@ describe('historyRows (design 5.10)', () => {
       ].map(words),
     ).toEqual([
       'On track',
-      'Need more data',
-      'Adherence focus',
+      'Not enough data yet',
+      'Adherence first',
       'Plateau',
-      'Targets adjusted',
+      'Adjust targets',
       'Completed',
     ]);
   });

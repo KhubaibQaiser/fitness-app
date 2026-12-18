@@ -595,7 +595,7 @@ Keys other than Escape are ignored while the sheet or the menu is open, with Com
 
 ### 8.3 The page address
 
-The file keeps the client, the section (when not Overview), its proto choices and the theme in the address fragment (`#c={id}&sec={section}`) for scripted checks. In the product the address is the shipped routes: `/clients/{id}` and `/journey`, `/meal-plan`, `/history` (2.1); a section change replaces the route as the shipped page does (`index.tsx:75-78`); system back closes the page (Clients doc 8.3); as built, an in-place switch replaces the address, so Back closes the page rather than stepping through clients. The range is not kept. Not specified in the prototype: whether the Plan section's path stays `/meal-plan` while its label is "Plan" (open point 9). **v2 (O402):** Progress's address is `/clients/{id}/progress` (the S05 spec's route); `/journey` and `/history` redirect to it. In the file it is `#c={id}&sec=progress`. The range, the filter, an open row and "show more" are not kept in the address.
+The file keeps the client, the section (when not Overview), its proto choices and the theme in the address fragment (`#c={id}&sec={section}`) for scripted checks. In the product the address is the shipped routes: `/clients/{id}` and `/journey`, `/meal-plan`, `/history` (2.1); a section change replaces the route as the shipped page does (`index.tsx:75-78`); system back closes the page (Clients doc 8.3); as built, an in-place switch replaces the address, so Back closes the page rather than stepping through clients. The range is not kept. Not specified in the prototype: whether the Plan section's path stays `/meal-plan` while its label is "Plan" (open point 9). **v2 (O402):** Progress's address is `/clients/{id}/progress` (the S05 spec's route); `/journey` and `/history` are deleted on web and native, with no redirects (O406). In the file it is `#c={id}&sec=progress`. The range, the filter, an open row and "show more" are not kept in the address.
 
 ## 9. Accessibility
 
@@ -693,7 +693,7 @@ Touch areas: round buttons 44, sections 46 (phone, with the overhang) and 44 (de
 
 ### 10.2 Owed work (no database change)
 
-1. **Notes as limited Markdown.** A note's rich text is stored in `coach_notes.body` as Markdown limited to bold, italic, bulleted and numbered lists (and line breaks): no database change. Owed API work: the server accepts only that subset (or the app sanitises on render); the 1 to 4000 character limit stays; older plain notes render as they are. Owed app work: a notes query and a create mutation in `packages/app/src/api` (none today), the Markdown to rich text mapping both ways.
+1. **Notes as cleaned HTML.** A note's rich text is stored in `coach_notes.body` as HTML, cleaned by `cleanNoteHtml` and with safe links (O336): no database change. Owed API work: the server accepts only what `cleanNoteHtml` allows (or the app sanitises on render); the 1 to 4000 character limit stays; older plain notes render as they are. Owed app work: a notes query and a create mutation in `packages/app/src/api` (none today), the editor on `react-native-enriched-html` 1.3.0 (O408).
 2. **The red flag step.** It stays until the real "reviewed" state is built (O207 item 4; O187). There is no reviewed field today; that state needs a database change the owner will schedule. Nothing interim is built: the step does not clear when the check-in is opened or a newer one is completed.
 3. **Red flags that are not weight:** the words and figures of Today doc 12.2 and its API work (O200).
 4. **One request for the first view** (designer's suggestion, not required): an overview call that also returns the vitals series, the due check-in and the latest note, so the first view is one request (the S04 spec asks for no waterfall). Not specified in the prototype whether it is built; open point 10.
@@ -740,7 +740,7 @@ Journey, History and the notes are built as v3 drew them (#415, #417), in `packa
 | Skip on a step                                           | The owner's ruling (O207 item 6)                                                |
 | Search, chips, sort and the many-clients roster          | The roster here is a stand-in; Clients owns them                                |
 | Editing or deleting a note                               | Not asked; the API has no update or delete route                                |
-| Underline, headings, links and other formats in a note   | Bold, italic and two lists only (O206's approved file)                          |
+| Underline and headings in a note                         | Not in the approved file (O206); links are kept, safe ones only (O336)          |
 
 ## 12. His words, and the rulings this design records
 

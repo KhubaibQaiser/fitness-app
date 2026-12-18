@@ -1,17 +1,8 @@
 import type { ProgressCheckIn, ProgressSeries } from '@gymos/contracts';
 import { formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { formatAdherence } from '../../lib/format/adherence';
+import { verdictWords } from '../../lib/format/status';
 import { dateWords, dayNo } from './client-page-view';
-
-/** A verdict in words (design 5.10). */
-const VERDICT: Record<NonNullable<ProgressCheckIn['verdict']>, string> = {
-  HOLD: 'On track',
-  INSUFFICIENT_DATA: 'Need more data',
-  ADHERENCE_FOCUS: 'Adherence focus',
-  PLATEAU_PROTOCOL: 'Plateau',
-  ADJUST_TARGETS: 'Targets adjusted',
-  REFER_REVIEW: 'Needs review',
-};
 
 /** One history row (design 5.10, shared 9.27). */
 export type HistoryRow = {
@@ -66,9 +57,7 @@ export const historyRows = (
         : 'Due today'
       : c.status === 'SKIPPED'
         ? 'Skipped'
-        : c.verdict === null
-          ? 'Completed'
-          : VERDICT[c.verdict];
+        : verdictWords(c.verdict).label;
     return {
       key: c.id,
       date: dateWords(c.date, s.today),
