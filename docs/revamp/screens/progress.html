@@ -395,6 +395,20 @@ div.rw{grid-template-columns:minmax(0,1fr) auto}
   div.rw{grid-template-columns:minmax(132px,1.1fr) 88px 96px minmax(0,1fr) minmax(0,1.5fr) 20px}
   .rw .go{grid-column:5/span 2;grid-row:1;justify-self:end;height:40px;border-radius:12px}
 }
+
+/* ---------- inside the client page (the placement mocks only; see the script's note). No shell, no scroller of its own: the page that holds it scrolls ---------- */
+html.emb,.emb body{height:auto;overflow:visible;background:none}
+.emb .sky,.emb .dock,.emb .brand,.emb .proto,.emb .gt,.emb .strip,.emb .care,.emb .hd h1{display:none!important}
+.emb .app{height:auto;max-width:none}
+.emb .stage,.emb .pane{position:static}
+.emb .pane{display:block;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+.emb .pane::before{display:none}
+.emb .c-in{overflow:visible;padding:0}
+.emb .hd,.emb .hd .metric{margin-top:0}
+.emb .pb{--ph:var(--eph,176px)}
+.emb-chart .lh,.emb-chart .rec,.emb-chart .mt{display:none}
+.emb-record .hd,.emb-record .figw,.emb-record .lg,.emb-record .pace{display:none!important}
+.emb-record .lh{margin-top:0}
 @media (min-width:1024px){
   /* side */
   [data-shell=side] .dock{left:16px;top:16px;bottom:16px;transform:none;width:216px;flex-direction:column;justify-content:flex-start;gap:4px;border-radius:28px;padding:84px 12px 12px}
@@ -493,9 +507,13 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&qu
 const say=t=>{$('#live').textContent='';requestAnimationFrame(()=>$('#live').textContent=t)};
 const RM=()=>document.body.classList.contains('rm');
 const K=()=>+getComputedStyle(root).getPropertyValue('--k')||1;
+/* The placement mocks (progress-placement/a|b|c.html) show this screen inside the client page: #embed=section|chart|record draws only that part, with no shell,
+   and #from=a opens the whole screen over the client page. Either way the client's data comes from the page that holds it. Not the design: plumbing for those mocks */
+const H=new URLSearchParams(location.hash.slice(1)),EMB=parent!==window&&H.get('embed'),FROM=parent!==window&&H.get('from'),EXT=!!(EMB||FROM);
+const tell=m=>parent.postMessage(m,'*');
 
 /* ---- dates and figures, as the product writes them: "Mon 14 Dec", "Yesterday", "80.6 kg" ---- */
-const TODAY=new Date(2026,11,18),WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let TODAY=new Date(2026,11,18);const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const day=n=>{const d=new Date(TODAY);d.setDate(d.getDate()+Math.round(n));return d};
 const yr=d=>d.getFullYear()==TODAY.getFullYear()?'':' '+d.getFullYear();
 const fmtD=n=>{const d=day(n);return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}${yr(d)}`};
@@ -508,9 +526,9 @@ const days=n=>`${n} day${n==1?'':'s'}`;
 /* ---- words: adherence from the F2 formatter, verdicts as the check-in screen says them ---- */
 const ADH={1:'Off plan',2:'A few days',3:'About half',4:'Most days',5:'Every day'};
 const VERD={HOLD:'On track',ADJUST_TARGETS:'Adjust targets',ADHERENCE_FOCUS:'Adherence first',PLATEAU_PROTOCOL:'Plateau',REFER_REVIEW:'Red flag',INSUFFICIENT_DATA:'Not enough data yet'};
-const why=(v,k,plan)=>v=='HOLD'?`Losing <b>${(plan+((k%5)-2)*.03).toFixed(2)} kg a week</b> against a planned ${plan.toFixed(2)} kg a week.`
+const why=(v,k,plan,verb='Losing')=>!plan?null:v=='HOLD'?`${verb} <b>${(plan+((k%5)-2)*.03).toFixed(2)} kg a week</b> against a planned ${plan.toFixed(2)} kg a week.`
   :v=='PLATEAU_PROTOCOL'?'The trend moved <b>0.1 kg in 21 days</b> with adherence at 4.0 of 5.'
-  :v=='ADJUST_TARGETS'?`Losing <b>0.14 kg a week</b> against a planned ${plan.toFixed(2)} kg a week. The verdict was to lower calories by <b>120</b> kcal a day.`
+  :v=='ADJUST_TARGETS'?`${verb} <b>0.14 kg a week</b> against a planned ${plan.toFixed(2)} kg a week. The verdict was to lower calories by <b>120</b> kcal a day.`
   :v=='ADHERENCE_FOCUS'?'Off track, but adherence has averaged <b>2.3 of 5</b>.'
   :v=='REFER_REVIEW'?'Rapid weight loss.'
   :v=='INSUFFICIENT_DATA'?'There were <b>2 weigh-ins over 7 days</b>. A verdict needs 4 over 10.':null;
@@ -518,6 +536,8 @@ const why=(v,k,plan)=>v=='HOLD'?`Losing <b>${(plan+((k%5)-2)*.03).toFixed(2)} kg
 /* ---- the demo series ---- */
 function build(kind){
   const D={goal:null,ci:[],vit:[],plans:[],due:null};
+  if(kind=='ext'){const X=S.ext,g=X.goal;let prev=g.startW;D.goal=g;D.due=X.due;D.plans=X.plans;D.vit=X.vit;
+    D.ci=X.ci.map((c,i)=>{const ch=c.w==null?null:Math.round((c.w-prev)*10)/10;if(c.w!=null)prev=c.w;return {...c,chg:ch,reason:why(c.verdict,i,Math.abs(g.weekly),g.weekly>0?'Gaining':'Losing'),note:null}})}
   if(kind=='rich'||kind=='overdue'){
     // 52 weekly check-ins over a year: an earlier goal (30 of them), then the active one, begun 13 Jul
     const NZ=[0,.2,-.1,.3,-.2,.1,0,-.3,.2,.1,-.1,.2,-.2],dk=k=>-4-7*(52-(k<30?k:k+1)),prev={1:96.4,2:88.4};
@@ -544,9 +564,11 @@ function build(kind){
 /* ---- where the client stands against the goal: client-journey.ts's rules, as the client page applies them (0.25 kg; the projected date) ---- */
 const expAt=(g,d)=>{const raw=g.startW+g.weekly*Math.max(0,(d-g.d0)/7);return g.weekly<0?Math.max(g.target,raw):Math.min(g.target,raw)};
 function est(D){const g=D.goal;if(!g)return null;const l=D.w[D.w.length-1],w=l?l.w:g.startW,rem=+(g.target-w).toFixed(1);
+  if(!g.weekly)return {hold:true,rem,w,reached:true,weeks:0,exp:g.startW,diff:0,track:'on'};
   const reached=rem==0||Math.sign(rem)!=Math.sign(g.weekly),weeks=reached?0:Math.abs(rem/g.weekly),exp=expAt(g,0),diff=+((w-exp)*Math.sign(g.weekly)).toFixed(1);
   return {rem,w,reached,weeks,exp,diff,track:diff>.25?'ahead':diff<-.25?'behind':'on'}}
 function paceHTML(D){const e=est(D),g=D.goal;if(!e)return '';const a=Math.abs(e.rem).toFixed(1);
+  if(e.hold)return e.rem==0?`Right on the <b>${kg(g.target)}</b> goal.`:`Holding <b>${a} kg</b> ${e.rem<0?'over':'under'} the ${kg(g.target)} goal.`;
   if(e.reached)return `The <b>${kg(g.target)}</b> goal is reached.`;
   if(D.w.length<2)return `<b>${a} kg</b> to the goal of ${kg(g.target)}.`;
   return `<b>${a} kg</b> to go. `+(e.track=='on'?`On pace for <b>${fmt(e.weeks*7)}</b>.`:`<b>${Math.abs(e.diff).toFixed(1)} kg</b> ${e.track=='ahead'?'ahead of':'behind'} the planned pace.`)}
@@ -578,8 +600,8 @@ let S={state:'rich',range:'goal',filter:'ci',sel:null,open:null,long:false,care:
 
 /* ---- the figure. One set of numbers is tweened, so the line never jumps (the client page's model, with the check-ins, today and the axes added) ---- */
 const NP=48;let M=null,tw=0;
-function model(D,range){const g=D.goal,v=D.w,jr=range=='goal'&&!!g,e=est(D);
-  let pts=jr?v.filter(p=>p.d>=g.d0):range=='all'?v:v.slice(-8);
+function model(D,range){const g=D.goal,v=D.w,jr=range=='goal'&&!!g&&g.weekly!=0,e=est(D);
+  let pts=(jr||range=='goal')&&g?v.filter(p=>p.d>=g.d0):range=='all'?v:v.slice(-8);
   if(jr&&(!pts.length||pts[0].d>g.d0))pts=[{d:g.d0,w:g.startW},...pts];   // the goal's own start weight anchors the line
   if(pts.length<2&&!jr)return null;
   const a=pts[0],z=pts[pts.length-1],ws=pts.map(p=>p.w);let t0=a.d,t1=z.d,lo=Math.min(...ws),hi=Math.max(...ws),gy=false,dE=0,dP=0;
@@ -637,7 +659,7 @@ function layers(m,tween){const H=$('#pl').offsetHeight,tk=ticks(m,H),y=v=>8+(1-(
   E('pl').setAttribute('aria-label',m.aria);E('glT').textContent=m.gLab;
   const sc=E('scr');sc.setAttribute('aria-valuemax',Math.max(1,m.cks.length));
   if(tween)['yax','grid','cks','xtra','weave','xl'].forEach(id=>anim(E(id),[{opacity:0},{opacity:1}],{dur:240,delay:120}))}
-const CAP={recent:D=>`Last ${Math.min(8,D.w.length)} check-ins`,goal:()=>'The path to the goal',all:()=>'All check-ins'};
+const CAP={recent:D=>`Last ${Math.min(8,D.w.length)} check-ins`,goal:D=>D.goal.weekly?'The path to the goal':'Since the goal began',all:()=>'All check-ins'};
 function caption(roll){const el=$('#capT');if(!el)return;const c=S.sel&&S.D.ci.find(x=>x.id==S.sel);
   el.classList.toggle('on',!!c);
   const h=c?`${fmtS(c.d)} · ${c.w!=null?kg(c.w):'skipped'}${c.chg!=null?`<small> · ${chg(c.chg)}</small>`:''}`:CAP[S.range](S.D);
@@ -702,16 +724,17 @@ function recordHTML(D){
   <section class="well flat rec" aria-label="The record"><div class="th" aria-hidden="true"><span>Date</span><span class="r">Weight</span><span class="r">Change</span><span>Adherence</span><span>Verdict</span><span></span></div><ul class="tlr" id="tlr">${rowsHTML(D)}</ul></section>`}
 function figure(tween){const D=S.D;if(!$('#pl'))return;const rng=$('#rng');
   $$('button',rng).forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==S.range));thumb(rng);
-  const m=model(D,S.range);layers(m,tween);show(m,tween);caption(tween);requestAnimationFrame(()=>rng.classList.remove('no-t'))}
-function render(arrive){const st=S.state,ok=!['loading','error','nogoal'].includes(st);cancelAnimationFrame(tw);M=null;S.sel=null;
-  $('#pkN').textContent=S.long?'Muhammad Abdul-Rahman Chaudhry-Fitzgerald':'Demo client 8';
-  const care=$('#care');care.hidden=!S.care||!ok;care.innerHTML=ic('alert')+'<span>Severe allergy: Peanuts.</span>';
+  const m=model(D,S.range);$('#figw').hidden=$('#lg').hidden=!m;if(!m){M=null;return}   // under two weigh-ins and no path to draw: no chart
+  layers(m,tween);show(m,tween);caption(tween);requestAnimationFrame(()=>rng.classList.remove('no-t'))}
+function render(arrive){const st=S.state=='ext'&&!S.ext.goal?'nogoal':S.state,ok=!['loading','error','nogoal'].includes(st);cancelAnimationFrame(tw);M=null;S.sel=null;
+  $('#pkN').textContent=S.long?'Muhammad Abdul-Rahman Chaudhry-Fitzgerald':S.ext?S.ext.name:'Demo client 8';
+  const care=$('#care');const sev=S.ext?S.ext.sev:['Peanuts'];care.hidden=!S.care||!ok||!sev.length;care.innerHTML=ic('alert')+`<span>Severe allergy: ${esc(sev.join(', '))}.</span>`;
   pane.setAttribute('aria-busy',st=='loading');$('#need').dataset.kind=!ok?'':st=='overdue'?'overdue':'clear';pane.classList.remove('stuck','figstuck');
   const D=S.D=ok?build(st):null;let h;
   if(st=='loading')h=skel();
   else if(st=='error')h=note('alert',"Can't load progress",'Check your connection, then try again.','<button class="btn2" data-press data-a="retry">Try again</button>');
   else if(st=='nogoal')h=note('path','Progress starts with a goal','Set a target weight and a pace to see the path ahead.','<button class="btn2" data-press data-flow="Set goal">Set goal</button>');
-  else h=headHTML(D)+figHTML(D)+(D.ci.length?recordHTML(D):note('clock','No check-ins yet',D.due.d<=0?'The first is due today. Each one adds a point to this path.':`The first is due ${fmt(D.due.d)}. Each one adds a point to this path.`,D.due.d<=0?'<button class="btn2" data-press data-flow="Check-in form">Start check-in</button>':''));
+  else h=headHTML(D)+figHTML(D)+(D.ci.length?recordHTML(D):note('clock','No check-ins yet',!D.due?'The first one starts the record.':D.due.d<=0?'The first is due today. Each one adds a point to this path.':`The first is due ${fmt(D.due.d)}. Each one adds a point to this path.`,D.due&&D.due.d<=0?'<button class="btn2" data-press data-flow="Check-in form">Start check-in</button>':''));
   pg.innerHTML=h;pg.className='pg'+(arrive?' rise':'');
   if(arrive){$$('#pg>*').forEach((el,i)=>el.style.setProperty('--n',i));setTimeout(()=>pg.classList.remove('rise'),1200*K())}
   if(ok){if(D.w.length<3||(S.range=='all'&&!(D.w[0].d<D.goal.d0)))S.range='goal';figure(false)}
@@ -729,18 +752,18 @@ let loadT;
 let lastFocus=null;
 function openSheet(html){lastFocus=document.activeElement;sheet.innerHTML=html;document.body.classList.add('open');setTimeout(()=>{const f=$('button',sheet);f&&f.focus({preventScroll:true})},60)}
 function closeSheet(){if(!document.body.classList.contains('open'))return;document.body.classList.remove('open');lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}
-const standin=t=>openSheet(`<h2 id="shT">${t}</h2><p class="hint">Stand-in. This flow is its own screen and has its own prototype. Nothing is saved.</p><div class="row2 end"><button type="button" class="act quiet" data-press data-a="close">Back</button></div>`);
+const standin=t=>EMB?tell({t:'flow',name:t}):openSheet(`<h2 id="shT">${t}</h2><p class="hint">Stand-in. This flow is its own screen and has its own prototype. Nothing is saved.</p><div class="row2 end"><button type="button" class="act quiet" data-press data-a="close">Back</button></div>`);
 
 /* ---- pointer and keys ---- */
 document.addEventListener('click',e=>{const t=e.target.closest('button,#scr');if(!t||t.closest('.proto,.gt'))return;
   if(t.id=='scr'){const c=M&&near(e);if(c){select(c.id);reveal(c.id)}return}
   if(t.dataset.a=='close')return closeSheet();
-  if(t.dataset.a=='retry'){S.state='loading';render();loadT=setTimeout(()=>setState('rich'),700*K());return}
+  if(t.dataset.a=='retry'){S.state='loading';render();loadT=setTimeout(()=>setState(S.ext?'ext':'rich'),700*K());return}
   if(t.dataset.flow)return standin(t.dataset.flow);
   if(t.dataset.r)return setRange(t.dataset.r);
   if(t.dataset.f)return setFilter(t.dataset.f);
   if(t.classList.contains('rw'))return openRow(t.parentNode.dataset.id);
-  if(t.id=='bBack')return standin('Back to the client page');
+  if(t.id=='bBack')return FROM?tell({t:'back'}):standin('Back to the client page');
   if(t.closest('#dock')&&!t.hasAttribute('aria-current'))return standin(t.textContent.trim())});
 pg.addEventListener('pointermove',e=>{if(e.target.id!='scr'||!M||(e.pointerType!='mouse'&&!e.buttons))return;const c=near(e);c&&select(c.id)});
 pg.addEventListener('pointerdown',e=>{if(e.target.id!='scr'||!M)return;const c=near(e);c&&select(c.id)});
@@ -755,11 +778,11 @@ pg.addEventListener('keydown',e=>{if(e.target.id!='scr'||!M||!M.cks.length)retur
 sheet.addEventListener('keydown',e=>{if(e.key==='Tab'){const f=$$('button',sheet).filter(x=>x.offsetWidth);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 sheet.addEventListener('submit',e=>e.preventDefault());
 $('#scrim').addEventListener('click',closeSheet);
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains('open'))return closeSheet();if(!$('#pp').hidden){$('#pp').hidden=true;return}standin('Back to the client page')});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains('open'))return closeSheet();if(!$('#pp').hidden){$('#pp').hidden=true;return}FROM?tell({t:'back'}):standin('Back to the client page')});
 /* scrolling: the bar takes its glass once the heading has gone beneath it; on desktop the figure then stays under it */
 cin.addEventListener('scroll',()=>{pane.classList.toggle('stuck',cin.scrollTop>56);const fw=$('#figw');
   pane.classList.toggle('figstuck',!!fw&&mqDesk.matches&&fw.getBoundingClientRect().top<=cin.getBoundingClientRect().top+$('#strip').offsetHeight+.5&&cin.scrollTop>56)},{passive:true});
-const relayout=()=>{thumbs();if(M&&$('#pl'))layers(M,false)};
+const relayout=()=>{thumbs();if(M&&$('#pl')&&$('#pl').offsetHeight)layers(M,false)};
 addEventListener('resize',relayout);
 
 /* ---- prototype controls ---- */
@@ -776,12 +799,17 @@ $('#pp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(p==='care'){S.care=tog();render()}
   if(p==='reset'){root.style.setProperty('--k',1);setRM(false);S.long=false;S.care=true;$$('[data-p][aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p==='care'));setTheme('light');setState('rich')}});
 // #s=overdue&theme=dark&range=recent&filter=all&open=c51&sel=c40&k=5&rm=1 opens a state directly, for scripted checks
-const H=new URLSearchParams(location.hash.slice(1));
 if(H.get('theme'))setTheme(H.get('theme'));
 if(H.get('k'))root.style.setProperty('--k',H.get('k'));
 setRM(!!H.get('rm')||matchMedia('(prefers-reduced-motion: reduce)').matches);
 if(H.get('long'))S.long=true;
-setState(H.get('s')||'rich');
+if(EXT){if(EMB){root.classList.add('emb','emb-'+EMB);if(+H.get('ph'))root.style.setProperty('--eph',+H.get('ph')+'px');if(+H.get('in'))root.style.setProperty('--in',+H.get('in')+'px')}
+  addEventListener('message',e=>{const m=e.data||{};if(e.source!==parent)return;
+    if(m.t=='data'){const t=m.D.today;if(Array.isArray(t))TODAY=new Date(+t[0],+t[1],+t[2]);S.ext=m.D;setState('ext')}
+    if(m.t=='theme')setTheme(m.theme=='dark'?'dark':'light')});
+  new ResizeObserver(()=>S.ext?tell({t:'h',h:Math.ceil(document.documentElement.getBoundingClientRect().height)}):0).observe(document.body);   // the frame is as tall as its content, once there is content
+  tell({t:'ready'})}
+else setState(H.get('s')||'rich');
 if(S.D){if(H.get('filter')=='all')setFilter('all');if(['recent','all'].includes(H.get('range'))&&S.D.w.length>=3){S.range=H.get('range');figure(false)}if(H.get('open'))openRow(H.get('open'));if(H.get('sel'))select(H.get('sel'))}
 document.fonts&&document.fonts.ready.then(relayout);
 requestAnimationFrame(()=>requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t'))));
