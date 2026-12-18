@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'solito/navigation';
 import { ApiError, uuid } from '@gymos/contracts';
 import { downloadBlob } from '@gymos/platform';
-import { useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import { useReducedMotion } from '@gymos/ui';
 import {
   pickPreferredPlanId,
   useClientDetail,
@@ -13,6 +12,7 @@ import {
   usePlan,
   usePlanDrift,
 } from '../../api';
+import { useAppRouter } from '../shell/use-app-router';
 import {
   escapeGoesBack,
   generateHolds,
@@ -42,9 +42,8 @@ const overlayOpen = (): boolean =>
  * the PDF; Escape and what the live region says.
  */
 export const usePlanDeck = (clientId: string) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const reduced = useReducedMotion();
-  const theme = useGlassDeckMode();
   const detail = useClientDetail(clientId);
   const planId = pickPreferredPlanId(detail.data?.plans ?? []);
   const plan = usePlan(planId);
@@ -217,7 +216,6 @@ export const usePlanDeck = (clientId: string) => {
         : planSafety(detail.data),
     arrival: `${state.kind}:${planId ?? ''}`,
     reduced,
-    theme,
     stuck,
     say: said,
     pdfError: pdfFailed ? PDF_FAILED : null,

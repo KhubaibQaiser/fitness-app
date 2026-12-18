@@ -30,7 +30,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
   const m = usePlanDeck(clientId);
   const light = m.state.kind === 'plan' ? (m.view?.light ?? 'clear') : LIGHT[m.state.kind];
   return (
-    <View className={`gd-pl${m.reduced ? ' rm' : ''}`} data-gd-mode={m.theme}>
+    <View className={`gd-pl${m.reduced ? ' rm' : ''}`}>
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
         {glassDeckWebCss()}
       </style>

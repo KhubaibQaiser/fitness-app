@@ -99,10 +99,10 @@ describe('the coach route groups', () => {
   const WAITING_FOR_PR_C = [
     '(panel)/clients/[clientId]/dietary',
     '(panel)/clients/[clientId]/goal/new',
-    '(panel)/clients/[clientId]/plan',
     '(panel)/clients/[clientId]/vitals/new',
     '(viewport)/clients/[clientId]/check-in',
     '(viewport)/clients/[clientId]/check-ins/[checkInId]',
+    '(viewport)/clients/[clientId]/plan',
   ];
 
   it('every page that reads its params has a loading.tsx beside it, or is listed as waiting for PR C', () => {

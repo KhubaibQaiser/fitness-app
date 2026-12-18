@@ -57,7 +57,14 @@ describe('the shell structure of each route pattern', () => {
       'Dietary profile',
       [C, null, 'Dietary profile'],
     ],
-    ['/clients/[clientId]/plan', '/clients', 'old', false, 'Plan editor', [C, null, 'Plan editor']],
+    [
+      '/clients/[clientId]/plan',
+      '/clients',
+      'deck',
+      false,
+      'Plan editor',
+      [C, null, 'Plan editor'],
+    ],
     ['/tools', '/tools', 'deck', true, 'Tools', []],
     [
       '/tools/meals',

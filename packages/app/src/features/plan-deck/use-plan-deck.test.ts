@@ -31,6 +31,7 @@ type Mocks = {
     reset: ReturnType<typeof vi.fn>;
   };
   listen: ReturnType<typeof vi.fn>;
+  push: ReturnType<typeof vi.fn>;
 };
 const m = vi.hoisted((): Mocks => ({
   detail: undefined,
@@ -38,12 +39,13 @@ const m = vi.hoisted((): Mocks => ({
   drift: undefined,
   generate: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   listen: vi.fn(),
+  push: vi.fn(),
 }));
 
 vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
-vi.mock('solito/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('../shell/use-app-router', () => ({ useAppRouter: () => ({ push: m.push }) }));
 vi.mock('@gymos/platform', () => ({ downloadBlob: vi.fn() }));
-vi.mock('@gymos/ui', () => ({ useGlassDeckMode: () => 'light', useReducedMotion: () => false }));
+vi.mock('@gymos/ui', () => ({ useReducedMotion: () => false }));
 vi.mock('../../api', async () => ({
   pickPreferredPlanId: (await import('../../api/preferred-plan')).pickPreferredPlanId,
   useClientDetail: () => m.detail,
@@ -124,6 +126,7 @@ const freshDrift = driftOf([
 beforeEach(() => {
   resetRuntime();
   m.listen.mockClear();
+  m.push.mockClear();
   m.detail = q(detail);
   m.plan = q(empty);
   m.drift = q(staleDrift);
@@ -274,5 +277,17 @@ describe('usePlanDeck: a retried generate never makes a second draft (owner, PR 
     m.detail = q({ ...detail, plans: [] });
     hook().onGenerate();
     expect(keyOf(1)).not.toBe(keyOf(0));
+  });
+});
+
+describe('usePlanDeck: navigation goes through the app router, so it carries its transition type (PR 508)', () => {
+  it('Back opens the client page; the notes open the goal and the dietary profile', () => {
+    hook().onBack();
+    expect(m.push).toHaveBeenLastCalledWith('/clients/c1/meal-plan');
+    const h = hook();
+    h.go(h.hrefs.goal);
+    expect(m.push).toHaveBeenLastCalledWith('/clients/c1/goal/new');
+    h.go(h.hrefs.diet);
+    expect(m.push).toHaveBeenLastCalledWith('/clients/c1/dietary');
   });
 });
