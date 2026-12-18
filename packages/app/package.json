@@ -7,10 +7,10 @@
     "./api": "./src/api/index.ts",
     "./provider": "./src/provider/index.tsx",
     "./provider/use-tenant-brand": "./src/provider/use-tenant-brand.ts",
-    "./features/shell/gate-guard": "./src/features/shell/gate-guard.tsx",
     "./features/shell/session-presence": "./src/features/shell/session-presence.ts",
     "./features/shell/use-session-presence": "./src/features/shell/use-session-presence.ts",
     "./features/shell/app-shell": "./src/features/shell/app-shell.tsx",
+    "./features/shell/panel-frame": "./src/features/shell/panel-frame.tsx",
     "./features/shell/app-screen": "./src/features/shell/app-screen.tsx",
     "./features/shell/primary-nav": "./src/features/shell/primary-nav.ts",
     "./features/shell/route-chrome-policy": "./src/features/shell/route-chrome-policy.ts",
@@ -29,13 +29,15 @@
     "./features/handoff/use-handoff": "./src/features/handoff/use-handoff.ts",
     "./features/not-found": "./src/features/not-found/index.tsx",
     "./features/not-found/not-found-deck-screen": "./src/features/not-found/not-found-deck-screen.tsx",
+    "./features/not-found/not-found-spec": "./src/features/not-found/not-found-spec.ts",
     "./features/today-deck/today-deck-screen": "./src/features/today-deck/today-deck-screen.tsx",
     "./features/clients/clients-deck": "./src/features/clients/clients-deck.tsx",
+    "./features/clients/clients-deck-route": "./src/features/clients/clients-deck-route.ts",
     "./features/client-page/client-page-screen": "./src/features/client-page/client-page-screen.tsx",
     "./features/tools-deck/tools-screen": "./src/features/tools-deck/tools-screen.tsx",
     "./features/plan-deck/plan-deck-screen": "./src/features/plan-deck/plan-deck-screen.tsx",
     "./features/account/account-screen": "./src/features/account/account-screen.tsx",
-    "./features/today-deck/today-native-screen": "./src/features/today-deck/today-native-screen.tsx",
+    "./features/today-deck/today-native-screen.native": "./src/features/today-deck/today-native-screen.native.tsx",
     "./features/today-deck/today-fixture-frame": "./src/features/today-deck/today-fixture-frame.tsx",
     "./features/shell/full-viewport-frame": "./src/features/shell/full-viewport-frame.tsx",
     "./features/shell/shell-frame": "./src/features/shell/shell-frame.tsx",
@@ -56,7 +58,10 @@
     "./features/settings/meal-instructions": "./src/features/settings/meal-instructions/index.tsx",
     "./features/nutrition-criteria": "./src/features/nutrition-criteria/index.tsx",
     "./features/tools": "./src/features/tools/index.tsx",
-    "./features/meal-composition": "./src/features/meal-composition/index.tsx"
+    "./features/meal-composition": "./src/features/meal-composition/index.tsx",
+    "./components/route-fallback": "./src/components/route-fallback.tsx",
+    "./components/route-error": "./src/components/route-error.tsx",
+    "./components/client-only": "./src/components/client-only.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -95,6 +100,8 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.2.4",
+    "react-dom": "^19.3.0",
     "typescript": "^5.9.3"
   }
 }

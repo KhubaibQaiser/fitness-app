@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { View } from 'tamagui';
-import { GlassDeckSky, type GlassDeckMode } from '@gymos/ui';
+import { GlassDeckSky } from '@gymos/ui';
 import { HANDOFF } from '../handoff/handoff-spec';
 import { AUTH_STYLE_HREF, authWebCss } from './auth-web-css';
 
@@ -25,16 +25,14 @@ const OVER = {
 };
 
 export const AuthFrame = ({
-  mode,
   over = false,
   children,
 }: {
-  mode: GlassDeckMode;
   /** Today's route is mounted under the screen: the hand-off into it has begun. */
   over?: boolean;
   children: ReactNode;
 }) => (
-  <View className={`gd-auth gd-auth-${mode}`} style={over ? OVER : WINDOW}>
+  <View className="gd-auth" style={over ? OVER : WINDOW}>
     <style href={AUTH_STYLE_HREF} precedence="default">
       {authWebCss()}
     </style>

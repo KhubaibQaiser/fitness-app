@@ -1,10 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { DateTime } from 'luxon';
 import { dbTimestampToMillis, newId, nowIso, schema as s, type Db, type DbOrTx } from '@gymos/db';
 
-/** Refresh token TTL — 30 days. */
-export const REFRESH_TTL_DAYS = 30;
+/** A session family ends this many days after sign-in, however often it refreshes (ADR-0029). */
+export const SESSION_ABSOLUTE_DAYS = 30;
+
+/** A session family ends after this many days without a refresh (ADR-0029). */
+export const SESSION_IDLE_DAYS = 7;
 
 /**
  * Window after a token is rotated during which reusing the *old* token is
@@ -31,18 +35,45 @@ const hashRefreshToken = (raw: string): string =>
 
 const newRawRefreshToken = (): string => randomBytes(32).toString('base64url');
 
+/** The family's first row (`id = familyId`); its `createdAt` is the sign-in time. */
+const familyRoot = alias(s.sessions, 'family_root');
+
+const plusDaysMillis = (timestamp: string, days: number): number =>
+  DateTime.fromMillis(dbTimestampToMillis(timestamp), { zone: 'utc' }).plus({ days }).toMillis();
+
 /**
- * Create a new refresh session. `familyId` ties rotated sessions together —
- * omit it for a brand-new login (the session becomes its own family root).
+ * When a session row stops working: its own expiry, the family's absolute end, or
+ * `SESSION_IDLE_DAYS` after the row was issued (each refresh issues a new row), whichever is first.
+ * The family end is checked here too, so rows issued before the caps can't outlive them.
+ */
+const sessionEndMillis = (row: {
+  expiresAt: string;
+  createdAt: string;
+  familyCreatedAt: string;
+}): number =>
+  Math.min(
+    dbTimestampToMillis(row.expiresAt),
+    plusDaysMillis(row.familyCreatedAt, SESSION_ABSOLUTE_DAYS),
+    plusDaysMillis(row.createdAt, SESSION_IDLE_DAYS),
+  );
+
+/**
+ * Create a new refresh session. `family` ties rotated sessions together and carries the
+ * family's start, so the new row expires at the family's absolute end. Omit it for a
+ * brand-new login (the session becomes its own family root, starting now).
  */
 export const createSession = async (
   db: DbOrTx,
   userId: string,
   meta: SessionMeta = {},
-  familyId?: string,
+  family?: { familyId: string; familyCreatedAt: string },
 ): Promise<CreatedSession> => {
   const refreshToken = newRawRefreshToken();
-  const expiresAt = DateTime.utc().plus({ days: REFRESH_TTL_DAYS }).toISO();
+  const start =
+    family === undefined
+      ? DateTime.utc()
+      : DateTime.fromMillis(dbTimestampToMillis(family.familyCreatedAt), { zone: 'utc' });
+  const expiresAt = start.plus({ days: SESSION_ABSOLUTE_DAYS }).toISO();
   if (typeof expiresAt !== 'string') throw new Error('failed to compute session expiry');
   const sessionId = newId();
 
@@ -50,7 +81,7 @@ export const createSession = async (
     .insert(s.sessions)
     .values({
       id: sessionId,
-      familyId: familyId ?? sessionId,
+      familyId: family?.familyId ?? sessionId,
       userId,
       refreshTokenHash: hashRefreshToken(refreshToken),
       expiresAt,
@@ -83,6 +114,9 @@ export type RotateOutcome =
  *   the user isn't logged out for losing a benign race.
  * - Reuse of a token rotated *longer* ago than the grace window revokes the
  *   entire family (real reuse/theft signal) and forces re-login.
+ *
+ * A token past the family's absolute or idle cap is `invalid`, and the new row
+ * never expires past the family's absolute end.
  */
 export const rotateSessionByToken = async (
   db: Db,
@@ -99,13 +133,16 @@ export const rotateSessionByToken = async (
       userId: s.sessions.userId,
       expiresAt: s.sessions.expiresAt,
       revokedAt: s.sessions.revokedAt,
+      createdAt: s.sessions.createdAt,
+      familyCreatedAt: familyRoot.createdAt,
     })
     .from(s.sessions)
+    .innerJoin(familyRoot, eq(familyRoot.id, s.sessions.familyId))
     .where(eq(s.sessions.refreshTokenHash, hash))
     .limit(1);
 
   if (!row) return { kind: 'invalid' };
-  if (dbTimestampToMillis(row.expiresAt) <= Date.now()) return { kind: 'invalid' };
+  if (sessionEndMillis(row) <= Date.now()) return { kind: 'invalid' };
 
   if (row.revokedAt === null) {
     const updated = await db
@@ -119,7 +156,10 @@ export const rotateSessionByToken = async (
       return { kind: 'reuse-grace', userId: row.userId };
     }
 
-    const session = await createSession(db, row.userId, meta, row.familyId);
+    const session = await createSession(db, row.userId, meta, {
+      familyId: row.familyId,
+      familyCreatedAt: row.familyCreatedAt,
+    });
     return { kind: 'rotated', userId: row.userId, session };
   }
 
@@ -161,7 +201,8 @@ export const revokeSessionByRefreshToken = async (db: Db, refreshToken: string):
 };
 
 /**
- * Access JWT is accepted only while this session row is live and belongs to `userId`.
+ * Access JWT is accepted only while this session row is live (inside the family's
+ * absolute and idle caps) and belongs to `userId`.
  * Signature validity is not enough — logout must take effect before JWT expiry.
  */
 export const isSessionActive = async (
@@ -173,14 +214,17 @@ export const isSessionActive = async (
       userId: s.sessions.userId,
       revokedAt: s.sessions.revokedAt,
       expiresAt: s.sessions.expiresAt,
+      createdAt: s.sessions.createdAt,
+      familyCreatedAt: familyRoot.createdAt,
     })
     .from(s.sessions)
+    .innerJoin(familyRoot, eq(familyRoot.id, s.sessions.familyId))
     .where(eq(s.sessions.id, input.sessionId))
     .limit(1);
   if (!row) return false;
   if (row.userId !== input.userId) return false;
   if (row.revokedAt !== null) return false;
-  if (dbTimestampToMillis(row.expiresAt) <= Date.now()) return false;
+  if (sessionEndMillis(row) <= Date.now()) return false;
   return true;
 };
 

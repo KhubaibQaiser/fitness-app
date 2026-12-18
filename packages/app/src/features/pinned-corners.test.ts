@@ -1,10 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { GD_SEARCH } from '@gymos/ui';
+import { describe, expect, it } from 'vitest';
 import { GD_SCREEN_SCROLL_GUTTER } from '../glass-deck/gd-screen-scroll-web-css';
-import { TOOLS_PANE_RADIUS } from './tools-deck/tools-pane';
-
-// The ui package's entry loads React Native, which this runner cannot parse; the plate's numbers are plain data.
-vi.mock('@gymos/ui', async () => await import('../../../ui/src/glass-deck/gd-search-spec'));
 
 /**
  * How deep (px) a box with its own corner radius `r`, whose top-left corner sits `dx`, `dy` in from the
@@ -26,31 +21,8 @@ const cornerCut = (R: number, dx: number, dy: number, r: number): number => {
   return worst;
 };
 
-// What sits in the scroller's top corners while it is pinned: the pinned plate or pane itself, flush with the
-// column's sides (the content has no side padding on these screens) and stuck at top 0.
-const PINNED = [
-  {
-    screen: 'Clients (phone) plate',
-    R: GD_SEARCH.plate.radius,
-    first: { dx: 0, dy: 0, r: GD_SEARCH.plate.radius },
-  },
-  {
-    screen: 'Inbox plate',
-    R: GD_SEARCH.plate.radius,
-    first: { dx: 0, dy: 0, r: GD_SEARCH.plate.radius },
-  },
-  {
-    screen: 'Tools (phone) results pane',
-    R: TOOLS_PANE_RADIUS,
-    first: { dx: 0, dy: 0, r: TOOLS_PANE_RADIUS },
-  },
-];
-
-describe('the pinned scroller corner meets the pinned glass exactly', () => {
-  it.each(PINNED)('$screen: nothing in the corner crosses the rounded clip', ({ R, first }) => {
-    expect(cornerCut(R, first.dx, first.dy, first.r)).toBeLessThan(0.01);
-  });
-
+// The screen scroller is square at all times (B11: rounding it while glass pinned ended iOS momentum scrolling).
+describe('why the screen scroller stays square', () => {
   it('would cut a radius-14 control flush in a 44-rounded wide scroller (why wide is square now)', () => {
     // The research case: "New client"-sized corner, padded back by the 16 px gutter, against the old 44 clip.
     expect(cornerCut(44, GD_SCREEN_SCROLL_GUTTER, 0, 14)).toBeGreaterThan(3);

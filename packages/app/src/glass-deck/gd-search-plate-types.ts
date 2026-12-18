@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { GlassLook } from '@gymos/ui';
 import type { GdInputInstance } from './gd-field-types';
 
@@ -28,4 +28,8 @@ export type GdSearchPlateProps = GdSearchWellProps & {
   pinned: boolean;
   /** The list is loading: `aria-busy`, the counts hidden. */
   busy?: boolean;
+  /** A control at the end of the search row, level with the well (Clients' order button, 5.2). */
+  end?: ReactNode;
+  /** A test id for the plate's box (the route skeleton's geometry check). */
+  testID?: string;
 };

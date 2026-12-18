@@ -1,22 +1,15 @@
-import { HydrationBoundary } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { type ReactNode } from 'react';
-import { hasSession } from '../../lib/has-session';
-import { dehydrateCoachQueries } from '../../lib/prefetch-coach';
-import { requestCookieHeader } from '../../lib/request-cookies';
 import { CoachShell } from './coach-shell';
 
-const CoachLayout = async ({ children }: { children: ReactNode }) => {
-  // No session: only an address the sign-in proxy does not see (an image path) gets here, and it is the
-  // signed-out 404 (inbox design.md 5.13), drawn without the shell.
-  if (!(await hasSession())) return children;
-  const cookieHeader = await requestCookieHeader();
-  const state = await dehydrateCoachQueries({ cookieHeader, include: ['me', 'unread'] });
+// No coach page belongs in a search index: every address here is signed-in data or a redirect to /login (ADR-0028
+// O365). Next merges this over the root metadata and no deeper segment sets `robots`.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-  return (
-    <HydrationBoundary state={state}>
-      <CoachShell>{children}</CoachShell>
-    </HydrationBoundary>
-  );
-};
+// The shell for every coach address, drawn with no request data: `me` and the rest load in the browser, and
+// a failed refresh signs the coach out to /login (ADR-0030). The frame is the
+// route's group layout, `(viewport)` or `(panel)` (ADR-0028 W4-shell v2, O362); nothing waits around `children`,
+// so the 404's `notFound()` runs before the response starts and answers HTTP 404 (O365).
+const CoachLayout = ({ children }: { children: ReactNode }) => <CoachShell>{children}</CoachShell>;
 
 export default CoachLayout;

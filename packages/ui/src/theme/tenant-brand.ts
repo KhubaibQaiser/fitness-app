@@ -38,8 +38,6 @@ export const parseTenantBrand = (payload: unknown): BrandTheme => {
 
 /** The longest a public-config read may hold the first paint (F1r review 1, B1). */
 export const BRAND_READ_TIMEOUT_MS = 2000;
-/** The API's own `Cache-Control: max-age` on the public config (apps/api/src/routes/config.ts). */
-export const PUBLIC_CONFIG_MAX_AGE_S = 300;
 
 export type PublicConfigRead<T> = { ok: true; data: T } | { ok: false; status: number };
 /**
@@ -110,25 +108,6 @@ export const tenantBrandFrom = (
   return deriveBrandTheme(fallback);
 };
 
-type ServerFetch = (
-  url: string,
-  init: { headers: Headers; signal: AbortSignal; next: { revalidate: number } },
-) => Promise<Response>;
-
-/**
- * Web server render: the fetch `serverApiGet` makes for the brand, aborted by the read's signal and kept in
- * Next's data cache for the API's max-age, so a render doesn't wait on the API each time (F1r review 1, N2).
- * It drops `serverApiGet`'s `cache: 'no-store'`, because Next ignores a revalidate that conflicts with it.
- */
-export const brandServerFetch =
-  (fetchImpl: ServerFetch, signal: AbortSignal) =>
-  (url: string, init?: { headers?: Record<string, string> }) =>
-    fetchImpl(url, {
-      headers: new Headers(init?.headers),
-      signal,
-      next: { revalidate: PUBLIC_CONFIG_MAX_AGE_S },
-    });
-
 const brandKeys: readonly string[] = BRAND_KEYS;
 const isBrandKey = (key: string): key is BrandKey => brandKeys.includes(key);
 
@@ -144,20 +123,88 @@ export const tenantThemeKeys = (brand: BrandTheme, mode: Mode): Record<string, s
   return { ...keys, ...Object.fromEntries(aliases) };
 };
 
+/** Web: the brand colour keys kept on the device, one map per mode (O360: nothing but these). */
+export type StoredTenantBrand = Record<Mode, Record<string, string>>;
+
+export const storedTenantBrand = (brand: BrandTheme): StoredTenantBrand => ({
+  light: tenantThemeKeys(brand, 'light'),
+  dark: tenantThemeKeys(brand, 'dark'),
+});
+
 /**
- * Web: the brand as CSS variables over the compiled theme CSS. `!important` makes this layer win whatever
- * selector Tamagui's theme rules use; the media rules cover a root that carries no theme class. Glass
- * sub-themes set only chrome keys, so they inherit these.
+ * Web: the brand as CSS variables over the compiled theme CSS, on while `<html>` carries `data-tenant-brand`
+ * (app routes only, O361). `!important` makes this layer win whatever selector Tamagui's theme rules use; the
+ * nested selector covers sub-themes that redeclare the keys. The head script builds the same text from the
+ * stored keys (`brandBootstrapScript`, packages/platform/src/theme-mode.ts).
  */
-export const tenantBrandCss = (brand: BrandTheme): string => {
-  const [light, dark] = MODES.map((mode) =>
-    Object.entries(tenantThemeKeys(brand, mode))
+export const tenantBrandCssFromKeys = (keys: StoredTenantBrand): string =>
+  MODES.map((mode) => {
+    const declarations = Object.entries(keys[mode])
       .map(([key, hex]) => `--${key}:${hex} !important;`)
-      .join(''),
-  );
-  return (
-    `@media (prefers-color-scheme: light){:root{${light}}}` +
-    `@media (prefers-color-scheme: dark){:root{${dark}}}` +
-    `.t_light{${light}}.t_dark{${dark}}`
-  );
+      .join('');
+    return `html[data-tenant-brand].t_${mode},html[data-tenant-brand] .t_${mode}{${declarations}}`;
+  }).join('');
+
+export const tenantBrandCss = (brand: BrandTheme): string =>
+  tenantBrandCssFromKeys(storedTenantBrand(brand));
+
+/** Web: where the last brand read is kept for the head script, the one exception to "no device storage" (O360). */
+export const TENANT_BRAND_STORAGE_KEY = 'gymos.tenantBrand';
+/** Web: the `<style>` the head script and the app put the brand in. */
+export const TENANT_BRAND_STYLE_ID = 'gymos-tenant-brand';
+/** Web: the public pages, brand-agnostic: they show the GymOS default whatever is stored (O361). */
+export const BRAND_FREE_PATHS = ['/login', '/signup', '/forgot-password'] as const;
+
+const isBrandFreePath = (pathname: string): boolean => {
+  const path = pathname.replace(/\/$/, '') || '/';
+  return BRAND_FREE_PATHS.some((free) => free === path);
+};
+
+/** Web: a public-config payload as the colour keys to keep. Throws with context on an invalid brand. */
+export const tenantBrandKeysFrom = (payload: unknown): StoredTenantBrand =>
+  storedTenantBrand(parseTenantBrand(payload));
+
+/**
+ * Web: puts a read brand on the page and keeps its colour keys for the next load's head script, in `store`
+ * (the platform storage façade, which is `localStorage` on web; this package cannot import it).
+ */
+export const applyTenantBrandKeys = (
+  keys: StoredTenantBrand,
+  store: { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void },
+): void => {
+  const json = JSON.stringify(keys);
+  if (store.getItem(TENANT_BRAND_STORAGE_KEY) !== json)
+    store.setItem(TENANT_BRAND_STORAGE_KEY, json);
+  let style = document.getElementById(TENANT_BRAND_STYLE_ID);
+  if (style === null) {
+    style = document.createElement('style');
+    style.id = TENANT_BRAND_STYLE_ID;
+    document.head.append(style);
+  }
+  const css = tenantBrandCssFromKeys(keys);
+  if (style.textContent !== css) style.textContent = css;
+};
+
+/**
+ * Web: on an app route, the brand on the page, or the splash while there is none and the read is still out
+ * (O360); on a public page, neither (O361). A failed read with nothing stored, or the head script's cap, lifts
+ * the splash and shows the GymOS default, so the app is never held behind it.
+ */
+export const showTenantBrand = (pathname: string, readFailed: boolean): void => {
+  const app = !isBrandFreePath(pathname);
+  const onPage = document.getElementById(TENANT_BRAND_STYLE_ID) !== null;
+  const root = document.documentElement;
+  root.toggleAttribute('data-tenant-brand', app && onPage);
+  // Past the head script's cap (`data-brand-capped`) the splash never comes back.
+  const capped = root.hasAttribute('data-brand-capped');
+  root.toggleAttribute('data-brand-pending', app && !onPage && !readFailed && !capped);
+};
+
+/** Web: a failed read changes nothing (O131); this says why, on one line. */
+export const logFailedBrandRead = (error: unknown): void => {
+  const kept =
+    document.getElementById(TENANT_BRAND_STYLE_ID) === null
+      ? 'no brand stored yet, showing the GymOS default'
+      : 'keeping the brand on the page';
+  console.error(`Tenant brand (web): GET /v1/config/public failed: ${causeOf(error)}; ${kept}`);
 };

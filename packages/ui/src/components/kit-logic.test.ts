@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AVATAR_HUES, avatarColors, avatarInitials, avatarSlot, fnv1a } from './avatar-color';
 import { segmentsFit } from './segment-fit';
-import { darken, withAlpha } from './use-state-layer';
+import { darken, withAlpha } from './state-layer-colours';
 
 describe('avatar (O66)', () => {
   it('hashes with 32-bit FNV-1a', () => {

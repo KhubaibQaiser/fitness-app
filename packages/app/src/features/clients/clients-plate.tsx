@@ -2,9 +2,10 @@
 
 import { GdSearchPlate } from '../../glass-deck/gd-search-plate';
 import { CLIENTS_CHIPS, CLIENTS_WORDS } from './clients-copy';
+import { ClientsOrderButton } from './clients-order-button';
 import type { ClientsScreenModel } from './use-clients-screen';
 
-/** The roster's search plate (design.md 5.2): the search over the chips with their counts. */
+/** The roster's search plate (design.md 5.2): the search and the order button over the chips with their counts. */
 export const ClientsPlate = ({ m }: { m: ClientsScreenModel }) => (
   <GdSearchPlate
     look={m.look}
@@ -23,5 +24,7 @@ export const ClientsPlate = ({ m }: { m: ClientsScreenModel }) => (
     chipsLabel={CLIENTS_WORDS.chips}
     pinned={m.pinned}
     busy={m.chips.hidden}
+    end={<ClientsOrderButton sort={m.sort} rolls={m.listKey !== null} onPress={m.onSort} />}
+    testID="clients-block-plate"
   />
 );

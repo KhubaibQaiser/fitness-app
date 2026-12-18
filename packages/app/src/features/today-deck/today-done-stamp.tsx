@@ -2,7 +2,7 @@
 
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { GD_ICON_USES, type GlassDeckColors } from '@gymos/ui';
+import { GD_ICON_USES, gdSvgPaint, type GlassDeckColors } from '@gymos/ui';
 import { tr, transitionCss, webStyle } from './today-motion-style';
 
 const CHECK = 'M5 12.500l4.500 4.500L19 7.500';
@@ -73,7 +73,7 @@ export const TodayDoneStamp = ({
           height={use.size}
           viewBox="0 0 24 24"
           fill="none"
-          stroke={c.onLens}
+          {...gdSvgPaint({ stroke: c.onLens })}
           strokeWidth={use.stroke}
           strokeLinecap="round"
           strokeLinejoin="round"

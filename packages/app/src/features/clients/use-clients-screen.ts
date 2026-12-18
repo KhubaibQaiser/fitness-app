@@ -8,7 +8,6 @@ import type {
   ScrollView,
 } from 'react-native';
 import { useWindowDimensions } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import { storage, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import {
   GD_LIST,
@@ -16,12 +15,13 @@ import {
   gdPlatePinned,
   gdRowHeight,
   glassDeckLook,
-  useGlassDeckMode,
+  useGdColors,
   useReducedMotion,
 } from '@gymos/ui';
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
+import { useAppRouter } from '../shell/use-app-router';
 import { clientsAddressRead, clientsAddressWrite } from './clients-address';
 import { clientsFocusAfterClose, clientsIndexOf } from './clients-card-data';
 import {
@@ -102,22 +102,23 @@ export const useClientsScreen = (openId: string | null = null) => {
   const desktop = layout.list === 'desktop';
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
-  const theme = useGlassDeckMode();
-  const router = useRouter();
+  const c = useGdColors();
+  const router = useAppRouter();
 
-  // The server knows neither the window nor the day: the screen draws after the first client frame.
-  const [mounted, setMounted] = useState(false);
-  const [today, setToday] = useState('');
+  // Runs only in the browser (`ClientsScreen` mounts it after the server-safe gate), so the reads that the server
+  // cannot make are state's first value: the address, the day, the last counts. No frame draws their defaults.
+  const [today] = useState(localDay);
   // Back from a client's page the list starts as it was left: the search, the cursor, and (once its rows are
-  // drawn) where it was scrolled (section 4). Nothing is drawn before `mounted`, so the server's markup agrees.
+  // drawn) where it was scrolled (section 4). The server draws the sky alone, so its markup agrees.
   const [back] = useState(clientsKept);
   const [typed, setTyped] = useState(back?.typed ?? '');
   const [q, setQ] = useState(back?.typed.trim() ?? '');
-  const [view, setView] = useState<{ show: ClientsShow; sort: ClientsSort }>({
-    show: 'all',
-    sort: 'status',
-  });
-  const [lastCounts, setLastCounts] = useState<Record<ClientsShow, number> | null>(null);
+  const [view, setView] = useState<{ show: ClientsShow; sort: ClientsSort }>(() =>
+    clientsAddressRead(window.location.hash),
+  );
+  const [lastCounts] = useState<Record<ClientsShow, number> | null>(() =>
+    clientsCountsRead(storage.getItem(CLIENTS_COUNTS_KEY)),
+  );
   const [cursor, setCursor] = useState<number | null>(back?.cursor ?? null);
   const backTo = useRef<number | null>(back?.top ?? null);
   // Phone: the column is faded out and inert while a client's page is open over it (shared 9.20).
@@ -144,30 +145,23 @@ export const useClientsScreen = (openId: string | null = null) => {
     [],
   );
   useEffect(() => {
-    setView(clientsAddressRead(window.location.hash));
-    setToday(localDay());
-    setLastCounts(clientsCountsRead(storage.getItem(CLIENTS_COUNTS_KEY)));
     // Mounted beside a client's page (an address on desktop): that page's entry and keep are its own.
-    if (openId !== null) {
-      setMounted(true);
-      return;
-    }
+    if (openId !== null) return;
     // Mounted again on the entry a client was opened from: that open is over.
     if (clientsMarked(window.history.state) !== null)
       window.history.replaceState(clientsMark(window.history.state, null), '');
     clientsForget();
-    setMounted(true);
   }, []);
   useEffect(() => {
     // A client's page owns the address while it is open; the list writes its own when the page closes.
-    if (!mounted || openId !== null) return;
+    if (openId !== null) return;
     // Replaced in place: the chip and the order add no Back steps (8.3).
     window.history.replaceState(
       window.history.state,
       '',
       `${window.location.pathname}${window.location.search}${clientsAddressWrite(view)}`,
     );
-  }, [mounted, view, openId]);
+  }, [view, openId]);
 
   // The search runs 250 ms after the last key, at once on Enter or a clear (7.3).
   useEffect(() => {
@@ -184,15 +178,15 @@ export const useClientsScreen = (openId: string | null = null) => {
 
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const search = useRef<GdInputInstance>(null);
-  // Desktop: the title row, the plate and the sort line, fixed over the tray's own scroller.
+  // Desktop: the title row and the plate, fixed over the tray's own scroller.
   const head = useRef<unknown>(null);
-  useClientsWheel(head, scroller, mounted && desktop);
+  useClientsWheel(head, scroller, desktop);
   const [store] = useState(createClientsScrollStore);
 
   // The window is asked for before the count is known (the count comes with the rows), then held inside it.
   // `useGdListWindow` measures from the tray's top and is handed the scroller's offset. On desktop that is the
-  // tray's own scroller, so the two agree; on the phone the column's offset is further along by the title, the
-  // plate and the sort line (three or four rows): its overscan of six covers that.
+  // tray's own scroller, so the two agree; on the phone the column's offset is further along by the title and the
+  // plate (three rows): its overscan of six covers that.
   const raw = useGdListWindow(Number.MAX_SAFE_INTEGER, layout.list, layout.height);
   // A jump moves the window with it, so the rows (or waiting rows) at the new place are there at once.
   const scrollTo = (top: number) => {
@@ -232,10 +226,10 @@ export const useClientsScreen = (openId: string | null = null) => {
     // Only when the answer for a new result set lands.
   }, [listKey]);
   useEffect(() => {
-    if (!mounted || !settled || backTo.current === null) return;
+    if (!settled || backTo.current === null) return;
     scrollTo(backTo.current);
     backTo.current = null;
-  }, [mounted, settled]);
+  }, [settled]);
   // The whole roster's counts are remembered, so the next load's hidden counts take their width (state 1).
   const counts = roster.stale ? null : roster.counts;
   useEffect(() => {
@@ -322,7 +316,7 @@ export const useClientsScreen = (openId: string | null = null) => {
   useEffect(() => {
     const column = document.getElementById(CLIENTS_COLUMN_ID);
     if (column !== null) column.inert = hidden;
-  }, [hidden, mounted]);
+  }, [hidden]);
   // With no rows (an empty list, no result) the list's own note says it all, and the stage stays empty.
   const listed = !roster.loading && !roster.failed && roster.count > 0;
   const pick = desktop && listed && ((!paged && goingTo === null) || (paged && closing === openId));
@@ -487,7 +481,7 @@ export const useClientsScreen = (openId: string | null = null) => {
   const chips = useClientsChipCounts(roster.counts, lastCounts);
 
   useClientsKeys({
-    enabled: mounted && !roster.failed && !away && !hidden,
+    enabled: !roster.failed && !away && !hidden,
     // With a page open the list's keys act only while focus is in the list; elsewhere the page's keys do.
     inColumnOnly: paged,
     focusRows: desktop,
@@ -506,12 +500,11 @@ export const useClientsScreen = (openId: string | null = null) => {
   });
 
   return {
-    mounted,
     layout,
     desktop,
     reduced,
     look,
-    theme,
+    c,
     today,
     roster,
     /** The chips' counts, and whether they are hidden (loading). */

@@ -6,6 +6,7 @@ import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
 import {
@@ -71,7 +72,7 @@ beforeAll(async () => {
   app = buildApp({ db, manifest, env: { JWT_ACCESS_SECRET: JWT_SECRET, AI_MODE: 'fallback' } });
   const res = await app.request('/v1/auth/login', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
     body: JSON.stringify({ email: 'coach@pilot.local', password: PASSWORD }),
   });
   expect(res.status).toBe(200);
@@ -167,6 +168,10 @@ describe('other routes keep their validation problem body', () => {
       code: 'VALIDATION_FAILED',
       detail:
         'weightKg: Too small: expected number to be >=20; bodyFatPct: Too small: expected number to be >=2',
+      errors: [
+        { pointer: '#/weightKg', detail: 'Too small: expected number to be >=20' },
+        { pointer: '#/bodyFatPct', detail: 'Too small: expected number to be >=2' },
+      ],
     });
   });
 });
@@ -422,6 +427,24 @@ describe('two edits at once lose no reading (fix round 2, API lock)', () => {
       const { detail } = await readingsOf(completedId);
       expect(detail, `round ${round}`).toMatchObject({ bpSystolic: 190, restingHr: 70 });
       expect((detail.engineOutput as { type: string }).type, `round ${round}`).toBe('REFER_REVIEW');
+    }
+  });
+});
+
+describe('a malformed id names its field by pointer (RFC 9457 section 3)', () => {
+  it('points at #/clientId for a client route and #/id for a check-in route', async () => {
+    for (const [url, pointer] of [
+      ['/v1/clients/not-a-uuid', '#/clientId'],
+      ['/v1/check-ins/not-a-uuid', '#/id'],
+    ] as const) {
+      const res = await get(url);
+      expect(res.status, url).toBe(422);
+      const body = (await res.json()) as { code: string; errors?: { pointer: string }[] };
+      expect(body.code, url).toBe('VALIDATION_FAILED');
+      expect(
+        body.errors?.map((e) => e.pointer),
+        url,
+      ).toEqual([pointer]);
     }
   });
 });

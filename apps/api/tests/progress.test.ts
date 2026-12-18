@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import type * as Rbac from '@gymos/core/rbac';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
@@ -76,7 +77,7 @@ const addAssignedClient = async (name: string, outletId: string, coachId: string
 const login = async (email: string) => {
   const res = await app.request('/v1/auth/login', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
     body: JSON.stringify({ email, password: PASSWORD }),
   });
   expect(res.status).toBe(200);

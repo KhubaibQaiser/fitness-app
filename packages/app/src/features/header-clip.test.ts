@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // A rounded top corner on a screen's scroller slices a header control at the column's edge (ruling O314: Tools,
 // then Clients and Inbox). Every Glass Deck screen column scrolls in the shared `GdScreenScroll`, which is square
-// at rest and rounds its top corners only while its plate or pane is pinned (glass-deck/gd-screen-scroll-web-css.ts).
+// at all times (glass-deck/gd-screen-scroll-web-css.ts; B11).
 // This scan fails when a feature or a Glass Deck part draws a scroller of its own or rounds one.
 const src = path.resolve(import.meta.dirname, '..');
 const files = ['features', 'glass-deck'].flatMap((dir) =>
@@ -81,17 +81,12 @@ describe('screen scrollers', () => {
       for (const tag of scrollerTags(source)) expect(tag).not.toMatch(ANY_RADIUS_RN);
   });
 
-  it.each([
-    ['clients/clients-column.tsx', 'GD_SEARCH.plate.radius'],
-    ['inbox/inbox-column.tsx', 'GD_SEARCH.plate.radius'],
-    ['tools-deck/tools-screen.tsx', 'TOOLS_PANE_RADIUS'],
-  ])(
-    '%s rounds its scroller only while its pinned glass is stuck, at that glass radius',
-    (name, radius) => {
+  it.each(['clients/clients-column.tsx', 'inbox/inbox-column.tsx', 'tools-deck/tools-screen.tsx'])(
+    '%s does not pass its scroller a pin or a radius (B11)',
+    (name) => {
       const source = files.find((f) => f.name === name)?.source ?? '';
       const tag = /<GdScreenScroll\b[\s\S]*?(?<!=)>/.exec(source)?.[0] ?? '';
-      expect(tag).toMatch(/\bpinned=\{[^}]+\}/);
-      expect(tag).toContain(`pinRadius={${radius}}`);
+      expect(tag).not.toMatch(/\bpinned=|\bpinRadius=/);
     },
   );
 

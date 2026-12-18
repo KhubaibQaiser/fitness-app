@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
-import { useTheme, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
+import { gdSvgPaint } from '../glass-deck/gd-svg-paint';
+import { useThemeColours } from './use-theme-colours';
 
 export type WeaveLineMode = 'splash' | 'loading' | 'idle' | 'lost-signal';
 
@@ -25,6 +27,14 @@ const PATH_LENGTH = 380;
 const DRAW_MS = 1200;
 const PULSE_MS = 900;
 
+const WEAVE_KEYS = [
+  'weaveStroke1',
+  'weaveStroke2',
+  'clientWeaveStroke1',
+  'clientWeaveStroke2',
+  'textFaint',
+] as const;
+
 const clamp = (value: number): number => Math.min(Math.max(value, 0), 1);
 
 const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
@@ -36,7 +46,7 @@ export const WeaveLine = ({
   coachVividness = 1,
   clientVividness = 1,
 }: WeaveLineProps) => {
-  const theme = useTheme();
+  const colours = useThemeColours(WEAVE_KEYS);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [drawn, setDrawn] = useState(1);
   const pulse = useRef(new Animated.Value(1)).current;
@@ -89,11 +99,11 @@ export const WeaveLine = ({
     return () => loop.stop();
   }, [mode, pulse, reduceMotion]);
 
-  const coachStart = String(theme.weaveStroke1?.val ?? '#0EA5E9');
-  const coachEnd = String(theme.weaveStroke2?.val ?? '#2563EB');
-  const clientStart = String(theme.clientWeaveStroke1?.val ?? '#FB923C');
-  const clientEnd = String(theme.clientWeaveStroke2?.val ?? '#F43F5E');
-  const lost = String(theme.textFaint?.val ?? '#A1A1AA');
+  const coachStart = colours.weaveStroke1;
+  const coachEnd = colours.weaveStroke2;
+  const clientStart = colours.clientWeaveStroke1;
+  const clientEnd = colours.clientWeaveStroke2;
+  const lost = colours.textFaint;
 
   const coachOpacity = clamp(coachVividness);
   const clientOpacity = clamp(clientVividness);
@@ -110,8 +120,20 @@ export const WeaveLine = ({
         accessibilityLabel="Relationship signal lost"
       >
         <Svg viewBox="0 0 300 40" width="100%" height={height}>
-          <Path d="M0,14 L300,14" stroke={lost} strokeWidth={2} fill="none" opacity={0.6} />
-          <Path d="M0,26 L300,26" stroke={lost} strokeWidth={2} fill="none" opacity={0.6} />
+          <Path
+            d="M0,14 L300,14"
+            {...gdSvgPaint({ stroke: lost })}
+            strokeWidth={2}
+            fill="none"
+            opacity={0.6}
+          />
+          <Path
+            d="M0,26 L300,26"
+            {...gdSvgPaint({ stroke: lost })}
+            strokeWidth={2}
+            fill="none"
+            opacity={0.6}
+          />
         </Svg>
       </YStack>
     );
@@ -128,12 +150,12 @@ export const WeaveLine = ({
         <Svg viewBox="0 0 300 40" width="100%" height={height}>
           <Defs>
             <LinearGradient id={coachId} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0%" stopColor={coachStart} />
-              <Stop offset="100%" stopColor={coachEnd} />
+              <Stop offset="0%" {...gdSvgPaint({ stopColor: coachStart })} />
+              <Stop offset="100%" {...gdSvgPaint({ stopColor: coachEnd })} />
             </LinearGradient>
             <LinearGradient id={clientId} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0%" stopColor={clientStart} />
-              <Stop offset="100%" stopColor={clientEnd} />
+              <Stop offset="0%" {...gdSvgPaint({ stopColor: clientStart })} />
+              <Stop offset="100%" {...gdSvgPaint({ stopColor: clientEnd })} />
             </LinearGradient>
           </Defs>
           <Path

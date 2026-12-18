@@ -1,5 +1,6 @@
 import Animated from 'react-native-reanimated';
 import { GlassDeckSurface } from '@gymos/platform';
+import { GLASS_TINTS } from '@gymos/ui';
 import { TodayBand } from './today-band.native';
 import { TodayCardBack } from './today-card-back';
 import { TodayCardFront } from './today-card-front';
@@ -50,7 +51,7 @@ export const TodayCardSides = ({
         name={client.name}
         back={back}
         c={c}
-        mode={mode}
+        field={GLASS_TINTS[mode].field}
         disabled={!front}
         reduced={env.reduced}
         onPress={env.onTurn}

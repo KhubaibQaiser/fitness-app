@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Link } from 'solito/link';
 import type { HeightUnit, LengthUnit, WeightUnit } from '@gymos/contracts';
 import { useThemeMode } from '@gymos/platform';
 import {
@@ -24,6 +23,7 @@ import { useMe, usePublicConfig, useUpdateMe } from '../../api';
 import { accountSignOutError } from '../account/account-copy';
 import { GUIDANCE_COPY, PRIVACY_COPY } from '../account/privacy-copy';
 import { useLogout } from '../auth/use-logout';
+import { AppLink } from '../shell/app-link';
 import { AppScreen } from '../shell/app-screen';
 
 export const SettingsScreen = () => {
@@ -168,7 +168,7 @@ export const SettingsScreen = () => {
         <Text fontFamily="heading" fontSize={14} fontWeight="500" color="color" marginBottom="2">
           AI meal planner
         </Text>
-        <Link href="/settings/meal-planner">
+        <AppLink href="/settings/meal-planner">
           <Row minHeight={48}>
             <YStack flex={1} gap={2} minWidth={0}>
               <Body fontWeight="700">Meal AI Planner</Body>
@@ -178,7 +178,7 @@ export const SettingsScreen = () => {
             </YStack>
             <ChevronRight size={20} color="textMuted" />
           </Row>
-        </Link>
+        </AppLink>
       </Card>
 
       <Card gap="3">

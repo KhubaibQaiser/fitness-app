@@ -7,7 +7,12 @@ import { AccessibilityInfo } from 'react-native';
  * iOS Reduce Motion, Android "Remove animations" and web `prefers-reduced-motion`, kept live.
  * Reanimated's own hook reads the setting at launch only. React Native Web answers through matchMedia.
  */
-let reduced = false;
+// On the web the setting is known now (matchMedia answers at once; React Native Web's own read is a promise), so
+// a screen that starts its entrance on its first commit already sees it. Elsewhere the first read is async.
+let reduced =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false;
 const subscribers = new Set<() => void>();
 
 const update = (value: boolean) => {

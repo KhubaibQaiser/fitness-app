@@ -3,12 +3,13 @@
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import type { Me, UnitPrefs } from '@gymos/contracts';
 import { setSolidBars, useSolidBars, useThemeMode } from '@gymos/platform';
-import { gdInitials, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import { gdInitials, useReducedMotion } from '@gymos/ui';
 import { qk, useMe, useUpdateMe } from '../../api';
+import { useInBrowser } from '../../components/use-in-browser';
 import { useLogout } from '../auth/use-logout';
+import { useAppRouter } from '../shell/use-app-router';
 import {
   accountRoleWords,
   accountSave,
@@ -34,8 +35,7 @@ type Errors = Partial<Record<AccountUnit, string>>;
  */
 export const useAccountScreen = () => {
   const { width } = useWindowDimensions();
-  const router = useRouter();
-  const theme = useGlassDeckMode();
+  const router = useAppRouter();
   const reduced = useReducedMotion();
   const me = useMe();
   const queryClient = useQueryClient();
@@ -44,9 +44,8 @@ export const useAccountScreen = () => {
   const solid = useSolidBars();
   const { logout, logoutAll, isPending: signingOut, error: signOutError } = useLogout();
 
-  // The server knows neither the window nor the theme: the screen draws after the first client frame.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // The server knows neither the window nor the theme: the screen draws after hydration on a hard load, and on the first commit of a client navigation.
+  const mounted = useInBrowser();
 
   const loading = me.isPending;
   // A failed refetch keeps the last data on screen; only a first load that failed shows the note (state 3).
@@ -117,7 +116,6 @@ export const useAccountScreen = () => {
     desktop: width >= 1024,
     narrow: width < 375,
     tiny: width < 360,
-    theme,
     reduced,
     loading,
     failed,

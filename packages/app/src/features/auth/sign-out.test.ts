@@ -5,6 +5,8 @@ import { signOut, type SignOutDeps } from './sign-out';
 const deps = () =>
   ({
     clearLocal: vi.fn(),
+    markSignedOut: vi.fn(),
+    broadcast: vi.fn(),
     navigate: vi.fn(),
     noteUnconfirmed: vi.fn(),
   }) satisfies SignOutDeps;
@@ -17,21 +19,27 @@ beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => undefined))
 afterEach(() => vi.restoreAllMocks());
 
 describe('sign out (this device)', () => {
-  it('clears and goes to sign in on success, with no notice', async () => {
+  it('clears, tells the other tabs and goes to sign in on success, with no notice', async () => {
     const d = deps();
     expect(await signOut(() => Promise.resolve(), false, d)).toBeNull();
     expect(d.clearLocal).toHaveBeenCalledOnce();
+    expect(d.broadcast).toHaveBeenCalledOnce();
     expect(d.navigate).toHaveBeenCalledWith('/login');
     expect(d.noteUnconfirmed).not.toHaveBeenCalled();
+    // The API cleared the hint with the session cookies.
+    expect(d.markSignedOut).not.toHaveBeenCalled();
   });
 
   it.each([failure(503), new TypeError('offline')])(
-    'still signs this device out when the server call fails, and leaves the notice',
+    'still signs this device out when the server call fails: marks it signed out, goes to /login, leaves the notice',
     async (cause) => {
       const d = deps();
       expect(await signOut(rejects(cause), false, d)).toBeNull();
       expect(d.clearLocal).toHaveBeenCalledOnce();
-      expect(d.navigate).toHaveBeenCalledWith('/signed-out');
+      expect(d.markSignedOut).toHaveBeenCalledOnce();
+      expect(d.broadcast).toHaveBeenCalledOnce();
+      // Not the old GET /signed-out: no route clears cookies any more (ADR-0029 Z5).
+      expect(d.navigate).toHaveBeenCalledWith('/login');
       expect(d.noteUnconfirmed).toHaveBeenCalledOnce();
       expect(console.error).toHaveBeenCalled();
     },
@@ -41,7 +49,8 @@ describe('sign out (this device)', () => {
     const d = deps();
     expect(await signOut(rejects(failure(401)), false, d)).toBeNull();
     expect(d.clearLocal).toHaveBeenCalledOnce();
-    expect(d.navigate).toHaveBeenCalledWith('/signed-out');
+    expect(d.markSignedOut).not.toHaveBeenCalled();
+    expect(d.navigate).toHaveBeenCalledWith('/login');
     expect(d.noteUnconfirmed).not.toHaveBeenCalled();
   });
 });
@@ -60,6 +69,8 @@ describe('sign out everywhere', () => {
       const d = deps();
       expect(await signOut(rejects(cause), true, d)).toBe(cause);
       expect(d.clearLocal).not.toHaveBeenCalled();
+      expect(d.markSignedOut).not.toHaveBeenCalled();
+      expect(d.broadcast).not.toHaveBeenCalled();
       expect(d.navigate).not.toHaveBeenCalled();
       expect(d.noteUnconfirmed).not.toHaveBeenCalled();
     },
@@ -73,6 +84,6 @@ describe('sign out everywhere', () => {
     const d = deps();
     expect(await signOut(rejects(failure(401)), true, d)).toBeNull();
     expect(d.clearLocal).toHaveBeenCalledOnce();
-    expect(d.navigate).toHaveBeenCalledWith('/signed-out');
+    expect(d.navigate).toHaveBeenCalledWith('/login');
   });
 });

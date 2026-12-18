@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-/** Loading hand-over (Today 4.1, O200): show the skeleton after 150 ms, keep it 400 ms, give up after 10 s. */
-export const LOAD = { showAfterMs: 150, minShowMs: 400, fadeMs: 240, timeoutMs: 10_000 } as const;
+/** Loading hand-over (Today 4.1, O200): show the skeleton after 150 ms, no minimum once shown (owner, 2026-12-12), give up after 10 s. */
+export const LOAD = { showAfterMs: 150, minShowMs: 0, fadeMs: 240, timeoutMs: 10_000 } as const;
 
 export type LoadPhase = 'waiting' | 'skeleton' | 'ready' | 'timedOut';
 

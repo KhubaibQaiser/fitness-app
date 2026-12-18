@@ -7,6 +7,7 @@ import {
   CLIENTS_CHIPS,
   CLIENTS_GOAL,
   CLIENTS_NOTE,
+  CLIENTS_ORDER,
   CLIENTS_SORT,
   CLIENTS_WORDS,
   clientsCountLine,
@@ -149,6 +150,7 @@ describe('chips, order and the scrubber (design 5.2, 5.3, 5.10)', () => {
 
   it('names the order button by the current order and the other', () => {
     expect(CLIENTS_SORT).toEqual({ status: 'Most urgent first', name: 'Name, A to Z' });
+    expect(CLIENTS_ORDER).toEqual({ status: 'Urgent', name: 'A to Z' });
     expect(clientsSortName('status')).toBe('Order: Most urgent first. Change to Name, A to Z');
     expect(clientsSortName('name')).toBe('Order: Name, A to Z. Change to Most urgent first');
   });

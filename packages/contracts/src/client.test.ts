@@ -1,5 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError, configureApiClient } from './client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Client from './client';
+
+// The client keeps module state (the in-flight refresh, the signed-out flag, the proactive timer):
+// each test gets a fresh copy, as a new page load would.
+let api: typeof Client.api;
+let ApiError: typeof Client.ApiError;
+let configureApiClient: typeof Client.configureApiClient;
+
+beforeEach(async () => {
+  vi.resetModules();
+  ({ api, ApiError, configureApiClient } = await import('./client'));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 const jsonResponse = (body: unknown, status: number): Response =>
   new Response(JSON.stringify(body), {
@@ -7,7 +23,7 @@ const jsonResponse = (body: unknown, status: number): Response =>
     headers: { 'content-type': 'application/json' },
   });
 
-describe('contracts client — refresh mutex', () => {
+describe('contracts client — native refresh with token hooks', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -18,7 +34,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -57,7 +73,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -90,7 +106,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -130,7 +146,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -162,7 +178,7 @@ describe('contracts client — refresh mutex', () => {
 
     configureApiClient({
       baseUrl: '',
-      clientPlatform: 'web',
+      clientPlatform: 'mobile',
       getAccessToken: () => accessToken,
       setAccessToken: (token) => {
         accessToken = token;
@@ -228,18 +244,11 @@ describe('contracts client — logout', () => {
     expect(refreshToken).toBeNull();
   });
 
-  it('omits refreshToken when getRefreshToken returns nothing (web cookie path)', async () => {
-    let accessToken: string | null = 'access';
+  it('sends no refreshToken on web (the HttpOnly cookie carries it) and never calls the token hooks', async () => {
+    const getRefreshToken = vi.fn(() => 'refresh-abc');
+    const setAccessToken = vi.fn();
 
-    configureApiClient({
-      baseUrl: '',
-      clientPlatform: 'web',
-      getAccessToken: () => accessToken,
-      setAccessToken: (token) => {
-        accessToken = token;
-      },
-      getRefreshToken: () => null,
-    });
+    configureApiClient({ baseUrl: '', clientPlatform: 'web', getRefreshToken, setAccessToken });
 
     globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
       expect(String(url)).toMatch(/\/v1\/auth\/logout$/);
@@ -249,7 +258,8 @@ describe('contracts client — logout', () => {
 
     await api.logout();
 
-    expect(accessToken).toBeNull();
+    expect(getRefreshToken).not.toHaveBeenCalled();
+    expect(setAccessToken).not.toHaveBeenCalled();
   });
 
   it('logout still clears local tokens when the request fails (this device always signs out)', async () => {
@@ -471,7 +481,8 @@ describe('contracts client — pulse', () => {
     serve(() => new Response(null, { status: 304 }));
     await expect(api.pulse('"abc"')).resolves.toBeNull();
     expect(sentHeaders[0]?.['if-none-match']).toBe('"abc"');
-    expect(sentHeaders[0]?.authorization).toBe('Bearer token');
+    // Web ignores the token hook: the cookie authenticates.
+    expect(sentHeaders[0]?.authorization).toBeUndefined();
   });
 
   it('asks for a scope only when given one', async () => {
@@ -490,5 +501,177 @@ describe('contracts client — pulse', () => {
   it('throws an ApiError on a failure instead of reporting "not modified"', async () => {
     serve(() => jsonResponse({ title: 'Upstream down', status: 503, code: 'UPSTREAM' }, 503));
     await expect(api.pulse('"abc"')).rejects.toMatchObject({ status: 503, code: 'UPSTREAM' });
+  });
+});
+
+describe('contracts client — body-token transport header (ADR-0029 Z1)', () => {
+  const HEADER = 'x-token-transport';
+  const me = { userId: 'u1', name: 'Coach' };
+
+  const captureHeaders = (body: unknown): Record<string, string>[] => {
+    const seen: Record<string, string>[] = [];
+    globalThis.fetch = vi.fn((_url: string | URL, init?: RequestInit) => {
+      seen.push({ ...(init?.headers as Record<string, string>) });
+      return Promise.resolve(jsonResponse(body, 200));
+    }) as unknown as typeof fetch;
+    return seen;
+  };
+
+  it('native asks for body tokens on sign-in and sign-up confirm, and stores both', async () => {
+    const stored: (string | null)[] = [];
+    configureApiClient({
+      baseUrl: '',
+      clientPlatform: 'mobile',
+      getAccessToken: () => null,
+      setAccessToken: (token) => {
+        stored.push(token);
+      },
+      getRefreshToken: () => 'refresh-abc',
+      setRefreshToken: (token) => {
+        stored.push(token);
+      },
+    });
+    const seen = captureHeaders({ accessToken: 'a1', refreshToken: 'r1', expiresIn: 900, me });
+
+    await api.login('coach@example.com', 'pw');
+    await api.signupCoachConfirm('coach@example.com', '123456');
+
+    expect(seen.map((h) => h[HEADER])).toEqual(['body', 'body']);
+    expect(stored).toEqual(['a1', 'r1', 'a1', 'r1']);
+  });
+
+  it('native asks for body tokens on refresh', async () => {
+    let access: string | null = 'stale';
+    configureApiClient({
+      baseUrl: '',
+      clientPlatform: 'mobile',
+      getAccessToken: () => access,
+      setAccessToken: (token) => {
+        access = token;
+      },
+      getRefreshToken: () => 'refresh-abc',
+      setRefreshToken: () => undefined,
+    });
+    let refreshHeader: string | undefined;
+    globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+      const headers = init?.headers as Record<string, string>;
+      if (String(url).endsWith('/v1/auth/refresh')) {
+        refreshHeader = headers[HEADER];
+        return Promise.resolve(
+          jsonResponse({ accessToken: 'fresh', refreshToken: 'r2', expiresIn: 900, me }, 200),
+        );
+      }
+      return Promise.resolve(
+        headers.authorization === 'Bearer fresh'
+          ? jsonResponse({ count: 1 }, 200)
+          : jsonResponse({ code: 'AUTH_REQUIRED', title: 'Missing or expired token' }, 401),
+      );
+    }) as unknown as typeof fetch;
+
+    await expect(api.notifications.unreadCount()).resolves.toEqual({ count: 1 });
+    expect(refreshHeader).toBe('body');
+    expect(access).toBe('fresh');
+  });
+
+  it('native omits cookies on every fetch; web keeps same-origin', async () => {
+    const credentialsSeen = (): (RequestCredentials | undefined)[] => {
+      const seen: (RequestCredentials | undefined)[] = [];
+      globalThis.fetch = vi.fn((url: string | URL, init?: RequestInit) => {
+        seen.push(init?.credentials);
+        const headers = init?.headers as Record<string, string>;
+        if (String(url).endsWith('/v1/auth/refresh')) {
+          return Promise.resolve(
+            jsonResponse({ accessToken: 'fresh', refreshToken: 'r2', expiresIn: 900, me }, 200),
+          );
+        }
+        return Promise.resolve(
+          headers.authorization === 'Bearer fresh'
+            ? jsonResponse({ count: 1 }, 200)
+            : jsonResponse({ code: 'AUTH_REQUIRED', title: 'Missing or expired token' }, 401),
+        );
+      }) as unknown as typeof fetch;
+      return seen;
+    };
+
+    let access: string | null = 'stale';
+    configureApiClient({
+      baseUrl: '',
+      clientPlatform: 'mobile',
+      getAccessToken: () => access,
+      setAccessToken: (token) => {
+        access = token;
+      },
+      getRefreshToken: () => 'refresh-abc',
+      setRefreshToken: () => undefined,
+    });
+    // React Native's XMLHttpRequest replays stored cookies unless the fetch says 'omit'.
+    const native = credentialsSeen();
+    await api.notifications.unreadCount();
+    // The 401 call, the refresh, and the retry.
+    expect(native).toEqual(['omit', 'omit', 'omit']);
+
+    configureApiClient({ clientPlatform: 'web' });
+    const web: (RequestCredentials | undefined)[] = [];
+    globalThis.fetch = vi.fn((_url: string | URL, init?: RequestInit) => {
+      web.push(init?.credentials);
+      return Promise.resolve(jsonResponse({ expiresIn: 900, me }, 200));
+    }) as unknown as typeof fetch;
+    await api.login('coach@example.com', 'pw');
+    expect(web).toEqual(['same-origin']);
+  });
+
+  it('web never sends the header', async () => {
+    configureApiClient({ baseUrl: '', clientPlatform: 'web' });
+    const seen = captureHeaders({ expiresIn: 900, me });
+
+    await api.login('coach@example.com', 'pw');
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.[HEADER]).toBeUndefined();
+  });
+
+  it('native fails loudly when a sign-in response carries no access token', async () => {
+    const setAccessToken = vi.fn();
+    configureApiClient({ baseUrl: '', clientPlatform: 'mobile', setAccessToken });
+    captureHeaders({ expiresIn: 900, me });
+
+    await expect(api.login('coach@example.com', 'pw')).rejects.toThrow(/no access token/);
+    expect(setAccessToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('contracts client — validation problems carry their field errors', () => {
+  const failWith = async (errors: unknown) => {
+    configureApiClient({ baseUrl: '', clientPlatform: 'web' });
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(
+        jsonResponse({ code: 'VALIDATION_FAILED', title: 'Invalid', status: 422, errors }, 422),
+      ),
+    );
+    try {
+      await api.notifications.unreadCount();
+    } catch (e) {
+      if (e instanceof ApiError) return e;
+      throw e;
+    }
+    throw new Error('the request was expected to fail');
+  };
+
+  it('keeps errors that are an array of { pointer, detail } strings', async () => {
+    const e = await failWith([{ pointer: '#/clientId', detail: 'Invalid UUID' }]);
+    expect(e.errors).toEqual([{ pointer: '#/clientId', detail: 'Invalid UUID' }]);
+  });
+
+  it.each([
+    ['a string', 'oops'],
+    ['an object', { pointer: '#/id' }],
+    ['an array with a non-object', [1]],
+    ['an entry without a detail', [{ pointer: '#/id' }]],
+    ['an entry with a non-string pointer', [{ pointer: 3, detail: 'x' }]],
+    ['null', null],
+  ])('drops errors that are %s, so a malformed body cannot throw later', async (_n, errors) => {
+    const e = await failWith(errors);
+    expect(e).toBeInstanceOf(ApiError);
+    expect(e.errors).toBeUndefined();
   });
 });

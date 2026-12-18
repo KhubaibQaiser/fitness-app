@@ -1,7 +1,6 @@
 'use client';
 
 import { View } from 'react-native';
-import { GLASS_DECK_COLORS } from '@gymos/ui';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
 import { TodayActions } from './today-actions';
 import { ERROR_COPY, KIND_COPY } from './today-deck-copy';
@@ -31,7 +30,7 @@ const HEAD_ROWS = 144;
  */
 export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string }) => {
   const { layout } = m;
-  const c = GLASS_DECK_COLORS[m.theme];
+  const { c } = m;
   const { pad, cols } = layout;
   const hero = m.mode === 'cleared' && m.ring.at === 'hero';
   const threePanes = cols.end > 0;

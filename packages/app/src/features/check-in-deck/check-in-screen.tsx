@@ -54,7 +54,7 @@ export const CheckInScreen = ({
         ? 'edit'
         : 'form';
   return (
-    <View className={m.reduced ? 'gd-check rm' : 'gd-check'} data-gd-mode={m.theme}>
+    <View className={m.reduced ? 'gd-check rm' : 'gd-check'}>
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
         {glassDeckWebCss()}
       </style>

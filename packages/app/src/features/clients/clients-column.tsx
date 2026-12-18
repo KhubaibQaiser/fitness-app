@@ -2,16 +2,15 @@
 
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
-import { GD_LIST, GD_MS, GD_OPEN_MOVE, GD_SEARCH } from '@gymos/ui';
+import { GD_LIST, GD_MS, GD_OPEN_MOVE } from '@gymos/ui';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { ClientsChipNote } from './clients-chip-note';
 import { clientsEmptyNote } from './clients-copy';
 import { ClientsPlate } from './clients-plate';
 import { ClientsScrubber } from './clients-scrubber';
-import { ClientsSortLine } from './clients-sort-line';
 import { ClientsTitleRow } from './clients-title-row';
 import { ClientsTray } from './clients-tray';
-import { CLIENTS_STYLE_HREF, clientsRingClass, clientsWebCss } from './clients-web-css';
+import { CLIENTS_RING_CLASS, CLIENTS_STYLE_HREF, clientsWebCss } from './clients-web-css';
 import { CLIENTS_COLUMN_ID } from './use-clients-keys';
 import type { ClientsScreenModel } from './use-clients-screen';
 
@@ -21,7 +20,7 @@ const CONTAIN = { overscrollBehavior: 'contain' } as unknown as ViewStyle;
 /**
  * The roster column (design.md 3.1, 3.2, 4), with the scrubber beside its list. Under 1024: one scroller holding
  * the title row, the search plate (which pins) and the list. Desktop (ruled 2026-12-10, as Today's rail): the
- * title row, the plate and the sort line stay, and the tray scrolls in its own box under them, clipped to the
+ * title row and the plate stay, and the tray scrolls in its own box under them, clipped to the
  * tray's radius. With no roster to show (first run, error) only the title row is here; the screen draws the note.
  */
 export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolean }) => {
@@ -32,9 +31,6 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
       ? clientsEmptyNote({ q: m.q, show: m.show, all: roster.counts?.all ?? 0 })
       : null;
   const listed = !bare && note === null;
-  const sortLine = listed ? (
-    <ClientsSortLine sort={m.sort} theme={m.theme} rolls={m.listKey !== null} onPress={m.onSort} />
-  ) : null;
   const scroll = {
     ref: m.refs.scroller,
     onScroll: m.onScroll,
@@ -43,7 +39,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
   } as const;
   return (
     <Box
-      className={clientsRingClass(m.theme)}
+      className={CLIENTS_RING_CLASS}
       // Phone: while a client is open the column is faded out and held inert (shared 9.20). Desktop: it stays
       // as it is beside the page (client page design.md 3.2, 7.2).
       id={CLIENTS_COLUMN_ID}
@@ -65,14 +61,18 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
           <View ref={m.refs.head as never}>
             <ClientsTitleRow m={m} />
             {bare ? null : <ClientsPlate m={m} />}
-            {sortLine}
           </View>
           {listed ? (
             <ScrollView
               {...scroll}
               showsVerticalScrollIndicator={false}
               style={[
-                { flex: 1, marginBottom: layout.padBottom, borderRadius: GD_LIST.tray.radius },
+                {
+                  flex: 1,
+                  marginTop: GD_LIST.tray.gapBelowPlate,
+                  marginBottom: layout.padBottom,
+                  borderRadius: GD_LIST.tray.radius,
+                },
                 CONTAIN,
               ]}
             >
@@ -85,16 +85,13 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
       ) : (
         <GdScreenScroll
           {...scroll}
-          pinned={!bare && m.pinned}
-          pinRadius={GD_SEARCH.plate.radius}
           stickyHeaderIndices={bare ? [] : [1]}
           keyboardShouldPersistTaps="handled"
         >
           <ClientsTitleRow m={m} />
           {bare ? null : <ClientsPlate m={m} />}
           {bare ? null : note === null ? (
-            <View>
-              {sortLine}
+            <View style={{ marginTop: GD_LIST.tray.gapBelowPlate }}>
               <ClientsTray m={m} />
             </View>
           ) : (

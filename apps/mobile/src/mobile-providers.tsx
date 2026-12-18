@@ -10,6 +10,7 @@ import {
   Spinner,
   tamaguiConfig,
   TamaguiProvider,
+  ToastHost,
   YStack,
 } from '@gymos/ui';
 import { configureMobileApiClient } from './configure-mobile-api';
@@ -31,6 +32,7 @@ export const MobileProviders = ({ children }: { children: ReactNode }) => {
   return (
     <TamaguiProvider key={brand ?? 'pending'} config={tamaguiConfig} defaultTheme="dark">
       <ThemeModeProvider>
+        <ToastHost />
         <AppProviders dehydratedState={queries}>
           {ready ? children : null}
           {ready ? null : (

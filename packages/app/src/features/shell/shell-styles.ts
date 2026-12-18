@@ -1,7 +1,7 @@
-import { GD_COMPACT_MIN_PX, GD_SIDE_START, gdSideMoveCss } from '@gymos/ui';
+import { GD_COMPACT_MIN_PX, GD_SIDE_START, gdSideMoveCss, TABLET_RANGE_MIN_PX } from '@gymos/ui';
 import { BELOW_TABLET, PALETTE_MEDIA } from './shell-layout';
 
-/** The plain panel an older screen sits on, in the shell's content area (`OldScreenFrame`). */
+/** The plain panel an older screen sits on, in the shell's content area (`PanelFrame`). */
 export const OLD_PANEL_CLASS = 'gymos-old-panel';
 
 /** React hoists and dedupes the shell's `<style>` by this href, so it is in the server HTML. */
@@ -18,6 +18,9 @@ const BAR_UNDER_PINNED = ':root:has(.gymos-pinned-header[data-stuck]) [data-top-
  */
 export const TOP_BAR_PHONE_PX = 56;
 export const TOP_BAR_WIDE_PX = 64;
+/** The top bar's height at a window width: the wide one from the tablet edge (744 px), as `TOP_BAR_MIN_HEIGHT` does. */
+export const topBarPx = (width: number): number =>
+  width >= TABLET_RANGE_MIN_PX ? TOP_BAR_WIDE_PX : TOP_BAR_PHONE_PX;
 /** The same two heights as a Tamagui value: the phone height, then the wide one from 744 px. */
 export const TOP_BAR_MIN_HEIGHT = `${TOP_BAR_PHONE_PX}px tablet:${TOP_BAR_WIDE_PX}px desktop:${TOP_BAR_WIDE_PX}px`;
 

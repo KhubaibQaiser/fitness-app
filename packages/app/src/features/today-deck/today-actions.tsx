@@ -41,6 +41,7 @@ export const TodayActions = ({
   const phone = bp === 'phone';
   return (
     <View
+      testID="today-block-actions"
       aria-hidden={idle}
       pointerEvents={loading || idle ? 'none' : 'auto'}
       style={[

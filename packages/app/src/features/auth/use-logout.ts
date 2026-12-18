@@ -4,11 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, type Me } from '@gymos/contracts';
 import { qk } from '../../api/query-keys';
-import { clearAccountStorage } from '../shell/account-storage';
-import { setSessionPresence } from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
 import { signOut } from './sign-out';
-import { noteUnconfirmedSignOut } from './sign-out-notice';
+import { deviceSignOutDeps } from './sign-out-deps';
 
 type UseLogoutResult = {
   logout: () => Promise<void>;
@@ -30,16 +28,7 @@ export const useLogout = (): UseLogoutResult => {
     // Read before signing out: this device forgets the account's recent clients and inbox baseline.
     const userId = queryClient.getQueryData<Me>(qk.me)?.userId;
     try {
-      setError(
-        await signOut(action, everywhere, {
-          clearLocal: () => {
-            if (userId !== undefined) clearAccountStorage(userId);
-            setSessionPresence(false);
-          },
-          navigate: afterSessionChange,
-          noteUnconfirmed: noteUnconfirmedSignOut,
-        }),
-      );
+      setError(await signOut(action, everywhere, deviceSignOutDeps(userId, afterSessionChange)));
     } finally {
       setIsPending(false);
     }

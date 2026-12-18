@@ -3,8 +3,9 @@ import { GlassView } from 'expo-glass-effect';
 import { StyleSheet } from 'react-native';
 import { YStack } from 'tamagui';
 import { hasLiquidGlass, IOS_MATERIAL } from './blur-ios-material';
-import { useGlassSurface, type GlassSurfaceProps } from './blur-look';
+import type { GlassSurfaceProps } from './blur-look';
 import { GlassSolid } from './blur-solid';
+import { useGlassSurface } from './glass-mode.native';
 
 export type { GlassSurfaceProps } from './blur-look';
 

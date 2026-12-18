@@ -1,8 +1,7 @@
 import { Text } from 'react-native';
 import { Tooltip } from 'tamagui';
-import { GLASS_DECK_COLORS } from './colors';
 import { GD_TOOLTIP, type GdTooltipProps } from './gd-tooltip-props';
-import { useGlassDeckMode } from './use-glass-deck-mode';
+import { useGdColors } from './use-gd-colors';
 
 /**
  * Web: a Glass Deck tooltip on Tamagui's Tooltip, so Tamagui's popper places it (opens to `side`, flips and
@@ -11,7 +10,7 @@ import { useGlassDeckMode } from './use-glass-deck-mode';
  * no hover: `.native.tsx` passes the control through.
  */
 export const GdTooltip = ({ label, side = 'right', children }: GdTooltipProps) => {
-  const c = GLASS_DECK_COLORS[useGlassDeckMode()];
+  const c = useGdColors();
   return (
     <Tooltip
       placement={side}

@@ -1,7 +1,7 @@
 'use client';
 
 import { View, type ViewStyle } from 'react-native';
-import { GdFarPlate } from '@gymos/ui';
+import { GD_LIST, GdFarPlate } from '@gymos/ui';
 import { inboxListLabel } from './inbox-copy';
 import { InboxGroupLabel } from './inbox-group-label';
 import { InboxLens } from './inbox-lens';
@@ -17,16 +17,16 @@ import type { InboxScreenModel } from './use-inbox-screen';
 export const InboxTray = ({ m }: { m: InboxScreenModel }) => {
   const layout = m.layout.list;
   const plate = {
-    marginTop: 12,
+    marginTop: GD_LIST.tray.gapBelowPlate,
     paddingVertical: 8,
     paddingHorizontal: 8,
   } as const;
   if (m.loading)
     return (
       <GdFarPlate look={m.look} radius={28} style={plate}>
-        <InboxWaitingRow layout={layout} mode={m.theme} reduced={m.reduced} label />
+        <InboxWaitingRow layout={layout} c={m.c} reduced={m.reduced} label />
         {Array.from({ length: m.layout.waitingRows }, (_, i) => (
-          <InboxWaitingRow key={i} layout={layout} mode={m.theme} reduced={m.reduced} />
+          <InboxWaitingRow key={i} layout={layout} c={m.c} reduced={m.reduced} />
         ))}
       </GdFarPlate>
     );
@@ -36,7 +36,7 @@ export const InboxTray = ({ m }: { m: InboxScreenModel }) => {
       ref={m.motion.tray as never}
       style={
         {
-          marginTop: 12,
+          marginTop: GD_LIST.tray.gapBelowPlate,
           opacity: m.fading ? 0 : 1,
           transition: 'opacity 160ms ease-out',
         } as unknown as ViewStyle
@@ -50,14 +50,14 @@ export const InboxTray = ({ m }: { m: InboxScreenModel }) => {
           aria-label={inboxListLabel(m.rowCount)}
           style={{ position: 'relative' }}
         >
-          {m.desktop ? null : <InboxLens box={m.lensBox} theme={m.theme} reduced={m.reduced} />}
+          {m.desktop ? null : <InboxLens box={m.lensBox} c={m.c} reduced={m.reduced} />}
           {m.drawn.map((e) =>
             e.type === 'label' ? (
               <InboxGroupLabel
                 key={e.key}
                 boxRef={m.motion.register(e.key)}
                 text={e.text}
-                theme={m.theme}
+                c={m.c}
               />
             ) : (
               <InboxRow

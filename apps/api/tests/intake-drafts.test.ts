@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, seed, type Db, type SeedResult } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
 import { runNightly } from '@gymos/modules/maintenance';
@@ -60,7 +61,7 @@ const newUser = async (email: string) => {
 const login = async (email: string) => {
   const res = await app.request('/v1/auth/login', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
     body: JSON.stringify({ email, password: PASSWORD }),
   });
   expect(res.status).toBe(200);

@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { useRouter } from 'solito/navigation';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useGlassAccessibility } from '@gymos/platform';
-import { glassDeckLook, useGlassDeckMode } from '@gymos/ui';
+import { glassDeckLook, useGdColors } from '@gymos/ui';
+import { useInBrowser } from '../../components/use-in-browser';
 import { useHandoff } from '../handoff/use-handoff';
+import { useAppRouter } from '../shell/use-app-router';
 import { MORE_KEY } from './today-token-moves';
 import type { ViewHandle } from './today-view-handle';
 import { useHeroVeil } from './use-hero-veil';
@@ -23,15 +24,15 @@ const asDom = (r: RefObject<ViewHandle | null>) => r as unknown as RefObject<HTM
 /** The Today screen's whole model: the deck, the glass look, the DOM handles the motion needs, the keys. */
 export const useTodayScreen = () => {
   const m = useTodayDeck();
-  const router = useRouter();
+  const router = useAppRouter();
   const flying = useHandoff().phase !== 'idle';
   // The entrance whose top card was last nudged (5.6): held here, above the stack, which mounts again at 1024.
   const nudged = useRef(0);
+  // The colours, as `var(--gd-…)` strings on the web: the same HTML in either theme.
+  const c = useGdColors();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
-  const theme = useGlassDeckMode();
-  // The server does not know the window: the screen draws after the first client frame.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // The server does not know the window: the screen draws after hydration, and at once on a client navigation.
+  const mounted = useInBrowser();
 
   const light = useRef<ViewHandle>(null);
   const skipButton = useRef<ViewHandle>(null);
@@ -64,14 +65,14 @@ export const useTodayScreen = () => {
   return {
     ...m,
     look,
-    theme,
+    c,
     mounted,
     nudged,
     visible: visible ?? [],
     waiting,
     heroVeil,
     registerToken,
-    // Drawn only after mount (the gate above), so the server and the client never disagree on the day.
+    // Drawn only once `mounted` (the gate above: after hydration, or the first commit of a client navigation), so the server and the client never disagree on the day.
     date: new Date().toLocaleDateString('en-GB', {
       weekday: 'long',
       day: 'numeric',

@@ -1,17 +1,13 @@
-import { cssBezier, GD_BEZIER, GD_MS, GLASS_DECK_COLORS, type GlassDeckMode } from '@gymos/ui';
+import { cssBezier, GD_BEZIER, GD_MS, gdVar } from '@gymos/ui';
 import { AUTH } from './auth-spec';
 
 export const AUTH_STYLE_HREF = 'gd-auth';
 
-const focus = (mode: GlassDeckMode) => {
-  const c = GLASS_DECK_COLORS[mode];
-  return (
-    // The default ring: 2 px `focus` at -3 px, inside the control's own radius (5.6, shared 12).
-    `.gd-auth-${mode} [role=button]:focus-visible{outline:2px solid ${c.focus};outline-offset:-3px;}` +
-    // On the primary it is drawn in `on-lens` at -4 px (shared 9.2).
-    `.gd-auth-${mode} .gd-auth-go [role=button]:focus-visible{outline-color:${c.onLens};outline-offset:-4px;}`
-  );
-};
+// The default ring: 2 px `focus` at -3 px, inside the control's own radius (5.6, shared 12). On the primary it is
+// drawn in `on-lens` at -4 px (shared 9.2). Variables switch on `html.t_dark`, so no rule keys on a mode.
+const focus = () =>
+  `.gd-auth [role=button]:focus-visible{outline:2px solid ${gdVar('focus')};outline-offset:-3px;}` +
+  `.gd-auth .gd-auth-go [role=button]:focus-visible{outline-color:${gdVar('onLens')};outline-offset:-4px;}`;
 
 /**
  * Web: the few rules auth needs that a style prop cannot write. The top veil's phone height, so the brand
@@ -26,5 +22,4 @@ export const authWebCss = (): string =>
   // A link's icon fades to its hover colour with the words, over the same 140 ms `linear` (5.6).
   `.gd-auth-ico svg,.gd-auth-ico svg *{transition:stroke ${AUTH.link.hoverMs}ms linear;}` +
   `@media (prefers-reduced-motion:reduce){.gd-auth-ico svg,.gd-auth-ico svg *{transition:none;}}` +
-  focus('light') +
-  focus('dark');
+  focus();

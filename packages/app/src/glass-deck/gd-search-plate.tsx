@@ -28,11 +28,14 @@ export const GdSearchPlate = ({
   chipsLabel,
   pinned,
   busy = false,
+  end,
+  testID,
   ...well
 }: GdSearchPlateProps) => {
-  const { sizing, items, shadow } = useGdSearchPlate(chips, pinned);
+  const { sizing, items, shadow } = useGdSearchPlate(chips, pinned, chip, busy);
   return (
     <View
+      testID={testID}
       aria-busy={busy}
       style={{ position: 'relative', height: gdPlateHeight(), zIndex: plate.zIndex }}
     >
@@ -45,7 +48,12 @@ export const GdSearchPlate = ({
         <View style={[fill, { borderRadius: plate.radius }, shadow]} />
       </View>
       <View style={{ padding: plate.padding, gap: plate.gap }}>
-        <GdSearchWell {...well} />
+        <View style={{ flexDirection: 'row', gap: plate.gap }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <GdSearchWell {...well} />
+          </View>
+          {end}
+        </View>
         <GdSegmented
           variant="chips"
           items={items}

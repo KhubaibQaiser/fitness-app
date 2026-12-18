@@ -35,3 +35,6 @@ export const hexWithAlpha = (hex: string, alpha: number): string => {
   const [r, g, b] = hexToRgb(hex);
   return `rgba(${r},${g},${b},${alpha})`;
 };
+
+/** A colour already written as a Glass Deck CSS variable, `var(--gd-…)` (the web components' colours). */
+export const isGdVar = (color: string): boolean => /^var\(--gd-[a-z0-9-]+\)$/.test(color);

@@ -9,7 +9,6 @@ import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { ToolsGuides } from './tools-guides';
 import { ToolsHead } from './tools-head';
 import { ToolsInputsPane } from './tools-inputs-pane';
-import { TOOLS_PANE_RADIUS } from './tools-pane';
 import { ToolsResultsPane } from './tools-results-pane';
 import { TOOLS_STYLE_HREF, toolsWebCss } from './tools-web-css';
 import { useToolsDeck } from './use-tools-deck';
@@ -39,7 +38,7 @@ export const ToolsScreen = () => {
   const titleId = useId();
   const root = ['gd-tools', m.reduced ? 'rm' : null].filter(Boolean).join(' ');
   return (
-    <View className={root} data-gd-mode={m.theme}>
+    <View className={root}>
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
         {glassDeckWebCss()}
       </style>
@@ -50,11 +49,7 @@ export const ToolsScreen = () => {
       {m.mounted ? (
         <View className="app">
           <View aria-labelledby={titleId} className="col">
-            <GdScreenScroll
-              ref={motion.refs.scroll as never}
-              pinned={motion.stuck}
-              pinRadius={TOOLS_PANE_RADIUS}
-            >
+            <GdScreenScroll ref={motion.refs.scroll as never}>
               <ToolsHead titleId={titleId} guidesOpen={guides.open} onGuides={guides.show} />
               <View className={m.offline ? 'offl on' : 'offl'}>
                 <View>
@@ -63,7 +58,11 @@ export const ToolsScreen = () => {
                   </View>
                 </View>
               </View>
-              <View className={m.loading ? 'deck loading' : 'deck'} aria-busy={m.loading}>
+              <View
+                testID="tools-block-deck"
+                className={m.loading ? 'deck loading' : 'deck'}
+                aria-busy={m.loading}
+              >
                 {m.failed ? null : (
                   <View ref={motion.refs.plate as never} className="plate">
                     <GdSegmented

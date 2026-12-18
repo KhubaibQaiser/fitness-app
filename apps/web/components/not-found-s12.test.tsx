@@ -6,6 +6,7 @@ import type * as Platform from '@gymos/platform';
 import type * as UiKit from '@gymos/ui';
 import type * as NotFoundModule from '../../../packages/app/src/features/not-found/not-found-deck-screen';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
+import type * as CoachNotFoundModule from '../app/(coach)/not-found';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 const dims = vi.hoisted(() => ({ width: 390, height: 844, scale: 1, fontScale: 1 }));
@@ -40,6 +41,7 @@ const animated: Element[] = [];
 let platform: typeof Platform;
 let ui: typeof UiKit;
 let shell: typeof AppShellModule;
+let coachNotFound: typeof CoachNotFoundModule;
 let nf: typeof NotFoundModule;
 beforeAll(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -64,6 +66,7 @@ beforeAll(async () => {
   platform = await import('@gymos/platform');
   ui = await import('@gymos/ui');
   shell = await import('../../../packages/app/src/features/shell/app-shell');
+  coachNotFound = await import('../app/(coach)/not-found');
   nf = await import('../../../packages/app/src/features/not-found/not-found-deck-screen');
 }, 60_000);
 
@@ -76,7 +79,7 @@ const draw = async (node: ReactNode) => {
   await act(async () => {
     r.render(
       <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-        <platform.ThemeModeProvider systemScheme="light">{node}</platform.ThemeModeProvider>
+        <platform.ThemeModeProvider>{node}</platform.ThemeModeProvider>
       </ui.TamaguiProvider>,
     );
     await Promise.resolve();
@@ -110,8 +113,9 @@ describe('the 404 signed in, inside the shell (5.12)', () => {
     async (pathname) => {
       route.pathname = pathname;
       await draw(
+        // The coach group's not-found file, as Next draws it in the coach layout's place for children.
         <shell.AppShell>
-          <nf.NotFoundDeckScreen signedIn />
+          <coachNotFound.default />
         </shell.AppShell>,
       );
       expect(document.querySelector('[role=navigation][aria-label=Main]')).not.toBeNull();
@@ -137,9 +141,9 @@ describe('the 404 signed in, inside the shell (5.12)', () => {
     await draw(<nf.NotFoundDeckScreen signedIn />);
     expect(document.querySelector('[aria-label="Go to sign in"]')).toBeNull();
     await press('Back to Today');
-    expect(push).toHaveBeenLastCalledWith('/');
+    expect(push).toHaveBeenLastCalledWith('/', { transitionTypes: ['none'] });
     await press('View clients');
-    expect(push).toHaveBeenLastCalledWith('/clients');
+    expect(push).toHaveBeenLastCalledWith('/clients', { transitionTypes: ['nav-peer'] });
   });
 
   it('plays the entrance once: the three deck parts, the title, the line and the buttons', async () => {
@@ -156,7 +160,25 @@ describe('the 404 signed out, the public layout (5.13)', () => {
     expect(document.querySelector('[aria-label="Back to Today"]')).toBeNull();
     expect(document.querySelector('[role=navigation]')).toBeNull();
     await press('Go to sign in');
-    expect(push).toHaveBeenLastCalledWith('/login');
+    expect(push).toHaveBeenLastCalledWith('/login', { transitionTypes: ['nav-peer'] });
     expect(animated).toHaveLength(8);
+  });
+});
+
+// ADR-0028 W1a: the static shell paints from the <html> class the head script sets, so nothing below <html> may
+// carry a theme. Here because this is the web package's one test that draws the shell with the web providers.
+describe('no theme below <html> (ADR-0028 W1a)', () => {
+  it('the theme provider draws no theme span; the sky and glass carry no mode or inline mode colour', async () => {
+    await draw(
+      <shell.AppShell>
+        <coachNotFound.default />
+      </shell.AppShell>,
+    );
+    expect(document.querySelector('.gd-sky')).not.toBeNull();
+    expect(document.querySelector('.gd-glass')).not.toBeNull();
+    expect(document.body.querySelector('.t_sub_theme, .t_light, .t_dark')).toBeNull();
+    expect(document.querySelector('.gd-sky[data-gd-mode], .gd-glass[data-gd-mode]')).toBeNull();
+    for (const pool of document.querySelectorAll<HTMLElement>('.gd-pool'))
+      expect(pool.style.getPropertyValue('--gd-pool-c')).toBe('');
   });
 });

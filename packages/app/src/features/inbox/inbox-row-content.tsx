@@ -4,9 +4,9 @@ import { Text, View, type TextStyle } from 'react-native';
 import {
   GdAvatarToken,
   GdIcon,
-  GLASS_DECK_COLORS,
+  gdVar,
+  type GdColors,
   type GdListLayout,
-  type GlassDeckMode,
   type GlassLook,
 } from '@gymos/ui';
 import type { InboxNotice } from './inbox-copy';
@@ -26,7 +26,7 @@ const titled = (title: string) => (node: unknown) =>
 export const InboxRowContent = ({
   n,
   layout,
-  theme,
+  c,
   look,
   onLens,
   delay,
@@ -34,13 +34,12 @@ export const InboxRowContent = ({
 }: {
   n: InboxNotice;
   layout: GdListLayout;
-  theme: GlassDeckMode;
+  c: GdColors;
   look: GlassLook;
   onLens: boolean;
   delay: number;
   reduced: boolean;
 }) => {
-  const c = GLASS_DECK_COLORS[theme];
   const desktop = layout === 'desktop';
   const ms = reduced ? 120 : 240;
   const wait = reduced ? 0 : delay;
@@ -49,9 +48,10 @@ export const InboxRowContent = ({
   } as unknown as TextStyle;
   const strong = n.family !== 'draft';
   const kind = n.family === 'flag' ? c.flag : c.over;
+  // On the lens an unread flag or overdue status keeps its kind colour in light and turns `ink` in dark: a variable.
   const statusColor = onLens
-    ? n.unread && strong && theme === 'light'
-      ? kind
+    ? n.unread && strong
+      ? gdVar(n.family === 'flag' ? 'statusLensFlag' : 'statusLensOver')
       : c.ink
     : n.unread && strong
       ? kind

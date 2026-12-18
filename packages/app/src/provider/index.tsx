@@ -7,7 +7,9 @@ import {
   type DehydratedState,
 } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
+import { useSignOutSync } from '../features/auth/use-sign-out-sync';
 import { getSessionPresence, subscribeSessionPresence } from '../features/shell/session-presence';
+import { shouldRetryQuery } from './retry-query';
 
 /**
  * App-level providers (Tamagui's provider lives in the platform shell —
@@ -26,12 +28,7 @@ export const AppProviders = ({
         defaultOptions: {
           queries: {
             staleTime: 15_000,
-            retry: (failureCount, error) => {
-              // Never retry gate/authz failures — redirect handles those.
-              const status = (error as { status?: number }).status;
-              if (status === 401 || status === 403 || status === 404) return false;
-              return failureCount < 2;
-            },
+            retry: shouldRetryQuery,
           },
         },
       }),
@@ -44,6 +41,7 @@ export const AppProviders = ({
       }),
     [queryClient],
   );
+  useSignOutSync();
 
   return (
     <QueryClientProvider client={queryClient}>

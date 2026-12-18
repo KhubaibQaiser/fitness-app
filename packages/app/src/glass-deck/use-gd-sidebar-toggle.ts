@@ -2,13 +2,7 @@
 
 import { useEffect } from 'react';
 import type { ViewStyle } from 'react-native';
-import {
-  GD_SIDE_EASE,
-  gdSidebarTogglePlace,
-  GLASS_DECK_COLORS,
-  useGlassDeckMode,
-  useReducedMotion,
-} from '@gymos/ui';
+import { GD_SIDE_EASE, gdSidebarTogglePlace, useGdColors, useReducedMotion } from '@gymos/ui';
 import { isGdSidebarToggleKey } from './gd-sidebar-key';
 import { useGdSidebarCompact } from './use-gd-sidebar-compact';
 
@@ -18,7 +12,7 @@ import { useGdSidebarCompact } from './use-gd-sidebar-compact';
  */
 export const useGdSidebarToggle = () => {
   const { compact, moved, toggle, name, expanded, tip } = useGdSidebarCompact();
-  const ink = GLASS_DECK_COLORS[useGlassDeckMode()].ink;
+  const ink = useGdColors().ink;
   const reduced = useReducedMotion();
   const { start, top } = gdSidebarTogglePlace(compact);
   const place = {
@@ -37,5 +31,5 @@ export const useGdSidebarToggle = () => {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   });
-  return { compact, toggle, name, expanded, tip, ink, place };
+  return { compact, toggle, name, expanded, tip, ink, place, motion: moved && !reduced };
 };

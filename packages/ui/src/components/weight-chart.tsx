@@ -12,9 +12,11 @@ import {
   Svg,
   Text as SvgText,
 } from 'react-native-svg';
-import { Text, useTheme, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
+import { gdSvgPaint } from '../glass-deck/gd-svg-paint';
 import { HitTarget } from './hit-target';
 import { Muted } from './typography';
+import { useThemeColours } from './use-theme-colours';
 import {
   AXIS_FONT_SIZE,
   CHART_PAD,
@@ -65,6 +67,20 @@ const DRAW_MS = 700;
 // Roboto Mono retired (T8): axis numbers are set in Inter, the face loaded on web and native.
 const MONO = 'Inter';
 const HIT_PX = 32;
+
+/** The theme keys the chart paints with: the line's gradient ends, then the rest. */
+const GRADIENT_KEYS = ['gradientStart', 'gradientEnd'] as const;
+const CHART_KEYS = [
+  'primary',
+  'accent',
+  'textMuted',
+  'placeholderColor',
+  'borderColor',
+  'milestoneFill',
+  'milestoneText',
+  'primaryMuted',
+  'cardBg',
+] as const;
 
 const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
 
@@ -169,7 +185,8 @@ export const WeightChart = ({
   unitLabel = 'kg',
   height = 240,
 }: WeightChartProps) => {
-  const theme = useTheme();
+  const ramp = useThemeColours(GRADIENT_KEYS);
+  const colours = useThemeColours(CHART_KEYS);
   const strokeGradId = `${useId().replace(/:/g, '')}-stroke`;
   const areaGradId = `${useId().replace(/:/g, '')}-area`;
   const [progress, setProgress] = useState(0);
@@ -284,17 +301,17 @@ export const WeightChart = ({
   }
 
   const { actual, expected, minW, maxW, tMin, tMax, goalY } = layout;
-  const gradientStart = String(theme.gradientStart?.val ?? '#0EA5E9');
-  const gradientEnd = String(theme.gradientEnd?.val ?? '#2563EB');
-  const primary = String(theme.primary?.val ?? '#1D4ED8');
-  const goalStroke = String(theme.accent?.val ?? '#1D4ED8');
-  const muted = String(theme.textMuted?.val ?? '#71717A');
-  const faint = String(theme.placeholderColor?.val ?? '#A1A1AA');
-  const grid = String(theme.borderColor?.val ?? '#E4E4E7');
-  const milestoneFill = String(theme.milestoneFill?.val ?? '#F59E0B');
-  const milestoneText = String(theme.milestoneText?.val ?? '#B45309');
-  const wash = String(theme.primaryMuted?.val ?? '#EFF6FF');
-  const surface = String(theme.cardBg?.val ?? '#FFFFFF');
+  const gradientStart = ramp.gradientStart;
+  const gradientEnd = ramp.gradientEnd;
+  const primary = colours.primary;
+  const goalStroke = colours.accent;
+  const muted = colours.textMuted;
+  const faint = colours.placeholderColor;
+  const grid = colours.borderColor;
+  const milestoneFill = colours.milestoneFill;
+  const milestoneText = colours.milestoneText;
+  const wash = colours.primaryMuted;
+  const surface = colours.cardBg;
 
   const { actualPath, expectedPath, projectedPath, actualLen, area } = geometry;
   const actualDash = dashFor(actualLen, progress);
@@ -334,12 +351,12 @@ export const WeightChart = ({
               y2="0"
               gradientUnits="userSpaceOnUse"
             >
-              <Stop offset="0" stopColor={gradientStart} />
-              <Stop offset="1" stopColor={gradientEnd} />
+              <Stop offset="0" {...gdSvgPaint({ stopColor: gradientStart })} />
+              <Stop offset="1" {...gdSvgPaint({ stopColor: gradientEnd })} />
             </LinearGradient>
             <LinearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={gradientEnd} stopOpacity={0.28} />
-              <Stop offset="1" stopColor={gradientEnd} stopOpacity={0} />
+              <Stop offset="0" {...gdSvgPaint({ stopColor: gradientEnd })} stopOpacity={0.28} />
+              <Stop offset="1" {...gdSvgPaint({ stopColor: gradientEnd })} stopOpacity={0} />
             </LinearGradient>
           </Defs>
 
@@ -354,7 +371,7 @@ export const WeightChart = ({
                 x2={viewWidth - pad.end}
                 y1={y}
                 y2={y}
-                stroke={grid}
+                {...gdSvgPaint({ stroke: grid })}
                 strokeWidth={1}
                 strokeDasharray="4 6"
               />
@@ -372,7 +389,7 @@ export const WeightChart = ({
                 x={pad.start - 8}
                 // eslint-disable-next-line @typescript-eslint/no-deprecated -- SVG attribute
                 y={y + AXIS_FONT_SIZE * 0.35}
-                fill={muted}
+                {...gdSvgPaint({ fill: muted })}
                 fontSize={AXIS_FONT_SIZE}
                 fontFamily={MONO}
                 fontWeight="600"
@@ -389,7 +406,7 @@ export const WeightChart = ({
               x={startLabel.x}
               // eslint-disable-next-line @typescript-eslint/no-deprecated -- SVG attribute
               y={viewHeight - 10}
-              fill={muted}
+              {...gdSvgPaint({ fill: muted })}
               fontSize={AXIS_FONT_SIZE}
               fontFamily={MONO}
               fontWeight="600"
@@ -404,7 +421,7 @@ export const WeightChart = ({
               x={viewWidth - pad.end}
               // eslint-disable-next-line @typescript-eslint/no-deprecated -- SVG attribute
               y={viewHeight - 10}
-              fill={muted}
+              {...gdSvgPaint({ fill: muted })}
               fontSize={AXIS_FONT_SIZE}
               fontFamily={MONO}
               fontWeight="600"
@@ -420,7 +437,7 @@ export const WeightChart = ({
               x2={viewWidth - pad.end}
               y1={goalY}
               y2={goalY}
-              stroke={goalStroke}
+              {...gdSvgPaint({ stroke: goalStroke })}
               strokeDasharray="6 6"
               strokeWidth={1.5}
               opacity={0.85}
@@ -431,7 +448,7 @@ export const WeightChart = ({
             <Path
               d={expectedPath}
               fill="none"
-              stroke={faint}
+              {...gdSvgPaint({ stroke: faint })}
               strokeWidth={2}
               strokeDasharray="6 6"
               strokeLinecap="round"
@@ -444,7 +461,7 @@ export const WeightChart = ({
             <Path
               d={projectedPath}
               fill="none"
-              stroke={goalStroke}
+              {...gdSvgPaint({ stroke: goalStroke })}
               strokeWidth={2}
               strokeDasharray="7 6"
               strokeLinecap="round"
@@ -475,7 +492,7 @@ export const WeightChart = ({
               x2={activePoint.x}
               y1={pad.top}
               y2={viewHeight - pad.bottom}
-              stroke={faint}
+              {...gdSvgPaint({ stroke: faint })}
               strokeWidth={1}
               strokeDasharray="2 4"
             />
@@ -487,7 +504,7 @@ export const WeightChart = ({
               cx={item.x}
               cy={item.y}
               r={3.5}
-              fill={milestoneFill}
+              {...gdSvgPaint({ fill: milestoneFill })}
               opacity={markerOpacity}
             />
           ))}
@@ -498,7 +515,7 @@ export const WeightChart = ({
               x={item.x}
               // eslint-disable-next-line @typescript-eslint/no-deprecated -- SVG attribute
               y={item.y - MILESTONE_FONT_SIZE - 4}
-              fill={milestoneText}
+              {...gdSvgPaint({ fill: milestoneText })}
               fontSize={MILESTONE_FONT_SIZE}
               fontFamily={MONO}
               fontWeight="600"
@@ -520,8 +537,7 @@ export const WeightChart = ({
                 cx={p.x}
                 cy={p.y}
                 r={isActive ? 6 : 4}
-                fill={primary}
-                stroke={surface}
+                {...gdSvgPaint({ fill: primary, stroke: surface })}
                 strokeWidth={1.5}
                 opacity={markerOpacity}
               />
@@ -534,15 +550,14 @@ export const WeightChart = ({
                 cx={layout.current.x}
                 cy={layout.current.y}
                 r={11}
-                fill={wash}
+                {...gdSvgPaint({ fill: wash })}
                 opacity={0.55}
               />
               <Circle
                 cx={layout.current.x}
                 cy={layout.current.y}
                 r={6.5}
-                fill={primary}
-                stroke={surface}
+                {...gdSvgPaint({ fill: primary, stroke: surface })}
                 strokeWidth={2}
                 opacity={markerOpacity}
               />

@@ -2,7 +2,7 @@
 
 import { useWindowDimensions, type TextStyle } from 'react-native';
 import { isWeb } from '@gymos/platform';
-import { GD_EMPTY_NOTE, gdBreakpoint, GLASS_DECK_COLORS, useGlassDeckMode } from '@gymos/ui';
+import { GD_EMPTY_NOTE, gdBreakpoint, useGdColors } from '@gymos/ui';
 import { gdText } from './gd-text';
 
 /**
@@ -11,7 +11,7 @@ import { gdText } from './gd-text';
  * `ch`, `overflow-wrap` or `text-wrap`; build log, PR A). In a pane's flow the line is `ink-2`, 32 wide (9.27).
  */
 export const useGdEmptyNote = (inFlow = false) => {
-  const c = GLASS_DECK_COLORS[useGlassDeckMode()];
+  const c = useGdColors();
   const breakpoint = gdBreakpoint(useWindowDimensions().width);
   const web = (css: object) => (isWeb ? css : {}) as TextStyle;
   return {

@@ -1,6 +1,7 @@
 import { animations } from '@tamagui/config/animations-css';
 import { createTamagui } from 'tamagui';
 import { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
+import { componentThemeKeys } from './components/component-theme-keys';
 import {
   v4DarkTheme,
   v4LightTheme,
@@ -18,7 +19,7 @@ import { withLegacyAliases } from './tokens/legacy-aliases';
 type BaseTheme = { [Key in keyof typeof v4LightTheme]: string };
 
 // The compiled brand, from the bootstrap manifest. The tenant's own brand replaces it at runtime
-// (theme/tenant-brand.ts): CSS variables in the web server render, `updateTheme` on native.
+// (theme/tenant-brand.ts): CSS variables set in the browser on web (ADR-0028 W4b), `updateTheme` on native.
 const brand = deriveBrandTheme(COMPILED_BRAND);
 for (const line of brand.log) console.warn(line);
 
@@ -30,6 +31,7 @@ const modeTheme = (v4Base: BaseTheme, mode: 'light' | 'dark') =>
   withLegacyAliases({
     ...v4Base,
     ...withTenantBrand(floodlight[mode], brandThemeKeys(brand, mode)),
+    ...componentThemeKeys(mode),
   });
 
 /** Tamagui 3's component skins read kebab-case theme keys; alias them to the values above. */

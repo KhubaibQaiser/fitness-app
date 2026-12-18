@@ -46,6 +46,15 @@ const cookieHeaderFromResponse = (res: Response): string => {
     .join('; ');
 };
 
+/** The access JWT from the `gymos_access` Set-Cookie: this suite signs in as web, with no body tokens. */
+const accessCookie = (res: Response): string => {
+  const pair = cookieHeaderFromResponse(res)
+    .split('; ')
+    .find((p) => p.startsWith('gymos_access='));
+  if (pair === undefined) throw new Error('no gymos_access cookie in the response');
+  return pair.slice('gymos_access='.length);
+};
+
 const req = async (
   pathName: string,
   init: RequestInit & { json?: unknown } = {},
@@ -106,15 +115,11 @@ describe('auth (JWT + refresh)', () => {
       json: { email: 'coach@pilot.local', password: COACH_PASSWORD },
     });
     expect(good.status).toBe(200);
-    const body = (await good.json()) as {
-      accessToken: string;
-      expiresIn: number;
-      me: { name: string };
-    };
-    expect(body.accessToken.length).toBeGreaterThan(20);
+    const body = (await good.json()) as { expiresIn: number; me: { name: string } };
     expect(body.expiresIn).toBeGreaterThan(60);
     expect(body.me.name).toBe('Pilot Coach');
-    accessToken = body.accessToken;
+    accessToken = accessCookie(good);
+    expect(accessToken.length).toBeGreaterThan(20);
     const setCookie = cookieHeaderFromResponse(good);
     expect(setCookie).toContain('gymos_refresh=');
     expect(setCookie).toContain('gymos_access=');
@@ -190,9 +195,8 @@ describe('auth (JWT + refresh)', () => {
   it('rotates refresh tokens', async () => {
     const res = await req('/v1/auth/refresh', { method: 'POST', json: {} });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { accessToken: string };
-    expect(body.accessToken.length).toBeGreaterThan(20);
-    accessToken = body.accessToken;
+    accessToken = accessCookie(res);
+    expect(accessToken.length).toBeGreaterThan(20);
     const setCookie = cookieHeaderFromResponse(res);
     expect(setCookie).toContain('gymos_refresh=');
     expect(setCookie).toContain('gymos_access=');
@@ -219,8 +223,7 @@ describe('auth (JWT + refresh)', () => {
       json: { email: 'coach@pilot.local', password: COACH_PASSWORD },
     });
     expect(login.status).toBe(200);
-    const tokens = (await login.json()) as { accessToken: string };
-    accessToken = tokens.accessToken;
+    accessToken = accessCookie(login);
     authCookies = cookieHeaderFromResponse(login);
   });
 
@@ -251,8 +254,7 @@ describe('auth (JWT + refresh)', () => {
       json: { email: 'coach@pilot.local', password: COACH_PASSWORD },
     });
     expect(login.status).toBe(200);
-    const tokens = (await login.json()) as { accessToken: string };
-    accessToken = tokens.accessToken;
+    accessToken = accessCookie(login);
     authCookies = cookieHeaderFromResponse(login);
   });
 

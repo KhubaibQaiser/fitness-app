@@ -11,19 +11,20 @@ import {
 } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
 import { useWindowDimensions } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import { useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
 import {
   GD_LIST,
   gdPlatePinned,
-  gdPlateShadow,
+  gdPlateShadowWith,
   glassDeckLook,
-  useGlassDeckMode,
+  useGdColors,
   useReducedMotion,
 } from '@gymos/ui';
 import { useMarkNotices, useNotifications, usePulse } from '../../api';
+import { useInBrowser } from '../../components/use-in-browser';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { AlertTimeError } from '../notifications/alert-time';
+import { useAppRouter } from '../shell/use-app-router';
 import {
   INBOX_WORDS,
   inboxEntries,
@@ -68,12 +69,11 @@ export const useInboxScreen = () => {
   const desktop = layout.list === 'desktop';
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
-  const theme = useGlassDeckMode();
-  const router = useRouter();
+  const c = useGdColors();
+  const router = useAppRouter();
 
-  // The server knows neither the window nor the clock: the screen draws after the first client frame.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // The server knows neither the window nor the clock: the screen draws after hydration on a hard load, and on the first commit of a client navigation.
+  const mounted = useInBrowser();
 
   const list = useNotifications();
   const pulse = usePulse();
@@ -302,7 +302,7 @@ export const useInboxScreen = () => {
     desktop,
     reduced,
     look,
-    theme,
+    c,
     loading,
     failed,
     offline,
@@ -317,7 +317,7 @@ export const useInboxScreen = () => {
     plate,
     end: !loading && fading === null && rows.length === 50,
     pinned,
-    plateShadow: gdPlateShadow(theme, pinned, reduced),
+    plateShadow: gdPlateShadowWith(c.shadow, pinned, reduced),
     sizing: inboxPlateSizing(width),
     offlineHeight,
     lens,

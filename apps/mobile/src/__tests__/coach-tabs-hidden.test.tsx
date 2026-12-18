@@ -1,5 +1,4 @@
 import { render } from '@testing-library/react-native';
-import { type ReactNode } from 'react';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 import CoachLayout from '../../app/(coach)/_layout';
 
@@ -22,9 +21,6 @@ jest.mock('expo-router/native-tabs', () => {
 });
 let mockPath = '/';
 jest.mock('expo-router', () => ({ usePathname: () => mockPath }));
-jest.mock('@gymos/app/features/shell/gate-guard', () => ({
-  GateGuard: ({ children }: { children: ReactNode }) => children,
-}));
 jest.mock('../tab-symbols', () => ({ boldSymbols: {}, outlineSymbols: {} }));
 
 const hiddenOn = async (path: string) => {

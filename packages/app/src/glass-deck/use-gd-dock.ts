@@ -7,8 +7,7 @@ import {
   GD_DOCK,
   gdDockEntranceFrom,
   gdDockPlace,
-  GLASS_DECK_COLORS,
-  useGlassDeckMode,
+  useGdColors,
   useReducedMotion,
   type GdSegmentedVariant,
 } from '@gymos/ui';
@@ -33,7 +32,6 @@ export const useGdDock = () => {
   const { compact, moved } = useGdSidebarCompact();
   const reduced = useReducedMotion();
   const variant: GdSegmentedVariant = place.layout === 'phone' ? 'dockPhone' : 'sidebar';
-  const mode = useGlassDeckMode();
   const pulse = usePulse();
   const unread = pulse.isError ? undefined : pulse.data?.pulse.unreadCount;
   // Sent away on the phone while a form is open (check-in 5.23): the screen's stylesheet moves it out.
@@ -49,7 +47,6 @@ export const useGdDock = () => {
     variant,
     from: gdDockEntranceFrom(place.layout),
     items: gdDockItems(unread),
-    c: GLASS_DECK_COLORS[mode],
-    mode,
+    c: useGdColors(),
   };
 };

@@ -1,7 +1,7 @@
 'use client';
 
 import { ScrollView, View } from 'react-native';
-import { GdFocusLens, GdListTray, GdWaitingRow, type GlassLook } from '@gymos/ui';
+import { GD_LIST, GdFocusLens, GdListTray, GdWaitingRow, type GlassLook } from '@gymos/ui';
 import type { DeckClient } from './today-deck-data';
 import { TodayRailRow } from './today-rail-row';
 import { useTodayRail } from './use-today-rail';
@@ -43,7 +43,7 @@ export const TodayRail = ({
     <View
       aria-label="Today's clients, in order"
       role="navigation"
-      style={{ marginTop: 12, flex: 1, minHeight: 0 }}
+      style={{ marginTop: GD_LIST.tray.gapBelowPlate, flex: 1, minHeight: 0 }}
     >
       <ScrollView
         style={{ flex: 1 }}

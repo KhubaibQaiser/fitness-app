@@ -11,10 +11,12 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { isWeb, useSafeAreaInsets } from '@gymos/platform';
-import { isRtl, useTheme, type TamaguiElement } from '@gymos/ui';
+import { isRtl, type TamaguiElement } from '@gymos/ui';
 import { pinnedStickyHeader } from './pinned-sticky-header';
-import { clientIdOf, matchRoute } from './route-map';
+import { matchRoute } from './route-map';
 import { useAppChrome } from './use-app-chrome';
+import { useRefreshTint } from './use-refresh-tint';
+import { useRouteClientId } from './use-route-client-id';
 
 /**
  * Where the collapsed native bar ends, in window points, sized as the navigator sizes it
@@ -84,7 +86,7 @@ export const useAppScreen = (
   // as the header meets the bar. An observer, not a scroll listener: it fires once per change (motion.md §5.2).
   const stuckSentinel = useRef<TamaguiElement>(null);
   // A task screen about one client opens with the client line (requirement 2).
-  const taskClientId = allowMobileTabBar ? null : clientIdOf(pathname);
+  const taskClientId = useRouteClientId(!allowMobileTabBar);
   useEffect(() => {
     const line = stuckSentinel.current;
     // No line: native, or a web header that doesn't pin (after a client line), which draws no glass.
@@ -112,9 +114,7 @@ export const useAppScreen = (
     setReached(offsetY !== null && offsetY + overlap >= rowY);
   };
   const rtl = isRtl();
-  const refreshTint: unknown = useTheme().actionText?.val;
-  // Every theme defines actionText, so a miss is a broken theme, not a state to draw around.
-  if (typeof refreshTint !== 'string') throw new Error('AppScreen: the theme has no actionText');
+  const refreshTint = useRefreshTint();
   return {
     StickyHeader,
     stuck: !tracksStuck || reached,

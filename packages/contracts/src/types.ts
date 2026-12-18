@@ -59,9 +59,13 @@ export type Me = {
 
 /** Response from /v1/auth/login and /v1/auth/refresh. */
 export type AuthTokens = {
-  accessToken: string;
+  /**
+   * Native only (ADR-0029 Z1): sent only to a request with the body-transport header and no
+   * session cookie. Web gets no token in a body; its HttpOnly cookies carry the session.
+   */
+  accessToken?: string;
   expiresIn: number;
-  /** Present for mobile clients and also echoed for web (cookie is authoritative on web). */
+  /** Native only, under the same rule as `accessToken`. */
   refreshToken?: string;
   me: Me;
 };
@@ -777,6 +781,8 @@ export type Problem = {
   status: number;
   code: string;
   detail?: string;
+  /** Validation failures (422), one per failing field; `pointer` is a JSON pointer such as `#/clientId`. */
+  errors?: { pointer: string; detail: string }[];
   /** Whole seconds to wait before trying again (a 429 with a wait: `ACCOUNT_LOCKED`). */
   retryAfterSeconds?: number;
   /** Request reference the API logs under; quote it when reporting a failure. */

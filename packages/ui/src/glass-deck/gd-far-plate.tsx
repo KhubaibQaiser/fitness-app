@@ -2,9 +2,9 @@ import { useId, type ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { GlassLook } from '../glass/rules';
-import { colorAndOpacity } from './color-mix';
-import { glassDeckSpec, type GlassTintKey } from './glass-spec';
-import { useGlassDeckMode } from './use-glass-deck-mode';
+import { gdSvgPaint } from './gd-svg-paint';
+import { GLASS_SHEEN_STOP, type GlassTintKey } from './glass-spec';
+import { gdVar } from './web-vars';
 
 /**
  * Far glass `g1` with its sheen and 1 px edge and NO drop shadow: the list tray's and the token disc's
@@ -12,6 +12,9 @@ import { useGlassDeckMode } from './use-glass-deck-mode';
  * platforms; `GlassSurfaceBase` draws the shadow, which these two must not have. Only the sheen is clipped to
  * the radius: the children are not, so a row sliding into the tray from outside it shows on its way, as the
  * prototype's rows do.
+ *
+ * Web: every colour is a `--gd-*` variable keyed on `html.t_dark` (ADR-0028 W1b), so the markup is the same in
+ * either theme; the fill and edge follow `glassDeckSpec('far', …)`. The native file is `gd-far-plate.native.tsx`.
  */
 export const GdFarPlate = ({
   look,
@@ -27,11 +30,12 @@ export const GdFarPlate = ({
   children?: ReactNode;
   style?: ViewStyle;
 }) => {
-  const spec = glassDeckSpec('far', useGlassDeckMode(), look, tint);
   const id = useId();
-  const sheen = colorAndOpacity(spec.sheen);
+  const fill = gdVar(look === 'glass' ? tint : 'solidFar');
+  const edge = gdVar(look === 'contrast' ? 'ink2' : 'edge');
+  const sheen = { stopColor: gdVar('sheenC') };
   return (
-    <View style={[{ backgroundColor: spec.fill, borderRadius: radius }, style]}>
+    <View style={[{ backgroundColor: fill, borderRadius: radius }, style]}>
       <View
         pointerEvents="none"
         style={{ position: 'absolute', inset: 0, borderRadius: radius, overflow: 'hidden' }}
@@ -39,9 +43,8 @@ export const GdFarPlate = ({
         <Svg width="100%" height="100%">
           <Defs>
             <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              {/* iOS drops the alpha of an rgba() stop colour, so the sheen's alpha goes in stopOpacity. */}
-              <Stop offset={0} stopColor={sheen.color} stopOpacity={sheen.opacity} />
-              <Stop offset={spec.sheenStop} stopColor={sheen.color} stopOpacity={0} />
+              <Stop offset={0} {...gdSvgPaint({ ...sheen, stopOpacity: gdVar('sheenA') })} />
+              <Stop offset={GLASS_SHEEN_STOP} {...gdSvgPaint({ ...sheen, stopOpacity: '0' })} />
             </LinearGradient>
           </Defs>
           <Rect width="100%" height="100%" fill={`url(#${id})`} />
@@ -55,7 +58,7 @@ export const GdFarPlate = ({
           inset: 0,
           borderRadius: radius,
           borderWidth: 1,
-          borderColor: spec.edge,
+          borderColor: edge,
         }}
       />
     </View>

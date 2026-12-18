@@ -1,23 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useWindowDimensions, type TextStyle } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import { isWeb, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
-import {
-  gdBreakpoint,
-  gdFontFace,
-  GLASS_DECK_COLORS,
-  glassDeckLook,
-  useGlassDeckMode,
-} from '@gymos/ui';
+import { gdBreakpoint, gdFontFace, glassDeckLook, useGdColors } from '@gymos/ui';
+import { useInBrowser } from '../../components/use-in-browser';
 import { authType } from '../auth/auth-spec';
+import { topBarPx } from '../shell/shell-styles';
+import { useAppRouter } from '../shell/use-app-router';
 import {
   notFoundActions,
   notFoundArea,
+  notFoundPanelArea,
   notFoundSizes,
   notFoundWordmarkPlace,
   type NotFoundAction,
+  type NotFoundPlacement,
 } from './not-found-spec';
 import { useNotFoundEntrance } from './use-not-found-entrance';
 
@@ -29,27 +26,28 @@ const web = (css: object) => (isWeb ? css : {}) as TextStyle;
 
 /**
  * What the 404 draws from (inbox design.md 5.12, 5.13): the width's sizes and area, the colours, the type,
- * the ways back and the entrance. The parts mount after the first client frame (the window is unknown on the
- * server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
+ * the ways back and the entrance. The parts mount after hydration on a hard load and on the first commit of a
+ * client navigation (the window is unknown on the server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
  */
-export const useNotFoundScreen = (signedIn: boolean) => {
-  const mode = useGlassDeckMode();
-  const c = GLASS_DECK_COLORS[mode];
-  const breakpoint = gdBreakpoint(useWindowDimensions().width);
+export const useNotFoundScreen = (signedIn: boolean, placement: NotFoundPlacement) => {
+  const c = useGdColors();
+  const { width } = useWindowDimensions();
+  const breakpoint = gdBreakpoint(width);
   const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const router = useAppRouter();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useInBrowser();
   const entrance = useNotFoundEntrance(signedIn, mounted);
   const s = notFoundSizes(breakpoint);
   return {
     mounted,
-    mode,
     c,
     look,
     sizes: s,
-    area: notFoundArea(breakpoint, signedIn, insets),
+    area:
+      placement === 'panel'
+        ? notFoundPanelArea(topBarPx(width), insets)
+        : notFoundArea(breakpoint, signedIn, insets),
     wordmark: [
       authType(breakpoint).wordmark,
       {

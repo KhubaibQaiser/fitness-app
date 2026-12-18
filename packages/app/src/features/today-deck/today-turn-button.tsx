@@ -2,7 +2,7 @@
 
 import { forwardRef } from 'react';
 import { Pressable, View } from 'react-native';
-import { GdIcon, GLASS_TINTS, type GlassDeckColors, type GlassDeckMode } from '@gymos/ui';
+import { GdIcon, type GlassDeckColors } from '@gymos/ui';
 import { turnName } from './today-deck-copy';
 import { tr } from './today-motion-style';
 import type { ViewHandle } from './today-view-handle';
@@ -12,7 +12,8 @@ export type TodayTurnButtonProps = {
   /** On the back it turns back to the summary. */
   back: boolean;
   c: GlassDeckColors;
-  mode: GlassDeckMode;
+  /** The seat's fill: `field` of the screen's colours. */
+  field: string;
   disabled: boolean;
   reduced: boolean;
   onPress: () => void;
@@ -23,7 +24,7 @@ export type TodayTurnButtonProps = {
  * round seat on `field` with the thumb's edges and the `turn` glyph in `ink-2`, 4 from the top.
  */
 export const TodayTurnButton = forwardRef<ViewHandle, TodayTurnButtonProps>(
-  ({ name, back, c, mode, disabled, reduced, onPress }, ref) => (
+  ({ name, back, c, field, disabled, reduced, onPress }, ref) => (
     <Pressable
       ref={ref}
       role="button"
@@ -50,7 +51,7 @@ export const TodayTurnButton = forwardRef<ViewHandle, TodayTurnButtonProps>(
           borderRadius: 14,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: GLASS_TINTS[mode].field,
+          backgroundColor: field,
           boxShadow: `inset 0 1px 0 ${c.edgeLo}, inset 0 0 0 1px ${c.edge}`,
         }}
       >

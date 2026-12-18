@@ -143,12 +143,14 @@ h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky
 .chips button::after{content:"";position:absolute;inset:-4px 0}
 .bar[aria-busy=true] .roll{opacity:0}
 
-.sortline{display:flex;align-items:center;min-height:52px;padding:0 12px}
-.sort{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;font-size:13px;line-height:20px;font-weight:500;color:var(--ink-sky);border-radius:8px}
-.sort::after{content:"";position:absolute;inset:-8px -8px}
-.sort .i{width:14px;height:14px;stroke-width:2.2}
-.sort .roll{font-weight:500}
-.sort:focus-visible{outline-offset:3px}
+/* the order button (5.3, owner 2026-12-14, option A): one word at the end of the search row; it replaced the sort line of 2026-12-10 */
+.srow{display:flex;gap:4px}
+.srow .srch{flex:1;min-width:0}
+.ord{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 10px;border-radius:20px;background:var(--well);box-shadow:var(--wellbox);font:500 13px/20px var(--f-ui);color:var(--ink);white-space:nowrap}
+.ord .i{width:14px;height:14px;stroke-width:2.2}
+.ord .roll{font-weight:500}
+.ord:focus-visible{outline-offset:-2px}
+.chips button.zero{opacity:.8}
 
 /* new: the roster. Rows lie flat on the veiled sky: no card, no rule, no blur per row. Only what is near the viewport is in the page */
 .rows{position:relative;list-style:none;box-sizing:content-box;padding:8px 0;border-radius:28px;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--g1);box-shadow:inset 0 0 0 1px var(--edge)}   /* v2: the roster lies in one far-glass tray, as Today's client list does. One surface, no blur, no card per row */
@@ -402,12 +404,13 @@ h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky
       <header class="head"><h1>Clients</h1>
         <button class="new glass g1" data-press="in" id="bNew"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New client</button></header>
       <div class="bar glass g1" id="bar">
-        <div class="srch" id="srch"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <div class="srow"><div class="srch" id="srch"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
           <label class="sr" for="q">Search clients by name</label>
           <input id="q" type="text" role="searchbox" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search by name" aria-keyshortcuts="/" aria-controls="rows">
           <span class="kbd" aria-hidden="true">/</span>
           <button class="clr" data-press="in" id="clr" aria-label="Clear search" tabindex="-1"><span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></span></button>
         </div>
+        <button class="ord" data-press="in" id="bSort"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg><span class="roll" id="sortTxt"></span></button></div>
         <div class="chips seg no-t" role="group" aria-label="Show" id="chips">
           <span class="thumb"></span>
           <button data-press="in" data-f="all" aria-pressed="true">All <span class="roll n" data-n="all"></span></button>
@@ -416,7 +419,6 @@ h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky
           <button data-press="in" data-f="onTrack" aria-pressed="false">On track <span class="roll n" data-n="onTrack"></span></button>
         </div>
       </div>
-      <div class="sortline" id="sortline"><button class="sort" data-press="in" id="bSort"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg><span class="roll" id="sortTxt"></span></button></div>
       <ul class="rows" id="rows" role="list"><li class="lens" id="lens" role="presentation" aria-hidden="true"></li></ul>
       <p class="end" id="end" hidden>End of the list</p>
       <div class="empty" id="none"></div>
@@ -490,7 +492,7 @@ const GOAL={LOSE:'Lose weight',GAIN:'Gain weight',MAINTAIN:'Maintain',RECOMP:'Re
 const ADH=['','Off plan','Mostly off plan','Partly on plan','Mostly on plan','Fully on plan'];   // lastAdherence 1 to 5, in words
 const PLAN={PUBLISHED:['Published',''],DRAFT:['Draft',' off'],NEEDS_REVIEW:['Needs review',' off']};
 const FILT={all:()=>true,attention:c=>'flag overdue off due'.includes(c.kind),new:c=>c.kind=='new',onTrack:c=>c.kind=='ok'};
-const SORT={status:'Most urgent first',name:'Name, A to Z'};
+const SORT={status:'Most urgent first',name:'Name, A to Z'},ORD={status:'Urgent',name:'A to Z'};
 const LONG={5:'Demo client 5 with a long double-barrelled demonstration surname',9:'Demonstration client number nine, an example name that keeps going',12:'Demo client 12 Placeholder-Sample Example-Testington'};
 const SHORT=[[1,'flag'],[4,'overdue',109],[5,'overdue',47],[6,'overdue',19],[2,'off'],[3,'due'],[7,'new']];
 const h=(n,s)=>{const x=Math.sin(n*12.9898+s*78.233)*43758.5453;return x-Math.floor(x)};
@@ -594,21 +596,21 @@ const NOTE={first:()=>`<span class="e-ic glass g1">${ic('users')}</span><h2>No c
   error:()=>`<span class="e-ic glass g1">${ic('alert')}</span><h2>Can't load your clients</h2><p>Check your connection, then try again.</p><button class="btn2" data-press="in" data-e="retry">Try again</button>`};
 function refresh(reflow){const was=L.length;L=query();
   if(mqDesk.matches&&!L.some(c=>c.id==S.sel))S.sel=L[0]?L[0].id:0;
-  $$('[data-n]').forEach(el=>setNum(el,CNT[el.dataset.n]));
+  $$('[data-n]').forEach(el=>{setNum(el,CNT[el.dataset.n]);el.closest('button').classList.toggle('zero',CNT[el.dataset.n]===0)});
   $$('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==S.show));thumbs();
-  setNum($('#sortTxt'),SORT[S.sort]);$('#bSort').setAttribute('aria-label',`Order: ${SORT[S.sort]}. Change to ${SORT[S.sort=='name'?'status':'name']}`);
+  setNum($('#sortTxt'),ORD[S.sort]);$('#bSort').setAttribute('aria-label',`Order: ${SORT[S.sort]}. Change to ${SORT[S.sort=='name'?'status':'name']}`);
   $('#srch').classList.toggle('has',!!qEl.value);$('#clr').tabIndex=qEl.value?0:-1;
   const stick=$('.head').offsetHeight;if(reflow&&scroll.scrollTop>stick)scroll.scrollTop=stick;   // a new result set starts at its top, with the plate still pinned
   const none=!L.length,nn=$('#none');
   if(none&&reflow&&was&&!S.rm){nn.innerHTML=noneHTML();nn.classList.remove('on');nn.style.display='flex';nn.offsetWidth;nn.classList.add('on');nn.style.display=''}
   else{if(none)nn.innerHTML=noneHTML();nn.classList.toggle('on',none)}
-  $('#sortline').hidden=none;$('#end').hidden=none;
+  $('#end').hidden=none;
   rowsEl.setAttribute('aria-label',`Clients, ${L.length} shown`);
   if(reflow&&!none)anim($('#end'),[{opacity:0},{opacity:0,offset:.6},{opacity:1}],{dur:420,ease:'linear'});   // the end note waits for the rows to settle
   draw(reflow);onScroll();renderCard(byId(S.sel));sync()}
 function setMode(m){S.mode=m;const n=$('#note'),special=m=='first'||m=='error';
   app.classList.toggle('loading',m=='loading');bar.setAttribute('aria-busy',m=='loading');
-  bar.hidden=$('#sortline').hidden=special;$('#bNew').hidden=m=='first';rowsEl.hidden=$('#end').hidden=special;$('#none').classList.remove('on');
+  bar.hidden=special;$('#bNew').hidden=m=='first';rowsEl.hidden=$('#end').hidden=special;$('#none').classList.remove('on');
   n.innerHTML=special?NOTE[m]():'';n.classList.toggle('on',special);stage.classList.toggle('none',special);
   $$('#pp [data-p=loading],#pp [data-p=first],#pp [data-p=error]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==m))}
 
@@ -760,11 +762,11 @@ $('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
 /* ---- loading and the first entrance: the skeleton is the roster's own rows; real rows arrive in order, counts roll up from nothing ---- */
 function clearRows(){els.forEach(el=>el.remove());els.clear();$$('.row',rowsEl).forEach(el=>el.remove())}
 function load(ms){if(S.open)close(true);clearTimeout(load.t);fetchPage.run++;fetching.clear();setMode('loading');ready=false;clearRows();scroll.scrollTop=0;
-  $('#none').classList.remove('on');$('#sortline').hidden=false;$('#end').hidden=true;
+  $('#none').classList.remove('on');$('#end').hidden=true;
   L=Array.from({length:mqDesk.matches?12:9},(_,i)=>({id:'s'+i,skel:true}));pages=new Set;draw();renderCard();onScroll();
   if(ms)load.t=setTimeout(enter,ms)}
 function enter(){clearTimeout(load.t);setMode('ok');clearRows();pages=new Set([0]);card.dataset.id='';
-  $$('[data-n]').forEach(el=>{delete el.dataset.v;setNum(el,0)});delete $('#sortTxt').dataset.v;setNum($('#sortTxt'),SORT[S.sort]);
+  $$('[data-n]').forEach(el=>{delete el.dataset.v;setNum(el,0)});delete $('#sortTxt').dataset.v;setNum($('#sortTxt'),ORD[S.sort]);
   ready=true;refresh();
   if(!S.rm){anim($('#end'),[{opacity:0},{opacity:1}],{dur:240,delay:Math.min(16,L.length)*28+120});[...els.values()].sort((a,b)=>a.getAttribute('aria-posinset')-b.getAttribute('aria-posinset')).slice(0,16).forEach((el,i)=>anim(el,[{opacity:0,translate:'0 8px',scale:.96},{opacity:1,translate:'0 0',scale:1}],{...SP.layout,delay:i*28}));
     if(mqDesk.matches&&L.length){anim(card,[{opacity:0,translate:'0 46%',scale:.94},{opacity:1,translate:'0 0',scale:1}],CARD);anim($('#actions'),[{opacity:0},{opacity:1}],{dur:240,delay:200})}

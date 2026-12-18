@@ -2,9 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    // Plain .test.ts only — most of this package is Tamagui/RN components
-    // (.tsx) that need a real app/bundler context, not a unit-test runner.
-    include: ['src/**/*.test.ts'],
+    // .test.tsx renders with react-dom (server render, prerender); most components here still need the app.
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     passWithNoTests: true,
   },
 });

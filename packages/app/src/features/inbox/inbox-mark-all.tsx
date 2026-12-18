@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View, type ViewStyle } from 'react-native';
-import { GdIcon, GLASS_DECK_COLORS, type GlassDeckMode } from '@gymos/ui';
+import { GdIcon, type GdColors } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import { INBOX_WORDS } from './inbox-copy';
 import { inboxText } from './inbox-type';
@@ -18,7 +18,7 @@ export const InboxMarkAll = ({
   pad,
   gap,
   reduced,
-  theme,
+  c,
   onPress,
 }: {
   shown: boolean;
@@ -27,10 +27,9 @@ export const InboxMarkAll = ({
   pad: readonly [number, number];
   gap: number;
   reduced: boolean;
-  theme: GlassDeckMode;
+  c: GdColors;
   onPress: () => void;
 }) => {
-  const c = GLASS_DECK_COLORS[theme];
   const ms = reduced ? 120 : 240;
   return (
     // The wrapper carries the fade and the hiding: the press's own transition sits on the button.

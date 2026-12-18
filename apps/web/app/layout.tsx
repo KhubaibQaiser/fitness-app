@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { cookies } from 'next/headers';
 import { type ReactNode } from 'react';
 import { AppProviders } from '@gymos/app/provider';
-import { parseThemeMode, THEME_MODE_KEY, themeBootstrapScript } from '@gymos/platform';
+import { brandBootstrapScript, themeBootstrapScript } from '@gymos/platform';
 import { AuthLayer } from '../components/auth-layer';
 import { NextTamaguiProvider } from '../components/next-tamagui-provider';
+import { TenantBrandSync } from '../components/tenant-brand-sync';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -30,31 +30,26 @@ export const viewport: Viewport = {
 const LOCALE = 'en-PK';
 const DIRECTION = LOCALE.startsWith('ur') ? 'rtl' : 'ltr';
 
-const RootLayout = async ({ children }: { children: ReactNode }) => {
-  const jar = await cookies();
-  const initialTheme = parseThemeMode(jar.get(THEME_MODE_KEY)?.value);
-
-  return (
-    <html
-      lang={LOCALE}
-      dir={DIRECTION}
-      suppressHydrationWarning
-      {...(initialTheme !== null ? { 'data-theme': initialTheme } : {})}
-      style={initialTheme !== null ? { colorScheme: initialTheme } : undefined}
-    >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
-      </head>
-      <body style={{ margin: 0, WebkitFontSmoothing: 'antialiased' }}>
-        <NextTamaguiProvider {...(initialTheme !== null ? { initialTheme } : {})}>
-          <AppProviders>
-            {children}
-            <AuthLayer />
-          </AppProviders>
-        </NextTamaguiProvider>
-      </body>
-    </html>
-  );
-};
+// The theme and the stored tenant brand reach <html> only through the head script (ADR-0028 W1a, W4b): no class,
+// data-theme or style from JSX, so the HTML is the same for every user and React never overwrites what the script set.
+const RootLayout = ({ children }: { children: ReactNode }) => (
+  <html lang={LOCALE} dir={DIRECTION} suppressHydrationWarning>
+    <head>
+      <script
+        dangerouslySetInnerHTML={{ __html: themeBootstrapScript() + brandBootstrapScript() }}
+      />
+    </head>
+    {/* The app inherits the theme's text colour, as it did from the theme element the provider no longer draws. */}
+    <body style={{ margin: 0, WebkitFontSmoothing: 'antialiased', color: 'var(--color)' }}>
+      <NextTamaguiProvider>
+        <AppProviders>
+          {children}
+          <AuthLayer />
+          <TenantBrandSync />
+        </AppProviders>
+      </NextTamaguiProvider>
+    </body>
+  </html>
+);
 
 export default RootLayout;

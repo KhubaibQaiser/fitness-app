@@ -1,6 +1,6 @@
 'use client';
 
-import { GLASS_DECK_COLORS, useGlassDeckMode, type GdBreakpoint } from '@gymos/ui';
+import { useGdColors, type GdBreakpoint } from '@gymos/ui';
 import { gdText } from '../../glass-deck/gd-text';
 import type { DeckClient } from './today-deck-data';
 
@@ -40,7 +40,7 @@ export const useTodayWells = (
   back: boolean,
   drops: WellDrops | undefined,
 ) => ({
-  c: GLASS_DECK_COLORS[useGlassDeckMode()],
+  c: useGdColors(),
   pad: back ? { paddingVertical: 12, paddingHorizontal: 16 } : { padding: 16 },
   ...todayWellsState(client, drops),
   text: gdText('caption', bp),

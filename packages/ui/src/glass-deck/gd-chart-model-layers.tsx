@@ -1,14 +1,14 @@
 import { useId } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { hexWithAlpha } from './color-mix';
-import { GD_CHART, GD_HALO_OPACITY, gdHaloColor } from './gd-chart-maths';
+import { hexWithAlpha, isGdVar } from './color-mix';
+import { GD_CHART, GD_GOAL_LINE_MIX, GD_HALO_OPACITY, gdHaloColor } from './gd-chart-maths';
 import type { GdChartModel, GdPct } from './gd-chart-model';
+import { gdSvgPaint } from './gd-svg-paint';
 import { gdTextProps } from './gd-text-props';
 import { gdTextStyle } from './text-style';
+import { gdVar } from './web-vars';
 
-/** The goal line's dash colour is `ink-2` at 60% (shared 9.18); its label keeps full `ink-2`. */
-const GOAL_LINE_MIX = 0.6;
 /** The label goes under the line when the line is in the plot's top 22%. */
 const GOAL_LABEL_FLIP = 22;
 const GOAL_LABEL_GAP = 3;
@@ -50,6 +50,8 @@ export const GdChartModelLayers = ({
   const halo = dot + 2 * GD_CHART.halo;
   const goalTop = (m.goalY / 100) * height;
   const label = gdTextProps(gdTextStyle('smallLabel', 'phone'), ink2);
+  // `ink-2` at 60% (shared 9.18): on the web a variable, since a colour mix is no colour to react-native-web.
+  const goalLine = isGdVar(ink2) ? gdVar('goalLine') : hexWithAlpha(ink2, GD_GOAL_LINE_MIX);
   const at = (p: GdPct, size: number) => ({
     position: 'absolute' as const,
     top: Y(p) - size / 2,
@@ -68,20 +70,24 @@ export const GdChartModelLayers = ({
       >
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset={0} stopColor={ink} stopOpacity={GD_CHART.areaOpacityTop} />
-            <Stop offset={1} stopColor={ink} stopOpacity={0} />
+            <Stop
+              offset={0}
+              {...gdSvgPaint({ stopColor: ink })}
+              stopOpacity={GD_CHART.areaOpacityTop}
+            />
+            <Stop offset={1} {...gdSvgPaint({ stopColor: ink })} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Path d={`${line} L${X(last)} ${height} L${X(first)} ${height} Z`} fill={`url(#${id})`} />
         <Path
           d={`M0 ${height} H${width}`}
-          stroke={rule}
+          {...gdSvgPaint({ stroke: rule })}
           strokeWidth={GD_CHART.baselineStroke}
           fill="none"
         />
         <Path
           d={seg(m.planned)}
-          stroke={ink2}
+          {...gdSvgPaint({ stroke: ink2 })}
           strokeWidth={1}
           strokeDasharray="2 4"
           strokeLinecap="round"
@@ -90,7 +96,7 @@ export const GdChartModelLayers = ({
         />
         <Path
           d={seg(m.fromHere)}
-          stroke={ink}
+          {...gdSvgPaint({ stroke: ink })}
           strokeWidth={GD_CHART.lineStroke}
           strokeDasharray="5 5"
           strokeLinecap="round"
@@ -99,7 +105,7 @@ export const GdChartModelLayers = ({
         />
         <Path
           d={line}
-          stroke={ink}
+          {...gdSvgPaint({ stroke: ink })}
           strokeWidth={GD_CHART.lineStroke}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -116,7 +122,7 @@ export const GdChartModelLayers = ({
           height: 0,
           borderTopWidth: 1,
           borderStyle: 'dashed',
-          borderColor: hexWithAlpha(ink2, GOAL_LINE_MIX),
+          borderColor: goalLine,
           opacity: m.goalOpacity,
         }}
       >

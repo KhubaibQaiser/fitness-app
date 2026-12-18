@@ -560,12 +560,14 @@ Overview · Progress · Plan · Profile.
 
 ### 5.11 Toasts and snackbars
 
-| Platform    | Placement                                                                                                                  | Motion                                                                                                                                              |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web desktop | Bottom right                                                                                                               | In: 8 px rise plus fade, 220 ms `emphasized`. Out: fade plus 4 px, 140 ms `exit`. New toasts push older ones up (layout 220 ms). At most 2 visible. |
-| Web phone   | Above the bottom bar                                                                                                       | Same; swipe to dismiss (tracks the finger, flies out over 140 ms past 40% or on velocity)                                                           |
-| Android     | Material Snackbar, with Undo where an undo exists                                                                          | Same tokens                                                                                                                                         |
-| iOS         | In-place confirmation plus haptic (critique §9.5), not a toast. For example, the button briefly reads "Saved ✓" for 1.2 s. | Label crossfade 140 ms                                                                                                                              |
+Amended 2026-12-16 ([ADR-0030](../../adr/0030-global-toast-and-session-end.md), O369): one in-app toast on web, iOS and Android. The Android snackbar and the iOS in-place confirmation below are withdrawn. Placement still clears the dock on a phone and sits bottom right on desktop. No haptic.
+
+| Platform    | Placement                                                                                | Motion                                                                                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web desktop | Bottom right                                                                             | In: 8 px rise plus fade, 220 ms `emphasized`. Out: fade plus 4 px, 140 ms `exit`. New toasts push older ones up (layout 220 ms). At most 2 visible. |
+| Web phone   | Above the bottom bar                                                                     | Same; swipe to dismiss (tracks the finger, flies out over 140 ms past 40% or on velocity)                                                           |
+| Android     | The same toast, above the bottom bar. The Material snackbar is withdrawn (ADR-0030).     | Same tokens                                                                                                                                         |
+| iOS         | The same toast, above the bottom bar. The in-place confirmation is withdrawn (ADR-0030). | Same as web phone                                                                                                                                   |
 
 - **Timing out:** auto-dismiss after 4 s, or 6 s with an action. Pause on hover or focus.
 - **Accessibility:** `aria-live="polite"`; never steals focus.

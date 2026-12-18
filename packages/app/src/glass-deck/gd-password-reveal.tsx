@@ -8,6 +8,7 @@ import {
   GD_REVEAL_SHAPES,
   gdFormWebCss,
   gdRevealState,
+  gdSvgPaint,
 } from '@gymos/ui';
 import { GdPressable } from './gd-pressable';
 import type { GdPasswordRevealProps } from './gd-reveal-props';
@@ -51,7 +52,7 @@ export const GdPasswordReveal = ({ shown, onToggle }: GdPasswordRevealProps) => 
         height={size}
         viewBox="0 0 24 24"
         fill="none"
-        stroke={c.ink2}
+        {...gdSvgPaint({ stroke: c.ink2 })}
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeLinejoin="round"

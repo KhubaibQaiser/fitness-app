@@ -1,10 +1,11 @@
 import Animated from 'react-native-reanimated';
-import { GD_FORM, gdWellShadowNative } from '@gymos/ui';
+import { GD_FORM } from '@gymos/ui';
 import { GdCodeCaret } from './gd-code-caret.native';
 import type { GdCodeCellProps } from './gd-code-cells-types';
 import { GdCodeDigit } from './gd-code-digit';
 import { useGdFieldMotion } from './use-gd-field-motion.native';
 import { useGdFormColors } from './use-gd-form-colors';
+import { useGdWellShadow } from './use-gd-well-shadow.native';
 
 const { cells } = GD_FORM;
 
@@ -12,6 +13,10 @@ const { cells } = GD_FORM;
 export const GdCodeCell = ({ cell, focused, edge, arrive, delayMs }: GdCodeCellProps) => {
   const f = useGdFormColors();
   const lit = cell.active && focused;
+  const boxShadow = useGdWellShadow({
+    ...(edge === undefined ? {} : { edge }),
+    ...(lit ? { focusRing: f.c.focus } : {}),
+  });
   const motion = useGdFieldMotion(lit, f.reduced, {
     well: f.c.well,
     field: f.fieldFill,
@@ -30,10 +35,7 @@ export const GdCodeCell = ({ cell, focused, edge, arrive, delayMs }: GdCodeCellP
           borderRadius: cells.radius,
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: gdWellShadowNative(f.mode, {
-            ...(edge === undefined ? {} : { edge }),
-            ...(lit ? { focusRing: f.c.focus } : {}),
-          }),
+          boxShadow,
         },
         motion.wellStyle,
       ]}

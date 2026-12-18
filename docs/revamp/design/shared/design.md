@@ -344,7 +344,7 @@ Exceptions kept from the two source prototypes, all in the file: segmented contr
 | Dock / its thumb and buttons, phone                                                              | 26 / 22 |
 | Dock / its thumb and buttons, desktop                                                            | 28 / 24 |
 | Desktop rail row and its cursor; list row and the focus lens; search well; chips and their thumb | 20      |
-| Search plate (and its scroller's top corners)                                                    | 24      |
+| Search plate                                                                                     | 24      |
 | List tray                                                                                        | 28      |
 | Scrubber bubble                                                                                  | 18      |
 | Header button ("New client")                                                                     | 14      |
@@ -389,7 +389,7 @@ Inline SVG symbols on a 24-unit view box, `fill:none; stroke:currentColor; strok
 | 20 px | 1.75   | The search well's `search` icon                                                                 |
 | 18 px | 2      | `plus` in the header button ("New client")                                                      |
 | 16 px | 2.2    | `x` in the client page's back button                                                            |
-| 14 px | 2.2    | List row status icons (`flag`, `clock`, `se`), the sort line's `sort`                           |
+| 14 px | 2.2    | List row status icons (`flag`, `clock`, `se`), the order button's `sort`                        |
 | 14 px | 2.4    | `x` in the search well's clear button                                                           |
 | 14 px | 2.2    | The notice row's status icons and its action's `right`, the offline pill's `off` (Inbox)        |
 | 16 px | 2.2    | `check` in the mark button, the swipe's seat and "Mark all read" (Inbox)                        |
@@ -582,7 +582,7 @@ A skeleton is the real part's own blocks, a slow breath of light instead of a sp
 
 The Today doc lists the card, rail and pane skeletons block by block.
 
-**Handing over to content.** Ruled (O200) for the build on Today and auth: the skeleton shows only if data has not arrived after 150 ms, stays at least 400 ms, and fades out over 240 ms while the content enters (proposed default, O200; no approved file draws it); see open point 29 and each screen doc. What the three files do, for the record: Today removes the skeleton at once (`display: none`) and deals the cards in (Today doc 5.1); Clients removes the waiting rows at once as the real rows enter 28 ms apart, and on desktop replaces the skeleton card at once and deals the real card from below (Clients doc 7.1); auth crossfades in place, the skeleton out over 240 ms `linear` while each form block fades in over 240 ms `linear`, 20 ms apart (auth doc 7.1). A shared rule is not specified in the prototype (open point 29).
+**Handing over to content.** Ruled (O200) for the build on Today and auth: the skeleton shows only if data has not arrived after 150 ms, stays at least 400 ms on auth (Today has no minimum since 2026-12-12, the owner: "Drop the minimum on first visit"), and fades out over 240 ms while the content enters (proposed default, O200; no approved file draws it); see open point 29 and each screen doc. What the three files do, for the record: Today removes the skeleton at once (`display: none`) and deals the cards in (Today doc 5.1); Clients removes the waiting rows at once as the real rows enter 28 ms apart, and on desktop replaces the skeleton card at once and deals the real card from below (Clients doc 7.1); auth crossfades in place, the skeleton out over 240 ms `linear` while each form block fades in over 240 ms `linear`, 20 ms apart (auth doc 7.1). A shared rule is not specified in the prototype (open point 29).
 
 ### 9.9 Stand-in panel
 
@@ -703,6 +703,7 @@ Introduced by Clients (the roster) and shared with Today's desktop rail (the own
 | Edge, shadow     | `inset 0 0 0 1px edge`, **no drop shadow**                                                                         | `inset 0 0 0 1px edge` plus `shadow` (far glass)  |
 | Radius           | 28                                                                                                                 | 28                                                |
 | Inner padding    | 8 top and bottom (`padding: 8px 0`, `box-sizing: content-box`); rows and the lens are placed 8 from left and right | 8 on every side                                   |
+| Gap above        | 12 below the search plate (`GD_LIST.tray.gapBelowPlate`; Inbox's tray under its filter plate too, B12)             | 12 below the header (the same token)              |
 | Gap between rows | 0: rows sit edge to edge at `i × row height`                                                                       | 4                                                 |
 | Height           | `count × row height` plus the 16 px of padding, known at once from the count (9.16, long lists)                    | its content, up to `100% - 12px`, then it scrolls |
 | Scrolls          | with the page column it sits in; as built from 1024, inside a box of its own (O290, Clients 3.2)                   | inside itself, up and down                        |
@@ -756,6 +757,10 @@ Motion: `transform` over 390 ms on the control spring curve (`t-ui`, `sp-ui`), `
 
 Introduced by Clients. Search and narrowing are one object: a search well over a row of chips, on one plate that pins to the top of a scrolling column. Source: `.bar`, `.srch`, `.clr`, `.kbd`, `.chips` in [`../clients/prototype.html`](../clients/prototype.html).
 
+**Order button (Clients, owner 2026-12-14).** The search row may carry one control at its end, level with the well: Clients' order button, a 44 px well of its own, 84.2 wide with "Urgent", 4 px from the search well, which takes the rest of the row (clients design 5.3). The plate's height stays 92.
+
+**A chip with a count of 0** has its label and count drawn at four-fifths strength (`opacity: .8`, 4.9:1 light and 7.7:1 dark, owner 2026-12-14 after the .5 of the mock measured 2.4:1 and 3.8:1, on the words, so the focus ring stays whole) and stays where it is, unless it is the pressed chip or the counts are not shown yet, so the bar never jumps (Clients, owner 2026-12-14).
+
 **Plate.** `display: grid`, gap 4, padding 4, radius 24. Height 92 (search 44 + gap 4 + chips 36 + padding 8; measured 358 × 92 at 390 wide, 356 × 92 at 1440). `position: sticky; top: 0; z-index: 5` inside its scroller.
 
 | Plate state                   | Glass                                                            | Shadow                         |
@@ -763,7 +768,7 @@ Introduced by Clients. Search and narrowing are one object: a search well over a
 | At rest (nothing beneath it)  | far `g1`, no drop shadow (`--sh: none`)                          | `inset 0 0 0 1px edge` only    |
 | Pinned (rows pass beneath it) | near `g3`: tint `g3`, `blur(40px) saturate(1.7)`, the light edge | `inset 0 0 0 1px edge, shadow` |
 
-It is pinned when the scroller's `scrollTop` is greater than the title row's height minus 1. The glass changes as a cut (nothing is beneath it at that instant); the shadow transitions over 240 ms. It is near glass, not mid, so its labels hold 4.5:1 whatever passes under (the designer's figures, section 12). While the plate is pinned the scroller's top corners are radius 24, the plate's own, so rows leave exactly under the plate's edge; at rest they are square (9.33); a mask is not used because it would switch the plate's blur off. React Native: a sticky header; mount the `BlurView` only while pinned. **The plate pins only where a column scrolls under it** (O290): on Clients under 1024. From 1024 Clients' title row, plate and order line hold still over a tray that scrolls in its own box, so the plate stays at rest there and never takes the near glass or its shadow. While the list is loading the plate is `aria-busy="true"` and its counts are hidden (opacity 0).
+It is pinned when the scroller's `scrollTop` is greater than the title row's height minus 1. The glass changes as a cut (nothing is beneath it at that instant); the shadow transitions over 240 ms. It is near glass, not mid, so its labels hold 4.5:1 whatever passes under (the designer's figures, section 12). The scroller stays square while the plate is pinned (9.33; owner, 2026-12-14, "Drop the pinned clip"), so rows may show square in the small gaps beside the plate's radius 24 corners; a mask is not used because it would switch the plate's blur off. React Native: a sticky header; mount the `BlurView` only while pinned. **The plate pins only where a column scrolls under it** (O290): on Clients under 1024. From 1024 Clients' title row, plate and order line hold still over a tray that scrolls in its own box, so the plate stays at rest there and never takes the near glass or its shadow. While the list is loading the plate is `aria-busy="true"` and its counts are hidden (opacity 0).
 
 **Search well.** The field well (9.11) one line high, with no label inside:
 
@@ -1188,7 +1193,7 @@ Approved before, for comparison: 32/36 over 14/20 (shared 5, "Screen title"; Tod
 - Columns inside the content start at its left edge and run left to right (`justify-content: start`); none is centred in the window.
 - The gutter between content columns is 16 px from 1024 to 1439 and 24 px from 1440 (measured 16 at 1024 to 1280, 24 at 1440 and up). Today's column widths per band are Today's own (Today doc 2.5).
 - The content does not scroll sideways at any width (measured: the page's scroll width equals the window's at every size above).
-- **One way a screen's column scrolls (owner, 2026-12-11, "One shared screen scroller").** Every Glass Deck web screen scrolls its column in the shared `GdScreenScroll` (`packages/app/src/glass-deck/gd-screen-scroll.tsx`), at every width: no scroll bar, `overscroll-behavior: contain`, content ending clear of the phone's dock (safe area + 96; 24 from 1024) or of a pinned action bar (safe area + 12; 16 from 1024), and square corners at rest, the `wide` scroller of 9.43 included, so nothing in a header is ever inside its clip; only while a plate or pane pinned at its top is stuck does it take that glass's radius on its top corners (`pinned`, `pinRadius`: the search plate's 24 on Clients under 1024 and on the Inbox, the results pane's 28 on Tools under 1024), as a cut, when the title row is already above its top edge (owner, 2026-12-11, "Round only while pinned"). `wide` and `pinned` never combine. Its content ends clear of the dock (`foot: dock`, the default), of a pinned bar (`bar`) or at its last row (`none`, the 404). A screen draws no scroller of its own (O314). Named exceptions, each with its own scroller: the Clients desktop tray and Today's rail tray (a rounded tray whose title row stays outside it, rows 8 in from its edges), the client page's pane inside its rounded glass card, and Today's card deck, which does not scroll.
+- **One way a screen's column scrolls (owner, 2026-12-11, "One shared screen scroller").** Every Glass Deck web screen scrolls its column in the shared `GdScreenScroll` (`packages/app/src/glass-deck/gd-screen-scroll.tsx`), at every width: no scroll bar, `overscroll-behavior: contain`, content ending clear of the phone's dock (safe area + 96; 24 from 1024) or of a pinned action bar (safe area + 12; 16 from 1024), and square corners at all times, the `wide` scroller of 9.43 included, so nothing in a header is ever inside its clip. It never rounds its corners while glass pins at its top (owner, 2026-12-14, "Drop the pinned clip", replacing 2026-12-11's "Round only while pinned"): a style change on the scroller mid-scroll ends iOS momentum scrolling (B11). While the search plate (24) or Tools' results pane (28) is pinned, rows may show square in the small gaps beside its curved corners; this is accepted. Its content ends clear of the dock (`foot: dock`, the default), of a pinned bar (`bar`) or at its last row (`none`, the 404). A screen draws no scroller of its own (O314). Named exceptions, each with its own scroller: the Clients desktop tray and Today's rail tray (a rounded tray whose title row stays outside it, rows 8 in from its edges), the client page's pane inside its rounded glass card, and Today's card deck, which does not scroll.
 
 #### The wide-window rule (O283, "Leave open sky")
 
@@ -1488,6 +1493,18 @@ Introduced by the Plan screen while a draft is built (Plan doc 6, 7.8). Source: 
 - A line, `role="status"`, flex, items centred, gap 8, 16 below its place's top, weight 500: an 8 px `ink` dot breathing (opacity to .35 and back, 600 ms `ease-in-out`, alternating) and the step's words in a 24 px tall clipped box.
 - A new step: the old words move up by their height and fade (`transform` 390 ms `cubic-bezier(.16,1,.3,1)`, opacity 240 ms) while the new ones come from one height below; the old ones are removed at 400 ms. The Plan file's steps: "Checking restrictions", "Fitting portions", "Naming meals", 900 ms apart.
 - Reduced motion: the words change at once; the dot does not breathe.
+
+### 9.57 Route data: a layout draws the screen, the browser fetches its data
+
+Rule for every coach route, ruled by the owner 2026-12-12 (Today as Clients; "like /clients") and recorded in ADR-0027 (accepted 2026-12-12). The server renders the shell and the skeleton HTML, checks the session, and the coach layout prefetches `me` and `unread` once; nothing else is fetched on the server. A screen is drawn by its route segment's `layout.tsx`, not its `page.tsx`, so it paints as soon as the router commits, from the browser's query cache, fetches its own data through its TanStack Query hooks, and refetches behind what is on screen (the provider's `staleTime`, 15 s).
+
+- **First visit:** the screen's own loading state (Today 4.1, Clients state 1, Inbox, Tools and Account loading) shows, drawn by the same code as the loaded screen, so its frame cannot drift. Every box the two share is marked `<screen>-block-<name>` (test id) and an e2e test keeps each within 1 px of the loaded screen's, with 0 layout shift where the answer does not decide the layout.
+- **Return visit:** the cached answer is drawn at once, with no skeleton frame. The refresh does not move anything; what changed (counts, rows) changes in place, with the screen's own motion for it.
+- **No server data prefetch for a page.** `page.tsx` renders `null`. A page that waited for the API on the server would make every client-side visit wait for it (Next keeps no router-cache copy of a dynamic page) and show `loading.tsx` each time.
+- **`loading.tsx` draws nothing** (the layout is already on screen) and exists so Next commits the navigation at once and the dock's prefetch (PR 442) covers the route.
+- **Route groups** keep the files from being inherited: a segment with nested routes puts the screen's `layout.tsx`, `loading.tsx` and `page.tsx` in a group folder, `(today)`, `clients/(roster)`, `tools/(deck)`, `settings/(account)`, so only that route gets them.
+- **The loading mechanism is the existing one:** `useQuery` hooks, with the screen's own loading, error and retry states (with a hand-over that shows the skeleton after 150 ms, with no minimum on Today and 400 ms on auth, Today 4.1). Not `useSuspenseQuery` with `<Suspense>`: see ADR-0027. The same hooks run on native, so the pattern carries over.
+- **To adopt it on a route:** move the screen from `page.tsx` into a client `layout.tsx` beside it (`{children}` first, then the screen); make `page.tsx` return `null`; add `loading.tsx` returning `null`; put `testID="<screen>-block-<name>"` on the boxes shared by the loading and loaded states and add the route to `apps/web/e2e/route-skeletons.spec.ts`. Nested routes (the client page, plan, check-in and the rest) adopt it after 16 December 2026.
 
 ## 10. Motion system
 
@@ -1880,7 +1897,7 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 26. The soft keyboard: the dock, the sheet, auth's phone layout and Clients' list when the phone keyboard is open (sections 9.3, 9.6; auth and Clients docs).
 27. The phone sheet: whether a drag down dismisses it (threshold, speed, motion), and whether the designers' "or a native sheet" stays (section 9.6).
 28. The empty note: its title colour (`ink` on Today, `ink-sky` on Clients) and its wrapping rules (set on Clients, not on Today) (section 9.7).
-29. Skeleton to content: one shared handover, or each screen its own (section 9.8). Today and auth are ruled (O200: placeholders only after 150 ms, held at least 400 ms, then a 240 ms fade under the entrance; Today doc 4.1, auth doc 7.1); Clients keeps its file's handover until ruled.
+29. Skeleton to content: one shared handover, or each screen its own (section 9.8). Today and auth are ruled (O200: placeholders only after 150 ms, held at least 400 ms on auth and not held on Today (owner, 2026-12-12), then a 240 ms fade under the entrance; Today doc 4.1, auth doc 7.1); Clients keeps its file's handover until ruled.
 30. The chart on native: the area's and the dot's draw-in, and the no-data line's dash and gap in px (section 9.18).
 31. The control spring on native: the physical spring (416 ms) or the sampled curve over the CSS durations (390, 420 ms) (section 10.1).
 32. Touch at desktop width: whether touch input should change any desktop rule (section 11).

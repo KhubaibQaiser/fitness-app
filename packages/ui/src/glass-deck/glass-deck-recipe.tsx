@@ -3,9 +3,9 @@
 import type { ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
 import { View, type ViewProps } from 'tamagui';
+import { GlassDeckVarsStyle } from './glass-deck-vars-style';
 import { GD_GLASS_STYLE_HREF, glassDeckWebCss } from './glass-web-css';
 import type { GlassDeckRecipeName } from './recipe-styles';
-import { useGlassDeckMode } from './use-glass-deck-mode';
 
 export type GlassDeckRecipeProps = {
   recipe: GlassDeckRecipeName;
@@ -33,7 +33,6 @@ export const GlassDeckRecipe = ({
     // Tamagui's View is a column and its class beats the stylesheet's inline-flex, so the chip's label
     // would sit on the top line instead of the middle (the native chip is already a row).
     flexDirection={recipe === 'chip' ? 'row' : undefined}
-    data-gd-mode={useGlassDeckMode()}
     data-gd-ring={recipe === 'field' ? fieldRing : undefined}
     // The mobile typecheck reads this web file too and its Tamagui style type rejects React Native's
     // `ViewStyle`; this package's own typecheck accepts it, so the lint rule sees the cast as unneeded.
@@ -42,6 +41,7 @@ export const GlassDeckRecipe = ({
       (radius === undefined ? style : { borderRadius: radius, ...style }) as ViewProps['style']
     }
   >
+    <GlassDeckVarsStyle />
     <style href={GD_GLASS_STYLE_HREF} precedence="default">
       {glassDeckWebCss()}
     </style>

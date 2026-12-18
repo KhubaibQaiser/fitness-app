@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, type Db } from '@gymos/db';
 import { hashPassword } from '@gymos/modules/identity';
 import {
@@ -73,7 +74,7 @@ const addGym = async (key: 'a' | 'b', coachName: string) => {
 const login = async (key: 'a' | 'b') => {
   const res = await app.request('/v1/auth/login', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
     body: JSON.stringify({ email: EMAIL[key], password: PASSWORD }),
   });
   expect(res.status).toBe(200);
@@ -178,7 +179,11 @@ describe('Me.orgName (F7.11)', () => {
       expect(signedIn.me.orgName).toBe(GYM[mine]);
       const res = await app.request(`/v1/auth/refresh?orgId=${orgId[other]}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-org-id': orgId[other] },
+        headers: {
+          'content-type': 'application/json',
+          [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+          'x-org-id': orgId[other],
+        },
         body: JSON.stringify({ refreshToken: signedIn.refreshToken, orgId: orgId[other] }),
       });
       expect(res.status).toBe(200);

@@ -3,13 +3,7 @@
 import type { RefObject } from 'react';
 import type { ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
-import {
-  GD_RADIUS_ROUND,
-  GdIcon,
-  GLASS_DECK_COLORS,
-  GLASS_TINTS,
-  type GlassDeckMode,
-} from '@gymos/ui';
+import { GD_RADIUS_ROUND, GdIcon, type GdColors } from '@gymos/ui';
 
 /**
  * The swipe's seat behind a pulled row (shared 9.28): 28 round, 16 from the row's right, `field` with the seat's
@@ -20,17 +14,16 @@ export const InboxSeat = ({
   scale,
   armed,
   seatRef,
-  theme,
+  c,
   reduced,
 }: {
   opacity: number;
   scale: number;
   armed: boolean;
   seatRef: RefObject<HTMLElement | null>;
-  theme: GlassDeckMode;
+  c: GdColors;
   reduced: boolean;
 }) => {
-  const c = GLASS_DECK_COLORS[theme];
   const ms = reduced ? 120 : 140;
   return (
     <Box
@@ -49,7 +42,7 @@ export const InboxSeat = ({
           justifyContent: 'center',
           opacity,
           transform: `scale(${scale})`,
-          backgroundColor: armed ? c.lens : GLASS_TINTS[theme].field,
+          backgroundColor: armed ? c.lens : c.field,
           boxShadow: armed ? 'none' : `inset 0 1px 0 ${c.edgeLo}, inset 0 0 0 1px ${c.edge}`,
           transition: `background-color ${ms}ms, box-shadow ${ms}ms`,
         } as unknown as ViewStyle

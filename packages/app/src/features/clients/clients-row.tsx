@@ -2,7 +2,7 @@
 
 import { Text, View } from 'react-native';
 import type { RosterRow } from '@gymos/contracts';
-import { GD_LIST, GdListRow, gdRowHeight, GdWaitingRow, GLASS_DECK_COLORS } from '@gymos/ui';
+import { GD_LIST, GdListRow, gdRowHeight, GdWaitingRow } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import { CLIENTS_WORDS, clientsRowView } from './clients-copy';
 import { clientsText } from './clients-type';
@@ -37,7 +37,7 @@ export const ClientsRow = ({
   const layout = m.layout.list;
   if (row === null) {
     if (retry === null) return <GdWaitingRow layout={layout} still={still} />;
-    const c = GLASS_DECK_COLORS[m.theme];
+    const c = m.c;
     return (
       <View
         role="listitem"

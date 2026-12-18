@@ -7,8 +7,7 @@ import {
   GD_MS,
   gdDockBadgeRose,
   gdSpringEasing,
-  GLASS_DECK_COLORS,
-  useGlassDeckMode,
+  useGdColors,
   useReducedMotion,
 } from '@gymos/ui';
 
@@ -22,7 +21,7 @@ import {
 export const useGdDockBadge = (badge: string | null) => {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const reduced = useReducedMotion();
-  const mode = useGlassDeckMode();
+  const c = useGdColors();
   const [shown, setShown] = useState(badge);
   if (badge !== null && badge !== shown) setShown(badge);
   const before = useRef(badge);
@@ -45,5 +44,5 @@ export const useGdDockBadge = (badge: string | null) => {
         scale: on ? 1 : GD_DOCK_BADGE.scaleFrom,
         transition: `opacity ${GD_MS.move}ms, scale ${GD_MS.ui}ms ${gdSpringEasing('control')}`,
       }) as unknown as ViewStyle;
-  return { ref, shown, style, c: GLASS_DECK_COLORS[mode] };
+  return { ref, shown, style, c };
 };

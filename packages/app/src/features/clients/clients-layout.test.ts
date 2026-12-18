@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { GD_LIST, gdPlateHeight } from '@gymos/ui';
 import {
   clientsLayout,
   clientsListTop,
@@ -12,7 +13,7 @@ import {
 
 // The real breakpoints (shared design.md 2), without the kit's React Native parts.
 vi.mock('@gymos/ui', () => ({
-  GD_LIST: { tray: { padY: 8 } },
+  GD_LIST: { tray: { padY: 8, gapBelowPlate: 12 } },
   gdPlateHeight: () => 92,
   gdRowHeight: (l: string) => (l === 'phone' ? 68 : 56),
   GD_SHELL: { pad: { top: 24, end: 16, bottom: 24, start: 248 }, headerHeight: 76 },
@@ -64,21 +65,21 @@ describe('where the rows start and how an arrow key scrolls (design.md 3.1, 4)',
   const phone = clientsLayout(390, 844, 0, 0);
   const tablet = clientsLayout(800, 900, 0, 0);
   const desktop = clientsLayout(1440, 1000, 0, 0);
-  it('phone: the first row is 204 below the column top: title, plate, sort line, 8', () => {
-    expect(clientsListTop(phone)).toBe(204);
-    expect(clientsListTop(tablet)).toBe(204);
+  it('phone: the first row is 164 below the column top: title, plate, the 12 px gap (B12), 8', () => {
+    expect(clientsListTop(phone)).toBe(164);
+    expect(clientsListTop(tablet)).toBe(164);
   });
   it("desktop: the tray has its own scroller, so the first row is the tray's 8 px padding down", () => {
     expect(clientsListTop(desktop)).toBe(8);
     expect(clientsListTop(clientsLayout(1100, 760, 0, 0))).toBe(8);
   });
   it('a row in view does not scroll the list', () => {
-    expect(clientsScrollFor(3, phone, 300, 832)).toBeNull();
+    expect(clientsScrollFor(3, phone, 200, 832)).toBeNull();
     expect(clientsScrollFor(3, desktop, 100, 744)).toBeNull();
   });
   it('phone: a row above keeps the plate height + 16 over it', () => {
-    // Row 0 at 204: 204 - 92 - 16.
-    expect(clientsScrollFor(0, phone, 400, 832)).toBe(96);
+    // Row 0 at 164: 164 - 92 - 16.
+    expect(clientsScrollFor(0, phone, 400, 832)).toBe(56);
   });
   it("desktop: a row above keeps the tray's 8 px padding over it, so the first row rests at 0", () => {
     expect(clientsScrollFor(0, desktop, 400, 744)).toBe(0);
@@ -88,29 +89,29 @@ describe('where the rows start and how an arrow key scrolls (design.md 3.1, 4)',
   it("a row below stops the tray's 8 px padding above the box's bottom on desktop, the list padding + 8 on the phone", () => {
     // Desktop row 20: 8 + 20 x 56 + 56 = 1184 bottom; 1184 + 8 - 744.
     expect(clientsScrollFor(20, desktop, 0, 744)).toBe(448);
-    // Phone row 20: 204 + 20 x 68 + 68 = 1632; 1632 + 104 - 832.
-    expect(clientsScrollFor(20, phone, 0, 832)).toBe(904);
+    // Phone row 20: 164 + 20 x 68 + 68 = 1592; 1592 + 104 - 832.
+    expect(clientsScrollFor(20, phone, 0, 832)).toBe(864);
   });
 });
 
-describe("the tray's own box on desktop (ruled: as Today's rail, the title, plate and order line stay)", () => {
-  it('1440x1000: 220 down the column (76 + 92 + 52), 732 tall, 24 clear of the window bottom', () => {
-    expect(clientsTrayBox(clientsLayout(1440, 1000, 0, 0))).toEqual({ top: 220, height: 732 });
+describe("the tray's own box on desktop (ruled: as Today's rail, the title and plate stay)", () => {
+  it('1440x1000: 180 down the column (76 + 92 + the 12 px gap, B12), 772 tall, 24 clear of the window bottom', () => {
+    expect(clientsTrayBox(clientsLayout(1440, 1000, 0, 0))).toEqual({ top: 180, height: 772 });
   });
   it('1920x1080, 1280x800 and compact 1024x768', () => {
-    expect(clientsTrayBox(clientsLayout(1920, 1080, 0, 0))).toEqual({ top: 220, height: 812 });
-    expect(clientsTrayBox(clientsLayout(1280, 800, 0, 0))).toEqual({ top: 220, height: 532 });
-    expect(clientsTrayBox(clientsLayout(1024, 768, 0, 0))).toEqual({ top: 220, height: 500 });
+    expect(clientsTrayBox(clientsLayout(1920, 1080, 0, 0))).toEqual({ top: 180, height: 852 });
+    expect(clientsTrayBox(clientsLayout(1280, 800, 0, 0))).toEqual({ top: 180, height: 572 });
+    expect(clientsTrayBox(clientsLayout(1024, 768, 0, 0))).toEqual({ top: 180, height: 540 });
   });
   it('a very short window never gives a negative box', () => {
-    expect(clientsTrayBox(clientsLayout(1440, 200, 0, 0))).toEqual({ top: 220, height: 0 });
+    expect(clientsTrayBox(clientsLayout(1440, 200, 0, 0))).toEqual({ top: 180, height: 0 });
   });
   it('under 1024 there is no box: the column scrolls', () => {
     expect(clientsTrayBox(clientsLayout(390, 844, 0, 0))).toBeNull();
     expect(clientsTrayBox(clientsLayout(1023, 900, 0, 0))).toBeNull();
   });
   it("the scrubber's strip is the box less 16 at each end; the phone keeps the shared strip", () => {
-    expect(clientsScrubStrip(clientsLayout(1440, 1000, 0, 0))).toEqual({ top: 236, height: 700 });
+    expect(clientsScrubStrip(clientsLayout(1440, 1000, 0, 0))).toEqual({ top: 196, height: 740 });
     expect(clientsScrubStrip(clientsLayout(390, 844, 0, 0))).toBeNull();
   });
   it('a new result set starts at the top of the tray on desktop, under the pinned plate on the phone', () => {
@@ -154,5 +155,19 @@ describe("clientsPaneBox (the client page's box beside the column, its styleshee
   });
   it('the phone has no box beside the column', () => {
     expect(clientsPaneBox(clientsLayout(390, 844, 0, 0), 390, 844)).toBeNull();
+  });
+});
+
+describe('the gap between the plate and the tray (B12, shared 9.16: the tray token)', () => {
+  it('the tray sits that gap below the plate on the phone and on desktop', () => {
+    const plateBottom = (l: ReturnType<typeof clientsLayout>) => l.titleHeight + gdPlateHeight();
+    const phone = clientsLayout(390, 844, 0, 0);
+    const desktop = clientsLayout(1440, 1000, 0, 0);
+    expect(clientsListTop(phone) - GD_LIST.tray.padY - plateBottom(phone)).toBe(
+      GD_LIST.tray.gapBelowPlate,
+    );
+    expect((clientsTrayBox(desktop)?.top ?? 0) - plateBottom(desktop)).toBe(
+      GD_LIST.tray.gapBelowPlate,
+    );
   });
 });

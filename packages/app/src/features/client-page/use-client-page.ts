@@ -2,9 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useRouter } from 'solito/navigation';
 import { downloadBlob } from '@gymos/platform';
-import { GD_COMPACT_MIN_PX, GD_MS, useGlassDeckMode, useReducedMotion } from '@gymos/ui';
+import { GD_COMPACT_MIN_PX, GD_MS, useReducedMotion } from '@gymos/ui';
 import {
   useClientDetail,
   useClientNotes,
@@ -14,6 +13,7 @@ import {
   usePublicConfig,
   useVitals,
 } from '../../api';
+import { useInBrowser } from '../../components/use-in-browser';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { clientHubPath, type ClientHubTabId } from '../client-detail/client-hub-tabs';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
@@ -28,6 +28,7 @@ import {
   clientsSwitchSubscribe,
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
+import { useAppRouter } from '../shell/use-app-router';
 import { clientPageFacts } from './client-page-facts';
 import { historyEmptyLine, historyRows } from './client-page-history';
 import { journeyRail } from './client-page-journey';
@@ -89,9 +90,8 @@ export const useClientPage = (
   gone = false,
   onGone: () => void = () => undefined,
 ) => {
-  const router = useRouter();
+  const router = useAppRouter();
   const reduced = useReducedMotion();
-  const theme = useGlassDeckMode();
   const desktop = useWindowDimensions().width >= GD_COMPACT_MIN_PX;
   const detail = useClientDetail(clientId);
   const progress = useClientProgress(clientId);
@@ -103,9 +103,8 @@ export const useClientPage = (
   const notes = useClientNotes(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
-  // False on the server and the first client render, so markup that reads `desktop` matches before it switches.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  // False on the server and during hydration, so markup that reads `desktop` matches before it switches.
+  const hydrated = useInBrowser();
   const [section, setSection] = useState<ClientHubTabId>(initial);
   const [stuck, setStuck] = useState(false);
   const [say, setSay] = useState('');
@@ -368,7 +367,6 @@ export const useClientPage = (
   return {
     clientId,
     reduced,
-    theme,
     desktop,
     hydrated,
     entrance,

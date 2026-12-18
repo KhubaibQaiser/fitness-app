@@ -37,7 +37,7 @@ export const AccountScreen = () => {
   const titleId = useId();
   const root = ['gd-account', m.reduced ? 'rm' : null].filter(Boolean).join(' ');
   return (
-    <View className={root} data-gd-mode={m.theme}>
+    <View className={root}>
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
         {glassDeckWebCss()}
       </style>
@@ -49,7 +49,7 @@ export const AccountScreen = () => {
         <View className="app">
           <View aria-labelledby={titleId} className="col">
             <GdScreenScroll>
-              <View className="head">
+              <View testID="account-block-head" className="head">
                 <Text render="h1" id={titleId} className="h1">
                   Account
                 </Text>
@@ -61,7 +61,7 @@ export const AccountScreen = () => {
                   </View>
                 </View>
               </View>
-              <View ref={motion.pane as never} aria-busy={m.loading}>
+              <View testID="account-block-pane" ref={motion.pane as never} aria-busy={m.loading}>
                 <GlassDeckSurface depth="mid" radius={28} className="pane">
                   {m.failed ? (
                     <View className="note">

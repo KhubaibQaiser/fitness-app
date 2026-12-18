@@ -2,7 +2,8 @@ import { GD_PRESS_REDUCED_OPACITY } from './gd-motion';
 
 /** The list tray, row, focus lens and waiting row, Clients' version (shared design.md section 9.16, ruling O200). */
 export const GD_LIST = {
-  tray: { radius: 28, padY: 8, padX: 8 },
+  /** `gapBelowPlate`: the space between a search or filter plate (or a header) and the tray under it. */
+  tray: { radius: 28, padY: 8, padX: 8, gapBelowPlate: 12 },
   row: { phone: 68, desktop: 56, radius: 20, padStart: 12, padEnd: 16, gap: 12, disc: 40 },
   /** The status line: icon 14 px, gap 6. */
   status: { iconGap: 6 },

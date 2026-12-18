@@ -23,6 +23,7 @@ export type GdSegmentProps = {
   name?: string;
   /** A count in a lens (the dock's Inbox, 9.3): on the icon when the button is stacked, at the row's end otherwise. */
   badge?: string | null;
+  dim: boolean;
   /** Pushed to the foot of a column (`margin-top: auto`): the sidebar's Account (9.33). */
   foot: boolean;
   active: boolean;
@@ -50,6 +51,7 @@ export const GdSegment = ({
   icon,
   name,
   badge,
+  dim,
   foot,
   active,
   semantics,
@@ -73,6 +75,8 @@ export const GdSegment = ({
   } = useGdSegment(variant, active, hover);
   const stacked = gdSegmentStacked(spec.buttonAlign, iconOnly);
   const names = gdSegmentNames(label, name, iconOnly);
+  // A chip with nothing in it: its words at half strength; the control, and so its focus ring, stays whole.
+  const dimmed = dim ? { opacity: 0.8 } : null;
   const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
   const button = (
     <GdPressable
@@ -108,7 +112,7 @@ export const GdSegment = ({
         </View>
       )}
       {iconOnly ? null : (
-        <Text style={[labelStyle, { color }, size, FADE]} numberOfLines={1}>
+        <Text style={[labelStyle, { color }, size, FADE, dimmed]} numberOfLines={1}>
           {label}
         </Text>
       )}
@@ -120,7 +124,7 @@ export const GdSegment = ({
             StyleSheet.flatten([
               countStyle,
               size,
-              { color: countColor, opacity: countHidden ? 0 : 1 },
+              { color: countColor, opacity: countHidden ? 0 : dim ? 0.8 : 1 },
             ]) as TextStyle
           }
         />

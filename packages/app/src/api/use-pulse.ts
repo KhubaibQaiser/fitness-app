@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { api, type ClientScope } from '@gymos/contracts';
 import { applyPulse, nextPulseDelay, type PulseSnapshot } from './pulse';
@@ -13,16 +13,11 @@ import { useForeground } from './use-foreground';
 const PULSE_INVALIDATES = [qk.today(), qk.notifications, qk.dueCheckIns, ['clients']];
 
 /**
- * Polls GET /v1/pulse with If-None-Match: every 30 s while it moves, every 2 min once idle,
- * paused in the background (`pulse.ts`). When the ETag moves it invalidates Today, notifications,
- * due check-ins and the roster (every scope). Without `scope` the server picks its default. Mount
- * it once per scope in the shell; another mount shares the query and its schedule rather than
- * doubling the polls.
+ * The pulse query. `queryClient` is for the previous snapshot and the invalidations; polling is
+ * scheduled by `usePulse`, so there is no `enabled` here and the answer never goes stale.
  */
-export const usePulse = (scope?: ClientScope) => {
-  const queryClient = useQueryClient();
-  const foreground = useForeground();
-  const query = useQuery({
+export const pulseQueryOptions = (queryClient: QueryClient, scope?: ClientScope) =>
+  queryOptions({
     queryKey: qk.pulse(scope),
     queryFn: async () => {
       const prev = queryClient.getQueryData<PulseSnapshot>(qk.pulse(scope));
@@ -33,10 +28,20 @@ export const usePulse = (scope?: ClientScope) => {
       }
       return snapshot;
     },
-    enabled: foreground,
-    // The schedule below decides when to poll, not staleness or window focus.
     staleTime: Infinity,
   });
+
+/**
+ * Polls GET /v1/pulse with If-None-Match: every 30 s while it moves, every 2 min once idle,
+ * paused in the background (`pulse.ts`). When the ETag moves it invalidates Today, notifications,
+ * due check-ins and the roster (every scope). Without `scope` the server picks its default. Mount
+ * it once per scope in the shell; another mount shares the query and its schedule rather than
+ * doubling the polls.
+ */
+export const usePulse = (scope?: ClientScope) => {
+  const queryClient = useQueryClient();
+  const foreground = useForeground();
+  const query = useQuery({ ...pulseQueryOptions(queryClient, scope), enabled: foreground });
   const { refetch, dataUpdatedAt, errorUpdatedAt } = query;
   const changedAt = query.data?.changedAt;
   useEffect(() => {

@@ -35,6 +35,9 @@ export type LightEdge = {
   stops: readonly (readonly [number, string])[];
 };
 
+/** Where the sheen gradient reaches transparent, of the surface's height. */
+export const GLASS_SHEEN_STOP = 0.42;
+
 export type GlassSpec = {
   depth: GlassDepth;
   look: GlassLook;
@@ -42,7 +45,7 @@ export type GlassSpec = {
   fill: string;
   /** The top sheen, a 180 degree gradient from this colour to transparent at `sheenStop`. */
   sheen: string;
-  sheenStop: 0.42;
+  sheenStop: typeof GLASS_SHEEN_STOP;
   /** The 1 px inner edge on every surface (`ink-2` in high contrast). */
   edge: string;
   shadow: readonly ShadowLayer[];
@@ -71,7 +74,7 @@ export const glassDeckSpec = (
     look,
     fill: glass ? GLASS_TINTS[mode][tint ?? OWN_TINT[depth]] : blurred ? solid.midNear : solid.far,
     sheen: c.sheen,
-    sheenStop: 0.42,
+    sheenStop: GLASS_SHEEN_STOP,
     edge: look === 'contrast' ? c.ink2 : c.edge,
     // A turning card has no outer shadow: the lift is a separate layer under the slab (today.html `.shd i`).
     shadow: tint === 'g2f' ? [] : GLASS_DECK_SHADOWS[mode][blurred ? 'shadowNear' : 'shadow'],

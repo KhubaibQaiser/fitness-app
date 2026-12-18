@@ -3,7 +3,6 @@
 import type { RefObject } from 'react';
 import { View } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
-import { GLASS_TINTS } from '@gymos/ui';
 import { TodayCardBack } from './today-card-back';
 import { TodayCardFront } from './today-card-front';
 import type { CardRegistry } from './today-card-registry';
@@ -56,7 +55,7 @@ export const TodayCard = (p: TodayCardProps) => {
   const { client, depth, layout, reduced } = p;
   const front = depth === 0 && !p.gone;
   const card = useTodayCard(p.cardKey, p.registry, { depth, gone: p.gone, deal: p.deal, reduced });
-  const { c, mode } = card;
+  const { c } = card;
   const fade = tr('fade', reduced);
   const dim = { opacity: p.stamped ? 0.25 : 1 };
   const turn = (back: boolean) =>
@@ -67,7 +66,7 @@ export const TodayCard = (p: TodayCardProps) => {
           name={client.name}
           back={back}
           c={c}
-          mode={mode}
+          field={c.field}
           disabled={!front}
           reduced={reduced}
           onPress={p.onTurn}
@@ -253,7 +252,7 @@ export const TodayCard = (p: TodayCardProps) => {
           label="Skip"
           icon="up"
           iconAfter={false}
-          fill={GLASS_TINTS[mode].g3}
+          fill={c.g3}
           ink={c.ink}
           ring={c.edge}
           shadow={card.shadow}
