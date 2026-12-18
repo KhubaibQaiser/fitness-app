@@ -224,6 +224,9 @@ export const GD_HALO_OPACITY = 0.2;
 /** The goal line's dash colour is `ink-2` at 60% (shared 9.18); its label keeps full `ink-2`. */
 export const GD_GOAL_LINE_MIX = 0.6;
 
+/** The ring round the check-in in hand is `lens` at 18% (client page 5.8, `.qsel i`). */
+export const GD_LENS_RING_MIX = 0.18;
+
 /**
  * The halo disc's colour (opaque `rgb()`; the caller sets `GD_HALO_OPACITY`). A hex token or a `var(--gd-…)`, which
  * is already the kind's opaque colour; anything else throws.

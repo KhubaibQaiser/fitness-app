@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { gdChartTicks, gdChartTicksFor } from './gd-chart-maths';
-import { gdChartModelMix, type GdChartModel, type GdPct } from './gd-chart-model';
+import {
+  GD_CHART_CHECK_IN_MARKS_MAX,
+  gdChartCheckInMarks,
+  gdChartModelMix,
+  type GdChartModel,
+  type GdPct,
+} from './gd-chart-model';
 
 const at = (x: number, y: number): GdPct => [x, y];
 const model = (o: Partial<GdChartModel>): GdChartModel => ({
@@ -71,5 +77,44 @@ describe('gdChartTicksFor (ticks for a scale given outright)', () => {
       70, 75, 80,
     ]);
     expect(() => gdChartTicksFor({ lo: 70, span: 0, low: 70, high: 70 }, 90)).toThrow();
+  });
+});
+
+describe("the client page's Progress layers (client page 5.8), off unless given", () => {
+  it("takes the new chart's check-in marks, today, the check-in in hand and the weave at once", () => {
+    const b = model({
+      checkIns: [at(0, 10), at(100, 90)],
+      visits: [at(50, 50)],
+      planTicks: [25],
+      today: 80,
+      inHand: { at: at(0, 10), opacity: 1 },
+      weave: { nodes: [0, 100], gaps: [], tail: null },
+    });
+    const h = gdChartModelMix(model({}), b, 0.5);
+    expect(h.checkIns).toEqual(b.checkIns);
+    expect(h.visits).toEqual(b.visits);
+    expect(h.planTicks).toEqual([25]);
+    expect(h.today).toBe(80);
+    expect(h.inHand).toEqual(b.inHand);
+    expect(h.weave).toEqual(b.weave);
+  });
+
+  it('keeps a chart without them as it was, quarter marks included', () => {
+    const h = gdChartModelMix(model({}), model({}), 0.5);
+    expect(h.checkIns).toBeUndefined();
+    expect(h.weave).toBeUndefined();
+    expect(h.marks).toHaveLength(3);
+  });
+
+  it('leaves the quarter marks out when the new chart has none (Progress draws no quarter marks)', () => {
+    const { marks: _drop, ...rest } = model({});
+    expect(gdChartModelMix(model({}), rest, 0.5).marks).toBeUndefined();
+  });
+
+  it('marks every check-in up to 26, and none past that (the weave carries them)', () => {
+    const pts = (n: number) => Array.from({ length: n }, (_, i) => at(i, 50));
+    expect(GD_CHART_CHECK_IN_MARKS_MAX).toBe(26);
+    expect(gdChartCheckInMarks(pts(26))).toHaveLength(26);
+    expect(gdChartCheckInMarks(pts(27))).toEqual([]);
   });
 });

@@ -22,6 +22,7 @@ describe('the web colours are variables of both themes (ADR-0028 W1b)', () => {
         ...GLASS_DECK_COLORS[mode],
         field: GLASS_TINTS[mode].field,
         g1: GLASS_TINTS[mode].g1,
+        g2f: GLASS_TINTS[mode].g2f,
         g3: GLASS_TINTS[mode].g3,
         lensFill: GLASS_LENS_FILL[mode],
         pcmClear: KIND_LIGHT_PCM[mode].clear,

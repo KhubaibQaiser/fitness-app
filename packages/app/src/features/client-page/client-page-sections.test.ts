@@ -132,7 +132,7 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
     expect(m.dates.map((d) => d.align)).toEqual(['start', undefined, 'end']);
     expect(m.planned[0][0]).toBe(0);
     expect(m.planned[1][0]).toBe(100);
-    expect(m.marks[1][0]).toBeCloseTo(50);
+    expect(m.marks?.[1][0]).toBeCloseTo(50);
     expect(m.goalOpacity).toBe(1);
     expect(m.name).toBe(
       'Weight from 88.0 kg on Thu 1 Oct to 83.0 kg now. The estimated path reaches the goal of 78.0 kg about Thu 18 Feb 2027.',

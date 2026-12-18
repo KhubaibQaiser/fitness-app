@@ -7,19 +7,20 @@ import { GD_CHART, type GdWeighIn } from './gd-chart-maths';
 import { cssBezier, GD_BEZIER } from './gd-motion';
 import { useBoxSize } from './use-box-size';
 
-const hidden = `inset(-${GD_CHART.clipPad}px 100% -${GD_CHART.clipPad}px -${GD_CHART.clipPad}px)`;
-const shown = `inset(-${GD_CHART.clipPad}px)`;
+const pad = GD_CHART.clipPad;
 
 /**
  * Web draw-in (9.18): when `drawn` turns true the data layer (not the axes, O313) is revealed left to right, a clip-path from
  * `inset(-12px 100% -12px -12px)` to `inset(-12px)` over 520 ms on `out`, after 120 ms. Until then it is
  * not shown. Reduced motion has no wipe: the chart shows at once (10.6), and so does an `instant` chart. The measured size feeds the layers.
+ * `below` widens the clip under the plot for what is drawn there (Progress's weave, client page 5.8).
  */
 export const useGdChartDraw = (
   _weighIns: readonly GdWeighIn[],
   drawn: boolean,
   instant = false,
   delayMs: number = GD_CHART.drawDelayMs,
+  below = 0,
 ) => {
   const { size, onLayout } = useBoxSize();
   const reduced = useReducedMotion();
@@ -31,9 +32,13 @@ export const useGdChartDraw = (
     was.current = drawn;
     const el = plotRef.current as unknown as HTMLElement | null;
     if (!start || reduced || instant || el === null) return;
+    const bottom = pad + below;
     void gdAnimate(
       el,
-      [{ clipPath: hidden }, { clipPath: shown }],
+      [
+        { clipPath: `inset(-${pad}px 100% -${bottom}px -${pad}px)` },
+        { clipPath: `inset(-${pad}px -${pad}px -${bottom}px -${pad}px)` },
+      ],
       {
         dur: GD_CHART.drawMs,
         delay: delayMs,
@@ -42,7 +47,7 @@ export const useGdChartDraw = (
       },
       { reduced },
     );
-  }, [drawn, reduced, instant]);
+  }, [drawn, reduced, instant, below]);
   const parts: GdChartParts = {};
   return { size, onLayout, plotRef, plotStyle: { opacity: drawn || reduced ? 1 : 0 }, parts };
 };
