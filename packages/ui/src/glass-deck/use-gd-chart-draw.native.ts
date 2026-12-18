@@ -33,6 +33,8 @@ export const useGdChartDraw = (
   drawn: boolean,
   instant = false,
   delayMs: number = GD_CHART.drawDelayMs,
+  // The web clip's reach under the plot; native draws the layers in place, with no clip.
+  _below = 0,
 ) => {
   const { size, onLayout } = useBoxSize();
   const reduced = useReducedMotion();

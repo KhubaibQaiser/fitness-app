@@ -15,6 +15,7 @@ import {
 import type { GdChartModel } from './gd-chart-model';
 import { GdChartModelLayers } from './gd-chart-model-layers';
 import { GdChartNote } from './gd-chart-note';
+import { GD_WEAVE } from './gd-chart-weave';
 import { gdTextProps } from './gd-text-props';
 import { gdTextStyle } from './text-style';
 import { useGdChartDraw } from './use-gd-chart-draw';
@@ -81,11 +82,14 @@ export const GdWeighInChart = ({
 }: GdWeighInChartProps) => {
   const c = useGdColors();
   const mode = model === null ? gdChartMode(weighIns.length) : 'trend';
+  // Progress's weave sits between the plot and the time labels (client page 5.8): 6 + 14 more under the plot.
+  const below = model?.weave == null ? 0 : GD_WEAVE.gap + GD_WEAVE.height;
   const { size, onLayout, plotRef, plotStyle, parts } = useGdChartDraw(
     weighIns,
     drawn,
     instant,
     drawDelayMs,
+    below,
   );
   const label = gdTextStyle('smallLabel', 'phone');
   const latest = gdChartLatest(weighIns);
@@ -130,7 +134,7 @@ export const GdWeighInChart = ({
             ref={plotRef}
             onLayout={onLayout}
             style={[
-              { position: 'absolute', top: 0, start: gutter, end: 0, bottom: xAxis },
+              { position: 'absolute', top: 0, start: gutter, end: 0, bottom: xAxis + below },
               plotStyle,
             ]}
           >
@@ -143,6 +147,8 @@ export const GdWeighInChart = ({
                 ink2={c.ink2}
                 rule={c.rule}
                 dotColor={dotColor}
+                g2f={c.g2f}
+                lens={c.lens}
               />
             ) : (
               <GdChartLayers
@@ -165,6 +171,7 @@ export const GdWeighInChart = ({
               ink2={c.ink2}
               rule={c.rule}
               edge={c.edge}
+              below={below}
             />
           )}
         </View>

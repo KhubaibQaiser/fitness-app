@@ -1,6 +1,6 @@
 import { colorAndOpacity, hexWithAlpha } from './color-mix';
 import { GLASS_DECK_COLORS } from './colors';
-import { GD_GOAL_LINE_MIX } from './gd-chart-maths';
+import { GD_GOAL_LINE_MIX, GD_LENS_RING_MIX } from './gd-chart-maths';
 import { gdErrorEdge } from './gd-form-logic';
 import { GD_LIGHT_SWEEP } from './gd-form-tokens';
 import { gdRowStatusLook } from './gd-list-logic';
@@ -37,6 +37,7 @@ export const glassDeckVars = (mode: GlassDeckMode): Record<string, string> => {
   put('', {
     lensFill: GLASS_LENS_FILL[mode],
     goalLine: hexWithAlpha(c.ink2, GD_GOAL_LINE_MIX),
+    lensRing: hexWithAlpha(c.lens, GD_LENS_RING_MIX),
     // The waiting primary's band of light (9.14) and a field's soft error edge (9.11).
     ls: GD_LIGHT_SWEEP[mode].ls,
     ls0: GD_LIGHT_SWEEP[mode].ls0,
