@@ -26,13 +26,14 @@ const ID = '00000000-0000-7000-8000-000000000000';
 const TITLE = "This screen isn't on the roster";
 const LOAD_ERROR = "Can't load this client";
 
-const PANEL_ROUTES = ['/vitals/new', '/goal/new', '/dietary'];
+const PANEL_ROUTES = ['/plan/classic', '/vitals/new', '/goal/new', '/dietary'];
 
 /** Every client route: the deck's four sections, check-in and a saved one, and the four panel routes. */
 const CLIENT_ROUTES = [
   '',
   '/journey',
   '/plan',
+  '/plan/classic',
   '/history',
   '/meal-plan',
   '/check-in',

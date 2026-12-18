@@ -334,6 +334,32 @@ describe('change marks match on the slot and the food (server key mealIndex:slot
   });
 });
 
+describe('calories in range, a macro off (owner O404, 2b): no percentage', () => {
+  const macro: PlanDrift = {
+    ...drift(),
+    options: [
+      opt(0, 1, 1404, 3, false),
+      opt(0, 2, 1190, 0, false),
+      opt(1, 1, 683, -12, false),
+      opt(2, 1, 94, 0, true),
+    ],
+  };
+  it('the mark, the label and the sheet total name the macros, never "+3%" or "0%"', () => {
+    const v = view(plan('PUBLISHED'), macro);
+    const a = v.meals[0]?.options[0];
+    expect(a?.mark).toEqual({ tone: 'off', text: 'macros off' });
+    expect(a?.label).toContain('1,404 kilocalories, calories in range, macros out of range');
+    expect(a?.sheet.total).toEqual({ tone: 'off', text: 'Macros out of range', kcal: '1,404' });
+    expect(v.meals[0]?.options[1]?.mark).toEqual({ tone: 'off', text: 'macros off' });
+  });
+  it('calories outside the tolerance still show their signed percentage', () => {
+    expect(view(plan('PUBLISHED'), macro).meals[1]?.options[0]?.mark).toEqual({
+      tone: 'off',
+      text: '−12%',
+    });
+  });
+});
+
 describe('an option with no range check (ADR-0001: no invented figure)', () => {
   const unchecked: PlanDrift = {
     ...drift(),

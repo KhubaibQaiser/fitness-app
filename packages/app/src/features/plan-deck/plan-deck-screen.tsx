@@ -3,6 +3,7 @@
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_GLASS_STYLE_HREF, GdIcon, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
+import { PlanDeckMoreSheet } from './plan-deck-more-sheet';
 import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
 import { PlanDeckPage } from './plan-deck-page';
 import { PlanDeckStrip } from './plan-deck-strip';
@@ -52,7 +53,12 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
           aria-label="Meal plan"
           aria-busy={m.busy}
         >
-          <PlanDeckStrip name={m.name} onBack={m.onBack} />
+          <PlanDeckStrip
+            name={m.name}
+            onBack={m.onBack}
+            onMore={m.more.show}
+            moreOpen={m.more.open}
+          />
           {m.safety === null ? null : (
             <View className="care in">
               <View>
@@ -66,6 +72,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
           </View>
         </View>
       </GlassDeckSurface>
+      <PlanDeckMoreSheet open={m.more.open} onClose={m.more.close} onClassic={m.more.onClassic} />
       <PlanDeckOptionSheet sheet={m.sheet.shown} open={m.sheet.open} onClose={m.sheet.close} />
       <View aria-live="polite" className="sr">
         <Text key={m.say.n}>{m.say.text}</Text>

@@ -4,10 +4,20 @@ import { View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 
 /**
- * The strip (design 5.1, shared 9.21, 9.22): Back, then the client's name and "Meal plan" at all times (the state
+ * The strip (design 5.1, shared 9.21, 9.22): Back, then the client's name and "Meal plan" at all times, then More (a sheet in part 2 with one row, O404) (the state
  * is the head's chip, never the strip's). Pinned it takes the stuck look; nothing crossfades.
  */
-export const PlanDeckStrip = ({ name, onBack }: { name: string | null; onBack: () => void }) => (
+export const PlanDeckStrip = ({
+  name,
+  onBack,
+  onMore,
+  moreOpen,
+}: {
+  name: string | null;
+  onBack: () => void;
+  onMore: () => void;
+  moreOpen: boolean;
+}) => (
   <View className="strip">
     <button
       type="button"
@@ -26,6 +36,20 @@ export const PlanDeckStrip = ({ name, onBack }: { name: string | null; onBack: (
         <b>{name}</b>
         <span>Meal plan</span>
       </span>
+    )}
+    {name === null ? null : (
+      <button
+        type="button"
+        className="rnd more"
+        aria-label="More actions"
+        aria-haspopup="dialog"
+        aria-expanded={moreOpen}
+        onClick={onMore}
+      >
+        <span>
+          <GdIcon name="dots" use="dots" color="currentColor" />
+        </span>
+      </button>
     )}
   </View>
 );

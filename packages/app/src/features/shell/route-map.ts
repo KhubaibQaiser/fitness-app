@@ -77,6 +77,14 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
     pushes: true,
     fullViewport: true,
   },
+  // The old plan editor, kept reachable from the Plan's More sheet until part 5 builds editing (owner, O404).
+  {
+    pattern: '/clients/[clientId]/plan/classic',
+    label: 'Classic plan editor',
+    tab: '/clients',
+    task: true,
+    webOnly: true,
+  },
   // Glass Deck Tools (S10). Web only for now: the native screen keeps the old calculators until its unit lands.
   { pattern: '/tools', label: 'Tools', tab: '/tools', task: false, fullViewport: true },
   { pattern: '/tools/meals', label: 'How meals are planned', tab: '/tools', task: false },

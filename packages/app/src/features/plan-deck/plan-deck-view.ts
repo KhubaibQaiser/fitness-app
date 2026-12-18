@@ -162,14 +162,19 @@ export const planDeckView = ({
       const bad = conflicts.filter((c) => c.mealIndex === m.mealIndex && c.day === n);
       const allergen = bad[0] === undefined ? null : allergenWord(bad[0].allergen);
       const kcal = thousands.format(d.kcal);
+      // Calories within the tolerance but not in range: a macro is off. No percentage then (owner O404: the
+      // kcal's "+3%" or "0%" would say nothing true); naming the macro is part 3's.
+      const macrosOff = !d.inRange && d.offPct !== null && Math.abs(d.offPct) <= tol;
       const mark =
         allergen !== null
           ? { tone: 'allergy' as const, text: 'allergy' }
           : d.inRange
             ? { tone: 'in' as const, text: 'in range' }
-            : d.offPct !== null
-              ? { tone: 'off' as const, text: signedPct(d.offPct) }
-              : null;
+            : macrosOff
+              ? { tone: 'off' as const, text: 'macros off' }
+              : d.offPct !== null
+                ? { tone: 'off' as const, text: signedPct(d.offPct) }
+                : null;
       // `offPct` is null when the plan has no generation to check against: say so, never "out of range" (ADR-0001).
       const state =
         allergen !== null
@@ -178,7 +183,9 @@ export const planDeckView = ({
             ? 'in range'
             : d.offPct === null
               ? 'not checked against its range'
-              : 'out of range';
+              : macrosOff
+                ? 'calories in range, macros out of range'
+                : 'out of range';
       const optionChanges = changes.filter((c) => c.mealIndex === m.mealIndex && c.option === n);
       const changeOf = (i: PlanItem): PlanDeckFood['change'] => {
         // The server keys an entry on meal, slot, option and food: match slot and food, and skip a food held twice
@@ -247,11 +254,13 @@ export const planDeckView = ({
             ? { tone: 'in', text: 'In range', kcal }
             : d.offPct === null
               ? { tone: 'none', text: 'Not checked', kcal }
-              : {
-                  tone: 'off',
-                  text: `${d.offPct > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d.offPct))}%`,
-                  kcal,
-                },
+              : macrosOff
+                ? { tone: 'off', text: 'Macros out of range', kcal }
+                : {
+                    tone: 'off',
+                    text: `${d.offPct > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d.offPct))}%`,
+                    kcal,
+                  },
         },
       };
     });

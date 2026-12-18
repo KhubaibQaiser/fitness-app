@@ -95,7 +95,7 @@ describe('the coach route groups', () => {
 
   // Under Cache Components (W4, PR C) a page that reads `[param]` through `use(params)` must have its own boundary,
   // its route's `loading.tsx`, or the build fails. With the flags off they are not needed and would change client
-  // navigation, so PR B adds none (owner, 2026-12-14): these six wait for PR C, which empties the list.
+  // navigation, so PR B adds none (owner, 2026-12-14): these seven wait for PR C, which empties the list.
   const WAITING_FOR_PR_C = [
     '(panel)/clients/[clientId]/dietary',
     '(panel)/clients/[clientId]/goal/new',
@@ -103,6 +103,8 @@ describe('the coach route groups', () => {
     '(viewport)/clients/[clientId]/check-in',
     '(viewport)/clients/[clientId]/check-ins/[checkInId]',
     '(viewport)/clients/[clientId]/plan',
+    // The classic plan editor's route (owner, O404), removed with the editor in part 5.
+    '(panel)/clients/[clientId]/plan/classic',
   ];
 
   it('every page that reads its params has a loading.tsx beside it, or is listed as waiting for PR C', () => {

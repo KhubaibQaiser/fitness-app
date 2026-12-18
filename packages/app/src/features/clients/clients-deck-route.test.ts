@@ -30,6 +30,7 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
       '/clients/c1/check-in',
       '/clients/c1/dietary',
       '/clients/c1/plan',
+      '/clients/c1/plan/classic',
       '/clients/c1/check-ins/k1',
     ])
       expect(clientsDeckRoute(path)).toEqual({ deck: false, openId: null, section: 'overview' });

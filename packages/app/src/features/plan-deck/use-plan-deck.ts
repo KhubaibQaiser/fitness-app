@@ -61,6 +61,7 @@ export const usePlanDeck = (clientId: string) => {
   const [stuck, setStuck] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   // A counter keys the live region, so the same words said twice are announced twice.
   const [said, setSaid] = useState({ text: '', n: 0 });
   const setSay = (text: string) => setSaid((p) => ({ text, n: p.n + 1 }));
@@ -248,6 +249,16 @@ export const usePlanDeck = (clientId: string) => {
         setSheetOpen(true);
       },
       close: () => setSheetOpen(false),
+    },
+    more: {
+      open: moreOpen,
+      show: () => setMoreOpen(true),
+      close: () => setMoreOpen(false),
+      // The old editor stays reachable until part 5 (owner, O404).
+      onClassic: () => {
+        setMoreOpen(false);
+        router.push(`/clients/${clientId}/plan/classic`);
+      },
     },
     refs: { scroller },
     onBack: back,
