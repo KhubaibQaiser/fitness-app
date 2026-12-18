@@ -342,6 +342,8 @@ A refused re-run on Edit inputs: the server's title there is "Check-in cannot be
 
 ### 5.13 The finished check-in: the strip and the plate
 
+**The source for verdict words (O403, "Check-in doc words").** The strip's words in the table in 5.14, the next section ("On track", "Adjust targets", "Adherence first", "Plateau", "Red flag", "Not enough data yet", "Skipped") are the words wherever a verdict is named, the client page's Progress record included (client page doc 5.10). Adherence is named by the five stops' words (5.7), which are the formatter's. No word in this doc changes.
+
 The verdict replaces the form in the same pane (rule 1) and the address becomes `/check-ins/{id}` (replace), so a reload keeps it (S07 bug 23).
 
 - **The strip** (`strip`): flex, items centred, min-height 44, padding `0 4px 0 8px` (`0 8px 0 12px` desktop), 14/20: the state in words (the `kind` of shared 9.22: a 16 px icon, stroke 2.2, gap 6, 650, in the state's colour), which pops once when the verdict arrives (7.4).
