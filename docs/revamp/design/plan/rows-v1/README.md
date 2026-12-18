@@ -1,6 +1,6 @@
 # Plan (S06): meal and option rows, v1 directions
 
-**State:** proposed, for the owner's pick. Mocks only; nothing here is built.
+**State:** A approved 2026-12-18 (O401, his words: "A: every option"). Built in PR 440; B and C stay here for the record.
 
 **Why:** on PR 440 the owner ruled "The meals and food items are too congested and unreadable. This needs a redesign". Real plans after PR 435 hold 4 to 6 foods per option with raw gram amounts, so the v3 option row (all foods joined by " · " in one wrapping line) turns into a dense block, with the energy and "in range" squeezed beside it.
 

@@ -1,6 +1,7 @@
 # Plan (S06): Glass Deck design
 
 **The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy of v3 (sha256 `56266a73e36c62ae91e74c20107c6ca0fa4841c68049108550e560da5ee318da`; the same file is [`../../screens/plan.html`](../../screens/plan.html)). Where this text and the file disagree, the file wins, except where this text says the file is wrong (14.3), for the parts that wait on ADR-0024 (11), and for the numbers (below).
+**Except the rows.** For the meal and option rows (3.2, 5.4, 5.5) and the option sheet's food names (5.8), [`rows-v1/direction-a.html`](rows-v1/direction-a.html) wins over the prototype: the owner picked direction A on 2026-12-18 (O401).
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay the arrival, slow motion, reduced motion, long name, phase marks, reset, the four goal types, the thirteen states) and the dashed "glass" pill (the glass tuner) only exist to judge the prototype. Build none of it. Not the design either: the dashed monospace "phase 2" marks; the stand-in sheet that every flow with its own screen opens ("Stand-in. This flow is its own screen and gets its own prototype. Nothing is saved." with Back); the scripted chat; the timed generation; the in-page refit after a snack change (it stands in for the solver); every food, amount, date, weight and adherence figure (demo data).
 
 - **State:** approved 2026-12-09 by the owner as the v3 file stands (O315): "rest looks good to me. approved from my side", after his two changes to v2 ("client name shouldnt be that highlighted at the top. it can go in the header"; "the UI shouldnt be specific to weight loss"), which v3 draws.
@@ -48,23 +49,23 @@ Line references are to `main` at 76a5cf49.
 
 The client page's pane (client page 3.1): `position: absolute; inset: calc(safe-t + 8px) 16px calc(safe-b + 92px)`, radius 28, near glass `g2`, clipping; inside it the scroller (`overflow: hidden auto`, no scroll bar, `overscroll-behavior: contain`, padding `0 12px 12px`). Text sits a further 12 in (`.in`), so text is 24 in from the pane's edges and wells 12 in.
 
-Measured at 390x844, live plan (scroll height 1765):
+Measured at 390x844, live plan (scroll height 1765 in v3; 2522 with the direction A rows and their six-food demo options, O401):
 
-| Part              | x   | y   | Width | Height | Notes                                                                                  |
-| ----------------- | --- | --- | ----- | ------ | -------------------------------------------------------------------------------------- |
-| Pane              | 16  | 8   | 358   | 744    |                                                                                        |
-| Strip             | 16  | 8   | 358   | 44     | back button 24, 8, 44 × 44; More (drafts only) 322, 8, 44 × 44                         |
-| Name in the strip | 72  | 20  | 103.4 | 20     | "Demo client 8"; "Meal plan" at 183.4, 62.2 wide                                       |
-| Head row          | 40  | 60  | 310   | 32     | h1 "Version 3" 120.7 × 32; chip 168.7, 64, 53.1 × 24; caption 273.6, 66, right-aligned |
-| Energy            | 40  | 108 | 310   | 48     | "1,890" 145.2 wide                                                                     |
-| Macro bar         | 40  | 172 | 310   | 8      |                                                                                        |
-| Key               | 40  | 190 | 310   | 44     | two lines                                                                              |
-| Actions           | 40  | 250 | 310   | 46     | "Start a new draft" 256 × 46; PDF 304, 250, 46 × 46                                    |
-| Meals             | 28  | 316 | 334   | 651    | Breakfast 159 tall, Lunch 179, Snack 98, Dinner 179; 12 apart                          |
-| Meal title line   | 40  | 316 | 310   | 24     | its well 6 below: 28, 346, 334 × 129                                                   |
-| Option row        | 44  | 350 | 302   | 60     | one line of foods; 80 with two lines; letter disc 44, 366, 28 × 28                     |
-| Side column       | 28  | 987 | 334   | 774    | 20 below the meals; wells 166, 166, 282, 136 tall, 8 apart                             |
-| Dock              | 16  | 768 | 358   | 64     | shared 9.3; the file draws four items (14.3)                                           |
+| Part              | x   | y   | Width | Height | Notes                                                                                                                     |
+| ----------------- | --- | --- | ----- | ------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Pane              | 16  | 8   | 358   | 744    |                                                                                                                           |
+| Strip             | 16  | 8   | 358   | 44     | back button 24, 8, 44 × 44; More (drafts only) 322, 8, 44 × 44                                                            |
+| Name in the strip | 72  | 20  | 103.4 | 20     | "Demo client 8"; "Meal plan" at 183.4, 62.2 wide                                                                          |
+| Head row          | 40  | 60  | 310   | 32     | h1 "Version 3" 120.7 × 32; chip 168.7, 64, 53.1 × 24; caption 273.6, 66, right-aligned                                    |
+| Energy            | 40  | 108 | 310   | 48     | "1,890" 145.2 wide                                                                                                        |
+| Macro bar         | 40  | 172 | 310   | 8      |                                                                                                                           |
+| Key               | 40  | 190 | 310   | 44     | two lines                                                                                                                 |
+| Actions           | 40  | 250 | 310   | 46     | "Start a new draft" 256 × 46; PDF 304, 250, 46 × 46                                                                       |
+| Meals             | 28  | 316 | 334   | 1726   | direction A (O401, measured in its file): Breakfast 463 tall, Lunch 431, Snack 411, Dinner 385; 12 apart                  |
+| Meal title line   | 40  | 316 | 310   | 24     | its well 6 below: 28, 346, 334 × 129                                                                                      |
+| Option            | 44  | 350 | 302   | 212    | direction A: a card for each option, here six foods; first line 28 tall, letter disc 44, 362, 28 × 28; foods from 84, 398 |
+| Side column       | 28  | 987 | 334   | 774    | 20 below the meals; wells 166, 166, 282, 136 tall, 8 apart                                                                |
+| Dock              | 16  | 768 | 358   | 64     | shared 9.3; the file draws four items (14.3)                                                                              |
 
 Draft from a check-in (`both`, scroll height 2075): the head row wraps (caption 189.8, 100, 160.2 wide, on a second line), so the head is 60 tall; the line under the key 40, 278, 310 × 96 (four lines); actions at y 390; meals from 456; each "Add an option" row 44 tall; "Add a snack" 40, 1328, 310 × 28; side from 1376.
 
@@ -74,23 +75,23 @@ Needs review: the safety line at 40, 60, 310 × 40 (two lines), the head row at 
 
 The file draws only the sidebar shell (designer's v2 note): the sidebar 16, 16, 216 × 968 and the brand 42, 44 as shared 9.33; the pane from x 248 to 16 from the window's right, from y 16 to 16 from its bottom (`.stage{inset: 0 16px 0 248px}`, `.pane{inset: 16px 0}`). Inside the pane the scroller's padding is `0 12px 24px` and text is 20 in from the wells (`--in: 20px`).
 
-From 1024 the meals are two up (`grid-template-columns: repeat(2, minmax(0,1fr))`, gap `20px 24px`, `align-items: start`). From 1280 the page is two columns: the main column `minmax(0,1fr)` and a 360 side column, column gap 24, `align-items: start`; the head and the meals in column 1; the side in column 2, rows 1 to 3, 16 below the top; a note (`.full`) spans both.
+From 1024 the meals stack in one column (`display: flex; flex-direction: column`, gap 20) and a meal's options sit side by side in its well (`grid-template-columns: repeat({n}, minmax(0,1fr))`, n the number of options), with a 1 px `rule` line between them and 20 padding on each side of it ([direction A](rows-v1/direction-a.html), O401; it replaced v3's two-up meal grid). From 1280 the page is two columns: the main column `minmax(0,1fr)` and a 360 side column, column gap 24, `align-items: start`; the head and the meals in column 1; the side in column 2, rows 1 to 3, 16 below the top; a note (`.full`) spans both.
 
-Measured at 1440x1000, live plan (no scroll: content 968 tall):
+Measured at 1440x1000, live plan (v3: no scroll, content 968 tall; direction A: content 1332 tall, so the page scrolls, O401):
 
-| Part              | x    | y   | Width | Height | Notes                                                               |
-| ----------------- | ---- | --- | ----- | ------ | ------------------------------------------------------------------- |
-| Pane              | 248  | 16  | 1176  | 968    |                                                                     |
-| Strip             | 248  | 16  | 1176  | 56     | back 264, 22, 44 × 44; More 1364, 22 (drafts)                       |
-| Name in the strip | 312  | 32  | 116.3 | 24     | 18/24; "Meal plan" 436.3, 34                                        |
-| Head row          | 280  | 80  | 728   | 40     | h1 155.2 × 40; chip 443.2, 88; caption right-aligned at 931.6, 90   |
-| Energy            | 280  | 136 | 728   | 56     | "1,890" 169.3 wide                                                  |
-| Macro bar         | 280  | 208 | 728   | 8      |                                                                     |
-| Key               | 280  | 226 | 728   | 20     | one line                                                            |
-| Actions           | 280  | 262 | 728   | 56     | "Start a new draft" 280 × 56; PDF 568, 262, 56 × 56                 |
-| Meals             | 260  | 338 | 768   | 372    | Breakfast 260, Lunch 656 (372 wide each); Snack and Dinner at y 542 |
-| Option row        | 276  | 373 | 340   | 64     |                                                                     |
-| Side column       | 1052 | 88  | 360   | 778    | wells 174, 174, 282, 124 tall, 8 apart                              |
+| Part              | x    | y   | Width | Height | Notes                                                                         |
+| ----------------- | ---- | --- | ----- | ------ | ----------------------------------------------------------------------------- |
+| Pane              | 248  | 16  | 1176  | 968    |                                                                               |
+| Strip             | 248  | 16  | 1176  | 56     | back 264, 22, 44 × 44; More 1364, 22 (drafts)                                 |
+| Name in the strip | 312  | 32  | 116.3 | 24     | 18/24; "Meal plan" 436.3, 34                                                  |
+| Head row          | 280  | 80  | 728   | 40     | h1 155.2 × 40; chip 443.2, 88; caption right-aligned at 931.6, 90             |
+| Energy            | 280  | 136 | 728   | 56     | "1,890" 169.3 wide                                                            |
+| Macro bar         | 280  | 208 | 728   | 8      |                                                                               |
+| Key               | 280  | 226 | 728   | 20     | one line                                                                      |
+| Actions           | 280  | 262 | 728   | 56     | "Start a new draft" 280 × 56; PDF 568, 262, 56 × 56                           |
+| Meals             | 260  | 338 | 768   | 986    | direction A: one column, Breakfast 251 tall, the others 225, 20 apart         |
+| Option            | 276  | 373 | 348   | 212    | direction A: Breakfast's A and B side by side, 368 apart; foods from 316, 421 |
+| Side column       | 1052 | 88  | 360   | 778    | wells 174, 174, 282, 124 tall, 8 apart                                        |
 
 Draft from a check-in: the line under the key 280, 262, 468.2 × 72 (44 characters wide); actions at 350; meals from 426; "Add a snack" 280, 924.
 
@@ -98,7 +99,7 @@ Draft from a check-in: the line under the key 280, 262, 468.2 × 72 (44 characte
 
 ### 3.3 Compact desktop, 1024 to 1279 (measured at 1100x760)
 
-Pane 248, 16, 836 × 728; head 772 wide; meals two up, 394 wide, at x 260 and 678; the side column below the meals at full width (260, 714, 812 wide; wells 174, 174, 222, 124); the scroller scrolls (content 1440 tall). Everything else as 3.2.
+Pane 248, 16, 836 × 728; head 772 wide; meals in one column, 812 wide, a meal's options side by side (O401); the side column below the meals at full width (812 wide; wells 174, 174, 222, 124; its y and the content height, 714 and 1440, are v3's and grow with the direction A rows); the scroller scrolls. Everything else as 3.2.
 
 ### 3.4 768 to 1023
 
@@ -151,22 +152,27 @@ All text-inset (40 on the phone, 280 at 1440).
 
 ### 5.4 A meal
 
-A section named by the meal ("Breakfast", "Lunch", "Snack", "Dinner"), 12 below the one before (0 in the desktop grid, which sets the gaps). Main column 20 below the head (`.r-main`, column, gap 8).
+A section named by the meal ("Breakfast", "Lunch", "Snack", "Dinner"), 12 below the one before (from 1024 the meals' column sets it: gap 20). Main column 20 below the head (`.r-main`, column, gap 8).
 
 - Title line (`.m-h`), text-inset: flex, baseline, gap 8, `min-height: 24px`, 6 above the well: the meal's name (18/24 display 650 `−.01em`; 20 px from 1024) and, at the right, "about {N} kcal" (13/20 `ink-2`, tabular; the meal's share of the day's energy from the engine). On a draft, a snack's title line adds a text button "Remove" with a 14 px `x` (13/20 500, 12 to the left, `min-height: 24px`; see 14.3 on its touch size).
-- Its options in one list well (`.well.flat`, padding `4px 16px`), one row per option, a 1 px `rule` line between rows.
+- Its options in one list well (`.well.flat`, padding `4px 16px`), one card per option, a 1 px `rule` line between them. From 1024 the options sit side by side (`repeat({n}, minmax(0,1fr))`), the line between them vertical, each with 20 at its end and the next 20 after the line; the well is the meal's full width (3.2, O401).
 - On a draft with fewer than three options, a last row "Add an option" (text button with a 14 px `plus`, in a 44 px row).
 - On a draft with fewer than two snacks, under the meals, text-inset, 12 below: "Add a snack" (text button, 14 px `plus`).
 
-### 5.5 The option row
+### 5.5 The option
 
-A button, full width, `min-height: 60px` (64 from 1024), padding `10px 0`, a three-column grid `28px minmax(0,1fr) auto`, column gap 12, items centred, left-aligned, radius 10, 14/20.
+Direction A of the rows-v1 mocks ([`rows-v1/direction-a.html`](rows-v1/direction-a.html), the owner's pick: O401). It replaces v3's one-line row, whose foods joined by " · " grew into a dense block once real plans held 4 to 6 foods each.
 
-- Letter disc: 28 round, `thumb` fill, `inset 0 1px 0 edge-lo, inset 0 0 0 1px edge`, "A", "B" or "C" (13 px display 650, line height 1), hidden from assistive technology. After a change to that option it turns `lens` with `on-lens` text (7.6).
-- Foods, weight 500, `text-wrap: pretty`: each food as "{amount} {unit} {food}" joined by " · " ("2 eggs · 1 paratha · 1 cup chai"; a piece food has no unit word, and one piece takes its singular, "1 egg"). Under it, only when an option holds an allergen of the client: "Contains {peanut}. Replace it before you publish." (13/18, `flag` 500).
-- Energy, right-aligned, weight 500, tabular, no wrap: "{683}"; under it a 12/16 weight 500 mark with a 12 px icon (stroke 2.4), gap 4: `check` "in range" (`ink-2`); out of range `alert` "{+7}%" in `over` (signed, rounded, "+" for over and "−" for under as the file prints it, see 14.3); allergen `alert` "allergy" in `flag`. An option is in range within the tenant's tolerance (`kcalTolerancePct`, 5 in the file) of its meal's share, with each macro within `macroTolerancePct` of the meal's macro target from the engine (`mealTargets`: the equal share of the day's macros, except a snack, which has its own make-up; ADR-0026).
-- Hover (pointer devices): the foods underline (3 px offset, `rule` colour).
-- In a draft from a check-in, the changes sit in the row (shared 9.55): a changed amount on the change plate with "was {1 cup}"; a new food with "new"; a removed food struck through.
+A button, full width, a column with gap 8, padding `12px 0 14px`, left-aligned, radius 10, 14/20. Measured at 390x844 with six foods: 302 × 212.
+
+- First line (`.oh`), flex, items centred, gap 12, `min-height: 28px`:
+  - Letter disc: 28 round, `thumb` fill, `inset 0 1px 0 edge-lo, inset 0 0 0 1px edge`, "A", "B" or "C" (13 px display 650, line height 1), hidden from assistive technology. After a change to that option it turns `lens` with `on-lens` text (7.6).
+  - Energy: "{632}" 15 px 650 tabular, then " kcal" 13 px 400 `ink-2`.
+  - At the far end, the mark (12/16 500, a 12 px icon at stroke 2.4, gap 4, no wrap): `check` "in range" (`ink-2`); out of range `alert` "{+7}%" in `over` (signed, rounded, "+" for over and "−" for under as the file prints it, see 14.3); allergen `alert` "allergy" in `flag`. An option is in range within the tenant's tolerance (`kcalTolerancePct`, 5 in the file) of its meal's share, with each macro within `macroTolerancePct` of the meal's macro target from the engine (`mealTargets`: the equal share of the day's macros, except a snack, which has its own make-up; ADR-0026).
+- Foods (`.fg`), 40 in from the card's start (under the energy): a two-column grid `max-content minmax(0,1fr)`, gap `6px 12px`, one food per line. The amount in its own column, `ink-2`, tabular, right-aligned, no wrap ("{60} g"; "{1} cup" after part 4); the food's name, weight 500, first letter capital, `text-wrap: pretty`.
+- Under the foods, only when an option holds an allergen of the client: "Contains {peanut}. Replace it before you publish." (13/18, `flag` 500), 40 in.
+- Hover (pointer devices): the food names underline (3 px offset, `rule` colour).
+- In a draft that has a live version, its changes sit on the food (shared 9.55), from `GET /v1/meal-plans/{id}/diff`: a changed amount on the change plate (padding `0 6px`, radius 7, `draft` at 16% with a 1 px `draft` 30% ring, `ink` text) and "was {40 g}" after the name (12/16 500 `ink-2`, 6 before it); a new food's amount on the plate and "new" in `draft`; a removed food struck through (both columns, `ink-2`, 1.5 px line) after the others. The option's name for assistive technology ends "{3} changes from version {2}". A draft is not shown until this read has answered, so the marks never appear under the coach.
 - Opens the option sheet (5.8).
 
 ### 5.6 The side column
@@ -189,7 +195,7 @@ Shared 9.25, three rows: "Rename the plan" (`edit`); "New meals for the whole dr
 Shared 9.6's sheet. On desktop the file draws it 400 wide (shared 9.6 says 372; both values, shared open point 56), padding 32, full height, its buttons pinned to the bottom (`.row2.end{margin-top: auto; padding-top: 24px}`).
 
 - Title "{Breakfast}, option {A}" (24/28 display 650). Hint (14/20 `ink-2`): "This meal should come to about {640} kcal, give or take {5}%." On a live plan it adds " A live plan cannot be edited. Start a new draft to change it."
-- Body (scrolls), one row per food (`.it li`): a two-column grid, gap `4px 12px`, padding `10px 0`, a `rule` line above every row but the first. Name (15/20 500, first letter capital, one line with an ellipsis) and its energy, right-aligned, 14/20 500 tabular, "{144} kcal".
+- Body (scrolls), one row per food (`.it li`): a two-column grid, gap `4px 12px`, padding `10px 0`, a `rule` line above every row but the first. Name (15/20 500, first letter capital, wrapping to a second line when it is long, `text-wrap: pretty`, no ellipsis; O401) and its energy, right-aligned, 14/20 500 tabular, "{144} kcal".
   - On a draft, the second line: the amount stepper (shared 9.52; named "Amount of {food}", "Less {food}", "More {food}"; the amount "{1} cup", "{50} g", "{2}") and, at the right, two text buttons 16 apart: `swap` "Swap" ("Replace" when the food holds the client's allergen) and an `x` named "Remove {food}" (only while the option has more than one food; no confirm).
   - On a live plan the amount as text, 14/20 `ink-2`, in place of the stepper.
   - At the food's largest amount, a line across both columns, 12/16 500 `over`: "Most for one meal: {2 cup}." An allergen line in `flag`: "Contains {peanut}, a severe allergy for this client."
@@ -351,7 +357,7 @@ The file's 5x switch multiplies every duration (`--k`); it is a review tool.
 
 ### 8.2 Keyboard
 
-- Tab order: back, More (drafts), the head's actions, each option row (meal by meal, options in order, then "Add an option"), "Add a snack", the side's "Edit", the version rows, the dock (from 1024 the sidebar comes first, shared 9.33). A wider order (the side column first on desktop) is not specified.
+- Tab order: back, More (drafts), the head's actions, each option (meal by meal, options in order, then "Add an option"), "Add a snack", the side's "Edit", the version rows, the dock (from 1024 the sidebar comes first, shared 9.33). A wider order (the side column first on desktop) is not specified.
 - Escape closes, in order: the dialog, the menu (focus returns to More), the sheet. With nothing open it does nothing in the file, though the back button carries `aria-keyshortcuts="Escape"` (open point 16).
 - In a sheet, Tab and Shift+Tab cycle inside it; focus moves in 60 ms after it opens (to its marked control, else its first control) and returns to the opener on close.
 - In the dialog, Tab and Shift+Tab cycle its two buttons; focus starts on the back button ("Keep …").
@@ -366,30 +372,30 @@ The route is the S06 spec's, `/clients/{clientId}/plan`. Which version is open, 
 
 ### 9.1 Names
 
-| Element          | Role and name                                                                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pane             | `article` "Meal plan"; `aria-busy` while loading or generating                                                                                      |
-| Back             | button "Back to the client", `aria-keyshortcuts="Escape"`                                                                                           |
-| More             | button "More actions", `aria-haspopup="menu"`, `aria-expanded`                                                                                      |
-| Heading          | the one `h1`: the plan's name or "Version {n}"; on a note, the note's title                                                                         |
-| Macro bar        | `img` "Share of the day's energy: protein {p} percent, carbohydrate {c} percent, fat {f} percent"                                                   |
-| PDF              | button "Download the plan as a PDF"                                                                                                                 |
-| Meal             | `section` named by the meal                                                                                                                         |
-| Option row       | button "{Lunch}, option {A}: {180 g chicken breast, 1 cup basmati rice, …}. {683} kilocalories, {in range \| out of range \| contains an allergen}" |
-| Removed food     | struck text with a hidden " removed"                                                                                                                |
-| Snack Remove     | button "Remove this snack"                                                                                                                          |
-| Side             | `aside` "Details"                                                                                                                                   |
-| Disabled version | button, `aria-disabled="true"`                                                                                                                      |
-| Stepper          | `group` "Amount of {food}"; buttons "Less {food}", "More {food}", `aria-disabled` at the limits; the amount an `output`                             |
-| Food remove      | button "Remove {food}"                                                                                                                              |
-| Sheet            | `dialog`, `aria-modal`, labelled by its title                                                                                                       |
-| Menu             | `menu` "More actions"; rows `menuitem`; the disabled row `aria-disabled`                                                                            |
-| Dialog           | `alertdialog`, `aria-modal`, labelled by its title, described by its line                                                                           |
-| Plot             | `img` with the sentence of 5.11                                                                                                                     |
-| Adherence bars   | `img` "Adherence by check-in: {…} out of 5"                                                                                                         |
-| Publish          | button "Publish version {n}", `aria-disabled` until ready                                                                                           |
-| Stage line       | `role="status"`                                                                                                                                     |
-| Gate reason      | text area labelled "Reason required", described by its error line (`role="alert"`)                                                                  |
+| Element          | Role and name                                                                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pane             | `article` "Meal plan"; `aria-busy` while loading or generating                                                                                                                                                     |
+| Back             | button "Back to the client", `aria-keyshortcuts="Escape"`                                                                                                                                                          |
+| More             | button "More actions", `aria-haspopup="menu"`, `aria-expanded`                                                                                                                                                     |
+| Heading          | the one `h1`: the plan's name or "Version {n}"; on a note, the note's title                                                                                                                                        |
+| Macro bar        | `img` "Share of the day's energy: protein {p} percent, carbohydrate {c} percent, fat {f} percent"                                                                                                                  |
+| PDF              | button "Download the plan as a PDF"                                                                                                                                                                                |
+| Meal             | `section` named by the meal                                                                                                                                                                                        |
+| Option           | button "{Lunch}, option {A}: {180 g chicken breast, 1 cup basmati rice, …}. {683} kilocalories, {in range \| out of range \| contains an allergen}", then on a draft with changes ". {3} changes from version {2}" |
+| Removed food     | struck text with a hidden " removed"                                                                                                                                                                               |
+| Snack Remove     | button "Remove this snack"                                                                                                                                                                                         |
+| Side             | `aside` "Details"                                                                                                                                                                                                  |
+| Disabled version | button, `aria-disabled="true"`                                                                                                                                                                                     |
+| Stepper          | `group` "Amount of {food}"; buttons "Less {food}", "More {food}", `aria-disabled` at the limits; the amount an `output`                                                                                            |
+| Food remove      | button "Remove {food}"                                                                                                                                                                                             |
+| Sheet            | `dialog`, `aria-modal`, labelled by its title                                                                                                                                                                      |
+| Menu             | `menu` "More actions"; rows `menuitem`; the disabled row `aria-disabled`                                                                                                                                           |
+| Dialog           | `alertdialog`, `aria-modal`, labelled by its title, described by its line                                                                                                                                          |
+| Plot             | `img` with the sentence of 5.11                                                                                                                                                                                    |
+| Adherence bars   | `img` "Adherence by check-in: {…} out of 5"                                                                                                                                                                        |
+| Publish          | button "Publish version {n}", `aria-disabled` until ready                                                                                                                                                          |
+| Stage line       | `role="status"`                                                                                                                                                                                                    |
+| Gate reason      | text area labelled "Reason required", described by its error line (`role="alert"`)                                                                                                                                 |
 
 ### 9.2 Announcements (polite)
 
