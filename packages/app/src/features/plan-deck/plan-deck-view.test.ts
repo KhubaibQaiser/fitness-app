@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import type {
   ClientDetail,
+  PlanDiff,
   PlanDrift,
   PlanItem,
   PlanOptionDrift,
@@ -117,8 +118,8 @@ const drift = (conflicts: PlanDrift['allergens']['conflicts'] = []): PlanDrift =
   allergens: { solvedWith: [], checkedAgainst: [], conflicts },
 });
 
-const view = (p: PlanWithItems, d = drift(), r: Restriction[] = []) =>
-  planDeckView({ detail: detail({}, r), plan: p, drift: d });
+const view = (p: PlanWithItems, d = drift(), r: Restriction[] = [], diff: PlanDiff | null = null) =>
+  planDeckView({ detail: detail({}, r), plan: p, drift: d, diff });
 
 describe('signedPct (14.3: a true minus, "+" for over)', () => {
   it('signs and rounds', () => {
@@ -202,7 +203,12 @@ describe('planDeckView meals and options (5.4, 5.5)', () => {
     const [breakfast, lunch] = view(plan('PUBLISHED')).meals;
     const [a, b] = breakfast?.options ?? [];
     expect(a?.letter).toBe('A');
-    expect(a?.foods).toBe('100 g eggs · 80 g paratha');
+    // Direction A (O401): one food per line, the amount in its own column.
+    expect(a?.foods).toEqual([
+      { key: 'i1', amount: '100 g', name: 'Eggs', change: null },
+      { key: 'i2', amount: '80 g', name: 'Paratha', change: null },
+    ]);
+    expect(a?.removed).toEqual([]);
     expect(a?.kcal).toBe('1,404');
     expect(a?.mark).toEqual({ tone: 'in', text: 'in range' });
     expect(a?.label).toBe(
@@ -246,6 +252,50 @@ describe('planDeckView meals and options (5.4, 5.5)', () => {
     expect(() => view(plan('PUBLISHED'), { ...d, options: d.options.slice(1) })).toThrow(
       /no drift for meal 0 option 1/,
     );
+  });
+});
+
+describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () => {
+  const diffOf = (
+    entries: PlanDiff['entries'],
+    live: PlanDiff['live'] = { id: 'p2', version: 2 },
+  ): PlanDiff => ({ planId: 'p3', live, entries });
+  const entry = (over: Partial<PlanDiff['entries'][number]>): PlanDiff['entries'][number] => ({
+    mealIndex: 0,
+    option: 1,
+    slot: 'breakfast',
+    foodId: 'f-eggs',
+    foodName: 'eggs',
+    kind: 'portion',
+    kcalDelta: 0,
+    ...over,
+  });
+  const changes = diffOf([
+    entry({ kind: 'portion', foodId: 'f-eggs', fromGrams: 120, toGrams: 100 }),
+    entry({ kind: 'added', foodId: 'f-paratha', foodName: 'paratha', toGrams: 80 }),
+    entry({ kind: 'removed', foodId: 'f-toast', foodName: 'toast', fromGrams: 40 }),
+    entry({ kind: 'removed', mealIndex: 1, foodId: 'f-rice', foodName: 'rice', fromGrams: 150 }),
+  ]);
+  it('a draft marks each changed food in place: "was", "new", and the removed food struck', () => {
+    const v = view(plan('DRAFT', { publishedAt: null }), drift(), [], changes);
+    const a = v.meals[0]?.options[0];
+    expect(a?.foods).toEqual([
+      { key: 'i1', amount: '100 g', name: 'Eggs', change: { kind: 'was', was: '120 g' } },
+      { key: 'i2', amount: '80 g', name: 'Paratha', change: { kind: 'new' } },
+    ]);
+    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '40 g', name: 'Toast' }]);
+    expect(a?.label).toBe(
+      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 kilocalories, in range. 3 changes from version 2',
+    );
+    expect(v.meals[0]?.options[1]?.foods[0]?.change).toBeNull();
+    expect(v.meals[1]?.options[0]?.removed).toEqual([
+      { key: 'f-rice', amount: '150 g', name: 'Rice' },
+    ]);
+  });
+  it('a live plan, and a draft with no live version, show no marks', () => {
+    expect(view(plan('PUBLISHED'), drift(), [], changes).meals[0]?.options[0]?.removed).toEqual([]);
+    const first = view(plan('DRAFT', { publishedAt: null }), drift(), [], diffOf([], null));
+    expect(first.meals[0]?.options[0]?.foods.every((f) => f.change === null)).toBe(true);
   });
 });
 
@@ -319,6 +369,7 @@ describe('planDeckState (6)', () => {
     planId: null as string | null,
     plan: q<PlanWithItems>(undefined),
     drift: q<PlanDrift>(undefined),
+    diff: q<PlanDiff>(undefined),
     generating: false,
     generateError: null as unknown,
   };
@@ -327,8 +378,20 @@ describe('planDeckState (6)', () => {
     expect(planDeckState({ ...base, planId: 'p3' }).kind).toBe('loading');
     expect(planDeckState({ ...base, planId: 'p3', plan: q(plan('DRAFT')) }).kind).toBe('loading');
     expect(
-      planDeckState({ ...base, planId: 'p3', plan: q(plan('DRAFT')), drift: q(drift()) }).kind,
+      planDeckState({ ...base, planId: 'p3', plan: q(plan('PUBLISHED')), drift: q(drift()) }).kind,
     ).toBe('plan');
+  });
+  it('a draft also waits for its changes from the live version, so the marks never pop in', () => {
+    const draft = { ...base, planId: 'p3', plan: q(plan('DRAFT')), drift: q(drift()) };
+    expect(planDeckState(draft).kind).toBe('loading');
+    const diff: PlanDiff = { planId: 'p3', live: null, entries: [] };
+    expect(planDeckState({ ...draft, diff: q(diff) })).toMatchObject({ kind: 'plan', diff });
+    expect(planDeckState({ ...draft, diff: q<PlanDiff>(undefined, true) }).kind).toBe('error');
+    // A diff for another version (cached before a generate) is not this draft's.
+    expect(planDeckState({ ...draft, diff: q({ ...diff, planId: 'p2' }) }).kind).toBe('error');
+    expect(
+      planDeckState({ ...draft, diff: { ...q({ ...diff, planId: 'p2' }), isFetching: true } }).kind,
+    ).toBe('loading');
   });
   it('any failed read is the error note', () => {
     expect(planDeckState({ ...base, detail: q(undefined, true) }).kind).toBe('error');
@@ -349,6 +412,7 @@ describe('planDeckState (6)', () => {
         planId: 'p3',
         plan: q(plan('DRAFT')),
         drift: q(drift()),
+        diff: q<PlanDiff>({ planId: 'p3', live: null, entries: [] }),
         generateError: failed,
       }).kind,
     ).toBe('plan');
@@ -410,6 +474,7 @@ describe('review fixes', () => {
         planId: 'p3',
         plan: q(empty),
         drift: q(drift()),
+        diff: q<PlanDiff>(undefined),
         generating: false,
         generateError: null,
       }).kind,
@@ -445,6 +510,7 @@ describe('fix round 2: failures read by their cause (owner error rule)', () => {
     planId: null,
     plan: { data: undefined, isError: false },
     drift: { data: undefined, isError: false },
+    diff: { data: undefined, isError: false },
     generating: false,
     generateError: null,
   };

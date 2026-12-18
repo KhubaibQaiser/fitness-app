@@ -10,6 +10,7 @@ import {
   useDownloadDietPlanPdf,
   useGeneratePlan,
   usePlan,
+  usePlanDiff,
   usePlanDrift,
 } from '../../api';
 import { useAppRouter } from '../shell/use-app-router';
@@ -48,6 +49,8 @@ export const usePlanDeck = (clientId: string) => {
   const planId = pickPreferredPlanId(detail.data?.plans ?? []);
   const plan = usePlan(planId);
   const drift = usePlanDrift(planId);
+  // A draft's changes from the live version, marked in its rows (5.5; direction A, O401).
+  const diff = usePlanDiff(plan.data?.plan.status === 'DRAFT' ? planId : null);
   const generate = useGeneratePlan(clientId);
   const pdf = useDownloadDietPlanPdf(planId ?? '');
 
@@ -74,7 +77,7 @@ export const usePlanDeck = (clientId: string) => {
     pending: generate.isPending,
     succeeded: generate.isSuccess,
     planId,
-    refetching: detail.isFetching || plan.isFetching || drift.isFetching,
+    refetching: detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching,
   });
 
   const state = planDeckState({
@@ -82,12 +85,18 @@ export const usePlanDeck = (clientId: string) => {
     planId,
     plan,
     drift,
+    diff,
     generating: holding,
     generateError: generate.error,
   });
   const view =
     state.kind === 'plan' && detail.data !== undefined
-      ? planDeckView({ detail: detail.data, plan: state.plan, drift: state.drift })
+      ? planDeckView({
+          detail: detail.data,
+          plan: state.plan,
+          drift: state.drift,
+          diff: state.diff,
+        })
       : null;
 
   const back = () => router.push(`/clients/${clientId}/meal-plan`);
@@ -200,6 +209,7 @@ export const usePlanDeck = (clientId: string) => {
     if (planId !== null) {
       void plan.refetch();
       void drift.refetch();
+      if (plan.data?.plan.status === 'DRAFT') void diff.refetch();
     }
   };
 

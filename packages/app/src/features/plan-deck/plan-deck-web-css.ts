@@ -89,16 +89,25 @@ export const planDeckWebCss = (): string => {
     `${T} .well{flex:none;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);}` +
     `${T} .well.flat{padding:4px 16px;}` +
     `${T} .ops li{border-top:1px solid var(--gd-rule);}${T} .ops li:first-child{border-top:0;}` +
-    `${T} .op{width:100%;min-height:60px;padding:10px 0;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:0 12px;align-items:center;text-align:start;border-radius:10px;font-size:14px;line-height:20px;color:var(--gd-ink);}` +
+    // Direction A (O401): each option a card, its letter, energy and mark on one line, then its foods one per line
+    // with the amount in its own column; the change marks of a draft sit on the food (shared 9.55).
+    `${T} .op{width:100%;display:flex;flex-direction:column;gap:8px;padding:12px 0 14px;text-align:start;border-radius:10px;font-size:14px;line-height:20px;color:var(--gd-ink);}` +
     `${T} .op:focus-visible{outline-offset:2px;}` +
-    `${T} .op .l{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:650 13px/1 var(--f-display);background:var(--gd-thumb);box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge);}` +
-    `${T} .op .f{min-width:0;font-weight:500;text-wrap:pretty;}` +
-    `${T} .op .f>small{display:block;font:400 13px/18px var(--f-ui);color:var(--gd-ink2);}` +
-    `${T} .op .k{font-weight:500;font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap;}` +
-    `${T} .op .k small{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:4px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
-    `${T} .op.bad .f>small,${T} .op.bad .k small{color:var(--gd-flag);font-weight:500;}` +
-    `${T} .op.ov .k small{color:var(--gd-over);}` +
-    `@media (hover:hover){${T} .op:hover .f>span{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gd-rule);}}` +
+    `${T} .op .oh{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:28px;}` +
+    `${T} .op .l{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:650 13px/1 var(--f-display);background:var(--gd-thumb);box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge);}` +
+    `${T} .op .kc{font-weight:650;font-size:15px;font-variant-numeric:tabular-nums;}` +
+    `${T} .op .kc span{font-weight:400;font-size:13px;color:var(--gd-ink2);}` +
+    `${T} .op .mk{display:flex;flex-direction:row;align-items:center;gap:4px;margin-inline-start:auto;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);white-space:nowrap;}` +
+    `${T} .op.ov .mk{color:var(--gd-over);}${T} .op.bad .mk{color:var(--gd-flag);}` +
+    `${T} .op .fg{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;margin-inline-start:40px;}` +
+    `${T} .op .fa{color:var(--gd-ink2);font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap;}` +
+    `${T} .op .fn{font-weight:500;min-width:0;text-wrap:pretty;}` +
+    `${T} .op .fa.ch{justify-self:end;padding:0 6px;margin-inline-end:-6px;border-radius:7px;color:var(--gd-ink);background:color-mix(in srgb,var(--gd-draft) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gd-draft) 30%,transparent);}` +
+    `${T} .op .fg small{font:500 12px/16px var(--f-ui);color:var(--gd-ink2);margin-inline-start:6px;white-space:nowrap;}` +
+    `${T} .op .fg small.dl{color:var(--gd-draft);}` +
+    `${T} .op .fg s{color:var(--gd-ink2);text-decoration-thickness:1.5px;}` +
+    `${T} .op .al{display:block;margin-inline-start:40px;font:500 13px/18px var(--f-ui);color:var(--gd-flag);}` +
+    `@media (hover:hover){${T} .op:hover .fn{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gd-rule);}}` +
     // The side's wells (5.6): key-value rows.
     `${T} .kv>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font-size:14px;line-height:20px;border-top:1px solid var(--gd-rule);}` +
     `${T} .kv>div:first-child{border-top:0;}${T} .kv dt{color:var(--gd-ink2);flex:none;}${T} .kv dd{font-weight:500;min-width:0;text-align:end;text-wrap:pretty;}` +
@@ -141,7 +150,7 @@ export const planDeckWebCss = (): string => {
     `.gd-pls .sh-b{margin-top:16px;}` +
     `.gd-pls .it li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--gd-rule);}` +
     `.gd-pls .it li:first-child{border-top:0;}` +
-    `.gd-pls .it b{font-weight:500;font-size:15px;line-height:20px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}` +
+    `.gd-pls .it b{font-weight:500;font-size:15px;line-height:20px;min-width:0;text-wrap:pretty;}` +
     `.gd-pls .it em{font-style:normal;font-size:14px;line-height:20px;font-weight:500;font-variant-numeric:tabular-nums;text-align:end;}` +
     `.gd-pls .it .am{grid-column:1/-1;font-size:14px;line-height:20px;color:var(--gd-ink2);}` +
     `.gd-pls .it .al{grid-column:1/-1;font:500 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-flag);}` +
@@ -158,7 +167,7 @@ export const planDeckWebCss = (): string => {
     `@media (prefers-reduced-motion:reduce){${T} .rise>*{animation:none;}}` +
     `@media (max-width:359px){${T} .pl-h h1{font-size:24px;line-height:28px;}${T} .num{font-size:40px;line-height:40px;}}` +
     `@media (min-width:768px) and (max-width:1023px){${T} .pane{inset-inline:max(${P.edge}px,calc(50% - ${P.column / 2 - P.edge}px));}}` +
-    // From 1024 (3.2, 3.3): the sidebar shell's column; meals two up.
+    // From 1024 (3.2, 3.3): the sidebar shell's column.
     `@media (min-width:1024px){` +
     `${T}${T}{--in:20px;}` +
     `${T} .pane{inset:${P.edge}px max(${P.edge}px,calc(100% - ${P.start + P.maxWidth}px)) ${P.edge}px ${P.start}px;}` +
@@ -167,9 +176,13 @@ export const planDeckWebCss = (): string => {
     `${T} .peek b{font-size:18px;line-height:24px;}` +
     `${T} .pl-h h1{font-size:36px;line-height:40px;}${T} .num{font-size:56px;line-height:56px;}` +
     `${T} .pl-a .act{height:56px;border-radius:16px;font-size:16px;}${T} .pl-a .act.ic{width:56px;}` +
-    `${T} .m-h b{font-size:20px;}${T} .op{min-height:64px;}` +
+    `${T} .m-h b{font-size:20px;}` +
     `${T} .well{padding:16px;}${T} .well.flat{padding:4px 16px;}` +
-    `${T} .meals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;align-items:start;}` +
+    // Direction A (O401): the meals in one column, a meal's options side by side with a rule between them.
+    `${T} .meals{display:flex;flex-direction:column;align-items:stretch;gap:20px;}` +
+    `${T} .ops{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));}` +
+    `${T} .ops li{border-top:0;padding-inline-end:20px;}` +
+    `${T} .ops li+li{border-inline-start:1px solid var(--gd-rule);padding-inline-start:20px;}` +
     `${T} .meal+.meal{margin-top:0;}` +
     `.gd-pls .row2{margin-top:auto;padding-top:24px;}` +
     `}` +

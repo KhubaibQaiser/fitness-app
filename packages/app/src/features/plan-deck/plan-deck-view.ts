@@ -1,5 +1,5 @@
 import { ApiError } from '@gymos/contracts';
-import type { ClientDetail, PlanDrift, PlanItem, PlanWithItems } from '@gymos/contracts';
+import type { ClientDetail, PlanDiff, PlanDrift, PlanItem, PlanWithItems } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
 import { daysAgo, formatDate } from '../../lib/format/dates';
 
@@ -12,7 +12,6 @@ const MEAL_NAME = {
   snack: 'Snack',
 } as const;
 const MINUS = '−';
-const DOT = ' · ';
 
 /** "+7%", "−7%" with a true minus (14.3), "0%". */
 export const signedPct = (n: number): string =>
@@ -40,10 +39,20 @@ export type PlanDeckSheet = {
   total: { tone: Tone; text: string; kcal: string };
 };
 
+/** A food on its own line (direction A, O401): the amount, the name, and its change from the live version. */
+export type PlanDeckFood = {
+  key: string;
+  amount: string;
+  name: string;
+  change: null | { kind: 'new' } | { kind: 'was'; was: string };
+};
+
 export type PlanDeckOption = {
   key: string;
   letter: string;
-  foods: string;
+  foods: readonly PlanDeckFood[];
+  /** Foods the live version had and this draft dropped, struck through (shared 9.55). */
+  removed: readonly { key: string; amount: string; name: string }[];
   sub: string | null;
   kcal: string;
   mark: { tone: Tone; text: string } | null;
@@ -83,7 +92,8 @@ const caption = (p: PlanWithItems['plan']): string => {
   return p.title === null ? words : `version ${p.version}, ${words}`;
 };
 
-const foodText = (i: PlanItem) => `${i.portionGrams} g ${i.foodName}`;
+const grams = (g: number) => `${g} g`;
+const foodText = (i: PlanItem) => `${grams(i.portionGrams)} ${i.foodName}`;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The meals in order: the plan's pattern from the API, else the meals its items hold. */
@@ -112,10 +122,13 @@ export const planDeckView = ({
   detail,
   plan: p,
   drift,
+  diff = null,
 }: {
   detail: ClientDetail;
   plan: PlanWithItems;
   drift: PlanDrift;
+  /** The draft's changes from the live version; marks show only on a draft that has one. */
+  diff?: PlanDiff | null;
 }) => {
   const t = p.plan.targets;
   const e = macroEnergyShares(t);
@@ -129,6 +142,8 @@ export const planDeckView = ({
   const conflicts = drift.allergens.conflicts;
   const failedOptions = new Set(conflicts.map((c) => `${c.mealIndex}.${c.day}`)).size;
   const tol = drift.kcalTolerancePct;
+  const from = p.plan.status === 'DRAFT' && diff !== null ? diff.live : null;
+  const changes = from === null || diff === null ? [] : diff.entries;
 
   const meals = mealsOf(p).map((m): PlanDeckMeal => {
     const name = MEAL_NAME[m.slot];
@@ -155,14 +170,36 @@ export const planDeckView = ({
       const state =
         allergen !== null ? 'contains an allergen' : d.inRange ? 'in range' : 'out of range';
       const off = d.offPct ?? 0;
+      const optionChanges = changes.filter((c) => c.mealIndex === m.mealIndex && c.option === n);
+      const changeOf = (i: PlanItem): PlanDeckFood['change'] => {
+        const c = optionChanges.find((e) => e.foodId === i.foodId && e.kind !== 'removed');
+        if (c === undefined) return null;
+        if (c.kind === 'added') return { kind: 'new' };
+        return c.fromGrams === undefined ? null : { kind: 'was', was: grams(c.fromGrams) };
+      };
+      const foods = items.map((i) => ({
+        key: i.id,
+        amount: grams(i.portionGrams),
+        name: capital(i.foodName),
+        change: changeOf(i),
+      }));
+      const removed = optionChanges
+        .filter((c) => c.kind === 'removed')
+        .map((c) => ({
+          key: c.foodId,
+          amount: c.fromGrams === undefined ? '' : grams(c.fromGrams),
+          name: capital(c.foodName),
+        }));
+      const changed = foods.filter((f) => f.change !== null).length + removed.length;
       return {
         key: `${m.mealIndex}.${n}`,
         letter,
-        foods: items.map(foodText).join(DOT),
+        foods,
+        removed,
         sub: allergen === null ? null : `Contains ${allergen}. Replace it before you publish.`,
         kcal,
         mark,
-        label: `${name}, option ${letter}: ${items.map(foodText).join(', ')}. ${kcal} kilocalories, ${state}`,
+        label: `${name}, option ${letter}: ${items.map(foodText).join(', ')}. ${kcal} kilocalories, ${state}${changed === 0 || from === null ? '' : `. ${plural(changed, 'change')} from version ${from.version}`}`,
         sheet: {
           title: `${name}, option ${letter}`,
           hint:
@@ -175,7 +212,7 @@ export const planDeckView = ({
               id: i.id,
               name: capital(i.foodName),
               kcal: `${thousands.format(i.macros.kcal)} kcal`,
-              amount: `${i.portionGrams} g`,
+              amount: grams(i.portionGrams),
               allergen:
                 hit === undefined
                   ? null
@@ -365,7 +402,7 @@ export type PlanDeckState =
   | { kind: 'error'; failure: ReadFailure; cause: unknown }
   | { kind: 'none' }
   | { kind: 'generating' }
-  | { kind: 'plan'; plan: PlanWithItems; drift: PlanDrift }
+  | { kind: 'plan'; plan: PlanWithItems; drift: PlanDrift; diff: PlanDiff | null }
   | GenerateOutcome;
 
 /** Which of the screen's states shows (6): reads first, then a plan, then what a generate request answered. */
@@ -385,6 +422,8 @@ export const planDeckState = (s: {
   planId: string | null;
   plan: Read<PlanWithItems>;
   drift: Read<PlanDrift>;
+  /** Read for a draft only: its changes from the live version, marked in the rows. */
+  diff: Read<PlanDiff>;
   generating: boolean;
   generateError: unknown;
 }): PlanDeckState => {
@@ -403,8 +442,28 @@ export const planDeckState = (s: {
     if (s.plan.data === undefined || s.drift.data === undefined) return { kind: 'loading' };
     // An empty draft (O17) is filled in place by the next generate: it reads as no plan yet.
     if (s.plan.data.items.length > 0) {
+      if (s.plan.data.plan.status === 'DRAFT') {
+        // A draft shows with its change marks or not at all, so they never pop in under the coach.
+        if (s.diff.isError) return fail(s.diff);
+        if (s.diff.data === undefined) return { kind: 'loading' };
+        if (s.diff.data.planId !== s.plan.data.plan.id)
+          return s.diff.isFetching === true
+            ? { kind: 'loading' }
+            : {
+                kind: 'error',
+                failure: 'mismatch',
+                cause: new Error(
+                  `diff ${s.diff.data.planId} is not for plan ${s.plan.data.plan.id}`,
+                ),
+              };
+      }
       if (driftCovers(s.plan.data, s.drift.data))
-        return { kind: 'plan', plan: s.plan.data, drift: s.drift.data };
+        return {
+          kind: 'plan',
+          plan: s.plan.data,
+          drift: s.drift.data,
+          diff: s.plan.data.plan.status === 'DRAFT' ? (s.diff.data ?? null) : null,
+        };
       // The two reads disagree: wait while either refreshes, else say so (never a crash in render).
       if (s.plan.isFetching === true || s.drift.isFetching === true) return { kind: 'loading' };
       return {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import type { ClientDetail, PlanDrift, PlanWithItems } from '@gymos/contracts';
 import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
@@ -32,6 +32,7 @@ type Mocks = {
   };
   listen: ReturnType<typeof vi.fn>;
   push: ReturnType<typeof vi.fn>;
+  diffFor: Mock<(id: string | null) => void>;
 };
 const m = vi.hoisted((): Mocks => ({
   detail: undefined,
@@ -40,6 +41,7 @@ const m = vi.hoisted((): Mocks => ({
   generate: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   listen: vi.fn(),
   push: vi.fn(),
+  diffFor: vi.fn(),
 }));
 
 vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
@@ -51,6 +53,16 @@ vi.mock('../../api', async () => ({
   useClientDetail: () => m.detail,
   usePlan: () => m.plan,
   usePlanDrift: () => m.drift,
+  usePlanDiff: (id: string | null) => {
+    m.diffFor(id);
+    return {
+      data: id === null ? undefined : { planId: id, live: null, entries: [] },
+      isError: false,
+      isFetching: false,
+      error: null,
+      refetch: vi.fn(),
+    };
+  },
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => ({ isPending: false, mutate: vi.fn() }),
 }));
@@ -127,6 +139,7 @@ beforeEach(() => {
   resetRuntime();
   m.listen.mockClear();
   m.push.mockClear();
+  m.diffFor.mockClear();
   m.detail = q(detail);
   m.plan = q(empty);
   m.drift = q(staleDrift);
@@ -289,5 +302,17 @@ describe('usePlanDeck: navigation goes through the app router, so it carries its
     expect(m.push).toHaveBeenLastCalledWith('/clients/c1/goal/new');
     h.go(h.hrefs.diet);
     expect(m.push).toHaveBeenLastCalledWith('/clients/c1/dietary');
+  });
+});
+
+describe('usePlanDeck: the changes from the live version (direction A, O401)', () => {
+  it('are read for a draft only', () => {
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    expect(hook().state.kind).toBe('plan');
+    expect(m.diffFor).toHaveBeenLastCalledWith('p1');
+    m.plan = q({ ...filled, plan: { ...filled.plan, status: 'PUBLISHED' } });
+    hook();
+    expect(m.diffFor).toHaveBeenLastCalledWith(null);
   });
 });

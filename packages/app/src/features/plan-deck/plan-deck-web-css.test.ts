@@ -17,4 +17,20 @@ describe('the Plan web CSS', () => {
   it('the desktop pane stops at the drawn 1,176 px and leaves the rest to the sky (O346 item 2)', () => {
     expect(planDeckWebCss()).toContain('max(16px,calc(100% - 1424px))');
   });
+  it("direction A (O401): from 1024 the meals stack in one column and a meal's options sit side by side", () => {
+    const css = planDeckWebCss();
+    const desk = css.slice(css.indexOf('@media (min-width:1024px)'));
+    expect(desk).toContain('.gd-pl .meals{display:flex;flex-direction:column;');
+    expect(desk).toContain(
+      '.gd-pl .ops{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));}',
+    );
+    expect(desk).not.toContain('repeat(2,minmax(0,1fr))');
+  });
+  it('the option sheet lets a food name wrap instead of cutting it (O401)', () => {
+    const css = planDeckWebCss();
+    expect(css).toContain(
+      '.gd-pls .it b{font-weight:500;font-size:15px;line-height:20px;min-width:0;text-wrap:pretty;}',
+    );
+    expect(css).not.toContain('text-overflow:ellipsis;white-space:nowrap;}');
+  });
 });
