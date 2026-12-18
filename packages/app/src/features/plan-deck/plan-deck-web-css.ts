@@ -102,7 +102,7 @@ export const planDeckWebCss = (): string => {
     `${T} .op .fg{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;margin-inline-start:40px;}` +
     `${T} .op .fa{color:var(--gd-ink2);font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap;}` +
     `${T} .op .fn{font-weight:500;min-width:0;text-wrap:pretty;}` +
-    `${T} .op .fa.ch{justify-self:end;padding:0 6px;margin-inline-end:-6px;border-radius:7px;color:var(--gd-ink);background:color-mix(in srgb,var(--gd-draft) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gd-draft) 30%,transparent);}` +
+    `${T} .op .fa.ch{justify-self:end;align-self:start;padding:0 6px;margin-inline-end:-6px;border-radius:7px;color:var(--gd-ink);background:color-mix(in srgb,var(--gd-draft) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gd-draft) 30%,transparent);}` +
     `${T} .op .fg small{font:500 12px/16px var(--f-ui);color:var(--gd-ink2);margin-inline-start:6px;white-space:nowrap;}` +
     `${T} .op .fg small.dl{color:var(--gd-draft);}` +
     `${T} .op .fg s{color:var(--gd-ink2);text-decoration-thickness:1.5px;}` +

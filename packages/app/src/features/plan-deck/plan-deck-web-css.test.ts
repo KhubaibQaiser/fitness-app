@@ -33,4 +33,7 @@ describe('the Plan web CSS', () => {
     );
     expect(css).not.toContain('text-overflow:ellipsis;white-space:nowrap;}');
   });
+  it("a changed amount's plate stays one line tall when the food's name wraps to two (seen on PR 440's pictures)", () => {
+    expect(planDeckWebCss()).toMatch(/\.gd-pl \.op \.fa\.ch\{[^}]*align-self:start;/);
+  });
 });
