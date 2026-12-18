@@ -83,6 +83,23 @@ describe('calendar focus', () => {
   });
 });
 
+describe('date field clock', () => {
+  // ADR-0028 W4: the static prerender refuses a clock read during render, so today is read only once open.
+  it('reads no today while closed, and today with the default range once open', async () => {
+    const hook = await renderHook(
+      () => useDateField({ onChange: jest.fn(), minDate: undefined, maxDate: '2026-01-31' }),
+      { wrapper: Theme },
+    );
+    expect(hook.result.current.calendar).toBeNull();
+    await act(() => hook.result.current.setOpen(true));
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    expect(hook.result.current.calendar).toEqual(
+      expect.objectContaining({ today, max: '2026-01-31' }),
+    );
+  });
+});
+
 describe('date field focus return', () => {
   it('returns focus to the field when the calendar closes, and not when it opens', async () => {
     const focus = jest.fn();

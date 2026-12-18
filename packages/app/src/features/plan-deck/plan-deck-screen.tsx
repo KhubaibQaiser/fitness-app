@@ -2,12 +2,12 @@
 
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
-import { GD_GLASS_STYLE_HREF, GdIcon, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
+import { GdIcon } from '@gymos/ui';
+import { PlanDeckGround } from './plan-deck-ground';
 import { PlanDeckMoreSheet } from './plan-deck-more-sheet';
 import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
 import { PlanDeckPage } from './plan-deck-page';
 import { PlanDeckStrip } from './plan-deck-strip';
-import { PLAN_DECK_STYLE_HREF, planDeckWebCss } from './plan-deck-web-css';
 import { usePlanDeck } from './use-plan-deck';
 
 /** The light behind the glass by state (3.6). */
@@ -31,20 +31,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
   const m = usePlanDeck(clientId);
   const light = m.state.kind === 'plan' ? (m.view?.light ?? 'clear') : LIGHT[m.state.kind];
   return (
-    <View className={`gd-pl${m.reduced ? ' rm' : ''}`}>
-      <style href={GD_GLASS_STYLE_HREF} precedence="default">
-        {glassDeckWebCss()}
-      </style>
-      <style href={PLAN_DECK_STYLE_HREF} precedence="default">
-        {planDeckWebCss()}
-      </style>
-      <GlassDeckSky veil />
-      <View className="need" data-kind={light} aria-hidden>
-        <i className="k-flag" />
-        <i className="k-over" />
-        <i className="k-draft" />
-        <i className="k-clear" />
-      </View>
+    <PlanDeckGround reduced={m.reduced} light={light}>
       <GlassDeckSurface depth="mid" radius={28} className="pane">
         <View
           ref={m.refs.scroller as never}
@@ -77,6 +64,6 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
       <View aria-live="polite" className="sr">
         <Text key={m.say.n}>{m.say.text}</Text>
       </View>
-    </View>
+    </PlanDeckGround>
   );
 };

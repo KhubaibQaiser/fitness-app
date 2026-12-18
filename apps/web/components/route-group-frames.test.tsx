@@ -57,9 +57,10 @@ describe('the coach route groups', () => {
   });
 
   // One `PanelFrame` for the whole group, so it persists across panel sections (owner, 2026-12-15). The gate of a
-  // client's panel routes sits inside it, under its `main`: the 404 draws in the panel until those screens move to
-  // the Glass Deck frame (O365).
-  it('(panel) draws one PanelFrame in the group layout, and no other layout under it draws a frame', () => {
+  // client's panel routes sits inside it, in each page: the 404 draws in the panel until those screens move to the
+  // Glass Deck frame (O365). No layout under the group reads `params`: under Cache Components that read has no
+  // boundary of its own and fails the build (W4).
+  it('(panel) draws one PanelFrame in the group layout, and no other layout sits under it', () => {
     expect(readFileSync(join(coach, '(panel)', 'layout.tsx'), 'utf8')).toContain(
       '<PanelFrame>{children}</PanelFrame>',
     );
@@ -69,18 +70,9 @@ describe('the coach route groups', () => {
         if (statSync(path).isDirectory()) return layouts(path);
         return name === 'layout.tsx' ? [path] : [];
       });
-    const nested = layouts(join(coach, '(panel)')).filter(
-      (file) => !file.endsWith(join('(panel)', 'layout.tsx')),
-    );
-    expect(nested.map((f) => f.slice(coach.length))).toEqual([
-      join('/(panel)/clients/[clientId]/layout.tsx'),
+    expect(layouts(join(coach, '(panel)')).map((f) => f.slice(coach.length))).toEqual([
+      join('/(panel)/layout.tsx'),
     ]);
-    const source = readFileSync(
-      join(coach, '(panel)', 'clients', '[clientId]', 'layout.tsx'),
-      'utf8',
-    );
-    expect(source).toContain('<ClientGate clientId={clientId} placement="panel">');
-    expect(source).not.toMatch(/<(PanelFrame|FullViewportFrame)>/);
   });
 
   it('the coach 404 draws the Glass Deck frame itself, under the coach layout and outside the groups', () => {
@@ -93,27 +85,13 @@ describe('the coach route groups', () => {
 
   // The boundary around layout children is checked by drawing each layout (layout-boundaries.test.tsx).
 
-  // Under Cache Components (W4, PR C) a page that reads `[param]` through `use(params)` must have its own boundary,
-  // its route's `loading.tsx`, or the build fails. With the flags off they are not needed and would change client
-  // navigation, so PR B adds none (owner, 2026-12-14): these seven wait for PR C, which empties the list.
-  const WAITING_FOR_PR_C = [
-    '(panel)/clients/[clientId]/dietary',
-    '(panel)/clients/[clientId]/goal/new',
-    '(panel)/clients/[clientId]/vitals/new',
-    '(viewport)/clients/[clientId]/check-in',
-    '(viewport)/clients/[clientId]/check-ins/[checkInId]',
-    '(viewport)/clients/[clientId]/plan',
-    // The classic plan editor's route (owner, O404), removed with the editor in part 5.
-    '(panel)/clients/[clientId]/plan/classic',
-  ];
-
-  it('every page that reads its params has a loading.tsx beside it, or is listed as waiting for PR C', () => {
+  // Under Cache Components (W4) a page that reads `[param]` through `use(params)` must have its own boundary, its
+  // route's `loading.tsx`, or the build fails.
+  it('every page that reads its params has a loading.tsx beside it', () => {
     const readers = pageDirs(coach).filter((dir) =>
       readFileSync(join(coach, dir, 'page.tsx'), 'utf8').includes('use(params)'),
     );
-    const missing = readers.filter((dir) => !existsSync(join(coach, dir, 'loading.tsx')));
-    // Fail-closed both ways: a new reader without its file fails, and a listed route that gained its file must
-    // leave the list.
-    expect(sorted(missing)).toEqual(sorted(WAITING_FOR_PR_C));
+    expect(readers.length).toBeGreaterThan(0);
+    expect(readers.filter((dir) => !existsSync(join(coach, dir, 'loading.tsx')))).toEqual([]);
   });
 });

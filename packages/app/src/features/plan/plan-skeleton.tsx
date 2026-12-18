@@ -36,12 +36,16 @@ const MealCardSkeleton = () => (
   </Card>
 );
 
-/** Twin of PlanEditor chrome — back + title, targets, day switcher, 3 meals. */
-export const PlanSkeleton = ({ clientId }: { clientId: string }) => (
+/**
+ * Twin of PlanEditor chrome — back + title, targets, day switcher, 3 meals. Without `clientId` it is the route's
+ * `loading.tsx` in the static shell, where the id is not known yet (ADR-0028 W4): the same pixels, Back goes to the
+ * roster, and the page replaces it once it hydrates.
+ */
+export const PlanSkeleton = ({ clientId }: { clientId?: string }) => (
   <AppScreen>
     <SkeletonRegion label="Loading meal plan" gap="4">
       <XStack alignItems="flex-start" gap="2" width="100%">
-        <Link href={`/clients/${clientId}`}>
+        <Link href={clientId === undefined ? '/clients' : `/clients/${clientId}`}>
           <IconButton aria-label="Back to client" icon={<ArrowLeft size={20} color="color" />} />
         </Link>
         <XStack

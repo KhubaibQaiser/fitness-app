@@ -72,12 +72,11 @@ export const useTodayScreen = () => {
     waiting,
     heroVeil,
     registerToken,
-    // Drawn only once `mounted` (the gate above: after hydration, or the first commit of a client navigation), so the server and the client never disagree on the day.
-    date: new Date().toLocaleDateString('en-GB', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    }),
+    // Read only after mount: the static prerender must not read the clock (ADR-0028 W4), and the server and the
+    // client never disagree on the day.
+    date: mounted
+      ? new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+      : '',
     refs: { light, skipButton, goButton, ringEl, ringText },
     dom: {
       light: asDom(light),

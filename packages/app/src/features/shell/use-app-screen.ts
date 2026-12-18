@@ -13,10 +13,9 @@ import {
 import { isWeb, useSafeAreaInsets } from '@gymos/platform';
 import { isRtl, type TamaguiElement } from '@gymos/ui';
 import { pinnedStickyHeader } from './pinned-sticky-header';
+import type { AppRouteChromePolicy } from './route-chrome-policy';
 import { matchRoute } from './route-map';
-import { useAppChrome } from './use-app-chrome';
 import { useRefreshTint } from './use-refresh-tint';
-import { useRouteClientId } from './use-route-client-id';
 
 /**
  * Where the collapsed native bar ends, in window points, sized as the navigator sizes it
@@ -64,16 +63,18 @@ export const beforePinnedPadding = (web: boolean) =>
     : ({ paddingTop: '5', paddingHorizontal: '16px md:8' } as const);
 
 /**
- * What AppScreen draws from: its own route's tab bar state and the insets (F6 B3, N7, N3). `tracksStuck`:
+ * What AppScreen draws from: its route's chrome policy and task client (read by `AppScreen`, see there), the
+ * tab bar state and the insets (F6 B3, N7, N3). `tracksStuck`:
  * the screen passes content above its pinned header, so the header is in the flow at rest and takes its
  * glass only once it reaches the bar (the S02 mock's `.stuck`). Without it the header is stuck from the start.
  */
 export const useAppScreen = (
+  { allowMobileTabBar, pathname }: AppRouteChromePolicy,
+  taskClientId: string | null,
   hasFooter: boolean,
   avoidKeyboard: boolean | undefined,
   tracksStuck = false,
 ) => {
-  const { allowMobileTabBar, pathname } = useAppChrome();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const barBottom = collapsedBarBottom(insets.top, width > height);
@@ -85,8 +86,6 @@ export const useAppScreen = (
   // Web: a 1 px line the bar's height above the header (shell-styles.ts), so it leaves the viewport's top
   // as the header meets the bar. An observer, not a scroll listener: it fires once per change (motion.md §5.2).
   const stuckSentinel = useRef<TamaguiElement>(null);
-  // A task screen about one client opens with the client line (requirement 2).
-  const taskClientId = useRouteClientId(!allowMobileTabBar);
   useEffect(() => {
     const line = stuckSentinel.current;
     // No line: native, or a web header that doesn't pin (after a client line), which draws no glass.

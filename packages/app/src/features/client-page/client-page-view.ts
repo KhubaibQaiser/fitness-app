@@ -356,6 +356,17 @@ export type MenuItem = {
 };
 
 /**
+ * The panel routes the page's controls and its menu go to (goal, plan, dietary, vitals), prefetched when the page
+ * draws so the frame's transition starts at the press (finding 7, O400). The check-in is a full-viewport route.
+ */
+export const clientPagePanelHrefs = (clientId: string): readonly string[] => [
+  `/clients/${clientId}/goal/new`,
+  `/clients/${clientId}/plan`,
+  `/clients/${clientId}/dietary`,
+  `/clients/${clientId}/vitals/new`,
+];
+
+/**
  * The More menu's rows (5.11), in order; the WhatsApp row only with a phone number.
  */
 export const clientPageMenu = (

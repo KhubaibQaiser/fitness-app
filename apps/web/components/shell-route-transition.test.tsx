@@ -52,7 +52,7 @@ const draw = (node: ReactNode) => {
 
 describe('the route transition, from the navigation type', () => {
   it('maps each type to its class for enter, exit and update; no type runs nothing', () => {
-    draw(<transition.RouteTransition>page</transition.RouteTransition>);
+    draw(<transition.RouteTransition mainId="m">page</transition.RouteTransition>);
     expect(props).toEqual([
       {
         default: {
@@ -72,7 +72,7 @@ describe('the route transition, from the navigation type', () => {
     const Pending = () => use(never);
     draw(
       <Suspense fallback={<i data-outer />}>
-        <transition.RouteTransition>
+        <transition.RouteTransition mainId="m">
           <Pending />
         </transition.RouteTransition>
       </Suspense>,

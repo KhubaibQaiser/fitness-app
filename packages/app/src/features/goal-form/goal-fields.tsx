@@ -17,6 +17,16 @@ export type GoalFieldsValue = {
   targetKcal: number | null;
 };
 
+/** A new goal's fields before the client's data lands: the form's start, and its skeleton's. */
+export const GOAL_FIELDS_START: GoalFieldsValue = {
+  activityLevel: '1.55',
+  goalPreset: 'LOSE',
+  goalRate: 'STANDARD',
+  startWeightKg: '',
+  targetWeightKg: '',
+  targetKcal: null,
+};
+
 type Props = {
   value: GoalFieldsValue;
   errors: Record<string, string>;

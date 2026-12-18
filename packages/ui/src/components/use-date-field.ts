@@ -22,8 +22,9 @@ export const useDateField = ({
   const shadow = useOverlayShadow();
   const triggerRef = useRef<TamaguiElement | null>(null);
   const wasOpen = useRef(false);
-  const today = todayIso();
-  const { min, max } = rangeFor(today, minDate, maxDate);
+  // Today and the range only while the calendar is open: opening is a press after hydration, so the static
+  // prerender never reads the clock (ADR-0028 W4).
+  const today = open ? todayIso() : null;
 
   useEffect(() => {
     const node = triggerRef.current;
@@ -38,9 +39,7 @@ export const useDateField = ({
     triggerRef,
     compact: !(media.tablet === true || media.desktop === true),
     shadow,
-    today,
-    min,
-    max,
+    calendar: today === null ? null : { today, ...rangeFor(today, minDate, maxDate) },
     pick: (iso: Iso) => {
       onChange(iso);
       setOpen(false);

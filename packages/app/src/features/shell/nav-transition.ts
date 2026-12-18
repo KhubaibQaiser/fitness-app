@@ -1,5 +1,17 @@
 import { activeNavHref } from './primary-nav';
 
+/**
+ * The view-transition class for each navigation type (`navTransitionTypes`, tagged by `useAppRouter` and `AppLink`),
+ * for `RouteTransitionView` and `FrameTransition`. A transition without a type (browser Back, a refresh, a Suspense
+ * reveal, an update inside the screen) runs nothing.
+ */
+export const BY_TYPE = {
+  'nav-forward': 'nav-forward',
+  'nav-back': 'nav-back',
+  'nav-peer': 'nav-peer',
+  default: 'none',
+};
+
 export type NavTransition = 'none' | 'nav-peer' | 'nav-forward' | 'nav-back';
 
 const depth = (path: string) => path.split('/').filter(Boolean).length;

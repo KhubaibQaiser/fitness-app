@@ -29,7 +29,7 @@ const OWN_SCROLLERS: Record<string, number> = {
   'plan-deck/plan-deck-web-css.ts': 1,
   // Not Glass Deck screen columns: the signed-out sign-in stage and the old screens' shell (native first).
   'auth/auth-stage.tsx': 1,
-  'shell/app-screen.tsx': 1,
+  'shell/app-screen-body.tsx': 1,
   // Lists inside a dialog or a sheet, not a screen's column: the command palette's results and the sheet's body.
   'shell/command-palette.tsx': 1,
   'glass-deck/gd-sheet.tsx': 1,

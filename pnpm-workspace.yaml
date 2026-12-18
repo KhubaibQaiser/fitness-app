@@ -72,4 +72,10 @@ overrides:
   'vite@>=7.0.0 <7.3.7': 7.3.8
   'ws@>=8.0.0 <8.23.0': 8.23.1
 patchedDependencies:
+  # @tamagui/web 3.3.3: objectIdentityKey (createStyledContext's Provider memo key) tags each object or
+  # function value with Math.random(). Next 16's cacheComponents prerender rejects Math.random() during render
+  # (Popover on /clients/new, ADR-0028 W4). The patch tags with a module-level counter instead: identity-only, no
+  # behaviour change. Removal trigger: the upstream Tamagui issue for this (none existed on 2026-12-16; its text is
+  # in PR C's body for the owner to file; put its URL here) is fixed in a release we install.
+  '@tamagui/web@3.3.3': patches/@tamagui__web@3.3.3.patch
   react-native-enriched-html@1.3.0: patches/react-native-enriched-html@1.3.0.patch
