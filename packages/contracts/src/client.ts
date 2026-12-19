@@ -62,7 +62,8 @@ export const isSessionHintLive = (hint: SessionHint | null, nowMs: number): bool
 export const currentSessionHint = (): SessionHint | null =>
   typeof document === 'undefined' ? null : readSessionHint(document.cookie);
 
-const uuid = (): string =>
+/** A random request key, with a fallback where `crypto.randomUUID` is missing (an insecure origin). */
+export const uuid = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -688,7 +689,13 @@ export const api = {
     diff: (planId: string) => request<T.PlanDiff>('GET', `/v1/meal-plans/${planId}/diff`),
     generate: (
       clientId: string,
-      body?: { override?: { reason: string }; mealCount?: 3 | 4 | 5; title?: string },
+      body?: {
+        override?: { reason: string };
+        mealCount?: 3 | 4 | 5;
+        title?: string;
+        /** One per generate the coach asks for, kept on its retries: a succeeded one is replayed, never repeated. */
+        idempotencyKey?: string;
+      },
     ) =>
       request<T.PlanWithItems & { generationId: string }>(
         'POST',

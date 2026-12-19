@@ -205,7 +205,7 @@ const stepsOf = (d: ClientDetail, checkIns: ProgressCheckIn[], today: string): S
         'No plan',
         [
           {
-            text: 'No meal plan yet. A 7-day draft is built from the goal and the dietary profile.',
+            text: 'No meal plan yet. A draft is built from the goal and the dietary profile, with options for each meal.',
           },
         ],
         'Generate draft plan',
@@ -356,8 +356,9 @@ export type MenuItem = {
 };
 
 /**
- * The panel routes the page's controls and its menu go to (goal, plan, dietary, vitals), prefetched when the page
- * draws so the frame's transition starts at the press (finding 7, O400). The check-in is a full-viewport route.
+ * The routes the page's controls and its menu go to, prefetched when the page draws so the move is ready at the
+ * press (finding 7, O400). Goal, dietary and vitals are panel routes; `/plan` is a viewport route, kept here for
+ * the prefetch only (a move into it runs no route transition).
  */
 export const clientPagePanelHrefs = (clientId: string): readonly string[] => [
   `/clients/${clientId}/goal/new`,

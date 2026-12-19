@@ -57,7 +57,22 @@ describe('the shell structure of each route pattern', () => {
       'Dietary profile',
       [C, null, 'Dietary profile'],
     ],
-    ['/clients/[clientId]/plan', '/clients', 'old', false, 'Plan editor', [C, null, 'Plan editor']],
+    [
+      '/clients/[clientId]/plan',
+      '/clients',
+      'deck',
+      false,
+      'Plan editor',
+      [C, null, 'Plan editor'],
+    ],
+    [
+      '/clients/[clientId]/plan/classic',
+      '/clients',
+      'old',
+      false,
+      'Classic plan editor',
+      [C, null, 'Plan editor', 'Classic plan editor'],
+    ],
     ['/tools', '/tools', 'deck', true, 'Tools', []],
     [
       '/tools/meals',
@@ -96,7 +111,7 @@ describe('the shell structure of each route pattern', () => {
 
   it('covers every route of the map', () => {
     // The table above names these; a new route needs a row there and a page in its group (route-group-frames.test.tsx).
-    expect(ROUTE_MAP).toHaveLength(20);
+    expect(ROUTE_MAP).toHaveLength(21);
   });
 });
 

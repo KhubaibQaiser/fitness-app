@@ -112,7 +112,7 @@ test('/clients/new is fully prerendered, the date field included', async ({ requ
   expect(await res.text()).toContain('Date of birth');
 });
 
-for (const sub of ['', '/plan', '/check-ins/k-1']) {
+for (const sub of ['', '/plan', '/plan/classic', '/check-ins/k-1']) {
   test(`/clients/[clientId]${sub} returns byte-identical HTML for two ids`, async ({ request }) => {
     const [a, b] = await Promise.all(
       ['c-1', 'c-2'].map((id) => request.get(`/clients/${id}${sub}`, { maxRedirects: 0 })),

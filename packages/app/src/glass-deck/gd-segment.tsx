@@ -23,6 +23,8 @@ export type GdSegmentProps = {
   name?: string;
   /** A count in a lens (the dock's Inbox, 9.3): on the icon when the button is stacked, at the row's end otherwise. */
   badge?: string | null;
+  /** A 12 px `alert` after the label in that tone (Plan 17.6). */
+  alert?: 'over' | 'flag';
   dim: boolean;
   /** Pushed to the foot of a column (`margin-top: auto`): the sidebar's Account (9.33). */
   foot: boolean;
@@ -34,6 +36,8 @@ export type GdSegmentProps = {
   /** Side padding and inner gap: the variant's, or the screen's override. */
   padX: number;
   gap: number;
+  /** The button's least width, when the screen sets one. */
+  minWidth?: number;
   /** Takes its label's width plus a share of the rest (`flex: 1 1 auto`): the chips. */
   grow: boolean;
   labelSize: number | undefined;
@@ -51,6 +55,7 @@ export const GdSegment = ({
   icon,
   name,
   badge,
+  alert,
   dim,
   foot,
   active,
@@ -58,6 +63,7 @@ export const GdSegment = ({
   equal,
   padX,
   gap,
+  minWidth,
   grow,
   labelSize,
   countHidden,
@@ -70,6 +76,7 @@ export const GdSegment = ({
     spec,
     color,
     countColor,
+    alertColor,
     label: labelStyle,
     count: countStyle,
   } = useGdSegment(variant, active, hover);
@@ -101,6 +108,7 @@ export const GdSegment = ({
         justifyContent: spec.buttonAlign === 'row' && !iconOnly ? 'flex-start' : 'center',
         gap,
         minHeight: spec.buttonMinHeight,
+        ...(minWidth === undefined ? {} : { minWidth }),
         paddingHorizontal: iconOnly ? 0 : padX,
         borderRadius: spec.buttonRadius,
       }}
@@ -129,6 +137,7 @@ export const GdSegment = ({
           }
         />
       )}
+      {alert === undefined ? null : <GdIcon name="alert" use="mark" color={alertColor[alert]} />}
       {badge === undefined || stacked ? null : <GdDockBadge badge={badge} onIcon={false} />}
     </GdPressable>
   );

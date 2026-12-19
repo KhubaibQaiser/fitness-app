@@ -284,6 +284,8 @@ describe('Plan (design 5.9)', () => {
     expect(planBlock(detail(), series([]))).toMatchObject({
       kind: 'empty',
       title: 'No meal plan yet',
+      // Options per meal replaced the seven-day week (plan design.md 10.3, open point 25).
+      line: 'A draft is built from the goal and the dietary profile, with options for each meal.',
       action: 'Generate draft plan',
     });
     expect(planBlock(detail({ goal: null }), series([]))).toMatchObject({

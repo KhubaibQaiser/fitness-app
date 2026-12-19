@@ -10,7 +10,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 
 /**
- * ADR-0028 W4 (owner, 2026-12-16): the six client routes that read `use(params)` have a `loading.tsx`, the boundary
+ * ADR-0028 W4 (owner, 2026-12-16): the seven client routes that read `use(params)` have a `loading.tsx`, the boundary
  * Cache Components needs. Their fallback is the static shell, where the client id is not known, so each draws its
  * screen's skeleton (the check-in routes: the veiled sky) without the id and without reading the route. A null
  * fallback painted an empty panel and a white page in place of the skeleton and the sky.
@@ -36,8 +36,8 @@ const LOADINGS: [string, Loading, string][] = [
     'Loading dietary profile',
   ],
   [
-    'plan',
-    () => import('../app/(coach)/(panel)/clients/[clientId]/plan/loading'),
+    'plan/classic',
+    () => import('../app/(coach)/(panel)/clients/[clientId]/plan/classic/loading'),
     'Loading meal plan',
   ],
   [
@@ -50,6 +50,7 @@ const LOADINGS: [string, Loading, string][] = [
     () => import('../app/(coach)/(panel)/clients/[clientId]/vitals/new/loading'),
     'Loading vitals',
   ],
+  ['plan', () => import('../app/(coach)/(viewport)/clients/[clientId]/plan/loading'), 'gd-pl'],
   [
     'check-in',
     () => import('../app/(coach)/(viewport)/clients/[clientId]/check-in/loading'),
@@ -83,6 +84,25 @@ describe("the client routes' loading.tsx", () => {
     },
     60_000,
   );
+});
+
+// The Plan's fallback keeps the screen's boxes (PR 440): the busy "Meal plan" region, the strip row, then `.pg`
+// holding the head and the meals skeletons; none of it rises, so the entrance plays once, on the loaded plan.
+describe('the plan loading.tsx structure', () => {
+  it('draws the busy region, the strip and the .pg grid with both skeleton blocks, without a rise', async () => {
+    const { default: Fallback } =
+      await import('../app/(coach)/(viewport)/clients/[clientId]/plan/loading');
+    const html = renderToString(
+      <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+        <Fallback />
+      </ui.TamaguiProvider>,
+    );
+    expect(html).toMatch(/role="article"[^>]*aria-label="Meal plan"[^>]*aria-busy="true"/);
+    expect(html).toMatch(/class="[^"]*\bstrip\b[^"]*"/);
+    expect(html).toMatch(/class="[^"]*\bpg\b[^"]*"[^>]*><div[^>]*class="[^"]*\bskel\b[^"]*\bhd\b/);
+    expect(html).toMatch(/class="[^"]*\bskel\b[^"]*\br-main\b/);
+    expect(html).not.toMatch(/class="[^"]*\brise\b/);
+  }, 60_000);
 });
 
 // The saved check-in: the sky alone on a hard load (the server, the prerender and hydration), the finished

@@ -406,15 +406,24 @@ export const useApplyAdjustment = (clientId: string) => {
 export const useGeneratePlan = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input?: { reason?: string; mealCount?: 3 | 4 | 5 }) =>
+    mutationFn: (input?: {
+      reason?: string;
+      mealCount?: 3 | 4 | 5;
+      title?: string;
+      idempotencyKey?: string;
+    }) =>
       api.plans.generate(clientId, {
         ...(input?.reason !== undefined ? { override: { reason: input.reason } } : {}),
         ...(input?.mealCount !== undefined ? { mealCount: input.mealCount } : {}),
+        ...(input?.title !== undefined ? { title: input.title } : {}),
+        ...(input?.idempotencyKey !== undefined ? { idempotencyKey: input.idempotencyKey } : {}),
       }),
+    // Returned, so the mutation stays pending until the client and the new draft have been read again.
     onSuccess: (data) => {
-      // An empty draft is filled in place, so its cached plan and drift are stale (O17).
-      void queryClient.invalidateQueries({ queryKey: qk.plan(data.plan.id) });
       invalidateClient(queryClient, clientId);
+      // An empty draft is filled in place, so its cached plan is stale (O17); the key prefix covers its drift and
+      // diff, and `invalidateClient` above covers the client detail.
+      return queryClient.invalidateQueries({ queryKey: qk.plan(data.plan.id) });
     },
   });
 };
