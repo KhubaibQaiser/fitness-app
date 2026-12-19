@@ -2,15 +2,15 @@ import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GdIcon } from '@gymos/ui';
 import { GdPressable } from '../gd-pressable';
-import type { GdAccordionItem as Item } from './gd-accordion';
+import type { GdAccordionItem } from './gd-accordion';
 import { useGdAccordionItem } from './use-gd-accordion-item.native';
 import type { useGdAccordionLook } from './use-gd-accordion-look.native';
 
 /**
- * Native: one accordion item (shared 9.40): the header, a button VoiceOver reads as expanded or collapsed, and
+ * Native: one accordion row (shared 9.40): the header, a button VoiceOver reads as expanded or collapsed, and
  * its body, which folds to nothing and leaves the accessibility tree while closed.
  */
-export const GdAccordionItem = ({
+export const GdAccordionRow = ({
   item,
   on,
   first,
@@ -18,7 +18,7 @@ export const GdAccordionItem = ({
   look,
   onToggle,
 }: {
-  item: Item;
+  item: GdAccordionItem;
   on: boolean;
   first: boolean;
   reduced: boolean;

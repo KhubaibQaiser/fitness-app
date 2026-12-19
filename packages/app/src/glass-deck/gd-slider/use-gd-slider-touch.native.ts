@@ -3,6 +3,7 @@ import type { AccessibilityActionEvent, LayoutChangeEvent, ViewStyle } from 'rea
 import { useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import {
   Easing,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -17,13 +18,18 @@ import { GD_SLIDER_KNOB, gdSliderFill, gdSliderStep, gdSliderValueAt } from './g
 /** Past this many points sideways a touch drags the knob; past it up or down it scrolls the page (`pan-y`). */
 const DRAG_SLOP = 8;
 const HELD_SCALE = 1.14;
+/** The app picks the reduced motion itself (10.6), so Reanimated must not cut it again for the system setting. */
+const OWN = ReduceMotion.Never;
+const CONTROL = { ...GD_SPRINGS.control, reduceMotion: OWN };
+/** CSS `ease` (10.2): web's opacity transition names no curve. */
+const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
 /**
  * Native: the labelled slider's touch, motion and look (shared 9.35). A Gesture Handler `Pan` drags the knob once a
  * touch moves 8 sideways (a vertical move fails it, so the page scrolls); a tap jumps to the touch. While a finger
  * is down the knob grows to 1.14 on the control spring and the knob and fill follow it at once; a change from
  * elsewhere (a goal or pace choice, a VoiceOver step) glides them on the control spring. Reduced motion: no glide,
- * no grow (10.6). Waiting: opacity .4 over 240 ms, no touch.
+ * no grow (10.6). Waiting: opacity .4 over 240 ms (120 under reduced motion), no touch.
  */
 export const useGdSliderTouch = ({
   min,
@@ -51,16 +57,20 @@ export const useGdSliderTouch = ({
   const to = gdSliderSpot(value, min, max);
   useEffect(() => {
     const cut = held || reduced;
-    spot.value = cut ? to : withSpring(to, GD_SPRINGS.control);
-    fillStart.value = cut ? fill.start : withSpring(fill.start, GD_SPRINGS.control);
-    fillSize.value = cut ? fill.size : withSpring(fill.size, GD_SPRINGS.control);
+    spot.value = cut ? to : withSpring(to, CONTROL);
+    fillStart.value = cut ? fill.start : withSpring(fill.start, CONTROL);
+    fillSize.value = cut ? fill.size : withSpring(fill.size, CONTROL);
   }, [to, fill.start, fill.size, held, reduced, spot, fillStart, fillSize]);
   useEffect(() => {
-    scale.value = reduced ? 1 : withSpring(held ? HELD_SCALE : 1, GD_SPRINGS.control);
+    scale.value = reduced ? 1 : withSpring(held ? HELD_SCALE : 1, CONTROL);
   }, [held, reduced, scale]);
   useEffect(() => {
-    dim.value = withTiming(waiting ? 0.4 : 1, { duration: GD_MS.move, easing: Easing.linear });
-  }, [waiting, dim]);
+    dim.value = withTiming(waiting ? 0.4 : 1, {
+      duration: reduced ? GD_MS.reduced : GD_MS.move,
+      easing: reduced ? Easing.linear : EASE,
+      reduceMotion: OWN,
+    });
+  }, [waiting, reduced, dim]);
   const run = Math.max(0, width - GD_SLIDER_KNOB);
   const knobStyle = useAnimatedStyle(() => ({
     start: spot.value * run,
