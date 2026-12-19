@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { depthPlace } from '@gymos/app/features/today-deck/today-native-frames';
 import { TodayNativeScreen } from '@gymos/app/features/today-deck/today-native-screen.native';
@@ -78,10 +79,13 @@ const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
+// The coach shell gives Today its Gesture Handler root (native S1, O409).
 const tree = () => (
   <SafeAreaProvider initialMetrics={METRICS}>
     <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
-      <TodayNativeScreen />
+      <GestureHandlerRootView>
+        <TodayNativeScreen />
+      </GestureHandlerRootView>
     </TamaguiProvider>
   </SafeAreaProvider>
 );

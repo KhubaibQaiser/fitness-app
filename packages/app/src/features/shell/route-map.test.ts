@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { bellBadge, bellLabel, nextSeenBaseline } from './bell';
+import { coachTabStack } from './coach-shell';
 import { navTransition, navTransitionTypes } from './nav-transition';
 import { paletteOptions } from './palette-options';
 import { activeNavHref, PRIMARY_NAV } from './primary-nav';
@@ -11,7 +12,16 @@ import { breadcrumbs, matchRoute, parentHref, ROUTE_MAP, routePath, routeTitle }
 import { BAR_MEDIA, locksPortrait, webShellNav } from './shell-layout';
 
 // The kit's barrel pulls react-native, which vitest can't parse; these are O8's width edges as it exports them.
-vi.mock('@gymos/ui', () => ({ TABLET_RANGE_MIN_PX: 744, DESKTOP_RANGE_MIN_PX: 1200 }));
+// The coach shell's tokens come along with its tab map; their values are coach-shell.test.ts's.
+vi.mock('@gymos/ui', () => ({
+  TABLET_RANGE_MIN_PX: 744,
+  DESKTOP_RANGE_MIN_PX: 1200,
+  motion: { duration: {} },
+  GD_DOCK: { phone: {} },
+  GD_MS: {},
+  gdDockBadge: () => null,
+  gdInboxName: () => 'Inbox',
+}));
 
 const repo = fileURLToPath(new URL('../../../../../', import.meta.url));
 
@@ -42,24 +52,12 @@ const nativeRoutes = routeFiles(
 const webRedirects = readFileSync(join(repo, 'apps/web/next.config.mjs'), 'utf8');
 
 describe('navigation config', () => {
-  it('has the four tabs, Today and Account labelled, with their native symbols and stacks', () => {
-    expect(PRIMARY_NAV.map(({ href, label, stack }) => [href, label, stack])).toEqual([
-      ['/', 'Today', '(today)'],
-      ['/clients', 'Clients', '(clients)'],
-      ['/tools', 'Tools', '(tools)'],
-      ['/settings', 'Account', '(account)'],
-    ]);
-    expect(PRIMARY_NAV.map(({ sf }) => sf.default)).toEqual([
-      'checklist',
-      'person.2',
-      'wrench.and.screwdriver',
-      'person.crop.circle',
-    ]);
-    expect(PRIMARY_NAV.map(({ md }) => md)).toEqual([
-      'checklist',
-      'group',
-      'build',
-      'account_circle',
+  it('has the four web places, Today and Account labelled', () => {
+    expect(PRIMARY_NAV.map(({ href, label }) => [href, label])).toEqual([
+      ['/', 'Today'],
+      ['/clients', 'Clients'],
+      ['/tools', 'Tools'],
+      ['/settings', 'Account'],
     ]);
   });
 
@@ -134,10 +132,9 @@ describe('route map (section 7)', () => {
   );
 
   it.each(ROUTE_MAP.filter((r) => !r.webOnly).map((r) => [r.pattern]))(
-    'resolves %s on native, in the stack of the tab that owns its URL',
+    'resolves %s on native, in the stack of the dock item that owns its URL',
     (pattern) => {
-      const owner = activeNavHref(pattern.replace(/\[\w+\]/g, 'x'));
-      const stack = PRIMARY_NAV.find(({ href }) => href === owner)?.stack;
+      const stack = coachTabStack(pattern.replace(/\[\w+\]/g, 'x'));
       const hits = nativeRoutes.filter((r) => r.url === pattern);
       expect(hits.map((h) => h.file.split(sep).slice(0, 2).join('/'))).toEqual([
         `(coach)/${stack}`,

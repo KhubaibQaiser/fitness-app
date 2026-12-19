@@ -1,32 +1,24 @@
-import { router, Stack } from 'expo-router';
-import { NativeBell } from '@gymos/app/features/shell/native-bell';
+import { Stack, ThemeProvider, useTheme } from 'expo-router';
 import { routeTitle } from '@gymos/app/features/shell/route-map';
 import { ScreenPath } from '@gymos/app/features/shell/screen-path';
 
 export const unstable_settings = { initialRouteName: 'index' };
 
-const openInbox = () => router.push('/notifications');
-
-/** Today's stack: Today with a large title and the bell, and the inbox pushed from it (O71, O72). */
+/**
+ * Today's stack. Today is the Glass Deck screen: it draws its own header, shows no bar, and stands on the
+ * shell's sky (O409), so its stack draws no canvas of its own: the native stack paints the theme's background
+ * behind every screen, and here that background is clear.
+ */
 export default function TodayStack() {
+  const theme = useTheme();
   return (
-    <Stack
-      screenLayout={ScreenPath}
-      // iOS: the collapsed bar draws the system material, so content never shows through it (F3).
-      screenOptions={({ route }) => ({
-        title: routeTitle(route.name),
-        headerBlurEffect: 'systemChromeMaterial',
-      })}
-    >
-      <Stack.Screen
-        name="index"
-        options={{
-          headerLargeTitleEnabled: true,
-          // The expanded title sits on the page: without it the bar's material is drawn there too.
-          headerLargeStyle: { backgroundColor: 'transparent' },
-          headerRight: () => <NativeBell onOpen={openInbox} />,
-        }}
-      />
-    </Stack>
+    <ThemeProvider value={{ ...theme, colors: { ...theme.colors, background: 'transparent' } }}>
+      <Stack
+        screenLayout={ScreenPath}
+        screenOptions={({ route }) => ({ title: routeTitle(route.name) })}
+      >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+      </Stack>
+    </ThemeProvider>
   );
 }

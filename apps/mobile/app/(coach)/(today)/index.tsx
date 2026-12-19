@@ -1,12 +1,6 @@
-import { Stack } from 'expo-router';
 import { TodayNativeScreen } from '@gymos/app/features/today-deck/today-native-screen.native';
 
-/** Today is the Glass Deck screen (PR 8): it draws its own header and dock, so the stack shows no bar. */
+/** Today is the Glass Deck screen (PR 8); the shell draws the sky and the dock around it (O409). */
 export default function TodayPage() {
-  return (
-    <>
-      <Stack.Screen options={{ headerShown: false }} />
-      <TodayNativeScreen />
-    </>
-  );
+  return <TodayNativeScreen />;
 }

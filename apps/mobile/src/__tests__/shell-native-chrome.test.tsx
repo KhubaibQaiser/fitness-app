@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
@@ -8,21 +6,20 @@ import { TodayGroupHeading } from '@gymos/app/features/home/today-group-heading'
 import { TodaySkeleton } from '@gymos/app/features/home/today-skeleton';
 import type * as SkeletonRow from '@gymos/app/features/home/today-skeleton-row';
 import { TodayTopLine } from '@gymos/app/features/home/today-top-line';
-import { PRIMARY_NAV } from '@gymos/app/features/shell/primary-nav';
 import { ScreenPath } from '@gymos/app/features/shell/screen-path';
 import { TaskCloseButton } from '@gymos/app/features/shell/task-close-button';
 import { useUnsavedEdits } from '@gymos/app/features/shell/unsaved-edits';
-import { PathnameProvider } from '@gymos/platform';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 import AccountStack from '../../app/(coach)/(account)/_layout';
 import ClientsStack from '../../app/(coach)/(clients)/_layout';
+import InboxStack from '../../app/(coach)/(inbox)/_layout';
 import TodayStack from '../../app/(coach)/(today)/_layout';
 import ToolsStack from '../../app/(coach)/(tools)/_layout';
-import type * as TabSymbols from '../tab-symbols.android';
 
 /**
- * F6 fix round 1, the native chrome jest can reach: Today's header bell (B1), Close's ask branch on a task
- * screen (N4, N8) and Android's bold selected tab icon with its logged fallback to the outline (N2).
+ * F6 fix round 1, the native chrome jest can reach: each tab stack's own route and bar material, and Close's ask
+ * branch on a task screen (N4, N8). The header bell (B1) and Android's tab icons (N2) went with the system tab
+ * bar when the Glass Deck shell replaced it (native S1, O409).
  */
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -30,10 +27,8 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 const mockPush = jest.fn();
-type ScreenProps = {
-  name: string;
-  options?: { headerRight?: () => ReactElement; headerLargeStyle?: unknown };
-};
+type ScreenProps = { name: string; options?: { headerShown?: boolean } };
+const mockThemes: { colors: Record<string, string> }[] = [];
 const mockScreens: ScreenProps[] = [];
 const mockStacks: {
   screenLayout?: unknown;
@@ -48,6 +43,13 @@ jest.mock('expo-router', () => {
     mockScreens.push(props);
     return null;
   };
+  const ThemeProvider = (props: {
+    value: { colors: Record<string, string> };
+    children: ReactNode;
+  }) => {
+    mockThemes.push(props.value);
+    return props.children;
+  };
   return {
     router: {
       push: (href: string) => {
@@ -55,6 +57,8 @@ jest.mock('expo-router', () => {
       },
     },
     Stack,
+    ThemeProvider,
+    useTheme: () => ({ dark: true, colors: { background: '#0b0e17', card: '#151a26' } }),
   };
 });
 
@@ -76,17 +80,6 @@ jest.mock('solito/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-const mockRender = jest.fn();
-const mockOutline = jest.fn((name: string) => Promise.resolve({ uri: `outline:${name}` }));
-jest.mock('expo-font', () => ({
-  loadAsync: () => Promise.resolve(),
-  renderToImageAsync: (...args: unknown[]) => mockRender(...args) as unknown,
-}));
-jest.mock('expo-symbols', () => ({
-  unstable_getMaterialSymbolSourceAsync: (name: string) => mockOutline(name),
-}));
-jest.mock('expo-symbols/androidWeights/bold', () => ({ name: 'MaterialSymbolsBold', font: 1 }));
-
 const Providers = ({ children }: { children: ReactNode }) => (
   <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
     <PortalProvider shouldAddRootHost>{children}</PortalProvider>
@@ -98,27 +91,12 @@ beforeEach(() => {
   mockPush.mockClear();
 });
 
-describe("Today's native bell (B1)", () => {
-  it('names the unread count and opens the inbox', async () => {
-    await render(<TodayStack />);
-    const headerRight = mockScreens.find((s) => s.name === 'index')?.options?.headerRight;
-    expect(headerRight).toBeDefined();
-    // The coach layout gives every native screen its route.
-    await render(
-      <Providers>
-        <PathnameProvider pathname="/">{headerRight?.()}</PathnameProvider>
-      </Providers>,
-    );
-    await fireEvent.press(screen.getByLabelText('Inbox, 3 unread'));
-    expect(mockPush).toHaveBeenCalledWith('/notifications');
-  });
-});
-
 describe('every tab stack gives each screen its own route (N7)', () => {
   // A background screen reading the focused URL would draw a task's client line under the sheet.
   it.each([
     ['Today', TodayStack],
     ['Clients', ClientsStack],
+    ['Inbox', InboxStack],
     ['Tools', ToolsStack],
     ['Account', AccountStack],
   ])('%s', async (_tab, TabStack) => {
@@ -131,8 +109,8 @@ describe('every tab stack gives each screen its own route (N7)', () => {
 describe("every tab stack's collapsed bar draws the system material (fix round 3)", () => {
   // Without it the bar stays clear once the large title collapses, and content shows under it.
   it.each([
-    ['Today', TodayStack, 'index'],
     ['Clients', ClientsStack, 'clients/index'],
+    ['Inbox', InboxStack, 'notifications/index'],
     ['Tools', ToolsStack, 'tools/index'],
     ['Account', AccountStack, 'settings/index'],
   ])('%s', async (_tab, TabStack, root) => {
@@ -147,13 +125,14 @@ describe("every tab stack's collapsed bar draws the system material (fix round 3
 // S02 fix round 6 (the iPhone trace, items 4, 5 and 6). Each fails at 204af43, by reading. Jest has no
 // Yoga and no UIKit: the row's real height and the bar's material are the device turn's to prove.
 describe('Today on the phone (S02 fix round 6)', () => {
-  // Item 5. 204af43 set no large-title background, so the bar's material drew down to about 153 pt.
-  it('the large title has no material of its own', async () => {
+  // Native S1 (O409): Today stands on the shell's sky. The native stack paints the theme's background behind
+  // each screen, so Today's stack clears it, and the screen shows no bar.
+  it('shows no bar and paints no canvas over the sky', async () => {
     mockScreens.length = 0;
+    mockThemes.length = 0;
     await render(<TodayStack />);
-    expect(mockScreens.find((s) => s.name === 'index')?.options?.headerLargeStyle).toEqual({
-      backgroundColor: 'transparent',
-    });
+    expect(mockScreens.find((s) => s.name === 'index')?.options?.headerShown).toBe(false);
+    expect(mockThemes.at(-1)?.colors).toEqual({ background: 'transparent', card: '#151a26' });
   });
 
   // Item 4. 204af43 put the 44 pt action in the baseline row with -11 margins; the row measured 34.67 pt.
@@ -416,41 +395,5 @@ describe("a task screen's Close (N4, N8)", () => {
     await fireEvent.press(taskClose());
     await fireEvent.press(screen.getByText('Discard'));
     expect(mockBack).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("Android's tab icons (N2)", () => {
-  const symbols = jest.requireActual<typeof TabSymbols>('../tab-symbols.android.ts');
-
-  it("has expo-symbols' own code point for every tab's symbol", () => {
-    const table = JSON.parse(
-      readFileSync(
-        join(dirname(require.resolve('expo-symbols/package.json')), 'build/android/symbols.json'),
-        'utf8',
-      ),
-    ) as Record<string, number>;
-    for (const { md } of PRIMARY_NAV) expect(symbols.MD_GLYPHS[md]).toBe(table[md]);
-  });
-
-  it('draws the selected tab bolder than the outline', async () => {
-    mockRender.mockResolvedValueOnce({ uri: 'bold:group' });
-    const selected = await symbols.boldSymbols.getImageSource('group', 24, '#000');
-    const unselected = await symbols.outlineSymbols.getImageSource('group', 24, '#000');
-    expect(selected).toEqual({ uri: 'bold:group' });
-    expect(unselected).toEqual({ uri: 'outline:group' });
-    expect(mockRender).toHaveBeenCalledWith(
-      String.fromCharCode(0xe7ef),
-      expect.objectContaining({ fontFamily: 'MaterialSymbolsBold', size: 24 }),
-    );
-  });
-
-  it('logs why the bold icon failed and draws the outline', async () => {
-    const cause = new Error('font missing');
-    mockRender.mockRejectedValueOnce(cause);
-    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const drawn = await symbols.boldSymbols.getImageSource('build', 24, '#000');
-    expect(drawn).toEqual({ uri: 'outline:build' });
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('"build"'), cause);
-    error.mockRestore();
   });
 });

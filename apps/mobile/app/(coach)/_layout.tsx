@@ -1,75 +1,71 @@
 import { usePathname } from 'expo-router';
-import { NativeTabs } from 'expo-router/native-tabs';
-import { Platform } from 'react-native';
-import { isClientHubPath } from '@gymos/app/features/client-detail/client-hub-tabs';
-import { PRIMARY_NAV } from '@gymos/app/features/shell/primary-nav';
-import { getAppRouteChromePolicy } from '@gymos/app/features/shell/route-chrome-policy';
-import { PathnameProvider } from '@gymos/platform';
-import { useTabBarColors } from '../../src/navigation-theme/use-tab-bar-colors';
-import { boldSymbols, outlineSymbols } from '../../src/tab-symbols';
+import {
+  TabList,
+  Tabs,
+  TabSlot,
+  TabTrigger,
+  type TabsDescriptor,
+  type TabsSlotRenderOptions,
+} from 'expo-router/ui';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { COACH_TABS, coachTabStack, onCanvasPanel } from '@gymos/app/features/shell/coach-shell';
+import { GestureRoot } from '@gymos/app/features/shell/gesture-root';
+import { GlassProvider, GlassTarget, PathnameProvider } from '@gymos/platform';
+import { GlassDeckSky } from '@gymos/ui';
+import { CoachDock } from '../../src/coach-shell/coach-dock';
+import { CoachTabScreen } from '../../src/coach-shell/coach-tab-screen';
 
-// Labels are 12 px, 11 px on the iOS 26 capsule; the selected one is 600 (F6 requirement 8).
-const size = Platform.OS === 'ios' && Number(Platform.Version) >= 26 ? 11 : 12;
-const LABEL_STYLE = {
-  default: { fontSize: size, fontWeight: '500' },
-  selected: { fontSize: size, fontWeight: '600' },
-} as const;
-
-// iOS: the filled SF Symbol when selected. Android: the outline, bolder when selected.
-const TRIGGERS = PRIMARY_NAV.map(({ stack, label, sf, md }) => (
-  <NativeTabs.Trigger key={stack} name={stack}>
-    <NativeTabs.Trigger.Icon
-      sf={sf as never}
-      src={{
-        default: <NativeTabs.Trigger.VectorIcon family={outlineSymbols} name={md} />,
-        selected: <NativeTabs.Trigger.VectorIcon family={boldSymbols} name={md} />,
-      }}
-    />
-    <NativeTabs.Trigger.Label>{label}</NativeTabs.Trigger.Label>
-  </NativeTabs.Trigger>
+// The dock is the tab bar; the headless list only declares the five tabs and their stacks.
+const TRIGGERS = COACH_TABS.map(({ stack, href }) => (
+  <TabTrigger key={stack} name={stack} href={href} />
 ));
 
 /**
- * Native tabs over one native stack per tab (F6 requirement 4, owner's answers Q22 to Q25): the system's
- * own selection; Material's indicator in the wash token; the iPad's system sidebar; no search tab; the
- * iOS 26 capsule never minimises; the bar hides on task screens only, and before iOS 26 it keeps the
- * system's opaque background instead of turning clear at the scroll edge. Android's system Back from
- * another tab's root returns to Today. The B4 façade feeds shared chrome Expo Router's pathname.
+ * The Glass Deck shell on iPhone (ADR-0022, shared 9.3 and 9.33 "On native", O409): Expo Router's headless tabs
+ * over one native stack per dock item, so each tab keeps its own push, back and edge swipe; one sky, one glass
+ * provider and one Gesture Handler root under them; and the app's dock, mounted once, in place of the system tab
+ * bar. A dock switch crossfades the tabs. Screens not rebuilt yet stand on the canvas panel above the dock; task
+ * screens are form sheets and cover it. Back from another tab's root returns to Today. The B4 façade feeds shared
+ * chrome Expo Router's pathname.
  */
 export default function CoachLayout() {
   const pathname = usePathname();
-  const { wash, ink } = useTabBarColors();
-  const policy = getAppRouteChromePolicy(pathname);
+  // The tab the shell opens on stands at once; every later arrival crossfades.
+  const [first] = useState(() => coachTabStack(pathname));
+  const renderTab = (descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRenderOptions) =>
+    // Lazy as the default slot: a tab mounts when it is first opened.
+    !loaded && !isFocused ? null : (
+      <CoachTabScreen
+        key={descriptor.route.key}
+        focused={isFocused}
+        appear={descriptor.route.name !== first}
+        panel={onCanvasPanel(descriptor.route.name)}
+      >
+        {descriptor.render()}
+      </CoachTabScreen>
+    );
   return (
     <PathnameProvider pathname={pathname}>
-      <NativeTabs
-        // A Glass Deck screen (Today) owns the viewport and draws its own dock (O210).
-        // ponytail: Clients, the client page, the Inbox, Tools and Account are Glass Deck on the web only; their
-        // native screens are later pull requests (S03, S04, S12, S10, S11), and until then they keep this tab bar.
-        // Drop each exception with its screen.
-        hidden={
-          !policy.allowMobileTabBar ||
-          (policy.fullViewport &&
-            pathname !== '/clients' &&
-            pathname !== '/notifications' &&
-            pathname !== '/tools' &&
-            pathname !== '/settings' &&
-            !isClientHubPath(pathname))
-        }
-        // The bar hides only once the path has changed; animated, it stood beside Today's dock for the
-        // length of the slide and Today was laid out above it, then jumped.
-        disableHiddenAnimation
-        minimizeBehavior="never"
-        disableTransparentOnScrollEdge
-        sidebarAdaptable
-        backBehavior="initialRoute"
-        indicatorColor={wash}
-        // iOS only: on Android the same prop would also recolour the icon inside the wash pill.
-        {...(Platform.OS === 'ios' ? { tintColor: ink } : {})}
-        labelStyle={LABEL_STYLE}
-      >
-        {TRIGGERS}
-      </NativeTabs>
+      <GestureRoot>
+        <GlassProvider>
+          <View style={styles.fill}>
+            <GlassTarget style={StyleSheet.absoluteFill}>
+              <GlassDeckSky />
+            </GlassTarget>
+            <Tabs style={styles.fill} options={{ backBehavior: 'initialRoute' }}>
+              <TabSlot renderFn={renderTab} />
+              <TabList style={styles.hidden}>{TRIGGERS}</TabList>
+              <CoachDock />
+            </Tabs>
+          </View>
+        </GlassProvider>
+      </GestureRoot>
     </PathnameProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, overflow: 'hidden' },
+  hidden: { display: 'none' },
+});
