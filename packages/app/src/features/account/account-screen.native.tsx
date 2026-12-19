@@ -14,8 +14,13 @@ import { useAccountNativeScreen } from './use-account-native-screen.native';
  * one pane of mid glass (radius 28, padding 12, gap 8) holding the who block and the wells. The tab draws the
  * sky (O421) and the shell the dock. Web: `account-screen.tsx`.
  */
-export const AccountScreen = () => {
-  const { m, look, top, rising } = useAccountNativeScreen();
+export const AccountScreen = ({
+  visit = 0,
+}: {
+  /** How many times the route has come into focus; each new one plays the entrance (7.1). */
+  visit?: number;
+} = {}) => {
+  const { m, look, top, rising } = useAccountNativeScreen(visit);
   const blocks = accountBlocks(m);
   return (
     <View style={{ flex: 1, overflow: 'hidden' }}>

@@ -5,8 +5,8 @@ import { ThemeModeProvider } from '@gymos/platform';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 
 /**
- * Native A3 (Account 7.1, 7.3): the entrance rises once per visit, on the commit in which the account first
- * loads, so a block that appears later does not rise; an error line folds shut with its last words, read by
+ * Native A3 (Account 7.1, 7.3): the entrance rises once per visit (each time the route comes into focus), on the
+ * commit in which the account is first there, so a block that appears later in that visit does not rise; an error line folds shut with its last words, read by
  * assistive technology only while open. Jest has no UI thread: frames are the simulator pass's to prove.
  */
 
@@ -29,26 +29,31 @@ const Providers = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe('Account entrance (7.1)', () => {
-  it('rises on the one commit in which the account first loads, and never again that visit', async () => {
+  it('rises on the one commit in which a visit first has the account, never again that visit, and again on the next', async () => {
     const seen: boolean[] = [];
     mockModel.loading = true;
     const hook = await renderHook(
-      () => {
-        const { rising } = useAccountNativeScreen();
+      ({ visit }: { visit: number }) => {
+        const { rising } = useAccountNativeScreen(visit);
         seen.push(rising);
         return rising;
       },
-      { wrapper: Providers },
+      { wrapper: Providers, initialProps: { visit: 1 } },
     );
     expect(seen.every((r) => !r)).toBe(true);
     seen.length = 0;
     mockModel.loading = false;
-    await hook.rerender({});
+    await hook.rerender({ visit: 1 });
     expect(seen[0]).toBe(true);
     expect(seen.at(-1)).toBe(false);
     seen.length = 0;
-    await hook.rerender({});
+    await hook.rerender({ visit: 1 });
     expect(seen).toEqual([false]);
+    // Back from another dock item: the tab stayed mounted, the route came into focus again.
+    seen.length = 0;
+    await hook.rerender({ visit: 2 });
+    expect(seen[0]).toBe(true);
+    expect(seen.at(-1)).toBe(false);
   });
 });
 
