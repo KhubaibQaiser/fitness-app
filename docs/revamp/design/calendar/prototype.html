@@ -548,6 +548,8 @@ h3+.pr{border-top:0}
 .dfld:focus-visible .lb,.dfld[aria-expanded=true] .lb{color:var(--ink)}
 .bad .dfld{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent),var(--wellbox)}
 .fake{pointer-events:none}
+/* the helper line under the field (shared 9.11's): the date in words and the age (O453) */
+.f>.hlp.dh{margin-top:0;padding:4px 16px 0;min-height:0}
 /* the popover (from 1024): top glass under the field */
 .pop{position:absolute;z-index:30;width:340px;border-radius:28px;padding:16px;transform-origin:24px 0;transform:translateY(-8px) scale(.98);opacity:0;visibility:hidden;transition:transform calc(180ms*var(--k)) cubic-bezier(.5,0,.9,.4),opacity calc(180ms*var(--k)),visibility 0s calc(180ms*var(--k))}
 .pop.on{transform:none;opacity:1;visibility:visible;transition:transform var(--t-card) var(--sp-card),opacity var(--t-move)}
@@ -579,7 +581,7 @@ h3+.pr{border-top:0}
 .d.sel span{color:var(--on-lens);font-weight:650}
 .d.sel.today span{box-shadow:inset 0 0 0 1.5px var(--on-lens),0 0 0 1.5px var(--lens)}
 .d[aria-disabled=true]{color:var(--ink-2);cursor:default}
-.d[aria-disabled=true] span{opacity:.5;text-decoration:line-through}
+.d[aria-disabled=true] span{opacity:.5}   /* outside the allowed dates: dimmed only (O452) */
 .d:focus-visible{outline:0}
 .d:focus-visible span{outline:2px solid var(--focus);outline-offset:2px}
 @media (hover:hover){.d:not([aria-disabled=true]):not(.sel):hover span{background:var(--hover)}}
@@ -593,7 +595,7 @@ h3+.pr{border-top:0}
 .c{position:relative;height:44px;border-radius:14px;font:500 15px/20px var(--f-ui);font-variant-numeric:tabular-nums;transition:background-color var(--t-move),color var(--t-fade) linear}
 .c.sel{background:var(--lens);color:var(--on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 6px 14px -6px rgba(0,0,0,.45)}
 .c.now:not(.sel){box-shadow:inset 0 0 0 1.5px var(--ink)}
-.c[aria-disabled=true]{color:var(--ink-2);opacity:.5;text-decoration:line-through;cursor:default}
+.c[aria-disabled=true]{color:var(--ink-2);opacity:.5;cursor:default}
 .c:focus-visible{outline-offset:2px}
 @media (hover:hover){.c:not([aria-disabled=true]):not(.sel):hover{background:var(--hover)}}
 .dock{transition:transform var(--t-lay) var(--sp-lay),opacity var(--t-move)}
@@ -742,6 +744,8 @@ const TODAY=mk(2026,11,20),MAX=TODAY,MIN=mk(1906,11,20),MINY=1906,MAXY=2026;
 const ok=t=>t>=MIN&&t<=MAX,clamp=t=>t<MIN?MIN:t>MAX?MAX:t;
 const ym=(y,m)=>y*12+m,YM0=ym(1906,11),YM1=ym(2026,11);
 const short=t=>`${t.getUTCDate()} ${MON[t.getUTCMonth()].slice(0,3)} ${t.getUTCFullYear()}`;                       // the field's value, day first (O439)
+const age=t=>{let y=TODAY.getUTCFullYear()-t.getUTCFullYear();if(TODAY.getUTCMonth()<t.getUTCMonth()||(TODAY.getUTCMonth()==t.getUTCMonth()&&TODAY.getUTCDate()<t.getUTCDate()))y--;return y};
+const words=t=>{const a=age(t);return `${t.getUTCDate()} ${MON[t.getUTCMonth()]} ${t.getUTCFullYear()} · ${a<1?'under 1 year old':a==1?'1 year old':a+' years old'}`};   // the helper line: the date in words and the age
 const full=t=>`${WD[(t.getUTCDay()+6)%7]}, ${t.getUTCDate()} ${MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`;   // a day's spoken name
 
 /* ---- the views ---- */
@@ -777,7 +781,7 @@ function open(){if(S.open)return;const t=S.sel?un(S.sel):TODAY;S.y=t.getUTCFullY
   disc(true);setTimeout(focusDay,60);say('Choose date of birth. '+MON[S.m]+' '+S.y)}
 function close(back=true){if(!S.open)return;S.open=false;cal.classList.remove('on');body.classList.remove('open');fld.setAttribute('aria-expanded','false');$('#col').inert=false;dock.inert=!mqDesk.matches;if(back)fld.focus({preventScroll:true})}
 function field(){const v=$('#v-dob'),m=$('#m-dob'),t=S.sel?short(un(S.sel)):'';v.textContent=t;$('#f-dob').classList.toggle('bad',!!S.err);fld.toggleAttribute('aria-invalid',!!S.err);
-  m.className=S.err?'msg in':'msg';m.innerHTML=S.err?`${ic('warn')}<span>${S.err}</span>`:''}
+  m.className=S.err?'msg in':t?'hlp dh':'msg';m.innerHTML=S.err?`${ic('warn')}<span>${S.err}</span>`:t?words(un(S.sel)):''}
 function pick(k){const t=un(k);if(!ok(t))return;const moved=t.getUTCMonth()!=S.m;S.sel=k;S.foc=k;S.err='';
   const go=()=>{$$('.d',cal).forEach(b=>{const on=+b.dataset.k==k;b.classList.toggle('sel',on);on?b.setAttribute('aria-pressed','true'):b.removeAttribute('aria-pressed')});disc();field();say(full(t)+', selected');setTimeout(()=>close(),S.rm?0:T(260))};
   if(moved)toMonth(t.getUTCFullYear(),t.getUTCMonth()).then(go);else go()}
