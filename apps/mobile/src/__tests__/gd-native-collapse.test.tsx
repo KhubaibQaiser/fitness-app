@@ -43,10 +43,10 @@ describe('Glass Deck controls on native', () => {
     expect(chain(screen.getByText('AA')).some((s) => s.flex === 1)).toBe(false);
   });
 
-  it('the form panel measures its content out of the flow, so its animated height never feeds back (#549)', async () => {
+  it("a growing child cannot change the panel's measured height: the content is measured out of the flow (#549)", async () => {
     await render(
       <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
-        <GdFormPanel contentKey="signin">
+        <GdFormPanel contentKey="signin" labelledBy="title">
           <Text>Body</Text>
         </GdFormPanel>
       </TamaguiProvider>,
@@ -64,18 +64,28 @@ describe('Glass Deck controls on native', () => {
       expect(box[key]).toBeUndefined();
   });
 
-  it('a growing child in the form panel fills its pressable, inside the box measured out of the flow', async () => {
+  it('a pressable without `fill` keeps its content at its own size (#549)', async () => {
     await render(
-      <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
-        <GdFormPanel contentKey="signin">
-          <GdPressable accessibilityLabel="link" style={{ borderRadius: 12 }}>
-            <Text>Forgot</Text>
-          </GdPressable>
-        </GdFormPanel>
-      </TamaguiProvider>,
+      <GdPressable accessibilityLabel="link" style={{ borderRadius: 12 }}>
+        <Text>Forgot</Text>
+      </GdPressable>,
     );
-    expect(chain(screen.getByText('Forgot')).some((s) => s.flexGrow === 1)).toBe(true);
-    expect(measured(screen.getByText('Forgot')).position).toBe('absolute');
+    expect(chain(screen.getByText('Forgot')).some((s) => s.flexGrow === 1)).toBe(false);
+  });
+
+  it('`fill`, not the style, decides whether the content grows: a pressable sized by `flex` fills only with it', async () => {
+    await render(
+      <>
+        <GdPressable accessibilityLabel="with" fill style={{ flex: 1 }}>
+          <Text>With</Text>
+        </GdPressable>
+        <GdPressable accessibilityLabel="without" style={{ flex: 1 }}>
+          <Text>Without</Text>
+        </GdPressable>
+      </>,
+    );
+    expect(chain(screen.getByText('With')).some((s) => s.flexGrow === 1)).toBe(true);
+    expect(chain(screen.getByText('Without')).some((s) => s.flexGrow === 1)).toBe(false);
   });
 
   it('a segmented track does not give itself a zero basis', async () => {

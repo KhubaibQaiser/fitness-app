@@ -36,6 +36,7 @@ export const GdSearchClear = ({
       <GdPressable
         role="button"
         aria-label={GD_SEARCH.clearLabel}
+        fill
         onPress={onPress}
         style={{ width: clear.target, height: clear.target }}
         contentStyle={{ alignItems: 'center', justifyContent: 'center' }}
