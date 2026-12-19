@@ -14,8 +14,8 @@ Capture a new client in five steps without losing work, show the safety picture 
 1. **Client:**
    - Full name.
    - Sex: a required radio with no default.
-   - Date of birth. If skipped: "Targets will assume age 30", shown and carried to the hub (bug 15).
-   - Phone with a "WhatsApp" checkbox.
+   - Date of birth, required (O432). No age is assumed, so bug 15's note ("Targets will assume age 30") no longer applies to a new client.
+   - WhatsApp number (no checkbox: no field backs one, O433).
    - Email.
 2. **Body & activity:**
    - Height and weight, in the coach's units with an inline toggle.
@@ -37,9 +37,9 @@ Capture a new client in five steps without losing work, show the safety picture 
 ## Layout
 
 - **Desktop:**
-  - A left step rail with names, check marks and jump-back to finished steps.
-  - The form column, at most 640 px wide.
-  - A right live preview: "2,261 kcal · 160 g protein · goal ~24 Jan 2027", from the existing Layer-1 preview code.
+  - The five step names in a quiet control under the title, with check marks and jump-back to finished steps (no rail beside the sidebar: O411, O426).
+  - The form column, then "the working" on its right: the calculation line by line, from the existing Layer-1 preview code (O426). The content stops at 1040 px.
+  - On the phone the working is pinned above the form, folded (O441).
 - **Phone and native:**
   - Close (X) top-left. It asks "Keep draft / Discard".
   - Title "New client", with the step name and count under it (the title and subtitle are no longer inverted).
@@ -47,16 +47,16 @@ Capture a new client in five steps without losing work, show the safety picture 
 
 ## Drafts (A11)
 
-- **Autosave** on every step change, through F7.9 (server-side, scoped to the coach, deleted on create or after 30 days).
+- **Autosave** on every step change and when a field is left (O437), through F7.9 (server-side, scoped to the coach, deleted on create or after 30 days).
 - **Resume:**
-  - Today lists "Resume intake: Sara, step 3 of 5".
-  - Opening it restores every field and the step.
+  - "New client" on Clients opens a sheet with a "Continue" row per draft ("Sara Ahmed · Step 3 of 5 · saved 2 days ago"). Today does not list drafts (O200, O441).
+  - Opening it restores every field and the step. The signature is not kept: a resumed draft is signed again (O438).
   - Create or Discard removes the draft.
 
 ## Fixes
 
 - Exit from step 1.
-- No biased defaults.
+- No biased defaults. The one default offered is "Hold at {weight} kg" for Maintain's target, which the coach presses (O440).
 - Consistent sentence-case labels and a visible label on Sex.
 - Server errors surface on the step they belong to, with an error summary that takes focus.
 - No 1,110 px inputs.
@@ -77,7 +77,7 @@ Capture a new client in five steps without losing work, show the safety picture 
 
 ## Mock
 
-Every step, Review & sign, and the resume entry; light and dark; web 1440 and 390; iOS.
+Approved 2026-12-20 (O426, with O432 to O441): [`intake.html`](intake.html), specified in [`../design/intake/design.md`](../design/intake/design.md), which wins where this spec and it disagree.
 
 ## Done when
 
@@ -88,5 +88,5 @@ Every step, Review & sign, and the resume entry; light and dark; web 1440 and 39
   - Draft save and resume restore every field.
   - Edit from Review returns to Review.
   - Errors map to their steps and focus the summary.
-  - The age-assumption note persists to the created client.
+  - Date of birth is required in step 1, and no figure is shown without it (O432).
 - After create the app lands on the hub with the toast.
