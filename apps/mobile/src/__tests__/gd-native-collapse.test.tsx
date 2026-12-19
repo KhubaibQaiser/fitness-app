@@ -34,6 +34,30 @@ describe('Glass Deck controls on native', () => {
     expect(chain(screen.getByText('AA')).some((s) => s.flex === 1)).toBe(false);
   });
 
+  it('a pressable of unset height does not grow its content into the space its parent offers (#549)', async () => {
+    await render(
+      <GdPressable accessibilityLabel="link" style={{ borderRadius: 12 }}>
+        <Text>Forgot</Text>
+      </GdPressable>,
+    );
+    expect(chain(screen.getByText('Forgot')).some((s) => s.flexGrow === 1)).toBe(false);
+  });
+
+  it('a pressable with a set height or minimum height fills it with its content', async () => {
+    await render(
+      <>
+        <GdPressable accessibilityLabel="fixed" style={{ height: 56 }}>
+          <Text>Fixed</Text>
+        </GdPressable>
+        <GdPressable accessibilityLabel="min" style={{ minHeight: 44 }}>
+          <Text>Min</Text>
+        </GdPressable>
+      </>,
+    );
+    expect(chain(screen.getByText('Fixed')).some((s) => s.flexGrow === 1)).toBe(true);
+    expect(chain(screen.getByText('Min')).some((s) => s.flexGrow === 1)).toBe(true);
+  });
+
   it('a segmented track does not give itself a zero basis', async () => {
     await render(
       <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
