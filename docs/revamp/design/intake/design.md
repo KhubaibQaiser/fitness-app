@@ -607,7 +607,7 @@ Platform differences beyond these follow the same-look rule (design README secti
 
 ### 16.1 Open (1)
 
-1. **The calendar panel's Glass Deck look** (O443: "Prototype it first (Recommended)"). The date of birth is the kit's `DateField` (O117, O118), whose approved mock ([`../../mocks/F5/calendar.html`](../../mocks/F5/calendar.html)) predates Glass Deck. Its Glass Deck panel (a sheet on the phone, a top-glass popover on desktop, O118's month view and year list, today back to 120 years) is drawn in its own prototype, [`../calendar/prototype.html`](../calendar/prototype.html), in a pull request of its own, for his approval. The intake is built after that approval; until then this doc gives the field (section 4) and not the panel. The intake file's own date field is the browser's (14.2, item 4).
+1. **The calendar panel's Glass Deck look** (O443: "Prototype it first (Recommended)"). The date of birth is the kit's `DateField` (O117, O118), whose approved mock ([`../../mocks/F5/calendar.html`](../../mocks/F5/calendar.html)) predates Glass Deck. Its Glass Deck panel (a sheet on the phone, a top-glass popover on desktop, O118's month view and year list, today back to 120 years) is drawn in its own prototype, `../calendar/prototype.html`, in pull request 575, for his approval (the file arrives on `main` with that pull request). The intake is built after that approval; until then this doc gives the field (section 4) and not the panel. The intake file's own date field is the browser's (14.2, item 4).
 
 ### 16.2 Settled, and by what
 
