@@ -27,10 +27,14 @@ export const useGdPanel = (
 ) => {
   const reduced = useReducedMotion();
   const height = useSharedValue<number | null>(null);
+  // Until the first measure the content sits in the flow and sizes the panel, so no frame shows it collapsed;
+  // the panel has no height yet, so nothing feeds back. After it, the content is measured out of the flow.
+  const [measured, setMeasured] = useState(false);
   const onContentLayout = (e: LayoutChangeEvent) => {
     const next = e.nativeEvent.layout.height + 2 * GD_FORM.panel.padding;
     height.value =
       height.value === null || !ready || reduced ? next : withSpring(next, GD_SPRINGS.layout);
+    setMeasured(true);
   };
   const heightStyle = useAnimatedStyle(() =>
     height.value === null ? {} : { height: height.value },
@@ -67,6 +71,7 @@ export const useGdPanel = (
   return {
     heightStyle,
     onContentLayout,
+    measured,
     entering: exchanging ? entering : undefined,
     leaving,
     outTo: gdExchangeMoves(direction).outTo,

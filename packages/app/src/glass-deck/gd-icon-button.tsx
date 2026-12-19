@@ -38,6 +38,7 @@ export const GdIconButton = ({
   const button = (
     <GdPressable
       role="button"
+      fill
       aria-label={name}
       {...(popup === undefined ? {} : { 'aria-haspopup': 'dialog', 'aria-expanded': popup.open })}
       {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
