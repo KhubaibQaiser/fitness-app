@@ -44,6 +44,17 @@ describe('GdAccordion on native (shared 9.40)', () => {
       color: c.ink2,
     });
     expect(header('BMR')).toHaveStyle({ marginHorizontal: -8 });
+    // The press scales the header's content view, which holds its look.
+    const [content] = header('BMR').children;
+    if (content === undefined || typeof content === 'string') throw new Error('no header content');
+    expect(content).toHaveStyle({
+      flexDirection: 'row',
+      minHeight: 52,
+      paddingVertical: 6,
+      paddingHorizontal: 8,
+      borderRadius: 12,
+      gap: 12,
+    });
   });
 
   it('separates items by a 1 px rule, none above the first', async () => {

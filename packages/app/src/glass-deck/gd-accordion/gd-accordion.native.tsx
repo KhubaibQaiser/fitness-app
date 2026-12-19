@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { View } from 'react-native';
-import { GdAccordionItem as Item } from './gd-accordion-item.native';
+import { GdAccordionRow } from './gd-accordion-row.native';
 import { useGdAccordionLook } from './use-gd-accordion-look.native';
 
 /** `body` is a paragraph of words, or the screen's own parts (the check-in's fields, 5.9). */
@@ -32,7 +32,7 @@ export const GdAccordion = ({
   return (
     <View>
       {items.map((item, i) => (
-        <Item
+        <GdAccordionRow
           key={item.key}
           item={item}
           on={item.key === open}
