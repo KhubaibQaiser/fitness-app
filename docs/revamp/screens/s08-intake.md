@@ -2,7 +2,7 @@
 
 - **Routes:** web `apps/web/app/(coach)/clients/new/page.tsx`; native `clients/new`, presented full screen with no tab bar (F6).
 - **Owned paths:** `packages/app/src/features/client-onboarding/**` (the signature pad and phone field moved to the kit in F5) and the two route files.
-- **Depends on:** F6; F9 (the projected journey); F7.9 (server-side drafts, rulings O7).
+- **Depends on:** F6; F7.9 (server-side drafts, rulings O7). F9 (the projected journey) is parked (O84) and no longer needed: the review draws its own path chart (design 5.13).
 - **Evidence:** critique 12, top-10 #9, bugs 15 and 21, §5.1; A11; `motion.md` §5.8.
 
 ## Goal
@@ -13,7 +13,7 @@ Capture a new client in five steps without losing work, show the safety picture 
 
 1. **Client:**
    - Full name.
-   - Sex: a required radio with no default.
+   - Sex: a required choice with nothing chosen (design 5.6).
    - Date of birth, required (O432). No age is assumed, so bug 15's note ("Targets will assume age 30") no longer applies to a new client.
    - WhatsApp number (no checkbox: no field backs one, O433).
    - Email.
@@ -27,10 +27,10 @@ Capture a new client in five steps without losing work, show the safety picture 
    - The pace slider with labelled stops.
    - Medical conditions, physician clearance, and pregnancy (female only).
    - Safety banners appear here, live, as values cross thresholds: below the sex floor, beyond the recommended pace, the medical gate.
-4. **Diet:** severe allergies (F5 checkbox chips), lifestyle, preferred foods (optional).
+4. **Diet:** severe allergies, lifestyle and preferred foods as chips (design 5.9), all optional.
 5. **Review & sign:**
    - Client-facing summary cards, each with **Edit**, which returns to its step and then back to Review.
-   - The projected journey (F9).
+   - The path ahead, a small chart in the Goal summary (design 5.13).
    - The large signature pad with Clear.
    - **Create client.**
 
@@ -72,7 +72,7 @@ Capture a new client in five steps without losing work, show the safety picture 
 ## Motion and haptics
 
 - Steps shift laterally (`shift`); the live preview numbers roll.
-- Native gives the `success` haptic when the signature is saved and the client created.
+- Native gives the `success` haptic when the client is created, and nothing else (shared 10.7, O200).
 - Reduced motion uses fades.
 
 ## Mock
