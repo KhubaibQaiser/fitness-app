@@ -118,6 +118,7 @@ export const GdSheet = ({
               <GdPressable
                 role="button"
                 aria-label={closeName}
+                fill
                 onPress={onClose}
                 style={{ width: 44, height: 44, borderRadius: 22 }}
                 contentStyle={{ alignItems: 'center', justifyContent: 'center', borderRadius: 22 }}
