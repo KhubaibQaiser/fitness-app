@@ -50,6 +50,17 @@ jest.mock('expo-router', () => {
   return { Stack };
 });
 
+// The stack's tab sky (O421), clear theme and canvas panel (O409) are not under test here.
+jest.mock('../coach-shell/tab-sky', () => ({
+  TabSky: ({ children }: { children: ReactNode }) => children,
+}));
+jest.mock('../coach-shell/clear-stack-theme', () => ({
+  ClearStackTheme: ({ children }: { children: ReactNode }) => children,
+}));
+jest.mock('../coach-shell/panel-screen-layout', () => ({
+  PanelScreenLayout: ({ children }: { children: ReactNode }) => children,
+}));
+
 const CHECK_IN = 'clients/[clientId]/check-in';
 
 const Dirty = () => {

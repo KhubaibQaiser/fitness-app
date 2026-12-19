@@ -29,9 +29,3 @@ export const clientHubTabFromSegment = (segment: string | undefined): ClientHubT
   }
   return null;
 };
-
-/** Hub overview + tab routes. Excludes `/clients/new` and editor subflows such as `/plan`. */
-export const isClientHubPath = (pathname: string): boolean => {
-  if (pathname === '/clients/new' || pathname.startsWith('/clients/new/')) return false;
-  return /^\/clients\/[^/]+(?:\/(?:journey|meal-plan|history))?$/.test(pathname);
-};

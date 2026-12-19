@@ -368,7 +368,7 @@ Order: F1 first. Then F2, F3, F4 and F8 in parallel. F5 after F2–F4, F9 after 
      - All four safe-area insets, plus IME insets on Android.
      - The status bar's text follows the app's mode (Light, Dark or System in Account), not the phone's setting alone, and so do the native bars (#191; fixed in #280 for every screen but a full-screen modal: client intake still follows the phone, so #191 stays open).
      - Remove `animation: 'none'`, `headerShown: false` and the `<Slot />` groups, so pushes, pops and edge-swipe back work.
-     - Android predictive Back (`predictiveBackGestureEnabled`) and correct system Back from deep screens. Approved (O71): system Back pops one level at a time; from another tab's root it returns to Today, and from Today's root it leaves the app.
+     - Android predictive Back (`predictiveBackGestureEnabled`) and correct system Back from deep screens. Approved (O71): system Back pops one level at a time; from another tab's root it returned to Today, and from Today's root it leaves the app. O420 withdraws the return to Today for the Inbox (no back button on any platform) and leaves Android's system back to be decided when Android is built (O409).
      - Remove B4's interim safe-area padding on the shell's content column. It shows the shell background as a thin band below task-screen footers and above the client hub header (rulings O18). Native headers and footers own their insets.
   5. **Routes:**
      - Move mobile routes into the per-tab stacks, keeping each route file's content (screens edit them later). Approved (O71): the mock's section 7 table is the route map: the four stacks, and where every pre-revamp URL lives now.

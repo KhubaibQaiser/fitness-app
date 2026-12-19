@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { bellBadge, bellLabel, nextSeenBaseline } from './bell';
+import { coachTabStack } from './coach-shell';
 import { navTransition, navTransitionTypes } from './nav-transition';
 import { paletteOptions } from './palette-options';
 import { activeNavHref, PRIMARY_NAV } from './primary-nav';
@@ -11,7 +11,15 @@ import { breadcrumbs, matchRoute, parentHref, ROUTE_MAP, routePath, routeTitle }
 import { BAR_MEDIA, locksPortrait, webShellNav } from './shell-layout';
 
 // The kit's barrel pulls react-native, which vitest can't parse; these are O8's width edges as it exports them.
-vi.mock('@gymos/ui', () => ({ TABLET_RANGE_MIN_PX: 744, DESKTOP_RANGE_MIN_PX: 1200 }));
+// The coach shell's tokens come along with its tab map; their values are coach-shell.test.ts's.
+vi.mock('@gymos/ui', () => ({
+  TABLET_RANGE_MIN_PX: 744,
+  DESKTOP_RANGE_MIN_PX: 1200,
+  GD_DOCK: { phone: {} },
+  GD_MS: {},
+  gdDockBadge: () => null,
+  gdInboxName: () => 'Inbox',
+}));
 
 const repo = fileURLToPath(new URL('../../../../../', import.meta.url));
 
@@ -42,24 +50,12 @@ const nativeRoutes = routeFiles(
 const webRedirects = readFileSync(join(repo, 'apps/web/next.config.mjs'), 'utf8');
 
 describe('navigation config', () => {
-  it('has the four tabs, Today and Account labelled, with their native symbols and stacks', () => {
-    expect(PRIMARY_NAV.map(({ href, label, stack }) => [href, label, stack])).toEqual([
-      ['/', 'Today', '(today)'],
-      ['/clients', 'Clients', '(clients)'],
-      ['/tools', 'Tools', '(tools)'],
-      ['/settings', 'Account', '(account)'],
-    ]);
-    expect(PRIMARY_NAV.map(({ sf }) => sf.default)).toEqual([
-      'checklist',
-      'person.2',
-      'wrench.and.screwdriver',
-      'person.crop.circle',
-    ]);
-    expect(PRIMARY_NAV.map(({ md }) => md)).toEqual([
-      'checklist',
-      'group',
-      'build',
-      'account_circle',
+  it('has the four web places, Today and Account labelled', () => {
+    expect(PRIMARY_NAV.map(({ href, label }) => [href, label])).toEqual([
+      ['/', 'Today'],
+      ['/clients', 'Clients'],
+      ['/tools', 'Tools'],
+      ['/settings', 'Account'],
     ]);
   });
 
@@ -134,10 +130,9 @@ describe('route map (section 7)', () => {
   );
 
   it.each(ROUTE_MAP.filter((r) => !r.webOnly).map((r) => [r.pattern]))(
-    'resolves %s on native, in the stack of the tab that owns its URL',
+    'resolves %s on native, in the stack of the dock item that owns its URL',
     (pattern) => {
-      const owner = activeNavHref(pattern.replace(/\[\w+\]/g, 'x'));
-      const stack = PRIMARY_NAV.find(({ href }) => href === owner)?.stack;
+      const stack = coachTabStack(pattern.replace(/\[\w+\]/g, 'x'));
       const hits = nativeRoutes.filter((r) => r.url === pattern);
       expect(hits.map((h) => h.file.split(sep).slice(0, 2).join('/'))).toEqual([
         `(coach)/${stack}`,
@@ -296,29 +291,6 @@ describe('palette options', () => {
 
   it('keeps New client when nothing matches', () => {
     expect(paletteOptions([]).map((o) => o.label)).toEqual(['New client']);
-  });
-});
-
-describe('the bell', () => {
-  it('counts unread notices beyond the count seen in the inbox', () => {
-    expect(bellBadge(undefined, 0)).toBeNull();
-    expect(bellBadge(0, 0)).toBeNull();
-    expect(bellBadge(3, 0)).toBe('3');
-    expect(bellBadge(100, 0)).toBe('99+');
-    expect(bellBadge(5, 5)).toBeNull();
-    expect(bellBadge(7, 5)).toBe('2');
-    expect(bellBadge(2, 5)).toBeNull();
-  });
-
-  it('clears on opening the inbox and lowers the baseline as notices are read', () => {
-    expect(nextSeenBaseline(5, 0, true)).toBe(5);
-    expect(nextSeenBaseline(2, 5, false)).toBe(2);
-    expect(nextSeenBaseline(8, 5, false)).toBe(5);
-  });
-
-  it('names the count', () => {
-    expect(bellLabel('3')).toBe('Inbox, 3 unread');
-    expect(bellLabel(null)).toBe('Inbox');
   });
 });
 

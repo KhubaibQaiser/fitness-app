@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  clientHubPath,
-  clientHubTabFromSegment,
-  isClientHubPath,
-  isClientHubTabId,
-} from './client-hub-tabs';
+import { clientHubPath, clientHubTabFromSegment, isClientHubTabId } from './client-hub-tabs';
 
 describe('client hub tabs', () => {
   it('builds hub paths without colliding with the plan editor', () => {
@@ -24,15 +19,7 @@ describe('client hub tabs', () => {
     expect(clientHubTabFromSegment('check-in')).toBeNull();
   });
 
-  it('recognizes hub paths and ignores subflows', () => {
-    expect(isClientHubPath('/clients/abc')).toBe(true);
-    expect(isClientHubPath('/clients/abc/journey')).toBe(true);
-    expect(isClientHubPath('/clients/abc/meal-plan')).toBe(true);
-    expect(isClientHubPath('/clients/abc/history')).toBe(true);
-    expect(isClientHubPath('/clients/new')).toBe(false);
-    expect(isClientHubPath('/clients/abc/plan')).toBe(false);
-    expect(isClientHubPath('/clients/abc/check-in')).toBe(false);
-    expect(isClientHubPath('/clients')).toBe(false);
+  it('recognizes hub tab ids', () => {
     expect(isClientHubTabId('journey')).toBe(true);
     expect(isClientHubTabId('meal-plan')).toBe(false);
   });
