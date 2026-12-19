@@ -1,0 +1,30 @@
+import { useEffect, useRef } from 'react';
+import {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { GD_MS } from '@gymos/ui';
+
+const UP_MS = Math.round(GD_MS.release * 0.35);
+
+/**
+ * Native: an icon's one pop when its key changes (Tools' `.pop`: to 1.16 at 35% of 420 ms, then back). Not on
+ * the first draw, and not under reduced motion (7.8).
+ */
+export const useToolsNativePop = (key: string | null, reduced: boolean) => {
+  const scale = useSharedValue(1);
+  const last = useRef(key);
+  useEffect(() => {
+    const before = last.current;
+    last.current = key;
+    if (key === null || key === before || reduced) return;
+    scale.value = withSequence(
+      withTiming(1.16, { duration: UP_MS, easing: Easing.out(Easing.quad) }),
+      withTiming(1, { duration: GD_MS.release - UP_MS, easing: Easing.out(Easing.quad) }),
+    );
+  }, [key, reduced, scale]);
+  return useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+};
