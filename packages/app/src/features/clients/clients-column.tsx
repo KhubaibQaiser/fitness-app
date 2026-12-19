@@ -6,12 +6,13 @@ import { GD_LIST, GD_MS, GD_OPEN_MOVE } from '@gymos/ui';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { ClientsChipNote } from './clients-chip-note';
 import { clientsEmptyNote } from './clients-copy';
+import { CLIENTS_COLUMN_ID } from './clients-ids';
 import { ClientsPlate } from './clients-plate';
 import { ClientsScrubber } from './clients-scrubber';
 import { ClientsTitleRow } from './clients-title-row';
 import { ClientsTray } from './clients-tray';
-import { CLIENTS_RING_CLASS, CLIENTS_STYLE_HREF, clientsWebCss } from './clients-web-css';
-import { CLIENTS_COLUMN_ID } from './use-clients-keys';
+import { CLIENTS_RING_CLASS } from './clients-web-css';
+import { ClientsWebStyle } from './clients-web-style';
 import type { ClientsScreenModel } from './use-clients-screen';
 
 // Web: the tray does not chain its overscroll to the page (design.md 3.1); not a React Native style.
@@ -53,9 +54,7 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
         transition: `opacity ${m.reduced ? GD_MS.reduced : GD_OPEN_MOVE.listFadeMs}ms ${m.reduced ? 'linear' : 'ease'}`,
       }}
     >
-      <style href={CLIENTS_STYLE_HREF} precedence="default">
-        {clientsWebCss()}
-      </style>
+      <ClientsWebStyle />
       {m.desktop ? (
         <>
           <View ref={m.refs.head as never}>

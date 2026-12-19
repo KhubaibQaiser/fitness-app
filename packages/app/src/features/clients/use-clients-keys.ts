@@ -2,16 +2,8 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
+import { CLIENTS_COLUMN_ID, clientsRowDomId } from './clients-ids';
 import { clientsKey, type ClientsKeyEvent } from './clients-keys';
-
-/** The DOM id of row `index`'s wrapper, so an arrow key can move focus from row to row. */
-export const clientsRowDomId = (index: number): string => `clients-row-${index}`;
-
-/** The DOM id of the list of rows. */
-export const CLIENTS_LIST_ID = 'clients-list';
-
-/** The column's DOM id: inert while a client is open on the phone; the bound of the list's keys beside a page. */
-export const CLIENTS_COLUMN_ID = 'clients-column';
 
 /** Whether a key was pressed inside the roster column. */
 export const clientsInColumn = (target: EventTarget | null): boolean =>
@@ -43,7 +35,7 @@ type Keys = {
 /**
  * Web: the roster's keys (design.md 8.2), bound on the document with the guards of `clientsKey`. A key is
  * taken (`preventDefault`) only when it acts. "/" focuses the search and selects its text; an arrow key pressed
- * on a row (on desktop, anywhere) takes focus to the row it moves to.
+ * on a row (on desktop, anywhere) takes focus to the row it moves to. Native: `.native.ts`.
  */
 export const useClientsKeys = (keys: Keys) => {
   const live = useRef(keys);
