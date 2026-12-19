@@ -11,6 +11,7 @@ export const GdPressable = ({
   style,
   contentStyle,
   hitSlopY = 0,
+  fill = false,
   disabled,
   children,
   ...rest
@@ -25,7 +26,9 @@ export const GdPressable = ({
       style={style}
     >
       {/* `flexGrow`, not `flex: 1`: a zero basis collapses the control to nothing when the Pressable has no set height. */}
-      <Animated.View style={[{ flexGrow: 1 }, contentStyle, press.style]}>{children}</Animated.View>
+      <Animated.View style={[fill ? { flexGrow: 1 } : null, contentStyle, press.style]}>
+        {children}
+      </Animated.View>
     </Pressable>
   );
 };

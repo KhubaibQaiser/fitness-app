@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GymOS · New client intake (S08): the working, shown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap">
+<style>
+/* Tools (S10) in the Glass Deck language. Tokens, sky, veil, glass, press, segmented control, rolling counts, the empty note, the dock,
+   the field well, the proto strip and reduced motion are the approved Clients prototype's, copied unchanged through the Account v2 file. */
+:root{
+  color-scheme:light;
+  --base:#e4eceb; --vig:rgba(228,236,235,.5); --veil:rgba(228,236,235,.62);
+  --ink:#0c1f23; --ink-2:#34494c; --ink-sky:#0c1f23;
+  --flag:#a12f18; --over:#774600; --draft:#0a5c55;
+  --g1:rgba(255,255,255,.58); --g2:rgba(255,255,255,.62); --g3:rgba(255,255,255,.78); --gd2:rgba(255,255,255,.5);
+  --edge:rgba(12,31,35,.07); --edge-hi:rgba(255,255,255,.98); --edge-lo:rgba(255,255,255,.5); --sheen:rgba(255,255,255,.4); --rule:rgba(12,31,35,.13);
+  --shadow:0 1px 1px rgba(16,48,56,.05),0 14px 34px -12px rgba(16,48,56,.24);
+  --shadow-near:0 2px 2px rgba(16,48,56,.06),0 30px 70px -18px rgba(16,48,56,.36);
+  --lens:#0c1f23; --on-lens:#f2f7f6;
+  --thumb:rgba(255,255,255,.75); --field:rgba(255,255,255,.55); --hover:rgba(255,255,255,.3);
+  --scrim:rgba(20,44,50,.28); --arc:rgba(12,31,35,.18);
+  --pool-a:.8; --need-a:.55; --grain-a:.035; --lm:65%;
+  --focus:#0c1f23;
+  --well:rgba(12,31,35,.05); --well-sh:rgba(16,48,56,.22); --well-lo:rgba(255,255,255,.85); --well-lip:rgba(255,255,255,.6); --g2f:rgba(255,255,255,.7); --lift-sh:rgba(16,48,56,.34);
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --base:#0a2329; --vig:rgba(10,35,41,.62); --veil:rgba(10,35,41,.62);
+  --ink:#f4f8f7; --ink-2:#cad8d7; --ink-sky:#ffffff;
+  --flag:#ffc7ba; --over:#ffd99f; --draft:#a3ecdf;
+  --g1:rgba(4,24,28,.72); --g2:rgba(4,24,28,.66); --g3:rgba(5,26,31,.8); --gd2:rgba(4,24,28,.6);
+  --edge:rgba(255,255,255,.1); --edge-hi:rgba(255,255,255,.46); --edge-lo:rgba(255,255,255,.14); --sheen:rgba(255,255,255,.06); --rule:rgba(255,255,255,.16);
+  --shadow:0 1px 1px rgba(0,0,0,.22),0 14px 34px -10px rgba(0,0,0,.5);
+  --shadow-near:0 2px 2px rgba(0,0,0,.25),0 30px 70px -16px rgba(0,0,0,.62);
+  --lens:#f4f8f7; --on-lens:#061417;
+  --thumb:rgba(255,255,255,.13); --field:rgba(255,255,255,.07); --hover:rgba(255,255,255,.05);
+  --scrim:rgba(2,10,12,.5); --arc:rgba(255,255,255,.14);
+  --pool-a:.5; --need-a:.34; --grain-a:.06; --lm:100%;
+  --focus:#f4f8f7;
+  --well:rgba(0,0,0,.26); --well-sh:rgba(0,0,0,.55); --well-lo:rgba(255,255,255,.09); --well-lip:rgba(255,255,255,.06); --g2f:rgba(6,28,33,.8); --lift-sh:rgba(0,0,0,.6);
+}
+:root{
+  --k:1;
+  --t-press:calc(80ms*var(--k)); --t-fade:calc(140ms*var(--k)); --t-move:calc(240ms*var(--k)); --t-ui:calc(390ms*var(--k)); --t-rel:calc(420ms*var(--k)); --t-card:calc(440ms*var(--k));
+  --sp-ui:cubic-bezier(.3,1.3,.55,1); --sp-card:cubic-bezier(.3,1.4,.5,1); --out:cubic-bezier(.16,1,.3,1);
+  --f-ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:"Schibsted Grotesk","Onest",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --wellbox:inset 0 2px 4px -1px var(--well-sh),inset 0 -1px 0 var(--well-lo),0 1px 0 var(--well-lip);   /* the auth screens' well, named */
+  --rh:68px;   /* one roster row */
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{overflow:hidden;-webkit-text-size-adjust:100%}
+body{background:var(--base);color:var(--ink);font:400 16px/24px var(--f-ui);overflow:hidden;overflow:clip;position:relative;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+::selection{background:var(--lens);color:var(--on-lens)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+.a-go:focus-visible,.btn2:focus-visible{outline-color:var(--on-lens);outline-offset:-4px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.k-flag{--c:var(--flag);--pc:#ff6a4d}.k-overdue{--c:var(--over);--pc:#ffb347}.k-draft{--c:var(--draft);--pc:#35c9b5}.k-clear{--c:var(--ink-2);--pc:#3fd98a}
+.k-flag,.k-overdue,.k-draft,.k-clear{--pcm:color-mix(in srgb,var(--pc) var(--lm),white)}
+
+/* ---------- the sky (reference, unchanged) ---------- */
+.sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:var(--base)}
+.sky-in{position:absolute;inset:-48px}
+.pool{position:absolute;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;opacity:var(--pool-a);background:radial-gradient(closest-side,color-mix(in srgb,var(--pc) var(--lm),white),transparent)}
+.pool.sun{animation:drift-a calc(46s*var(--k)) ease-in-out infinite alternate}
+.pool.cool{animation:drift-b calc(58s*var(--k)) ease-in-out infinite alternate}
+@keyframes drift-a{to{transform:translate3d(5vmax,3vmax,0) scale(1.06)}}
+@keyframes drift-b{to{transform:translate3d(-6vmax,-4vmax,0) scale(.95)}}
+/* new: the veil. The reference lays --vig over the top 260 px so the title holds its contrast on open sky. Here text runs the whole height,
+   so a veil runs the whole height of the roster: the base colour at 62% in both themes (light needs .62, not --vig's .5, for the red state line to reach 4.5:1).
+   Not glass: no edge, no shadow, no blur. */
+.veil{position:absolute;inset:0;background:var(--veil)}
+.grain{position:absolute;inset:0;opacity:var(--grain-a);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- glass, one recipe per depth (reference, unchanged) ---------- */
+.glass{position:relative;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--tint);box-shadow:inset 0 0 0 1px var(--edge),var(--sh,var(--shadow))}
+.g1{--tint:var(--g1)}
+.g2{--tint:var(--g2);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+.g3{--tint:var(--g3);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(40px) saturate(1.7);backdrop-filter:blur(40px) saturate(1.7)}
+.g2::before,.g3::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,var(--edge-hi),transparent 34%,transparent 66%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g2,.g3{--tint:var(--g3)}}
+
+/* ---------- press (reference) ---------- */
+[data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);-webkit-user-select:none;user-select:none}
+[data-press].pressed,[data-press]:active{transition-duration:var(--t-press);transition-timing-function:ease-out}
+[data-press].pressed,[data-press]:active{transform:scale(.96)}
+
+/* ---------- segmented control and rolling counts (reference) ---------- */
+.seg{position:relative;display:flex;border-radius:22px;padding:4px}
+.seg .thumb{position:absolute;left:0;top:0;border-radius:18px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge);pointer-events:none;transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui)}
+.no-t .thumb,.seg.no-t .thumb{transition:none}
+.seg button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:18px;font-size:14px;line-height:1;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color var(--t-fade) linear,transform var(--t-rel) var(--sp-ui)}
+.seg [aria-pressed=true],.seg [aria-current=page]{color:var(--ink);font-weight:650}
+.seg .n{color:var(--ink-2);font-weight:500}
+.seg button:focus-visible{outline-offset:-2px}
+.roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;font-weight:650}
+.roll>span{display:block}
+.roll>span+span{position:absolute;left:0;top:0}
+
+.act{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+.a-go{flex:1;background:var(--lens);color:var(--on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45)}
+.a-go .i{transition:transform var(--t-move) var(--out)}
+@media (hover:hover){.a-go:hover .i{transform:translateX(3px)}}
+
+:root{--t-lay:calc(492ms*var(--k));--sp-lay:cubic-bezier(.3,1.3,.55,1)}
+@media (hover:hover){.seg button:hover{color:var(--ink)}}
+/* ---------- layout: phone. One column that scrolls ---------- */
+.app{position:relative;z-index:1;height:100%;max-width:520px;margin:0 auto}
+.t{transition:opacity var(--t-move)}
+.gone{opacity:0;pointer-events:none}
+.no-t .t,.no-t .offl{transition:none}
+.col{position:absolute;inset:calc(var(--safe-t) + 12px) 16px 0}
+#scroll{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 0 calc(var(--safe-b) + 96px);border-radius:28px 28px 0 0}
+#scroll::-webkit-scrollbar{display:none}
+.head{display:flex;align-items:center;min-height:52px;padding:0 0 12px}
+h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky)}
+.offl{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.offl>div{min-height:0;overflow:hidden}
+.offl p{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:2px 12px 2px 8px;border-radius:10px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);font-size:13px;line-height:20px;color:var(--ink-2)}
+.offl .i{width:14px;height:14px;stroke-width:2.2}
+.offline .offl{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+
+/* the pane: mid glass, radius 28, 12 px padding, so the 16-radius wells are concentric with it (shared 9.10, the client page's pane) */
+.pane{border-radius:28px;padding:12px;display:grid;gap:8px}
+.pane>*{min-width:0}
+.lnk{display:inline;font:inherit;font-weight:650;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;border-radius:6px;position:relative}
+.lnk::after{content:"";position:absolute;inset:-12px -8px}
+/* wells (shared 4, 9.27) */
+.well{border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox)}
+.well h3{display:flex;align-items:center;gap:6px;min-height:20px;margin-bottom:4px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.well h3 .i{width:14px;height:14px;stroke-width:2.2}
+.sv{margin-left:auto;font-weight:500}
+.sv .roll{font-weight:500}
+.kv{list-style:none;padding:0}
+.kv li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font-size:14px;line-height:20px;border-top:1px solid var(--rule)}
+.kv li:first-child{border-top:0}
+.kv span{color:var(--ink-2);flex:none}
+.kv b{font-weight:500;min-width:0;text-align:right;overflow-wrap:anywhere}
+/* a setting row: its name (and a small line), then its choice. The choice is the section control's quiet track (shared 9.23, phone values) */
+.pr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--rule)}
+h3+.pr{border-top:0}
+.pr>div:first-child{min-width:0}
+.pr b{display:block;font:500 16px/20px var(--f-ui)}
+.pr small,.lr small{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}
+.ch{flex:none;padding:3px;border-radius:17px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:opacity var(--t-move)}
+.ch .thumb{border-radius:14px}
+.ch button{min-height:34px;min-width:44px;padding:0 12px;font-size:13px;border-radius:14px}
+.ch button::after{content:"";position:absolute;inset:-5px 0}
+.ch.off{opacity:.4;pointer-events:none}
+/* a row that goes somewhere (the menu row, shared 9.25) */
+.lr{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:12px;text-align:left}
+.lr span{flex:1;min-width:0}
+.lr b{display:block;font:500 16px/20px var(--f-ui)}
+.lr>.i{color:var(--ink-2)}
+.lr:focus-visible{outline-offset:-2px}
+@media (hover:hover){.lr:hover{background:var(--hover)}}
+/* ---------- the centred note (reference's empty state) ---------- */
+.empty{position:absolute;inset:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transform:scale(.96);pointer-events:none;transition:opacity var(--t-move),transform var(--t-card) var(--sp-card)}
+.empty .e-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px;color:var(--ink)}
+.empty .e-ic .i{width:24px;height:24px}
+.empty p{margin-top:4px;font-size:15px;line-height:22px;color:var(--ink-sky);max-width:30ch;text-wrap:pretty}
+.empty.on{opacity:1;transform:none;pointer-events:auto}
+.empty h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky);max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.btn2{margin-top:20px;min-height:48px;padding:0 24px;border-radius:16px;background:var(--lens);color:var(--on-lens);font-weight:650}
+#none{position:relative;inset:auto;min-height:300px;display:none}
+#none.on{display:flex}
+
+
+.empty.flow{position:relative;inset:auto;display:none;padding:32px 16px 24px}
+.empty.flow.on{display:flex}
+.empty.flow h2,.empty.flow p{color:var(--ink)}
+/* ---------- the dock (reference) ---------- */
+.dock{--tint:var(--g1);position:absolute;z-index:20;left:50%;bottom:calc(var(--safe-b) + 12px);transform:translateX(-50%);width:min(360px,calc(100% - 32px));border-radius:26px}
+.dock .thumb{border-radius:22px}
+.dock button{flex:1 1 0;flex-direction:column;gap:4px;min-height:56px;padding:0;border-radius:22px;font-size:12px}
+.dock .i{width:22px;height:22px}
+.standin{position:absolute;inset:var(--safe-t) 0 0;z-index:5;padding:16px;animation:rise var(--t-move) var(--out)}
+.standin .panel{border-radius:28px;padding:24px}
+.standin h2{font:650 32px/36px var(--f-display);letter-spacing:-.025em}
+.standin p{margin-top:8px;color:var(--ink-2);max-width:44ch}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+
+
+.standin .btnq{margin-top:20px}
+.btnq{min-height:48px;padding:0 24px;border-radius:16px;font-weight:500}
+.ib{position:relative;display:block}
+.bdg{position:absolute;left:13px;top:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--lens);color:var(--on-lens);font:650 11px/18px var(--f-ui);text-align:center}
+.scrim{position:absolute;inset:0;z-index:50;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move)}
+.sheet{position:absolute;z-index:51;left:8px;right:8px;bottom:calc(var(--safe-b) + 8px);max-width:504px;margin:0 auto;max-height:calc(100% - var(--safe-t) - 32px);overflow:auto;border-radius:32px;padding:24px;
+  transform:translateY(56px);opacity:0;visibility:hidden;transition:transform calc(180ms*var(--k)) cubic-bezier(.5,0,.9,.4),opacity calc(180ms*var(--k)),visibility 0s calc(180ms*var(--k))}
+.open .scrim{opacity:1;pointer-events:auto}
+.sheet.on{transform:none;opacity:1;visibility:visible;transition:transform calc(400ms*var(--k)) var(--out),opacity var(--t-move)}
+.sheet h2{font:650 24px/28px var(--f-display);letter-spacing:-.02em}
+.sheet .hint{margin-top:4px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.f{min-width:0;margin-top:16px}
+.fld{position:relative;display:block;height:56px;border-radius:16px;background:var(--well);box-shadow:var(--wellbox);transition:background-color var(--t-move),box-shadow var(--t-move)}
+.lb{position:absolute;left:16px;top:8px;z-index:1;display:flex;gap:3px;font:500 12px/16px var(--f-ui);color:var(--ink-2);pointer-events:none;transition:color var(--t-fade) linear}
+.lb .req{font-style:normal;color:var(--flag);font-weight:600}
+.fld input{position:absolute;inset:0;width:100%;height:100%;padding:26px 16px 6px;border:0;border-radius:inherit;background:none;outline:0;caret-color:var(--ink);font:400 16px/24px var(--f-ui);text-overflow:ellipsis}
+.fld:has(input:focus){background:var(--field);outline:2px solid var(--focus);outline-offset:-2px}
+.fld:has(input:focus) .lb{color:var(--ink)}
+.bad .fld{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent),var(--wellbox)}
+.msg{padding:4px 16px 0;font:500 14px/20px var(--f-ui);color:var(--flag)}
+.msg:empty{display:none}
+.fld ::placeholder{color:color-mix(in srgb,var(--ink-2) 60%,transparent);opacity:1}
+.msg{display:flex;gap:6px;overflow:hidden}
+.msg .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+/* ---------- prototype controls: off-system on purpose (reference) ---------- */
+.proto{position:absolute;z-index:80;right:0;top:calc(var(--safe-t) + 160px);font:500 12px/1.2 ui-monospace,Menlo,monospace;color:#111}
+.proto>button{writing-mode:vertical-rl;padding:8px 2px;min-height:52px;background:#fffd;color:#111;border:1px dashed #111;border-right:0;border-radius:6px 0 0 6px;position:relative}
+.proto>button::after{content:"";position:absolute;inset:-6px 0 -6px -22px}
+.proto .pp{position:absolute;right:26px;top:-60px;width:196px;background:#fff;border:1px dashed #111;border-radius:6px;padding:8px;display:grid;gap:2px}
+.proto .pp b{font-weight:700;padding:2px 4px 4px}
+.proto .pp button{text-align:left;padding:8px;border-radius:4px;color:#111;min-height:32px}
+.proto .pp button:hover{background:#eee}
+.proto .pp button[aria-pressed=true]{background:#111;color:#fff}
+.proto .pp label{display:grid;gap:4px;padding:6px 8px}
+.proto .pp input{width:100%;accent-color:#111}
+.proto :focus-visible{outline-color:#111}
+
+
+.proto .pp{width:208px;max-height:calc(100dvh - 24px);overflow:auto;top:-148px}
+.proto .pp hr{border:0;border-top:1px dashed #111;margin:4px 0}
+/* ---------- reduced motion: fades and cuts only, nothing left hidden (reference) ---------- */
+.rm *,.rm *::before,.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important}
+.rm [data-press].pressed,.rm [data-press]:active{transform:none;opacity:.8}
+@media (max-width:374px){
+  .pr{flex-direction:column;align-items:stretch;gap:8px;padding:10px 0 12px}
+  .ch button{flex:1 1 0;padding:0 6px}
+}
+@media (max-width:359px){.ch button{font-size:12px}}
+
+:root{--t-lay:calc(492ms*var(--k));--sp-lay:cubic-bezier(.3,1.3,.55,1)}
+.ai+.ai{border-top:1px solid var(--rule)}
+.ah{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);min-height:52px;padding:6px 8px;margin:0 -8px;border-radius:12px;text-align:left}
+.ah span{flex:1;min-width:0}
+.ah b{display:block;font:500 16px/20px var(--f-ui)}
+.ah small{display:block;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.ah>.i{color:var(--ink-2);transition:transform var(--t-ui) var(--sp-ui)}
+.ah[aria-expanded=true]>.i{transform:rotate(180deg)}
+.ah:focus-visible{outline-offset:-2px}
+@media (hover:hover){.ah:hover{background:var(--hover)}}
+.ab{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.ab>div{min-height:0;overflow:hidden}
+.ai.on .ab{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.ab p{padding:2px 0 14px;font-size:14px;line-height:20px;max-width:70ch;text-wrap:pretty}
+.acc+.lr,.lr+.lr{position:relative}
+.acc+.lr::before{content:"";position:absolute;left:8px;right:8px;top:0;border-top:1px solid var(--rule)}
+
+/* ================= Check-in (S07). Everything above is the approved prototypes' CSS, copied unchanged from prototype-tools-v2 (tokens, sky, veil, glass,
+   press, segmented control, rolling counts, wells, the field well with a unit in its label row, the section control, the labelled slider's rail and knob,
+   the accordion, the sheet, the empty note, the dock, the sidebar shell, reduced motion). From prototype-account-v2: the waiting primary (9.14), the page
+   quiet button, the sheet's button row, the upload ring. From the client page: the state words (kind), the next-steps plate's milk glass (9.24).
+   New here: the adherence stops, the multi-line well, the action bar, the verdict plate's contents, the pace bars, the mini trend. ================= */
+:root{--bar:rgba(243,247,246,.86);--ls:rgba(242,247,246,.28);--ls0:rgba(242,247,246,0)}
+[data-theme=dark]{--bar:rgba(8,32,38,.88);--ls:rgba(6,20,23,.2);--ls0:rgba(6,20,23,0)}
+.num,.kv b,.hn,.vl,.fld input{font-variant-numeric:tabular-nums}
+
+/* ---- the head: the way back, the title, earlier and later, then who and when ---- */
+.head{gap:8px;padding:0}
+.head h1{flex:1;min-width:0}
+.hb{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);--tint:var(--g1);--sh:none}
+.hb[aria-disabled=true]{opacity:.4;cursor:default}
+.pn{display:flex;gap:4px;transition:opacity var(--t-move)}
+.pn[hidden]{display:none}
+.bk2{display:none}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:20px;margin:0 0 12px;font-size:14px;line-height:20px;color:var(--ink-sky)}
+.who b{font-weight:650}
+.kind{display:inline-flex;align-items:center;gap:6px;color:var(--c);font-weight:650}
+.kind .i{width:16px;height:16px;stroke-width:2.2}
+.kind .i.pop{animation:pop var(--t-rel) var(--sp-ui)}
+@keyframes pop{35%{transform:scale(1.16)}}
+
+/* v2: a flex column, with the form and its bar as direct flex items (.lc is display:contents under 1024). The bar is sticky inside the whole deck, never inside a grid area of its own height */
+.deck{display:flex;flex-direction:column;gap:12px}
+.lc{display:contents}
+.deck>*,.lc>*{min-width:0}
+/* v2: the scroller is 16 px wider on each side, so the near-glass shadows fade out instead of being cut at the column's edges; the top corners stay concentric with the column's 28 (28 + 16) */
+#scroll{inset:0 -16px var(--kb,0px);padding-inline:16px;border-radius:44px 44px 0 0}
+/* a focused field scrolls clear of the bar, and of a soft keyboard (scroll-padding would also move the sticky bar, so the margin is on the fields; under a keyboard the scroller itself ends at the keyboard's top edge, --kb) */
+#main input,#main textarea,#main .adh button,#main .ah,#main .ai,#sErr{scroll-margin:24px 0 100px}
+#main{position:relative;overflow:clip}
+.x{display:grid;gap:8px}
+.x>*{min-width:0}
+
+/* ---- context: the last check-in. A summary with a fold on the phone; the right column on desktop. The pane is the Tools results pane, not pinned on the phone ---- */
+.res{border-radius:28px;padding:12px 8px 12px 20px}
+.res>*{position:relative}
+.top{display:flex;align-items:center;gap:4px}
+.hero{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:72px}
+.hm{flex:1;min-width:0}
+.hl{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.hn{font:650 28px/32px var(--f-display);letter-spacing:-.02em;overflow-wrap:anywhere}
+.hn small{font:500 14px/20px var(--f-ui);letter-spacing:0;color:var(--ink-2);white-space:nowrap}
+.hsb{min-height:20px;font-size:14px;line-height:20px;color:var(--ink-2);text-wrap:pretty}
+.side{flex:none;display:grid;gap:4px;transition:opacity var(--t-move)}
+.side div{display:flex;gap:8px;justify-content:flex-end;align-items:baseline}
+.side dt{font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.side dd{font:650 14px/20px var(--f-ui)}
+.more{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.more .i{transition:transform var(--t-ui) var(--sp-ui)}
+.res.open .more .i{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;padding-right:12px;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.fold>div{min-height:0;overflow:hidden}
+.res.open .fold{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.fold .kv{border-top:1px solid var(--rule)}
+.fold .kv span{flex:1 1 auto;min-width:0}
+.fold .kv b{flex:none;white-space:nowrap}
+.fh{margin:12px 0 2px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.fn{font-size:14px;line-height:20px;padding-bottom:10px;text-wrap:pretty;overflow-wrap:anywhere}
+/* the mini trend: the weigh-ins as a line with dots, the planned path dashed; the new weigh-in arrives as a drawn segment and a dot that pops */
+.trend{display:block;width:100%;height:76px;margin-top:10px;overflow:visible}
+.trend .pl{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:2 5;stroke-linecap:round;opacity:.7}
+.trend .ln{fill:none;stroke:var(--lens);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trend .dt{fill:var(--lens)}
+.trend .nw{fill:var(--lens);stroke:color-mix(in srgb,var(--lens) 16%,transparent);stroke-width:8px;paint-order:stroke;transform-box:fill-box;transform-origin:center}
+.trend text{font:400 12px/16px var(--f-ui);fill:var(--ink-2)}
+.tcap{display:flex;justify-content:space-between;gap:12px;font:400 12px/16px var(--f-ui);color:var(--ink-2);padding-bottom:4px}
+.tcap i{font-style:normal;display:inline-flex;align-items:center;gap:6px}
+.tcap i::before{content:"";width:14px;border-top:2px solid var(--lens)}
+.tcap i+i::before{border-top:2px dotted var(--ink-2)}
+
+/* ---- the form ---- */
+.well h3 .req,.sub .req{font-style:normal;color:var(--flag);font-weight:600;margin-left:-3px}
+.fg{display:flex;flex-wrap:wrap;gap:8px}
+.fg .f{flex:1 1 128px;margin-top:0}
+.f{margin-top:0}
+.un{position:absolute;right:16px;top:8px;z-index:1;font:400 12px/16px var(--f-ui);color:var(--ink-2);pointer-events:none}
+.fld:has(textarea:focus){background:var(--field);outline:2px solid var(--focus);outline-offset:-2px}
+.fld:has(textarea:focus) .lb{color:var(--ink)}
+.fld.ta{height:auto}
+.fld.ta textarea{display:block;width:100%;min-height:104px;max-height:200px;padding:28px 16px 10px;border:0;border-radius:inherit;background:none;outline:0;resize:none;caret-color:var(--ink);font:400 16px/24px var(--f-ui);field-sizing:content;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+.fld.ta .lb{right:16px;background:none}
+.hlp{margin-top:8px;min-height:16px;font:400 12px/16px var(--f-ui);color:var(--ink-2);text-wrap:pretty}
+.hlp b{font-weight:500;color:var(--ink)}
+.hlp.c{display:flex;gap:6px;margin-top:4px;font:500 14px/20px var(--f-ui);color:var(--c)}
+.hlp.c .i,.msg .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.msg.in{animation:drop var(--t-move) cubic-bezier(.22,1,.36,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-4px)}}
+.well.bad{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent),var(--wellbox)}
+.well{transition:box-shadow var(--t-move)}
+.hlp:empty{display:none}
+.vl{margin-top:4px;font:500 16px/20px var(--f-ui);text-wrap:pretty}
+.vl span{color:var(--ink-2);font-weight:400}
+.vl .roll{font-weight:500}
+.ends{display:flex;justify-content:space-between;gap:12px;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.sub{display:block;margin:14px 0 6px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.ab .sub:first-child{margin-top:2px}
+.ab .pad{padding:2px 0 14px}
+/* adherence: five stops on the labelled slider's rail (Tools), chosen by a tap or the arrow keys. Nothing is chosen at first: the field is required and has no default.
+   The lens knob glides to the stop on the control spring; a small tick under the rail marks last week's answer */
+.adh{position:relative;height:44px;margin-top:2px}
+.adh .rail{position:absolute;left:22px;right:22px;top:19px;height:6px;border-radius:3px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px var(--rule);transition:box-shadow var(--t-move)}
+.adh .fill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--v,0)*100%);border-radius:3px;background:var(--lens);transition:width var(--t-ui) var(--sp-ui),opacity var(--t-move)}
+.adh .was{position:absolute;top:32px;left:calc(22px + var(--w,0)*(100% - 44px));width:2px;height:6px;margin-left:-1px;border-radius:1px;background:var(--ink-2)}
+.adh .stops{position:absolute;inset:0;display:flex;justify-content:space-between}
+.adh .stops button{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.adh .stops button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink-2);box-shadow:0 0 0 2px var(--g2f);transition:opacity var(--t-fade) linear,scale var(--t-rel) var(--sp-ui)}
+.adh .stops button[aria-checked=true]::before{opacity:0}
+@media (hover:hover){.adh .stops button:hover::before{scale:1.4}}
+.adh .stops button:focus-visible{outline-offset:-4px}
+.adh .knob{position:absolute;top:8px;left:calc(8px + var(--v,0)*(100% - 44px));width:28px;height:28px;border-radius:50%;background:var(--lens);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 6px 14px -6px rgba(0,0,0,.45);pointer-events:none;transition:left var(--t-ui) var(--sp-ui),scale var(--t-rel) var(--sp-ui),opacity var(--t-fade) linear}
+.adh .knob::after{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--on-lens)}
+.adh.unset .knob{opacity:0;scale:.5}.adh.unset .fill{opacity:0}
+.adh:has(button:active) .knob{scale:1.14}
+/* ---- the action bar (new): where the dock sits on the phone while a check-in is being filled in; the dock's far glass and radius ---- */
+.bar{--tint:var(--g1);position:sticky;bottom:calc(var(--safe-b) + 12px);z-index:7;display:flex;gap:8px;padding:8px;border-radius:26px;transition:opacity var(--t-move),transform var(--t-lay) var(--sp-lay)}
+.bar .act{height:48px;border-radius:18px}
+.qb{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 16px;border-radius:14px;font-size:15px;font-weight:500;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);white-space:nowrap}
+.bar .qb{height:48px;border-radius:18px;padding:0 20px}
+.go{position:relative;overflow:hidden;min-width:0;white-space:nowrap}
+.go .gl{transition:opacity var(--t-fade) linear,transform var(--t-ui) var(--sp-ui)}
+.go .gl .roll{font-weight:650}
+.go.busy .gl,.go.ok .gl{transform:translateX(14px)}
+.go .sw{position:absolute;top:0;bottom:0;left:0;width:55%;pointer-events:none;opacity:0;background:linear-gradient(100deg,var(--ls0),var(--ls) 48%,var(--ls0));transform:translateX(-110%)}
+.go.busy .sw{opacity:1;animation:sweep calc(1100ms*var(--k)) cubic-bezier(.4,0,.2,1) infinite}
+@keyframes sweep{to{transform:translateX(290%)}}
+.go.busy>.i:not(.ck),.go.ok>.i:not(.ck),.go.ok .gl{opacity:0}
+.go>.i{transition:opacity var(--t-fade) linear,transform var(--t-move) var(--out)}
+.go .ck{position:absolute;inset:0;margin:auto;width:24px;height:24px;stroke-width:2.4;stroke-dasharray:30;stroke-dashoffset:30;transition:stroke-dashoffset calc(240ms*var(--k)) var(--out) calc(140ms*var(--k))}
+.go.ok .ck{stroke-dashoffset:0}
+.rm .go.busy{opacity:.8}
+.alert{display:flex;gap:8px;border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent);font:500 14px/20px var(--f-ui);color:var(--flag)}
+.alert .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.alert span{color:var(--ink);font-weight:400}.alert b{display:block;color:var(--flag);font-weight:500}
+.note{display:flex;gap:10px;border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox);font-size:14px;line-height:20px;text-wrap:pretty}
+.note .i{color:var(--over);width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+/* the dock leaves while the form is open on the phone, and returns with the verdict */
+.dock{transition:transform var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s}
+.no-t.dock,.no-t .dock{transition:none}
+@media (max-width:1023px){
+  .focus .dock{transform:translate(-50%,calc(100% + 40px));opacity:0;visibility:hidden;transition:transform calc(180ms*var(--k)) cubic-bezier(.5,0,.9,.4),opacity calc(180ms*var(--k)),visibility 0s calc(180ms*var(--k))}
+  .focus #scroll{padding-bottom:calc(var(--safe-b) + 12px)}
+  /* the glass tuner opens upward from above the bar on a phone, so it never covers the primary action (at 52% it ran off the bottom of a short screen) */
+  .gt[open]{top:auto;bottom:calc(var(--safe-b) + 92px)}
+}
+
+/* ---- the verdict: the state in words, then one plate (the next-steps plate's milk glass) with the title, the reason, and the action ---- */
+.strip{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 4px 0 8px;font-size:14px;line-height:20px}
+.strip .when{color:var(--ink-2);white-space:nowrap}
+.vd{border-radius:20px;padding:16px;background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge),0 10px 24px -14px var(--lift-sh);display:flex;flex-direction:column}
+.vt{font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+.vr{margin-top:8px;font-size:16px;line-height:24px;max-width:52ch;text-wrap:pretty}
+.vr b{font-weight:650}
+.vr+.vr{margin-top:6px}
+.flags{list-style:none;padding:0;margin-top:8px;display:grid;gap:4px}
+.flags li{display:flex;gap:8px;font:650 16px/24px var(--f-ui)}
+.flags .i{width:18px;height:18px;stroke-width:2.2;margin-top:3px}
+/* planned against actual, kg a week: two bars on one scale */
+.pace2{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:14px;line-height:20px}
+.pace2 i{display:block;height:8px;border-radius:4px;background:var(--lens);width:calc(var(--w)*100%);min-width:4px;transform-origin:left;transition:width var(--t-lay) var(--sp-lay)}
+.pace2 i.pl{opacity:.4}
+.pace2 b{font-weight:650;text-align:right;white-space:nowrap}
+.vd .kv{margin-top:12px;border-top:1px solid var(--rule)}
+.vd .kv span{color:var(--ink)}
+.vd .kv b{font-weight:650;white-space:nowrap}
+.vd .kv s{text-decoration:none;font-weight:400;margin-right:6px}
+.vd .kv s::after{content:" →"}
+.s-row{display:flex;flex-wrap:wrap;gap:8px;padding-top:16px;margin-top:auto}
+.s-row .act{height:46px;border-radius:14px;font-size:15px;flex:1 1 150px}
+.s-row .qb{flex:1 1 auto}
+.vd small.pg{display:block;margin-top:8px;font:500 12px/16px var(--f-ui);text-align:center}
+.vd .err{display:flex;gap:6px;margin-top:10px;font:500 14px/20px var(--f-ui);color:var(--flag)}
+.vd .err .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.diff{list-style:none;padding:0;margin-top:10px;border-top:1px solid var(--rule)}
+.diff li{padding:8px 0;font-size:14px;line-height:20px;border-bottom:1px solid var(--rule)}
+.diff b{font-weight:650}
+.after{display:flex;gap:8px;padding:4px 12px;font-size:14px;line-height:20px;color:var(--ink-2);text-wrap:pretty}
+.after .i{width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.after b{color:var(--ink);font-weight:500}
+.msgw p{font-size:14px;line-height:20px;padding:2px 0 10px;text-wrap:pretty}
+.msgw .s-row{padding-top:2px}
+.well .hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-6px -8px 0 0}
+.well .hrow h3{margin:0}
+.tb{min-height:44px;padding:0 8px;border-radius:12px;font:650 14px/20px var(--f-ui);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.dl li{align-items:flex-start}
+.dl b small{display:block;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.dl .nt b{font-weight:400;text-align:left;flex:1;white-space:pre-wrap}
+.dl .nt{flex-direction:column;gap:2px}
+.sheet .row2{display:flex;gap:8px;margin-top:24px}
+.sheet .row2 .act{flex:1 1 0;height:52px;border-radius:16px}
+.sheet .row2 .qb{height:52px;border-radius:16px}
+.sheet .kv{margin-top:16px}
+.sheet .kv b{font-weight:650}
+.sheet .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;border-radius:16px;text-align:left;font-weight:500;line-height:20px}
+@media (hover:hover){.sheet .mi:hover{background:var(--hover)}}
+/* loading: every block keeps its own box and breathes (shared 9.8) */
+@keyframes breathe{to{opacity:.35}}
+.loading .sk{color:transparent!important;border-radius:8px;background:var(--field);box-shadow:none;animation:breathe calc(1.3s*var(--k)) ease-in-out infinite alternate}
+.loading .sk>*{visibility:hidden}
+.loading .fld.sk{border-radius:16px}
+.loading .adh.sk{border-radius:22px}
+.loading #main,.loading .res,.loading .bar{pointer-events:none}
+.loading .more{opacity:0}
+.loading .who .sk{display:inline-block;min-width:200px}
+.failed .res,.failed .bar{display:none}
+.rm .sheet *{transition:none!important}
+@media (max-width:1023px){.res.open .side{opacity:0}}
+@media (max-width:359px){.res{padding-left:16px}.side{display:none}.hn{font-size:24px;line-height:28px}.vt{font-size:20px;line-height:26px}.bar .qb{padding:0 14px}}
+
+.brand{display:none;font:750 20px/24px var(--f-display);letter-spacing:-.03em;color:var(--ink-sky)}
+
+.f>.hlp{padding:0 16px}
+.fg .f>.msg{padding-bottom:2px}
+.away .bar{display:none}
+
+.vt:focus{outline:0}
+
+@media (min-width:1024px){
+  .dock{left:16px;top:16px;bottom:16px;transform:none;width:216px;flex-direction:column;justify-content:flex-start;gap:4px;border-radius:28px;padding:84px 12px 12px}
+  .dock button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 14px;border-radius:16px;font-size:15px}
+  .dock .thumb{border-radius:16px}
+  .dock button:last-of-type{margin-top:auto}
+  .brand{display:block;position:absolute;z-index:21;left:42px;top:44px}
+  .dock .ib{display:contents}
+  .dock .bdg{position:static;order:3;margin-left:auto}
+  .sheet{left:auto;right:24px;top:24px;bottom:24px;width:372px;margin:0;max-height:none;padding:32px;transform:translateX(40px)}
+  h1{font-size:48px;line-height:52px;letter-spacing:-.03em}
+  .date{display:block;font-size:16px;line-height:24px}
+  .proto{left:auto;right:0;top:24px}
+  .proto>button{border-left:1px dashed #111;border-right:0;border-radius:6px 0 0 6px}
+  .proto>button::after{inset:-6px 0 -6px -22px}
+  .proto .pp{top:0}
+  /* Check-in in the shell: the form (then the verdict) on the left, the last check-in on the right, 960 px at most; open sky past it */
+  .head{display:flex;align-items:center;gap:12px;min-height:52px;padding:0}
+  .head h1{flex:none}
+  .head .pn{margin:4px 0 0}
+  .bk1{display:none}
+  .bk2{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 10px;border-radius:22px;font:500 15px/20px var(--f-ui);color:var(--ink);--tint:var(--g1);--sh:none}
+  .who{font-size:16px;line-height:24px;min-height:44px;margin:4px 0 0;gap:0 12px}
+  .who .nm{display:none}
+  .veil{background:linear-gradient(90deg,var(--veil) 0,var(--veil) calc(288px + min(960px,100vw - 264px)),transparent calc(568px + min(960px,100vw - 264px)))}
+  .app{max-width:none}
+  .col{inset:24px 16px 0 248px}
+  #scroll{padding-bottom:24px}
+  .offl p{margin:8px 0 0}
+  .deck{margin-top:12px;max-width:960px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 16px;align-items:start}
+  .lc{display:block;grid-area:1/1}
+  .res{grid-area:1/2;position:sticky;top:0;padding:24px}
+  /* the bar's bottom edge sits on the sidebar's, 16 px from the window's edge, stuck or at the end of the page (the offset counts from the scroller's bottom padding) */
+  .focus #scroll{padding-bottom:16px}
+  .bar{margin-top:12px;bottom:0;justify-content:space-between}
+  .bar .act,.bar .qb{height:56px}
+  .bar .a-go{flex:0 1 300px}
+  .bar .qb{padding:0 28px}
+  .hero{display:block;min-height:0}
+  .hn{font-size:40px;line-height:44px}
+  .hsb{margin-top:4px}
+  .side,.more{display:none}
+  .fold{grid-template-rows:1fr;opacity:1;visibility:visible;padding-right:0}
+  .well{padding:16px}
+  .well .hrow{margin:-8px -8px 0 0}
+  .vd{padding:20px}
+  .vt{font-size:28px;line-height:32px}
+  .s-row .act,.s-row .qb{height:56px;border-radius:16px;font-size:16px}
+  .s-row .act{flex:1 1 220px}
+  .strip{padding:0 8px 0 12px}
+  .standin{inset:24px 16px 24px 248px;padding:0}
+  .standin .panel{max-width:620px;padding:32px}
+  .sheet .row2{margin-top:auto;padding-top:24px}
+  .sheet{display:flex;flex-direction:column}
+}
+@media (min-width:1024px) and (max-width:1279px){.deck{grid-template-columns:minmax(0,1fr) 320px}}
+
+
+/* ================= New client intake (S08), direction F: "the working, shown" (O426). Everything above is the approved check-in prototype's CSS, copied
+   unchanged (tokens, sky, veil, glass, press, segmented control, rolling counts, wells, the field well, the accordion, the adherence stops, the action bar,
+   the results pane and its fold, the sheet, the dock and the sidebar shell, reduced motion). Copied from Tools: the labelled slider (9.35). Written from
+   shared 9.54: the confirm dialog. New here: the choice with nothing chosen, the switch row, the chips, the signature pad, the path chart, the save chip,
+   the step control, the lines of the working. ================= */
+.secs{display:flex}
+.secs button{flex:1 1 0;padding:0 6px}
+.ch.secs{padding:3px}
+.ch button{min-height:34px}
+.ch .thumb{transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui),opacity var(--t-move)}
+.sl{position:relative;height:44px;touch-action:pan-y;transition:opacity var(--t-move)}
+.sl .rail{position:absolute;left:14px;right:14px;top:19px;height:6px;border-radius:3px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px var(--rule)}
+.sl .fill{position:absolute;top:0;bottom:0;left:calc(var(--a,0)*100%);right:calc((1 - var(--b,0))*100%);border-radius:3px;background:var(--lens)}
+.sl .tks{position:absolute;left:14px;right:14px;top:0;height:0}
+.sl .tk{position:absolute;top:10px;left:calc(var(--x)*100%);width:2px;height:6px;margin-left:-1px;border-radius:1px;background:var(--ink-2)}
+.sl .tk.fl{top:28px;background:var(--flag)}
+.sl .knob{position:absolute;top:8px;left:calc(var(--v,0)*(100% - 28px));width:28px;height:28px;border-radius:50%;background:var(--lens);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 6px 14px -6px rgba(0,0,0,.45);pointer-events:none;transition:scale var(--t-rel) var(--sp-ui)}
+.sl .knob::after{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--on-lens)}
+.sl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;-webkit-appearance:none;appearance:none;background:none}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:44px}
+.sl input::-moz-range-thumb{width:28px;height:44px;border:0}
+.sl input:active{cursor:grabbing}
+.sl:has(input:active) .knob{scale:1.14}
+.sl:has(input:focus-visible) .knob{outline:2px solid var(--focus);outline-offset:3px}
+.sl.glide .knob{transition:left var(--t-ui) var(--sp-ui),scale var(--t-rel) var(--sp-ui)}
+.sl.glide .fill{transition:left var(--t-ui) var(--sp-ui),right var(--t-ui) var(--sp-ui)}
+.sl.off,.ends.off,.ch.off{opacity:.4;pointer-events:none}
+/* the confirm dialog (shared 9.54) */
+.scrim2{position:absolute;inset:0;z-index:60;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move)}
+.dlg{position:absolute;z-index:61;left:50%;top:50%;width:min(360px,calc(100% - 32px));border-radius:28px;padding:24px;transform:translate(-50%,-46%) scale(.96);opacity:0;visibility:hidden;transition:transform calc(180ms*var(--k)) cubic-bezier(.5,0,.9,.4),opacity calc(180ms*var(--k)),visibility 0s calc(180ms*var(--k))}
+.dopen .scrim2{opacity:1;pointer-events:auto}
+.dopen .dlg{transform:translate(-50%,-50%);opacity:1;visibility:visible;transition:transform var(--t-card) var(--sp-card),opacity var(--t-move)}
+.dlg h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+.dlg p{margin-top:6px;font-size:15px;line-height:22px;color:var(--ink-2);text-wrap:pretty}
+.dlg .row2{display:flex;gap:8px;margin-top:20px}
+.dlg .row2>*{flex:1 1 0;height:48px;border-radius:14px;font-size:15px}
+.a-no{background:var(--flag);color:var(--base);font-weight:650}
+
+/* ---- the head: close, title, the draft's save state; the line under the title; the resumed note ---- */
+.head{gap:8px}
+.savec{display:flex;align-items:center;gap:6px;min-height:44px;font:500 13px/20px var(--f-ui);color:var(--ink-sky);white-space:nowrap}
+.savec .i{width:16px;height:16px;stroke-width:2.2}
+.savec.bad{color:var(--flag)}
+.savec button{min-height:44px;padding:0 4px;font-weight:650;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.savec .dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:breathe calc(.6s*var(--k)) ease-in-out infinite alternate}
+.who{min-height:24px}
+.offl.on{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+
+/* ---- form parts ---- */
+.x2{display:grid;gap:8px}
+.x2>*{min-width:0}
+.fld input[type=date]{-webkit-appearance:none;appearance:none}
+.fld input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
+[data-theme=dark] .fld input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1)}
+.well .hrow .ch{margin:0 0 2px}
+.bad>.seg{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent)}
+#l-sex .req{margin-left:3px}
+.tb{min-width:44px}
+.swr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:6px 0;border-top:1px solid var(--rule);width:100%;text-align:left}
+.swr:first-of-type{border-top:0}
+.swr b{display:block;font:500 16px/20px var(--f-ui)}
+.swr small{display:block;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.swr i{flex:none;position:relative;width:48px;height:28px;border-radius:14px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px var(--rule);transition:background-color var(--t-move)}
+.swr i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--ink-2);transition:transform var(--t-ui) var(--sp-ui),background-color var(--t-move)}
+.swr[aria-checked=true] i{background:var(--lens)}
+.swr[aria-checked=true] i::after{transform:translateX(20px);background:var(--on-lens)}
+.swr:focus-visible{outline-offset:2px;border-radius:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 4px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;font:500 14px/20px var(--f-ui);color:var(--ink-2);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color var(--t-move),color var(--t-fade) linear,transform var(--t-rel) var(--sp-ui)}
+.chip .i{width:0;height:16px;stroke-width:2.4;opacity:0;transition:width var(--t-ui) var(--sp-ui),opacity var(--t-fade) linear}
+.chip[aria-pressed=true]{background:var(--lens);color:var(--on-lens);font-weight:650;box-shadow:none}
+.chip[aria-pressed=true] .i{width:16px;opacity:1}
+.chip:focus-visible{outline-offset:2px}
+.chip.use{margin-top:8px;color:var(--ink);font-weight:650}
+.ban{display:grid;gap:8px}
+.ban:empty{display:none}
+.bn{display:flex;gap:8px;border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--c) 62%,transparent);font-size:14px;line-height:20px;text-wrap:pretty;animation:drop var(--t-move) cubic-bezier(.22,1,.36,1)}
+.bn .i{color:var(--c);width:16px;height:16px;stroke-width:2.2;margin-top:2px}
+.bn b{display:block;color:var(--c);font-weight:650}
+.sig{position:relative;height:160px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);overflow:hidden;touch-action:none;cursor:crosshair}
+.sig canvas{position:absolute;inset:0;width:100%;height:100%}
+.sig::before{content:"";position:absolute;left:24px;right:24px;bottom:44px;border-top:1px dashed var(--rule)}
+.sig p{position:absolute;left:24px;bottom:16px;font:400 12px/16px var(--f-ui);color:var(--ink-2);pointer-events:none}
+.sig.bad{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent)}
+.sig:focus-visible{outline-offset:2px}
+.rv .kv b{font-weight:500}
+/* the path chart in the review: today's weight, the path ahead, the goal and its date. A pace past the recommendation draws in the flag colour, the recommended path beside it */
+.jc{display:block;width:100%;overflow:visible}
+.jc .ax{stroke:var(--rule);stroke-width:1}
+.jc .pa{fill:none;stroke:var(--lens);stroke-width:2;stroke-linecap:round;stroke-dasharray:.012 .028}
+.jc .pa.hot{stroke:var(--flag)}
+.jc .rec{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:2 5;opacity:.7}
+.jc circle.rec{fill:var(--ink-2);stroke:none;opacity:.7}
+.jc .dt{fill:var(--lens)}
+.jc .gl{fill:var(--g2f);stroke:var(--lens);stroke-width:2}
+.jc .gl.hot{stroke:var(--flag)}
+.jc text{font:500 12px/16px var(--f-ui);fill:var(--ink-2);font-variant-numeric:tabular-nums}
+.jc text.b{fill:var(--ink);font-weight:650}
+.jc .wipe{transition:width calc(700ms*var(--k)) var(--out)}
+.jnote{font:400 14px/20px var(--f-ui);color:var(--ink-2);text-wrap:pretty}
+/* the step control: five names under the title, from 1024 px */
+.steps{display:none}
+.steps button{gap:6px;min-height:36px;padding:0 14px;font-size:14px}
+.steps button[aria-disabled=true]{opacity:.45;cursor:default}
+.steps .i{width:14px;height:14px;stroke-width:2.6}
+.toast{position:absolute;z-index:70;left:50%;bottom:calc(var(--safe-b) + 96px);transform:translate(-50%,16px);opacity:0;visibility:hidden;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 20px 0 16px;border-radius:24px;font:500 15px/20px var(--f-ui);white-space:nowrap;transition:transform var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition-delay:0s}
+.toast .i{width:18px;height:18px;stroke-width:2.4}
+.loading .x .well,.loading .x .fld{pointer-events:none}
+
+/* ---- the working: Tools' results pane (shared 9.34), holding the calculation line by line. Each line is a way back to the step that sets it ---- */
+.res .bk{position:absolute;inset:1px;border-radius:inherit;background:var(--bar);opacity:0;transition:opacity var(--t-move);pointer-events:none}
+.res.stuck .bk{opacity:1}
+.wk .hn{font-variant-numeric:normal}
+.lr.wr{min-height:48px;margin:0;width:100%;padding:6px 0;border-radius:0;border-top:1px solid var(--rule)}
+.lr.wr:first-child{border-top:0}
+.lr.wr b{font:500 15px/20px var(--f-ui)}
+.wr em{flex:none;font:500 15px/20px var(--f-ui);font-style:normal;white-space:nowrap;transition:color var(--t-move)}
+.wr em .roll{font-weight:inherit}
+.wr.wait em{color:var(--ink-2)}
+.wr.sum{border-top-color:color-mix(in srgb,var(--ink) 38%,transparent)}   /* a total: the rule above it is the ledger's */
+.wr.cur b,.wr.cur em{font-weight:650}
+.wr.low em{color:var(--flag)}
+.wr[aria-disabled=true]{cursor:default}
+.lr.wr:focus-visible{outline-offset:2px;border-radius:8px}
+@media (hover:hover){.lr.wr:not([aria-disabled=true]):hover{background:var(--hover)}}
+.wk .lines{display:grid;gap:4px;margin-top:10px}
+.wk .lines:empty{display:none}
+.wk .lines .kind{font-size:14px;line-height:20px;align-items:flex-start}
+.wk .lines .kind .i{margin-top:2px}
+
+@media (max-width:1023px){
+  .wk{position:sticky;top:0;z-index:6}
+  .wk.open{position:relative}
+  .wk .hero{min-height:56px}
+  .wk .fold>div{padding-top:8px}
+  .dlg,.scrim2{position:fixed}
+}
+@media (max-width:359px){.chip{padding:0 10px}}
+@media (min-width:1024px){
+  .head{gap:12px;max-width:1040px}
+  .head #bX{order:9}
+  .head .savec{margin-left:auto;font-size:14px}
+  .who{font-size:16px;line-height:24px;min-height:24px;margin:0}
+  .steps{display:inline-flex;margin-top:12px}
+  .deck{max-width:1040px;margin-top:16px}
+  .bar .a-go{margin-left:auto}
+  .well{padding:16px}
+  .toast{bottom:32px;left:calc(248px + min(520px,(100vw - 264px)/2))}
+  .wk{padding:24px}
+  .wk .hn{font-size:40px;line-height:44px}
+  .wk .fold>div{padding-top:12px}
+}
+</style>
+</head>
+
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="sky-in">
+    <div class="pool sun" id="sun"></div>
+    <div class="pool cool" id="cool"></div>
+  </div>
+  <div class="veil"></div>
+  <div class="grain"></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M4.500 12h15M13.500 6l6 6-6 6"/></symbol>
+<symbol id="i-today" viewBox="0 0 24 24"><path d="M3.500 6.500l1.800 1.800L8.500 5M3.500 13l1.800 1.800L8.500 11.500M12 7h8.500M12 13.500h8.500M4 19.500h16.500"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.500 13.500l2.600-7.900a1.500 1.500 0 011.400-1.100h9a1.500 1.500 0 011.400 1.100l2.600 7.900v4.500a1.500 1.500 0 01-1.500 1.500H5A1.500 1.500 0 013.500 18zM3.500 13.500h5l1 2.500h5l1-2.500h5"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M3.500 7h9M17.500 7h3M3.500 17h3M11.500 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.300 19c1.100-2.300 3.200-3.500 5.700-3.500s4.600 1.200 5.700 3.500"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10.500h10a1.500 1.500 0 011.500 1.500v6a1.500 1.500 0 01-1.500 1.500H7A1.500 1.500 0 015.500 18v-6A1.500 1.500 0 017 10.500zM8.500 10.500V8a3.500 3.500 0 017 0v2.500"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.500h7l4 4V20a.500.500 0 01-.500.500h-10.500a.500.500 0 01-.500-.500V4a.500.500 0 01.500-.500zM14 3.500v4h4M9.500 12.500h5M9.500 16h5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.500 8.500h3l1.500-2.500h6l1.500 2.500h3a1 1 0 011 1v8.500a1 1 0 01-1 1h-15a1 1 0 01-1-1V9.500a1 1 0 011-1z"/><circle cx="12" cy="13.500" r="3.500"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><path d="M5 4.500h14a.500.500 0 01.500.500v14a.500.500 0 01-.500.500H5a.500.500 0 01-.500-.500V5a.500.500 0 01.500-.500zM4.500 16l4.500-4.500 4 4 2.500-2.500 4 4"/><circle cx="15.500" cy="8.500" r="1.500"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.500 7V4.500h5V7M7 7l.800 12.500h8.400L17 7M10 10.500v6M14 10.500v6"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M7 3.500v6.500a2.500 2.500 0 005 0V3.500M9.500 3.500v17M17 20.500v-7c-1.700-.500-2.500-2-2.500-4.500 0-3 1-5 2.500-5.500z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.700a2.500 2.500 0 114 2c-.900.600-1.500 1.100-1.500 2.100M12 16.400v.2"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3.500L5.500 13.500H11l-1 7 7.500-10H12z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 11.900v.2"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M19.500 12h-15M10.500 6l-6 6 6 6"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 20.500V4M6 5.500c4-2 6.500 2 11.500 0v7.500c-5 2-7.500-2-11.500 0"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.500l8.500 15h-17zM12 10v4.500M12 17v.2"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.500s-7.500-4.400-7.500-9.700A4.300 4.300 0 0112 7.300a4.300 4.300 0 017.500 2.500c0 5.300-7.500 9.700-7.500 9.700z"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M6 4.500h12A1.500 1.500 0 0119.500 6v12a1.500 1.500 0 01-1.500 1.500H6A1.500 1.500 0 014.500 18V6A1.500 1.500 0 016 4.500zM8.500 9a5 5 0 017 0M12 11.500l1.500-2"/></symbol>
+<symbol id="i-tape" viewBox="0 0 24 24"><path d="M3.500 9.500h17v5h-17zM7 9.500v2.500M10.500 9.500v2M14 9.500v2.500M17.500 9.500v2"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3.500 12.500h4l2-5 3.500 10 2.500-5h5"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.500 19.500l1-4L16 5l3 3L8.500 18.500zM14 7l3 3"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 8.500h9a.500.500 0 01.500.500v10a.500.500 0 01-.500.500H9a.500.500 0 01-.500-.500V9a.500.500 0 01.500-.500zM5.500 15.500V5a.500.500 0 01.500-.500h9"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.500 19.500l1.200-4A7.500 7.500 0 1112 19.500a7.400 7.400 0 01-3.500-.900z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M5 5.500h14M5 10.500h14M5 15.500h8"/></symbol>
+</defs></svg>
+<div class="app no-t focus" id="app">
+  <span class="brand" aria-hidden="true">GymOS</span>
+  <main class="col t" id="col" aria-labelledby="ttl">
+    <div id="scroll">
+      <header class="head">
+        <button class="hb glass" data-press="in" id="bX" data-e="close" aria-label="Close new client"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <h1 id="ttl">New client</h1>
+        <p class="savec" id="save" role="status"></p>
+      </header>
+      <p class="who" id="who"></p>
+      <div class="offl" id="offl" role="status"><div><p><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span id="offT">Draft resumed, saved 2 days ago. The signature is taken again at the end.</span></p></div></div>
+      <div id="stage"></div>
+    </div>
+  </main>
+  <section class="standin" id="standin" hidden></section>
+  <nav class="dock seg glass g2 no-t" aria-label="Main" id="dock">
+    <span class="thumb"></span>
+    <button data-press="in" data-view="Today"><svg class="i" aria-hidden="true"><use href="#i-today"/></svg>Today</button>
+    <button data-press="in" data-view="Clients" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Clients</button>
+    <button data-press="in" data-view="Inbox" aria-label="Inbox, 4 unread"><span class="ib"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="bdg" aria-hidden="true">4</span></span><span aria-hidden="true">Inbox</span></button>
+    <button data-press="in" data-view="Tools"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Tools</button>
+    <button data-press="in" data-view="Account"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Account</button>
+  </nav>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet glass g3" id="sh" role="dialog" aria-modal="true" aria-labelledby="shT" aria-describedby="shH"></div>
+<div class="scrim2" id="scrim2"></div>
+<div class="dlg glass g3" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlT" aria-describedby="dlP"></div>
+<p class="toast glass g3" id="toast" role="status"></p>
+<div class="sr" aria-live="polite" id="live"></div>
+<div class="sr" role="alert" id="alertR"></div>
+
+<div class="proto" id="proto">
+  <button aria-expanded="false" aria-controls="pp" aria-label="Prototype controls">proto</button>
+  <div class="pp" id="pp" hidden>
+    <b>prototype controls</b>
+    <button data-p="theme">Theme: light</button>
+    <button data-p="replay">Replay entrance</button>
+    <button data-p="loading" aria-pressed="false">State: loading a draft</button>
+    <button data-p="error" aria-pressed="false">State: can't load the draft</button>
+    <hr>
+    <b>the form</b>
+    <button data-p="empty">Start again, empty</button>
+    <button data-p="fill">Fill this step</button>
+    <button data-p="all">Fill everything, go to Review</button>
+    <button data-p="invalid">Continue with problems</button>
+    <button data-p="sign">Sign / clear the signature</button>
+    <button data-p="long" aria-pressed="false">A long name</button>
+    <button data-p="open">Phone: open or fold the working</button>
+    <hr>
+    <b>goal and safety</b>
+    <button data-p="goal">Goal: none</button>
+    <button data-p="maintain">Maintain, no target yet</button>
+    <button data-p="floor" aria-pressed="false">Below the sex floor</button>
+    <button data-p="beyond" aria-pressed="false">Beyond the recommended pace</button>
+    <button data-p="med" aria-pressed="false">The medical gate</button>
+    <button data-p="preg" aria-pressed="false">Pregnancy</button>
+    <button data-p="nodob" aria-pressed="false">Continue with no date of birth</button>
+    <hr>
+    <b>drafts</b>
+    <button data-p="slowsave" aria-pressed="false">Saving takes 3 s</button>
+    <button data-p="savefail" aria-pressed="false">Draft save fails</button>
+    <button data-p="resumed" aria-pressed="false">A draft resumed</button>
+    <button data-p="clients">The Continue row on Clients</button>
+    <button data-p="closeq">The close question</button>
+    <hr>
+    <b>create</b>
+    <button data-p="createfail">Next create: works</button>
+    <button data-p="create">Fill, sign and create</button>
+    <hr>
+    <button data-p="slow" aria-pressed="false">Slow motion (5x)</button>
+    <button data-p="rm" aria-pressed="false">Reduced motion</button>
+    <button data-p="reset">Reset</button>
+    <label>Time of day <span id="pTime"></span><input type="range" id="time" min="5" max="22" step="0.25"></label>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const root=document.documentElement,body=document.body,app=$('#app'),col=$('#col'),scroll=$('#scroll'),stage=$('#stage'),dock=$('#dock'),sh=$('#sh');
+const mqDesk=matchMedia('(min-width:1024px)');
+const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S,main,bar;
+/* ---- motion: the reference's springs, sampled into linear() (shared 10.1) ---- */
+const K=()=>S.slow?5:1,T=ms=>ms*K();
+function spring(k,c){const w0=Math.sqrt(k),z=c/(2*w0),wd=w0*Math.sqrt(1-z*z),f=t=>1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+z*w0/wd*Math.sin(wd*t));
+  let end=0;for(let t=0;t<1.5;t+=.004)if(Math.abs(1-f(t))>.002)end=t;end+=.004;
+  const pts=[];for(let i=0;i<=40;i++)pts.push(+f(end*i/40).toFixed(4));pts[40]=1;
+  return {dur:Math.round(end*1000),ease:CSS.supports('transition-timing-function','linear(0,1)')?`linear(${pts})`:'cubic-bezier(.3,1.3,.55,1)'}}
+const SP={ui:spring(380,32),layout:spring(260,28)},OUT='cubic-bezier(.22,1,.36,1)',IN='cubic-bezier(.5,0,.9,.4)',CARD={dur:440,ease:'cubic-bezier(.3,1.4,.5,1)'};
+root.style.setProperty('--sp-ui',SP.ui.ease);root.style.setProperty('--sp-lay',SP.layout.ease);
+function anim(el,kf,o={}){let dur=o.dur||220,ease=o.ease||OUT,delay=o.delay||0;if(!el)return Promise.resolve();
+  if(S.rm){if(!kf.some(k=>'opacity' in k))return Promise.resolve();kf=kf.map(k=>'opacity' in k?{opacity:k.opacity,offset:k.offset}:{offset:k.offset});dur=120;ease='linear';delay=0}
+  else{dur*=K();delay*=K()}
+  return el.animate(kf,{duration:dur,easing:ease,delay,fill:o.fill||'backwards'}).finished.catch(()=>{})}
+function thumb(seg){const t=$('.thumb',seg),b=$('[aria-pressed=true],[aria-current=page]',seg);if(!t)return;
+  if(!b){t.style.opacity=0;return}
+  const was=t.style.opacity==='0';if(was)t.style.transition='none';
+  t.style.width=b.offsetWidth+'px';t.style.height=b.offsetHeight+'px';t.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`;if(was){t.offsetWidth;t.style.transition=''}t.style.opacity=1}
+const thumbs=()=>$$('.seg').forEach(s=>s.getClientRects().length&&thumb(s));
+const say=t=>$('#live').textContent=t;
+const NF=new Intl.NumberFormat('en-PK',{maximumFractionDigits:0}),N1=new Intl.NumberFormat('en-PK',{maximumFractionDigits:1}),MINUS='−',NB=' ';
+let ready=false;
+function num(el,v,cut){if(!el)return;v=String(v);const old=el.dataset.v;if(old===v)return;el.dataset.v=v;const nx=document.createElement('span');nx.textContent=v;
+  if(old===undefined||!ready||cut||S.rm){el.replaceChildren(nx);return}
+  const n=s=>parseFloat(s.replace(MINUS,'-').replace(/[^\d.-]/g,'')),prev=el.lastElementChild,dir=n(v)<n(old)?1:-1;
+  $$('span',el).forEach(s=>s!==prev&&s.remove());el.prepend(nx);
+  anim(prev,[{transform:'none',opacity:1},{transform:`translateY(${dir*80}%)`,opacity:0}],{dur:200,ease:IN,fill:'both'}).then(()=>prev.remove());
+  anim(nx,[{transform:`translateY(${-dir*80}%)`,opacity:0},{transform:'none',opacity:1}],{dur:260})}
+/* a slot's words change: the new words rise in on the layout spring */
+function put(el,html,key=html){if(!el||el.dataset.key===key)return;const first=el.dataset.key===undefined;el.dataset.key=key;el.innerHTML=html;if(!first&&ready)anim(el,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],SP.layout)}
+
+/* ---- FIXTURE. The demo client, and FX: every energy figure, weekly change, warning and protein target, printed as the shipped code returned it
+   (packages/app/src/lib/goal-preview.ts buildGoalPreview, lib/pace-control.ts buildPaceControlView, packages/core computeTargets), run on 2026-12-20 for a
+   165 cm, 78 kg body born 12 Mar 1994, both sexes, the five activity levels, the four goals, the three paces and the calorie slider in 50 kcal steps.
+   The UI computes nothing but the goal date, with the shipped arithmetic (estimateGoalWeeks: the weight to move over the weekly change). ---- */
+const FX={"F|1.2|LOSE":[32,1490,1788,800,1788,1200,[1609,1431,1342],[[1609,"−0.16 kg/wk","2028-03-02",63,0,172,0],[1431,"−0.32 kg/wk","2027-07-27",32,0,172,0],[1342,"−0.41 kg/wk","2027-06-09",25,0,172,0]],[[800,"−0.9 kg/wk","2027-03-08",12,3,95,0],[850,"−0.85 kg/wk","2027-03-13",12,3,100,0],[900,"−0.81 kg/wk","2027-03-17",13,3,106,0],[950,"−0.76 kg/wk","2027-03-23",14,3,112,0],[1000,"−0.72 kg/wk","2027-03-28",14,3,118,0],[1050,"−0.67 kg/wk","2027-04-04",15,3,124,0],[1100,"−0.63 kg/wk","2027-04-11",16,3,125,0],[1150,"−0.58 kg/wk","2027-04-20",18,3,125,0],[1200,"−0.53 kg/wk","2027-05-02",19,2,125,0],[1250,"−0.49 kg/wk","2027-05-12",21,2,172,0],[1300,"−0.44 kg/wk","2027-05-29",23,2,172,0],[1350,"−0.4 kg/wk","2027-06-13",25,1,172,0],[1400,"−0.35 kg/wk","2027-07-08",29,1,172,0],[1450,"−0.31 kg/wk","2027-08-03",33,1,172,0],[1500,"−0.26 kg/wk","2027-09-16",39,1,172,0],[1550,"−0.22 kg/wk","2027-11-04",46,1,172,0],[1600,"−0.17 kg/wk","2028-02-05",59,1,172,0],[1650,"−0.13 kg/wk","2028-06-11",77,1,172,0],[1700,"−0.08 kg/wk","2029-05-13",125,1,172,0],[1750,"−0.03 kg/wk","2033-05-11",334,1,172,0]]],"F|1.2|RECOMP":[32,1490,1788,800,1788,1200,[1699,1609,1520],[[1699,"−0.08 kg/wk","2027-06-13",25,0,156,0],[1609,"−0.16 kg/wk","2027-03-18",13,0,156,0],[1520,"−0.24 kg/wk","2027-02-17",9,0,156,0]],[[800,"−0.9 kg/wk","2027-01-05",3,3,95,0],[850,"−0.85 kg/wk","2027-01-06",3,3,100,0],[900,"−0.81 kg/wk","2027-01-07",3,3,106,0],[950,"−0.76 kg/wk","2027-01-08",3,3,112,0],[1000,"−0.72 kg/wk","2027-01-09",3,3,118,0],[1050,"−0.67 kg/wk","2027-01-10",3,3,124,0],[1100,"−0.63 kg/wk","2027-01-12",4,3,125,0],[1150,"−0.58 kg/wk","2027-01-14",4,3,125,0],[1200,"−0.53 kg/wk","2027-01-16",4,2,156,0],[1250,"−0.49 kg/wk","2027-01-18",5,2,156,0],[1300,"−0.44 kg/wk","2027-01-21",5,2,156,0],[1350,"−0.4 kg/wk","2027-01-24",5,2,156,0],[1400,"−0.35 kg/wk","2027-01-29",6,2,156,0],[1450,"−0.31 kg/wk","2027-02-04",7,2,156,0],[1500,"−0.26 kg/wk","2027-02-12",8,2,156,0],[1550,"−0.22 kg/wk","2027-02-22",10,1,156,0],[1600,"−0.17 kg/wk","2027-03-13",12,1,156,0],[1650,"−0.13 kg/wk","2027-04-07",16,1,156,0],[1700,"−0.08 kg/wk","2027-06-13",25,1,156,0],[1750,"−0.03 kg/wk","2028-03-31",67,1,156,0]]],"F|1.2|MAINTAIN":[32,1490,1788,1645,1931,1200,[1788,1788,1788],[[1788,"0 kg/wk",null,null,0,125,0],[1788,"0 kg/wk",null,null,0,125,0],[1788,"0 kg/wk",null,null,0,125,0]],[[1650,"−0.13 kg/wk","2026-12-20",0,2,125,0],[1700,"−0.08 kg/wk","2026-12-20",0,2,125,0],[1750,"−0.03 kg/wk","2026-12-20",0,2,125,0],[1800,"+0.01 kg/wk","2026-12-20",0,2,125,0],[1850,"+0.06 kg/wk","2026-12-20",0,2,125,0],[1900,"+0.1 kg/wk","2026-12-20",0,2,125,0]]],"F|1.2|GAIN":[32,1490,1788,1788,2324,1200,[1878,1967,2056],[[1878,"+0.08 kg/wk","2027-12-05",50,0,140,0],[1967,"+0.16 kg/wk","2027-06-13",25,0,140,0],[2056,"+0.24 kg/wk","2027-04-16",17,0,140,0]],[[1800,"+0.01 kg/wk","2034-08-20",400,1,140,0],[1850,"+0.06 kg/wk","2028-03-31",67,1,140,0],[1900,"+0.1 kg/wk","2027-09-26",40,1,140,0],[1950,"+0.15 kg/wk","2027-06-25",27,1,140,0],[2000,"+0.19 kg/wk","2027-05-17",22,1,140,0],[2050,"+0.24 kg/wk","2027-04-16",17,1,140,0],[2100,"+0.28 kg/wk","2027-03-30",15,2,140,0],[2150,"+0.33 kg/wk","2027-03-15",13,2,140,0],[2200,"+0.37 kg/wk","2027-03-06",11,2,140,0],[2250,"+0.42 kg/wk","2027-02-25",10,2,140,0],[2300,"+0.47 kg/wk","2027-02-18",9,2,140,0]]],"F|1.375|LOSE":[32,1490,2049,800,2049,1200,[1844,1639,1537],[[1844,"−0.19 kg/wk","2027-12-24",53,0,172,0],[1639,"−0.37 kg/wk","2027-06-28",28,0,172,0],[1537,"−0.47 kg/wk","2027-05-18",22,0,172,0]],[[800,"−1.14 kg/wk","2027-02-20",9,3,95,0],[850,"−1.09 kg/wk","2027-02-23",10,3,100,0],[900,"−1.04 kg/wk","2027-02-26",10,3,106,0],[950,"−1 kg/wk","2027-02-28",10,3,112,0],[1000,"−0.95 kg/wk","2027-03-04",11,3,118,0],[1050,"−0.91 kg/wk","2027-03-07",11,3,124,0],[1100,"−0.86 kg/wk","2027-03-12",12,3,125,0],[1150,"−0.82 kg/wk","2027-03-16",13,3,125,0],[1200,"−0.77 kg/wk","2027-03-21",13,2,125,0],[1250,"−0.73 kg/wk","2027-03-26",14,2,172,0],[1300,"−0.68 kg/wk","2027-04-02",15,2,172,0],[1350,"−0.64 kg/wk","2027-04-09",16,2,172,0],[1400,"−0.59 kg/wk","2027-04-18",17,2,172,0],[1450,"−0.54 kg/wk","2027-04-29",19,2,172,0],[1500,"−0.5 kg/wk","2027-05-09",20,2,172,0],[1550,"−0.45 kg/wk","2027-05-25",23,1,172,0],[1600,"−0.41 kg/wk","2027-06-09",25,1,172,0],[1650,"−0.36 kg/wk","2027-07-03",28,1,172,0],[1700,"−0.32 kg/wk","2027-07-27",32,1,172,0],[1750,"−0.27 kg/wk","2027-09-06",38,1,172,0],[1800,"−0.23 kg/wk","2027-10-21",44,1,172,0],[1850,"−0.18 kg/wk","2028-01-13",56,1,172,0],[1900,"−0.14 kg/wk","2028-05-03",72,1,172,0],[1950,"−0.09 kg/wk","2029-02-05",112,1,172,0],[2000,"−0.04 kg/wk","2031-10-05",250,1,172,0]]],"F|1.375|RECOMP":[32,1490,2049,800,2049,1200,[1947,1844,1742],[[1947,"−0.09 kg/wk","2027-05-25",23,0,156,0],[1844,"−0.19 kg/wk","2027-03-04",11,0,156,0],[1742,"−0.28 kg/wk","2027-02-08",8,0,156,0]],[[800,"−1.14 kg/wk","2027-01-02",2,3,95,0],[850,"−1.09 kg/wk","2027-01-02",2,3,100,0],[900,"−1.04 kg/wk","2027-01-03",2,3,106,0],[950,"−1 kg/wk","2027-01-03",2,3,112,0],[1000,"−0.95 kg/wk","2027-01-04",3,3,118,0],[1050,"−0.91 kg/wk","2027-01-05",3,3,124,0],[1100,"−0.86 kg/wk","2027-01-06",3,3,125,0],[1150,"−0.82 kg/wk","2027-01-07",3,3,125,0],[1200,"−0.77 kg/wk","2027-01-08",3,2,156,0],[1250,"−0.73 kg/wk","2027-01-09",3,2,156,0],[1300,"−0.68 kg/wk","2027-01-10",3,2,156,0],[1350,"−0.64 kg/wk","2027-01-11",4,2,156,0],[1400,"−0.59 kg/wk","2027-01-13",4,2,156,0],[1450,"−0.54 kg/wk","2027-01-15",4,2,156,0],[1500,"−0.5 kg/wk","2027-01-17",4,2,156,0],[1550,"−0.45 kg/wk","2027-01-21",5,2,156,0],[1600,"−0.41 kg/wk","2027-01-24",5,2,156,0],[1650,"−0.36 kg/wk","2027-01-28",6,2,156,0],[1700,"−0.32 kg/wk","2027-02-02",7,2,156,0],[1750,"−0.27 kg/wk","2027-02-10",8,1,156,0],[1800,"−0.23 kg/wk","2027-02-19",9,1,156,0],[1850,"−0.18 kg/wk","2027-03-08",12,1,156,0],[1900,"−0.14 kg/wk","2027-03-30",15,1,156,0],[1950,"−0.09 kg/wk","2027-05-25",23,1,156,0],[2000,"−0.04 kg/wk","2027-12-05",50,1,156,0]]],"F|1.375|MAINTAIN":[32,1490,2049,1885,2213,1200,[2049,2049,2049],[[2049,"0 kg/wk",null,null,0,125,0],[2049,"0 kg/wk",null,null,0,125,0],[2049,"0 kg/wk",null,null,0,125,0]],[[1900,"−0.14 kg/wk","2026-12-20",0,2,125,0],[1950,"−0.09 kg/wk","2026-12-20",0,2,125,0],[2000,"−0.04 kg/wk","2026-12-20",0,2,125,0],[2050,"0 kg/wk",null,null,0,125,0],[2100,"+0.05 kg/wk","2026-12-20",0,2,125,0],[2150,"+0.09 kg/wk","2026-12-20",0,2,125,0],[2200,"+0.14 kg/wk","2026-12-20",0,2,125,0]]],"F|1.375|GAIN":[32,1490,2049,2049,2663,1200,[2152,2254,2356],[[2152,"+0.09 kg/wk","2027-10-28",45,0,140,0],[2254,"+0.19 kg/wk","2027-05-17",22,0,140,0],[2356,"+0.28 kg/wk","2027-03-30",15,0,140,0]],[[2050,"0 kg/wk",null,null,1,140,0],[2100,"+0.05 kg/wk","2028-07-02",80,1,140,0],[2150,"+0.09 kg/wk","2027-10-28",45,1,140,0],[2200,"+0.14 kg/wk","2027-07-08",29,1,140,0],[2250,"+0.18 kg/wk","2027-05-25",23,1,140,0],[2300,"+0.23 kg/wk","2027-04-21",18,1,140,0],[2350,"+0.27 kg/wk","2027-04-03",15,1,140,0],[2400,"+0.32 kg/wk","2027-03-18",13,2,140,0],[2450,"+0.36 kg/wk","2027-03-08",12,2,140,0],[2500,"+0.41 kg/wk","2027-02-27",10,2,140,0],[2550,"+0.46 kg/wk","2027-02-19",9,2,140,0],[2600,"+0.5 kg/wk","2027-02-14",8,2,140,0],[2650,"+0.55 kg/wk","2027-02-09",8,2,140,0]]],"F|1.55|LOSE":[32,1490,2310,800,2310,1200,[2079,1848,1733],[[2079,"−0.21 kg/wk","2027-11-19",48,0,172,0],[1848,"−0.42 kg/wk","2027-06-05",24,0,172,0],[1733,"−0.52 kg/wk","2027-05-04",20,0,172,0]],[[800,"−1.37 kg/wk","2027-02-10",8,3,95,0],[850,"−1.33 kg/wk","2027-02-11",8,3,100,0],[900,"−1.28 kg/wk","2027-02-13",8,3,106,0],[950,"−1.24 kg/wk","2027-02-15",9,3,112,0],[1000,"−1.19 kg/wk","2027-02-17",9,3,118,0],[1050,"−1.15 kg/wk","2027-02-19",9,3,124,0],[1100,"−1.1 kg/wk","2027-02-22",10,3,125,0],[1150,"−1.05 kg/wk","2027-02-25",10,3,125,0],[1200,"−1.01 kg/wk","2027-02-28",10,2,125,0],[1250,"−0.96 kg/wk","2027-03-03",11,2,172,0],[1300,"−0.92 kg/wk","2027-03-07",11,2,172,0],[1350,"−0.87 kg/wk","2027-03-11",12,2,172,0],[1400,"−0.83 kg/wk","2027-03-15",13,2,172,0],[1450,"−0.78 kg/wk","2027-03-20",13,2,172,0],[1500,"−0.74 kg/wk","2027-03-25",14,2,172,0],[1550,"−0.69 kg/wk","2027-04-01",15,2,172,0],[1600,"−0.65 kg/wk","2027-04-07",16,2,172,0],[1650,"−0.6 kg/wk","2027-04-16",17,2,172,0],[1700,"−0.55 kg/wk","2027-04-27",19,2,172,0],[1750,"−0.51 kg/wk","2027-05-07",20,1,172,0],[1800,"−0.46 kg/wk","2027-05-22",22,1,172,0],[1850,"−0.42 kg/wk","2027-06-05",24,1,172,0],[1900,"−0.37 kg/wk","2027-06-28",28,1,172,0],[1950,"−0.33 kg/wk","2027-07-21",31,1,172,0],[2000,"−0.28 kg/wk","2027-08-27",36,1,172,0],[2050,"−0.24 kg/wk","2027-10-08",42,1,172,0],[2100,"−0.19 kg/wk","2027-12-24",53,1,172,0],[2150,"−0.15 kg/wk","2028-03-31",67,1,172,0],[2200,"−0.1 kg/wk","2028-11-19",100,1,172,0],[2250,"−0.05 kg/wk","2030-10-20",200,1,172,0],[2300,"−0.01 kg/wk","2046-02-18",1000,1,172,0]]],"F|1.55|RECOMP":[32,1490,2310,800,2310,1200,[2194,2079,1963],[[2194,"−0.11 kg/wk","2027-04-27",19,0,156,0],[2079,"−0.21 kg/wk","2027-02-25",10,0,156,0],[1963,"−0.32 kg/wk","2027-02-02",7,0,156,0]],[[800,"−1.37 kg/wk","2026-12-31",2,3,95,0],[850,"−1.33 kg/wk","2026-12-31",2,3,100,0],[900,"−1.28 kg/wk","2026-12-31",2,3,106,0],[950,"−1.24 kg/wk","2027-01-01",2,3,112,0],[1000,"−1.19 kg/wk","2027-01-01",2,3,118,0],[1050,"−1.15 kg/wk","2027-01-02",2,3,124,0],[1100,"−1.1 kg/wk","2027-01-02",2,3,125,0],[1150,"−1.05 kg/wk","2027-01-03",2,3,125,0],[1200,"−1.01 kg/wk","2027-01-03",2,2,156,0],[1250,"−0.96 kg/wk","2027-01-04",3,2,156,0],[1300,"−0.92 kg/wk","2027-01-05",3,2,156,0],[1350,"−0.87 kg/wk","2027-01-06",3,2,156,0],[1400,"−0.83 kg/wk","2027-01-06",3,2,156,0],[1450,"−0.78 kg/wk","2027-01-07",3,2,156,0],[1500,"−0.74 kg/wk","2027-01-08",3,2,156,0],[1550,"−0.69 kg/wk","2027-01-10",3,2,156,0],[1600,"−0.65 kg/wk","2027-01-11",4,2,156,0],[1650,"−0.6 kg/wk","2027-01-13",4,2,156,0],[1700,"−0.55 kg/wk","2027-01-15",4,2,156,0],[1750,"−0.51 kg/wk","2027-01-17",4,2,156,0],[1800,"−0.46 kg/wk","2027-01-20",5,2,156,0],[1850,"−0.42 kg/wk","2027-01-23",5,2,156,0],[1900,"−0.37 kg/wk","2027-01-27",6,2,156,0],[1950,"−0.33 kg/wk","2027-02-01",7,2,156,0],[2000,"−0.28 kg/wk","2027-02-08",8,1,156,0],[2050,"−0.24 kg/wk","2027-02-17",9,1,156,0],[2100,"−0.19 kg/wk","2027-03-04",11,1,156,0],[2150,"−0.15 kg/wk","2027-03-24",14,1,156,0],[2200,"−0.1 kg/wk","2027-05-09",20,1,156,0],[2250,"−0.05 kg/wk","2027-09-26",40,1,156,0],[2300,"−0.01 kg/wk","2030-10-20",200,1,156,0]]],"F|1.55|MAINTAIN":[32,1490,2310,2125,2495,1200,[2310,2310,2310],[[2310,"0 kg/wk",null,null,0,125,0],[2310,"0 kg/wk",null,null,0,125,0],[2310,"0 kg/wk",null,null,0,125,0]],[[2150,"−0.15 kg/wk","2026-12-20",0,2,125,0],[2200,"−0.1 kg/wk","2026-12-20",0,2,125,0],[2250,"−0.05 kg/wk","2026-12-20",0,2,125,0],[2300,"−0.01 kg/wk","2026-12-20",0,2,125,0],[2350,"+0.04 kg/wk","2026-12-20",0,2,125,0],[2400,"+0.08 kg/wk","2026-12-20",0,2,125,0],[2450,"+0.13 kg/wk","2026-12-20",0,2,125,0]]],"F|1.55|GAIN":[32,1490,2310,2310,3003,1200,[2425,2541,2656],[[2425,"+0.1 kg/wk","2027-09-26",40,0,140,0],[2541,"+0.21 kg/wk","2027-05-03",20,0,140,0],[2656,"+0.31 kg/wk","2027-03-21",13,0,140,0]],[[2350,"+0.04 kg/wk","2028-11-19",100,1,140,0],[2400,"+0.08 kg/wk","2027-12-05",50,1,140,0],[2450,"+0.13 kg/wk","2027-07-24",31,1,140,0],[2500,"+0.17 kg/wk","2027-06-03",24,1,140,0],[2550,"+0.22 kg/wk","2027-04-27",19,1,140,0],[2600,"+0.26 kg/wk","2027-04-07",16,1,140,0],[2650,"+0.31 kg/wk","2027-03-21",13,1,140,0],[2700,"+0.35 kg/wk","2027-03-10",12,2,140,0],[2750,"+0.4 kg/wk","2027-02-28",10,2,140,0],[2800,"+0.45 kg/wk","2027-02-21",9,2,140,0],[2850,"+0.49 kg/wk","2027-02-16",9,2,140,0],[2900,"+0.54 kg/wk","2027-02-10",8,2,140,0],[2950,"+0.58 kg/wk","2027-02-07",7,2,140,0],[3000,"+0.63 kg/wk","2027-02-03",7,2,140,0]]],"F|1.725|LOSE":[32,1490,2571,800,2571,1200,[2314,2057,1929],[[2314,"−0.23 kg/wk","2027-10-21",44,0,172,0],[2057,"−0.47 kg/wk","2027-05-18",22,0,172,0],[1929,"−0.58 kg/wk","2027-04-20",18,0,172,0]],[[800,"−1.61 kg/wk","2027-02-02",7,3,95,0],[850,"−1.56 kg/wk","2027-02-03",7,3,100,0],[900,"−1.52 kg/wk","2027-02-05",7,3,106,0],[950,"−1.47 kg/wk","2027-02-06",7,3,112,0],[1000,"−1.43 kg/wk","2027-02-07",7,3,118,0],[1050,"−1.38 kg/wk","2027-02-09",8,3,124,0],[1100,"−1.34 kg/wk","2027-02-11",8,3,125,0],[1150,"−1.29 kg/wk","2027-02-13",8,3,125,0],[1200,"−1.25 kg/wk","2027-02-14",8,2,125,0],[1250,"−1.2 kg/wk","2027-02-17",9,2,172,0],[1300,"−1.16 kg/wk","2027-02-19",9,2,172,0],[1350,"−1.11 kg/wk","2027-02-22",10,2,172,0],[1400,"−1.06 kg/wk","2027-02-25",10,2,172,0],[1450,"−1.02 kg/wk","2027-02-27",10,2,172,0],[1500,"−0.97 kg/wk","2027-03-03",11,2,172,0],[1550,"−0.93 kg/wk","2027-03-06",11,2,172,0],[1600,"−0.88 kg/wk","2027-03-10",12,2,172,0],[1650,"−0.84 kg/wk","2027-03-14",12,2,172,0],[1700,"−0.79 kg/wk","2027-03-19",13,2,172,0],[1750,"−0.75 kg/wk","2027-03-24",14,2,172,0],[1800,"−0.7 kg/wk","2027-03-30",15,2,172,0],[1850,"−0.66 kg/wk","2027-04-06",16,2,172,0],[1900,"−0.61 kg/wk","2027-04-14",17,2,172,0],[1950,"−0.56 kg/wk","2027-04-24",18,1,172,0],[2000,"−0.52 kg/wk","2027-05-04",20,1,172,0],[2050,"−0.47 kg/wk","2027-05-18",22,1,172,0],[2100,"−0.43 kg/wk","2027-06-01",24,1,172,0],[2150,"−0.38 kg/wk","2027-06-23",27,1,172,0],[2200,"−0.34 kg/wk","2027-07-14",30,1,172,0],[2250,"−0.29 kg/wk","2027-08-19",35,1,172,0],[2300,"−0.25 kg/wk","2027-09-26",40,1,172,0],[2350,"−0.2 kg/wk","2027-12-05",50,1,172,0],[2400,"−0.16 kg/wk","2028-03-02",63,1,172,0],[2450,"−0.11 kg/wk","2028-09-17",91,1,172,0],[2500,"−0.06 kg/wk","2030-03-01",167,1,172,0],[2550,"−0.02 kg/wk","2036-07-20",500,1,172,0]]],"F|1.725|RECOMP":[32,1490,2571,800,2571,1200,[2442,2314,2185],[[2442,"−0.12 kg/wk","2027-04-16",17,0,156,0],[2314,"−0.23 kg/wk","2027-02-19",9,0,156,0],[2185,"−0.35 kg/wk","2027-01-29",6,0,156,0]],[[800,"−1.61 kg/wk","2026-12-29",2,3,95,0],[850,"−1.56 kg/wk","2026-12-29",2,3,100,0],[900,"−1.52 kg/wk","2026-12-30",2,3,106,0],[950,"−1.47 kg/wk","2026-12-30",2,3,112,0],[1000,"−1.43 kg/wk","2026-12-30",2,3,118,0],[1050,"−1.38 kg/wk","2026-12-31",2,3,124,0],[1100,"−1.34 kg/wk","2026-12-31",2,3,125,0],[1150,"−1.29 kg/wk","2026-12-31",2,3,125,0],[1200,"−1.25 kg/wk","2027-01-01",2,2,156,0],[1250,"−1.2 kg/wk","2027-01-01",2,2,156,0],[1300,"−1.16 kg/wk","2027-01-02",2,2,156,0],[1350,"−1.11 kg/wk","2027-01-02",2,2,156,0],[1400,"−1.06 kg/wk","2027-01-03",2,2,156,0],[1450,"−1.02 kg/wk","2027-01-03",2,2,156,0],[1500,"−0.97 kg/wk","2027-01-04",3,2,156,0],[1550,"−0.93 kg/wk","2027-01-05",3,2,156,0],[1600,"−0.88 kg/wk","2027-01-05",3,2,156,0],[1650,"−0.84 kg/wk","2027-01-06",3,2,156,0],[1700,"−0.79 kg/wk","2027-01-07",3,2,156,0],[1750,"−0.75 kg/wk","2027-01-08",3,2,156,0],[1800,"−0.7 kg/wk","2027-01-09",3,2,156,0],[1850,"−0.66 kg/wk","2027-01-11",4,2,156,0],[1900,"−0.61 kg/wk","2027-01-12",4,2,156,0],[1950,"−0.56 kg/wk","2027-01-14",4,2,156,0],[2000,"−0.52 kg/wk","2027-01-16",4,2,156,0],[2050,"−0.47 kg/wk","2027-01-19",5,2,156,0],[2100,"−0.43 kg/wk","2027-01-22",5,2,156,0],[2150,"−0.38 kg/wk","2027-01-26",6,2,156,0],[2200,"−0.34 kg/wk","2027-01-31",6,1,156,0],[2250,"−0.29 kg/wk","2027-02-07",7,1,156,0],[2300,"−0.25 kg/wk","2027-02-14",8,1,156,0],[2350,"−0.2 kg/wk","2027-02-28",10,1,156,0],[2400,"−0.16 kg/wk","2027-03-18",13,1,156,0],[2450,"−0.11 kg/wk","2027-04-27",19,1,156,0],[2500,"−0.06 kg/wk","2027-08-11",34,1,156,0],[2550,"−0.02 kg/wk","2028-11-19",100,1,156,0]]],"F|1.725|MAINTAIN":[32,1490,2571,2365,2777,1200,[2571,2571,2571],[[2571,"0 kg/wk",null,null,0,125,0],[2571,"0 kg/wk",null,null,0,125,0],[2571,"0 kg/wk",null,null,0,125,0]],[[2400,"−0.16 kg/wk","2026-12-20",0,2,125,0],[2450,"−0.11 kg/wk","2026-12-20",0,2,125,0],[2500,"−0.06 kg/wk","2026-12-20",0,2,125,0],[2550,"−0.02 kg/wk","2026-12-20",0,2,125,0],[2600,"+0.03 kg/wk","2026-12-20",0,2,125,0],[2650,"+0.07 kg/wk","2026-12-20",0,2,125,0],[2700,"+0.12 kg/wk","2026-12-20",0,2,125,0],[2750,"+0.16 kg/wk","2026-12-20",0,2,125,0]]],"F|1.725|GAIN":[32,1490,2571,2571,3342,1200,[2699,2828,2956],[[2699,"+0.12 kg/wk","2027-08-11",34,0,140,0],[2828,"+0.23 kg/wk","2027-04-21",18,0,140,0],[2956,"+0.35 kg/wk","2027-03-10",12,0,140,0]],[[2600,"+0.03 kg/wk","2029-07-11",134,1,140,0],[2650,"+0.07 kg/wk","2028-01-24",58,1,140,0],[2700,"+0.12 kg/wk","2027-08-11",34,1,140,0],[2750,"+0.16 kg/wk","2027-06-13",25,1,140,0],[2800,"+0.21 kg/wk","2027-05-03",20,1,140,0],[2850,"+0.25 kg/wk","2027-04-11",16,1,140,0],[2900,"+0.3 kg/wk","2027-03-24",14,1,140,0],[2950,"+0.34 kg/wk","2027-03-13",12,1,140,0],[3000,"+0.39 kg/wk","2027-03-02",11,2,140,0],[3050,"+0.44 kg/wk","2027-02-22",10,2,140,0],[3100,"+0.48 kg/wk","2027-02-17",9,2,140,0],[3150,"+0.53 kg/wk","2027-02-11",8,2,140,0],[3200,"+0.57 kg/wk","2027-02-08",8,2,140,0],[3250,"+0.62 kg/wk","2027-02-04",7,2,140,0],[3300,"+0.66 kg/wk","2027-02-01",7,2,140,0]]],"F|1.9|LOSE":[32,1490,2831,800,2831,1200,[2548,2265,2124],[[2548,"−0.26 kg/wk","2027-09-16",39,0,172,0],[2265,"−0.51 kg/wk","2027-05-07",20,0,172,0],[2124,"−0.64 kg/wk","2027-04-09",16,0,172,0]],[[800,"−1.85 kg/wk","2027-01-27",6,3,95,0],[850,"−1.8 kg/wk","2027-01-28",6,3,100,0],[900,"−1.76 kg/wk","2027-01-29",6,3,106,0],[950,"−1.71 kg/wk","2027-01-30",6,3,112,0],[1000,"−1.66 kg/wk","2027-02-01",7,3,118,0],[1050,"−1.62 kg/wk","2027-02-02",7,3,124,0],[1100,"−1.57 kg/wk","2027-02-03",7,3,125,0],[1150,"−1.53 kg/wk","2027-02-04",7,3,125,0],[1200,"−1.48 kg/wk","2027-02-06",7,2,125,0],[1250,"−1.44 kg/wk","2027-02-07",7,2,172,0],[1300,"−1.39 kg/wk","2027-02-09",8,2,172,0],[1350,"−1.35 kg/wk","2027-02-10",8,2,172,0],[1400,"−1.3 kg/wk","2027-02-12",8,2,172,0],[1450,"−1.26 kg/wk","2027-02-14",8,2,172,0],[1500,"−1.21 kg/wk","2027-02-16",9,2,172,0],[1550,"−1.16 kg/wk","2027-02-19",9,2,172,0],[1600,"−1.12 kg/wk","2027-02-21",9,2,172,0],[1650,"−1.07 kg/wk","2027-02-24",10,2,172,0],[1700,"−1.03 kg/wk","2027-02-26",10,2,172,0],[1750,"−0.98 kg/wk","2027-03-02",11,2,172,0],[1800,"−0.94 kg/wk","2027-03-05",11,2,172,0],[1850,"−0.89 kg/wk","2027-03-09",12,2,172,0],[1900,"−0.85 kg/wk","2027-03-13",12,2,172,0],[1950,"−0.8 kg/wk","2027-03-18",13,2,172,0],[2000,"−0.76 kg/wk","2027-03-23",14,2,172,0],[2050,"−0.71 kg/wk","2027-03-29",15,2,172,0],[2100,"−0.66 kg/wk","2027-04-06",16,2,172,0],[2150,"−0.62 kg/wk","2027-04-12",17,1,172,0],[2200,"−0.57 kg/wk","2027-04-22",18,1,172,0],[2250,"−0.53 kg/wk","2027-05-02",19,1,172,0],[2300,"−0.48 kg/wk","2027-05-15",21,1,172,0],[2350,"−0.44 kg/wk","2027-05-29",23,1,172,0],[2400,"−0.39 kg/wk","2027-06-18",26,1,172,0],[2450,"−0.35 kg/wk","2027-07-08",29,1,172,0],[2500,"−0.3 kg/wk","2027-08-11",34,1,172,0],[2550,"−0.26 kg/wk","2027-09-16",39,1,172,0],[2600,"−0.21 kg/wk","2027-11-19",48,1,172,0],[2650,"−0.16 kg/wk","2028-03-02",63,1,172,0],[2700,"−0.12 kg/wk","2028-07-26",84,1,172,0],[2750,"−0.07 kg/wk","2029-09-15",143,1,172,0],[2800,"−0.03 kg/wk","2033-05-11",334,1,172,0]]],"F|1.9|RECOMP":[32,1490,2831,800,2831,1200,[2690,2548,2407],[[2690,"−0.13 kg/wk","2027-04-07",16,0,156,0],[2548,"−0.26 kg/wk","2027-02-12",8,0,156,0],[2407,"−0.39 kg/wk","2027-01-25",6,0,156,0]],[[800,"−1.85 kg/wk","2026-12-28",2,3,95,0],[850,"−1.8 kg/wk","2026-12-28",2,3,100,0],[900,"−1.76 kg/wk","2026-12-28",2,3,106,0],[950,"−1.71 kg/wk","2026-12-29",2,3,112,0],[1000,"−1.66 kg/wk","2026-12-29",2,3,118,0],[1050,"−1.62 kg/wk","2026-12-29",2,3,124,0],[1100,"−1.57 kg/wk","2026-12-29",2,3,125,0],[1150,"−1.53 kg/wk","2026-12-30",2,3,125,0],[1200,"−1.48 kg/wk","2026-12-30",2,2,156,0],[1250,"−1.44 kg/wk","2026-12-30",2,2,156,0],[1300,"−1.39 kg/wk","2026-12-31",2,2,156,0],[1350,"−1.35 kg/wk","2026-12-31",2,2,156,0],[1400,"−1.3 kg/wk","2026-12-31",2,2,156,0],[1450,"−1.26 kg/wk","2027-01-01",2,2,156,0],[1500,"−1.21 kg/wk","2027-01-01",2,2,156,0],[1550,"−1.16 kg/wk","2027-01-02",2,2,156,0],[1600,"−1.12 kg/wk","2027-01-02",2,2,156,0],[1650,"−1.07 kg/wk","2027-01-03",2,2,156,0],[1700,"−1.03 kg/wk","2027-01-03",2,2,156,0],[1750,"−0.98 kg/wk","2027-01-04",3,2,156,0],[1800,"−0.94 kg/wk","2027-01-04",3,2,156,0],[1850,"−0.89 kg/wk","2027-01-05",3,2,156,0],[1900,"−0.85 kg/wk","2027-01-06",3,2,156,0],[1950,"−0.8 kg/wk","2027-01-07",3,2,156,0],[2000,"−0.76 kg/wk","2027-01-08",3,2,156,0],[2050,"−0.71 kg/wk","2027-01-09",3,2,156,0],[2100,"−0.66 kg/wk","2027-01-11",4,2,156,0],[2150,"−0.62 kg/wk","2027-01-12",4,2,156,0],[2200,"−0.57 kg/wk","2027-01-14",4,2,156,0],[2250,"−0.53 kg/wk","2027-01-16",4,2,156,0],[2300,"−0.48 kg/wk","2027-01-19",5,2,156,0],[2350,"−0.44 kg/wk","2027-01-21",5,2,156,0],[2400,"−0.39 kg/wk","2027-01-25",6,2,156,0],[2450,"−0.35 kg/wk","2027-01-29",6,1,156,0],[2500,"−0.3 kg/wk","2027-02-05",7,1,156,0],[2550,"−0.26 kg/wk","2027-02-12",8,1,156,0],[2600,"−0.21 kg/wk","2027-02-25",10,1,156,0],[2650,"−0.16 kg/wk","2027-03-18",13,1,156,0],[2700,"−0.12 kg/wk","2027-04-16",17,1,156,0],[2750,"−0.07 kg/wk","2027-07-08",29,1,156,0],[2800,"−0.03 kg/wk","2028-03-31",67,1,156,0]]],"F|1.9|MAINTAIN":[32,1490,2831,2605,3057,1200,[2831,2831,2831],[[2831,"0 kg/wk",null,null,0,125,0],[2831,"0 kg/wk",null,null,0,125,0],[2831,"0 kg/wk",null,null,0,125,0]],[[2650,"−0.16 kg/wk","2026-12-20",0,2,125,0],[2700,"−0.12 kg/wk","2026-12-20",0,2,125,0],[2750,"−0.07 kg/wk","2026-12-20",0,2,125,0],[2800,"−0.03 kg/wk","2026-12-20",0,2,125,0],[2850,"+0.02 kg/wk","2026-12-20",0,2,125,0],[2900,"+0.06 kg/wk","2026-12-20",0,2,125,0],[2950,"+0.11 kg/wk","2026-12-20",0,2,125,0],[3000,"+0.15 kg/wk","2026-12-20",0,2,125,0],[3050,"+0.2 kg/wk","2026-12-20",0,2,125,0]]],"F|1.9|GAIN":[32,1490,2831,2831,3680,1200,[2973,3115,3256],[[2973,"+0.13 kg/wk","2027-07-24",31,0,140,0],[3115,"+0.26 kg/wk","2027-04-07",16,0,140,0],[3256,"+0.39 kg/wk","2027-03-02",11,0,140,0]],[[2850,"+0.02 kg/wk","2030-10-20",200,1,140,0],[2900,"+0.06 kg/wk","2028-03-31",67,1,140,0],[2950,"+0.11 kg/wk","2027-09-01",37,1,140,0],[3000,"+0.15 kg/wk","2027-06-25",27,1,140,0],[3050,"+0.2 kg/wk","2027-05-09",20,1,140,0],[3100,"+0.24 kg/wk","2027-04-16",17,1,140,0],[3150,"+0.29 kg/wk","2027-03-27",14,1,140,0],[3200,"+0.34 kg/wk","2027-03-13",12,1,140,0],[3250,"+0.38 kg/wk","2027-03-04",11,1,140,0],[3300,"+0.43 kg/wk","2027-02-24",10,2,140,0],[3350,"+0.47 kg/wk","2027-02-18",9,2,140,0],[3400,"+0.52 kg/wk","2027-02-12",8,2,140,0],[3450,"+0.56 kg/wk","2027-02-08",8,2,140,0],[3500,"+0.61 kg/wk","2027-02-04",7,2,140,0],[3550,"+0.65 kg/wk","2027-02-02",7,2,140,0],[3600,"+0.7 kg/wk","2027-01-29",6,2,140,0],[3650,"+0.74 kg/wk","2027-01-27",6,2,140,0]]],"M|1.2|LOSE":[32,1656,1988,800,1988,1500,[1789,1590,1500],[[1789,"−0.18 kg/wk","2028-01-13",56,0,172,0],[1590,"−0.36 kg/wk","2027-07-03",28,0,172,0],[1500,"−0.44 kg/wk","2027-05-29",23,0,172,1]],[[800,"−1.08 kg/wk","2027-02-23",10,3,95,0],[850,"−1.03 kg/wk","2027-02-26",10,3,100,0],[900,"−0.99 kg/wk","2027-03-01",11,3,106,0],[950,"−0.94 kg/wk","2027-03-05",11,3,112,0],[1000,"−0.9 kg/wk","2027-03-08",12,3,118,0],[1050,"−0.85 kg/wk","2027-03-13",12,3,124,0],[1100,"−0.81 kg/wk","2027-03-17",13,3,125,0],[1150,"−0.76 kg/wk","2027-03-23",14,3,125,0],[1200,"−0.72 kg/wk","2027-03-28",14,3,125,0],[1250,"−0.67 kg/wk","2027-04-04",15,3,172,0],[1300,"−0.63 kg/wk","2027-04-11",16,3,172,0],[1350,"−0.58 kg/wk","2027-04-20",18,3,172,0],[1400,"−0.53 kg/wk","2027-05-02",19,3,172,0],[1450,"−0.49 kg/wk","2027-05-12",21,3,172,0],[1500,"−0.44 kg/wk","2027-05-29",23,1,172,0],[1550,"−0.4 kg/wk","2027-06-13",25,1,172,0],[1600,"−0.35 kg/wk","2027-07-08",29,1,172,0],[1650,"−0.31 kg/wk","2027-08-03",33,1,172,0],[1700,"−0.26 kg/wk","2027-09-16",39,1,172,0],[1750,"−0.22 kg/wk","2027-11-04",46,1,172,0],[1800,"−0.17 kg/wk","2028-02-05",59,1,172,0],[1850,"−0.13 kg/wk","2028-06-11",77,1,172,0],[1900,"−0.08 kg/wk","2029-05-13",125,1,172,0],[1950,"−0.03 kg/wk","2033-05-11",334,1,172,0]]],"M|1.2|RECOMP":[32,1656,1988,800,1988,1500,[1888,1789,1689],[[1888,"−0.09 kg/wk","2027-05-25",23,0,156,0],[1789,"−0.18 kg/wk","2027-03-08",12,0,156,0],[1689,"−0.27 kg/wk","2027-02-10",8,0,156,0]],[[800,"−1.08 kg/wk","2027-01-02",2,3,95,0],[850,"−1.03 kg/wk","2027-01-03",2,3,100,0],[900,"−0.99 kg/wk","2027-01-04",3,3,106,0],[950,"−0.94 kg/wk","2027-01-04",3,3,112,0],[1000,"−0.9 kg/wk","2027-01-05",3,3,118,0],[1050,"−0.85 kg/wk","2027-01-06",3,3,124,0],[1100,"−0.81 kg/wk","2027-01-07",3,3,125,0],[1150,"−0.76 kg/wk","2027-01-08",3,3,125,0],[1200,"−0.72 kg/wk","2027-01-09",3,3,156,0],[1250,"−0.67 kg/wk","2027-01-10",3,3,156,0],[1300,"−0.63 kg/wk","2027-01-12",4,3,156,0],[1350,"−0.58 kg/wk","2027-01-14",4,3,156,0],[1400,"−0.53 kg/wk","2027-01-16",4,3,156,0],[1450,"−0.49 kg/wk","2027-01-18",5,3,156,0],[1500,"−0.44 kg/wk","2027-01-21",5,2,156,0],[1550,"−0.4 kg/wk","2027-01-24",5,2,156,0],[1600,"−0.35 kg/wk","2027-01-29",6,2,156,0],[1650,"−0.31 kg/wk","2027-02-04",7,2,156,0],[1700,"−0.26 kg/wk","2027-02-12",8,1,156,0],[1750,"−0.22 kg/wk","2027-02-22",10,1,156,0],[1800,"−0.17 kg/wk","2027-03-13",12,1,156,0],[1850,"−0.13 kg/wk","2027-04-07",16,1,156,0],[1900,"−0.08 kg/wk","2027-06-13",25,1,156,0],[1950,"−0.03 kg/wk","2028-03-31",67,1,156,0]]],"M|1.2|MAINTAIN":[32,1656,1988,1829,2147,1500,[1988,1988,1988],[[1988,"0 kg/wk",null,null,0,125,0],[1988,"0 kg/wk",null,null,0,125,0],[1988,"0 kg/wk",null,null,0,125,0]],[[1850,"−0.13 kg/wk","2026-12-20",0,2,125,0],[1900,"−0.08 kg/wk","2026-12-20",0,2,125,0],[1950,"−0.03 kg/wk","2026-12-20",0,2,125,0],[2000,"+0.01 kg/wk","2026-12-20",0,2,125,0],[2050,"+0.06 kg/wk","2026-12-20",0,2,125,0],[2100,"+0.1 kg/wk","2026-12-20",0,2,125,0]]],"M|1.2|GAIN":[32,1656,1988,1988,2584,1500,[2087,2186,2285],[[2087,"+0.09 kg/wk","2027-10-28",45,0,140,0],[2186,"+0.18 kg/wk","2027-05-25",23,0,140,0],[2285,"+0.27 kg/wk","2027-04-03",15,0,140,0]],[[2000,"+0.01 kg/wk","2034-08-20",400,1,140,0],[2050,"+0.06 kg/wk","2028-03-31",67,1,140,0],[2100,"+0.1 kg/wk","2027-09-26",40,1,140,0],[2150,"+0.15 kg/wk","2027-06-25",27,1,140,0],[2200,"+0.19 kg/wk","2027-05-17",22,1,140,0],[2250,"+0.24 kg/wk","2027-04-16",17,1,140,0],[2300,"+0.28 kg/wk","2027-03-30",15,2,140,0],[2350,"+0.33 kg/wk","2027-03-15",13,2,140,0],[2400,"+0.38 kg/wk","2027-03-04",11,2,140,0],[2450,"+0.42 kg/wk","2027-02-25",10,2,140,0],[2500,"+0.47 kg/wk","2027-02-18",9,2,140,0],[2550,"+0.51 kg/wk","2027-02-13",8,2,140,0]]],"M|1.375|LOSE":[32,1656,2277,800,2277,1500,[2050,1822,1709],[[2050,"−0.21 kg/wk","2027-11-19",48,0,172,0],[1822,"−0.41 kg/wk","2027-06-09",25,0,172,0],[1709,"−0.52 kg/wk","2027-05-04",20,0,172,0]],[[800,"−1.34 kg/wk","2027-02-11",8,3,95,0],[850,"−1.3 kg/wk","2027-02-12",8,3,100,0],[900,"−1.25 kg/wk","2027-02-14",8,3,106,0],[950,"−1.21 kg/wk","2027-02-16",9,3,112,0],[1000,"−1.16 kg/wk","2027-02-19",9,3,118,0],[1050,"−1.12 kg/wk","2027-02-21",9,3,124,0],[1100,"−1.07 kg/wk","2027-02-24",10,3,125,0],[1150,"−1.02 kg/wk","2027-02-27",10,3,125,0],[1200,"−0.98 kg/wk","2027-03-02",11,3,125,0],[1250,"−0.93 kg/wk","2027-03-06",11,3,172,0],[1300,"−0.89 kg/wk","2027-03-09",12,3,172,0],[1350,"−0.84 kg/wk","2027-03-14",12,3,172,0],[1400,"−0.8 kg/wk","2027-03-18",13,3,172,0],[1450,"−0.75 kg/wk","2027-03-24",14,3,172,0],[1500,"−0.71 kg/wk","2027-03-29",15,2,172,0],[1550,"−0.66 kg/wk","2027-04-06",16,2,172,0],[1600,"−0.62 kg/wk","2027-04-12",17,2,172,0],[1650,"−0.57 kg/wk","2027-04-22",18,2,172,0],[1700,"−0.52 kg/wk","2027-05-04",20,2,172,0],[1750,"−0.48 kg/wk","2027-05-15",21,1,172,0],[1800,"−0.43 kg/wk","2027-06-01",24,1,172,0],[1850,"−0.39 kg/wk","2027-06-18",26,1,172,0],[1900,"−0.34 kg/wk","2027-07-14",30,1,172,0],[1950,"−0.3 kg/wk","2027-08-11",34,1,172,0],[2000,"−0.25 kg/wk","2027-09-26",40,1,172,0],[2050,"−0.21 kg/wk","2027-11-19",48,1,172,0],[2100,"−0.16 kg/wk","2028-03-02",63,1,172,0],[2150,"−0.12 kg/wk","2028-07-26",84,1,172,0],[2200,"−0.07 kg/wk","2029-09-15",143,1,172,0],[2250,"−0.02 kg/wk","2036-07-20",500,1,172,0]]],"M|1.375|RECOMP":[32,1656,2277,800,2277,1500,[2163,2050,1936],[[2163,"−0.1 kg/wk","2027-05-09",20,0,156,0],[2050,"−0.21 kg/wk","2027-02-25",10,0,156,0],[1936,"−0.31 kg/wk","2027-02-04",7,0,156,0]],[[800,"−1.34 kg/wk","2026-12-31",2,3,95,0],[850,"−1.3 kg/wk","2026-12-31",2,3,100,0],[900,"−1.25 kg/wk","2027-01-01",2,3,106,0],[950,"−1.21 kg/wk","2027-01-01",2,3,112,0],[1000,"−1.16 kg/wk","2027-01-02",2,3,118,0],[1050,"−1.12 kg/wk","2027-01-02",2,3,124,0],[1100,"−1.07 kg/wk","2027-01-03",2,3,125,0],[1150,"−1.02 kg/wk","2027-01-03",2,3,125,0],[1200,"−0.98 kg/wk","2027-01-04",3,3,156,0],[1250,"−0.93 kg/wk","2027-01-05",3,3,156,0],[1300,"−0.89 kg/wk","2027-01-05",3,3,156,0],[1350,"−0.84 kg/wk","2027-01-06",3,3,156,0],[1400,"−0.8 kg/wk","2027-01-07",3,3,156,0],[1450,"−0.75 kg/wk","2027-01-08",3,3,156,0],[1500,"−0.71 kg/wk","2027-01-09",3,2,156,0],[1550,"−0.66 kg/wk","2027-01-11",4,2,156,0],[1600,"−0.62 kg/wk","2027-01-12",4,2,156,0],[1650,"−0.57 kg/wk","2027-01-14",4,2,156,0],[1700,"−0.52 kg/wk","2027-01-16",4,2,156,0],[1750,"−0.48 kg/wk","2027-01-19",5,2,156,0],[1800,"−0.43 kg/wk","2027-01-22",5,2,156,0],[1850,"−0.39 kg/wk","2027-01-25",6,2,156,0],[1900,"−0.34 kg/wk","2027-01-31",6,2,156,0],[1950,"−0.3 kg/wk","2027-02-05",7,1,156,0],[2000,"−0.25 kg/wk","2027-02-14",8,1,156,0],[2050,"−0.21 kg/wk","2027-02-25",10,0,156,0],[2100,"−0.16 kg/wk","2027-03-18",13,1,156,0],[2150,"−0.12 kg/wk","2027-04-16",17,1,156,0],[2200,"−0.07 kg/wk","2027-07-08",29,1,156,0],[2250,"−0.02 kg/wk","2028-11-19",100,1,156,0]]],"M|1.375|MAINTAIN":[32,1656,2277,2095,2459,1500,[2277,2277,2277],[[2277,"0 kg/wk",null,null,0,125,0],[2277,"0 kg/wk",null,null,0,125,0],[2277,"0 kg/wk",null,null,0,125,0]],[[2100,"−0.16 kg/wk","2026-12-20",0,2,125,0],[2150,"−0.12 kg/wk","2026-12-20",0,2,125,0],[2200,"−0.07 kg/wk","2026-12-20",0,2,125,0],[2250,"−0.02 kg/wk","2026-12-20",0,2,125,0],[2300,"+0.02 kg/wk","2026-12-20",0,2,125,0],[2350,"+0.07 kg/wk","2026-12-20",0,2,125,0],[2400,"+0.11 kg/wk","2026-12-20",0,2,125,0],[2450,"+0.16 kg/wk","2026-12-20",0,2,125,0]]],"M|1.375|GAIN":[32,1656,2277,2277,2960,1500,[2391,2505,2618],[[2391,"+0.1 kg/wk","2027-09-26",40,0,140,0],[2505,"+0.21 kg/wk","2027-05-03",20,0,140,0],[2618,"+0.31 kg/wk","2027-03-21",13,0,140,0]],[[2300,"+0.02 kg/wk","2030-10-20",200,1,140,0],[2350,"+0.07 kg/wk","2028-01-24",58,1,140,0],[2400,"+0.11 kg/wk","2027-09-01",37,1,140,0],[2450,"+0.16 kg/wk","2027-06-13",25,1,140,0],[2500,"+0.2 kg/wk","2027-05-09",20,1,140,0],[2550,"+0.25 kg/wk","2027-04-11",16,1,140,0],[2600,"+0.29 kg/wk","2027-03-27",14,1,140,0],[2650,"+0.34 kg/wk","2027-03-13",12,2,140,0],[2700,"+0.38 kg/wk","2027-03-04",11,2,140,0],[2750,"+0.43 kg/wk","2027-02-24",10,2,140,0],[2800,"+0.48 kg/wk","2027-02-17",9,2,140,0],[2850,"+0.52 kg/wk","2027-02-12",8,2,140,0],[2900,"+0.57 kg/wk","2027-02-08",8,2,140,0],[2950,"+0.61 kg/wk","2027-02-04",7,2,140,0]]],"M|1.55|LOSE":[32,1656,2567,800,2567,1500,[2310,2054,1926],[[2310,"−0.23 kg/wk","2027-10-21",44,0,172,0],[2054,"−0.47 kg/wk","2027-05-18",22,0,172,0],[1926,"−0.58 kg/wk","2027-04-20",18,0,172,0]],[[800,"−1.61 kg/wk","2027-02-02",7,3,95,0],[850,"−1.56 kg/wk","2027-02-03",7,3,100,0],[900,"−1.52 kg/wk","2027-02-05",7,3,106,0],[950,"−1.47 kg/wk","2027-02-06",7,3,112,0],[1000,"−1.42 kg/wk","2027-02-08",8,3,118,0],[1050,"−1.38 kg/wk","2027-02-09",8,3,124,0],[1100,"−1.33 kg/wk","2027-02-11",8,3,125,0],[1150,"−1.29 kg/wk","2027-02-13",8,3,125,0],[1200,"−1.24 kg/wk","2027-02-15",9,3,125,0],[1250,"−1.2 kg/wk","2027-02-17",9,3,172,0],[1300,"−1.15 kg/wk","2027-02-19",9,3,172,0],[1350,"−1.11 kg/wk","2027-02-22",10,3,172,0],[1400,"−1.06 kg/wk","2027-02-25",10,3,172,0],[1450,"−1.02 kg/wk","2027-02-27",10,3,172,0],[1500,"−0.97 kg/wk","2027-03-03",11,2,172,0],[1550,"−0.92 kg/wk","2027-03-07",11,2,172,0],[1600,"−0.88 kg/wk","2027-03-10",12,2,172,0],[1650,"−0.83 kg/wk","2027-03-15",13,2,172,0],[1700,"−0.79 kg/wk","2027-03-19",13,2,172,0],[1750,"−0.74 kg/wk","2027-03-25",14,2,172,0],[1800,"−0.7 kg/wk","2027-03-30",15,2,172,0],[1850,"−0.65 kg/wk","2027-04-07",16,2,172,0],[1900,"−0.61 kg/wk","2027-04-14",17,2,172,0],[1950,"−0.56 kg/wk","2027-04-24",18,1,172,0],[2000,"−0.52 kg/wk","2027-05-04",20,1,172,0],[2050,"−0.47 kg/wk","2027-05-18",22,1,172,0],[2100,"−0.42 kg/wk","2027-06-05",24,1,172,0],[2150,"−0.38 kg/wk","2027-06-23",27,1,172,0],[2200,"−0.33 kg/wk","2027-07-21",31,1,172,0],[2250,"−0.29 kg/wk","2027-08-19",35,1,172,0],[2300,"−0.24 kg/wk","2027-10-08",42,1,172,0],[2350,"−0.2 kg/wk","2027-12-05",50,1,172,0],[2400,"−0.15 kg/wk","2028-03-31",67,1,172,0],[2450,"−0.11 kg/wk","2028-09-17",91,1,172,0],[2500,"−0.06 kg/wk","2030-03-01",167,1,172,0],[2550,"−0.02 kg/wk","2036-07-20",500,1,172,0]]],"M|1.55|RECOMP":[32,1656,2567,800,2567,1500,[2439,2310,2182],[[2439,"−0.12 kg/wk","2027-04-16",17,0,156,0],[2310,"−0.23 kg/wk","2027-02-19",9,0,156,0],[2182,"−0.35 kg/wk","2027-01-29",6,0,156,0]],[[800,"−1.61 kg/wk","2026-12-29",2,3,95,0],[850,"−1.56 kg/wk","2026-12-29",2,3,100,0],[900,"−1.52 kg/wk","2026-12-30",2,3,106,0],[950,"−1.47 kg/wk","2026-12-30",2,3,112,0],[1000,"−1.42 kg/wk","2026-12-30",2,3,118,0],[1050,"−1.38 kg/wk","2026-12-31",2,3,124,0],[1100,"−1.33 kg/wk","2026-12-31",2,3,125,0],[1150,"−1.29 kg/wk","2026-12-31",2,3,125,0],[1200,"−1.24 kg/wk","2027-01-01",2,3,156,0],[1250,"−1.2 kg/wk","2027-01-01",2,3,156,0],[1300,"−1.15 kg/wk","2027-01-02",2,3,156,0],[1350,"−1.11 kg/wk","2027-01-02",2,3,156,0],[1400,"−1.06 kg/wk","2027-01-03",2,3,156,0],[1450,"−1.02 kg/wk","2027-01-03",2,3,156,0],[1500,"−0.97 kg/wk","2027-01-04",3,2,156,0],[1550,"−0.92 kg/wk","2027-01-05",3,2,156,0],[1600,"−0.88 kg/wk","2027-01-05",3,2,156,0],[1650,"−0.83 kg/wk","2027-01-06",3,2,156,0],[1700,"−0.79 kg/wk","2027-01-07",3,2,156,0],[1750,"−0.74 kg/wk","2027-01-08",3,2,156,0],[1800,"−0.7 kg/wk","2027-01-09",3,2,156,0],[1850,"−0.65 kg/wk","2027-01-11",4,2,156,0],[1900,"−0.61 kg/wk","2027-01-12",4,2,156,0],[1950,"−0.56 kg/wk","2027-01-14",4,2,156,0],[2000,"−0.52 kg/wk","2027-01-16",4,2,156,0],[2050,"−0.47 kg/wk","2027-01-19",5,2,156,0],[2100,"−0.42 kg/wk","2027-01-23",5,2,156,0],[2150,"−0.38 kg/wk","2027-01-26",6,2,156,0],[2200,"−0.33 kg/wk","2027-02-01",7,1,156,0],[2250,"−0.29 kg/wk","2027-02-07",7,1,156,0],[2300,"−0.24 kg/wk","2027-02-17",9,1,156,0],[2350,"−0.2 kg/wk","2027-02-28",10,1,156,0],[2400,"−0.15 kg/wk","2027-03-24",14,1,156,0],[2450,"−0.11 kg/wk","2027-04-27",19,1,156,0],[2500,"−0.06 kg/wk","2027-08-11",34,1,156,0],[2550,"−0.02 kg/wk","2028-11-19",100,1,156,0]]],"M|1.55|MAINTAIN":[32,1656,2567,2362,2772,1500,[2567,2567,2567],[[2567,"0 kg/wk",null,null,0,125,0],[2567,"0 kg/wk",null,null,0,125,0],[2567,"0 kg/wk",null,null,0,125,0]],[[2400,"−0.15 kg/wk","2026-12-20",0,2,125,0],[2450,"−0.11 kg/wk","2026-12-20",0,2,125,0],[2500,"−0.06 kg/wk","2026-12-20",0,2,125,0],[2550,"−0.02 kg/wk","2026-12-20",0,2,125,0],[2600,"+0.03 kg/wk","2026-12-20",0,2,125,0],[2650,"+0.08 kg/wk","2026-12-20",0,2,125,0],[2700,"+0.12 kg/wk","2026-12-20",0,2,125,0],[2750,"+0.17 kg/wk","2026-12-20",0,2,125,0]]],"M|1.55|GAIN":[32,1656,2567,2567,3337,1500,[2696,2824,2952],[[2696,"+0.12 kg/wk","2027-08-11",34,0,140,0],[2824,"+0.23 kg/wk","2027-04-21",18,0,140,0],[2952,"+0.35 kg/wk","2027-03-10",12,0,140,0]],[[2600,"+0.03 kg/wk","2029-07-11",134,1,140,0],[2650,"+0.08 kg/wk","2027-12-05",50,1,140,0],[2700,"+0.12 kg/wk","2027-08-11",34,1,140,0],[2750,"+0.17 kg/wk","2027-06-03",24,1,140,0],[2800,"+0.21 kg/wk","2027-05-03",20,1,140,0],[2850,"+0.26 kg/wk","2027-04-07",16,1,140,0],[2900,"+0.3 kg/wk","2027-03-24",14,1,140,0],[2950,"+0.35 kg/wk","2027-03-10",12,1,140,0],[3000,"+0.39 kg/wk","2027-03-02",11,2,140,0],[3050,"+0.44 kg/wk","2027-02-22",10,2,140,0],[3100,"+0.48 kg/wk","2027-02-17",9,2,140,0],[3150,"+0.53 kg/wk","2027-02-11",8,2,140,0],[3200,"+0.58 kg/wk","2027-02-07",7,2,140,0],[3250,"+0.62 kg/wk","2027-02-04",7,2,140,0],[3300,"+0.67 kg/wk","2027-01-31",6,2,140,0]]],"M|1.725|LOSE":[32,1656,2857,800,2857,1500,[2571,2286,2143],[[2571,"−0.26 kg/wk","2027-09-16",39,0,172,0],[2286,"−0.52 kg/wk","2027-05-04",20,0,172,0],[2143,"−0.65 kg/wk","2027-04-07",16,0,172,0]],[[800,"−1.87 kg/wk","2027-01-27",6,3,95,0],[850,"−1.82 kg/wk","2027-01-28",6,3,100,0],[900,"−1.78 kg/wk","2027-01-29",6,3,106,0],[950,"−1.73 kg/wk","2027-01-30",6,3,112,0],[1000,"−1.69 kg/wk","2027-01-31",6,3,118,0],[1050,"−1.64 kg/wk","2027-02-01",7,3,124,0],[1100,"−1.6 kg/wk","2027-02-02",7,3,125,0],[1150,"−1.55 kg/wk","2027-02-04",7,3,125,0],[1200,"−1.51 kg/wk","2027-02-05",7,3,125,0],[1250,"−1.46 kg/wk","2027-02-06",7,3,172,0],[1300,"−1.42 kg/wk","2027-02-08",8,3,172,0],[1350,"−1.37 kg/wk","2027-02-10",8,3,172,0],[1400,"−1.32 kg/wk","2027-02-12",8,3,172,0],[1450,"−1.28 kg/wk","2027-02-13",8,3,172,0],[1500,"−1.23 kg/wk","2027-02-15",9,2,172,0],[1550,"−1.19 kg/wk","2027-02-17",9,2,172,0],[1600,"−1.14 kg/wk","2027-02-20",9,2,172,0],[1650,"−1.1 kg/wk","2027-02-22",10,2,172,0],[1700,"−1.05 kg/wk","2027-02-25",10,2,172,0],[1750,"−1.01 kg/wk","2027-02-28",10,2,172,0],[1800,"−0.96 kg/wk","2027-03-03",11,2,172,0],[1850,"−0.92 kg/wk","2027-03-07",11,2,172,0],[1900,"−0.87 kg/wk","2027-03-11",12,2,172,0],[1950,"−0.82 kg/wk","2027-03-16",13,2,172,0],[2000,"−0.78 kg/wk","2027-03-20",13,2,172,0],[2050,"−0.73 kg/wk","2027-03-26",14,2,172,0],[2100,"−0.69 kg/wk","2027-04-01",15,2,172,0],[2150,"−0.64 kg/wk","2027-04-09",16,1,172,0],[2200,"−0.6 kg/wk","2027-04-16",17,1,172,0],[2250,"−0.55 kg/wk","2027-04-27",19,1,172,0],[2300,"−0.51 kg/wk","2027-05-07",20,1,172,0],[2350,"−0.46 kg/wk","2027-05-22",22,1,172,0],[2400,"−0.42 kg/wk","2027-06-05",24,1,172,0],[2450,"−0.37 kg/wk","2027-06-28",28,1,172,0],[2500,"−0.32 kg/wk","2027-07-27",32,1,172,0],[2550,"−0.28 kg/wk","2027-08-27",36,1,172,0],[2600,"−0.23 kg/wk","2027-10-21",44,1,172,0],[2650,"−0.19 kg/wk","2027-12-24",53,1,172,0],[2700,"−0.14 kg/wk","2028-05-03",72,1,172,0],[2750,"−0.1 kg/wk","2028-11-19",100,1,172,0],[2800,"−0.05 kg/wk","2030-10-20",200,1,172,0],[2850,"−0.01 kg/wk","2046-02-18",1000,1,172,0]]],"M|1.725|RECOMP":[32,1656,2857,800,2857,1500,[2714,2571,2428],[[2714,"−0.13 kg/wk","2027-04-07",16,0,156,0],[2571,"−0.26 kg/wk","2027-02-12",8,0,156,0],[2428,"−0.39 kg/wk","2027-01-25",6,0,156,0]],[[800,"−1.87 kg/wk","2026-12-28",2,3,95,0],[850,"−1.82 kg/wk","2026-12-28",2,3,100,0],[900,"−1.78 kg/wk","2026-12-28",2,3,106,0],[950,"−1.73 kg/wk","2026-12-29",2,3,112,0],[1000,"−1.69 kg/wk","2026-12-29",2,3,118,0],[1050,"−1.64 kg/wk","2026-12-29",2,3,124,0],[1100,"−1.6 kg/wk","2026-12-29",2,3,125,0],[1150,"−1.55 kg/wk","2026-12-30",2,3,125,0],[1200,"−1.51 kg/wk","2026-12-30",2,3,156,0],[1250,"−1.46 kg/wk","2026-12-30",2,3,156,0],[1300,"−1.42 kg/wk","2026-12-30",2,3,156,0],[1350,"−1.37 kg/wk","2026-12-31",2,3,156,0],[1400,"−1.32 kg/wk","2026-12-31",2,3,156,0],[1450,"−1.28 kg/wk","2026-12-31",2,3,156,0],[1500,"−1.23 kg/wk","2027-01-01",2,2,156,0],[1550,"−1.19 kg/wk","2027-01-01",2,2,156,0],[1600,"−1.14 kg/wk","2027-01-02",2,2,156,0],[1650,"−1.1 kg/wk","2027-01-02",2,2,156,0],[1700,"−1.05 kg/wk","2027-01-03",2,2,156,0],[1750,"−1.01 kg/wk","2027-01-03",2,2,156,0],[1800,"−0.96 kg/wk","2027-01-04",3,2,156,0],[1850,"−0.92 kg/wk","2027-01-05",3,2,156,0],[1900,"−0.87 kg/wk","2027-01-06",3,2,156,0],[1950,"−0.82 kg/wk","2027-01-07",3,2,156,0],[2000,"−0.78 kg/wk","2027-01-07",3,2,156,0],[2050,"−0.73 kg/wk","2027-01-09",3,2,156,0],[2100,"−0.69 kg/wk","2027-01-10",3,2,156,0],[2150,"−0.64 kg/wk","2027-01-11",4,2,156,0],[2200,"−0.6 kg/wk","2027-01-13",4,2,156,0],[2250,"−0.55 kg/wk","2027-01-15",4,2,156,0],[2300,"−0.51 kg/wk","2027-01-17",4,2,156,0],[2350,"−0.46 kg/wk","2027-01-20",5,2,156,0],[2400,"−0.42 kg/wk","2027-01-23",5,2,156,0],[2450,"−0.37 kg/wk","2027-01-27",6,1,156,0],[2500,"−0.32 kg/wk","2027-02-02",7,1,156,0],[2550,"−0.28 kg/wk","2027-02-08",8,1,156,0],[2600,"−0.23 kg/wk","2027-02-19",9,1,156,0],[2650,"−0.19 kg/wk","2027-03-04",11,1,156,0],[2700,"−0.14 kg/wk","2027-03-30",15,1,156,0],[2750,"−0.1 kg/wk","2027-05-09",20,1,156,0],[2800,"−0.05 kg/wk","2027-09-26",40,1,156,0],[2850,"−0.01 kg/wk","2030-10-20",200,1,156,0]]],"M|1.725|MAINTAIN":[32,1656,2857,2628,3086,1500,[2857,2857,2857],[[2857,"0 kg/wk",null,null,0,125,0],[2857,"0 kg/wk",null,null,0,125,0],[2857,"0 kg/wk",null,null,0,125,0]],[[2650,"−0.19 kg/wk","2026-12-20",0,2,125,0],[2700,"−0.14 kg/wk","2026-12-20",0,2,125,0],[2750,"−0.1 kg/wk","2026-12-20",0,2,125,0],[2800,"−0.05 kg/wk","2026-12-20",0,2,125,0],[2850,"−0.01 kg/wk","2026-12-20",0,2,125,0],[2900,"+0.04 kg/wk","2026-12-20",0,2,125,0],[2950,"+0.08 kg/wk","2026-12-20",0,2,125,0],[3000,"+0.13 kg/wk","2026-12-20",0,2,125,0],[3050,"+0.18 kg/wk","2026-12-20",0,2,125,0]]],"M|1.725|GAIN":[32,1656,2857,2857,3714,1500,[3000,3143,3285],[[3000,"+0.13 kg/wk","2027-07-24",31,0,140,0],[3143,"+0.26 kg/wk","2027-04-07",16,0,140,0],[3285,"+0.39 kg/wk","2027-03-02",11,0,140,0]],[[2900,"+0.04 kg/wk","2028-11-19",100,1,140,0],[2950,"+0.08 kg/wk","2027-12-05",50,1,140,0],[3000,"+0.13 kg/wk","2027-07-24",31,1,140,0],[3050,"+0.18 kg/wk","2027-05-25",23,1,140,0],[3100,"+0.22 kg/wk","2027-04-27",19,1,140,0],[3150,"+0.27 kg/wk","2027-04-03",15,1,140,0],[3200,"+0.31 kg/wk","2027-03-21",13,1,140,0],[3250,"+0.36 kg/wk","2027-03-08",12,1,140,0],[3300,"+0.4 kg/wk","2027-02-28",10,2,140,0],[3350,"+0.45 kg/wk","2027-02-21",9,2,140,0],[3400,"+0.49 kg/wk","2027-02-16",9,2,140,0],[3450,"+0.54 kg/wk","2027-02-10",8,2,140,0],[3500,"+0.58 kg/wk","2027-02-07",7,2,140,0],[3550,"+0.63 kg/wk","2027-02-03",7,2,140,0],[3600,"+0.68 kg/wk","2027-01-31",6,2,140,0],[3650,"+0.72 kg/wk","2027-01-28",6,2,140,0],[3700,"+0.77 kg/wk","2027-01-26",6,2,140,0]]],"M|1.9|LOSE":[32,1656,3147,800,3147,1500,[2832,2518,2361],[[2832,"−0.29 kg/wk","2027-08-19",35,0,172,0],[2518,"−0.57 kg/wk","2027-04-22",18,0,172,0],[2361,"−0.71 kg/wk","2027-03-29",15,0,172,0]],[[800,"−2.13 kg/wk","2027-01-22",5,3,95,0],[850,"−2.09 kg/wk","2027-01-23",5,3,100,0],[900,"−2.04 kg/wk","2027-01-24",5,3,106,0],[950,"−2 kg/wk","2027-01-24",5,3,112,0],[1000,"−1.95 kg/wk","2027-01-25",6,3,118,0],[1050,"−1.91 kg/wk","2027-01-26",6,3,124,0],[1100,"−1.86 kg/wk","2027-01-27",6,3,125,0],[1150,"−1.82 kg/wk","2027-01-28",6,3,125,0],[1200,"−1.77 kg/wk","2027-01-29",6,3,125,0],[1250,"−1.72 kg/wk","2027-01-30",6,3,172,0],[1300,"−1.68 kg/wk","2027-01-31",6,3,172,0],[1350,"−1.63 kg/wk","2027-02-01",7,3,172,0],[1400,"−1.59 kg/wk","2027-02-03",7,3,172,0],[1450,"−1.54 kg/wk","2027-02-04",7,3,172,0],[1500,"−1.5 kg/wk","2027-02-05",7,2,172,0],[1550,"−1.45 kg/wk","2027-02-07",7,2,172,0],[1600,"−1.41 kg/wk","2027-02-08",8,2,172,0],[1650,"−1.36 kg/wk","2027-02-10",8,2,172,0],[1700,"−1.32 kg/wk","2027-02-12",8,2,172,0],[1750,"−1.27 kg/wk","2027-02-14",8,2,172,0],[1800,"−1.22 kg/wk","2027-02-16",9,2,172,0],[1850,"−1.18 kg/wk","2027-02-18",9,2,172,0],[1900,"−1.13 kg/wk","2027-02-20",9,2,172,0],[1950,"−1.09 kg/wk","2027-02-23",10,2,172,0],[2000,"−1.04 kg/wk","2027-02-26",10,2,172,0],[2050,"−1 kg/wk","2027-02-28",10,2,172,0],[2100,"−0.95 kg/wk","2027-03-04",11,2,172,0],[2150,"−0.91 kg/wk","2027-03-07",11,2,172,0],[2200,"−0.86 kg/wk","2027-03-12",12,2,172,0],[2250,"−0.82 kg/wk","2027-03-16",13,2,172,0],[2300,"−0.77 kg/wk","2027-03-21",13,2,172,0],[2350,"−0.72 kg/wk","2027-03-28",14,2,172,0],[2400,"−0.68 kg/wk","2027-04-02",15,1,172,0],[2450,"−0.63 kg/wk","2027-04-11",16,1,172,0],[2500,"−0.59 kg/wk","2027-04-18",17,1,172,0],[2550,"−0.54 kg/wk","2027-04-29",19,1,172,0],[2600,"−0.5 kg/wk","2027-05-09",20,1,172,0],[2650,"−0.45 kg/wk","2027-05-25",23,1,172,0],[2700,"−0.41 kg/wk","2027-06-09",25,1,172,0],[2750,"−0.36 kg/wk","2027-07-03",28,1,172,0],[2800,"−0.32 kg/wk","2027-07-27",32,1,172,0],[2850,"−0.27 kg/wk","2027-09-06",38,1,172,0],[2900,"−0.22 kg/wk","2027-11-04",46,1,172,0],[2950,"−0.18 kg/wk","2028-01-13",56,1,172,0],[3000,"−0.13 kg/wk","2028-06-11",77,1,172,0],[3050,"−0.09 kg/wk","2029-02-05",112,1,172,0],[3100,"−0.04 kg/wk","2031-10-05",250,1,172,0]]],"M|1.9|RECOMP":[32,1656,3147,800,3147,1500,[2990,2832,2675],[[2990,"−0.14 kg/wk","2027-03-30",15,0,156,0],[2832,"−0.29 kg/wk","2027-02-07",7,0,156,0],[2675,"−0.43 kg/wk","2027-01-22",5,0,156,0]],[[800,"−2.13 kg/wk","2026-12-27",1,3,95,0],[850,"−2.09 kg/wk","2026-12-27",1,3,100,0],[900,"−2.04 kg/wk","2026-12-27",1,3,106,0],[950,"−2 kg/wk","2026-12-27",1,3,112,0],[1000,"−1.95 kg/wk","2026-12-28",2,3,118,0],[1050,"−1.91 kg/wk","2026-12-28",2,3,124,0],[1100,"−1.86 kg/wk","2026-12-28",2,3,125,0],[1150,"−1.82 kg/wk","2026-12-28",2,3,125,0],[1200,"−1.77 kg/wk","2026-12-28",2,3,156,0],[1250,"−1.72 kg/wk","2026-12-29",2,3,156,0],[1300,"−1.68 kg/wk","2026-12-29",2,3,156,0],[1350,"−1.63 kg/wk","2026-12-29",2,3,156,0],[1400,"−1.59 kg/wk","2026-12-29",2,3,156,0],[1450,"−1.54 kg/wk","2026-12-30",2,3,156,0],[1500,"−1.5 kg/wk","2026-12-30",2,2,156,0],[1550,"−1.45 kg/wk","2026-12-30",2,2,156,0],[1600,"−1.41 kg/wk","2026-12-30",2,2,156,0],[1650,"−1.36 kg/wk","2026-12-31",2,2,156,0],[1700,"−1.32 kg/wk","2026-12-31",2,2,156,0],[1750,"−1.27 kg/wk","2027-01-01",2,2,156,0],[1800,"−1.22 kg/wk","2027-01-01",2,2,156,0],[1850,"−1.18 kg/wk","2027-01-01",2,2,156,0],[1900,"−1.13 kg/wk","2027-01-02",2,2,156,0],[1950,"−1.09 kg/wk","2027-01-02",2,2,156,0],[2000,"−1.04 kg/wk","2027-01-03",2,2,156,0],[2050,"−1 kg/wk","2027-01-03",2,2,156,0],[2100,"−0.95 kg/wk","2027-01-04",3,2,156,0],[2150,"−0.91 kg/wk","2027-01-05",3,2,156,0],[2200,"−0.86 kg/wk","2027-01-06",3,2,156,0],[2250,"−0.82 kg/wk","2027-01-07",3,2,156,0],[2300,"−0.77 kg/wk","2027-01-08",3,2,156,0],[2350,"−0.72 kg/wk","2027-01-09",3,2,156,0],[2400,"−0.68 kg/wk","2027-01-10",3,2,156,0],[2450,"−0.63 kg/wk","2027-01-12",4,2,156,0],[2500,"−0.59 kg/wk","2027-01-13",4,2,156,0],[2550,"−0.54 kg/wk","2027-01-15",4,2,156,0],[2600,"−0.5 kg/wk","2027-01-17",4,2,156,0],[2650,"−0.45 kg/wk","2027-01-21",5,2,156,0],[2700,"−0.41 kg/wk","2027-01-24",5,1,156,0],[2750,"−0.36 kg/wk","2027-01-28",6,1,156,0],[2800,"−0.32 kg/wk","2027-02-02",7,1,156,0],[2850,"−0.27 kg/wk","2027-02-10",8,1,156,0],[2900,"−0.22 kg/wk","2027-02-22",10,1,156,0],[2950,"−0.18 kg/wk","2027-03-08",12,1,156,0],[3000,"−0.13 kg/wk","2027-04-07",16,1,156,0],[3050,"−0.09 kg/wk","2027-05-25",23,1,156,0],[3100,"−0.04 kg/wk","2027-12-05",50,1,156,0]]],"M|1.9|MAINTAIN":[32,1656,3147,2895,3399,1500,[3147,3147,3147],[[3147,"0 kg/wk",null,null,0,125,0],[3147,"0 kg/wk",null,null,0,125,0],[3147,"0 kg/wk",null,null,0,125,0]],[[2900,"−0.22 kg/wk","2026-12-20",0,2,125,0],[2950,"−0.18 kg/wk","2026-12-20",0,2,125,0],[3000,"−0.13 kg/wk","2026-12-20",0,2,125,0],[3050,"−0.09 kg/wk","2026-12-20",0,2,125,0],[3100,"−0.04 kg/wk","2026-12-20",0,2,125,0],[3150,"0 kg/wk",null,null,2,125,0],[3200,"+0.05 kg/wk","2026-12-20",0,2,125,0],[3250,"+0.09 kg/wk","2026-12-20",0,2,125,0],[3300,"+0.14 kg/wk","2026-12-20",0,2,125,0],[3350,"+0.18 kg/wk","2026-12-20",0,2,125,0]]],"M|1.9|GAIN":[32,1656,3147,3147,4091,1500,[3304,3462,3618],[[3304,"+0.14 kg/wk","2027-07-08",29,0,140,0],[3462,"+0.29 kg/wk","2027-03-27",14,0,140,0],[3618,"+0.43 kg/wk","2027-02-24",10,0,140,0]],[[3150,"0 kg/wk",null,null,1,140,0],[3200,"+0.05 kg/wk","2028-07-02",80,1,140,0],[3250,"+0.09 kg/wk","2027-10-28",45,1,140,0],[3300,"+0.14 kg/wk","2027-07-08",29,1,140,0],[3350,"+0.18 kg/wk","2027-05-25",23,1,140,0],[3400,"+0.23 kg/wk","2027-04-21",18,1,140,0],[3450,"+0.28 kg/wk","2027-03-30",15,1,140,0],[3500,"+0.32 kg/wk","2027-03-18",13,1,140,0],[3550,"+0.37 kg/wk","2027-03-06",11,1,140,0],[3600,"+0.41 kg/wk","2027-02-27",10,1,140,0],[3650,"+0.46 kg/wk","2027-02-19",9,2,140,0],[3700,"+0.5 kg/wk","2027-02-14",8,2,140,0],[3750,"+0.55 kg/wk","2027-02-09",8,2,140,0],[3800,"+0.59 kg/wk","2027-02-06",7,2,140,0],[3850,"+0.64 kg/wk","2027-02-02",7,2,140,0],[3900,"+0.68 kg/wk","2027-01-31",6,2,140,0],[3950,"+0.73 kg/wk","2027-01-28",6,2,140,0],[4000,"+0.78 kg/wk","2027-01-25",6,2,140,0],[4050,"+0.82 kg/wk","2027-01-24",5,2,140,0]]]};
+const TODAY=new Date('2026-12-20T09:00:00Z');
+const STEPS=['Client','Body and activity','Goal and safety','Diet','Review and sign'],SHORT=['Client','Body','Goal','Diet','Review'];
+const ACT=[['1.2','Sedentary','Desk work and little exercise'],['1.375','Light','Light exercise 1 to 3 days a week'],['1.55','Moderate','Exercise 3 to 5 days a week'],['1.725','Very','Hard exercise 6 to 7 days a week'],['1.9','Athlete','Training twice a day, or a physical job']];
+const GOALS=[['LOSE','Lose fat'],['RECOMP','Recomp'],['MAINTAIN','Maintain'],['GAIN','Gain']],RATES=['CONSERVATIVE','STANDARD','AGGRESSIVE'],PACE=['Gentle','Standard','Aggressive'];
+const ALLERG=['peanut','tree_nut','milk','egg','fish','shellfish','soy','wheat_gluten','sesame'],LIFE=['halal','vegetarian','vegan','no_beef'];
+const rl=c=>c.replace(/^\w+:/,'').replaceAll('_',' ').replace(/\b\w/g,m=>m.toUpperCase());   // formatRestrictionLabel
+const FOODS=['Chicken breast','Basmati rice','Daal masoor','Greek yogurt','Oats','Eggs'];
+const MEAS=[['waist','Waist'],['chest','Chest'],['hip','Hip'],['armL','Left arm'],['armR','Right arm'],['thighL','Left thigh'],['thighR','Right thigh']];
+const blank=()=>({name:'',sex:'',dob:'',phone:'',email:'',hu:'cm',h:'',hft:'',hin:'',w:'',act:'',waist:'',chest:'',hip:'',armL:'',armR:'',thighL:'',thighR:'',goal:'',rate:'STANDARD',tw:'',kcal:null,cond:'',clear:false,preg:false,diet:[],pref:[],sig:false});
+const DEMO={name:'Sara Ahmed',sex:'F',dob:'1994-03-12',phone:'0300 5550142',email:'sara.ahmed@example.com',h:'165',w:'78',act:'1.375',goal:'LOSE',rate:'STANDARD',tw:'68',diet:['religious:halal','allergen:peanut'],pref:['Daal masoor']};
+const LONGNAME='Muhammad Abdul-Rahman Siddiqui-Chaudhry';
+const FILL=[[],['name','sex','dob','phone','email'],['h','w','act'],['goal','rate','tw'],['diet','pref']];
+const TW={LOSE:'68',RECOMP:'76',MAINTAIN:'78',GAIN:'82'};
+function filled(n){const d=blank();for(let i=1;i<=Math.min(n,4);i++)FILL[i].forEach(k=>d[k]=Array.isArray(DEMO[k])?[...DEMO[k]]:DEMO[k]);return d}
+const P=x=>{const s=String(x??'').trim().replace(',','.');return s===''?null:Number(s)};
+const hCm=()=>{const d=S.d;if(d.hu=='cm')return P(d.h);const f=P(d.hft),i=P(d.hin);return f==null?null:(f*12+(i||0))*2.54};
+const conds=()=>S.d.cond.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean);   // parseConditions
+const fdate=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(d);
+const eta=w=>{if(w===0)return 'Goal reached';const r=Math.max(1,Math.ceil(w));if(r>104)return 'More than 2 years';if(r>=8)return `About ${Math.max(2,Math.round(r/4.345))} months`;return `About ${r} ${r==1?'week':'weeks'}`};   // formatGoalEta
+const first=()=>(S.d.name.trim().split(/\s+/)[0])||'the client';
+const wkWords=h=>h.replace(/^[−+]/,'').replace('/wk',' a week');
+
+/* ---- the live preview: a look-up in FX ---- */
+function PV(){const d=S.d,h=hCm(),w=P(d.w);if(!d.sex||!d.dob||!d.act||h==null||h<100||h>305||w==null||w<20||w>400)return null;
+  const e=FX[`${d.sex}|${d.act}|${d.goal||'MAINTAIN'}`],o={age:e[0],bmr:e[1],tdee:e[2],min:e[3],max:e[4],floor:e[5],ticks:e[6]};
+  if(!d.goal)return o;
+  const ri=RATES.indexOf(d.rate),r=d.kcal!=null&&e[8].find(x=>x[0]==d.kcal)||e[7][ri];
+  Object.assign(o,{kcal:r[0],hint:r[1],warn:r[4],protein:r[5],adj:r[6],label:r[4]?'Custom':PACE[ri],suggested:e[7][1][0]});
+  const when=row=>{const wk=parseFloat(row[1].replace(MINUS,'-')),tw=P(d.tw);if(tw==null||!wk||Math.sign(tw-w)!=Math.sign(wk))return null;const weeks=Math.abs((tw-w)/wk);return {weeks,date:new Date(TODAY.getTime()+Math.ceil(weeks*7)*864e5)}};
+  Object.assign(o,when(r)||{});if(o.warn>=2){const a=when(e[7][2]);if(a)o.rec=a.date}
+  return o}
+function safety(){const d=S.d,p=PV(),a=[];
+  if(p&&p.warn==3)a.push(['flag','warn',`Below the ${NF.format(p.floor)} kcal minimum for this client`,'This may not be healthy. Review at check-in.']);
+  if(p&&p.warn==2)a.push(['overdue','alert','Beyond the recommended Aggressive pace','This may not be healthy for every client. Review at check-in.']);
+  if(p&&p.adj)a.push(['overdue','alert','Pace limited by the calorie floor',`The minimum for this client is ${NF.format(p.kcal)} kcal/day (${p.hint}).`]);
+  if(d.sex=='F'&&d.preg)a.push(['flag','flag','Pregnancy noted','The planner will not generate a meal plan for this client. Use clinical judgment. GymOS is not medical advice.']);
+  const c=conds();if(d.clear||c.length)a.push(['overdue','heart',d.clear?'Physician clearance required':'Medical conditions noted',(c.length?esc(c.join(', '))+'. ':'')+'Use clinical judgment. GymOS is not medical advice.']);
+  return a}
+const banHTML=()=>safety().map(([k,i,t,x])=>`<p class="bn k-${k}">${ic(i)}<span><b>${t}</b>${x}</span></p>`).join('');
+const linesHTML=()=>safety().map(([k,i,t])=>`<span class="kind k-${k}">${ic(i)}${t}</span>`).join('');
+
+/* ---- validation: the shipped rules (validate-step.ts) regrouped into five steps, plus the spec's three required choices with no default ---- */
+function check(n){const d=S.d,e={};
+  if(n==1){if(!d.name.trim())e.name="Enter the client's name";if(!d.sex)e.sex='Choose a sex';if(!d.dob)e.dob='Enter a date of birth';
+    if(!d.phone.trim())e.phone='Enter a WhatsApp number';else if(d.phone.replace(/\D/g,'').length<7)e.phone='Enter a valid phone number';
+    if(d.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim()))e.email='Enter a valid email'}
+  if(n==2){const h=hCm();if(h==null||!(h>=100&&h<=305))e.h='Enter a height between 100 and 305 cm';const w=P(d.w);if(w==null||!(w>=20&&w<=400))e.w='Enter a weight between 20 and 400 kg';
+    MEAS.forEach(([k])=>{if(d[k].trim()&&!(P(d[k])>0))e[k]='Enter a valid number'});if(!d.act)e.act='Choose an activity level'}
+  if(n==3){if(!d.goal)e.goal='Choose a goal';const t=P(d.tw);if(t==null||!(t>=20&&t<=400))e.tw='Enter a target weight'}
+  if(n==5&&!d.sig)e.sig="The client's signature is needed";
+  return e}
+
+/* ---- form parts ---- */
+const REQ='<i class="req" aria-hidden="true">*</i>';
+const errHTML=t=>`${ic('warn')}<span>${t}</span>`;
+const msg=(k,help='')=>`<p class="${S.err[k]?'msg in':'hlp'}" id="m-${k}" data-h="${esc(help)}">${S.err[k]?errHTML(S.err[k]):help}</p>`;
+function fld(k,lab,o={}){return `<div class="f${S.err[k]?' bad':''}" id="f-${k}"><div class="fld sk"><label class="lb" for="i-${k}">${lab}${o.req?REQ:''}${o.unit?`<span class="sr">, in ${o.unit}</span>`:''}</label>${o.unit?`<span class="un" aria-hidden="true">${o.unit}</span>`:''}<input id="i-${k}" data-k="${k}" ${o.attr||'type="text"'} autocomplete="off" aria-describedby="m-${k}"${o.req?' aria-required="true"':''}${S.err[k]?' aria-invalid="true"':''} placeholder="${o.ph||''}" value="${esc(S.d[k]??'')}"></div>${msg(k,o.help)}</div>`}
+const seg=(k,opts,name,cls='')=>`<div class="seg ch secs sk ${cls}" id="g-${k}" role="group" aria-label="${name}" data-seg="${k}"><span class="thumb"></span>${opts.map(([v,t])=>`<button type="button" data-press="in" data-v="${v}" aria-pressed="${S.d[k]===v}">${t}</button>`).join('')}</div>`;
+const sw=(k,t,sm='')=>`<button type="button" class="swr" role="switch" data-sw="${k}" aria-checked="${!!S.d[k]}"><span><b>${t}</b>${sm?`<small>${sm}</small>`:''}</span><i aria-hidden="true"></i></button>`;
+const chip=(list,c,t)=>`<button type="button" class="chip sk" data-press="in" data-chip="${list}" data-c="${esc(c)}" aria-pressed="${S.d[list].includes(c)}">${ic('check')}${t}</button>`;
+const well=(id,icn,title,inner,o={})=>`<section class="well${o.bad?' bad':''}" id="w-${id}" aria-labelledby="hw-${id}"><h3 id="hw-${id}">${ic(icn)}${title}${o.req?REQ:''}</h3>${inner}</section>`;
+function medHTML(){const d=S.d;return well('med','heart','Medical',`<div class="f"><div class="fld ta sk"><label class="lb" for="i-cond">Medical conditions</label><textarea id="i-cond" data-k="cond" rows="2" maxlength="500" placeholder="e.g. hypertension, asthma" aria-describedby="m-cond" style="min-height:76px">${esc(d.cond)}</textarea></div><p class="hlp" id="m-cond">One per line, or separated by commas.</p></div>
+  ${sw('clear','Physician clearance required')}${d.sex=='F'?sw('preg','Currently pregnant'):''}`)}
+function stepHTML(n){const d=S.d,e=S.err;
+  if(n==1)return `<div class="x2">${well('who','user','Client',`<div class="x">${fld('name','Full name',{req:1,attr:'type="text" autocapitalize="words" enterkeyhint="next"'})}
+      <div id="f-sex"${e.sex?' class="bad"':''}><span class="sub" id="l-sex" style="margin-top:6px">Sex${REQ}</span>${seg('sex',[['F','Female'],['M','Male']],'Sex')}${msg('sex')}</div>
+      ${fld('dob','Date of birth',{req:1,attr:'type="date" max="2026-12-20"'})}</div>`,{})}
+    ${well('contact','chat','Contact',`<div class="x">${fld('phone','WhatsApp number',{req:1,attr:'type="tel" inputmode="tel" enterkeyhint="next"',ph:'e.g. 0300 1234567'})}${fld('email','Email',{attr:'type="email" inputmode="email" enterkeyhint="next"'})}</div>`)}</div>`;
+  if(n==2){const open=S.meas||MEAS.some(([k])=>d[k]||e[k]),a=ACT.findIndex(x=>x[0]==d.act);
+    return `<div class="x2"><section class="well" id="w-hw" aria-labelledby="hw-hw"><div class="hrow"><h3 id="hw-hw">${ic('scale')}Height and weight</h3>${seg('hu',[['cm','cm'],['ft_in','ft, in']],'Height unit')}</div>
+      <div class="fg" style="margin-top:8px">${d.hu=='cm'?fld('h','Height',{req:1,unit:'cm',attr:'inputmode="decimal" enterkeyhint="next"'}):`<div class="f${e.h?' bad':''}" id="f-h" style="flex:2 1 200px"><div class="fg">${['hft','hin'].map((k,i)=>`<div class="f"><div class="fld sk"><label class="lb" for="i-${k}">${i?'Inches':'Height'}${i?'':REQ}</label><span class="un" aria-hidden="true">${i?'in':'ft'}</span><input id="i-${k}" data-k="${k}" inputmode="decimal" autocomplete="off" aria-describedby="m-h" value="${esc(d[k])}"></div></div>`).join('')}</div>${msg('h')}</div>`}${fld('w','Weight',{req:1,unit:'kg',attr:'inputmode="decimal" enterkeyhint="next"'})}</div>
+      <div class="acc" style="margin-top:6px"><div class="ai${open?' on':''}"><h4><button type="button" class="ah" data-press="in" id="h-meas" aria-expanded="${!!open}" aria-controls="b-meas"><span><b>Add measurements</b><small>Waist, chest, hip, arms, thighs</small></span>${ic('down')}</button></h4><div class="ab" id="b-meas" role="region" aria-labelledby="h-meas"><div><div class="pad"><div class="fg">${MEAS.map(([k,t])=>fld(k,t,{unit:'cm',attr:'inputmode="decimal"'})).join('')}</div></div></div></div></div></div></section>
+    <section class="well${e.act?' bad':''}" id="w-act" aria-labelledby="hw-act"><h3 id="hw-act">${ic('pulse')}Activity${REQ}</h3><p class="vl sk" id="actV">${a<0?'<span>How active is the client in a normal week?</span>':`<span class="roll">${ACT[a][1]}</span>`}</p>
+      <div class="adh sk${a<0?' unset':''}" id="adh" role="radiogroup" aria-labelledby="hw-act" aria-required="true" aria-describedby="m-act" style="--v:${a<0?0:a/4}"><span class="rail"><span class="fill"></span></span><span class="knob"></span><div class="stops">${ACT.map(([v,t],i)=>`<button type="button" role="radio" data-press="in" data-v="${v}" aria-checked="${d.act==v}" aria-label="${t}" tabindex="${(a<0?0:a)==i?0:-1}"></button>`).join('')}</div></div>
+      <p class="ends sk"><span>${ACT[0][1]}</span><span>${ACT[4][1]}</span></p>${msg('act',a<0?'':ACT[a][2]+'.')}</section></div>`}
+  if(n==3)return `<div class="x2"><section class="well" id="w-goal" aria-labelledby="hw-goal"><h3 id="hw-goal">${ic('target')}Goal${REQ}</h3><div id="f-goal"${e.goal?' class="bad"':''}>${seg('goal',GOALS,'Goal')}${msg('goal')}</div>
+      <div style="margin-top:8px">${fld('tw','Target weight',{req:1,unit:'kg',attr:'inputmode="decimal" enterkeyhint="done"'})}${useHTML()}</div>
+      <span class="sub">Pace</span>${seg('rate',RATES.map((r,i)=>[r,PACE[i]]),'Pace','pace')}
+      <p class="vl" id="gV" style="margin-top:10px;font-size:14px"></p>
+      <div class="sl off" id="sl"><span class="rail"><span class="fill"></span></span><div class="tks"></div><span class="knob"></span><input type="range" id="i-kcal" aria-label="Calorie target" step="50"></div>
+      <p class="ends off" id="gE"><span></span><span></span></p><p class="hlp" id="gH"></p></section>
+    <div class="x"><div class="ban" id="ban" role="status">${banHTML()}</div>${medHTML()}</div></div>`;
+  if(n==4)return `<div class="x2">${well('al','alert','Severe allergies',`<div class="chips" role="group" aria-labelledby="hw-al">${ALLERG.map(a=>chip('diet','allergen:'+a,rl(a))).join('')}</div><p class="hlp" style="margin-top:4px">A severe allergy keeps those foods out of every plan.</p>`)}
+    <div class="x">${well('life','food','Religious and lifestyle',`<div class="chips" role="group" aria-labelledby="hw-life">${LIFE.map(a=>chip('diet','religious:'+a,rl(a))).join('')}</div>`)}
+    ${well('pref','heart','Preferred foods',`<div class="chips" role="group" aria-labelledby="hw-pref">${FOODS.map(f=>chip('pref',f,f)).join('')}</div><p class="hlp" style="margin-top:4px">The planner picks these more often.</p>`)}</div></div>`;
+  return reviewHTML()}
+function sumRows(n){const d=S.d,p=PV(),a=ACT.find(x=>x[0]==d.act),g=GOALS.find(x=>x[0]==d.goal),h=hCm();
+  if(n==1)return [['Name',esc(d.name)],['Sex',d.sex=='F'?'Female':'Male'],['Date of birth',d.dob?fdate(new Date(d.dob+'T00:00:00Z'))+(p?` · ${p.age} yr`:''):''],['WhatsApp',esc(d.phone)],...(d.email?[['Email',esc(d.email)]]:[])];
+  if(n==2)return [['Height',d.hu=='cm'?`${N1.format(h)} cm`:`${d.hft} ft ${d.hin||0} in`],['Weight',`${d.w} kg`],['Activity',a?a[1]:''],...MEAS.filter(([k])=>d[k]).map(([k,t])=>[t,d[k]+' cm'])];
+  if(n==3)return [['Goal',g?g[1]:''],['Target weight',`${d.tw} kg`],...(p&&p.kcal&&d.goal!='MAINTAIN'?[['Pace',p.label+(/^.?0 kg/.test(p.hint)?'':' · '+wkWords(p.hint))]]:[])];   // the calories, protein and date are said once, where the live numbers sit
+  const al=d.diet.filter(c=>c.startsWith('allergen')).map(rl),li=d.diet.filter(c=>c.startsWith('religious')).map(rl);
+  return [['Severe allergies',al.join(', ')||'None'],['Lifestyle',li.join(', ')||'None'],['Preferred foods',d.pref.join(', ')||'None']]}
+const sigHTML=()=>`<section class="well" id="w-sig" aria-labelledby="hw-sig"><div class="hrow"><h3 id="hw-sig">${ic('edit')}Signature${REQ}</h3><button type="button" class="tb" data-press="in" data-e="clear">Clear</button></div>
+    <div class="sig${S.err.sig?' bad':''}" id="sig" tabindex="0" role="img" aria-label="Signature pad. The client signs here with a finger or the mouse." aria-describedby="m-sig"><canvas></canvas><p>${esc(first())} signs here</p></div>${msg('sig')}</section>`;
+function reviewHTML(){const d=S.d,p=PV(),card=(n,icn,t)=>`<section class="well" aria-labelledby="hr-${n}"><div class="hrow"><h3 id="hr-${n}">${ic(icn)}${t}</h3><button type="button" class="tb" data-press="in" data-e="edit" data-n="${n}" aria-label="Edit ${t.toLowerCase()}">Edit</button></div><ul class="kv">${sumRows(n).map(([a,b])=>`<li><span>${a}</span><b class="num">${b}</b></li>`).join('')}</ul>${n==3?`<div class="fx" style="margin-top:8px" data-chart="96"></div>`:''}</section>`;
+  return `<div class="x2">${card(1,'user','Client')}${card(2,'scale','Body and activity')}${card(3,'target','Goal')}<div class="ban" id="ban5">${banHTML()}</div>${card(4,'food','Diet')}${sigHTML()}</div><div id="sErr"></div>`}
+
+/* ---- the journey chart: today's weight, the path ahead, the goal and its date. A pace past the recommendation draws in the flag colour, with the recommended path beside it ---- */
+let cid=0;
+function chartHTML(W,H){const d=S.d,p=PV(),w=P(d.w),tw=P(d.tw);if(!p||w==null)return '';
+  const has=p.kcal!=null&&tw!=null&&p.date,hot=p.warn>=2,x0=6,x1=W-6,yT=24,yB=H-26,lo=Math.min(w,has?tw:w),hi=Math.max(w,has?tw:w),y=v=>hi==lo?(yT+yB)/2:yT+(hi-v)/(hi-lo)*(yB-yT);
+  const span=has?Math.max(p.date,p.rec||0)-TODAY:1,xg=has?x0+(x1-x0)*(p.date-TODAY)/span:x1,id='jc'+(++cid),up=has&&tw>w;
+  return `<svg class="jc" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${has?`The path ahead: ${w} kg today to ${tw} kg by ${fdate(p.date)}`:`${w} kg today. No goal date yet`}"><defs><clipPath id="${id}"><rect class="wipe" x="0" y="0" width="0" height="${H}" data-w="${W}"/></clipPath></defs>
+    <line class="ax" x1="0" x2="${W}" y1="${H-20}" y2="${H-20}"/><g clip-path="url(#${id})">${has&&p.rec&&hot?`<path class="rec" d="M${x0} ${y(w)}L${x1} ${y(tw)}"/><circle class="rec" cx="${x1}" cy="${y(tw)}" r="3"/>`:''}
+    ${has?`<path class="pa${hot?' hot':''}" pathLength="1" d="M${x0} ${y(w)}L${xg} ${y(tw)}"/><circle class="gl${hot?' hot':''}" cx="${xg}" cy="${y(tw)}" r="5"/>`+(p.rec&&hot?`<text class="b" text-anchor="end" x="${W}" y="${up?yB-22:14}">${tw} kg by ${fdate(p.date)}</text><text text-anchor="end" x="${W}" y="${up?yB-6:30}">Aggressive pace: ${fdate(p.rec)}</text>`:`<text class="b" text-anchor="end" x="${W}" y="${y(tw)-12}">${tw} kg</text><text text-anchor="end" x="${W}" y="${H-4}">${fdate(p.date)}</text>`):''}</g>
+    <circle class="dt" cx="${x0}" cy="${y(w)}" r="4"/><text class="b" x="0" y="${y(w)+(up?20:-10)}">${w} kg</text><text x="0" y="${H-4}">Today</text></svg>${has?'':`<p class="jnote">${d.goal=='MAINTAIN'?'Maintain holds this weight: there is no goal date.':d.goal&&tw!=null&&p.kcal!=null?'This pace does not move toward the target weight.':'The path ahead draws once a goal and a target weight are set.'}</p>`}`}
+function charts(){$$('[data-chart]').forEach(el=>{const W=el.clientWidth;if(!W)return;const p=PV(),key=[W,S.d.w,S.d.tw,p&&p.kcal,p&&+p.date,p&&p.warn,S.d.goal].join();if(el.dataset.key===key)return;const had=el.dataset.key!==undefined;el.dataset.key=key;
+  const h0=el.offsetHeight;el.innerHTML=chartHTML(W,+el.dataset.chart)||(el.dataset.note?`<p class="jnote">${el.dataset.note}</p>`:'');const r=$('.wipe',el);if(r){if(!ready||S.rm)r.setAttribute('width',r.dataset.w);else{r.getBoundingClientRect();requestAnimationFrame(()=>r.style.width=r.dataset.w+'px')}}
+  if(had&&ready&&h0!=el.offsetHeight&&!S.rm)anim(el,[{height:h0+'px'},{height:el.offsetHeight+'px'}],SP.layout)})}
+
+/* ---- the Goal part (shared 9.42): range, stops, floor and words from the pace control; the slider moves in 50 kcal steps here ---- */
+function goalSync(glide,cut){const g=$('#g-goal'),pace=$('#g-rate');if(!pace)return;const d=S.d,p=PV(),on=!!(p&&p.kcal!=null),sl=$('#sl'),ends=$('#gE'),vl=$('#gV'),h=$('#gH');
+  $$('button',pace).forEach((b,i)=>b.setAttribute('aria-pressed',on&&!p.warn&&d.goal!='MAINTAIN'&&RATES[i]==d.rate));
+  pace.classList.toggle('off',!on||d.goal=='MAINTAIN');sl.classList.toggle('off',!on);ends.classList.toggle('off',!on);thumb(pace);g&&thumb(g);
+  if(!on){vl.innerHTML='';vl.hidden=true;delete vl.dataset.on;h.textContent=!p?'Enter height, weight and activity to set a calorie target.':'Choose a goal to set its pace.';return}
+  const inp=$('input',sl),f=v=>Math.min(1,Math.max(0,(v-p.min)/(p.max-p.min||1)));inp.min=Math.ceil(p.min/50)*50;inp.max=Math.floor(p.max/50)*50;if(!cut)inp.value=Math.round(p.kcal/50)*50;
+  sl.classList.toggle('glide',!!glide&&!S.rm);sl.style.setProperty('--v',f(p.kcal));sl.style.setProperty('--a',Math.min(f(p.tdee),f(p.kcal)));sl.style.setProperty('--b',Math.max(f(p.tdee),f(p.kcal)));
+  $('.tks',sl).innerHTML=(d.goal=='MAINTAIN'?[]:p.ticks).map(x=>`<i class="tk" style="--x:${f(x)}"></i>`).join('')+(p.floor>p.min&&p.floor<p.max?`<i class="tk fl" style="--x:${f(p.floor)}"></i>`:'');
+  vl.hidden=false;if(!vl.dataset.on){vl.dataset.on=1;vl.innerHTML='<span class="roll" id="gVa"></span><span id="gVb"></span> · <span class="roll num" id="gVc"></span> kcal a day'}
+  const wk=wkWords(p.hint),flat=/^0 kg/.test(wk);num($('#gVa'),d.goal=='MAINTAIN'&&!p.warn?'Maintain':p.label,cut);$('#gVb').textContent=flat?'':` · ${wk}`;num($('#gVc'),NF.format(p.kcal),cut);
+  inp.setAttribute('aria-valuetext',`${p.label}, ${flat?'':wk+', '}${NF.format(p.kcal)} kcal a day`);
+  const [a,b]=$$('span',ends);a.textContent=d.goal=='GAIN'?`TDEE · ${NF.format(p.min)}`:NF.format(p.min);b.textContent=d.goal=='GAIN'||d.goal=='MAINTAIN'?NF.format(p.max):`${NF.format(p.max)} · TDEE`;
+  h.textContent=p.warn?`Custom target · suggested is ${NF.format(p.suggested)} kcal.`:d.goal=='MAINTAIN'?'Maintain keeps calories at TDEE. Move the slider to set your own.':'Suggested for this goal.'}
+function banSync(){['#ban','#ban5'].forEach(s=>{const b=$(s);if(!b)return;const html=banHTML();if(b.dataset.key===html)return;const h0=b.offsetHeight;b.dataset.key=html;b.innerHTML=html;if(ready&&!S.rm&&h0!=b.offsetHeight)anim(b,[{height:h0+'px'},{height:b.offsetHeight+'px'}],SP.layout)})}
+
+/* ---- the signature pad ---- */
+const sigPath=(st,sx,sy)=>st.length<3?st.map(([x,y],i)=>`${i?'L':'M'}${(x*sx).toFixed(1)} ${(y*sy).toFixed(1)}`).join('')+(st.length==1?'h.1':''):`M${(st[0][0]*sx).toFixed(1)} ${(st[0][1]*sy).toFixed(1)}`+st.slice(1,-1).map(([x,y],i)=>`Q${(x*sx).toFixed(1)} ${(y*sy).toFixed(1)} ${((x+st[i+2][0])/2*sx).toFixed(1)} ${((y+st[i+2][1])/2*sy).toFixed(1)}`).join('')+`L${(st.at(-1)[0]*sx).toFixed(1)} ${(st.at(-1)[1]*sy).toFixed(1)}`;
+function sigDraw(){const s=$('#sig');if(!s)return;const c=$('canvas',s),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.lineWidth=2.2;x.lineCap=x.lineJoin='round';x.strokeStyle=getComputedStyle(root).getPropertyValue('--ink');
+  S.sig.forEach(st=>x.stroke(new Path2D(sigPath(st,r.width,r.height))))}
+const CANNED=[[[.14,.42],[.2,.3],[.25,.34],[.2,.46],[.15,.56],[.21,.62],[.27,.56],[.25,.68],[.19,.7]],[[.31,.6],[.35,.46],[.39,.5],[.37,.62],[.42,.6],[.45,.5]],[[.47,.62],[.5,.5],[.53,.52],[.52,.62],[.57,.5],[.6,.52],[.59,.62],[.64,.5],[.67,.3],[.65,.56],[.68,.62],[.73,.56]],[[.17,.78],[.4,.74],[.62,.76],[.84,.7]]];
+function sign(pts){S.sig=pts;S.d.sig=pts.length>0;if(S.d.sig)clearErr('sig');sigDraw();live()}
+let stroke=null;
+document.addEventListener('pointerdown',e=>{const s=e.target.closest&&e.target.closest('#sig');if(!s)return;e.preventDefault();s.setPointerCapture(e.pointerId);const r=s.getBoundingClientRect();stroke=[[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]];S.sig.push(stroke)});
+document.addEventListener('pointermove',e=>{if(!stroke)return;const r=$('#sig').getBoundingClientRect();stroke.push([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);sigDraw()});
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{if(stroke){stroke=null;sign(S.sig)}});
+
+/* ---- drafts: saved by PUT /v1/intake-drafts/{id} when the step changes and when a field is left ---- */
+let saveT;
+function setSave(s){S.save=s;const el=$('#save');el.className='savec'+(s=='failed'?' bad':'');
+  el.innerHTML=s=='saving'?'<i class="dot" aria-hidden="true"></i><span>Saving<span class="sr"> the draft</span>…</span>':s=='saved'?`${ic('check')}<span><span class="sr">Draft </span>Saved</span>`:s=='failed'?`${ic('warn')}<span><span class="sr">Draft </span>Not saved</span><button type="button" data-e="resave">Retry</button>`:''}
+function save(now){if(S.view!='form'||S.mode!='ok')return;clearTimeout(saveT);saveT=setTimeout(()=>{setSave('saving');saveT=setTimeout(()=>{if(S.savefail){setSave('failed');$('#alertR').textContent='The draft was not saved. Everything you entered is still here.'}else setSave('saved')},S.slowsave?3000:T(600))},now?0:T(700))}
+
+/* a small default the coach confirms, from an answer already given (never sex, activity or goal): Maintain's target is today's weight */
+const useHTML=()=>{const d=S.d;return d.goal=='MAINTAIN'&&P(d.w)&&!d.tw?`<button type="button" class="chip use" data-press="in" data-e="usew">Hold at ${esc(d.w)} kg</button>`:''};
+
+/* ---- the screen: five steps turned one at a time, with the working beside them ---- */
+const doneN=n=>n<S.max||(n==S.max&&n==5&&S.d.sig);
+const barHTML=()=>`<button class="qb" data-press="in" data-e="back"${S.step==1||S.back?' hidden':''}>Back</button><button class="act a-go go" data-press="in" id="bGo" data-e="next"><span class="sw"></span><span class="gl"><span class="roll" id="goL"></span></span>${ic('right')}<svg class="i ck" aria-hidden="true"><use href="#i-check"/></svg></button>`;
+const goWord=()=>S.back?'Back to review':S.step==5?'Create client':'Continue';
+const paneHTML=n=>`<div class="x">${n!=5?'<div id="sErr"></div>':''}${stepHTML(n)}</div>`;
+const stepsHTML=cls=>`<nav class="steps seg ch ${cls}" id="steps" aria-label="Steps"><span class="thumb"></span>${SHORT.map((t,i)=>`<button type="button" data-press="in" data-go="${i+1}"></button>`).join('')}</nav>`;
+function build(){cid=0;
+  stage.innerHTML=`${stepsHTML('')}<div class="deck" id="deck"><section class="res glass g2 wk${S.open?' open':''}" id="card" aria-labelledby="wT"><span class="bk"></span><h2 class="sr" id="wT">The working</h2>
+      <div class="top"><div class="hero"><div class="hm"><span class="hl" id="wL">Daily target</span><p class="hn"><span class="roll" id="wK"></span><small id="wKu"></small></p><p class="hsb" id="wS"></p></div></div><button class="more" data-press="in" id="bMore" data-e="more" aria-expanded="${!!S.open}" aria-controls="fold" aria-label="Show the working"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div>
+      <div class="fold" id="fold"><div><div id="wRows"></div><div class="lines" id="wLn"></div></div></div></section>
+    <div class="lc"><div class="pane glass g2" id="main" tabindex="-1" aria-labelledby="ttl"></div><div class="bar glass g2" id="bar"></div></div></div>`;
+  main=$('#main');bar=$('#bar');main.innerHTML=paneHTML(S.step);bar.innerHTML=barHTML();hydrate();sync()}
+function hydrate(){thumbs();goalSync();sigDraw();num($('#goL'),goWord(),true);charts();$$('.ban').forEach(b=>b.dataset.key=b.innerHTML)}
+function stepsSync(){const st=$('#steps');if(st){$$('button',st).forEach((b,i)=>{const n=i+1,dn=doneN(n);b.innerHTML=(dn?ic('check'):'')+SHORT[i];b.setAttribute('aria-pressed',n==S.step);b.setAttribute('aria-disabled',n>S.max);b.setAttribute('aria-label',`${STEPS[i]}${dn?', done':''}`)});thumb(st)}
+}
+function whoSync(){put($('#who'),mqDesk.matches?'':`<span>Step ${S.step} of 5 · ${STEPS[S.step-1]}</span>`)}
+let cutting=false;
+const WORK=7;
+function workSync(rows){const el=$('#wRows');if(el.children.length!=WORK)el.innerHTML=rows.map(()=>`<button type="button" class="lr wr" data-press="in"><span><b></b><small></small></span><em class="num"><span class="roll"></span></em></button>`).join('');
+  rows.forEach(([n,t,sm,v,cls],i)=>{const b=el.children[i];b.className='lr wr'+(cls?' '+cls:'')+(v=='—'?' wait':'');b.dataset.go=n;n>S.max?b.setAttribute('aria-disabled','true'):b.removeAttribute('aria-disabled');
+    const tb=$('b',b);if(tb.textContent!=t)tb.textContent=t;const ts=$('small',b);if(ts.textContent!=sm){if(ready&&ts.textContent&&!cutting)put(ts,esc(sm));else{ts.textContent=sm;ts.dataset.key=esc(sm)}}num($('.roll',b),v,cutting);
+    b.setAttribute('aria-label',`${t}: ${v=='—'?sm:v+', '+sm}. ${n>S.max?'':'Go to '+STEPS[n-1]}`)})}
+function sync(){const d=S.d,p=PV(),has=p&&p.kcal!=null;whoSync();stepsSync();$('#offl').classList.toggle('on',!!S.resumed);$('#offT').textContent=`Draft resumed, saved ${S.ago||'2 days ago'}. The signature is taken again at the end.`;
+  const a=ACT.find(x=>x[0]==d.act),g=GOALS.find(x=>x[0]==d.goal),w=P(d.w),tw=P(d.tw),sgn=n=>n==0?'0':(n<0?MINUS:'+')+NF.format(Math.abs(n));
+  $('#wL').textContent=has?'Daily target':'To hold this weight';$('#wL').hidden=!p;$('#wK').parentNode.hidden=!p;num($('#wK'),p?NF.format(has?p.kcal:p.tdee):'—',cutting);put($('#wKu'),p?' kcal':'');
+  put($('#wS'),has?`${p.protein} g protein${p.date?` · ${esc(d.tw)} kg around ${fdate(p.date)}`:''}`:p?'A goal turns this into a daily target.':'The working fills in as the answers arrive.');
+  workSync([[1,'At rest',p?`${d.sex=='F'?'Female':'Male'}, ${p.age} yr, ${N1.format(hCm())} cm, ${d.w} kg`:'Needs sex, date of birth, height and weight',p?NF.format(p.bmr)+' kcal':'—'],
+    [2,'Activity',a?`${a[1]}: × ${a[0]}`:'Needs an activity level',p?'+'+NF.format(p.tdee-p.bmr)+' kcal':'—'],
+    [2,`To hold ${w?d.w+' kg':'this weight'}`,'What the body burns in a day',p?NF.format(p.tdee)+' kcal':'—','sum'+(p&&!has?' cur':'')],
+    [3,g?g[1]+(has&&d.goal!='MAINTAIN'?', '+p.label.toLowerCase():''):'Goal and pace',has?(/^.?0 kg/.test(p.hint)?'No change a week':wkWords(p.hint)):'Needs a goal',has?sgn(p.kcal-p.tdee)+' kcal':'—'],
+    [3,'Daily target',has?`Safe minimum ${NF.format(p.floor)} kcal`:'What to eat in a day',has?NF.format(p.kcal)+' kcal':'—','sum'+(has?' cur':'')+(has&&p.warn==3?' low':'')],
+    [3,'Protein','Set by the goal and the weight',has?p.protein+' g':'—'],
+    [3,'Goal date',has&&p.date?`${N1.format(Math.abs(tw-w))} kg ${tw<w?'to lose':'to gain'}, ${eta(p.weeks).toLowerCase()}`:d.goal=='MAINTAIN'?'Maintain has no date':'Needs a goal and a target weight',has&&p.date?fdate(p.date):'—']]);
+  put($('#wLn'),linesHTML());charts();banSync()}
+function live(o={}){cutting=!!o.cut;goalSync(o.glide,o.cut);sync();cutting=false}
+
+/* ---- one step for another: the pane's content slides 16 px and the pane resizes (shared 9.10) ---- */
+function swapA(html,dir){const h0=main.offsetHeight,old=main.firstElementChild;
+  if(S.rm||!ready||!old){main.innerHTML=html;if(ready&&S.rm)anim(main.firstElementChild,[{opacity:0},{opacity:1}]);return}
+  $$('[id]',old).forEach(e=>e.removeAttribute('id'));old.inert=true;old.style.cssText=`position:absolute;left:12px;top:12px;width:${old.offsetWidth}px`;
+  main.insertAdjacentHTML('beforeend',html);const nw=main.lastElementChild,h1=main.offsetHeight;
+  anim(old,[{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-16*dir}px)`}],{dur:100,ease:'linear',fill:'both'}).then(()=>old.remove());
+  anim(nw,[{opacity:0,transform:`translateX(${16*dir}px)`},{opacity:1,transform:'none'}],{...SP.layout,delay:100});
+  anim(main,[{height:h0+'px'},{height:h1+'px'}],SP.layout)}
+function goStep(n,o={}){if(n>S.max&&!o.force)return;const dir=n>=S.step?1:-1;S.step=n;S.max=Math.max(S.max,n);if(!o.keepErr)S.err={};save(true);
+  swapA(paneHTML(n),dir);bar.innerHTML=barHTML();hydrate();sync();scroll.scrollTo({top:0,behavior:S.rm?'auto':'smooth'});say(`Step ${n} of 5, ${STEPS[n-1]}`);
+  setTimeout(()=>{const s=$('#sum');(s||main).focus({preventScroll:true})},S.rm?0:T(200))}
+function clearErr(k){if(!S.err[k])return;delete S.err[k];const m=$('#m-'+k);if(m){m.className='hlp';m.innerHTML=m.dataset.h||''}const f=$('#f-'+k);f&&f.classList.remove('bad');const i=$('#i-'+k);i&&i.removeAttribute('aria-invalid');
+  k=='act'&&$('#w-act').classList.remove('bad');k=='sig'&&$('#sig')&&$('#sig').classList.remove('bad')}
+function rerender(){main.innerHTML=paneHTML(S.step);hydrate();sync()}
+const focusKey=k=>{const t=k=='sex'?$('#g-sex button'):k=='act'?$('#adh [tabindex="0"]'):k=='goal'?$('#g-goal button'):k=='sig'?$('#sig'):k=='h'&&S.d.hu!='cm'?$('#i-hft'):$('#i-'+k);if(t){t.focus({preventScroll:true});t.scrollIntoView({block:'center',behavior:S.rm?'auto':'smooth'})}};
+function next(){const b=$('#bGo');if(b.classList.contains('busy')||b.classList.contains('ok'))return;
+  const e=check(S.step),ks=Object.keys(e);
+  if(ks.length){S.err=e;rerender();focusKey(ks[0]);$('#alertR').textContent=(ks.length>1?`${ks.length} problems. `:'')+ks.map(k=>e[k]).join('. ')+'.';return}
+  if(S.back){S.back=0;return goStep(5,{force:1})}
+  if(S.step<5)return goStep(S.step+1,{force:1});create()}
+
+/* ---- create: POST /v1/clients/onboard with the draft's id, which removes the draft ---- */
+function create(){const b=$('#bGo'),e=$('#sErr');if(e)e.innerHTML='';b.classList.add('busy');b.setAttribute('aria-busy','true');num($('#goL'),'Creating…');main.inert=true;say('Creating the client.');
+  setTimeout(()=>{main.inert=false;b.classList.remove('busy');b.removeAttribute('aria-busy');const k=S.createfail;
+    if(k=='net'){S.createfail=null;syncProto();num($('#goL'),'Try again');const s=$('#sErr');s.innerHTML=`<p class="alert" style="margin-top:8px">${ic('warn')}<span><b>The client wasn't created.</b>The connection dropped. Everything you entered is still here.</span></p>`;anim(s.firstChild,[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{dur:240});$('#alertR').textContent="The client wasn't created. The connection dropped. Everything you entered is still here.";s.scrollIntoView({block:'nearest',behavior:S.rm?'auto':'smooth'});return}
+    if(k=='field'){S.createfail=null;syncProto();num($('#goL'),goWord());S.err={phone:'This number was not accepted. Check it and try again.'};const sum=`<div class="alert" id="sum" tabindex="-1" role="alert">${ic('warn')}<span><b>The client wasn't created: 1 problem here</b>WhatsApp number: this number was not accepted.</span></div>`;
+      S.back=5;goStep(1,{keepErr:1});const s=$('#sErr');if(s)s.innerHTML=sum;return}
+    b.classList.add('ok');setTimeout(created,S.rm?200:T(520))},T(900))}
+function created(){const nm=S.d.name.trim();S.drafts=S.drafts.filter(x=>!x.cur);S.view='created';clearTimeout(saveT);setSave('');
+  stand(`<div class="panel glass g2" id="spanel"><h2>${esc(nm)}</h2><p>Stand-in for the client page (S04), where a new client lands. The draft is gone from New client.</p><button class="btnq glass g1" data-press="in" data-e="reset">Start another intake</button></div>`,'Clients');
+  toast(`${esc(nm)} added`);say(`${nm} added.`)}
+let toastT;function toast(t){const el=$('#toast');el.innerHTML=ic('check')+`<span>${t}</span>`;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),4000)}
+
+/* ---- leaving: the close question (shared 9.54), the Clients stand-in and the "Continue" row in its New client sheet ---- */
+let dlgYes,dlgNo,dlgBack;
+function confirmDlg(t,p,yes,no,fy,fn){dlgYes=fy;dlgNo=fn;dlgBack=document.activeElement;$('#dlg').innerHTML=`<h2 id="dlT">${t}</h2><p id="dlP">${p}</p><div class="row2"><button type="button" class="qb" data-press="in" data-d="no">${no}</button><button type="button" class="act a-no" data-press="in" data-d="yes">${yes}</button></div>`;
+  body.classList.add('dopen');app.inert=true;setTimeout(()=>{const b=$('[data-d=no]');b&&b.focus()},60)}
+function closeDlg(stay){body.classList.remove('dopen');app.inert=false;if(stay&&dlgBack&&dlgBack.isConnected)dlgBack.focus({preventScroll:true})}
+$('#dlg').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;closeDlg();(b.dataset.d=='yes'?dlgYes:dlgNo)()});
+$('#scrim2').onclick=()=>closeDlg(true);
+const dirty=()=>JSON.stringify({...S.d,hu:'cm'})!=JSON.stringify(blank());
+function close(){if(!dirty())return clients();const nm=S.d.name.trim();
+  confirmDlg('Keep this draft?',`${nm?esc(nm):'This intake'} is at step ${S.step} of 5. A draft waits under New client for 30 days.${S.d.sig?' The signature is not kept.':''}`,'Discard draft','Keep draft',()=>{S.drafts=S.drafts.filter(x=>!x.cur);clients();toast('Draft discarded')},()=>{S.drafts=[{name:nm||null,step:S.step,ago:'just now',cur:1,d:S.d,max:S.max},...S.drafts.filter(x=>!x.cur)];clients();toast('Draft kept')})}
+function stand(html,view){S.stand=view;const s=$('#standin');s.hidden=false;s.innerHTML=html;col.classList.add('gone');col.inert=true;app.classList.add('away');app.classList.remove('focus');dock.inert=false;dockSync();setTimeout(()=>{const b=$('button',s);b&&b.focus({preventScroll:true})},60)}
+function clients(){S.view='clients';clearTimeout(saveT);stand(`<div class="panel glass g2"><h2>Clients</h2><p>Stand-in for the Clients roster (S03). "New client" is its own button there; an unfinished intake waits in the sheet it opens.</p><button class="btn2" data-press="in" data-e="new" id="bNew">New client</button></div>`,'Clients')}
+function newSheet(){if(!S.drafts.length)return start(blank(),1);
+  sh.innerHTML=`<h2 id="shT">New client</h2><p class="hint" id="shH">Continue an unfinished intake, or start a new one.</p><div style="margin-top:12px">${S.drafts.map((x,i)=>`<button class="mi" data-press="in" data-resume="${i}"><span style="flex:1;min-width:0"><b style="display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.name?esc(x.name):'No name yet'}</b><small style="display:block;font-size:12px;line-height:16px;color:var(--ink-2)">Step ${x.step} of 5 · saved ${x.ago}</small></span><span style="font-weight:650;font-size:14px">Continue</span>${ic('next')}</button>`).join('')}</div><div class="row2"><button class="act a-go" data-press="in" data-e="startnew">Start a new intake</button></div>`;
+  sh.classList.add('on');body.classList.add('open');app.inert=true;setTimeout(()=>{const b=$('.mi',sh);b&&b.focus()},60)}
+function closeSheet(){sh.classList.remove('on');body.classList.remove('open');app.inert=false}
+$('#scrim').onclick=()=>{closeSheet();const b=$('#bNew');b&&b.focus()};
+function unstand(){S.stand='';$('#standin').hidden=true;col.classList.remove('gone');app.classList.remove('away');col.inert=false;app.classList.add('focus');dock.inert=!mqDesk.matches;dockSync()}
+function start(d,step,o={}){closeSheet();unstand();S.view='form';S.d=d;S.sig=[];S.d.sig=false;S.step=step;S.max=o.max||step;S.err={};S.back=0;S.resumed=!!o.resumed;setSave(o.resumed?'saved':'');scroll.scrollTop=0;load(T(o.resumed?700:300))}
+function dockSync(){const cur='Clients';$$('#dock button').forEach(b=>b.dataset.view==cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));thumb(dock)}
+
+/* ---- events ---- */
+document.addEventListener('click',e=>{const t=e.target;let b;
+  if(b=t.closest('[data-go]')){if(b.getAttribute('aria-disabled')=='true')return;return goStep(+b.dataset.go)}
+  if(b=t.closest('[data-resume]')){const x=S.drafts[+b.dataset.resume];S.drafts.forEach(y=>y.cur=y==x?1:0);S.ago=x.ago;return start(x.d?{...x.d}:filled(x.step-1),x.step,{resumed:1,max:x.max||x.step})}
+  if(b=t.closest('[data-seg] button')){const k=b.parentNode.dataset.seg,v=b.dataset.v,d=S.d;if(d[k]===v&&k!='rate')return;
+    if(k=='hu'){const cm=hCm();d.hu=v;if(cm){if(v=='cm')d.h=String(Math.round(cm));else{const inches=Math.round(cm/2.54);d.hft=String(Math.floor(inches/12));d.hin=String(inches%12)}}rerender(2);save();return}
+    d[k]=v;if(k=='goal'){d.rate='STANDARD';d.kcal=null}if(k=='rate')d.kcal=null;if(k=='sex'&&v=='M')d.preg=false;
+    $$('button',b.parentNode).forEach(x=>x.setAttribute('aria-pressed',x==b));thumb(b.parentNode);clearErr(k);if(k=='sex'&&$('#w-med'))$('#w-med').outerHTML=medHTML();live({glide:1});save();return}
+  if(b=t.closest('.adh button'))return setAct(b.dataset.v);
+  if(b=t.closest('[data-sw]')){const k=b.dataset.sw;S.d[k]=!S.d[k];b.setAttribute('aria-checked',S.d[k]);live();save();return}
+  if(b=t.closest('[data-chip]')){const l=S.d[b.dataset.chip],c=b.dataset.c,i=l.indexOf(c);i<0?l.push(c):l.splice(i,1);b.setAttribute('aria-pressed',i<0);live();save();return}
+  if(b=t.closest('.ah')){const a=b.closest('.ai'),on=!a.classList.contains('on');a.classList.toggle('on',on);b.setAttribute('aria-expanded',on);S.meas=on;return}
+  if(!(b=t.closest('[data-e]')))return;const k=b.dataset.e;
+  if(k=='close')close();if(k=='next')next();if(k=='back')goStep(S.step-1);if(k=='usew'){S.d.tw=S.d.w;clearErr('tw');rerender(3);save()}
+  if(k=='resave'){S.savefail=false;syncProto();save(true)}
+  if(k=='edit'){S.back=5;goStep(+b.dataset.n)}
+  if(k=='clear')sign([]);
+  if(k=='more'){S.open=!S.open;setTimeout(sync,0);$('#card').classList.toggle('open',S.open);b.setAttribute('aria-expanded',S.open);b.setAttribute('aria-label',(S.open?'Hide ':'Show ')+'the working');setTimeout(charts,0)}
+  if(k=='new')newSheet();if(k=='startnew')start(blank(),1);
+  if(k=='reset'){$('#toast').classList.remove('on');start(blank(),1)}
+  if(k=='retry')load(T(700))});
+function setAct(v,focus){const d=S.d,i=ACT.findIndex(x=>x[0]==v),a=$('#adh');d.act=v;clearErr('act');a.classList.remove('unset');a.style.setProperty('--v',i/4);$$('button',a).forEach((b,j)=>{b.setAttribute('aria-checked',j==i);b.tabIndex=j==i?0:-1});
+  const vl=$('#actV');if(!$('.roll',vl))vl.innerHTML='<span class="roll"></span>';num($('.roll',vl),ACT[i][1]);const m=$('#m-act');m.dataset.h=ACT[i][2]+'.';m.className='hlp';m.textContent=ACT[i][2]+'.';if(focus)$$('button',a)[i].focus();live({glide:1});save()}
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
+  if(t.id=='i-kcal'){S.d.kcal=+t.value;live({cut:1});return}
+  if(!k||!t.closest('#stage'))return;S.d[k]=t.value;clearErr(k=='hft'||k=='hin'?'h':k);
+  live()});
+document.addEventListener('change',e=>{if(e.target.closest('#stage'))save()});
+document.addEventListener('keydown',e=>{const t=e.target;
+  if(e.key=='Escape'){if(body.classList.contains('dopen'))closeDlg(true);else if(sh.classList.contains('on'))$('#scrim').onclick();else if(!$('#pp').hidden)$('#proto>button').click();return}
+  if(e.key=='Tab'&&(body.classList.contains('dopen')||sh.classList.contains('on'))){const f=$$('button',body.classList.contains('dopen')?$('#dlg'):sh),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();return}
+  if(e.key=='Enter'&&t.matches&&t.matches('#stage input:not([type=range])')){e.preventDefault();next();return}
+  const b=t.closest&&t.closest('.adh button');if(b){const i=ACT.findIndex(x=>x[0]==(S.d.act||b.dataset.v)),d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+    if(d){e.preventDefault();setAct(ACT[Math.min(4,Math.max(0,S.d.act?i+d:i))][0],true)}if(e.key=='Home'){e.preventDefault();setAct(ACT[0][0],true)}if(e.key=='End'){e.preventDefault();setAct(ACT[4][0],true)}}});
+scroll.addEventListener('scroll',()=>{const j=$('#card');if(j)j.classList.toggle('stuck',scroll.scrollTop>4&&!mqDesk.matches)},{passive:true});
+const unpress=()=>$$('.pressed').forEach(el=>el.classList.remove('pressed'));
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-press]');if(el&&!el.disabled)el.classList.add('pressed')});
+for(const ev of ['pointerup','pointercancel','dragend'])document.addEventListener(ev,unpress);
+document.addEventListener('touchstart',()=>{},{passive:true});
+addEventListener('beforeunload',e=>{if(S.view=='form'&&dirty()&&S.save!='saved'&&!navigator.webdriver){e.preventDefault();e.returnValue=''}});
+
+/* ---- the sky (reference) ---- */
+const KEY=[[5,[255,157,108],[58,167,184]],[13,[255,210,122],[53,201,181]],[20,[255,111,60],[29,111,147]],[22,[255,111,60],[29,111,147]]];
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
+let hour=(()=>{const d=new Date();return Math.min(22,Math.max(5,d.getHours()+d.getMinutes()/60))})();
+function sky(){const w=innerWidth,hh=innerHeight,u=(hour-5)/17;
+  const p0=[-.12*w,.46*hh],p1=[.5*w,.02*hh],p2=[1.12*w,.46*hh],[x,y]=[0,1].map(i=>(1-u)*(1-u)*p0[i]+2*u*(1-u)*p1[i]+u*u*p2[i]);
+  let i=0;while(i<KEY.length-2&&hour>KEY[i+1][0])i++;
+  const t=Math.min(1,Math.max(0,(hour-KEY[i][0])/(KEY[i+1][0]-KEY[i][0])));
+  $('#sun').style.cssText=`left:${x+48}px;top:${y+48}px;--pc:${mix(KEY[i][1],KEY[i+1][1],t)}`;
+  $('#cool').style.cssText=`left:${w-x+48}px;top:${hh*.92+48}px;--pc:${mix(KEY[i][2],KEY[i+1][2],t)}`;
+  $('#time').value=hour;$('#pTime').textContent=`${String(Math.floor(hour)).padStart(2,'0')}:${String(Math.round(hour%1*60)).padStart(2,'0')}`}
+$('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
+
+/* ---- loading a draft (the real layout, breathing), the entrance, and the error with its retry ---- */
+function rise(){if(S.rm)return;$$('#steps,.res,#main,#bar',stage).filter(c=>c.getClientRects().length).forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*40}))}
+function load(ms){clearTimeout(load.t);S.mode='loading';ready=false;build();stage.classList.add('loading');stage.setAttribute('aria-busy','true');stage.inert=true;if(ms!=null)load.t=setTimeout(enter,ms);syncProto()}
+function enter(){clearTimeout(load.t);S.mode='ok';stage.classList.remove('loading');stage.removeAttribute('aria-busy');stage.inert=false;build();ready=true;rise();
+  if(load.dock&&!S.rm){load.dock=0;const d=mqDesk.matches;if(d){anim(dock,[{transform:'translateX(-24px)',opacity:0},{transform:'none',opacity:1}],{...SP.layout,delay:120});anim($('.brand'),[{transform:'translateX(-24px)',opacity:0},{transform:'none',opacity:1}],{...SP.layout,delay:120})}}
+  requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));syncProto()}
+function fail(){clearTimeout(load.t);S.mode='error';ready=false;stage.classList.remove('loading');stage.inert=false;stage.innerHTML=`<div class="pane glass g2"><div class="empty flow on" role="alert"><span class="e-ic glass g1">${ic('alert')}</span><h2>Could not load this draft</h2><p>Check your connection, then try again. The draft is safe.</p><button class="btn2" data-press="in" data-e="retry">Try again</button></div></div>`;syncProto()}
+
+/* ---- prototype controls ---- */
+const theme=()=>{root.dataset.theme=S.pref;setTimeout(sigDraw,0)};
+$('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
+const CF={null:'works',net:'the connection drops',field:'the server refuses a field'};
+function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());
+  const on={loading:S.mode=='loading',error:S.mode=='error',savefail:S.savefail,slowsave:S.slowsave,resumed:S.resumed,long:S.d.name==LONGNAME,slow:S.slow,rm:S.rm,floor:S.d.kcal==1000,beyond:S.d.kcal==1300,med:S.d.clear,preg:S.d.preg,nodob:!S.d.dob&&!!S.d.name};
+  for(const k in on)$(`[data-p=${k}]`).setAttribute('aria-pressed',!!on[k]);
+  $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=createfail]').textContent='Next create: '+CF[S.createfail];
+  $('[data-p=goal]').textContent='Goal: '+((GOALS.find(x=>x[0]==S.d.goal)||[0,'none'])[1])}
+const form=(d,step,o={})=>{closeSheet();closeDlg();if(S.stand)unstand();clearTimeout(load.t);S.view='form';S.mode='ok';if(d){S.d=d;S.sig=[]}S.step=step;S.max=Math.max(o.max||0,step);S.err={};S.back=0;stage.classList.remove('loading');stage.inert=false;ready=false;build();ready=true;scroll.scrollTop=0;syncProto()};
+const upTo3=()=>{if(!PV()||!S.d.goal)form({...filled(3),sex:'F'},3);else if(S.step!=3)form(null,3,{max:S.max})};
+$('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{dataset:{}}).dataset.p;if(!p)return;const d=S.d;
+  if(p=='theme'){S.pref=S.pref=='dark'?'light':'dark';theme()}
+  if(p=='replay'){load.dock=1;load(T(700))}
+  if(p=='loading'){if(S.mode=='loading')enter();else load(null)}
+  if(p=='error'){if(S.mode=='error')load(T(700));else fail()}
+  if(p=='empty')form(blank(),1);
+  if(p=='fill'){const n=Math.min(4,S.step),f=filled(n);form(Object.assign({...d},Object.fromEntries(FILL[n].map(k=>[k,f[k]]))),S.step,{max:S.max});save(true)}
+  if(p=='all'){form(filled(4),5,{max:5});sign(CANNED);save(true)}
+  if(p=='invalid'){const n=S.step==4?3:S.step;form(n==1?{...d,name:'',sex:'',dob:'',phone:'12',email:'sara@'}:n==2?{...d,h:'16',w:'',act:'',waist:'x'}:n==3?{...d,goal:'',tw:''}:{...d},n,{max:S.max});S.d.sig=false;S.sig=[];next()}
+  if(p=='goal'){upTo3();const i=GOALS.findIndex(x=>x[0]==S.d.goal),g=GOALS[(i+1)%4][0];Object.assign(S.d,{goal:g,rate:'STANDARD',kcal:null,tw:TW[g]});rerender(3)}
+  if(p=='floor'||p=='beyond'){upTo3();const v=p=='floor'?1000:1300,off=S.d.kcal==v;Object.assign(S.d,{goal:'LOSE',tw:'68',kcal:off?null:v});rerender(3)}
+  if(p=='med'){upTo3();S.d.clear=!S.d.clear;S.d.cond=S.d.clear?'Hypertension, asthma':'';rerender(3)}
+  if(p=='preg'){upTo3();S.d.sex='F';S.d.preg=!S.d.preg;rerender()}
+  if(p=='nodob'){const f=d.name?{...d}:filled(4);f.dob=f.dob&&d.name?'':(d.name?DEMO.dob:'');form(f,1,{max:d.name?S.max:5});if(!f.dob)next()}
+  if(p=='long'){S.d.name=d.name==LONGNAME?DEMO.name:LONGNAME;rerender()}
+  if(p=='sign'){if(S.step!=5)form(d.name?null:filled(4),5,{max:5});sign(S.d.sig?[]:CANNED)}
+  if(p=='open'){if(S.mode=='ok'&&S.view=='form')$('#bMore').click()}
+  if(p=='maintain'){upTo3();Object.assign(S.d,{goal:'MAINTAIN',rate:'STANDARD',kcal:null,tw:''});rerender()}
+  if(p=='savefail'){S.savefail=!S.savefail;save(true)}
+  if(p=='slowsave'){S.slowsave=!S.slowsave;save(true)}
+  if(p=='resumed'){if(S.resumed){S.resumed=false;sync()}else start({...filled(3),goal:'LOSE',tw:''},3,{resumed:1,max:3})}
+  if(p=='clients'){S.drafts=S.drafts.length?S.drafts:fresh().drafts;clients();setTimeout(newSheet,T(350))}
+  if(p=='closeq'){if(!dirty())form(filled(2),3,{max:3});close()}
+  if(p=='createfail')S.createfail={null:'net',net:'field',field:null}[S.createfail];
+  if(p=='create'){form(filled(4),5,{max:5});sign(CANNED);next()}
+  if(p=='slow')S.slow=!S.slow;
+  if(p=='rm')S.rm=!S.rm;
+  if(p=='reset'){S=fresh();theme();closeSheet();closeDlg();unstand();setSave('');scroll.scrollTop=0;load.dock=1;load(T(700))}
+  syncProto()});
+
+const fresh=()=>({stand:'',mode:'loading',view:'form',step:1,max:1,d:blank(),sig:[],err:{},back:0,save:'',open:false,meas:false,resumed:false,savefail:false,slowsave:false,createfail:null,
+  drafts:[{name:'Sara Ahmed',step:3,ago:'2 days ago'},{name:null,step:1,ago:'3 weeks ago'}],pref:new URLSearchParams(location.search).get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+function seatDock(){if(mqDesk.matches)$('.brand').after(dock);else app.append(dock);thumb(dock);dock.inert=S.view=='form'&&!mqDesk.matches}
+mqDesk.addEventListener('change',()=>{seatDock();if(S.view=='form'&&S.mode=='ok')form(null,S.step,{max:S.max})});
+S=fresh();theme();seatDock();dockSync();sky();
+function relayout(){app.classList.add('no-t');$$('.seg').forEach(s=>s.classList.add('no-t'));sky();thumbs();if(S.mode=='ok'&&S.view=='form'){charts();sigDraw()}requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')))}
+addEventListener('resize',relayout);
+if(window.visualViewport){const kb=()=>root.style.setProperty('--kb',Math.max(0,Math.round(innerHeight-visualViewport.height-visualViewport.offsetTop))+'px');visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(relayout);
+dock.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.view=='form')close()});
+load.dock=1;load(500);
+window.__s8={S:()=>S,set:o=>{Object.assign(S,o);syncProto()},form,filled,blank,sign,CANNED,next,goStep,close,clients,newSheet,start,create,load,enter,fail,save,live,rerender,PV,check,proto:p=>$(`[data-p=${p}]`).click()};   // for scripted checks only
+})();
+
+</script>
+
+<!-- the defaults here are the owner's app-wide glass: opacity x0.50, blur x0.25, saturation x1.00. "Reset glass" returns to them -->
+<!-- glass tuning: a prototype control, not part of the design. Scales the glass tints' opacity, the blur and the saturation live, and prints the resulting values -->
+<script id="glass-tuner">
+(()=>{const root=document.documentElement,T=['--g1','--g2','--g3','--gd2','--g2f','--thumb','--field'],$=s=>document.querySelector(s);
+const st=document.createElement('style');st.textContent=`
+.gt{position:fixed;z-index:60;right:0;top:52%;font:12px/16px ui-monospace,Menlo,monospace;color:var(--ink,#111)}
+.gt summary{list-style:none;cursor:pointer;writing-mode:vertical-rl;padding:8px 4px;min-height:44px;width:fit-content;margin-left:auto;border:1px dashed currentColor;border-right:0;border-radius:8px 0 0 8px;background:var(--base,#fff);opacity:.85}
+.gt summary::-webkit-details-marker{display:none}
+.gt[open]{right:8px}.gt[open] summary{border-right:1px dashed currentColor;border-radius:8px}
+.gt .gtp{width:244px;margin-top:4px;padding:10px;border:1px dashed currentColor;border-radius:8px;background:var(--base,#fff);display:grid;gap:8px}
+.gt p{margin:0;opacity:.7}
+.gt label{display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.gt input{grid-column:1/-1;width:100%;min-height:28px;margin:0}
+.gt pre{margin:0;white-space:pre-wrap;font:inherit;opacity:.8}
+.gt button{min-height:36px;padding:0 8px;border:1px dashed currentColor;border-radius:6px;font:inherit;background:none;color:inherit;cursor:pointer}
+.g2,.lit .face{-webkit-backdrop-filter:blur(calc(22px*var(--tb,1))) saturate(calc(1 + .6*var(--ts,1)));backdrop-filter:blur(calc(22px*var(--tb,1))) saturate(calc(1 + .6*var(--ts,1)))}
+.g3{-webkit-backdrop-filter:blur(calc(40px*var(--tb,1))) saturate(calc(1 + .7*var(--ts,1)));backdrop-filter:blur(calc(40px*var(--tb,1))) saturate(calc(1 + .7*var(--ts,1)))}
+.card.turn .face{-webkit-backdrop-filter:none;backdrop-filter:none}`;
+document.head.append(st);
+const d=document.createElement('details');d.className='gt';
+d.innerHTML=`<summary aria-label="Glass tuning"><span>glass</span></summary><div class="gtp"><p>GLASS TUNING · not part of the design</p>
+<label>Opacity <output id="gtoO"></output><input type="range" id="gtO" min="40" max="160" step="2" value="50" aria-label="Glass opacity"></label>
+<label>Blur <output id="gtoB"></output><input type="range" id="gtB" min="0" max="250" step="5" value="25" aria-label="Glass blur"></label>
+<label>Saturation <output id="gtoS"></output><input type="range" id="gtS" min="0" max="200" step="5" value="100" aria-label="Glass saturation"></label>
+<pre id="gtV"></pre><button type="button" id="gtR">Reset glass</button></div>`;
+document.body.append(d);
+const O=$('#gtO'),B=$('#gtB'),S=$('#gtS');let base={};
+const read=()=>{T.forEach(t=>root.style.removeProperty(t));const cs=getComputedStyle(root);base={};
+  T.forEach(t=>{const m=cs.getPropertyValue(t).match(/rgba?\(([^)]+)\)/);if(m){const p=m[1].split(/[,\s/]+/).filter(Boolean).map(Number);base[t]=[p[0],p[1],p[2],p[3]==null?1:p[3]]}})};
+const apply=()=>{const k=O.value/100,b=B.value/100,s=S.value/100,out=[];
+  T.forEach(t=>{const v=base[t];if(!v)return;const a=Math.min(1,+(v[3]*k).toFixed(3));root.style.setProperty(t,`rgba(${v[0]},${v[1]},${v[2]},${a})`);if(t=='--g1'||t=='--g2'||t=='--g3')out.push({'--g1':'far','--g2':'near','--g3':'top'}[t]+' '+a)});
+  root.style.setProperty('--tb',b);root.style.setProperty('--ts',s);
+  $('#gtoO').textContent='x'+k.toFixed(2);$('#gtoB').textContent='x'+b.toFixed(2);$('#gtoS').textContent='x'+s.toFixed(2);
+  $('#gtV').textContent=`theme: ${root.dataset.theme||'default'}\nopacity: ${out.join(', ')}\nblur: near ${Math.round(22*b)} px, top ${Math.round(40*b)} px\nsaturate: near ${(1+.6*s).toFixed(2)}, top ${(1+.7*s).toFixed(2)}`;
+  try{localStorage.setItem('glass-tuning-intake-v1',JSON.stringify([O.value,B.value,S.value]))}catch(e){}};
+try{const v=JSON.parse(localStorage.getItem('glass-tuning-intake-v1')||'null');if(v){O.value=v[0];B.value=v[1];S.value=v[2]}}catch(e){}
+[O,B,S].forEach(i=>i.addEventListener('input',apply));
+$('#gtR').addEventListener('click',()=>{O.value=50;B.value=25;S.value=100;apply()});
+new MutationObserver(()=>{read();apply()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+read();apply()})();
+</script>
+</body>
+</html>
