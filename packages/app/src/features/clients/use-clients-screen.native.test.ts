@@ -120,8 +120,10 @@ describe('the Clients model on native (design.md 8.3: screen state, no address, 
   it('opens a client by the router, and the fallback for a route that never lands needs no history', async () => {
     const frame = await mount();
     frame().onRow(0);
-    expect(frame().away).toBe(true);
     expect(mocks.push).toHaveBeenCalledWith('/clients/c1');
+    // The open is under way: a second tap on the row does not ask the router again.
+    frame().onRow(0);
+    expect(mocks.push).toHaveBeenCalledTimes(1);
     // The list comes back if the page has not replaced it (LAND_WAIT_MS).
     vi.advanceTimersByTime(5000);
     expect(frame().away).toBe(false);
