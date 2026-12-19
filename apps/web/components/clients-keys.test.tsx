@@ -2,6 +2,7 @@
 import { act, createElement, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { CLIENTS_COLUMN_ID } from '../../../packages/app/src/features/clients/clients-ids';
 import type * as KeysModule from '../../../packages/app/src/features/clients/use-clients-keys';
 
 // The web build aliases react-native to react-native-web (next.config.mjs).
@@ -130,7 +131,7 @@ describe('the roster keys beside an open client page (client page design 8.2)', 
     expect(on.onStep).not.toHaveBeenCalled();
     expect(on.onOpen).not.toHaveBeenCalled();
     const column = document.body.appendChild(document.createElement('div'));
-    column.id = keys.CLIENTS_COLUMN_ID;
+    column.id = CLIENTS_COLUMN_ID;
     const row = column.appendChild(document.createElement('div'));
     row.id = 'clients-row-2';
     const button = row.appendChild(document.createElement('div'));
