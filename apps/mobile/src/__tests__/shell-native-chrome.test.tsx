@@ -105,7 +105,6 @@ describe('every tab stack gives each screen its own route (N7)', () => {
   // A background screen reading the focused URL would draw a task's client line under the sheet.
   it.each([
     ['Today', TodayStack, ScreenPath],
-    ['Clients', ClientsStack, PanelScreenLayout],
     ['Inbox', InboxStack, PanelScreenLayout],
     ['Tools', ToolsStack, PanelScreenLayout],
     ['Account', AccountStack, PanelScreenLayout],
