@@ -1,6 +1,6 @@
 # S08 New client intake: "the working, shown"
 
-The owner picked this direction on 2026-12-20 from six moving prototypes (ruling O426: "F: the working, shown"). `prototype.html` holds only that direction, refined. It is not yet the approved mock: its open questions are in pull request 556 and wait on him. When he approves it, the file is copied to `../../screens/` and this folder gets its `design.md` (design README, section 8). The five directions he did not pick (A to E) are in pull request 556's history and their pictures are on the `screenshots` branch under `s08/`.
+The owner picked this direction on 2026-12-20 from six moving prototypes (ruling O426: "F: the working, shown"). `prototype.html` holds only that direction, refined. Its fourteen open questions are answered (rulings O432 to O441) and the file matches every answer. It is not yet the approved mock: the mock as a whole waits for his approval in pull request 556. When he approves it, the file is copied to `../../screens/` and this folder gets its `design.md` (design README, section 8). The five directions he did not pick (A to E) are in pull request 556's history and their pictures are on the `screenshots` branch under `s08/`.
 
 ## How to view
 

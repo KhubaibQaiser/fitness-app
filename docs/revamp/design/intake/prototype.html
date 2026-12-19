@@ -744,7 +744,7 @@ h3+.pr{border-top:0}
         <p class="savec" id="save" role="status"></p>
       </header>
       <p class="who" id="who"></p>
-      <div class="offl" id="offl" role="status"><div><p><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>Draft resumed, saved 2 days ago. The signature is taken again at the end.</span></p></div></div>
+      <div class="offl" id="offl" role="status"><div><p><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span id="offT">Draft resumed, saved 2 days ago. The signature is taken again at the end.</span></p></div></div>
       <div id="stage"></div>
     </div>
   </main>
@@ -1020,7 +1020,7 @@ function workSync(rows){const el=$('#wRows');if(el.children.length!=WORK)el.inne
   rows.forEach(([n,t,sm,v,cls],i)=>{const b=el.children[i];b.className='lr wr'+(cls?' '+cls:'')+(v=='—'?' wait':'');b.dataset.go=n;n>S.max?b.setAttribute('aria-disabled','true'):b.removeAttribute('aria-disabled');
     const tb=$('b',b);if(tb.textContent!=t)tb.textContent=t;const ts=$('small',b);if(ts.textContent!=sm){if(ready&&ts.textContent&&!cutting)put(ts,esc(sm));else{ts.textContent=sm;ts.dataset.key=esc(sm)}}num($('.roll',b),v,cutting);
     b.setAttribute('aria-label',`${t}: ${v=='—'?sm:v+', '+sm}. ${n>S.max?'':'Go to '+STEPS[n-1]}`)})}
-function sync(){const d=S.d,p=PV(),has=p&&p.kcal!=null;whoSync();stepsSync();$('#offl').classList.toggle('on',!!S.resumed);
+function sync(){const d=S.d,p=PV(),has=p&&p.kcal!=null;whoSync();stepsSync();$('#offl').classList.toggle('on',!!S.resumed);$('#offT').textContent=`Draft resumed, saved ${S.ago||'2 days ago'}. The signature is taken again at the end.`;
   const a=ACT.find(x=>x[0]==d.act),g=GOALS.find(x=>x[0]==d.goal),w=P(d.w),tw=P(d.tw),sgn=n=>n==0?'0':(n<0?MINUS:'+')+NF.format(Math.abs(n));
   $('#wL').textContent=has?'Daily target':'To hold this weight';$('#wL').hidden=!p;$('#wK').parentNode.hidden=!p;num($('#wK'),p?NF.format(has?p.kcal:p.tdee):'—',cutting);put($('#wKu'),p?' kcal':'');
   put($('#wS'),has?`${p.protein} g protein${p.date?` · ${esc(d.tw)} kg around ${fdate(p.date)}`:''}`:p?'A goal turns this into a daily target.':'The working fills in as the answers arrive.');
@@ -1091,7 +1091,7 @@ function dockSync(){const cur='Clients';$$('#dock button').forEach(b=>b.dataset.
 /* ---- events ---- */
 document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-go]')){if(b.getAttribute('aria-disabled')=='true')return;return goStep(+b.dataset.go)}
-  if(b=t.closest('[data-resume]')){const x=S.drafts[+b.dataset.resume];S.drafts.forEach(y=>y.cur=y==x?1:0);return start(x.d?{...x.d}:filled(x.step-1),x.step,{resumed:1,max:x.max||x.step})}
+  if(b=t.closest('[data-resume]')){const x=S.drafts[+b.dataset.resume];S.drafts.forEach(y=>y.cur=y==x?1:0);S.ago=x.ago;return start(x.d?{...x.d}:filled(x.step-1),x.step,{resumed:1,max:x.max||x.step})}
   if(b=t.closest('[data-seg] button')){const k=b.parentNode.dataset.seg,v=b.dataset.v,d=S.d;if(d[k]===v&&k!='rate')return;
     if(k=='hu'){const cm=hCm();d.hu=v;if(cm){if(v=='cm')d.h=String(Math.round(cm));else{const inches=Math.round(cm/2.54);d.hft=String(Math.floor(inches/12));d.hin=String(inches%12)}}rerender(2);save();return}
     d[k]=v;if(k=='goal'){d.rate='STANDARD';d.kcal=null}if(k=='rate')d.kcal=null;if(k=='sex'&&v=='M')d.preg=false;
