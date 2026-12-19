@@ -3,12 +3,13 @@ import type { ReactNode } from 'react';
 import { Keyboard } from 'react-native';
 import { releaseGdDockHold, setGdDockHold } from '@gymos/app/glass-deck/gd-dock-hold';
 import CoachLayout from '../../app/(coach)/_layout';
+import { coachTabJump } from '../coach-shell/coach-tab-jump';
 import { useCoachDock } from '../coach-shell/use-coach-dock';
 
 /**
- * Native S1, the Glass Deck shell on iPhone (shared 9.3 and 9.33 "On native", O409): the app's dock over Expo
- * Router's headless tabs, one stack per dock item, old screens on the canvas panel, the dock away with the
- * keyboard. Jest has no UIKit: the push, the edge swipe and the crossfade are the simulator run's.
+ * Native S1, the Glass Deck shell on iPhone (shared 9.3 and 9.33 "On native", O409, O419): the app's dock over
+ * Apple's tab controller with its bar hidden, one stack per dock item, old screens on the canvas panel, the dock
+ * away with the keyboard. Jest has no UIKit: the push, the edge swipe and the task sheets are the simulator run's.
  */
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -16,37 +17,47 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 let mockPath = '/';
-jest.mock('expo-router', () => ({ usePathname: () => mockPath }));
-
-type Trigger = { name: string; href: string };
-type RenderTab = (
-  descriptor: { route: { key: string; name: string }; render: () => ReactNode },
-  options: { isFocused: boolean; loaded: boolean },
-) => ReactNode;
-const mockTriggers: Trigger[] = [];
-const mockSlot: { renderFn?: RenderTab } = {};
-const mockTabs: { options?: unknown } = {};
-const mockListStyle: unknown[] = [];
-const mockSwitchTab = jest.fn();
-jest.mock('expo-router/ui', () => ({
-  Tabs: (props: { options?: unknown; children: ReactNode }) => {
-    mockTabs.options = props.options;
-    return props.children;
-  },
-  TabSlot: (props: { renderFn: RenderTab }) => {
-    mockSlot.renderFn = props.renderFn;
-    return null;
-  },
-  TabList: (props: { style: unknown; children: ReactNode }) => {
-    mockListStyle.push(props.style);
-    return props.children;
-  },
-  TabTrigger: (props: Trigger) => {
-    mockTriggers.push(props);
-    return null;
-  },
-  useTabTrigger: () => ({ switchTab: mockSwitchTab }),
+const mockDispatch = jest.fn();
+// Expo Router's root slot wraps the app's routes, as on the device.
+const ROOT = {
+  key: 'root',
+  routes: [
+    {
+      name: '__root',
+      state: {
+        key: 'slot',
+        routes: [{ name: '(coach)', state: { key: 'tabs-1', type: 'tab', routes: [] } }],
+      },
+    },
+  ],
+};
+jest.mock('expo-router', () => ({
+  usePathname: () => mockPath,
+  useNavigationContainerRef: () => ({
+    dispatch: (action: unknown) => {
+      mockDispatch(action);
+    },
+    getRootState: () => ROOT,
+  }),
 }));
+
+type TabsProps = { hidden?: boolean; backBehavior?: string; children: ReactNode };
+const mockTriggers: string[] = [];
+const mockTabs: Omit<TabsProps, 'children'>[] = [];
+jest.mock('expo-router/native-tabs', () => {
+  const Trigger = (props: { name: string }) => {
+    mockTriggers.push(props.name);
+    return null;
+  };
+  const NativeTabs = Object.assign(
+    ({ children, ...props }: TabsProps) => {
+      mockTabs.push(props);
+      return children;
+    },
+    { Trigger },
+  );
+  return { NativeTabs };
+});
 
 const mockDock = jest.fn((_props: object) => null);
 jest.mock('../coach-shell/coach-dock', () => ({ CoachDock: (p: object) => mockDock(p) }));
@@ -63,65 +74,28 @@ jest.mock('@gymos/ui', () => ({
   GlassDeckSky: () => null,
 }));
 
-const renderShell = async (path: string) => {
-  mockPath = path;
+const renderShell = async () => {
   mockTriggers.length = 0;
-  mockListStyle.length = 0;
+  mockTabs.length = 0;
   mockDock.mockClear();
   await render(<CoachLayout />);
 };
 
-const tab = (name: string, isFocused: boolean) => {
-  const element = mockSlot.renderFn?.(
-    { route: { key: `${name}-key`, name }, render: () => null },
-    { isFocused, loaded: true },
-  );
-  return element as { props: { focused: boolean; appear: boolean; panel: boolean } } | null;
-};
-
 describe('the coach shell (native S1)', () => {
   it('declares the five dock items as tabs, each on its own stack, the Inbox included', async () => {
-    await renderShell('/');
-    expect(mockTriggers).toEqual([
-      { name: '(today)', href: '/' },
-      { name: '(clients)', href: '/clients' },
-      { name: '(inbox)', href: '/notifications' },
-      { name: '(tools)', href: '/tools' },
-      { name: '(account)', href: '/settings' },
-    ]);
+    await renderShell();
+    expect(mockTriggers).toEqual(['(today)', '(clients)', '(inbox)', '(tools)', '(account)']);
   });
 
-  it('draws no system tab bar: the list is hidden and the app dock is mounted once', async () => {
-    await renderShell('/');
-    expect(mockListStyle).toEqual([{ display: 'none' }]);
+  it("hides the system tab bar for good and mounts the app's dock once", async () => {
+    await renderShell();
+    expect(mockTabs.at(-1)).toMatchObject({ hidden: true, disableHiddenAnimation: true });
     expect(mockDock).toHaveBeenCalledTimes(1);
   });
 
   it('returns to Today from another tab', async () => {
-    await renderShell('/');
-    expect(mockTabs.options).toEqual({ backBehavior: 'initialRoute' });
-  });
-
-  it('puts old screens on the canvas panel and Today on the sky', async () => {
-    await renderShell('/');
-    expect(tab('(today)', true)?.props.panel).toBe(false);
-    for (const stack of ['(clients)', '(inbox)', '(tools)', '(account)'])
-      expect(tab(stack, true)?.props.panel).toBe(true);
-  });
-
-  it('stands the first tab at once and fades every later one in', async () => {
-    await renderShell('/clients/c1');
-    expect(tab('(clients)', true)?.props.appear).toBe(false);
-    expect(tab('(today)', true)?.props.appear).toBe(true);
-  });
-
-  it('mounts a tab only once it is opened', async () => {
-    await renderShell('/');
-    const unopened = mockSlot.renderFn?.(
-      { route: { key: 'k', name: '(tools)' }, render: () => null },
-      { isFocused: false, loaded: false },
-    );
-    expect(unopened).toBeNull();
+    await renderShell();
+    expect(mockTabs.at(-1)?.backBehavior).toBe('initialRoute');
   });
 });
 
@@ -130,7 +104,7 @@ describe('the shell dock (native S1)', () => {
   const listeners = new Map<string, Listener>();
   beforeEach(() => {
     listeners.clear();
-    mockSwitchTab.mockClear();
+    mockDispatch.mockClear();
     jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, l: Listener) => {
       listeners.set(event, l);
       return { remove: () => listeners.delete(event) };
@@ -148,11 +122,21 @@ describe('the shell dock (native S1)', () => {
     expect(result.current.active).toBe('/clients');
   });
 
-  it("switches to the item's own tab, so its stack is kept", async () => {
+  it("jumps to the item's own tab, so that tab's stack is kept (O419)", async () => {
     mockPath = '/';
     const { result } = await renderHook(() => useCoachDock());
     await act(() => result.current.go('/notifications'));
-    expect(mockSwitchTab).toHaveBeenCalledWith('(inbox)', {});
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: 'JUMP_TO',
+      payload: { name: '(inbox)' },
+      target: 'tabs-1',
+    });
+  });
+
+  it('fails loudly when the shell has no tabs to jump in', () => {
+    expect(() => coachTabJump({ key: 'root', routes: [{ name: '(auth)' }] }, '/tools')).toThrow(
+      'The coach tabs are not mounted',
+    );
   });
 
   it('asks a screen with unsaved input first, and leaves only when it says so', async () => {
@@ -161,9 +145,11 @@ describe('the shell dock (native S1)', () => {
     setGdDockHold({ away: false, guard: (go) => ((leave = go), true) });
     const { result } = await renderHook(() => useCoachDock());
     await act(() => result.current.go('/tools'));
-    expect(mockSwitchTab).not.toHaveBeenCalled();
+    expect(mockDispatch).not.toHaveBeenCalled();
     await act(() => leave?.());
-    expect(mockSwitchTab).toHaveBeenCalledWith('(tools)', {});
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ payload: { name: '(tools)' } }),
+    );
   });
 
   it('goes away while the keyboard is open and comes back when it closes', async () => {

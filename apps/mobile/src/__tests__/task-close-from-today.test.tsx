@@ -50,6 +50,11 @@ jest.mock('expo-router', () => {
   return { Stack };
 });
 
+// The stack's canvas panel (O409) is not under test here.
+jest.mock('../coach-shell/canvas-panel', () => ({
+  CanvasPanel: ({ children }: { children: ReactNode }) => children,
+}));
+
 const CHECK_IN = 'clients/[clientId]/check-in';
 
 const Dirty = () => {

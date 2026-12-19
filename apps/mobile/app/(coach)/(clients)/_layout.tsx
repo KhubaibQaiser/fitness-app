@@ -4,6 +4,7 @@ import { ClientName } from '@gymos/app/features/shell/client-name';
 import { parentHref, routePath, routeTitle } from '@gymos/app/features/shell/route-map';
 import { ScreenPath } from '@gymos/app/features/shell/screen-path';
 import { TaskCloseButton } from '@gymos/app/features/shell/task-close-button';
+import { CanvasPanel } from '../../../src/coach-shell/canvas-panel';
 
 // The roster sits under a deep-linked hub, so Back returns to it (section 7).
 export const unstable_settings = { initialRouteName: 'clients/index' };
@@ -52,20 +53,23 @@ const hubOptions = ({ route }: { route: Route }) => {
 /** Clients' stack: the roster, intake as a full-screen modal, the hub and its tasks; the plan editor pushes. */
 export default function ClientsStack() {
   return (
-    <Stack
-      screenLayout={ScreenPath}
-      // iOS: the collapsed bar draws the system material, so content never shows through it (F3).
-      screenOptions={({ route }) => ({
-        title: routeTitle(route.name),
-        headerBlurEffect: 'systemChromeMaterial',
-      })}
-    >
-      <Stack.Screen name="clients/index" options={{ headerLargeTitleEnabled: true }} />
-      <Stack.Screen name="clients/new" options={{ presentation: 'fullScreenModal' }} />
-      <Stack.Screen name="clients/[clientId]/index" options={hubOptions} />
-      {TASK_ROUTES.map((name) => (
-        <Stack.Screen key={name} name={name} options={taskOptions} />
-      ))}
-    </Stack>
+    // Not rebuilt yet: on the canvas panel above the dock (9.33 "On native", O409).
+    <CanvasPanel>
+      <Stack
+        screenLayout={ScreenPath}
+        // iOS: the collapsed bar draws the system material, so content never shows through it (F3).
+        screenOptions={({ route }) => ({
+          title: routeTitle(route.name),
+          headerBlurEffect: 'systemChromeMaterial',
+        })}
+      >
+        <Stack.Screen name="clients/index" options={{ headerLargeTitleEnabled: true }} />
+        <Stack.Screen name="clients/new" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="clients/[clientId]/index" options={hubOptions} />
+        {TASK_ROUTES.map((name) => (
+          <Stack.Screen key={name} name={name} options={taskOptions} />
+        ))}
+      </Stack>
+    </CanvasPanel>
   );
 }

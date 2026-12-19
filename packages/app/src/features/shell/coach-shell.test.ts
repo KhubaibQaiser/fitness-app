@@ -1,16 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GD_DOCK_ITEMS } from '../../glass-deck/gd-dock-items';
-import {
-  COACH_TABS,
-  coachDockAwayMotion,
-  coachTabFadeMs,
-  coachTabStack,
-  onCanvasPanel,
-} from './coach-shell';
+import { COACH_TABS, coachDockAwayMotion, coachTabStack } from './coach-shell';
 
 // The kit's tokens as they stand, without its React Native parts.
 vi.mock('@gymos/ui', () => ({
-  motion: { duration: { base: 220, reducedFade: 120 } },
   GD_DOCK: { phone: { height: 64 } },
   GD_MS: { move: 240, reduced: 120 },
   gdDockBadge: () => null,
@@ -40,20 +33,6 @@ describe('the native coach shell (O409)', () => {
     ['/nowhere', '(today)'],
   ])('opens %s in %s', (path, stack) => {
     expect(coachTabStack(path)).toBe(stack);
-  });
-
-  it('puts every screen but Glass Deck Today on the canvas panel (9.33)', () => {
-    expect(COACH_TABS.filter((tab) => onCanvasPanel(tab.stack)).map((tab) => tab.stack)).toEqual([
-      '(clients)',
-      '(inbox)',
-      '(tools)',
-      '(account)',
-    ]);
-  });
-
-  it('crossfades a dock switch over 220 ms, 120 ms under reduced motion (motion.md 4.2)', () => {
-    expect(coachTabFadeMs(false)).toBe(220);
-    expect(coachTabFadeMs(true)).toBe(120);
   });
 
   it('sends the dock away below the bottom edge, and only fades it under reduced motion', () => {

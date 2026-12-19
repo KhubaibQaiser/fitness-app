@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PortalProvider, Text } from 'tamagui';
 import { TodayGroupHeading } from '@gymos/app/features/home/today-group-heading';
 import { TodaySkeleton } from '@gymos/app/features/home/today-skeleton';
@@ -80,6 +81,12 @@ jest.mock('solito/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
+// Old stacks stand on the canvas panel, which reads the bottom safe area (O409).
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
 const Providers = ({ children }: { children: ReactNode }) => (
   <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
     <PortalProvider shouldAddRootHost>{children}</PortalProvider>
@@ -101,8 +108,46 @@ describe('every tab stack gives each screen its own route (N7)', () => {
     ['Account', AccountStack],
   ])('%s', async (_tab, TabStack) => {
     mockStacks.length = 0;
-    await render(<TabStack />);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Providers>
+          <TabStack />
+        </Providers>
+      </SafeAreaProvider>,
+    );
     expect(mockStacks[0]?.screenLayout).toBe(ScreenPath);
+  });
+});
+
+describe('old screens stand on the canvas panel above the dock (9.33 "On native", O409)', () => {
+  it.each([
+    ['Clients', ClientsStack],
+    ['Inbox', InboxStack],
+    ['Tools', ToolsStack],
+    ['Account', AccountStack],
+  ])('%s ends 84 plus the bottom safe area above the bottom', async (_tab, TabStack) => {
+    const view = await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Providers>
+          <TabStack />
+        </Providers>
+      </SafeAreaProvider>,
+    );
+    type Node = { props?: { style?: unknown }; children?: unknown[] | null };
+    // The first drawn box under the providers is the panel.
+    const first = (node: Node): Record<string, unknown> | undefined => {
+      const style = StyleSheet.flatten(node.props?.style as StyleProp<ViewStyle>) as
+        Record<string, unknown> | undefined;
+      if (style?.position === 'absolute') return style;
+      for (const child of node.children ?? []) {
+        if (typeof child === 'object' && child !== null) {
+          const found = first(child);
+          if (found) return found;
+        }
+      }
+      return undefined;
+    };
+    expect(first(view.toJSON() as Node)).toMatchObject({ top: 0, bottom: 84 + 34 });
   });
 });
 
@@ -115,7 +160,13 @@ describe("every tab stack's collapsed bar draws the system material (fix round 3
     ['Account', AccountStack, 'settings/index'],
   ])('%s', async (_tab, TabStack, root) => {
     mockStacks.length = 0;
-    await render(<TabStack />);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Providers>
+          <TabStack />
+        </Providers>
+      </SafeAreaProvider>,
+    );
     expect(mockStacks[0]?.screenOptions?.({ route: { name: root } })).toMatchObject({
       headerBlurEffect: 'systemChromeMaterial',
     });

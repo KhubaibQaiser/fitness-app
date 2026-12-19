@@ -16,7 +16,6 @@ import { BAR_MEDIA, locksPortrait, webShellNav } from './shell-layout';
 vi.mock('@gymos/ui', () => ({
   TABLET_RANGE_MIN_PX: 744,
   DESKTOP_RANGE_MIN_PX: 1200,
-  motion: { duration: {} },
   GD_DOCK: { phone: {} },
   GD_MS: {},
   gdDockBadge: () => null,
