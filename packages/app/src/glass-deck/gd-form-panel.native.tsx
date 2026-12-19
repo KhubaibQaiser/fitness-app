@@ -1,4 +1,3 @@
-import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_FORM } from '@gymos/ui';
@@ -11,7 +10,7 @@ const { panel: spec } = GD_FORM;
 /**
  * Native: the form panel (shared design.md 9.10): an `Animated.View` whose height is a shared value set from
  * `onLayout` of the incoming content, mid glass inside it, the new content keyed with `entering` and the old
- * one in an absolute layer on its way out. The panel is not focusable by script on native (`panelRef` is for the
+ * one on its way out, both in absolute layers at the panel's padding. The panel is not focusable by script on native (`panelRef` is for the
  * web). Web: `gd-form-panel.tsx`.
  */
 export const GdFormPanel = ({
@@ -32,16 +31,23 @@ export const GdFormPanel = ({
         radius={spec.radius}
         style={{ height: '100%', overflow: 'hidden' }}
       >
-        <View style={{ padding: spec.padding }}>
-          <Animated.View
-            key={contentKey}
-            {...(p.entering === undefined ? {} : { entering: p.entering })}
-            onLayout={p.onContentLayout}
-            style={{ gap: spec.gap, flexShrink: 0 }}
-          >
-            {children}
-          </Animated.View>
-        </View>
+        {/* Measured out of the flow, as Reanimated's accordion example measures its body: an absolute box with
+            no bottom or height takes its content's own height, so the panel's animated height never feeds back
+            into what is measured (#549). */}
+        <Animated.View
+          key={contentKey}
+          {...(p.entering === undefined ? {} : { entering: p.entering })}
+          onLayout={p.onContentLayout}
+          style={{
+            position: 'absolute',
+            start: spec.padding,
+            end: spec.padding,
+            top: spec.padding,
+            gap: spec.gap,
+          }}
+        >
+          {children}
+        </Animated.View>
         {p.leaving === null ? null : (
           <GdPanelLeaving
             key={p.leaving.key}
