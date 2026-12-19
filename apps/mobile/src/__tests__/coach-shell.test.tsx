@@ -1,7 +1,7 @@
 import { act, render, renderHook } from '@testing-library/react-native';
 import { TabActions } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
-import { Keyboard } from 'react-native';
+import { DeviceEventEmitter, Keyboard } from 'react-native';
 import { releaseGdDockHold, setGdDockHold } from '@gymos/app/glass-deck/gd-dock-hold';
 import CoachLayout from '../../app/(coach)/_layout';
 import { coachTabJump } from '../coach-shell/coach-tab-jump';
@@ -106,15 +106,8 @@ describe('the coach shell (native S1)', () => {
 });
 
 describe('the shell dock (native S1)', () => {
-  type Listener = () => void;
-  const listeners = new Map<string, Listener>();
   beforeEach(() => {
-    listeners.clear();
     mockDispatch.mockClear();
-    jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, l: Listener) => {
-      listeners.set(event, l);
-      return { remove: () => listeners.delete(event) };
-    }) as never);
     jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
   });
   afterEach(async () => {
@@ -162,9 +155,9 @@ describe('the shell dock (native S1)', () => {
     mockPath = '/';
     const { result } = await renderHook(() => useCoachDock());
     expect(result.current.away).toBe(false);
-    await act(() => listeners.get('keyboardWillShow')?.());
+    await act(() => DeviceEventEmitter.emit('keyboardWillShow', {}));
     expect(result.current.away).toBe(true);
-    await act(() => listeners.get('keyboardWillHide')?.());
+    await act(() => DeviceEventEmitter.emit('keyboardWillHide', {}));
     expect(result.current.away).toBe(false);
   });
 

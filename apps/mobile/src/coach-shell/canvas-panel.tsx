@@ -15,6 +15,7 @@ export const CanvasPanel = ({ children }: { children: ReactNode }) => {
   const dockShown = useAppChrome().allowMobileTabBar;
   return (
     <YStack
+      testID="canvas-panel"
       position="absolute"
       top={0}
       left={0}

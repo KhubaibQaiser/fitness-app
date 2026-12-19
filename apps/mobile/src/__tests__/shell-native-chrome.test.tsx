@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PortalProvider, Text } from 'tamagui';
 import { TodayGroupHeading } from '@gymos/app/features/home/today-group-heading';
@@ -123,18 +123,8 @@ describe('every tab stack gives each screen its own route (N7)', () => {
 });
 
 describe('old screens stand on their own canvas panel above the dock (9.33 "On native", O409)', () => {
-  type Node = { props?: { style?: unknown }; children?: unknown[] | null };
-  const absolute = (node: Node, found: Record<string, unknown>[] = []) => {
-    const style = StyleSheet.flatten(node.props?.style as StyleProp<ViewStyle>) as
-      Record<string, unknown> | undefined;
-    if (style?.position === 'absolute') found.push(style);
-    for (const child of node.children ?? []) {
-      if (typeof child === 'object' && child !== null) absolute(child, found);
-    }
-    return found;
-  };
   const panelOf = async (route: { name: string; params?: object }) => {
-    const view = await render(
+    await render(
       <SafeAreaProvider initialMetrics={METRICS}>
         <Providers>
           <PanelScreenLayout route={route}>
@@ -143,7 +133,7 @@ describe('old screens stand on their own canvas panel above the dock (9.33 "On n
         </Providers>
       </SafeAreaProvider>,
     );
-    return absolute(view.toJSON() as Node);
+    return screen.getByTestId('canvas-panel');
   };
 
   it.each([
@@ -152,15 +142,13 @@ describe('old screens stand on their own canvas panel above the dock (9.33 "On n
     ['Tools', { name: 'tools/index' }],
     ['Account', { name: 'settings/index' }],
   ])('%s ends 84 plus the bottom safe area above the bottom', async (_name, route) => {
-    expect(await panelOf(route)).toContainEqual(
-      expect.objectContaining({ top: 0, bottom: 84 + 34 }),
-    );
+    expect(await panelOf(route)).toHaveStyle({ top: 0, bottom: 84 + 34 });
   });
 
   it('runs to the bottom edge on a task screen, which has no dock under it', async () => {
     expect(
       await panelOf({ name: 'clients/[clientId]/plan', params: { clientId: 'c1' } }),
-    ).toContainEqual(expect.objectContaining({ top: 0, bottom: 0 }));
+    ).toHaveStyle({ top: 0, bottom: 0 });
   });
 
   // R1: a task opening on top (a sheet, or the plan editor pushed) moves the focused URL, not this screen's.
@@ -169,10 +157,30 @@ describe('old screens stand on their own canvas panel above the dock (9.33 "On n
     try {
       expect(
         await panelOf({ name: 'clients/[clientId]/index', params: { clientId: 'c1' } }),
-      ).toContainEqual(expect.objectContaining({ top: 0, bottom: 84 + 34 }));
+      ).toHaveStyle({ top: 0, bottom: 84 + 34 });
     } finally {
       mockPath = '/notifications';
     }
+  });
+});
+
+describe('every panelled stack clears the native stack background (O421)', () => {
+  // Opaque, it would hide the tab's sky around each screen's own panel.
+  it.each([
+    ['Clients', ClientsStack],
+    ['Inbox', InboxStack],
+    ['Tools', ToolsStack],
+    ['Account', AccountStack],
+  ])('%s', async (_tab, TabStack) => {
+    mockThemes.length = 0;
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Providers>
+          <TabStack />
+        </Providers>
+      </SafeAreaProvider>,
+    );
+    expect(mockThemes.at(-1)?.colors.background).toBe('transparent');
   });
 });
 
