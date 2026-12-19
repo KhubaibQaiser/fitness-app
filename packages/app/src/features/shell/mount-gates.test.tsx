@@ -59,7 +59,11 @@ describe('mount gates (no two-pass `mounted` flag)', () => {
     expect(screen).toContain('{inBrowser ? <ClientsScreenBrowser');
     expect(hook).not.toMatch(/\[mounted|setMounted|setToday|setLastCounts|\bmounted &&/);
     expect(hook).toMatch(/\(\) =>\s*clientsCountsRead\(/);
-    expect(hook).toContain('clientsAddressRead(window.location.hash)');
+    // The address is the view's first state; on web `clientsViewRead` reads the hash (native: `.native.ts`).
+    expect(hook).toMatch(/useState<[^>]+>\(clientsViewRead\)/);
+    expect(read('features/clients/clients-platform.ts')).toContain(
+      'clientsAddressRead(window.location.hash)',
+    );
   });
 
   it('reads the client page `hydrated` from useInBrowser', () => {

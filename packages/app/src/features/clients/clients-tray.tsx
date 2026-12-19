@@ -3,10 +3,10 @@
 import { Text, View } from 'react-native';
 import { GdFocusLens, GdListTray, gdRowHeight, GdWaitingRow } from '@gymos/ui';
 import { CLIENTS_WORDS } from './clients-copy';
+import { CLIENTS_LIST_ID } from './clients-ids';
 import { CLIENTS_MOTION } from './clients-motion';
 import { ClientsRow } from './clients-row';
 import { clientsText } from './clients-type';
-import { CLIENTS_LIST_ID } from './use-clients-keys';
 import type { ClientsScreenModel } from './use-clients-screen';
 import { useClientsTray } from './use-clients-tray';
 
