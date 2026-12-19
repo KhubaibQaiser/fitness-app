@@ -5,8 +5,8 @@ import type { RosterRow } from '@gymos/contracts';
 import { GD_LIST, GdListRow, gdRowHeight, GdWaitingRow } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import { CLIENTS_WORDS, clientsRowView } from './clients-copy';
+import { clientsRowDomId } from './clients-ids';
 import { clientsText } from './clients-type';
-import { clientsRowDomId } from './use-clients-keys';
 import type { ClientsScreenModel } from './use-clients-screen';
 
 /**

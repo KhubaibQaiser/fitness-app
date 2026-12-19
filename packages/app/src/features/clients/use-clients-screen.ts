@@ -22,7 +22,6 @@ import type { GdInputInstance } from '../../glass-deck/gd-field-types';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { useAppRouter } from '../shell/use-app-router';
-import { clientsAddressRead, clientsAddressWrite } from './clients-address';
 import { clientsFocusAfterClose, clientsIndexOf } from './clients-card-data';
 import {
   CLIENTS_PICK,
@@ -40,12 +39,19 @@ import {
   clientsForget,
   clientsKeep,
   clientsKept,
-  clientsMark,
-  clientsMarked,
 } from './clients-kept';
 import { clientsLayout, clientsPaneBox, clientsResetTop, clientsScrollFor } from './clients-layout';
 import { CLIENTS_MOTION, CLIENTS_STAGE } from './clients-motion';
 import { clientsRowAt } from './clients-pages';
+import {
+  clientsColumnInert,
+  clientsEntryMark,
+  clientsEntryUnmark,
+  clientsFocusRow,
+  clientsRowBox,
+  clientsViewRead,
+  clientsViewWrite,
+} from './clients-platform';
 import { createClientsScrollStore } from './clients-scroll-store';
 import {
   clientsClosingNow,
@@ -56,25 +62,9 @@ import {
   clientsSwitchSubscribe,
 } from './clients-switch';
 import { useClientsChipCounts } from './use-clients-chip-counts';
-import {
-  CLIENTS_COLUMN_ID,
-  CLIENTS_LIST_ID,
-  clientsRowDomId,
-  useClientsKeys,
-} from './use-clients-keys';
+import { useClientsKeys } from './use-clients-keys';
 import { useClientsRoster } from './use-clients-roster';
 import { useClientsWheel } from './use-clients-wheel';
-
-// Two frames: the first lets a scroll move the drawn window, the second finds the row it drew.
-const focusRow = (index: number) =>
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() =>
-      document
-        .getElementById(clientsRowDomId(index))
-        ?.querySelector<HTMLElement>('[role="button"]')
-        ?.focus({ preventScroll: true }),
-    ),
-  );
 
 /**
  * If the client's page has not replaced the list this long after the route was asked for, the navigation did
@@ -113,9 +103,7 @@ export const useClientsScreen = (openId: string | null = null) => {
   const [back] = useState(clientsKept);
   const [typed, setTyped] = useState(back?.typed ?? '');
   const [q, setQ] = useState(back?.typed.trim() ?? '');
-  const [view, setView] = useState<{ show: ClientsShow; sort: ClientsSort }>(() =>
-    clientsAddressRead(window.location.hash),
-  );
+  const [view, setView] = useState<{ show: ClientsShow; sort: ClientsSort }>(clientsViewRead);
   const [lastCounts] = useState<Record<ClientsShow, number> | null>(() =>
     clientsCountsRead(storage.getItem(CLIENTS_COUNTS_KEY)),
   );
@@ -148,19 +136,13 @@ export const useClientsScreen = (openId: string | null = null) => {
     // Mounted beside a client's page (an address on desktop): that page's entry and keep are its own.
     if (openId !== null) return;
     // Mounted again on the entry a client was opened from: that open is over.
-    if (clientsMarked(window.history.state) !== null)
-      window.history.replaceState(clientsMark(window.history.state, null), '');
+    clientsEntryUnmark();
     clientsForget();
   }, []);
   useEffect(() => {
     // A client's page owns the address while it is open; the list writes its own when the page closes.
     if (openId !== null) return;
-    // Replaced in place: the chip and the order add no Back steps (8.3).
-    window.history.replaceState(
-      window.history.state,
-      '',
-      `${window.location.pathname}${window.location.search}${clientsAddressWrite(view)}`,
-    );
+    clientsViewWrite(view);
   }, [view, openId]);
 
   // The search runs 250 ms after the last key, at once on Enter or a clear (7.3).
@@ -314,8 +296,7 @@ export const useClientsScreen = (openId: string | null = null) => {
   // back in as the page starts to close. Desktop: it stays visible and usable beside the page (O207 item 8).
   const hidden = !desktop && (away || openId !== null) && closing !== openId;
   useEffect(() => {
-    const column = document.getElementById(CLIENTS_COLUMN_ID);
-    if (column !== null) column.inert = hidden;
+    clientsColumnInert(hidden);
   }, [hidden]);
   // With no rows (an empty list, no result) the list's own note says it all, and the stage stays empty.
   const listed = !roster.loading && !roster.failed && roster.count > 0;
@@ -334,7 +315,7 @@ export const useClientsScreen = (openId: string | null = null) => {
     const { top, client } = store.get();
     const into = clientsScrollFor(index, layout, top, client === 0 ? layout.height : client);
     if (into !== null) scrollTo(into);
-    focusRow(index);
+    clientsFocusRow(index);
     if (words) setSay(CLIENTS_WORDS.backToClients);
   };
   /** Phone: the lens waits under the row the card lands on (shared 9.20). */
@@ -349,7 +330,7 @@ export const useClientsScreen = (openId: string | null = null) => {
     router.push(`/clients/${id}`);
     landTimer.current = setTimeout(() => {
       opening.current = false;
-      window.history.replaceState(clientsMark(window.history.state, null), '');
+      clientsEntryMark(null);
       clientsOpeningSet(null);
       setAway(false);
       setGoingTo(null);
@@ -395,7 +376,7 @@ export const useClientsScreen = (openId: string | null = null) => {
     const row = rowAt(index);
     if (row === null || away || opening.current) return;
     opening.current = true;
-    window.history.replaceState(clientsMark(window.history.state, row.id), '');
+    clientsEntryMark(row.id);
     clientsKeep({ top: store.get().top, typed, cursor: desktop ? index : cursor, openId: row.id });
     if (desktop) {
       setGoingTo(row.id);
@@ -413,16 +394,7 @@ export const useClientsScreen = (openId: string | null = null) => {
     () =>
       clientsRowBoxSet((id) => {
         const index = roster.failed ? null : clientsIndexOf(roster.pages, id);
-        const list = document.getElementById(CLIENTS_LIST_ID);
-        if (
-          index === null ||
-          list === null ||
-          document.getElementById(clientsRowDomId(index)) === null
-        )
-          return null;
-        const l = list.getBoundingClientRect();
-        const rowHeight = gdRowHeight(layout.list);
-        return { x: l.left, y: l.top + index * rowHeight, width: l.width, height: rowHeight };
+        return index === null ? null : clientsRowBox(index, gdRowHeight(layout.list));
       }),
     [roster.pages, roster.failed, layout.list],
   );
@@ -430,7 +402,7 @@ export const useClientsScreen = (openId: string | null = null) => {
   useEffect(() => {
     if (closed === null) return;
     setClosed(null);
-    window.history.replaceState(clientsMark(window.history.state, null), '');
+    clientsEntryMark(null);
     clientsForget();
     if (!desktop) {
       // Phone: the page has shrunk (or is shrinking) into the row; the lens waits under it (shared 9.20).
