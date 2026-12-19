@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { LayoutChangeEvent, TextStyle, ViewStyle } from 'react-native';
 import {
   Easing,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -18,11 +19,15 @@ import { gdGoalEnds, gdGoalHelper } from './gd-goal-copy';
 
 /** The icon's one pop: up to 1.16 at 35% of 420 ms, then back (shared 9.42, web's keyframes). */
 const POP = { scale: 1.16, upMs: Math.round(GD_MS.release * 0.35) } as const;
+/** The app picks the reduced motion itself (10.6), so Reanimated must not cut it again for the system setting. */
+const OWN = ReduceMotion.Never;
+/** CSS `ease` (10.2): web's `.ch` opacity transition names no curve. */
+const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
 /**
  * Native: what the Goal part draws and how (shared 9.42), from the shipped `buildPaceControlView` through the same
  * copy as web's `use-gd-goal.ts`: the pressed pace, the value line, the ends, the helper or its warning. The pace
- * choice and the ends wait at .4 (240 ms); the warning line arrives once, its height from 0 with its opacity on
+ * choice and the ends wait at .4 (240 ms on `ease`, 120 linear under reduced motion); the warning line arrives once, its height from 0 with its opacity on
  * the layout spring and the icon's pop; reduced motion: it shows at once (10.6).
  */
 export const useGdGoalLook = ({
@@ -52,17 +57,29 @@ export const useGdGoalLook = ({
     was.current = helper.tone;
     if (helper.tone === null || before !== null || reduced) return;
     open.value = 0;
-    open.value = withSpring(1, GD_SPRINGS.layout);
+    open.value = withSpring(1, { ...GD_SPRINGS.layout, reduceMotion: OWN });
     pop.value = withSequence(
-      withTiming(POP.scale, { duration: POP.upMs, easing: Easing.out(Easing.quad) }),
-      withTiming(1, { duration: GD_MS.release - POP.upMs, easing: Easing.out(Easing.quad) }),
+      withTiming(POP.scale, {
+        duration: POP.upMs,
+        easing: Easing.out(Easing.quad),
+        reduceMotion: OWN,
+      }),
+      withTiming(1, {
+        duration: GD_MS.release - POP.upMs,
+        easing: Easing.out(Easing.quad),
+        reduceMotion: OWN,
+      }),
     );
   }, [helper.tone, reduced, open, pop]);
   useEffect(() => {
-    const fade = { duration: GD_MS.move, easing: Easing.linear };
+    const fade = {
+      duration: reduced ? GD_MS.reduced : GD_MS.move,
+      easing: reduced ? Easing.linear : EASE,
+      reduceMotion: OWN,
+    };
     paceDim.value = withTiming(paceWaits ? 0.4 : 1, fade);
     endsDim.value = withTiming(waiting ? 0.4 : 1, fade);
-  }, [paceWaits, waiting, paceDim, endsDim]);
+  }, [paceWaits, waiting, reduced, paceDim, endsDim]);
   const line = useAnimatedStyle(() => ({
     height: measured.value === 0 ? undefined : measured.value * open.value,
     opacity: open.value,

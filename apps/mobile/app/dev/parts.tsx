@@ -6,7 +6,7 @@ import { PartsScrollWell } from '../../src/dev/parts/parts-scroll-well';
 
 /**
  * Dev only, no sign-in: one shared native Glass Deck part on the sky before a screen uses it, picked by
- * `exp://<host>/--/dev/parts?part=<name>`: `scroll-well` (N1, the default), `accordion` (N2), `goal` (N3; add
+ * `exp://<host>/--/dev/parts?part=<name>`: `scroll-well` (N1, the default: long enough to scroll under the dock), `accordion` (N2), `goal` (N3; add
  * `&wait` for no body details). A release build goes to `/`.
  */
 export default function DevPartsPage() {

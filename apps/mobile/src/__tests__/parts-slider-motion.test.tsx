@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import type * as Reanimated from 'react-native-reanimated';
-import { withSpring } from 'react-native-reanimated';
+import { ReduceMotion, withSpring } from 'react-native-reanimated';
 import { useGdSliderTouch } from '@gymos/app/glass-deck/gd-slider/use-gd-slider-touch.native';
 import { GD_SPRINGS, tamaguiConfig, TamaguiProvider, useReducedMotion } from '@gymos/ui';
 
@@ -20,6 +20,8 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     {children}
   </TamaguiProvider>
 );
+// The app picks the reduced motion itself, so Reanimated must never cut it again.
+const control = { ...GD_SPRINGS.control, reduceMotion: ReduceMotion.Never };
 const base = { min: 1500, max: 2500, fillFrom: 2500, onChange: () => undefined };
 const springs = () => jest.mocked(withSpring).mock.calls.map(([to, cfg]) => [to, cfg]);
 beforeEach(() => jest.clearAllMocks());
@@ -34,9 +36,9 @@ describe('the native slider motion (shared 9.35)', () => {
     await rerender({ value: 2250 });
     // The knob's size spring settling at 1 is not part of the glide.
     expect(springs().filter(([to]) => to !== 1)).toEqual([
-      [0.75, GD_SPRINGS.control],
-      [0.75, GD_SPRINGS.control],
-      [0.25, GD_SPRINGS.control],
+      [0.75, control],
+      [0.75, control],
+      [0.25, control],
     ]);
   });
 
