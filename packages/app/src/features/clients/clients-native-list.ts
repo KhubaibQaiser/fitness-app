@@ -12,6 +12,13 @@ export const clientsNativeHead = (l: ClientsLayout): { height: number; trayTop: 
   trayTop: clientsTrayTop(l),
 });
 
+/**
+ * The tray's top from the list's foot (the end line's box), which follows the last row: the foot is drawn behind
+ * the rows while the head, which holds the plate, is drawn over them.
+ */
+export const clientsNativeTrayFromEnd = (l: ClientsLayout, count: number): number =>
+  -(GD_LIST.tray.padY + count * gdRowHeight(l.list));
+
 /** A row's place for `FlatList`'s `getItemLayout`: from the content's top, the column's top padding included. */
 export const clientsNativeItem = (
   l: ClientsLayout,
@@ -22,12 +29,13 @@ export const clientsNativeItem = (
 };
 
 /**
- * How far the plate moves from its place under the title row: up with the content until the title row has gone,
- * then pinned at the column's top (the web plate's `position: sticky`, design.md 4); down with a pull past the top.
+ * The plate sits in the list's head under the title row and scrolls with it; once the title row has gone it is
+ * held at the column's top by moving it down as far as the content moved past that (the web plate's
+ * `position: sticky`, design.md 4). A pull past the top takes it along.
  */
-export const clientsPlateShift = (offset: number, titleHeight: number): number => {
+export const clientsPlateHold = (offset: number, titleHeight: number): number => {
   'worklet';
-  return -Math.min(offset, titleHeight);
+  return Math.max(0, offset - titleHeight);
 };
 
 /** A client keeps its row by id; a place still waiting for its page is keyed by where it is. */

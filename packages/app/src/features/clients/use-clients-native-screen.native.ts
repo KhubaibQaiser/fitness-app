@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AccessibilityInfo, type FlatList } from 'react-native';
 import { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
-import { clientsNativeItem, clientsNativeKey, clientsPlateShift } from './clients-native-list';
+import { clientsNativeItem, clientsNativeKey, clientsPlateHold } from './clients-native-list';
+import { clientsFailedAt } from './clients-pages';
 import { useClientsScreen } from './use-clients-screen';
 
 /**
@@ -16,10 +17,21 @@ export const useClientsNativeScreen = () => {
   const offset = useScrollOffset(listRef);
   const { titleHeight } = m.layout;
   const plateStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: clientsPlateShift(offset.value, titleHeight) }],
+    transform: [{ translateY: clientsPlateHold(offset.value, titleHeight) }],
   }));
   const count = m.roster.loading ? 0 : m.roster.count;
   const data = useMemo(() => Array.from({ length: count }, (_, i) => i), [count]);
+  // The rows' handlers read the latest model when they run, so they keep one identity and `memo` holds
+  // (https://react.dev/reference/react/useRef: refs are read in handlers, written after render).
+  const live = useRef(m);
+  useLayoutEffect(() => {
+    live.current = m;
+  });
+  const onRow = useCallback((index: number) => live.current.onRow(index), []);
+  const onRetry = useCallback(
+    (index: number) => clientsFailedAt(index, live.current.roster.failedPages).retry?.(),
+    [],
+  );
   useEffect(() => {
     if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
   }, [m.say]);
@@ -28,6 +40,8 @@ export const useClientsNativeScreen = () => {
     listRef,
     plateStyle,
     data,
+    onRow,
+    onRetry,
     getItemLayout: (_data: ArrayLike<number> | null | undefined, index: number) =>
       clientsNativeItem(m.layout, index),
     keyExtractor: (index: number) => clientsNativeKey(index, m.rowAt(index)),

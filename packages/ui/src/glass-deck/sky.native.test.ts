@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type * as Web from './sky';
 import type * as Native from './sky.native';
@@ -26,12 +26,17 @@ vi.mock('./use-sky-scene.native', () => ({
 
 const { GlassDeckSky } = await import('./sky.native');
 
-type El = ReactElement<{ children?: unknown; testID?: string; style?: unknown }>;
+type Props = { children?: ReactNode; testID?: string; style?: unknown };
+// A typed guard instead of a cast (https://react.dev/reference/react/isValidElement).
+const element = (node: unknown) => {
+  if (!isValidElement<Props>(node)) throw new Error('sky: expected an element');
+  return node;
+};
 const layers = (veil?: boolean | 'inbox') =>
-  ((veil === undefined ? GlassDeckSky({}) : GlassDeckSky({ veil })) as El).props
-    .children as (El | null)[];
-const kinds = (veil?: boolean | 'inbox') =>
-  layers(veil).map((l) => (l === null ? null : (l.props.testID ?? l.type)));
+  Children.toArray(
+    element(veil === undefined ? GlassDeckSky({}) : GlassDeckSky({ veil })).props.children,
+  ).map(element);
+const kinds = (veil?: boolean | 'inbox') => layers(veil).map((l) => l.props.testID ?? l.type);
 
 // A `.native` file replaces its web file on the phone, so it must take what the web file does
 // (https://vitest.dev/api/expect-typeof.html).

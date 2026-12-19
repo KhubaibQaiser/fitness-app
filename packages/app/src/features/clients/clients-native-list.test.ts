@@ -4,8 +4,11 @@ import {
   clientsNativeHead,
   clientsNativeItem,
   clientsNativeKey,
-  clientsPlateShift,
+  clientsNativeTrayFromEnd,
+  clientsPlateHold,
 } from './clients-native-list';
+import { clientsBreakpoint as webBreakpoint } from './clients-platform';
+import { clientsBreakpoint } from './clients-platform.native';
 
 // The real numbers (shared design.md 9.16, 9.17), without the kit's React Native parts.
 vi.mock('@gymos/ui', () => ({
@@ -24,6 +27,11 @@ describe('native Clients list (design.md 3.1, 4)', () => {
     expect(clientsNativeHead(l)).toEqual({ height: 52 + 92 + 12 + 8, trayTop: 52 + 92 + 12 });
   });
 
+  it('the tray, drawn from the list’s foot behind the rows, starts where the head’s gap ends', () => {
+    const footTop = clientsNativeItem(l, 151).offset;
+    expect(footTop + clientsNativeTrayFromEnd(l, 151)).toBe(74 + clientsNativeHead(l).trayTop);
+  });
+
   it('rows sit where the web column draws them: from the column top, then the shared list top, 68 apart', () => {
     expect(clientsNativeItem(l, 0)).toEqual({
       length: 68,
@@ -37,16 +45,23 @@ describe('native Clients list (design.md 3.1, 4)', () => {
     });
   });
 
-  it('the plate rides with the title row, pins once the title row has gone, and follows a pull down', () => {
-    expect(clientsPlateShift(0, 52)).toBe(-0);
-    expect(clientsPlateShift(30, 52)).toBe(-30);
-    expect(clientsPlateShift(52, 52)).toBe(-52);
-    expect(clientsPlateShift(900, 52)).toBe(-52);
-    expect(clientsPlateShift(-40, 52)).toBe(40);
+  it('the plate rides in the content with the title row, then is held at the column top; a pull down takes it along', () => {
+    expect(clientsPlateHold(0, 52)).toBe(0);
+    expect(clientsPlateHold(30, 52)).toBe(0);
+    expect(clientsPlateHold(52, 52)).toBe(0);
+    expect(clientsPlateHold(900, 52)).toBe(848);
+    expect(clientsPlateHold(-40, 52)).toBe(0);
   });
 
   it('keys a client by id and a waiting place by its index', () => {
     expect(clientsNativeKey(3, { id: 'c9' })).toBe('c9');
     expect(clientsNativeKey(3, null)).toBe('waiting-3');
+  });
+
+  it('a 13" iPad in portrait (1032 wide) still gets the phone column on native, the web the compact one (O409 Q2)', () => {
+    const ipad = clientsLayout(1032, 1376, 24, 20, undefined, clientsBreakpoint(1032));
+    expect(ipad.list).toBe('phone');
+    expect(ipad.width).toBe(520 - 32);
+    expect(clientsLayout(1032, 1376, 24, 20, undefined, webBreakpoint(1032)).list).toBe('desktop');
   });
 });

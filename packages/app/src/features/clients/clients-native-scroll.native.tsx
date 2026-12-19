@@ -1,4 +1,4 @@
-import type { ComponentRef, Ref, RefObject } from 'react';
+import { useCallback, type ComponentRef, type Ref, type RefObject } from 'react';
 import { ScrollView, type ScrollViewProps } from 'react-native';
 
 type ScrollRef = ComponentRef<typeof ScrollView>;
@@ -13,13 +13,16 @@ export const ClientsNativeScroll = ({
   ref,
   scroller,
   ...props
-}: ScrollViewProps & { ref?: Ref<ScrollRef>; scroller: RefObject<ScrollRef | null> }) => (
-  <ScrollView
-    {...props}
-    ref={(node) => {
+}: ScrollViewProps & { ref?: Ref<ScrollRef>; scroller: RefObject<ScrollRef | null> }) => {
+  // One callback while its refs stay, so React does not detach and attach the view on every render
+  // (https://react.dev/reference/react-dom/components/common#ref-callback).
+  const both = useCallback(
+    (node: ScrollRef | null) => {
       scroller.current = node;
       if (typeof ref === 'function') ref(node);
       else if (ref) ref.current = node;
-    }}
-  />
-);
+    },
+    [ref, scroller],
+  );
+  return <ScrollView {...props} ref={both} />;
+};
