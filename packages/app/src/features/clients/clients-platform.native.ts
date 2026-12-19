@@ -20,7 +20,7 @@ export const clientsColumnInert = (_inert: boolean): void => undefined;
 // ponytail: no screen-reader focus return on native yet; the native screen (C2 to C5) adds it with its rows' refs.
 export const clientsFocusRow = (_index: number): void => undefined;
 
-// No grow-from-row move on native until client page v2 (S05 PR D): the open page asks and gets no box.
+// ponytail: no grow-from-row move on native until client page v2 (S05 PR D): the open page asks and gets no box.
 export const clientsRowBox = (
   _index: number,
   _rowHeight: number,
