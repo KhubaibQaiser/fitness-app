@@ -23,7 +23,7 @@ type GdScreenScrollProps = Pick<
 
 /**
  * Native: the one scrolling column of a Glass Deck screen (shared 9.33). No scroll bar, square at all times, the
- * bottom space and the keyboard's (`use-gd-screen-scroll.native.ts`); the foot's padding sits on top of the
+ * bottom space and the keyboard (`use-gd-screen-scroll.native.ts`); the foot's padding sits on top of the
  * caller's content style, as web's doubled selectors outrank it. It takes no `style`, so a screen cannot round it
  * (O314). Web: `gd-screen-scroll.tsx`.
  */
@@ -51,6 +51,7 @@ export const GdScreenScroll = ({
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       contentContainerStyle={[contentContainerStyle, edges.content]}
       showsVerticalScrollIndicator={false}
+      automaticallyAdjustKeyboardInsets={edges.adjustKeyboard}
       style={edges.style}
     >
       {children}

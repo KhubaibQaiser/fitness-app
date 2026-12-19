@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { DeviceEventEmitter, Text, type KeyboardEvent } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -73,7 +73,7 @@ describe('GdScreenScroll on native (shared 9.33, O409 Q8)', () => {
     expect(content()).toEqual([undefined, { paddingBottom: 0 }]);
   });
 
-  it('pads to the keyboard height + 8 while the keyboard is open (the dock goes away)', async () => {
+  it('while the keyboard is open a dock scroller ends 8 above it, the system inset taking the keyboard (O409 Q8)', async () => {
     await render(
       wrap(
         <GdScreenScroll>
@@ -81,10 +81,32 @@ describe('GdScreenScroll on native (shared 9.33, O409 Q8)', () => {
         </GdScreenScroll>,
       ),
     );
+    expect(propOf('automaticallyAdjustKeyboardInsets')).toBe(true);
     await keyboard('keyboardWillShow', 336);
-    expect(content()).toEqual([undefined, { paddingBottom: 336 + 8 }]);
+    expect(content()).toEqual([undefined, { paddingBottom: 8 }]);
     await keyboard('keyboardWillHide');
     expect(content()).toEqual([undefined, { paddingBottom: SAFE_B + 96 }]);
+  });
+
+  it('a bar or none scroller leaves the keyboard to the screen', async () => {
+    const { rerender } = await render(
+      wrap(
+        <GdScreenScroll foot="bar">
+          <Text>row</Text>
+        </GdScreenScroll>,
+      ),
+    );
+    expect(propOf('automaticallyAdjustKeyboardInsets')).toBe(false);
+    await keyboard('keyboardWillShow', 336);
+    expect(content()).toEqual([undefined, { paddingBottom: SAFE_B + 12 }]);
+    await rerender(
+      wrap(
+        <GdScreenScroll foot="none">
+          <Text>row</Text>
+        </GdScreenScroll>,
+      ),
+    );
+    expect(propOf('automaticallyAdjustKeyboardInsets')).toBe(false);
   });
 
   it('the wide scroller reaches 16 into the gutters and pads back (9.43)', async () => {
@@ -160,7 +182,7 @@ describe('GdWellSection on native (shared 4, 9.27)', () => {
     expect(screen.queryByText('*')).toBeNull();
   });
 
-  it('puts an action at the heading row end and a status after the word', async () => {
+  it('puts the status in the heading row after the title, and an action at the row end', async () => {
     await render(
       wrap(
         <GdWellSection
@@ -173,11 +195,26 @@ describe('GdWellSection on native (shared 4, 9.27)', () => {
         </GdWellSection>,
       ),
     );
-    expect(screen.getByTestId('gd-well-hrow')).toHaveStyle({
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-    });
-    expect(screen.getByText('Saved')).toBeTruthy();
-    expect(screen.getByText('Edit inputs')).toBeTruthy();
+    const heading = screen.getByTestId('gd-well-heading');
+    const inRow = within(heading).getAllByText(/^(Units|Saved)$/);
+    expect(inRow).toHaveLength(2);
+    expect(inRow[0]).toHaveTextContent('Units');
+    expect(inRow[1]).toHaveTextContent('Saved');
+    const row = screen.getByTestId('gd-well-hrow');
+    expect(row).toHaveStyle({ flexDirection: 'row', justifyContent: 'space-between' });
+    expect(within(heading).queryByText('Edit inputs')).toBeNull();
+    expect(within(row).getByText('Edit inputs')).toBeTruthy();
+  });
+
+  it('draws words given as status or action in the heading style (no bare text in a view)', async () => {
+    await render(
+      wrap(
+        <GdWellSection icon="user" title="Units" status="Saved" action="Edit">
+          <Text>inside</Text>
+        </GdWellSection>,
+      ),
+    );
+    expect(screen.getByText('Saved')).toHaveStyle({ fontSize: 12, color: c.ink2 });
+    expect(screen.getByText('Edit')).toHaveStyle({ fontSize: 12, color: c.ink2 });
   });
 });

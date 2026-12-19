@@ -6,8 +6,11 @@ import { useGdWellSection } from './use-gd-well-section.native';
 /**
  * Native: a well in a pane (shared 4, 9.27): the well's fill and three shadow layers, 12/16 padding (the phone's,
  * which native keeps at every width, O409), and the heading, the 14 px icon and the 12/16 words in `ink-2`, which
- * VoiceOver reads as a header. `className` is web's: the lines inside are the screen's own native views. Web:
- * `gd-well-section.tsx`.
+ * VoiceOver reads as a header. `className` is web's: the lines inside are the screen's own native views. Words
+ * given as `status` or `action` are drawn in a `Text` in the heading's style, since native has no bare text in a
+ * view. Limits (no caller meets them today): a status reaches the row's end only when it sets `marginStart: 'auto'`
+ * itself and there is no `action` (with an action the heading shrinks to its content), and a long title is not
+ * shrunk, so it can push a status off a narrow row. Web: `gd-well-section.tsx`.
  */
 export const GdWellSection = ({
   icon,
@@ -30,7 +33,7 @@ export const GdWellSection = ({
 }) => {
   const s = useGdWellSection(action !== undefined);
   const heading = (
-    <View style={s.heading}>
+    <View testID="gd-well-heading" style={s.heading}>
       <GdIcon name={icon} use="wellHeading" color={s.ink2} />
       <Text role="heading" style={s.title}>
         {title}
@@ -41,7 +44,11 @@ export const GdWellSection = ({
           *
         </Text>
       ) : null}
-      {status}
+      {typeof status === 'string' || typeof status === 'number' ? (
+        <Text style={s.title}>{status}</Text>
+      ) : (
+        status
+      )}
     </View>
   );
   return (
@@ -51,7 +58,11 @@ export const GdWellSection = ({
       ) : (
         <View testID="gd-well-hrow" style={s.row}>
           {heading}
-          {action}
+          {typeof action === 'string' || typeof action === 'number' ? (
+            <Text style={s.title}>{action}</Text>
+          ) : (
+            action
+          )}
         </View>
       )}
       {children}

@@ -20,15 +20,15 @@ export default function DevPartsPage() {
       <GlassDeckSky />
       <SafeAreaView edges={['top']} style={styles.column}>
         <GdScreenScroll keyboardShouldPersistTaps="handled" contentContainerStyle={styles.gap}>
-          <GdWellSection icon="target" title="Weight" required>
-            <GdField id="dev-weight" label="Weight" value={weight} onChangeText={setWeight} />
-          </GdWellSection>
           <GdWellSection icon="note" title="Guides">
             <GdAccordion
               items={TOOLS_GUIDE_STEPS}
               open={step}
               onToggle={(k) => setStep((s) => (s === k ? null : k))}
             />
+          </GdWellSection>
+          <GdWellSection icon="target" title="Weight" required>
+            <GdField id="dev-weight" label="Weight" value={weight} onChangeText={setWeight} />
           </GdWellSection>
         </GdScreenScroll>
       </SafeAreaView>

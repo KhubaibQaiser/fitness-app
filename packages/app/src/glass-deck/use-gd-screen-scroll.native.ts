@@ -11,20 +11,22 @@ const ABOVE_KEYBOARD = 8;
 
 /**
  * Native: the screen scroller's edges (shared 9.33, 9.43). Its content ends clear of the dock (safe area + 96) or
- * of a pinned bar (safe area + 12), as web's; while the keyboard is open the dock goes away and a `dock` foot
- * becomes the keyboard's height plus 8 (O409 Q8). A `bar` foot stays: the screen's bar rides the keyboard itself.
+ * of a pinned bar (safe area + 12), as web's. While the keyboard is open the dock goes away (O409 Q8): a `dock`
+ * scroller takes React Native's `automaticallyAdjustKeyboardInsets` (iOS), which insets it by the part of it the
+ * keyboard covers and scrolls the focused field above the keyboard, in the keyboard's own animation
+ * (https://reactnative.dev/docs/scrollview#automaticallyadjustkeyboardinsets-ios), and its padding drops to 8, so
+ * the content ends 8 above the keyboard (the keyboard's height plus 8). A `bar` foot does neither: the screen must
+ * put the scroller and its bar together in a `KeyboardAvoidingView` (as `form-keyboard-root.native.tsx` does),
+ * which lifts both.
  */
 export const useGdScreenScroll = (foot: GdScreenScrollFoot, wide: boolean) => {
   const { bottom } = useSafeAreaInsets();
-  const keyboard = useGdKeyboardHeight();
+  const keyboardOpen = useGdKeyboardHeight() > 0;
   const paddingBottom =
-    foot === 'none'
-      ? 0
-      : foot === 'dock' && keyboard > 0
-        ? keyboard + ABOVE_KEYBOARD
-        : bottom + FOOT[foot];
+    foot === 'none' ? 0 : foot === 'dock' && keyboardOpen ? ABOVE_KEYBOARD : bottom + FOOT[foot];
   const G = GD_SCREEN_SCROLL_GUTTER;
   return {
+    adjustKeyboard: foot === 'dock',
     style: wide ? { marginHorizontal: -G } : undefined,
     content: wide ? { paddingBottom, paddingHorizontal: G } : { paddingBottom },
   };
