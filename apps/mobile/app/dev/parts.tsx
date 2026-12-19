@@ -18,14 +18,14 @@ export default function DevPartsPage() {
       <GlassDeckSky />
       <SafeAreaView edges={['top']} style={styles.column}>
         <GdScreenScroll keyboardShouldPersistTaps="handled" contentContainerStyle={styles.gap}>
+          {ROWS.map((row) => (
+            <GdWellSection key={row} icon="note" title={row}>
+              <Text style={{ color: c.ink2 }}>A well, its heading in ink-2.</Text>
+            </GdWellSection>
+          ))}
           <GdWellSection icon="target" title="Weight" required>
             <GdField id="dev-weight" label="Weight" value={weight} onChangeText={setWeight} />
           </GdWellSection>
-          {ROWS.map((row) => (
-            <GdWellSection key={row} icon="note" title={row}>
-              <Text style={{ color: c.ink2 }}>The last row ends clear of the dock.</Text>
-            </GdWellSection>
-          ))}
         </GdScreenScroll>
       </SafeAreaView>
     </View>
