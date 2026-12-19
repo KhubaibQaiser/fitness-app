@@ -153,6 +153,7 @@ export const GdButton = ({
   return (
     <GdPressable
       role={role}
+      fill
       hitSlopY={hitSlopY}
       aria-label={form === undefined ? (name ?? label) : gdGoWords(label, form)}
       {...(ringed ? { dataSet: { gdButtonRing: 'true' } } : {})}

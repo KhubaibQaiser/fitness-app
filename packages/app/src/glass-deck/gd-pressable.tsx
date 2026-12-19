@@ -15,6 +15,8 @@ export const GdPressable = ({
   style,
   contentStyle,
   hitSlopY = 0,
+  // Native only: here the content style is merged onto the pressable, which `style` already sizes.
+  fill: _nativeOnly,
   disabled,
   children,
   ...rest
