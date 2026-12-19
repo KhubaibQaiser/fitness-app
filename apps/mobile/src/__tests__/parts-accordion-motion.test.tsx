@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 import type * as Reanimated from 'react-native-reanimated';
-import { withSpring, withTiming } from 'react-native-reanimated';
+import { ReduceMotion, withSpring, withTiming } from 'react-native-reanimated';
 import { useGdAccordionItem } from '@gymos/app/glass-deck/gd-accordion/use-gd-accordion-item.native';
 import { GD_MS, GD_SPRINGS } from '@gymos/ui';
 
@@ -15,11 +15,16 @@ jest.mock('react-native-reanimated', () => {
 });
 
 const springs = () => jest.mocked(withSpring).mock.calls.map(([to, cfg]) => [to, cfg]);
-const timing = () => jest.mocked(withTiming).mock.calls.map(([to, cfg]) => [to, cfg?.duration]);
+const timing = () =>
+  jest.mocked(withTiming).mock.calls.map(([to, cfg]) => [to, cfg?.duration, cfg?.reduceMotion]);
+// The app picks the reduced motion itself, so Reanimated must never cut it again (`ReduceMotion.Never`).
+const NEVER = ReduceMotion.Never;
+const layout = { ...GD_SPRINGS.layout, reduceMotion: NEVER };
+const control = { ...GD_SPRINGS.control, reduceMotion: NEVER };
 beforeEach(() => jest.clearAllMocks());
 
 describe('the native accordion item motion (shared 9.40)', () => {
-  it('opens on the layout spring, fades over 240 ms and turns 180° on the control spring', async () => {
+  it('opens on the layout spring, fades over 240 ms on ease and turns 180° on the control spring', async () => {
     const { rerender } = await renderHook(
       ({ on }: { on: boolean }) => useGdAccordionItem(on, false),
       {
@@ -29,10 +34,10 @@ describe('the native accordion item motion (shared 9.40)', () => {
     jest.clearAllMocks();
     await rerender({ on: true });
     expect(springs()).toEqual([
-      [1, GD_SPRINGS.layout],
-      [180, GD_SPRINGS.control],
+      [1, layout],
+      [180, control],
     ]);
-    expect(timing()).toEqual([[1, GD_MS.move]]);
+    expect(timing()).toEqual([[1, GD_MS.move, NEVER]]);
   });
 
   it('closes the same way, reversed', async () => {
@@ -45,13 +50,13 @@ describe('the native accordion item motion (shared 9.40)', () => {
     jest.clearAllMocks();
     await rerender({ on: false });
     expect(springs()).toEqual([
-      [0, GD_SPRINGS.layout],
-      [0, GD_SPRINGS.control],
+      [0, layout],
+      [0, control],
     ]);
-    expect(timing()).toEqual([[0, GD_MS.move]]);
+    expect(timing()).toEqual([[0, GD_MS.move, NEVER]]);
   });
 
-  it('reduced motion: no fold and no turn, a 120 ms fade', async () => {
+  it('reduced motion: no fold and no turn, a 120 ms fade that the system setting does not cut (9.40, 10.6)', async () => {
     const { rerender } = await renderHook(
       ({ on }: { on: boolean }) => useGdAccordionItem(on, true),
       {
@@ -61,6 +66,6 @@ describe('the native accordion item motion (shared 9.40)', () => {
     jest.clearAllMocks();
     await rerender({ on: true });
     expect(springs()).toEqual([]);
-    expect(timing()).toEqual([[1, GD_MS.reduced]]);
+    expect(timing()).toEqual([[1, GD_MS.reduced, NEVER]]);
   });
 });
