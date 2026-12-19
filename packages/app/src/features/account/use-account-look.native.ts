@@ -90,8 +90,8 @@ export const useAccountLook = () => {
       paddingHorizontal: 8,
       borderRadius: 12,
     },
-    // "Sign out" (5.16): the page quiet button, 46 tall, radius 14, at .8 while it works.
-    quiet: (busy: boolean): ViewStyle => ({
+    // "Sign out" (5.16): the page quiet button, 46 tall, radius 14 (its fade to .8: `use-account-security.native.ts`).
+    quiet: {
       height: 46,
       borderRadius: 14,
       alignItems: 'center',
@@ -99,8 +99,7 @@ export const useAccountLook = () => {
       backgroundColor: c.field,
       borderWidth: 1,
       borderColor: c.rule,
-      opacity: busy ? 0.8 : 1,
-    }),
+    },
     quietWords: { ...WORDS, color: c.ink },
     apart: { marginTop: 12, paddingTop: 4, ...rule(c.rule, false) },
     danger: { ...WORDS, color: c.flag },
