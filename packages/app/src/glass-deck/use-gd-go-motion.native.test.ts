@@ -38,7 +38,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const setup = async () => {
-  const { useGdGoMotion } = await import('./use-gd-go.native');
+  const { useGdGoMotion } = await import('./use-gd-go-motion.native');
   return (phase: 'idle' | 'waiting' | 'success', reduced = false) => {
     // A new state object each call, as `gdGoState` gives: the effects must not depend on its identity.
     render(() => useGdGoMotion(gdGoState(phase, reduced), reduced));

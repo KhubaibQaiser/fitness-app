@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { GD_CHECK_D, GD_FORM, GdRollNative } from '@gymos/ui';
 import type { GdGoBodyProps } from './gd-go-types';
 import { useGdGo } from './use-gd-go';
-import { useGdGoMotion } from './use-gd-go.native';
+import { useGdGoMotion } from './use-gd-go-motion.native';
 
 const { go } = GD_FORM;
 
