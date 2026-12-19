@@ -1,12 +1,13 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AccessibilityInfo, type FlatList } from 'react-native';
 import { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
 import {
   clientsNativeItem,
   clientsNativeKey,
   clientsNativeShows,
-  clientsPlateShift,
+  clientsPlateHold,
 } from './clients-native-list';
+import { clientsFailedAt } from './clients-pages';
 import { useClientsScreen } from './use-clients-screen';
 
 /**
@@ -21,7 +22,7 @@ export const useClientsNativeScreen = () => {
   const offset = useScrollOffset(listRef);
   const { titleHeight } = m.layout;
   const plateStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: clientsPlateShift(offset.value, titleHeight) }],
+    transform: [{ translateY: clientsPlateHold(offset.value, titleHeight) }],
   }));
   const { shows, rows } = clientsNativeShows({
     failed: m.roster.failed,
@@ -30,8 +31,19 @@ export const useClientsNativeScreen = () => {
     count: m.roster.count,
     loadingRows: m.layout.loadingRows,
   });
-  // While loading no page has arrived, so every place is a waiting row (`ClientsRow`).
+  // While loading no page has arrived, so every place is a waiting row (`ClientsNativeRow`).
   const data = useMemo(() => Array.from({ length: rows }, (_, i) => i), [rows]);
+  // The rows' handlers read the latest model when they run, so they keep one identity and `memo` holds
+  // (https://react.dev/reference/react/useRef: refs are read in handlers, written after render).
+  const live = useRef(m);
+  useLayoutEffect(() => {
+    live.current = m;
+  });
+  const onRow = useCallback((index: number) => live.current.onRow(index), []);
+  const onRetry = useCallback(
+    (index: number) => clientsFailedAt(index, live.current.roster.failedPages).retry?.(),
+    [],
+  );
   useEffect(() => {
     if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
   }, [m.say]);
@@ -41,6 +53,8 @@ export const useClientsNativeScreen = () => {
     listRef,
     plateStyle,
     data,
+    onRow,
+    onRetry,
     getItemLayout: (_data: ArrayLike<number> | null | undefined, index: number) =>
       clientsNativeItem(m.layout, index),
     keyExtractor: (index: number) => clientsNativeKey(index, m.rowAt(index)),

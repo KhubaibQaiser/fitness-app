@@ -1,25 +1,38 @@
-import { View } from 'react-native';
-import { GdFocusLens, GdListTray, gdPlateHeight } from '@gymos/ui';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { type AnimatedStyle } from 'react-native-reanimated';
+import { gdPlateHeight } from '@gymos/ui';
 import { ClientsChipNote } from './clients-chip-note';
 import { clientsEmptyNote } from './clients-copy';
 import { clientsNativeHead, type ClientsNativeShows } from './clients-native-list';
+import { ClientsPlate } from './clients-plate';
 import { ClientsTitleRow } from './clients-title-row';
 import type { ClientsScreenModel } from './use-clients-screen';
 
 /**
- * The native roster's head (design.md 5.1, 5.4): the title row, the room the floating plate takes, and the
- * far-glass tray with the lens, laid from under the plate's gap down behind every row. A list's head is always
- * drawn, so the tray and the lens stay while the rows over them come and go. A bare column (states 6, 7) is the
- * title row alone; nobody in the answer (states 8 to 10) puts the note under the plate in the tray's place.
+ * The native roster's head (design.md 5.1, 5.2): the title row and the search plate, held at the column's top once
+ * the title row has gone. Inside the scroller a drag on the plate scrolls the list
+ * (https://reactnative.dev/docs/scrollview), and VoiceOver reaches the search before the rows. The list draws
+ * the head over the rows (`ListHeaderComponentStyle`), so rows pass under the plate. A bare column (states 6, 7)
+ * is the title row alone; nobody in the answer (states 8 to 10) puts the note under the plate (design.md 6).
  */
 export const ClientsNativeHead = ({
   m,
   shows,
+  plateStyle,
 }: {
   m: ClientsScreenModel;
   shows: ClientsNativeShows;
+  /** Holds the plate at the column's top once the title row has gone (`clientsPlateHold`). */
+  plateStyle: StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>;
 }) => {
   if (shows === 'note') return <ClientsTitleRow m={m} />;
+  const plate = (
+    <Animated.View
+      style={[{ position: 'absolute', top: m.layout.titleHeight, start: 0, end: 0 }, plateStyle]}
+    >
+      <ClientsPlate m={m} />
+    </Animated.View>
+  );
   if (shows === 'chipNote')
     return (
       <View>
@@ -29,27 +42,13 @@ export const ClientsNativeHead = ({
           m={m}
           note={clientsEmptyNote({ q: m.q, show: m.show, all: m.roster.counts?.all ?? 0 })}
         />
+        {plate}
       </View>
     );
-  const head = clientsNativeHead(m.layout);
-  const loading = shows === 'loading';
   return (
-    <View style={{ height: head.height }}>
+    <View style={{ height: clientsNativeHead(m.layout).height }}>
       <ClientsTitleRow m={m} />
-      <View
-        pointerEvents="none"
-        style={{ position: 'absolute', top: head.trayTop, start: 0, end: 0 }}
-      >
-        <GdListTray
-          count={loading ? m.layout.loadingRows : m.roster.count}
-          layout={m.layout.list}
-          look={m.look}
-        >
-          {loading ? null : (
-            <GdFocusLens index={m.lens} layout={m.layout.list} viewportHeight={m.layout.height} />
-          )}
-        </GdListTray>
-      </View>
+      {plate}
     </View>
   );
 };
