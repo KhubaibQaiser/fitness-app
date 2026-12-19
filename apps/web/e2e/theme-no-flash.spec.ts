@@ -60,7 +60,7 @@ const GD_SCREENS = [
   // W1b-3: the feature folders. `:client` is the first client of the roster, found after sign-in.
   { path: '/tools', parts: { 'the weight field': '[aria-label="Weight, in kg"]' } },
   {
-    path: '/clients/:client/journey',
+    path: '/clients/:client/progress',
     parts: {
       'the roster title': 'h1[role=heading]',
       'the search well': '[role=searchbox]',

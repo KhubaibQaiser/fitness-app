@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { RosterRow } from '@gymos/contracts';
 import {
-  CLIENTS_ADHERENCE,
   CLIENTS_CHIPS,
   CLIENTS_GOAL,
   CLIENTS_NOTE,
@@ -232,7 +231,6 @@ describe('every fixed word is the design doc’s', () => {
     ...CLIENTS_CHIPS.map((chip) => chip.label),
     ...Object.values(CLIENTS_SORT),
     ...Object.values(CLIENTS_GOAL),
-    ...CLIENTS_ADHERENCE.slice(1),
     ...Object.values(CLIENTS_NOTE).flatMap((note) => [note.title, note.body, note.action.label]),
     ...Object.values(CLIENTS_WORDS),
   ];
@@ -258,15 +256,7 @@ describe('every fixed word is the design doc’s', () => {
     });
   });
 
-  it('words adherence 1 to 5 and the four goals', () => {
-    expect(CLIENTS_ADHERENCE).toEqual([
-      '',
-      'Off plan',
-      'Mostly off plan',
-      'Partly on plan',
-      'Mostly on plan',
-      'Fully on plan',
-    ]);
+  it('words the four goals', () => {
     expect(CLIENTS_GOAL).toEqual({
       LOSE: 'Lose weight',
       GAIN: 'Gain weight',

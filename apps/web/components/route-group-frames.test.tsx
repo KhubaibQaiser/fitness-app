@@ -46,7 +46,9 @@ describe('the coach route groups', () => {
   });
 
   it('(panel) holds every other route of the map', () => {
-    const old = ROUTE_MAP.filter((r) => r.fullViewport !== true).map((r) => r.pattern);
+    const old = ROUTE_MAP.filter((r) => r.fullViewport !== true && r.nativeOnly !== true).map(
+      (r) => r.pattern,
+    );
     expect(sorted(panel)).toEqual(sorted(old));
   });
 

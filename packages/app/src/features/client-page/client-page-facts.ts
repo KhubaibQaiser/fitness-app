@@ -1,9 +1,10 @@
 import type { ClientDetail, ProgressCheckIn, ProgressSeries, Vitals } from '@gymos/contracts';
 import { formatLength, formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
+import { formatAdherence } from '../../lib/format/adherence';
 import { calendarDateOf } from '../../lib/format/dates';
 import { formatBodyWeight, formatHeight } from '../../lib/format/units';
-import { CLIENTS_ADHERENCE, CLIENTS_GOAL } from '../clients/clients-copy';
+import { CLIENTS_GOAL } from '../clients/clients-copy';
 import { currentPlanOf, dateWords } from './client-page-view';
 
 export type DetailRow = {
@@ -61,6 +62,15 @@ const shown = (n: number, kind: Kind, units: UnitPrefs) =>
 const withUnit = (n: number, unit: string) =>
   `${oneDecimal.format(n)}${unit === '%' ? '' : NBSP}${unit}`;
 
+/** A weigh-in's measures in 5.6's order, "waist 92 cm, body fat 24.1%" (Progress's weigh-in line, 5.10). */
+export const measureWords = (v: Partial<Vitals>, units: UnitPrefs): string =>
+  MEASURES.flatMap(([key, label, kind]) => {
+    const n = v[key];
+    if (typeof n !== 'number') return [];
+    const s = shown(n, kind, units);
+    return [`${label.toLowerCase()} ${withUnit(s.value, s.unit)}`];
+  }).join(', ');
+
 /**
  * One measurement, start against latest (display arithmetic on stored values, owner 2026-12-11): the first
  * reading on or after the goal's start and the latest; one reading is shown once, with no change.
@@ -102,11 +112,11 @@ const measurements = (vitals: readonly Vitals[], since: string | null, units: Un
   });
 };
 
-/** The 1 to 5 ratings' mean over the current goal's completed check-ins, in the Clients words and one decimal. */
+/** The 1 to 5 ratings' mean over the current goal's completed check-ins, in the formatter's words (O403) and one decimal. */
 const adherenceOverall = (ratings: readonly number[]): string => {
   if (ratings.length === 0) return 'No check-ins yet';
   const mean = ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
-  return `${CLIENTS_ADHERENCE[Math.round(mean)] ?? ''}, ${mean.toFixed(1)} of 5`;
+  return `${formatAdherence(Math.round(mean))}, ${mean.toFixed(1)} of 5`;
 };
 
 /**
@@ -182,7 +192,7 @@ export const clientPageFacts = (
     progress.push({ label: 'Next check-in', value: dateWords(next.date, today) });
 
   const age = c.dob === null ? null : ageOn(c.dob, today);
-  if (age !== null) progress.push({ label: 'Age', value: String(age) });
+  if (age !== null) progress.push({ label: 'Age', value: `${age}\u00a0yr` }); // O414, question 1
   if (c.heightCm !== null)
     progress.push({ label: 'Height', value: formatHeight(c.heightCm, units.height) });
   progress.push({ label: 'Sex', value: SEX[c.sex] });

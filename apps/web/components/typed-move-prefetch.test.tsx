@@ -108,7 +108,6 @@ describe('the client page: "Log weigh-in"', () => {
       <figure.ClientPageFigure
         v={v}
         series={{} as never}
-        section="overview"
         desktop={false}
         rise={false}
         reduced={false}

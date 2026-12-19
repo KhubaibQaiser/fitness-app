@@ -26,16 +26,6 @@ export const CLIENTS_GOAL: Readonly<Record<NonNullable<RosterRow['goalPreset']>,
   RECOMP: 'Recomposition',
 };
 
-/** `lastAdherence` 1 to 5 in words (5.7); index 0 is unused. */
-export const CLIENTS_ADHERENCE = [
-  '',
-  'Off plan',
-  'Mostly off plan',
-  'Partly on plan',
-  'Mostly on plan',
-  'Fully on plan',
-] as const;
-
 export const CLIENTS_WORDS = {
   title: 'Clients',
   newClient: 'New client',

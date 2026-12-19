@@ -307,9 +307,9 @@ describe("a phone task screen's client line (N3)", () => {
   });
 
   it("isn't drawn in a static shell's read screen", async () => {
-    mockPathname = '/clients/c1/history';
+    mockPathname = '/clients/c1/progress';
     await mount(
-      <staticRoute.StaticRoute pattern="/clients/[clientId]/history">
+      <staticRoute.StaticRoute pattern="/clients/[clientId]/progress">
         <screenModule.AppScreen>
           <p>Skeleton</p>
         </screenModule.AppScreen>

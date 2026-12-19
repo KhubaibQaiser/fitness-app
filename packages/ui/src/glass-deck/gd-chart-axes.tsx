@@ -24,6 +24,7 @@ export const GdChartAxes = ({
   ink2,
   rule,
   edge,
+  below = 0,
 }: {
   scale: GdChartScale;
   /**
@@ -36,6 +37,8 @@ export const GdChartAxes = ({
   ink2: string;
   rule: string;
   edge: string;
+  /** Room under the plot for Progress's weave: the dates move down by it and lose their ticks (client page 5.8). */
+  below?: number;
 }) => {
   const { ticks, dates, onDateLayout } = useGdChartAxes(scale, dateLabels, width, height);
   const { gutter, labelWidth, xAxis, tick, labelTop, labelLine } = GD_CHART.axes;
@@ -51,18 +54,22 @@ export const GdChartAxes = ({
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
       style={{ position: 'absolute', inset: 0 }}
+      // Replaced on a range change, so a page fades it (client page 7.11, react-native-web's `dataSet`).
+      {...{ dataSet: { gdq: 'fade' } }}
     >
       <Svg
         style={{ position: 'absolute', top: 0, start: 0 }}
         width={gutter + width}
-        height={height + xAxis}
+        height={height + xAxis + below}
       >
         {line(ticks.map((t) => `M${gutter} ${t.y + 0.5} H${gutter + width}`).join(' '), edge)}
         {line(
           [
             `M${gutter + 0.5} 0 V${height}`,
             ...ticks.map((t) => `M${gutter - tick} ${t.y + 0.5} H${gutter}`),
-            ...dates.map((d) => `M${gutter + d.x + 0.5} ${height} V${height + tick}`),
+            ...(below > 0
+              ? []
+              : dates.map((d) => `M${gutter + d.x + 0.5} ${height} V${height + tick}`)),
           ].join(' '),
           rule,
         )}
@@ -94,7 +101,7 @@ export const GdChartAxes = ({
               d.x -
               (d.align === 'start' ? 0 : d.align === 'end' ? DATE_SLOT : DATE_SLOT / 2),
             width: DATE_SLOT,
-            top: height + labelTop,
+            top: height + below + labelTop,
             alignItems:
               d.align === 'start' ? 'flex-start' : d.align === 'end' ? 'flex-end' : 'center',
             opacity: d.shown ? 1 : 0,

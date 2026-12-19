@@ -1,4 +1,5 @@
 import type { PrimaryNavHref } from './primary-nav';
+import { ROUTES_ON_WEB } from './route-on-web';
 
 export type RouteEntry = {
   /** The URL, with `[param]` for one dynamic segment, as Next and Expo Router name their files. */
@@ -12,6 +13,8 @@ export type RouteEntry = {
   pushes?: true;
   /** No native route today (section 7). */
   webOnly?: true;
+  /** No web route: native keeps it until its screen moves to client page v2 (O406, O407, PR D). Web shows the 404. */
+  nativeOnly?: true;
   /**
    * A Glass Deck screen owns the whole viewport: no top bar, sidebar or tab bar from the old shell, and it
    * draws its own dock (ruling O210). A screen opts in here: Today (Glass Deck PR 8), Clients (S03), Inbox (S12),
@@ -28,21 +31,30 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   // Glass Deck Clients (S03). Web only for now: the native layout keeps its tab bar until the native screen lands.
   { pattern: '/clients', label: 'Clients', tab: '/clients', task: false, fullViewport: true },
   { pattern: '/clients/new', label: 'New client', tab: '/clients', task: true },
-  // Glass Deck client page (S04), its four sections. Web only for now, as Clients.
+  // Glass Deck client page (S04), its three sections (O402); journey and history are gone (O406). Web only for now.
   { pattern: '/clients/[clientId]', label: null, tab: '/clients', task: false, fullViewport: true },
+  {
+    pattern: '/clients/[clientId]/progress',
+    label: 'Progress',
+    tab: '/clients',
+    task: false,
+    fullViewport: true,
+    webOnly: true,
+  },
+  // Native's shipped tabs until PR D moves native to client page v2; deleted on web with no redirect (O406).
   {
     pattern: '/clients/[clientId]/journey',
     label: 'Journey',
     tab: '/clients',
     task: false,
-    fullViewport: true,
+    nativeOnly: true,
   },
   {
     pattern: '/clients/[clientId]/history',
     label: 'History',
     tab: '/clients',
     task: false,
-    fullViewport: true,
+    nativeOnly: true,
   },
   {
     pattern: '/clients/[clientId]/meal-plan',
@@ -115,7 +127,9 @@ const matches = (pattern: string, path: string) => {
 
 /** The section 7 row a path falls under, or undefined (the not-found screen). */
 export const matchRoute = (pathname: string): RouteEntry | undefined =>
-  ROUTE_MAP.find((entry) => matches(entry.pattern, pathname));
+  ROUTE_MAP.find(
+    (entry) => !(ROUTES_ON_WEB && entry.nativeOnly === true) && matches(entry.pattern, pathname),
+  );
 
 export type Crumb = { href: string; label: string | null };
 

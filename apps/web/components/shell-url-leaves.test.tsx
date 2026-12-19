@@ -95,7 +95,7 @@ const serve = (node: ReactNode) => renderToString(tree(node));
 
 describe('the frame never reads the URL while drawing', () => {
   it('the Glass Deck frame: the shell and its main draw, and no dock, while the URL is unknown', () => {
-    urlUnknownUntil('/clients/c1/journey');
+    urlUnknownUntil('/clients/c1/progress');
     const html = serve(
       <deck.FullViewportFrame>
         <p>Screen</p>

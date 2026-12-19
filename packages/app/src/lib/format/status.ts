@@ -77,15 +77,17 @@ export const clientStatusWords = (status: RosterStatus): StatusWords => {
 const VERDICT: Record<Verdict['type'], StatusWords> = {
   HOLD: ON_TRACK,
   ADJUST_TARGETS: { label: 'Adjust targets', icon: 'Target', tone: 'warning' },
-  ADHERENCE_FOCUS: { label: 'Focus on adherence', icon: 'ClipboardList', tone: 'warning' },
+  ADHERENCE_FOCUS: { label: 'Adherence first', icon: 'ClipboardList', tone: 'warning' },
   PLATEAU_PROTOCOL: { label: 'Plateau', icon: 'Scale', tone: 'warning' },
-  REFER_REVIEW: { label: 'Refer for review', icon: 'ShieldAlert', tone: 'danger' },
+  REFER_REVIEW: { label: 'Red flag', icon: 'ShieldAlert', tone: 'danger' },
   INSUFFICIENT_DATA: { label: 'Not enough data yet', icon: 'Info', tone: 'neutral' },
 };
 
-/** A check-in's verdict: "On track", "Not enough data yet" */
-export const verdictWords = (type: string): StatusWords =>
-  lookup(VERDICT, 'check-in verdict', type);
+const COMPLETED: StatusWords = { label: 'Completed', icon: 'Check', tone: 'neutral' };
+
+/** A check-in's verdict: "On track", "Not enough data yet"; "Completed" for a check-in with none. */
+export const verdictWords = (type: string | null): StatusWords =>
+  type === null ? COMPLETED : lookup(VERDICT, 'check-in verdict', type);
 
 const PLAN_STATUS: Record<PlanSummary['status'], StatusWords> = {
   DRAFT: { label: 'Draft', icon: 'Pencil', tone: 'draft' },

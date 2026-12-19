@@ -15,7 +15,6 @@ import {
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
-import { clientHubPath, type ClientHubTabId } from '../client-detail/client-hub-tabs';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
 import { CLIENTS_STAGE } from '../clients/clients-motion';
 import {
@@ -31,10 +30,14 @@ import { clientsInColumn } from '../clients/use-clients-keys';
 import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { clientPageFacts } from './client-page-facts';
-import { historyEmptyLine, historyRows } from './client-page-history';
-import { journeyRail } from './client-page-journey';
 import { clientPageMove } from './client-page-move';
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
+import {
+  CLIENT_PAGE_SECTIONS,
+  clientPageSectionPath,
+  sectionRegions,
+  type ClientPageSection,
+} from './client-page-section';
 import {
   clientPageMenu,
   clientPagePanelHrefs,
@@ -43,14 +46,7 @@ import {
   type MenuItem,
 } from './client-page-view';
 import { useClientPageNoteSheet } from './use-client-page-note-sheet';
-import { sectionRegions, useClientPageSectionMotion } from './use-client-page-section-motion';
-
-export const CLIENT_PAGE_SECTIONS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'journey', label: 'Journey' },
-  { id: 'plan', label: 'Plan' },
-  { id: 'history', label: 'History' },
-] as const satisfies readonly { id: ClientHubTabId; label: string }[];
+import { useClientPageSectionMotion } from './use-client-page-section-motion';
 
 const ORDER = CLIENT_PAGE_SECTIONS.map((s) => s.id);
 
@@ -93,7 +89,7 @@ const leftFirst = (error: unknown) => {
  */
 export const useClientPage = (
   clientId: string,
-  initial: ClientHubTabId,
+  initial: ClientPageSection,
   gone = false,
   onGone: () => void = () => undefined,
 ) => {
@@ -106,14 +102,16 @@ export const useClientPage = (
   const vitals = useVitals(clientId);
   const me = useMe();
   const config = usePublicConfig();
-  // Overview's last note and History's notes well (5.7, 5.10); the page does not wait for them.
+  // Overview's notes well (5.7); the page does not wait for it.
   const notes = useClientNotes(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
   // False on the server and during hydration, so markup that reads `desktop` matches before it switches.
   const hydrated = useInBrowser();
-  const [section, setSection] = useState<ClientHubTabId>(initial);
+  const [section, setSection] = useState<ClientPageSection>(initial);
   const [stuck, setStuck] = useState(false);
+  // From 1024 on Progress, the figure block is at its line under the sections row (4).
+  const [figStuck, setFigStuck] = useState(false);
   const [say, setSay] = useState('');
   const [menu, setMenu] = useState<{ top: number; end: number } | null>(null);
   const note = useClientPageNoteSheet(clientId, setSay);
@@ -133,7 +131,9 @@ export const useClientPage = (
   const menuEl = useRef<HTMLElement | null>(null);
 
   // The vitals list waits with the rest, so the details well arrives whole (no row popping in later).
-  const failed = detail.isError || progress.isError || vitals.isError;
+  // A progress refetch that fails keeps its data: Progress shows its own error then, not the page (6, row 21).
+  const failed =
+    detail.isError || (progress.isError && progress.data === undefined) || vitals.isError;
   const ready =
     detail.data !== undefined && progress.data !== undefined && vitals.data !== undefined;
   const view = ready ? clientPageView(detail.data, progress.data) : null;
@@ -144,34 +144,24 @@ export const useClientPage = (
     ready && view !== null
       ? clientPageFacts(detail.data, progress.data, vitals.data.items, units, view.steps.length > 0)
       : [];
-  // Journey and Plan (design 5.8, 5.9), from the same detail and progress series.
+  // Plan (design 5.9), from the same detail and progress series.
   // The control moves at once; the content follows after the old section's blocks leave (7.5).
-  const motion = useClientPageSectionMotion(
-    root,
-    initial,
-    reduced,
-    progress.data?.goal != null,
-    () => {
-      const s = scroller.current;
-      if (s !== null && s.scrollTop > nameBottom() - KEEP_ABOVE)
-        s.scrollTop = nameBottom() - KEEP_ABOVE;
-    },
-  );
+  const motion = useClientPageSectionMotion(root, initial, reduced, () => {
+    const s = scroller.current;
+    if (s !== null && s.scrollTop > nameBottom() - KEEP_ABOVE)
+      s.scrollTop = nameBottom() - KEEP_ABOVE;
+  });
   const shown = motion.shown;
-  const regions = sectionRegions(shown, progress.data?.goal != null);
+  const regions = sectionRegions(shown);
   const sections =
     ready && view !== null
       ? {
           series: progress.data,
           steps: regions.step || motion.folding.step,
           figure: regions.fig || motion.folding.fig,
-          figSection: motion.figSection,
-          rail: journeyRail(progress.data),
           plan: planBlock(detail.data, progress.data),
           planGoal: planGoalRows(detail.data, progress.data.today),
           planDiet: planDietGroups(detail.data),
-          history: historyRows(progress.data, clientId, units),
-          historyEmpty: historyEmptyLine(progress.data),
           goalHref: `/clients/${clientId}/goal/new`,
           dietHref: `/clients/${clientId}/dietary`,
         }
@@ -228,10 +218,28 @@ export const useClientPage = (
   useEffect(() => {
     const s = scroller.current;
     if (s === null) return undefined;
-    const onScroll = () => setStuck(s.scrollTop > nameBottom() - PIN_ABOVE);
+    const onScroll = () => {
+      setStuck(s.scrollTop > nameBottom() - PIN_ABOVE);
+      const fig = desktop ? s.querySelector<HTMLElement>('.qfig') : null;
+      const line = parseFloat(s.style.getPropertyValue('--qtop')) || 0;
+      setFigStuck(
+        fig !== null && fig.getBoundingClientRect().top <= s.getBoundingClientRect().top + line + 1,
+      );
+    };
     s.addEventListener('scroll', onScroll, { passive: true });
     return () => s.removeEventListener('scroll', onScroll);
-  }, [ready]);
+  }, [ready, desktop]);
+
+  // Scroll padding (4; WCAG 2.4.11): the strip, the sections row and, on Progress from 1024, the pinned figure
+  // block, plus 12; and the figure's line. Worked out again whenever the page lays out.
+  useLayoutEffect(() => {
+    const s = scroller.current;
+    if (s === null) return;
+    const h = (sel: string) => s.querySelector<HTMLElement>(sel)?.offsetHeight ?? 0;
+    const bar = h('.strip') + h('.secw');
+    s.style.setProperty('--qtop', `${bar - 1}px`);
+    s.style.scrollPaddingTop = `${bar + (desktop ? h('.qfig') : 0) + 12}px`;
+  });
 
   // With the menu open the page behind is inert (9.3).
   useEffect(() => {
@@ -290,11 +298,11 @@ export const useClientPage = (
   useEffect(() => {
     if (gone) shrink(onGone);
   }, [gone]);
-  const choose = (id: ClientHubTabId) => {
+  const choose = (id: ClientPageSection) => {
     if (id === section) return;
     setSection(id);
     // The address follows without a new entry or a remount (8.3: the section replaces the route).
-    window.history.replaceState(window.history.state, '', clientHubPath(clientId, id));
+    window.history.replaceState(window.history.state, '', clientPageSectionPath(clientId, id));
     motion.go(section, id);
     setSay(`${CLIENT_PAGE_SECTIONS.find((x) => x.id === id)?.label ?? ''}.`);
   };
@@ -327,7 +335,7 @@ export const useClientPage = (
     return () => clearTimeout(t);
   }, [menu !== null]);
 
-  // Keys (8.2): Escape closes the menu, else goes back; 1 to 4 and the arrows change section; Enter runs the step.
+  // Keys (8.2): Escape closes the menu, else goes back; 1 to 3 and the arrows change section; Enter runs the step.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Focus in the roster beside the page (desktop): the list's keys win, the page's are ignored (8.2).
@@ -384,6 +392,8 @@ export const useClientPage = (
     switched,
     closing,
     failed,
+    progress,
+    units,
     retry: () => {
       void detail.refetch();
       void progress.refetch();
@@ -396,6 +406,7 @@ export const useClientPage = (
     section,
     shown,
     stuck,
+    figStuck,
     say,
     items,
     menu,
@@ -407,7 +418,7 @@ export const useClientPage = (
     },
     note,
     refs: { root, scroller, name, content, back, more, menuEl },
-    onSection: (id: string) => choose(id as ClientHubTabId),
+    onSection: (id: string) => choose(id as ClientPageSection),
     onBack: goBack,
     onMore: () => (menu === null ? openMenu() : closeMenu()),
     onCloseMenu: closeMenu,

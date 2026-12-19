@@ -2,38 +2,34 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssBezier, GD_BEZIER, gdSpringCurve, gdSpringEasing } from '@gymos/ui';
-import type { ClientHubTabId } from '../client-detail/client-hub-tabs';
+import {
+  CLIENT_PAGE_SECTIONS,
+  sectionRegions,
+  type ClientPageSection,
+  type Regions,
+} from './client-page-section';
 import { leave } from './client-page-section-leave';
 
-const ORDER: readonly ClientHubTabId[] = ['overview', 'journey', 'plan', 'history'];
+const ORDER: readonly ClientPageSection[] = CLIENT_PAGE_SECTIONS.map((x) => x.id);
 /** The new blocks arrive from 24 px on the side they lie on, on the control spring at its settle time. */
 const ARRIVE_PX = 24;
-const BLOCKS = '.pg>.r-main,.pg>.r-side';
+const BLOCKS = '.pg>.r-main';
 
 /** A move cut short by a newer change, which runs its own: nothing more to do. */
 const cancelled = (error: unknown) => {
   if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
 };
 
-type Regions = { step: boolean; fig: boolean };
-
-/** Which regions a section shows (design 3.2's table): the steps on Overview, the figure on Overview and Journey with a goal. */
-export const sectionRegions = (id: ClientHubTabId, hasGoal: boolean): Regions => ({
-  step: id === 'overview',
-  fig: id === 'overview' || (id === 'journey' && hasGoal),
-});
-
 /**
  * The section change (design 7.5, shared 10.11): the control moves at once; the old section's blocks leave over 90 ms;
  * then the new section is placed, the steps and the figure fold away or open on the layout spring (a region that goes
- * stays drawn while it folds), the chart tweens where it stays, and the new blocks arrive from the side they lie on.
+ * stays drawn while it folds), and the new blocks arrive from the side they lie on.
  * A new change cancels the pending one. Reduced motion: an instant swap.
  */
 export const useClientPageSectionMotion = (
   root: RefObject<HTMLElement | null>,
-  initial: ClientHubTabId,
+  initial: ClientPageSection,
   reduced: boolean,
-  hasGoal: boolean,
   onPlaced: () => void,
 ) => {
   const [shown, setShown] = useState(initial);
@@ -42,9 +38,6 @@ export const useClientPageSectionMotion = (
   const dir = useRef(1);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heights = useRef({ step: 0, fig: 0 });
-  // The figure keeps the form it had while it folds away from Journey or Overview.
-  const figSection = useRef<'overview' | 'journey'>(initial === 'journey' ? 'journey' : 'overview');
-  if (shown === 'overview' || shown === 'journey') figSection.current = shown;
 
   const all = (sel: string) => [...(root.current?.querySelectorAll<HTMLElement>(sel) ?? [])];
   const one = (sel: string) => root.current?.querySelector<HTMLElement>(sel) ?? null;
@@ -78,12 +71,12 @@ export const useClientPageSectionMotion = (
     }, cancelled);
   };
 
-  const go = (from: ClientHubTabId, to: ClientHubTabId) => {
+  const go = (from: ClientPageSection, to: ClientPageSection) => {
     if (timer.current !== null) clearTimeout(timer.current);
     const place = () => {
       timer.current = null;
-      const a = sectionRegions(from, hasGoal);
-      const b = sectionRegions(to, hasGoal);
+      const a = sectionRegions(from);
+      const b = sectionRegions(to);
       heights.current = {
         step: one('.pg>.r-step')?.offsetHeight ?? 0,
         fig: one('.pg>.r-fig')?.offsetHeight ?? 0,
@@ -128,8 +121,8 @@ export const useClientPageSectionMotion = (
           fill: 'backwards',
         },
       );
-    const a = sectionRegions(from, hasGoal);
-    const b = sectionRegions(shown, hasGoal);
+    const a = sectionRegions(from);
+    const b = sectionRegions(shown);
     const none = () => undefined;
     if (b.step && !a.step) fold('.pg>.r-step', true, 0, none);
     if (b.fig && !a.fig) fold('.pg>.r-fig', true, 0, none);
@@ -143,5 +136,5 @@ export const useClientPageSectionMotion = (
       );
   }, [shown]);
 
-  return { shown, folding, figSection: figSection.current, go };
+  return { shown, folding, go };
 };

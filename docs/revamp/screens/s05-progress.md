@@ -2,11 +2,11 @@
 
 **Design (O402, O403, 2026-12-18): Progress is a section of the client page, not a screen of its own.** The mock is [`client-page-v2.html`](client-page-v2.html), approved pending the owner's final look; the design the builder follows is [`../design/client-page/design.md`](../design/client-page/design.md) (5.8 the figure, 5.10 the record and the notes, 7.11 the motion, 10.4 the files the build touches). It wins over this spec where they differ. Ruled against this spec's text: the record is newest first, not chronological; there is no List or Table switch and no table; the chart is 176 px on the phone and 264 from 1024, where it pins; the row is the client page's 60 px row; the filter's second choice is "Everything"; the record opens on its newest twelve check-ins with "Show {n} more"; "action taken" is left out until #195. This spec stays the record of the route, the owned paths, the data slice and the performance budget.
 
-- **Routes:** web `apps/web/app/(coach)/clients/[clientId]/progress/page.tsx` (created by F10; `journey` and `history` redirect here); the native equivalent.
+- **Routes:** web `apps/web/app/(coach)/clients/[clientId]/progress/page.tsx` (created by F10; the `journey` and `history` routes are deleted, no redirects: O406); the native equivalent.
 - **Owned paths:**
   - `packages/app/src/features/client-journey/**`.
   - `packages/app/src/features/client-detail/client-hub-journey.tsx` and `client-hub-history.tsx` (merged, then deleted).
-  - The Progress route files, once F10 has created them (the `journey` and `history` redirects stay F10's).
+  - The Progress route files, once F10 has created them (the `journey` and `history` routes are deleted with no redirects, O406).
 - **Depends on:** F10; F9 (chart, WeaveLine); F7.3 (prefetch helper, called from the route file); F7.4 (progress series).
 - **Evidence:** critique 21–22, bug 4, N2; A7, A20; `motion.md` §5.3 and §5.15.
 
@@ -62,5 +62,5 @@ Rich, one check-in, none, overdue; light and dark; web 1440 and 390; iOS.
   - Rows show weight and change.
   - The filter.
   - The table toggle.
-  - The old Journey and History URLs land here (F10's redirect tests still pass).
+  - The old Journey and History routes are gone, with no redirects (O406).
 - Perf is recorded.

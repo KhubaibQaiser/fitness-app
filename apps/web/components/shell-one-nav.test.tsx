@@ -130,7 +130,7 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
     ['/settings/meal-planner', 'Account'],
     ['/clients', 'Clients'],
     ['/clients/new', 'Clients'],
-    ['/clients/c1/journey', 'Clients'],
+    ['/clients/c1/progress', 'Clients'],
   ])('%s draws the one navigation, named Main, with %s current', async (pathname, item) => {
     await draw(pathname);
     expect(navs().map((n) => n.getAttribute('aria-label'))).toEqual(['Main']);
@@ -200,7 +200,7 @@ describe('the Glass Deck variables come with the shell', () => {
   };
 
   // `/settings/meal-planner` is an old screen: its frame draws the sky too, which draws the same sheet.
-  it.each(['/clients/c1/journey', '/settings/meal-planner'])(
+  it.each(['/clients/c1/progress', '/settings/meal-planner'])(
     'puts one gd-vars sheet, with both themes’ variables, in %s’s server HTML before <main>',
     (pathname) => {
       const html = serve(pathname);

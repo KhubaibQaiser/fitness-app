@@ -1,4 +1,6 @@
 import { cssBezier, GD_BEZIER, GD_MS, GD_SKY_CLASS, gdFontFace, gdSpringCurve } from '@gymos/ui';
+import { clientPageProgressCss } from './client-page-progress-css';
+import { clientPageSkeletonCss } from './client-page-skeleton-css';
 
 export const CLIENT_PAGE_STYLE_HREF = 'gd-client-page';
 
@@ -36,7 +38,7 @@ export const clientPageWebCss = (): string => {
     `@supports (transition-timing-function:linear(0,1)){${T}{--sp-ui:${linear('control')};--sp-lay:${linear('layout')};}}` +
     `${T} *{box-sizing:border-box;}${T} p,${T} h1{margin:0;}` +
     // Only the page's own buttons and its "Log weigh-in" link (the shared controls render `<button>` too and keep their styles); `:where` keeps it below `.rnd` and `.mi`.
-    `${T} :where(button.rnd,button.mi,button.lnk,a.few-go,button.hb,button.addn,button.rtt){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
+    `${T} :where(button.rnd,button.mi,button.lnk,a.few-go,button.addn,button.rtt){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} :focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     `${T} [role=group] [role=button]:focus-visible{outline-offset:-2px;}` +
@@ -76,7 +78,9 @@ export const clientPageWebCss = (): string => {
     // The page's regions (3.1, 3.2).
     `${T} .r-step{padding-top:8px;isolation:isolate;}` +
     `${T} .r-fig{margin-top:8px;}` +
-    `${T} .r-main,${T} .r-side{display:flex;flex-direction:column;gap:8px;margin-top:16px;}` +
+    `${T} .r-main{display:flex;flex-direction:column;gap:8px;margin-top:16px;}` +
+    // Plan's two wells under the plan (5.9, layout v3): stacked, side by side from 1024 when two fit.
+    `${T} .pl2{display:grid;gap:8px;margin-top:8px;}` +
     // The next-steps stack (5.4, shared 9.24).
     `${T} .steps{position:relative;display:grid;padding-top:calc(var(--bk,0)*10px);padding-bottom:12px;}` +
     `${T} .step{grid-area:1/1;position:relative;display:flex;flex-direction:column;border-radius:20px;padding:16px;overflow:hidden;background:var(--gd-thumb);` +
@@ -103,7 +107,7 @@ export const clientPageWebCss = (): string => {
     `${T} .plotwrap{margin-top:16px;}` +
     `${T} .pace{margin-top:12px;text-wrap:pretty;}${T} .pace b{font-weight:650;}` +
     // The page's chart additions (shared 9.18): the 13/20 caption that rolls (10.4), the range control in its line,
-    // Journey's legend 10 under the axis, and "Log weigh-in" 12 under the no-data plot.
+    // Progress's legend 10 under the axis, and "Log weigh-in" 12 under the no-data plot.
     `${T} .plotcap{display:block;min-height:20px;margin-inline-end:12px;font-size:13px;line-height:20px;font-weight:400;color:var(--gd-ink2);}` +
     // The plot's height moves on the layout spring (shared 9.18): the shared chart's plot box is its second child.
     `${T} .r-fig .plotwrap>div>div:nth-child(2){transition:flex-basis var(--t-lay) var(--sp-lay);}${T}.rm .r-fig .plotwrap>div>div:nth-child(2){transition:none;}` +
@@ -120,7 +124,7 @@ export const clientPageWebCss = (): string => {
     `${T} .few-go{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:fit-content;height:46px;margin-top:12px;padding:0 20px;border-radius:14px;` +
     `font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
     `${T} .few-go:focus-visible{outline-offset:-4px;}` +
-    // Journey's "The path" (5.8, shared 9.27's dated rail).
+    // The notes' dated rail (5.10, shared 9.27).
     `${T} .tl{list-style:none;margin:0;padding:4px 0 0;position:relative;display:grid;gap:10px;}` +
     `${T} .tl::before{content:"";position:absolute;left:3px;top:12px;bottom:8px;width:1px;background:var(--gd-rule);}` +
     `${T} .tl li{position:relative;padding-left:20px;}` +
@@ -143,7 +147,7 @@ export const clientPageWebCss = (): string => {
     `${T} .pl-w{margin-top:16px;color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
     `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
     `${T} .pl-w.al>svg,${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
-    `${T} .pl-a{display:flex;flex-direction:row;margin-top:16px;}${T} .pl-b{flex:1;display:flex;flex-direction:row;}` +
+    `${T} .pl-a{display:flex;flex-direction:row;margin-top:16px;}${T} .pl-b{flex:1;display:flex;flex-direction:row;}${T} .pl-b>*{flex:1 1 auto;}` +
     `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:4px;}${T} .gd-well .hrow .wh{margin:0;}` +
     `${T} .lnk{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;margin-left:auto;padding:0 2px;font:500 13px/20px var(--f-ui);color:var(--gd-ink);border-radius:8px;}` +
     `${T} .lnk::after{content:"";position:absolute;inset:-8px;}${T} .lnk:focus-visible{outline-offset:3px;}` +
@@ -160,24 +164,17 @@ export const clientPageWebCss = (): string => {
     `${T} .kv dt{color:var(--gd-ink2);font-weight:400;flex:none;}` +
     `${T} .kv dd{margin:0;font-weight:500;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}` +
     `${T} .kv em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
-    // Owner, 2026-12-11: more runs in the same well, one rule between them; the measurements run has a label.
-    `${T} .kv+.kv,${T} .kv+.kvh{border-top:1px solid var(--gd-rule);}` +
+    // Owner, 2026-12-11: more runs in the same well, one rule between them; the measurements run has a label. Layout v3
+    // (5.6): each run keeps its rule 1 px up and the wrapper clips the one at the top of a column, so none starts with a line.
+    // A block box, not the View's flex column, so `columns` can flow the runs from 1024.
+    `${T} .kvw{display:block;overflow:hidden;}` +
+    `${T} .kvw>div{position:relative;top:-1px;break-inside:avoid;border-top:1px solid var(--gd-rule);}` +
     `${T} .kvh{display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:16px;margin:0;padding:12px 0 4px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:12px;font:500 12px/16px var(--f-ui);background:var(--gd-thumb);` +
     `box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge),0 1px 2px var(--gd-well-sh);}` +
     `${T} .chip i{width:6px;height:6px;border-radius:50%;background:currentColor;}` +
     `${T} .chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor;}` +
-    // History (5.10, shared 9.27): the check-ins well's rows.
-    `${T} .hi{list-style:none;margin:0;padding:0;}${T} .hi li{border-top:1px solid var(--gd-rule);}${T} .hi li:first-child{border-top:0;}` +
-    `${T} .hb{width:100%;min-height:60px;padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;text-align:left;border-radius:10px;font-size:14px;line-height:20px;color:var(--gd-ink);}` +
-    `${T} .hb .t,${T} .hb .w{font-weight:500;}${T} .hb .w{text-align:right;white-space:nowrap;}` +
-    `${T} .hb .w em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
-    `${T} .hb .v{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:6px;min-width:0;color:var(--gd-ink2);}` +
-    `${T} .hb .v[data-c]{font-weight:500;}${T} .hb .v[data-c=flag]{color:var(--gd-flag);}${T} .hb .v[data-c=over]{color:var(--gd-over);}` +
-    `${T} .hb .v>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}${T} .hb .v>svg{flex:none;}` +
-    `${T} .hb:focus-visible{outline-offset:2px;}` +
-    `@media (hover:hover){${T} .hb:hover .t{text-decoration:underline;text-underline-offset:3px;}}` +
-    // Notes (5.7, 5.10, shared 9.26): the note body, the rail's items, "Add note"; the last note rises after the details.
+    // Notes (5.7, shared 9.26): the note body, the rail's items, "Add note".
     `${T} .nb{font-size:14px;line-height:20px;margin-top:2px;overflow-wrap:anywhere;}${T} .nb.n0{margin-top:0;}` +
     `${T} .nb p,${T} .nb ul,${T} .nb ol{margin:0;}${T} .nb b{font-weight:650;}` +
     `${T} .nb a{color:var(--gd-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;}` +
@@ -188,7 +185,6 @@ export const clientPageWebCss = (): string => {
     `${T} :is(.nb .et-view,.ta .eti-editor) :is(ul,ol)>li{display:list-item;}${T} :is(.nb .et-view,.ta .eti-editor) :is(ul,ol)>li::before{content:none;}` +
     `${T} :is(.nb,.nb .et-view) :is(ul,ol){margin:0;padding-left:20px;}${T} :is(.nb,.nb .et-view) ul{list-style:disc;}${T} :is(.nb,.nb .et-view) ol{list-style:decimal;}` +
     `${T} .tl .nb li{position:static;padding-left:0;}${T} .tl .nb li::before{content:none;}` +
-    `${T} .r-side>.gd-well.rise{--dl:260ms;}` +
     `${T} .nsk i{height:16px;margin:4px 0 6px;}${T} .nsk i+i{width:60%;}` +
     `${T} .addn{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:8px 0 4px;border-radius:14px;` +
     `font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
@@ -242,7 +238,8 @@ export const clientPageWebCss = (): string => {
     `@media (max-width:359px){${T} .secs [role=button] *{font-size:12px!important;}}` +
     // From 1024 (3.2, 3.3).
     `@media (min-width:1024px){` +
-    `${T}{--in:20px;}` +
+    // Doubled to beat the base rule's `.gd-cp.gd-cp`: text 32 from the pane's edge (3.2), as the file draws it.
+    `${T}${T}{--in:20px;}` +
     // The roster beside the pane stays usable (3.2): only the pane, the open menu and its scrim take the pointer.
     `${T}{pointer-events:none;}${T} .card2,${T} .menu.on,${T} .scrim.on{pointer-events:auto;}` +
     `${T} .card2{inset:${d.top}px ${d.compactEnd}px 24px ${d.compactStart}px;}` +
@@ -259,6 +256,12 @@ export const clientPageWebCss = (): string => {
     `${T}${T}.rm.cl .card2{animation-duration:${GD_MS.reduced}ms;}` +
     `${T} .mi{min-height:44px;border-radius:16px;}` +
     `${T} .pl-b{flex:0 1 280px;}` +
+    // Layout v3 (5.6, 5.7, 5.9): the details runs in columns of at least 300, Plan's wells side by side when two fit,
+    // a note's lines and "No notes yet." at most 640 wide, "Add note" 280 wide.
+    `${T} .kvw{columns:300px;column-gap:32px;}` +
+    `${T} .pl2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start;}` +
+    `${T} .tl .nb,${T} .none{max-width:640px;}` +
+    `${T} .addn{width:280px;}` +
     // The desktop sheet holds its buttons at its foot (5.12).
     `${T} .row2{margin-top:auto;padding-top:24px;}` +
     `}` +
@@ -266,12 +269,8 @@ export const clientPageWebCss = (): string => {
     `@media (min-width:1280px){` +
     `${T} .card2{left:${d.start}px;right:max(${d.end}px,calc(100% - ${d.start + d.maxWidth + d.end}px));}` +
     `${T} .nm{font-size:40px;line-height:44px;}${T} .num{font-size:56px;line-height:56px;}` +
-    `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 336px;column-gap:48px;align-items:start;}` +
-    `${T} .pg>.r-step,${T} .pg>.r-fig,${T} .pg>.r-main{grid-column:1;}` +
-    `${T} .pg>.r-side{grid-column:2;grid-row:1/span 3;margin-top:8px;}` +
-    `${T} .pg.pl>.r-main{margin-top:8px;}` +
-    // The skeleton keeps the page's order: the side block beside the step, not above the name (open point 13).
-    `${T} .sk.pg>.r-side{grid-row:2/span 2;}` +
-    `}`
+    `}` +
+    clientPageProgressCss(T) +
+    clientPageSkeletonCss(T)
   );
 };

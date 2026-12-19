@@ -7,6 +7,8 @@ export type GdColors = GlassDeckColors & {
   field: string;
   /** Far glass tint (the stack's current-client ring). */
   g1: string;
+  /** A turning card's frozen glass (a ring round a chart mark, client page 5.8). */
+  g2f: string;
   /** Near glass tint (the Skip stamp's fill). */
   g3: string;
   /** The focus lens's own fill. */
@@ -28,6 +30,7 @@ const KEYS: readonly (keyof GdColors)[] = [
   ...(Object.keys(GLASS_DECK_COLORS.light) as (keyof GlassDeckColors)[]),
   'field',
   'g1',
+  'g2f',
   'g3',
   'lensFill',
   'pcmClear',

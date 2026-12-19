@@ -28,8 +28,7 @@ describe('the shell structure of each route pattern', () => {
     ['/clients', '/clients', 'deck', true, C, []],
     ['/clients/new', '/clients', 'old', false, 'New client', [C, 'New client']],
     ['/clients/[clientId]', '/clients', 'deck', true, null, [C, null]],
-    ['/clients/[clientId]/journey', '/clients', 'deck', true, 'Journey', [C, null, 'Journey']],
-    ['/clients/[clientId]/history', '/clients', 'deck', true, 'History', [C, null, 'History']],
+    ['/clients/[clientId]/progress', '/clients', 'deck', true, 'Progress', [C, null, 'Progress']],
     [
       '/clients/[clientId]/meal-plan',
       '/clients',
@@ -111,7 +110,8 @@ describe('the shell structure of each route pattern', () => {
 
   it('covers every route of the map', () => {
     // The table above names these; a new route needs a row there and a page in its group (route-group-frames.test.tsx).
-    expect(ROUTE_MAP).toHaveLength(21);
+    // 22: Progress (web) and native's Journey and History until PR D (O406), which have no row on web.
+    expect(ROUTE_MAP).toHaveLength(22);
   });
 });
 

@@ -264,32 +264,44 @@ const metricOf = (d: ClientDetail, weighed: { date: string }[], today: string) =
   };
 };
 
-/** The pace sentence (5.5), with client-journey.ts's rules: the planned weight held at the target, 0.25 kg. */
-const paceOf = (d: ClientDetail, weighIns: number, today: string): Sentence | null => {
-  const g = d.goal;
-  const w = d.latestWeightKg;
-  const target = g?.targetWeightKg ?? null;
-  if (g === null || target === null || w === null || weighIns === 0) return null;
+/** Overview's pace sentence (5.5): none before a weigh-in. */
+const paceOf = (d: ClientDetail, weighIns: number, today: string): Sentence | null =>
+  d.goal === null || d.latestWeightKg === null || weighIns === 0
+    ? null
+    : paceSentence(d.goal, d.latestWeightKg, weighIns, today, kg);
+
+/**
+ * The pace sentence (5.5), with client-journey.ts's rules: the planned weight held at the target, 0.25 kg. The
+ * arithmetic is on kg; `kg` words a weight (Progress passes the coach's unit, 5.8). Null without a target.
+ */
+export const paceSentence = (
+  g: NonNullable<ClientDetail['goal']>,
+  w: number,
+  weighIns: number,
+  today: string,
+  kg: (n: number) => string,
+): Sentence | null => {
+  const target = g.targetWeightKg;
+  if (target === null) return null;
   const rem = Math.round((target - w) * 10) / 10;
-  const a = Math.abs(rem).toFixed(1);
+  const a = kg(Math.abs(rem));
   const weekly = g.expectedWeeklyDeltaKg;
   if (weekly === 0)
     return rem === 0
       ? [{ text: 'Right on the ' }, { text: kg(target), bold: true }, { text: ' goal.' }]
       : [
           { text: 'Holding ' },
-          { text: `${a} kg`, bold: true },
+          { text: a, bold: true },
           { text: ` ${rem < 0 ? 'over' : 'under'} the ${kg(target)} goal.` },
         ];
   if (rem === 0 || Math.sign(rem) !== Math.sign(weekly))
     return [{ text: 'The ' }, { text: kg(target), bold: true }, { text: ' goal is reached.' }];
-  if (weighIns < 2)
-    return [{ text: `${a} kg`, bold: true }, { text: ` to the goal of ${kg(target)}.` }];
+  if (weighIns < 2) return [{ text: a, bold: true }, { text: ` to the goal of ${kg(target)}.` }];
   const weeks = Math.max(0, (dayNo(today) - dayNo(g.startDate)) / 7);
   const raw = g.startWeightKg + weekly * weeks;
   const planned = weekly < 0 ? Math.max(target, raw) : Math.min(target, raw);
   const diff = Math.round((w - planned) * Math.sign(weekly) * 10) / 10;
-  const head = [{ text: `${a} kg`, bold: true as const }, { text: ' to go. ' }];
+  const head = [{ text: a, bold: true as const }, { text: ' to go. ' }];
   if (Math.abs(diff) <= 0.25) {
     const on = isoOf(dayNo(today) + Math.round(Math.abs(rem / weekly) * 7));
     return [
@@ -301,7 +313,7 @@ const paceOf = (d: ClientDetail, weighIns: number, today: string): Sentence | nu
   }
   return [
     ...head,
-    { text: `${Math.abs(diff).toFixed(1)} kg`, bold: true },
+    { text: kg(Math.abs(diff)), bold: true },
     { text: ` ${diff > 0 ? 'ahead of' : 'behind'} the planned pace.` },
   ];
 };
@@ -387,7 +399,7 @@ export const clientPageMenu = (
       href: `${base}/goal/new`,
     },
     { id: 'dietary', label: 'Edit dietary profile', icon: 'food', href: `${base}/dietary` },
-    { id: 'plan', label: 'Open plan', icon: 'doc', href: `${base}/plan` },
+    { id: 'plan', label: 'View plan', icon: 'doc', href: `${base}/plan` },
     { id: 'note', label: 'Add note', icon: 'note' },
   ];
   if (digits !== '')

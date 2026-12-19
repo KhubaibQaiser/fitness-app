@@ -15,6 +15,7 @@ const BY_MODE = Object.fromEntries(
       ...GLASS_DECK_COLORS[m],
       field: GLASS_TINTS[m].field,
       g1: GLASS_TINTS[m].g1,
+      g2f: GLASS_TINTS[m].g2f,
       g3: GLASS_TINTS[m].g3,
       lensFill: GLASS_LENS_FILL[m],
       pcmClear: KIND_LIGHT_PCM[m].clear,

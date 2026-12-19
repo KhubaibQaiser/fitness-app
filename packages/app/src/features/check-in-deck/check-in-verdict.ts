@@ -31,15 +31,20 @@ export type CheckInVerdictView = {
 
 const MINUS = '−';
 const whole = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
-const rate = (kg: number) => `${Math.abs(kg).toFixed(2)} kg a week`;
-const signedRate = (kg: number) => `${kg < 0 ? MINUS : ''}${rate(kg)}`;
+/** Words a weight to `dp` places; the check-in screen's is kg, Progress passes the coach's unit (client page 5.10). */
+type WeightWords = (kg: number, dp: number) => string;
+const inKg: WeightWords = (kg, dp) => `${kg.toFixed(dp)} kg`;
 const outOf5 = (n: number) => `${n.toFixed(1)} of 5`;
 
 const reason = <C extends VerdictReason['code']>(v: Verdict, code: C) =>
   v.reasonData?.find((r): r is Extract<VerdictReason, { code: C }> => r.code === code);
 
 /** "Losing 0.52 kg a week against a planned 0.50 kg a week." */
-const rateSentence = (actual: number, expected: number): CheckInWords => {
+const rateSentence = (
+  actual: number,
+  expected: number,
+  rate: (kg: number) => string,
+): CheckInWords => {
   const verb = actual < 0 ? 'Losing ' : actual > 0 ? 'Gaining ' : 'Holding at ';
   const sameWay = Math.sign(actual) === Math.sign(expected) || actual === 0;
   const planned = sameWay
@@ -76,7 +81,10 @@ const STATES: Record<Verdict['type'], CheckInVerdictView['state']> = {
 export const checkInVerdictView = (
   v: Verdict,
   plan: { version: number; targets: MacroTargets } | null,
+  w: WeightWords = inKg,
 ): CheckInVerdictView => {
+  const rate = (kg: number) => `${w(Math.abs(kg), 2)} a week`;
+  const signedRate = (kg: number) => `${kg < 0 ? MINUS : ''}${rate(kg)}`;
   const view: CheckInVerdictView = {
     state: STATES[v.type],
     title: [],
@@ -94,7 +102,7 @@ export const checkInVerdictView = (
       return {
         ...view,
         title: [{ t: 'Keep the current plan.' }],
-        body: r ? [rateSentence(r.actualKgPerWeek, r.expectedKgPerWeek)] : fallback(v),
+        body: r ? [rateSentence(r.actualKgPerWeek, r.expectedKgPerWeek, rate)] : fallback(v),
       };
     }
     case 'ADJUST_TARGETS': {
@@ -105,7 +113,7 @@ export const checkInVerdictView = (
       const body = hasRates
         ? [
             [
-              ...rateSentence(actual, expected),
+              ...rateSentence(actual, expected, rate),
               ...(v.clampedBySafety === true
                 ? [{ t: ' The change was held inside the safe range.' }]
                 : []),
@@ -163,7 +171,7 @@ export const checkInVerdictView = (
               [
                 { t: 'The trend moved ' },
                 {
-                  t: `${r.trendChangeKg.toFixed(1)} kg in ${Math.floor(r.spanDays)} days`,
+                  t: `${w(r.trendChangeKg, 1)} in ${Math.floor(r.spanDays)} days`,
                   b: true,
                 },
                 { t: ' with adherence at ' },

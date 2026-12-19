@@ -139,11 +139,12 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
       ['Left arm', '30 cm'],
       ['Body fat', '26 → 24.1% −1.9'],
       // The old goal's check-in (rating 1) does not count: (5 + 4 + 4) / 3.
-      ['Adherence', 'Mostly on plan, 4.3 of 5'],
+      ['Adherence', 'Most days, 4.3 of 5'],
       ['Check-ins', '3 of 4 done'],
       ['Last check-in', 'Sun 6 Dec'],
       ['Next check-in', 'Sun 13 Dec'],
-      ['Age', '35'],
+      // O414, question 1: the unit after a non-breaking space (`pairs` reads it as a space).
+      ['Age', '35 yr'],
       ['Height', '165 cm'],
       ['Sex', 'Female'],
       ['Activity', 'Moderate'],
@@ -231,6 +232,6 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
     const born = pairs(
       clientPageFacts(detail({}, { dob: '1990-12-10' }), series([]), [], METRIC, false),
     );
-    expect(Object.fromEntries(born).Age).toBe('36');
+    expect(Object.fromEntries(born).Age).toBe('36 yr');
   });
 });
