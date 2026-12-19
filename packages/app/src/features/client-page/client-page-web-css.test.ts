@@ -73,4 +73,28 @@ describe('the client page web CSS', () => {
       '.gd-cp .kvw>div{position:relative;top:-1px;break-inside:avoid;border-top:1px solid var(--gd-rule);}',
     );
   });
+
+  it("the row plate fades over 140 ms, 120 under reduced motion, as the chart's mark in hand (7.11)", () => {
+    const css = clientPageWebCss();
+    expect(css).toContain('.qtl>li::before{');
+    expect(css).toContain('transition:opacity 140ms linear;');
+    expect(css).toContain('.rm .qtl>li::before{transition-duration:120ms;}');
+    expect(css).toContain(
+      '@media (prefers-reduced-motion:reduce){.gd-cp .qpb [data-gdq=hand]{transition-duration:120ms;}.gd-cp .qtl>li::before{transition-duration:120ms;}}',
+    );
+  });
+
+  it("the skeleton blocks are the loaded parts' sizes: the plate 124 (134 from 1024), the plot box 160 (228), the number 48 (56 from 1280)", () => {
+    const css = clientPageWebCss();
+    expect(css).toContain('.gd-cp .sk .skst{height:124px;');
+    expect(css).toContain('.gd-cp .sk .skf{height:160px;');
+    expect(css).toContain('.gd-cp .sk .skn{width:97px;height:48px;}');
+    const desktop = css.slice(css.indexOf('@media (min-width:1024px){.gd-cp .sk .skst'));
+    expect(desktop).toContain('.gd-cp .sk .skst{height:134px;}');
+    expect(desktop).toContain('.gd-cp .sk .skf{height:228px;}');
+    expect(desktop).toContain('.gd-cp .sk .pl-b>i{height:56px;');
+    expect(css).toContain(
+      '@media (min-width:1280px){.gd-cp .sk.pg>.in>i:first-child{height:44px!important;}.gd-cp .sk .skn{width:113px;height:56px;}}',
+    );
+  });
 });

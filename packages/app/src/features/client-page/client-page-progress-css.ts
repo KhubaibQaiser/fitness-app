@@ -14,7 +14,7 @@ export const clientPageProgressCss = (T: string): string =>
   `${T} .qscr:focus-visible{outline-offset:4px;}` +
   // The check-in in hand (7.11): its mark fades in and out over 140 ms, 120 under reduced motion; it moves at once.
   `${T} .qpb [data-gdq=hand]{transition:opacity 140ms linear;}${T}.rm .qpb [data-gdq=hand]{transition-duration:120ms;}` +
-  `@media (prefers-reduced-motion:reduce){${T} .qpb [data-gdq=hand]{transition-duration:120ms;}}` +
+  `@media (prefers-reduced-motion:reduce){${T} .qpb [data-gdq=hand]{transition-duration:120ms;}${T} .qtl>li::before{transition-duration:120ms;}}` +
   `${T} .pgs .lg svg{width:18px;height:8px;overflow:visible;}` +
   `${T} .pgs .lg svg path{fill:none;stroke-width:1.25;stroke-linecap:round;}` +
   // The record (5.10).
@@ -59,26 +59,14 @@ export const clientPageProgressCss = (T: string): string =>
   `${T} .qtoday small{font:inherit;font-weight:400;color:var(--gd-ink2);}` +
   `${T} .qmore{display:flex;align-items:center;justify-content:center;width:100%;margin:8px 0 12px;height:44px;border-radius:14px;font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
   `${T} .qmore:focus-visible{outline-offset:-4px;}` +
-  `${T} .sk .qskp{height:176px;}` +
   `@media (hover:hover){${T} .qrw[aria-expanded]:hover .rd{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gd-rule);}}` +
   `@media (max-width:1023px){${T} .qcap small{display:none;}}` +
-  `${T}.rm .qtl{animation-duration:120ms;}${T}.rm .qrbd{transition:opacity 120ms linear,visibility 0s;}${T}.rm .qrw .rch{transition:none;}` +
+  `${T}.rm .qtl{animation-duration:120ms;}${T}.rm .qtl>li::before{transition-duration:120ms;}${T}.rm .qrbd{transition:opacity 120ms linear,visibility 0s;}${T}.rm .qrw .rch{transition:none;}` +
   `@media (prefers-reduced-motion:reduce){${T} .qrbd{transition:opacity 120ms linear,visibility 0s;}${T} .qrw .rch{transition:none;}}` +
   // From 1024: the figure block pins under the sections row (4), with two coats of the bar fill while it is stuck.
   `@media (min-width:1024px){` +
-  `${T} .sk .qskp{height:264px;}` +
-  // The page skeleton's sections block on the desktop track (48 tall, at the text inset, 16 under the name, 12 over the step or
-  // the section); its caption bar 16 over the plot box. Measured within 1 px of the loaded row, the step's top and
-  // Progress's metric and plot at 1100 and 1440 (s05c-v3-shift.mjs).
-  `${T} .sk .sks{height:48px!important;margin:16px 0 12px!important;}` +
-  `${T} .sk.pg .r-main>.sk.in>i:nth-child(2){margin-top:16px!important;}` +
   `${T} .qfig{position:sticky;top:var(--qtop,107px);z-index:4;margin:8px -12px 0;padding:8px 12px 12px;border-radius:0 0 20px 20px;transition:background-color var(--t-move),box-shadow var(--t-move);}` +
   `${T}.qstuck .qfig,${T}.qstuck .strip,${T}.qstuck .secw{background:linear-gradient(var(--gd-bar),var(--gd-bar)),var(--gd-bar);}` +
   `${T}.qstuck .qfig{-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 1px 0 var(--gd-edge),0 16px 24px -20px var(--gd-lift-sh);}` +
   `${T}.qstuck .secw{box-shadow:none;border-radius:0;}` +
-  `}` +
-  // From 1280 the name is 40/44 and the metric 56 (5.2, 5.8), and so are their skeleton blocks.
-  `@media (min-width:1280px){` +
-  `${T} .sk.pg>.in>i:first-child{height:44px!important;}` +
-  `${T} .sk.pg .r-main>.sk.in>i:first-child{height:56px!important;}` +
   `}`;

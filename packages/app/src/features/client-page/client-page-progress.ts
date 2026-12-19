@@ -246,7 +246,7 @@ export const progressChart = (
       journey: jr ? 1 : 0,
       dates,
       name,
-      // Every mark; the hook leaves them out past 26 (`gdChartCheckInMarks`), where the weave carries them.
+      // Every mark; the chart's layer leaves them out past 26 (`gdChartCheckInMarks` in `gd-chart-model.ts`), where the weave carries them.
       checkIns: points.map((p): GdPct => [p.x, p.y]),
       today: now ? nowX : null,
       weave: {

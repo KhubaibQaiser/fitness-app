@@ -13,6 +13,7 @@ import {
 } from 'react';
 import type { ProgressSeries } from '@gymos/contracts';
 import type { UnitPrefs } from '@gymos/core/units';
+import type { GdChartModel } from '@gymos/ui';
 import {
   checkInsOf,
   progressCaption,
@@ -44,7 +45,7 @@ const FILTER_SAY = {
 const REVEAL_BOTTOM = 80;
 const LOADING_SAY = 'Loading progress.';
 const NOTHING_PICKED = 'No check-in picked';
-/** A range change (7.11): the replaced parts fade in over 240 ms on `OUT` after 120 ms; reduced, over 120 ms. */
+/** A range change (7.11): the replaced parts fade in over 240 ms on `OUT` after 120 ms (a filter change, with no delay); reduced, over 120 ms. */
 const FADE_IN = [{ opacity: 0 }, { opacity: 1 }];
 const RANGE_FADE = {
   duration: 240,
@@ -52,6 +53,7 @@ const RANGE_FADE = {
   easing: 'cubic-bezier(.22,1,.36,1)',
   fill: 'backwards',
 } as const;
+const FILTER_FADE = { ...RANGE_FADE, delay: 0 } as const;
 const RANGE_FADE_REDUCED = {
   duration: 120,
   delay: 0,
@@ -114,8 +116,18 @@ export const useClientPageProgress = ({
     [s, range, weightUnit, everything, width],
   );
   // The chart tweens on a range, filter or data change, not on a new plot width (review of #537, finding 10).
-  const drawn = useMemo(() => ({}), [s, range, weightUnit, everything]);
-  const tweened = useClientPageTween(chart?.model ?? null, reduced, drawn);
+  const drawn = [s, range, weightUnit, everything];
+  // The extra marks of "Everything" are not tweened: they take the new filter at once, so their layer is in the page
+  // when the fade starts (7.11).
+  const { base, marks } = useMemo(() => {
+    const marks: Pick<GdChartModel, 'visits' | 'planTicks'> = {};
+    if (chart === null) return { base: null, marks };
+    const { visits, planTicks, ...rest } = chart.model;
+    if (visits !== undefined) marks.visits = visits;
+    if (planTicks !== undefined) marks.planTicks = planTicks;
+    return { base: rest, marks };
+  }, [chart]);
+  const tweened = useClientPageTween(base, reduced, drawn);
   const points: readonly ProgressPoint[] = useMemo(() => chart?.points ?? [], [chart]);
   const cis = checkInsOf(s);
   const hand = sel === null ? undefined : cis.find((c) => c.id === sel);
@@ -123,7 +135,11 @@ export const useClientPageProgress = ({
   const model =
     tweened === null
       ? null
-      : { ...tweened, inHand: { at: held, opacity: point === undefined ? 0 : 1 } };
+      : {
+          ...tweened,
+          ...marks,
+          inHand: { at: held, opacity: point === undefined ? 0 : 1 },
+        };
   const record = useMemo(
     () => progressRecord(s, clientId, units, everything, all),
     [s, clientId, weightUnit, everything, all],
@@ -148,14 +164,19 @@ export const useClientPageProgress = ({
   }, [state]);
 
   // A range change (7.11): the tick labels, the grid, the check-in marks, the weave and the time labels are replaced
-  // and fade in; the line and the paths tween (`useClientPageTween`).
+  // and fade in; the line and the paths tween (`useClientPageTween`). A filter change fades the same parts, and the
+  // extra marks with them, over 240 ms on `OUT` with no delay.
   const rangeWas = useRef(range);
+  const everythingWas = useRef(everything);
   useEffect(() => {
-    if (rangeWas.current === range) return;
+    const rangeChanged = rangeWas.current !== range;
+    if (!rangeChanged && everythingWas.current === everything) return;
     rangeWas.current = range;
+    everythingWas.current = everything;
+    const timing = reduced ? RANGE_FADE_REDUCED : rangeChanged ? RANGE_FADE : FILTER_FADE;
     for (const el of root.current?.querySelectorAll('[data-gdq=fade]') ?? [])
-      el.animate(FADE_IN, reduced ? RANGE_FADE_REDUCED : RANGE_FADE);
-  }, [range]);
+      el.animate(FADE_IN, timing);
+  }, [range, everything]);
 
   // The plot's width places "Today" (open point 23); the scrubber spans the plot.
   useEffect(() => {

@@ -255,7 +255,6 @@ export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighIn, GdChartScale } from './glass-deck/gd-chart-maths';
 export {
-  gdChartCheckInMarks,
   gdChartModelMix,
   type GdChartDate,
   type GdChartModel,

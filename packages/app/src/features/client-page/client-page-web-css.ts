@@ -1,5 +1,6 @@
 import { cssBezier, GD_BEZIER, GD_MS, GD_SKY_CLASS, gdFontFace, gdSpringCurve } from '@gymos/ui';
 import { clientPageProgressCss } from './client-page-progress-css';
+import { clientPageSkeletonCss } from './client-page-skeleton-css';
 
 export const CLIENT_PAGE_STYLE_HREF = 'gd-client-page';
 
@@ -269,6 +270,7 @@ export const clientPageWebCss = (): string => {
     `${T} .card2{left:${d.start}px;right:max(${d.end}px,calc(100% - ${d.start + d.maxWidth + d.end}px));}` +
     `${T} .nm{font-size:40px;line-height:44px;}${T} .num{font-size:56px;line-height:56px;}` +
     `}` +
-    clientPageProgressCss(T)
+    clientPageProgressCss(T) +
+    clientPageSkeletonCss(T)
   );
 };

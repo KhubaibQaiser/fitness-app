@@ -270,15 +270,37 @@ describe('layout v3: one column in every section (O411, O414)', () => {
     expect(main?.textContent).not.toContain('Open plan');
   });
 
-  it('the skeleton: the step, the figure and a 156 block in the one column; Progress its own blocks', () => {
+  it('the skeleton draws each section its own blocks and nothing under them (O418)', () => {
     render(<skeleton.ClientPageSkeleton section="overview" />);
     expect($$('.sk .r-side')).toHaveLength(0);
-    expect($('.sk > .r-main > i')?.style.height).toBe('156px');
+    expect($('.sk > .r-step > i.skst')).not.toBeNull();
+    // The figure: the metric's three blocks, the plot box and the pace's lines; no details block under it.
+    expect($$('.sk > .r-fig > .metric > i')).toHaveLength(3);
+    expect($('.sk > .r-fig > i.skf')).not.toBeNull();
+    expect($$('.sk > .r-fig .skpc > i')).toHaveLength(2);
+    expect($$('.sk > .r-main')).toHaveLength(0);
     act(() => root?.unmount());
     root = null;
     render(<skeleton.ClientPageSkeleton section="progress" />);
     expect($$('.sk .r-side')).toHaveLength(0);
     expect($$('.sk > .r-main')).toHaveLength(1);
+    expect($$('.sk > .r-main > .sk.in > *')).toHaveLength(3);
+    expect($$('.sk > .r-main > *')).toHaveLength(1);
+    act(() => root?.unmount());
+    root = null;
+    render(<skeleton.ClientPageSkeleton section="plan" />);
+    // Plan: the head, the kcal, the bar, the key and the action, in the loaded block's own wrappers; no wells.
+    const main = $('.sk > .r-main');
+    expect(
+      Array.from(main?.children ?? []).map((el) => el.className.replace(/\b_\S+/g, '').trim()),
+    ).toEqual([
+      expect.stringContaining('pl-h'),
+      expect.stringContaining('pl-k'),
+      expect.stringContaining('skbar'),
+      expect.stringContaining('skkey'),
+      expect.stringContaining('pl-a'),
+    ]);
+    expect($$('.sk .pl2, .sk .gd-well')).toHaveLength(0);
   });
 });
 
@@ -406,6 +428,34 @@ describe('Progress in the DOM (review of #537, finding 3)', () => {
     animate.mockClear();
     section(query(), true);
     click(button('Goal'));
+    expect(faded()[0]?.[2]).toMatchObject({ duration: 120, delay: 0 });
+  });
+
+  it('the filter fades the replaced marks in over 240 ms on OUT, 120 ms reduced (7.11)', () => {
+    const s = series();
+    const vitals = {
+      kind: 'VITALS',
+      id: 'v1',
+      date: day(-10),
+      weightKg: 83,
+    } as unknown as ProgressEvent;
+    const q = query({ data: { ...s, events: [...s.events, vitals] } });
+    section(q);
+    const faded = () =>
+      animate.mock.calls.filter(([el]) => (el as HTMLElement).dataset.gdq === 'fade');
+    const before = $$('[data-gdq=fade]').length;
+    click(button('Everything'));
+    // The extra marks (other weigh-ins, plan versions) are a fade layer of their own, and they fade with the rest.
+    expect($$('[data-gdq=fade]').length).toBeGreaterThan(before);
+    expect(faded().length).toBe($$('[data-gdq=fade]').length);
+    expect(faded()[0]?.[2]).toMatchObject({
+      duration: 240,
+      delay: 0,
+      easing: 'cubic-bezier(.22,1,.36,1)',
+    });
+    animate.mockClear();
+    section(q, true);
+    click(button('Check-ins'));
     expect(faded()[0]?.[2]).toMatchObject({ duration: 120, delay: 0 });
   });
 });

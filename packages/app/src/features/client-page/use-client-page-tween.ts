@@ -12,24 +12,33 @@ const springAt = (t: number): number => {
   return a + ((pts[i + 1] ?? a) - a) * (f - i);
 };
 
+const sameItems = (
+  a: readonly unknown[] | undefined,
+  b: readonly unknown[] | undefined,
+): boolean => {
+  if (a === undefined || b === undefined) return false;
+  return a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
+};
+
 /**
  * A chart model as drawn (shared 10.11): it tweens from the old model to the new on the layout spring (492 ms,
  * sampled per frame) when the model changes; a fresh chart takes the new one at once. Reduced motion: no tween.
  * `target` is compared by reference, so callers memo it: a new model only when its inputs change, and no frames
- * run between changes (review of #534, finding 3). With `drawn`, only a new `drawn` tweens; a new model under the
- * same `drawn` (Progress's plot width placing "Today") is taken at once (review of #537, finding 10).
+ * run between changes (review of #534, finding 3). With `drawn`, a list of what the chart shows, only a change in one
+ * of its items tweens; a new model under the same items (Progress's plot width placing "Today") is taken at once
+ * (review of #537, findings 10 and 6).
  */
 export const useClientPageTween = (
   target: GdChartModel | null,
   reduced: boolean,
-  drawn?: object,
+  drawn?: readonly unknown[],
 ): GdChartModel | null => {
   const [shown, setShown] = useState<GdChartModel | null>(target);
   const from = useRef<GdChartModel | null>(target);
   const drawnWas = useRef(drawn);
   useEffect(() => {
     const start = from.current;
-    const same = drawn !== undefined && drawnWas.current === drawn;
+    const same = sameItems(drawnWas.current, drawn);
     drawnWas.current = drawn;
     if (
       target === null ||

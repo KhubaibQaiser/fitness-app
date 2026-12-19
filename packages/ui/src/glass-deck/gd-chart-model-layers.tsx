@@ -240,14 +240,20 @@ export const GdChartModelLayers = ({
         <View pointerEvents="none" style={xLine(m.today, 0, height, 1, rule)} />
       )}
       {(m.visits ?? []).length + (m.planTicks ?? []).length === 0 ? null : (
-        <GdChartVisitMarks
-          visits={m.visits ?? []}
-          planTicks={m.planTicks ?? []}
-          width={width}
-          height={height}
-          ink2={ink2}
-          g2f={g2f}
-        />
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', inset: 0 }}
+          {...{ dataSet: { gdq: 'fade' } }}
+        >
+          <GdChartVisitMarks
+            visits={m.visits ?? []}
+            planTicks={m.planTicks ?? []}
+            width={width}
+            height={height}
+            ink2={ink2}
+            g2f={g2f}
+          />
+        </View>
       )}
       {inHand === null ? null : (
         <View

@@ -102,7 +102,7 @@ export const useClientPage = (
   const vitals = useVitals(clientId);
   const me = useMe();
   const config = usePublicConfig();
-  // Overview's last note and Progress's notes well (5.7, 5.10); the page does not wait for them.
+  // Overview's notes well (5.7); the page does not wait for it.
   const notes = useClientNotes(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
