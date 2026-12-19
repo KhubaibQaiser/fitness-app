@@ -1,7 +1,12 @@
 import { useEffect, useMemo } from 'react';
 import { AccessibilityInfo, type FlatList } from 'react-native';
 import { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
-import { clientsNativeItem, clientsNativeKey, clientsPlateShift } from './clients-native-list';
+import {
+  clientsNativeItem,
+  clientsNativeKey,
+  clientsNativeShows,
+  clientsPlateShift,
+} from './clients-native-list';
 import { useClientsScreen } from './use-clients-screen';
 
 /**
@@ -18,13 +23,21 @@ export const useClientsNativeScreen = () => {
   const plateStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: clientsPlateShift(offset.value, titleHeight) }],
   }));
-  const count = m.roster.loading ? 0 : m.roster.count;
-  const data = useMemo(() => Array.from({ length: count }, (_, i) => i), [count]);
+  const { shows, rows } = clientsNativeShows({
+    failed: m.roster.failed,
+    firstRun: m.firstRun,
+    loading: m.roster.loading,
+    count: m.roster.count,
+    loadingRows: m.layout.loadingRows,
+  });
+  // While loading no page has arrived, so every place is a waiting row (`ClientsRow`).
+  const data = useMemo(() => Array.from({ length: rows }, (_, i) => i), [rows]);
   useEffect(() => {
     if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
   }, [m.say]);
   return {
     m,
+    shows,
     listRef,
     plateStyle,
     data,
