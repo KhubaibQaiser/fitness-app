@@ -1,0 +1,60 @@
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
+import { GdIcon, type GdIconName } from '@gymos/ui';
+import { useGdWellSection } from './use-gd-well-section.native';
+
+/**
+ * Native: a well in a pane (shared 4, 9.27): the well's fill and three shadow layers, 12/16 padding (the phone's,
+ * which native keeps at every width, O409), and the heading, the 14 px icon and the 12/16 words in `ink-2`, which
+ * VoiceOver reads as a header. `className` is web's: the lines inside are the screen's own native views. Web:
+ * `gd-well-section.tsx`.
+ */
+export const GdWellSection = ({
+  icon,
+  title,
+  status,
+  required = false,
+  action,
+  children,
+}: {
+  icon: GdIconName;
+  title: string;
+  className?: string | undefined;
+  /** Words at the heading's right (Account's Units status word, 5.10). */
+  status?: ReactNode;
+  /** A required answer: shared 9.11's red asterisk 3 px after the heading's word (check-in 5.5). */
+  required?: boolean;
+  /** A text button at the heading row's end ("Edit inputs", check-in 5.19); the row then spaces the two apart. */
+  action?: ReactNode | undefined;
+  children: ReactNode;
+}) => {
+  const s = useGdWellSection(action !== undefined);
+  const heading = (
+    <View style={s.heading}>
+      <GdIcon name={icon} use="wellHeading" color={s.ink2} />
+      <Text role="heading" style={s.title}>
+        {title}
+      </Text>
+      {/* A flex item beside the word, as web's: a nested text would drop its margin. */}
+      {required ? (
+        <Text accessibilityElementsHidden importantForAccessibility="no" style={s.req}>
+          *
+        </Text>
+      ) : null}
+      {status}
+    </View>
+  );
+  return (
+    <View testID="gd-well" style={s.well}>
+      {action === undefined ? (
+        heading
+      ) : (
+        <View testID="gd-well-hrow" style={s.row}>
+          {heading}
+          {action}
+        </View>
+      )}
+      {children}
+    </View>
+  );
+};
