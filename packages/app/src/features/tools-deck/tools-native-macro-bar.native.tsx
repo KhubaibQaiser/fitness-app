@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import Animated, { LinearTransition } from 'react-native-reanimated';
+import Animated, { LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { GD_SPRINGS } from '@gymos/ui';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
 
@@ -8,7 +8,9 @@ const OPACITY = [1, 0.55, 0.28] as const;
 const RESIZE = LinearTransition.springify()
   .stiffness(GD_SPRINGS.layout.stiffness)
   .damping(GD_SPRINGS.layout.damping)
-  .mass(GD_SPRINGS.layout.mass);
+  .mass(GD_SPRINGS.layout.mass)
+  // The app drops the move itself under reduced motion; the system setting must not drop it again.
+  .reduceMotion(ReduceMotion.Never);
 
 /**
  * Native: the macro bar (shared 9.39): one 8 px bar, 6 below the figures, split by share with 2 px gaps, each part

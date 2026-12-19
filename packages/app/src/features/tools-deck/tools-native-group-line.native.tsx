@@ -22,6 +22,7 @@ export const ToolsNativeGroupLine = ({
   <ToolsNativeFold open={text !== undefined} reduced={reduced}>
     <View
       nativeID={id}
+      accessible
       accessibilityRole="alert"
       style={{ flexDirection: 'row', gap: 6, paddingTop: 4, paddingHorizontal: 16 }}
     >

@@ -52,7 +52,7 @@ export const ToolsNativeScreen = () => {
             <GdOfflinePill words="Offline. The calculators still work." />
           </ToolsNativeFold>
           {m.failed ? null : (
-            <View onLayout={s.onPlateLayout}>
+            <View testID="tools-plate" onLayout={s.onPlateLayout}>
               <GdSegmented
                 variant="plate"
                 label="Calculator"

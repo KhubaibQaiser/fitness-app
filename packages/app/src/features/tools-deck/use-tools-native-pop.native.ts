@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import {
   Easing,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -9,6 +10,8 @@ import {
 import { GD_MS } from '@gymos/ui';
 
 const UP_MS = Math.round(GD_MS.release * 0.35);
+/** The app picks the reduced motion itself (10.6), so Reanimated must not cut it again. */
+const OWN = ReduceMotion.Never;
 
 /**
  * Native: an icon's one pop when its key changes (Tools' `.pop`: to 1.16 at 35% of 420 ms, then back). Not on
@@ -22,8 +25,12 @@ export const useToolsNativePop = (key: string | null, reduced: boolean) => {
     last.current = key;
     if (key === null || key === before || reduced) return;
     scale.value = withSequence(
-      withTiming(1.16, { duration: UP_MS, easing: Easing.out(Easing.quad) }),
-      withTiming(1, { duration: GD_MS.release - UP_MS, easing: Easing.out(Easing.quad) }),
+      withTiming(1.16, { duration: UP_MS, easing: Easing.out(Easing.quad), reduceMotion: OWN }),
+      withTiming(1, {
+        duration: GD_MS.release - UP_MS,
+        easing: Easing.out(Easing.quad),
+        reduceMotion: OWN,
+      }),
     );
   }, [key, reduced, scale]);
   return useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));

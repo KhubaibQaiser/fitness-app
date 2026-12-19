@@ -1,5 +1,11 @@
 import { useEffect } from 'react';
-import { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { GD_MS } from '@gymos/ui';
 import { useGdAccordionItem } from '../../glass-deck/gd-accordion/use-gd-accordion-item.native';
 import { useToolsNativeLook } from './use-tools-native-look.native';
@@ -16,7 +22,12 @@ export const useToolsNativeResults = (stuck: boolean, open: boolean, reduced: bo
   const pinned = useSharedValue(stuck ? 1 : 0);
   const side = useSharedValue(open ? 0 : 1);
   useEffect(() => {
-    const fade = { duration: reduced ? GD_MS.reduced : GD_MS.move, easing: Easing.linear };
+    // The app picks the reduced motion itself (10.6): Reanimated must not cut it again. Web names no curve: CSS `ease`.
+    const fade = {
+      duration: reduced ? GD_MS.reduced : GD_MS.move,
+      easing: reduced ? Easing.linear : Easing.bezier(0.25, 0.1, 0.25, 1),
+      reduceMotion: ReduceMotion.Never,
+    };
     pinned.value = withTiming(stuck ? 1 : 0, fade);
     side.value = withTiming(open ? 0 : 1, fade);
   }, [stuck, open, reduced, pinned, side]);
