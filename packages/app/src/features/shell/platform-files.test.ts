@@ -24,7 +24,7 @@ const ROOTS = ['app', 'ui', 'platform'].map((pkg) =>
   fileURLToPath(new URL(`../../../../${pkg}/src/`, import.meta.url)),
 );
 
-// Known gaps, tracked in #259 (platform-file drift). Each name is read only by web files or tests, so no phone
+// Known gaps, tracked in #555. Each name is read only by web files or tests, so no phone
 // import of it breaks today. Remove an entry as its gap is closed; never add one for a name a phone imports.
 const ALLOWED: Record<string, readonly string[]> = {
   'glass-deck/gd-button-ring.native.tsx': ['GD_BUTTON_RING_CSS'],
