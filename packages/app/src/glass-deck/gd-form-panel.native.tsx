@@ -10,8 +10,8 @@ const { panel: spec } = GD_FORM;
 /**
  * Native: the form panel (shared design.md 9.10): an `Animated.View` whose height is a shared value set from
  * `onLayout` of the incoming content, mid glass inside it, the new content keyed with `entering` and the old
- * one on its way out, both in absolute layers at the panel's padding. The panel is not focusable by script on native (`panelRef` is for the
- * web). Web: `gd-form-panel.tsx`.
+ * one on its way out, both in absolute layers at the panel's padding. The panel is not focusable by script on
+ * native (`panelRef` is for the web). Web: `gd-form-panel.tsx`.
  */
 export const GdFormPanel = ({
   contentKey,
@@ -33,18 +33,22 @@ export const GdFormPanel = ({
       >
         {/* Measured out of the flow, as Reanimated's accordion example measures its body: an absolute box with
             no bottom or height takes its content's own height, so the panel's animated height never feeds back
-            into what is measured (#549). */}
+            into what is measured (#549). Before the first measure it is in the flow, at the same place. */}
         <Animated.View
           key={contentKey}
           {...(p.entering === undefined ? {} : { entering: p.entering })}
           onLayout={p.onContentLayout}
-          style={{
-            position: 'absolute',
-            start: spec.padding,
-            end: spec.padding,
-            top: spec.padding,
-            gap: spec.gap,
-          }}
+          style={
+            p.measured
+              ? {
+                  position: 'absolute',
+                  start: spec.padding,
+                  end: spec.padding,
+                  top: spec.padding,
+                  gap: spec.gap,
+                }
+              : { margin: spec.padding, gap: spec.gap }
+          }
         >
           {children}
         </Animated.View>

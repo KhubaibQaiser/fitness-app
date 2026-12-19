@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 import { GdFormPanel } from '@gymos/app/glass-deck/gd-form-panel.native';
 import { GdPressable } from '@gymos/app/glass-deck/gd-pressable.native';
@@ -25,12 +25,12 @@ const chain = (node: ReturnType<typeof screen.getByText>) => {
   return styles;
 };
 
-/** The flattened style of the nearest view above `node` that reports its layout: what the panel measures. */
-const measured = (node: ReturnType<typeof screen.getByText>) => {
+/** The nearest view above `node` that reports its layout: the box the panel measures. */
+const measuredBox = (node: ReturnType<typeof screen.getByText>) => {
   let n: typeof node | null = node;
   while (n !== null && typeof n.props.onLayout !== 'function') n = n.parent;
   if (n === null) throw new Error('no view above the text reports its layout');
-  return (StyleSheet.flatten(n.props.style as never) ?? {}) as Record<string, unknown>;
+  return n;
 };
 
 describe('Glass Deck controls on native', () => {
@@ -43,7 +43,7 @@ describe('Glass Deck controls on native', () => {
     expect(chain(screen.getByText('AA')).some((s) => s.flex === 1)).toBe(false);
   });
 
-  it("a growing child cannot change the panel's measured height: the content is measured out of the flow (#549)", async () => {
+  it("a growing child cannot change the panel's measured height: after the first measure the content is out of the flow (#549)", async () => {
     await render(
       <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
         <GdFormPanel contentKey="signin" labelledBy="title">
@@ -51,17 +51,36 @@ describe('Glass Deck controls on native', () => {
         </GdFormPanel>
       </TamaguiProvider>,
     );
+    await fireEvent(measuredBox(screen.getByText('Body')), 'layout', {
+      nativeEvent: { layout: { x: 12, y: 12, width: 346, height: 200 } },
+    });
     // An absolute box with no bottom or height is measured at its content's own height (Yoga's
     // AbsoluteLayout.cpp, MaxContent), not from the panel's height: the pattern of Reanimated's accordion example.
-    expect(measured(screen.getByText('Body'))).toMatchObject({
+    expect(measuredBox(screen.getByText('Body'))).toHaveStyle({
       position: 'absolute',
       top: GD_FORM.panel.padding,
       start: GD_FORM.panel.padding,
       end: GD_FORM.panel.padding,
+      // Not set, so not sized from the panel.
+      bottom: undefined,
+      height: undefined,
+      flex: undefined,
+      flexGrow: undefined,
+      flexBasis: undefined,
     });
-    const box = measured(screen.getByText('Body'));
-    for (const key of ['bottom', 'height', 'flex', 'flexGrow', 'flexBasis'])
-      expect(box[key]).toBeUndefined();
+  });
+
+  it('before the first measure the content sits in the flow at the padding, so the panel is never drawn collapsed', async () => {
+    await render(
+      <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
+        <GdFormPanel contentKey="signin" labelledBy="title">
+          <Text>Body</Text>
+        </GdFormPanel>
+      </TamaguiProvider>,
+    );
+    const box = measuredBox(screen.getByText('Body'));
+    expect(box).not.toHaveStyle({ position: 'absolute' });
+    expect(box).toHaveStyle({ margin: GD_FORM.panel.padding });
   });
 
   it('a pressable without `fill` keeps its content at its own size (#549)', async () => {
