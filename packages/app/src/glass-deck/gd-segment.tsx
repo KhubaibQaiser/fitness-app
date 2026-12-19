@@ -99,6 +99,8 @@ export const GdSegment = ({
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}
+      // The content fills only a segment its track sizes; a content-sized one keeps its own size (#549).
+      fill={equal || grow}
       style={equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}}
       contentStyle={{
         // The phone dock stacks its icon over its label; the sidebar's row runs from its start (9.33); a tab
