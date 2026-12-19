@@ -481,7 +481,7 @@ Unused by this design: `priority` (the order is by time), `payload.flags` (the r
 4. The app's bell count rule (`bell.ts`, `use-bell.ts`) is replaced by the plain unread count on the dock (O262); the seen number kept on the device goes.
 5. The list response is typed in the contract (today an open object list), so the rows' fields are checked at the boundary. A contract change for the contracts lane.
 
-**As built (pull request 398):** items 1, 2, 3 and 5 are done. Item 4: on web the bell is gone (pull request 391); on native it went with the system tab bar when the Glass Deck shell's dock took the Inbox as its fifth item (native S1, O409).
+**As built (pull request 398):** items 1, 2, 3 and 5 are done. Item 4: on web the bell is gone (pull request 391); on native the bell went with the system tab bar when the Glass Deck shell's dock took the Inbox as its fifth item (native S1, O409), and its count rule and seen number (`bell.ts`, `use-bell.ts`) were deleted in that pull request. Sign-out still clears a retired seen number an older install may hold (`account-storage.ts`).
 
 ## 11. What was left out, and why
 

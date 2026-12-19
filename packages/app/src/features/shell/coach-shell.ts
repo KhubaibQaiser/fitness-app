@@ -3,7 +3,7 @@ import { GD_DOCK_ITEMS, gdDockActive, type GdDockHref } from '../../glass-deck/g
 
 /**
  * Native: each dock item's own tab stack, the Expo Router group under `apps/mobile/app/(coach)/` (shared 9.3
- * "On native", O409). The Inbox is its own stack, so the dock marks it current and Back returns to Today.
+ * "On native", O409). The Inbox is its own stack, so the dock marks it current, and it has no back button (O420).
  */
 const STACKS = {
   '/': '(today)',

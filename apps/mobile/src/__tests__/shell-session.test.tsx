@@ -3,12 +3,11 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { useLogout } from '@gymos/app/features/auth/use-logout';
 import { useAfterSessionChange as useNativeAfterSessionChange } from '@gymos/app/features/shell/use-after-session-change';
-import { useBell } from '@gymos/app/features/shell/use-bell';
 import type * as WebAfterSessionChange from '../../../../packages/app/src/features/shell/use-after-session-change';
 
 /**
  * F6 fix round 1: what happens on this device around a session change. Web moves to the new session's
- * page and native leaves it to the root guard (device bug D); the inbox baseline and recent clients are
+ * page and native leaves it to the root guard (device bug D); the recent clients (and the retired inbox baseline) are
  * kept per account, and sign-out clears that account's (B4).
  */
 
@@ -41,10 +40,8 @@ jest.mock('@gymos/contracts', () => ({
 }));
 
 let mockUserId = 'coach-a';
-let mockUnread = 3;
 jest.mock('@gymos/app/api', () => ({
   useMe: () => ({ data: { userId: mockUserId } }),
-  usePulse: () => ({ isError: false, data: { pulse: { unreadCount: mockUnread } } }),
 }));
 
 const seenKey = (userId: string) => `gymos.inbox.seenUnread:https://api.test:${userId}`;
@@ -54,7 +51,6 @@ beforeEach(() => {
   mockValues.clear();
   mockReplace.mockClear();
   mockUserId = 'coach-a';
-  mockUnread = 3;
 });
 
 describe('after a session change (bug D)', () => {
@@ -71,21 +67,6 @@ describe('after a session change (bug D)', () => {
     const { result } = await renderHook(() => useNativeAfterSessionChange());
     result.current('/');
     expect(mockReplace).not.toHaveBeenCalled();
-  });
-});
-
-describe('the bell keeps its baseline per account (B4)', () => {
-  it("doesn't let one account's inbox visit clear another account's bell", async () => {
-    await renderHook(() => useBell('/notifications'));
-    expect(mockValues.get(seenKey('coach-a'))).toBe('3');
-
-    mockUserId = 'coach-b';
-    const other = await renderHook(() => useBell('/'));
-    expect(other.result.current).toEqual({ badge: '3', label: 'Inbox, 3 unread' });
-
-    mockUserId = 'coach-a';
-    const back = await renderHook(() => useBell('/'));
-    expect(back.result.current).toEqual({ badge: null, label: 'Inbox' });
   });
 });
 

@@ -28,6 +28,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 const mockPush = jest.fn();
+let mockPath = '/notifications';
 type ScreenProps = { name: string; options?: { headerShown?: boolean } };
 const mockThemes: { colors: Record<string, string> }[] = [];
 const mockScreens: ScreenProps[] = [];
@@ -59,6 +60,7 @@ jest.mock('expo-router', () => {
     },
     Stack,
     ThemeProvider,
+    usePathname: () => mockPath,
     useTheme: () => ({ dark: true, colors: { background: '#0b0e17', card: '#151a26' } }),
   };
 });
@@ -120,6 +122,16 @@ describe('every tab stack gives each screen its own route (N7)', () => {
 });
 
 describe('old screens stand on the canvas panel above the dock (9.33 "On native", O409)', () => {
+  type Node = { props?: { style?: unknown }; children?: unknown[] | null };
+  const absolute = (node: Node, found: Record<string, unknown>[] = []) => {
+    const style = StyleSheet.flatten(node.props?.style as StyleProp<ViewStyle>) as
+      Record<string, unknown> | undefined;
+    if (style?.position === 'absolute') found.push(style);
+    for (const child of node.children ?? []) {
+      if (typeof child === 'object' && child !== null) absolute(child, found);
+    }
+    return found;
+  };
   it.each([
     ['Clients', ClientsStack],
     ['Inbox', InboxStack],
@@ -133,21 +145,24 @@ describe('old screens stand on the canvas panel above the dock (9.33 "On native"
         </Providers>
       </SafeAreaProvider>,
     );
-    type Node = { props?: { style?: unknown }; children?: unknown[] | null };
-    // The first drawn box under the providers is the panel.
-    const first = (node: Node): Record<string, unknown> | undefined => {
-      const style = StyleSheet.flatten(node.props?.style as StyleProp<ViewStyle>) as
-        Record<string, unknown> | undefined;
-      if (style?.position === 'absolute') return style;
-      for (const child of node.children ?? []) {
-        if (typeof child === 'object' && child !== null) {
-          const found = first(child);
-          if (found) return found;
-        }
-      }
-      return undefined;
-    };
-    expect(first(view.toJSON() as Node)).toMatchObject({ top: 0, bottom: 84 + 34 });
+    expect(absolute(view.toJSON() as Node)).toContainEqual(
+      expect.objectContaining({ top: 0, bottom: 84 + 34 }),
+    );
+  });
+
+  it('Clients runs to the bottom edge on a task screen, which has no dock under it', async () => {
+    mockPath = '/clients/c1/plan';
+    const view = await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Providers>
+          <ClientsStack />
+        </Providers>
+      </SafeAreaProvider>,
+    );
+    expect(absolute(view.toJSON() as Node)).not.toContainEqual(
+      expect.objectContaining({ bottom: 84 + 34 }),
+    );
+    mockPath = '/notifications';
   });
 });
 
@@ -176,12 +191,16 @@ describe("every tab stack's collapsed bar draws the system material (fix round 3
 // S02 fix round 6 (the iPhone trace, items 4, 5 and 6). Each fails at 204af43, by reading. Jest has no
 // Yoga and no UIKit: the row's real height and the bar's material are the device turn's to prove.
 describe('Today on the phone (S02 fix round 6)', () => {
-  // Native S1 (O409): Today stands on the shell's sky. The native stack paints the theme's background behind
+  // Native S1 (O409): Today stands on its tab's sky (O421). The native stack paints the theme's background behind
   // each screen, so Today's stack clears it, and the screen shows no bar.
   it('shows no bar and paints no canvas over the sky', async () => {
     mockScreens.length = 0;
     mockThemes.length = 0;
-    await render(<TodayStack />);
+    await render(
+      <Providers>
+        <TodayStack />
+      </Providers>,
+    );
     expect(mockScreens.find((s) => s.name === 'index')?.options?.headerShown).toBe(false);
     expect(mockThemes.at(-1)?.colors).toEqual({ background: 'transparent', card: '#151a26' });
   });
@@ -446,5 +465,25 @@ describe("a task screen's Close (N4, N8)", () => {
     await fireEvent.press(taskClose());
     await fireEvent.press(screen.getByText('Discard'));
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('every tab draws its own sky (O421)', () => {
+  // The tab controller's background has no documented prop, so no tab may leave it showing.
+  it.each([
+    ['Today', TodayStack],
+    ['Clients', ClientsStack],
+    ['Inbox', InboxStack],
+    ['Tools', ToolsStack],
+    ['Account', AccountStack],
+  ])('%s', async (_tab, TabStack) => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Providers>
+          <TabStack />
+        </Providers>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('tab-sky')).toBeTruthy();
   });
 });

@@ -9,6 +9,7 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 import { coachDockAwayMotion } from '@gymos/app/features/shell/coach-shell';
+import { getAppRouteChromePolicy } from '@gymos/app/features/shell/route-chrome-policy';
 import { shellDockActive } from '@gymos/app/features/shell/shell-dock-active';
 import { gdDockHeld, useGdDockAway } from '@gymos/app/glass-deck/gd-dock-hold';
 import type { GdDockHref } from '@gymos/app/glass-deck/gd-dock-items';
@@ -18,7 +19,7 @@ import { useKeyboardOpen } from './use-keyboard-open';
 
 /**
  * The shell dock's model: the current item from the route, a press jumping to that item's own tab with its stack
- * kept (O419), and the move away while the keyboard is open or a form holds the dock (9.3 "On
+ * kept (O419), and the move away while the keyboard is open or a form holds the dock or a task screen is open (9.3 "On
  * native", O409): out like the web's form move, back on the layout spring; a fade only under reduced motion.
  */
 export const useCoachDock = () => {
@@ -26,7 +27,8 @@ export const useCoachDock = () => {
   const navigation = useNavigationContainerRef();
   const keyboard = useKeyboardOpen();
   const held = useGdDockAway();
-  const away = keyboard || held;
+  // Task screens, pushed or a sheet, hide the dock as they hid the system bar on main (route map `task`).
+  const away = keyboard || held || !getAppRouteChromePolicy(pathname).allowMobileTabBar;
   const reduced = useReducedMotion();
   const out = useSharedValue(away ? 1 : 0);
   const shown = useSharedValue(away ? 0 : 1);

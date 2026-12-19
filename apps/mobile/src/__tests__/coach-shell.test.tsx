@@ -41,7 +41,7 @@ jest.mock('expo-router', () => ({
   }),
 }));
 
-type TabsProps = { hidden?: boolean; backBehavior?: string; children: ReactNode };
+type TabsProps = { hidden?: boolean; children: ReactNode };
 const mockTriggers: string[] = [];
 const mockTabs: Omit<TabsProps, 'children'>[] = [];
 jest.mock('expo-router/native-tabs', () => {
@@ -93,9 +93,14 @@ describe('the coach shell (native S1)', () => {
     expect(mockDock).toHaveBeenCalledTimes(1);
   });
 
-  it('returns to Today from another tab', async () => {
+  it('has no back behaviour between tabs: the Inbox has no back button (O420)', async () => {
     await renderShell();
-    expect(mockTabs.at(-1)?.backBehavior).toBe('initialRoute');
+    expect(mockTabs.at(-1)).not.toHaveProperty('backBehavior');
+  });
+
+  it('leaves the tab controller to the system: no unstable props (O421)', async () => {
+    await renderShell();
+    expect(mockTabs.at(-1)).not.toHaveProperty('unstable_nativeProps');
   });
 });
 
@@ -159,6 +164,21 @@ describe('the shell dock (native S1)', () => {
     await act(() => listeners.get('keyboardWillShow')?.());
     expect(result.current.away).toBe(true);
     await act(() => listeners.get('keyboardWillHide')?.());
+    expect(result.current.away).toBe(false);
+  });
+
+  it.each(['/clients/c1/plan', '/clients/c1/check-in'])(
+    'goes away on a task screen, pushed or a sheet (%s)',
+    async (path) => {
+      mockPath = path;
+      const { result } = await renderHook(() => useCoachDock());
+      expect(result.current.away).toBe(true);
+    },
+  );
+
+  it('stays on a read screen', async () => {
+    mockPath = '/clients/c1';
+    const { result } = await renderHook(() => useCoachDock());
     expect(result.current.away).toBe(false);
   });
 

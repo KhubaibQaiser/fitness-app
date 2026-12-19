@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { bellBadge, bellLabel, nextSeenBaseline } from './bell';
 import { coachTabStack } from './coach-shell';
 import { navTransition, navTransitionTypes } from './nav-transition';
 import { paletteOptions } from './palette-options';
@@ -292,29 +291,6 @@ describe('palette options', () => {
 
   it('keeps New client when nothing matches', () => {
     expect(paletteOptions([]).map((o) => o.label)).toEqual(['New client']);
-  });
-});
-
-describe('the bell', () => {
-  it('counts unread notices beyond the count seen in the inbox', () => {
-    expect(bellBadge(undefined, 0)).toBeNull();
-    expect(bellBadge(0, 0)).toBeNull();
-    expect(bellBadge(3, 0)).toBe('3');
-    expect(bellBadge(100, 0)).toBe('99+');
-    expect(bellBadge(5, 5)).toBeNull();
-    expect(bellBadge(7, 5)).toBe('2');
-    expect(bellBadge(2, 5)).toBeNull();
-  });
-
-  it('clears on opening the inbox and lowers the baseline as notices are read', () => {
-    expect(nextSeenBaseline(5, 0, true)).toBe(5);
-    expect(nextSeenBaseline(2, 5, false)).toBe(2);
-    expect(nextSeenBaseline(8, 5, false)).toBe(5);
-  });
-
-  it('names the count', () => {
-    expect(bellLabel('3')).toBe('Inbox, 3 unread');
-    expect(bellLabel(null)).toBe('Inbox');
   });
 });
 
