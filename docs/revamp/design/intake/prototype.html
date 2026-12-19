@@ -697,6 +697,8 @@ h3+.pr{border-top:0}
   .wk .hn{font-size:40px;line-height:44px}
   .wk .fold>div{padding-top:12px}
 }
+/* the date of birth's helper line (O453): the field well's helper type, shared 9.11 */
+#m-dob.hlp{margin-top:0;padding:4px 16px 0;min-height:0}
 </style>
 </head>
 
@@ -889,6 +891,8 @@ const conds=()=>S.d.cond.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean);   // 
 const fdate=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(d);
 const eta=w=>{if(w===0)return 'Goal reached';const r=Math.max(1,Math.ceil(w));if(r>104)return 'More than 2 years';if(r>=8)return `About ${Math.max(2,Math.round(r/4.345))} months`;return `About ${r} ${r==1?'week':'weeks'}`};   // formatGoalEta
 const ageOf=dob=>{if(!dob)return null;const b=new Date(dob+'T00:00:00Z');let y=TODAY.getUTCFullYear()-b.getUTCFullYear();if(TODAY.getUTCMonth()<b.getUTCMonth()||(TODAY.getUTCMonth()==b.getUTCMonth()&&TODAY.getUTCDate()<b.getUTCDate()))y--;return y};   // ageYearsFromDob's arithmetic
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dobWords=()=>{const a=ageOf(S.d.dob);if(a==null||a<0)return '';const b=new Date(S.d.dob+'T00:00:00Z');return `${b.getUTCDate()} ${MONTHS[b.getUTCMonth()]} ${b.getUTCFullYear()} · ${a<1?'under 1 year old':a==1?'1 year old':a+' years old'}`};   // the date field's helper line (O453)
 const under16=()=>{const a=ageOf(S.d.dob);return a!=null&&a>=0&&a<16};
 const first=()=>(S.d.name.trim().split(/\s+/)[0])||'the client';
 const wkWords=h=>h.replace(/^[−+]/,'').replace('/wk',' a week');
@@ -943,7 +947,7 @@ function medHTML(){const d=S.d;return well('med','heart','Medical',`<div class="
 function stepHTML(n){const d=S.d,e=S.err;
   if(n==1)return `<div class="x2">${well('who','user','Client',`<div class="x">${fld('name','Full name',{req:1,attr:'type="text" autocapitalize="words" enterkeyhint="next"'})}
       <div id="f-sex"${e.sex?' class="bad"':''}><span class="sub" id="l-sex" style="margin-top:6px">Sex${REQ}</span>${seg('sex',[['F','Female'],['M','Male']],'Sex')}${msg('sex')}</div>
-      ${fld('dob','Date of birth',{req:1,attr:'type="date" max="2026-12-20"'})}</div>`,{})}
+      ${fld('dob','Date of birth',{req:1,attr:'type="date" max="2026-12-20"',help:dobWords()})}</div>`,{})}
     <div class="ban" id="ban1" role="status">${ban1HTML()}</div>
     ${well('contact','chat','Contact',`<div class="x">${fld('phone','WhatsApp number',{req:1,attr:'type="tel" inputmode="tel" enterkeyhint="next"',ph:'e.g. 0300 1234567'})}${fld('email','Email',{attr:'type="email" inputmode="email" enterkeyhint="next"'})}</div>`)}</div>`;
   if(n==2){const open=S.meas||MEAS.some(([k])=>d[k]||e[k]),a=ACT.findIndex(x=>x[0]==d.act);
@@ -1146,7 +1150,7 @@ function setAct(v,focus){const d=S.d,i=ACT.findIndex(x=>x[0]==v),a=$('#adh');d.a
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
   if(t.id=='i-kcal'){S.d.kcal=+t.value;live({cut:1});return}
   if(!k||!t.closest('#stage'))return;S.d[k]=t.value;clearErr(k=='hft'||k=='hin'?'h':k);
-  live()});
+  if(k=='dob'&&!S.err.dob){const m=$('#m-dob'),h=dobWords();m.dataset.h=h;m.className='hlp';m.textContent=h}live()});
 document.addEventListener('change',e=>{if(e.target.closest('#stage'))save()});
 document.addEventListener('keydown',e=>{const t=e.target;
   if(e.key=='Escape'){if(body.classList.contains('dopen'))closeDlg(true);else if(sh.classList.contains('on'))$('#scrim').onclick();else if(!$('#pp').hidden)$('#proto>button').click();return}
