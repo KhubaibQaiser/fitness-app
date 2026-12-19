@@ -65,7 +65,7 @@ export const planBlock = (d: ClientDetail, s: ProgressSeries): PlanBlock => {
           kind: 'empty',
           icon: 'doc',
           title: 'No meal plan yet',
-          line: 'A 7-day draft is built from the goal and the dietary profile.',
+          line: 'A draft is built from the goal and the dietary profile, with options for each meal.',
           action: 'Generate draft plan',
           href: `${base}/plan`,
         };

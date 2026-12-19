@@ -1193,6 +1193,15 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 4. **Known limit.** The day solver balances the day, not each meal, so most generated options land outside their meal's range and publish usually asks for the acknowledgement. Per-meal solving is a separate follow-up PR in `packages/core` (owner: engine fix in core, his read).
 5. **Side effect.** The check-in deck's diff rows read "in N options" (was "on N days").
 
+### 2026-12-11, Plan (S06) part 2: the frame and the plan read only (web)
+
+1. **Screen.** `packages/app/src/features/plan-deck/` replaces the old editor on the web route `/clients/{id}/plan` (native keeps `features/plan`). The route owns the viewport (`fullViewport`); as a task it already hides the native tab bar, so the native layout needed no exception. The pane scrolls inside itself (O347), listed in `header-clip.test.ts`.
+2. **States.** Live, draft, needs review (read only), loading, error, no plan (plan name + Generate, `title` sent to generate), no goal, safety gate, generating (stage line held until the server answers), failed, and a refused generate (quota, missing profile fields, dropped connection). An empty draft (O17) reads as no plan, so Generate fills it.
+3. **Not in this part.** No action on a draft or needs review ("Review and publish", "Review plan" come with part 5), no More menu (part 3), no "Start a new draft" (O346), no versions well (part 7), no change marks (part 9), amounts in grams until part 4.
+4. **Measured** against the prototype in headless Chrome at 390x844, 1100x760, 1440x1000 and 320x700, light and dark: pane, strip, head row, energy, bar, key and meal positions match to under 1 px where the data allows; the desktop meal title line is 24 tall against the file's 25 (cause not found). A 5-digit day fits at 320 with no sideways scroll.
+5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
+6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
+
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 
 1. **What.** The coach shell (`useDockPrefetch`, `apps/web/app/(coach)/`) calls `router.prefetch` for the five dock routes and again on every route change, and again when Next says a prefetch went stale (`onInvalidate`). The dock sends a tap through `router.push`, not a link, so nothing prefetched before.

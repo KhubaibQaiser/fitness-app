@@ -9,7 +9,7 @@ import type * as GroupLayoutModule from '../app/(coach)/(panel)/layout';
 
 /**
  * ADR-0028 O365 (owner, 2026-12-15): the panel's one `PanelFrame` is drawn by the `(panel)` group layout, and each
- * of a client's four panel pages gates its screen inside it (W4: the page reads `params` under its `loading.tsx`;
+ * of a client's four panel pages (the plan screen moved to the viewport frame, PR 440; the classic editor stays) gates its screen inside it (W4: the page reads `params` under its `loading.tsx`;
  * a layout's read has no boundary). An unknown client draws the coach 404 inside the frame's one `main`, under the
  * top bar; a known client or a real failure keeps the screen there.
  */
@@ -47,7 +47,7 @@ vi.mock('@gymos/app/features/vitals-entry', () => ({ VitalsEntryScreen: screen }
 type ClientPage = ComponentType<{ params: Promise<{ clientId: string }> }>;
 const PAGES: Record<string, () => Promise<{ default: ClientPage }>> = {
   dietary: () => import('../app/(coach)/(panel)/clients/[clientId]/dietary/page'),
-  plan: () => import('../app/(coach)/(panel)/clients/[clientId]/plan/page'),
+  'plan/classic': () => import('../app/(coach)/(panel)/clients/[clientId]/plan/classic/page'),
   'goal/new': () => import('../app/(coach)/(panel)/clients/[clientId]/goal/new/page'),
   'vitals/new': () => import('../app/(coach)/(panel)/clients/[clientId]/vitals/new/page'),
 };

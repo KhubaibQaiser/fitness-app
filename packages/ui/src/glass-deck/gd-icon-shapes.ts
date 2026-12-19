@@ -68,6 +68,8 @@ export const GD_ICON_SHAPES = {
   path: '<path d="M4 18c3 0 4-3 6-6s3-6 6-6h4M16.500 3l3.500 3-3.500 3"/>',
   /** The rich text field's list tools (shared 9.26, 9.27). */
   ul: '<path d="M9.500 7h10M9.500 12h10M9.500 17h10M5 7h.010M5 12h.010M5 17h.010"/>',
+  /** The Plan screen's Versions well heading (plan design 5.6, `plan-v5.html`'s `i-trend`). */
+  trend: '<path d="M4 19.500h16.500M5 15l4.500-5 3.500 3 6-7.500M15 5.500h4v4"/>',
   ol: '<path d="M10.500 7h9M10.500 12h9M10.500 17h9M4.500 5.500l1.250-.750V9M4.250 14.750c0-1.400 2.500-1.300 2.500.100 0 1-2.500 1.650-2.500 3.150h2.500"/>',
 } as const;
 
