@@ -20,6 +20,7 @@ export const GdPasswordReveal = ({ shown, onToggle }: GdPasswordRevealProps) => 
       aria-label={state.label}
       accessibilityState={{ checked: state.pressed }}
       onPress={onToggle}
+      fill
       style={{
         position: 'absolute',
         end: GD_FORM.reveal.end,
