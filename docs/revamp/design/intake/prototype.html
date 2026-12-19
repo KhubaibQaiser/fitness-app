@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GymOS · New client intake (S08, six directions)</title>
+<title>GymOS · New client intake (S08): the working, shown</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap">
@@ -532,14 +532,16 @@ h3+.pr{border-top:0}
 @media (min-width:1024px) and (max-width:1279px){.deck{grid-template-columns:minmax(0,1fr) 320px}}
 
 
-/* ================= New client intake (S08): three directions in one file. Everything above is the approved check-in prototype's CSS, copied unchanged
-   (tokens, sky, veil, glass, press, segmented control, rolling counts, wells, the field well, the accordion, the adherence stops, the action bar, the results
-   pane and its fold, the sheet, the dock and the sidebar shell, reduced motion). Copied from Tools: the labelled slider (9.35). Written from shared 9.54: the
-   confirm dialog. New here: the unset choice, the switch row, the chips, the signature pad, the journey chart, the save chip, the step control,
-   A's client card, B's stack and pile, C's journey pane and scrubber. ================= */
+/* ================= New client intake (S08), direction F: "the working, shown" (O426). Everything above is the approved check-in prototype's CSS, copied
+   unchanged (tokens, sky, veil, glass, press, segmented control, rolling counts, wells, the field well, the accordion, the adherence stops, the action bar,
+   the results pane and its fold, the sheet, the dock and the sidebar shell, reduced motion). Copied from Tools: the labelled slider (9.35). Written from
+   shared 9.54: the confirm dialog. New here: the choice with nothing chosen, the switch row, the chips, the signature pad, the path chart, the save chip,
+   the step control, the lines of the working. ================= */
 .secs{display:flex}
 .secs button{flex:1 1 0;padding:0 6px}
 .ch.secs{padding:3px}
+.ch button{min-height:34px}
+.ch .thumb{transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui),opacity var(--t-move)}
 .sl{position:relative;height:44px;touch-action:pan-y;transition:opacity var(--t-move)}
 .sl .rail{position:absolute;left:14px;right:14px;top:19px;height:6px;border-radius:3px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px var(--rule)}
 .sl .fill{position:absolute;top:0;bottom:0;left:calc(var(--a,0)*100%);right:calc((1 - var(--b,0))*100%);border-radius:3px;background:var(--lens)}
@@ -568,7 +570,7 @@ h3+.pr{border-top:0}
 .dlg .row2>*{flex:1 1 0;height:48px;border-radius:14px;font-size:15px}
 .a-no{background:var(--flag);color:var(--base);font-weight:650}
 
-/* ---- the head: close, title, the save chip ---- */
+/* ---- the head: close, title, the draft's save state; the line under the title; the resumed note ---- */
 .head{gap:8px}
 .savec{display:flex;align-items:center;gap:6px;min-height:44px;font:500 13px/20px var(--f-ui);color:var(--ink-sky);white-space:nowrap}
 .savec .i{width:16px;height:16px;stroke-width:2.2}
@@ -576,17 +578,18 @@ h3+.pr{border-top:0}
 .savec button{min-height:44px;padding:0 4px;font-weight:650;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .savec .dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:breathe calc(.6s*var(--k)) ease-in-out infinite alternate}
 .who{min-height:24px}
-.who .roll{font-weight:650}
-.who .sep{opacity:.5}
+.offl.on{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+
 /* ---- form parts ---- */
-.x h2.st{font:650 22px/28px var(--f-display);letter-spacing:-.02em;padding:4px 4px 2px}
-.x .sn{display:block;padding:8px 4px 0;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.x2{display:grid;gap:8px}
+.x2>*{min-width:0}
 .fld input[type=date]{-webkit-appearance:none;appearance:none}
 .fld input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
 [data-theme=dark] .fld input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1)}
-.wellq{display:flex;gap:8px;align-items:center}
-.wellq .seg{flex:1}
-.ch button{min-height:34px}
+.well .hrow .ch{margin:0 0 2px}
+.bad>.seg{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent)}
+#l-sex .req{margin-left:3px}
+.tb{min-width:44px}
 .swr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:6px 0;border-top:1px solid var(--rule);width:100%;text-align:left}
 .swr:first-of-type{border-top:0}
 .swr b{display:block;font:500 16px/20px var(--f-ui)}
@@ -602,7 +605,7 @@ h3+.pr{border-top:0}
 .chip[aria-pressed=true]{background:var(--lens);color:var(--on-lens);font-weight:650;box-shadow:none}
 .chip[aria-pressed=true] .i{width:16px;opacity:1}
 .chip:focus-visible{outline-offset:2px}
-.chip[aria-pressed=true]:focus-visible{outline-color:var(--focus)}
+.chip.use{margin-top:8px;color:var(--ink);font-weight:650}
 .ban{display:grid;gap:8px}
 .ban:empty{display:none}
 .bn{display:flex;gap:8px;border-radius:16px;padding:12px 16px;background:var(--well);box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--c) 62%,transparent);font-size:14px;line-height:20px;text-wrap:pretty;animation:drop var(--t-move) cubic-bezier(.22,1,.36,1)}
@@ -614,14 +617,14 @@ h3+.pr{border-top:0}
 .sig p{position:absolute;left:24px;bottom:16px;font:400 12px/16px var(--f-ui);color:var(--ink-2);pointer-events:none}
 .sig.bad{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent)}
 .sig:focus-visible{outline-offset:2px}
-.rv{display:grid;gap:8px}
 .rv .kv b{font-weight:500}
-/* the journey chart: today's weight, the path ahead dashed, the goal and its date (the client page's "path ahead") */
+/* the path chart in the review: today's weight, the path ahead, the goal and its date. A pace past the recommendation draws in the flag colour, the recommended path beside it */
 .jc{display:block;width:100%;overflow:visible}
 .jc .ax{stroke:var(--rule);stroke-width:1}
 .jc .pa{fill:none;stroke:var(--lens);stroke-width:2;stroke-linecap:round;stroke-dasharray:.012 .028}
 .jc .pa.hot{stroke:var(--flag)}
 .jc .rec{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:2 5;opacity:.7}
+.jc circle.rec{fill:var(--ink-2);stroke:none;opacity:.7}
 .jc .dt{fill:var(--lens)}
 .jc .gl{fill:var(--g2f);stroke:var(--lens);stroke-width:2}
 .jc .gl.hot{stroke:var(--flag)}
@@ -629,7 +632,7 @@ h3+.pr{border-top:0}
 .jc text.b{fill:var(--ink);font-weight:650}
 .jc .wipe{transition:width calc(700ms*var(--k)) var(--out)}
 .jnote{font:400 14px/20px var(--f-ui);color:var(--ink-2);text-wrap:pretty}
-/* the step control (A on desktop; C's parts on the phone) */
+/* the step control: five names under the title, from 1024 px */
 .steps{display:none}
 .steps button{gap:6px;min-height:36px;padding:0 14px;font-size:14px}
 .steps button[aria-disabled=true]{opacity:.45;cursor:default}
@@ -639,228 +642,49 @@ h3+.pr{border-top:0}
 .toast .i{width:18px;height:18px;stroke-width:2.4}
 .loading .x .well,.loading .x .fld{pointer-events:none}
 
-/* ---- A: the card that fills in. The client's own glass card stands beside the form and takes each answer as it is given ---- */
-.cc .av{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--lens);color:var(--on-lens);font:650 16px/1 var(--f-display);transition:opacity var(--t-move)}
-.cc .av.none{background:var(--field);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--rule)}
-.cc .hn{font-size:22px;line-height:28px}
-.cc .slot{color:var(--ink-2);font-weight:500}
-.cc .big{display:flex;align-items:baseline;gap:6px;margin-top:14px;font:650 40px/44px var(--f-display);letter-spacing:-.02em}
-.cc .big small{font:500 14px/20px var(--f-ui);letter-spacing:0;color:var(--ink-2)}
-.cc .big .slot{font-size:16px;line-height:24px;font-family:var(--f-ui);letter-spacing:0;font-weight:400}
-.cc .lines{display:grid;gap:4px;margin-top:10px}
-.cc .lines .kind{font-size:14px;line-height:20px;align-items:flex-start}
-.cc .lines .kind .i{margin-top:2px}
-.cc .fx{margin-top:12px}
-.cc .sgn{display:flex;align-items:center;gap:8px;margin-top:10px;font:500 14px/20px var(--f-ui)}
-.cc .sgn>svg{width:72px;height:28px;fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.fly{position:absolute;z-index:40;pointer-events:none;margin:0}
-
-/* ---- B: a deck of five. One step is one card; a finished card is thrown to the pile and can be pulled back ---- */
-.pile{display:flex;align-items:center;gap:8px;margin:0 0 12px}
-.pile button{position:relative;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:650 14px/1 var(--f-display);color:var(--ink-2);--tint:var(--g1);--sh:none}
-.pile button[aria-current=step]{color:var(--on-lens);background:var(--lens);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45)}
-.pile button.done{color:var(--ink)}
-.pile button[aria-disabled=true]{opacity:.5;cursor:default}
-.pile .i{width:18px;height:18px;stroke-width:2.4}
-.pile .ln{flex:1;height:2px;border-radius:1px;background:var(--rule);position:relative;overflow:hidden}
-.pile .ln::after{content:"";position:absolute;inset:0;background:var(--lens);transform:scaleX(var(--p,0));transform-origin:left;transition:transform var(--t-lay) var(--sp-lay)}
-.stack{position:relative;padding-bottom:20px}
-.stack .gh{position:absolute;left:0;right:0;bottom:20px;height:120px;border-radius:28px;transform-origin:50% 100%;transition:transform var(--t-card) var(--sp-card),opacity var(--t-move);pointer-events:none}
-.stack .gh1{transform:translateY(10px) scale(.955)}
-.stack .gh2{transform:translateY(20px) scale(.91);opacity:.7}
-.stack .gh.out{opacity:0;transform:translateY(0) scale(1)}
-.stack #main{z-index:2}
-.ans h3{font:500 12px/16px var(--f-ui);color:var(--ink-2);margin-bottom:6px}
-.ans .stamp{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);margin:0 -8px;min-height:56px;padding:6px 8px;border-radius:12px;text-align:left;border-top:1px solid var(--rule)}
-.ans .stamp:first-of-type{border-top:0}
-.ans .stamp span{flex:1;min-width:0}
-.ans .stamp b{display:block;font:500 16px/20px var(--f-ui)}
-.ans .stamp small{display:block;font:400 12px/16px var(--f-ui);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ans .stamp>.i{width:18px;height:18px;stroke-width:2.4}
-.ans .stamp.todo{color:var(--ink-2)}
-.ans .stamp.todo b{font-weight:400}
-.ans .stamp[aria-disabled=true]{cursor:default}
-@media (hover:hover){.ans .stamp:not([aria-disabled=true]):hover{background:var(--hover)}}
-.ans .stamp.land{animation:land var(--t-card) var(--sp-card)}
-@keyframes land{from{transform:translateX(-28px) rotate(-3deg);opacity:0}}
-
-/* ---- C: one page along the journey line. No steps to turn: five parts on one page, the weight journey pinned above them ---- */
-.jr{position:sticky;top:0;z-index:6;padding:16px 20px 12px}
-.jr .jt{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.jr .hn{font-size:28px;line-height:32px}
-.jr .jg{text-align:right;font:650 14px/20px var(--f-ui)}
-.jr .jg small{display:block;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
-.jr .lines{display:grid;gap:2px;margin-top:6px}
-.jr .lines .kind{font-size:13px;line-height:18px;align-items:flex-start}
-.jr .lines .kind .i{margin-top:1px}
-.jr .steps{display:flex;margin-top:8px}
-.jr .steps button{flex:1 1 0;padding:0 2px;font-size:12px;min-height:30px;gap:4px}
-.jr .steps .i{width:12px;height:12px}
+/* ---- the working: Tools' results pane (shared 9.34), holding the calculation line by line. Each line is a way back to the step that sets it ---- */
 .res .bk{position:absolute;inset:1px;border-radius:inherit;background:var(--bar);opacity:0;transition:opacity var(--t-move);pointer-events:none}
 .res.stuck .bk{opacity:1}
-.parts{display:grid;gap:12px}
-.part{scroll-margin-top:230px}
-.part h2{display:flex;align-items:center;gap:10px;padding:4px 4px 2px;font:650 22px/28px var(--f-display);letter-spacing:-.02em}
-.part h2 i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:650 13px/1 var(--f-display);font-style:normal;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink-2);transition:background-color var(--t-move),color var(--t-move)}
-.part.done h2 i{background:var(--lens);color:var(--on-lens);box-shadow:none}
-.part h2 i .i{width:14px;height:14px;stroke-width:2.6}
-.scrub{display:none}
-
-.x2{display:grid;gap:8px}
-.x2>*{min-width:0}
-.offl.on{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
-.ch .thumb{transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui),opacity var(--t-move)}
-[data-dir=c] #main{overflow:visible}
-.well .hrow .ch{margin:0 0 2px}
-.cc .big,.jr .hn,.ans .hn{font-variant-numeric:normal}
-.bad>.seg{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--flag) 62%,transparent)}
-#l-sex .req{margin-left:3px}
-.jc circle.rec{fill:var(--ink-2);stroke:none;opacity:.7}
-.cc .hm{min-width:0}
-.cc .hsb b{font-weight:650;color:var(--ink)}
-@media (max-width:1023px){
-  [data-dir=a] .cc.open{position:relative}
-  [data-dir=a] .cc{padding:12px 8px 12px 16px}
-  [data-dir=a] .cc .av{width:40px;height:40px;font-size:14px}
-  [data-dir=a] .cc .hn{font-size:20px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  [data-dir=a] .cc.open .hn{white-space:normal;overflow-wrap:anywhere}
-  [data-dir=a] .cc .fold>div>.big{margin-top:10px}
-  [data-dir=a] .cc{position:sticky;top:0;z-index:6}
-  [data-dir=a] .cc .big{font-size:28px;line-height:32px;margin-top:0}
-  [data-dir=a] .cc .hero{min-height:56px}
-  [data-dir=b] .ans{display:none}
-  .jr .jc{margin-top:4px}
-  .dlg,.scrim2{position:fixed}
-}
-@media (max-width:359px){.chip{padding:0 10px}.jr .hn{font-size:24px;line-height:28px}}
-@media (min-width:1024px){
-  .head{gap:12px;max-width:1040px}
-  .bar .a-go{margin-left:auto}
-  [data-dir=b] .head{max-width:964px}
-  [data-dir=c] .head{max-width:min(760px,100% - 190px)}
-  .head #bX{order:9}
-  .head .savec{margin-left:auto;font-size:14px}
-  .who{font-size:16px;line-height:24px;min-height:24px;margin:0}
-  .deck{max-width:1040px;margin-top:16px}
-  .steps{display:inline-flex;margin-top:12px}
-  .toast{bottom:32px;left:calc(248px + min(520px,(100vw - 264px)/2))}
-  .well{padding:16px}
-  /* A */
-  [data-dir=a] .cc{padding:24px}
-  [data-dir=a] .cc .hero{display:flex;align-items:center;gap:12px}
-  /* B: the stack, then the pile of answers beside it */
-  [data-dir=b] .pile{display:none}
-  [data-dir=b] .deck{max-width:980px;grid-template-columns:minmax(0,600px) 340px;gap:0 24px}
-  [data-dir=b] .ans{grid-area:1/2;position:sticky;top:0;padding:24px}
-  [data-dir=b] .stack .gh{height:160px}
-      /* C: one column, 760 at most, the scrubber beside it; open sky past it */
-  [data-dir=c] .deck{display:block;max-width:min(760px,100% - 190px)}
-  [data-dir=c] .jr{padding:20px 24px 16px}
-  [data-dir=c] .jr .hn{font-size:40px;line-height:44px}
-  [data-dir=c] .jr .steps{display:none}
-  [data-dir=c] .lc{display:block;margin-top:12px}
-  .part{scroll-margin-top:270px}
-  [data-dir=c] .scrub{display:grid;gap:2px;position:absolute;left:calc(min(760px,100% - 190px) + 20px);top:112px;width:170px}
-  .scrub button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:12px;font:500 14px/20px var(--f-ui);color:var(--ink-sky);text-align:left;opacity:.75;transition:opacity var(--t-move)}
-  .scrub button i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:650 12px/1 var(--f-display);font-style:normal;box-shadow:inset 0 0 0 1.5px currentColor}
-  .scrub button.done i{background:var(--lens);color:var(--on-lens);box-shadow:none}
-  .scrub button i .i{width:12px;height:12px;stroke-width:2.8}
-  .scrub button[aria-current=true]{opacity:1;font-weight:650}
-  .scrub button.bad i{box-shadow:inset 0 0 0 1.5px var(--flag);color:var(--flag)}
-}
-@media (min-width:1024px) and (max-width:1279px){[data-dir=c] .scrub{display:none}[data-dir=c] .jr .steps{display:flex}[data-dir=c] .deck{max-width:760px}}
-.tb{min-width:44px}
-
-/* ================= round two: D the conversation, E the file and its readiness, F the working, shown ================= */
-.chip.use{margin-top:8px;color:var(--ink);font-weight:650}
-/* ---- D ---- */
-.mean{padding:14px 20px}
-.mean p{font-size:15px;line-height:22px;text-wrap:pretty}
-.mean b{font-weight:650;white-space:nowrap}
-.mean .lines{display:grid;gap:2px;margin-top:6px}
-.mean .lines:empty{display:none}
-.mean .lines .kind{font-size:13px;line-height:18px;align-items:flex-start}
-.mean .lines .kind .i{margin-top:1px}
-.thread{display:grid;margin:0 0 2px;padding:0 4px 4px;border-bottom:1px solid var(--rule)}
-.tl{min-height:44px;padding:4px 8px}
-.tl small{font-size:12px;line-height:16px;color:var(--ink-2)}
-.lr.tl b{font:500 14px/20px var(--f-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tl>.i{width:16px;height:16px}
-.x h2.dq{font-size:24px;line-height:30px;text-wrap:balance;padding-top:0}
-.dq:focus{outline:0}
-.dh{padding:0 4px}
-.dqb{padding-top:6px}
-.dqb #g-hu{justify-self:start;display:inline-flex}
-.dqb #g-hu button{min-width:64px}
-.dqb>.well{padding:8px 16px 12px}
-/* ---- E ---- */
-.rw{padding:8px 12px}
-.rw.on{padding-bottom:12px}
-.rw h2{font:inherit}
-.rh{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:4px;border-radius:16px;text-align:left}
-.rh>i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:650 13px/1 var(--f-display);font-style:normal;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink-2);transition:background-color var(--t-move),color var(--t-move)}
-.rw.done .rh>i{background:var(--lens);color:var(--on-lens);box-shadow:none}
-.rh>i .i{width:14px;height:14px;stroke-width:2.6}
-.rh span{flex:1;min-width:0}
-.rh b{display:block;font:650 18px/24px var(--f-display);letter-spacing:-.01em}
-.rh small{display:block;font:400 13px/18px var(--f-ui);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rh em{flex:none;font:500 13px/18px var(--f-ui);font-style:normal;color:var(--ink-2);white-space:nowrap}
-.rw.done .rh em{color:var(--ink)}
-.rh>.i{color:var(--ink-2);transition:transform var(--t-ui) var(--sp-ui)}
-.rw.on .rh>.i{transform:rotate(180deg)}
-.rh:focus-visible{outline-offset:-2px}
-@media (hover:hover){.rh:hover{background:var(--hover)}}
-.mt{padding:14px 16px}
-.mt .mrow{display:flex;align-items:center;gap:16px}
-.mt .rt{font-size:22px;line-height:28px;font-variant-numeric:normal}
-.mt .hsb b{font-weight:650;color:var(--ink)}
-.mt .lines{display:grid;gap:4px;margin-top:8px}
-.mt .lines:empty{display:none}
-.mt .lines .kind{font-size:14px;line-height:20px;align-items:flex-start}
-.mt .lines .kind .i{margin-top:2px}
-#rNeed{display:none}
-.ring{flex:none;position:relative;width:56px;height:56px}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:5;stroke:var(--arc)}
-.ring .arc{stroke:var(--lens);stroke-linecap:round;transition:stroke-dashoffset calc(600ms*var(--k)) var(--out)}
-.ring b{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:19px;font:650 18px/1 var(--f-display)}
-.ring b small{font:500 11px/1 var(--f-ui);color:var(--ink-2)}
-[data-dir=e] #main{overflow:visible}
-/* ---- F ---- */
 .wk .hn{font-variant-numeric:normal}
 .lr.wr{min-height:48px;margin:0;width:100%;padding:6px 0;border-radius:0;border-top:1px solid var(--rule)}
 .lr.wr:first-child{border-top:0}
 .lr.wr b{font:500 15px/20px var(--f-ui)}
-.wr em{flex:none;font:500 15px/20px var(--f-ui);font-style:normal;white-space:nowrap}
+.wr em{flex:none;font:500 15px/20px var(--f-ui);font-style:normal;white-space:nowrap;transition:color var(--t-move)}
+.wr em .roll{font-weight:inherit}
+.wr.wait em{color:var(--ink-2)}
+.wr.sum{border-top-color:color-mix(in srgb,var(--ink) 38%,transparent)}   /* a total: the rule above it is the ledger's */
 .wr.cur b,.wr.cur em{font-weight:650}
+.wr.low em{color:var(--flag)}
 .wr[aria-disabled=true]{cursor:default}
+.lr.wr:focus-visible{outline-offset:2px;border-radius:8px}
+@media (hover:hover){.lr.wr:not([aria-disabled=true]):hover{background:var(--hover)}}
 .wk .lines{display:grid;gap:4px;margin-top:10px}
 .wk .lines:empty{display:none}
 .wk .lines .kind{font-size:14px;line-height:20px;align-items:flex-start}
 .wk .lines .kind .i{margin-top:2px}
-@media (max-width:1023px){
-  [data-dir=f] .wk{position:sticky;top:0;z-index:6}
-  [data-dir=f] .wk.open{position:relative}
-  [data-dir=f] .wk .hero{min-height:56px}
-  [data-dir=f] .wk .fold>div{padding-top:8px}
-}
-@media (min-width:1024px){
-  [data-dir=d] .head{max-width:640px}
-  [data-dir=d] .deck{display:block;max-width:640px}
-  [data-dir=d] .mean{position:relative;grid-area:auto;padding:16px 24px;margin-bottom:12px}
-  [data-dir=d] .lc{display:block}
-  .x h2.dq{font-size:28px;line-height:34px}
-  [data-dir=e] .mt{padding:24px}
-  [data-dir=e] #rNeed{display:block;margin-top:12px}
-  [data-dir=f] .wk{padding:24px}
-  [data-dir=f] .wk .hn{font-size:40px;line-height:44px}
-}
-/* D on a desktop with a keyboard: a choice shows its number key */
-@media (hover:hover) and (min-width:1024px){
-  [data-dir=d] .dqb .seg:not(#g-hu){counter-reset:k}
-  [data-dir=d] .dqb .seg:not(#g-hu) button::before{counter-increment:k;content:counter(k);display:grid;place-items:center;width:18px;height:18px;border-radius:5px;font:500 11px/1 var(--f-ui);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--rule)}
-}
 
+@media (max-width:1023px){
+  .wk{position:sticky;top:0;z-index:6}
+  .wk.open{position:relative}
+  .wk .hero{min-height:56px}
+  .wk .fold>div{padding-top:8px}
+  .dlg,.scrim2{position:fixed}
+}
+@media (max-width:359px){.chip{padding:0 10px}}
+@media (min-width:1024px){
+  .head{gap:12px;max-width:1040px}
+  .head #bX{order:9}
+  .head .savec{margin-left:auto;font-size:14px}
+  .who{font-size:16px;line-height:24px;min-height:24px;margin:0}
+  .steps{display:inline-flex;margin-top:12px}
+  .deck{max-width:1040px;margin-top:16px}
+  .bar .a-go{margin-left:auto}
+  .well{padding:16px}
+  .toast{bottom:32px;left:calc(248px + min(520px,(100vw - 264px)/2))}
+  .wk{padding:24px}
+  .wk .hn{font-size:40px;line-height:44px}
+  .wk .fold>div{padding-top:12px}
+}
 </style>
 </head>
 
@@ -910,7 +734,7 @@ h3+.pr{border-top:0}
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13"/></symbol>
 <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 5.500h14M5 10.500h14M5 15.500h8"/></symbol>
 </defs></svg>
-<div class="app no-t focus" id="app" data-dir="a">
+<div class="app no-t focus" id="app">
   <span class="brand" aria-hidden="true">GymOS</span>
   <main class="col t" id="col" aria-labelledby="ttl">
     <div id="scroll">
@@ -923,7 +747,6 @@ h3+.pr{border-top:0}
       <div class="offl" id="offl" role="status"><div><p><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>Draft resumed, saved 2 days ago. The signature is taken again at the end.</span></p></div></div>
       <div id="stage"></div>
     </div>
-    <nav class="scrub" id="scrub" aria-label="Parts"></nav>
   </main>
   <section class="standin" id="standin" hidden></section>
   <nav class="dock seg glass g2 no-t" aria-label="Main" id="dock">
@@ -947,7 +770,6 @@ h3+.pr{border-top:0}
   <button aria-expanded="false" aria-controls="pp" aria-label="Prototype controls">proto</button>
   <div class="pp" id="pp" hidden>
     <b>prototype controls</b>
-    <button data-p="dir">Direction: A</button>
     <button data-p="theme">Theme: light</button>
     <button data-p="replay">Replay entrance</button>
     <button data-p="loading" aria-pressed="false">State: loading a draft</button>
@@ -955,14 +777,16 @@ h3+.pr{border-top:0}
     <hr>
     <b>the form</b>
     <button data-p="empty">Start again, empty</button>
-    <button data-p="fill">Fill this step (C, E: the next part)</button>
+    <button data-p="fill">Fill this step</button>
     <button data-p="all">Fill everything, go to Review</button>
     <button data-p="invalid">Continue with problems</button>
     <button data-p="sign">Sign / clear the signature</button>
     <button data-p="long" aria-pressed="false">A long name</button>
+    <button data-p="open">Phone: open or fold the working</button>
     <hr>
     <b>goal and safety</b>
     <button data-p="goal">Goal: none</button>
+    <button data-p="maintain">Maintain, no target yet</button>
     <button data-p="floor" aria-pressed="false">Below the sex floor</button>
     <button data-p="beyond" aria-pressed="false">Beyond the recommended pace</button>
     <button data-p="med" aria-pressed="false">The medical gate</button>
@@ -1021,7 +845,6 @@ function num(el,v,cut){if(!el)return;v=String(v);const old=el.dataset.v;if(old==
   $$('span',el).forEach(s=>s!==prev&&s.remove());el.prepend(nx);
   anim(prev,[{transform:'none',opacity:1},{transform:`translateY(${dir*80}%)`,opacity:0}],{dur:200,ease:IN,fill:'both'}).then(()=>prev.remove());
   anim(nx,[{transform:`translateY(${-dir*80}%)`,opacity:0},{transform:'none',opacity:1}],{dur:260})}
-const grow=e=>anim(e,[{height:'0px',opacity:0},{height:e.offsetHeight+'px',opacity:1}],SP.layout);
 /* a slot's words change: the new words rise in on the layout spring */
 function put(el,html,key=html){if(!el||el.dataset.key===key)return;const first=el.dataset.key===undefined;el.dataset.key=key;el.innerHTML=html;if(!first&&ready)anim(el,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],SP.layout)}
 
@@ -1081,8 +904,6 @@ function check(n){const d=S.d,e={};
   if(n==3){if(!d.goal)e.goal='Choose a goal';const t=P(d.tw);if(t==null||!(t>=20&&t<=400))e.tw='Enter a target weight'}
   if(n==5&&!d.sig)e.sig="The client's signature is needed";
   return e}
-const STEP_OF={name:1,sex:1,dob:1,phone:1,email:1,h:2,w:2,act:2,waist:2,chest:2,hip:2,armL:2,armR:2,thighL:2,thighR:2,goal:3,tw:3,sig:5};
-const LBL={name:'Name',sex:'Sex',phone:'WhatsApp number',email:'Email',h:'Height',w:'Weight',act:'Activity',goal:'Goal',tw:'Target weight',sig:'Signature'};
 
 /* ---- form parts ---- */
 const REQ='<i class="req" aria-hidden="true">*</i>';
@@ -1118,7 +939,6 @@ function stepHTML(n){const d=S.d,e=S.err;
     <div class="x">${well('life','food','Religious and lifestyle',`<div class="chips" role="group" aria-labelledby="hw-life">${LIFE.map(a=>chip('diet','religious:'+a,rl(a))).join('')}</div>`)}
     ${well('pref','heart','Preferred foods',`<div class="chips" role="group" aria-labelledby="hw-pref">${FOODS.map(f=>chip('pref',f,f)).join('')}</div><p class="hlp" style="margin-top:4px">The planner picks these more often.</p>`)}</div></div>`;
   return reviewHTML()}
-const sums=()=>{const d=S.d;return [d.name?`${esc(d.name)}${d.sex?' · '+(d.sex=='F'?'Female':'Male'):''}`:'',[hCm()?N1.format(hCm())+' cm':'',d.w?d.w+' kg':'',(ACT.find(x=>x[0]==d.act)||[])[1]].filter(Boolean).join(' · '),d.goal?`${GOALS.find(x=>x[0]==d.goal)[1]}${d.tw?' to '+d.tw+' kg':''}`:'',[...d.diet.map(rl),...d.pref].join(', ')||'No restrictions',d.sig?'Signed':'']};
 function sumRows(n){const d=S.d,p=PV(),a=ACT.find(x=>x[0]==d.act),g=GOALS.find(x=>x[0]==d.goal),h=hCm();
   if(n==1)return [['Name',esc(d.name)],['Sex',d.sex=='F'?'Female':'Male'],['Date of birth',d.dob?fdate(new Date(d.dob+'T00:00:00Z'))+` · ${p?p.age:''} yr`:'Not given. Targets assume age 30'],['WhatsApp',esc(d.phone)],...(d.email?[['Email',esc(d.email)]]:[])];
   if(n==2)return [['Height',d.hu=='cm'?`${N1.format(h)} cm`:`${d.hft} ft ${d.hin||0} in`],['Weight',`${d.w} kg`],['Activity',a?a[1]:''],...MEAS.filter(([k])=>d[k]).map(([k,t])=>[t,d[k]+' cm'])];
@@ -1128,9 +948,6 @@ function sumRows(n){const d=S.d,p=PV(),a=ACT.find(x=>x[0]==d.act),g=GOALS.find(x
 const sigHTML=()=>`<section class="well" id="w-sig" aria-labelledby="hw-sig"><div class="hrow"><h3 id="hw-sig">${ic('edit')}Signature${REQ}</h3><button type="button" class="tb" data-press="in" data-e="clear">Clear</button></div>
     <div class="sig${S.err.sig?' bad':''}" id="sig" tabindex="0" role="img" aria-label="Signature pad. The client signs here with a finger or the mouse." aria-describedby="m-sig"><canvas></canvas><p>${esc(first())} signs here</p></div>${msg('sig')}</section>`;
 function reviewHTML(){const d=S.d,p=PV(),card=(n,icn,t)=>`<section class="well" aria-labelledby="hr-${n}"><div class="hrow"><h3 id="hr-${n}">${ic(icn)}${t}</h3><button type="button" class="tb" data-press="in" data-e="edit" data-n="${n}" aria-label="Edit ${t.toLowerCase()}">Edit</button></div><ul class="kv">${sumRows(n).map(([a,b])=>`<li><span>${a}</span><b class="num">${b}</b></li>`).join('')}</ul>${n==3?`<div class="fx" style="margin-top:8px" data-chart="96"></div>`:''}</section>`;
-  if(S.dir=='e')return `<div class="x2">${sigHTML()}</div><div id="sErr"></div>`;
-  if(S.dir=='c')return `<div class="x2"><section class="well" aria-labelledby="hr-c"><h3 id="hr-c">${ic('doc')}What ${esc(first())} is signing</h3><ul class="kv" id="cRv"></ul><div class="ban" id="ban5" style="margin-top:8px">${banHTML()}</div></section>${sigHTML()}</div><div id="sErr"></div>`;
-  if(S.dir=='a'||S.dir=='d'){const sm=sums();return `<div class="x2"><section class="well" aria-labelledby="hr-a"><h3 id="hr-a">${ic('doc')}${S.dir=='a'?'Read the card with':'What '+esc(first())+' is signing'}${S.dir=='a'?' '+esc(first()):''}</h3>${[1,2,3,4].map(n=>`<button type="button" class="lr" data-press="in" data-e="edit" data-n="${n}" aria-label="Edit ${STEPS[n-1].toLowerCase()}"><span><b>${STEPS[n-1]}</b><small>${sm[n-1]}</small></span><span style="flex:none;font-weight:650;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px">Edit</span></button>`).join('')}</section>${sigHTML()}</div><div id="sErr"></div>`}
   return `<div class="x2">${card(1,'user','Client')}${card(2,'scale','Body and activity')}${card(3,'target','Goal')}<div class="ban" id="ban5">${banHTML()}</div>${card(4,'food','Diet')}${sigHTML()}</div><div id="sErr"></div>`}
 
 /* ---- the journey chart: today's weight, the path ahead, the goal and its date. A pace past the recommendation draws in the flag colour, with the recommended path beside it ---- */
@@ -1178,146 +995,46 @@ function setSave(s){S.save=s;const el=$('#save');el.className='savec'+(s=='faile
   el.innerHTML=s=='saving'?'<i class="dot" aria-hidden="true"></i><span>Saving<span class="sr"> the draft</span>…</span>':s=='saved'?`${ic('check')}<span><span class="sr">Draft </span>Saved</span>`:s=='failed'?`${ic('warn')}<span><span class="sr">Draft </span>Not saved</span><button type="button" data-e="resave">Retry</button>`:''}
 function save(now){if(S.view!='form'||S.mode!='ok')return;clearTimeout(saveT);saveT=setTimeout(()=>{setSave('saving');saveT=setTimeout(()=>{if(S.savefail){setSave('failed');$('#alertR').textContent='The draft was not saved. Everything you entered is still here.'}else setSave('saved')},S.slowsave?3000:T(600))},now?0:T(700))}
 
-
-/* ================= round two: D, E, F ================= */
 /* a small default the coach confirms, from an answer already given (never sex, activity or goal): Maintain's target is today's weight */
-const useHTML=()=>{const d=S.d;return 'def'.includes(S.dir)&&d.goal=='MAINTAIN'&&P(d.w)&&!d.tw?`<button type="button" class="chip use" data-press="in" data-e="usew">Hold at ${esc(d.w)} kg</button>`:''};
-const cap=t=>t[0].toUpperCase()+t.slice(1);
-/* ---- D: the conversation. One question at a time; the next one depends on the last answer; what is answered folds into one line per chapter ---- */
-const pick=(n,sels,strip)=>{const t=document.createElement('div');t.innerHTML=stepHTML(n);return sels.map(q=>{const e=t.querySelector(q);if(!e)return '';if(strip)$$('h3,.sub',e).forEach(x=>x.remove());return e.outerHTML}).join('').replace(/aria-labelledby="(hw|l)-[a-z]+"/g,'aria-labelledby="stT"').replace('<span>How active is the client in a normal week?</span>','')};
-const QS=[
-  {k:'name',s:1,q:()=>'Who is the new client?',b:()=>pick(1,['#f-name'])},
-  {k:'sex',s:1,q:()=>`What is ${first()}'s sex?`,h:'It sets the calorie formula and the safe minimum.',b:()=>pick(1,['#f-sex'],1)},
-  {k:'dob',s:1,opt:1,keys:[],q:()=>`When was ${first()} born?`,b:()=>pick(1,['#f-dob'])},
-  {k:'phone',s:1,q:()=>`What is ${first()}'s WhatsApp number?`,b:()=>pick(1,['#f-phone'])},
-  {k:'email',s:1,opt:1,q:()=>`An email for ${first()}?`,b:()=>pick(1,['#f-email'])},
-  {k:'h',s:2,q:()=>`How tall is ${first()}?`,b:()=>pick(2,['#g-hu','#f-h'])},
-  {k:'w',s:2,q:()=>`What does ${first()} weigh today?`,b:()=>pick(2,['#f-w'])},
-  {k:'meas',s:2,opt:1,keys:MEAS.map(m=>m[0]),q:()=>'Any tape measurements today?',b:()=>pick(2,['#b-meas .fg'])},
-  {k:'act',s:2,q:()=>`How active is ${first()} in a normal week?`,b:()=>pick(2,['#w-act'],1)},
-  {k:'goal',s:3,q:()=>`What is ${first()}'s goal?`,b:()=>pick(3,['#f-goal'])},
-  {k:'tw',s:3,q:()=>S.d.goal=='MAINTAIN'?'Which weight should it hold?':`What weight is ${first()} aiming for?`,b:()=>pick(3,['#f-tw'])+useHTML()},
-  {k:'pace',s:3,keys:[],q:()=>S.d.goal=='MAINTAIN'?'How many calories a day?':'How fast?',b:()=>pick(3,['#g-rate','#gV','#sl','#gE','#gH','#ban'])},
-  {k:'med',s:3,opt:1,keys:[],q:()=>'Anything medical to note?',b:()=>pick(3,['#w-med'],1)},
-  {k:'al',s:4,opt:1,keys:[],q:()=>'Any severe allergies?',b:()=>pick(4,['#w-al'],1)},
-  {k:'life',s:4,opt:1,keys:[],q:()=>'Any religious or lifestyle rules?',b:()=>pick(4,['#w-life'],1)},
-  {k:'pref',s:4,opt:1,keys:[],q:()=>`Which foods does ${first()} like?`,b:()=>pick(4,['#w-pref'],1)},
-  {k:'sig',s:5,q:()=>`Read it back with ${first()}, then sign.`,b:()=>reviewHTML()}];
-const qIdx=k=>QS.findIndex(q=>q.k==k);
-const dEmpty=q=>{const d=S.d;return ({name:!d.name.trim(),sex:!d.sex,dob:!d.dob,phone:!d.phone.trim(),email:!d.email.trim(),h:hCm()==null,w:!d.w.trim(),meas:!MEAS.some(([k])=>d[k]),act:!d.act,goal:!d.goal,tw:!d.tw.trim(),pace:false,med:!d.cond.trim()&&!d.clear&&!d.preg,al:!d.diet.some(c=>c.startsWith('allergen')),life:!d.diet.some(c=>c.startsWith('religious')),pref:!d.pref.length,sig:!d.sig})[q.k]};
-const dStepIdx=n=>{if(n>=5)return QS.length-1;const i=QS.findIndex(q=>q.s==n&&!q.opt&&dEmpty(q));return i<0?QS.findIndex(q=>q.s==n):i};
-const dWord=()=>{const q=QS[S.q];return q.k=='sig'?'Create client':S.back&&QS[S.q+1].s!=q.s?'Back to review':q.opt&&dEmpty(q)?'Skip':'Continue'};
-function dHTML(){const q=QS[S.q],inStep=QS.filter(x=>x.s==q.s),sm=sums(),rows=q.k=='sig'?'':[1,2,3,4].filter(n=>n<q.s).map(n=>`<button type="button" class="lr tl" data-press="in" data-go="${n}" aria-label="Edit ${STEPS[n-1].toLowerCase()}"><span><small>${STEPS[n-1]}</small><b>${sm[n-1]||'Nothing yet'}</b></span>${ic('edit')}</button>`).join('');
-  return `<div class="x">${rows?`<div class="thread">${rows}</div>`:''}<span class="sn">${STEPS[q.s-1]}${inStep.length>1?` · ${inStep.indexOf(q)+1} of ${inStep.length}`:''}</span><h2 class="st dq" id="stT" tabindex="-1">${esc(q.q())}</h2>${q.h?`<p class="jnote dh">${q.h}</p>`:''}<div id="sErr"></div><div class="x dqb" data-q="${q.k}">${q.b()}</div></div>`}
-const dFocus=()=>{const nw=main.lastElementChild,f=mqDesk.matches&&nw&&($('.dqb input:not([type=range]),.dqb textarea',nw)||$('.dqb .seg:not(#g-hu) button,.dqb .adh [tabindex="0"],.dqb .chip,.dqb .swr',nw));($('#sum')||f||$('#stT')).focus({preventScroll:true})};
-function dGo(i,dir=1,o={}){S.q=i;S.qmax=Math.max(S.qmax||0,i);S.step=QS[i].s;S.max=Math.max(S.max,S.step);if(!o.keepErr)S.err={};save(true);swapA(dHTML(),dir);bar.innerHTML=barHTML();hydrate();sync();scroll.scrollTo({top:0,behavior:S.rm?'auto':'smooth'});say(QS[i].q());
-  setTimeout(dFocus,S.rm?0:T(180))}
-function dNext(){const q=QS[S.q],all=check(q.s),keys=q.keys||[q.k],e=Object.fromEntries(Object.entries(all).filter(([k])=>keys.includes(k))),ks=Object.keys(e);
-  if(ks.length){S.err=e;rerender();focusKey(ks[0]);$('#alertR').textContent=ks.map(k=>e[k]).join('. ')+'.';return}
-  if(q.k=='sig')return create();let i=S.q+1;if(S.back&&QS[i].s!=q.s){S.back=0;i=QS.length-1}dGo(i,1)}
-function dBack(){if(S.q>0)dGo(S.q-1,-1)}
-/* the "what this means" line: the numbers as a sentence, from the same look-up */
-function meaning(){const d=S.d,p=PV();if(!p)return '';const nm=esc(first()),a=ACT.find(x=>x[0]==d.act);
-  if(p.kcal==null)return `${cap(nm)} burns about <b>${NF.format(p.tdee)} kcal</b> a day: ${NF.format(p.bmr)} at rest, the rest from ${/^[aeiou]/i.test(a[1])?'an':'a'} ${a[1].toLowerCase()} week.${d.dob?'':' Age is taken as 30.'}`;
-  const diff=p.kcal-p.tdee;return `<b>${NF.format(p.kcal)} kcal</b> and <b>${p.protein} g protein</b> a day${diff?`: ${NF.format(Math.abs(diff))} ${diff<0?'under':'over'} the ${NF.format(p.tdee)} ${nm} burns`:`: what ${nm} burns`}.${p.date?` ${esc(d.tw)} kg around <b>${fdate(p.date)}</b>, ${eta(p.weeks).toLowerCase()}.`:''}`}
-/* ---- E: the file and its readiness. Five rows in any order; a finished row folds to one line; the button always names the next missing answer ---- */
-const REQK=['name','sex','phone','h','w','act','goal','tw'];
-const missing=()=>[1,2,3].flatMap(n=>Object.keys(check(n)).filter(k=>REQK.includes(k)).map(k=>[k,LBL[k],n]));
-const wrong=()=>[1,2,3].flatMap(n=>Object.keys(check(n)).filter(k=>!REQK.includes(k)).map(k=>[k,LBL[k]||(MEAS.find(m=>m[0]==k)||[0,'A measurement'])[1],n]));   // an optional answer that is filled in wrongly
-const eStatus=n=>{const d=S.d,m=missing();if(n==5)return m.length?'Cannot start yet':d.sig?'Complete':'Ready to sign';if(n==4)return d.diet.length||d.pref.length?'Complete':'Optional';
-  const k=m.filter(x=>x[2]==n).length+wrong().filter(x=>x[2]==n).length,touched=FILL[n].some(f=>d[f]&&f!='rate');return !k?'Complete':touched?`${k} to go`:'Not started'};
-const eLine=n=>{const sm=sums()[n-1];return n==5?(S.d.sig?'Signed':'The client signs at the end'):n==4&&eStatus(4)!='Complete'?'Allergies, lifestyle, preferred foods':sm||['Name, sex, date of birth, contact','Height, weight, activity','Goal, pace, medical'][n-1]};
-const needHTML=()=>`<section class="well" aria-labelledby="nH"><h3 id="nH">${ic('clock')}Before ${esc(first())} signs</h3>${missing().map(([k,t,n])=>`<button type="button" class="lr" data-press="in" data-need="${k}" data-n="${n}"><span><b>${t}</b><small>${STEPS[n-1]}</small></span>${ic('next')}</button>`).join('')}</section>`;
-const rowsHTML=()=>[1,2,3,4,5].map(n=>{const on=S.step==n,st=eStatus(n),dn=st=='Complete';
-  return `<section class="pane glass g2 rw${on?' on':''}${dn?' done':''}" id="p-${n}"><h2><button type="button" class="rh" data-press="in" data-go="${n}" aria-expanded="${on}"><i aria-hidden="true">${dn?ic('check'):n}</i><span><b>${STEPS[n-1]}</b><small>${eLine(n)}</small></span><em>${st}</em>${ic('down')}</button></h2>${on?`<div class="x" id="rb-${n}">${n==5&&missing().length?needHTML():stepHTML(n)}</div>`:''}</section>`}).join('');
-function eHead(){$$('.rw',main).forEach((r,i)=>{const n=i+1,st=eStatus(n),dn=st=='Complete',em=$('.rh em',r),sm=$('.rh small',r);if(em.textContent!=st)em.textContent=st;const l=eLine(n);if(sm.innerHTML!=l)sm.innerHTML=l;
-  if(r.classList.contains('done')!=dn){r.classList.toggle('done',dn);const b=$('.rh>i',r);b.innerHTML=dn?ic('check'):n;if(ready&&dn)anim(b,[{transform:'scale(.6)'},{transform:'scale(1)'}],CARD)}})}
-function eOpen(n,o={}){S.step=S.step==n&&!o.keepErr?0:n;S.max=Math.max(S.max,n);if(!o.keepErr)S.err={};save(true);rerender(n);const b=$('#rb-'+n);if(b&&ready&&!S.rm)grow(b);const r=$('#p-'+n);r&&r.scrollIntoView({block:'nearest',behavior:S.rm?'auto':'smooth'});const h=$('.rh',r);h&&h.focus({preventScroll:true})}
-const eWord=()=>{const m=missing().concat(wrong());return m.length?`Next: ${m[0][1][0].toLowerCase()+m[0][1].slice(1)}`:S.d.sig?'Create client':'Next: signature'};
-function eNext(){const m=missing().concat(wrong());if(!m.length&&S.d.sig)return create();const [k,,n]=m[0]||['sig','',5],was=S.step==n;S.step=n;S.max=Math.max(S.max,n);
-  S.err=!was?{}:m.length?check(n):{sig:"The client's signature is needed"};rerender(n);const b=$('#rb-'+n);if(!was&&b&&ready&&!S.rm)grow(b);setTimeout(()=>focusKey(k),S.rm?0:T(140));
-  const es=Object.values(S.err);if(es.length)$('#alertR').textContent=(es.length>1?`${es.length} problems. `:'')+es.join('. ')+'.'}
+const useHTML=()=>{const d=S.d;return d.goal=='MAINTAIN'&&P(d.w)&&!d.tw?`<button type="button" class="chip use" data-press="in" data-e="usew">Hold at ${esc(d.w)} kg</button>`:''};
 
-/* ---- the directions ---- */
-const doneN=n=>S.dir=='c'||S.dir=='e'?!Object.keys(check(n)).length&&(n!=4||(S.dir=='c'&&S.max>4)||S.d.diet.length>0||S.d.pref.length>0):n<S.max||(n==S.max&&n==5&&S.d.sig);
-const barHTML=()=>S.dir=='c'||S.dir=='e'?`<button class="qb" data-press="in" data-e="close">Close</button><button class="act a-go go" data-press="in" id="bGo" data-e="next"><span class="sw"></span><span class="gl"><span class="roll" id="goL"></span></span>${ic('right')}<svg class="i ck" aria-hidden="true"><use href="#i-check"/></svg></button>`
-  :`<button class="qb" data-press="in" data-e="back"${(S.dir=='d'?S.q==0:S.step==1)||S.back?' hidden':''}>Back</button><button class="act a-go go" data-press="in" id="bGo" data-e="next"><span class="sw"></span><span class="gl"><span class="roll" id="goL"></span></span>${ic('right')}<svg class="i ck" aria-hidden="true"><use href="#i-check"/></svg></button>`;
-const goWord=()=>S.dir=='c'?'Create client':S.dir=='e'?eWord():S.dir=='d'?dWord():S.back?'Back to review':S.step==5?'Create client':'Continue';
-const paneHTML=n=>S.dir=='d'?dHTML():`<div class="x">${S.dir=='b'?`<span class="sn">Step ${n} of 5</span><h2 class="st" id="stT">${STEPS[n-1]}</h2>`:''}${n!=5?'<div id="sErr"></div>':''}${stepHTML(n)}</div>`;
-const partHTML=n=>`<section class="pane glass g2 part${doneN(n)?' done':''}" id="p-${n}" aria-labelledby="pt-${n}"><h2 id="pt-${n}"><i aria-hidden="true">${doneN(n)?ic('check'):n}</i>${STEPS[n-1]}</h2>${stepHTML(n)}</section>`;
+/* ---- the screen: five steps turned one at a time, with the working beside them ---- */
+const doneN=n=>n<S.max||(n==S.max&&n==5&&S.d.sig);
+const barHTML=()=>`<button class="qb" data-press="in" data-e="back"${S.step==1||S.back?' hidden':''}>Back</button><button class="act a-go go" data-press="in" id="bGo" data-e="next"><span class="sw"></span><span class="gl"><span class="roll" id="goL"></span></span>${ic('right')}<svg class="i ck" aria-hidden="true"><use href="#i-check"/></svg></button>`;
+const goWord=()=>S.back?'Back to review':S.step==5?'Create client':'Continue';
+const paneHTML=n=>`<div class="x">${n!=5?'<div id="sErr"></div>':''}${stepHTML(n)}</div>`;
 const stepsHTML=cls=>`<nav class="steps seg ch ${cls}" id="steps" aria-label="Steps"><span class="thumb"></span>${SHORT.map((t,i)=>`<button type="button" data-press="in" data-go="${i+1}"></button>`).join('')}</nav>`;
-function build(){const d=S.dir;app.dataset.dir=d;cid=0;if(d=='d'&&(S.q==null||QS[S.q].s!=S.step)){S.q=dStepIdx(S.step);S.qmax=Math.max(S.qmax||0,S.q)}if(d=='a'&&S.step==5&&!mqDesk.matches)S.open=true;
-  if(d=='a')stage.innerHTML=`${stepsHTML('')}<div class="deck" id="deck"><section class="res glass g2 cc${S.open?' open':''}" id="card" aria-labelledby="cT"><span class="bk"></span><h2 class="sr" id="cT">The client's card so far</h2>
-      <div class="top"><div class="hero"><span class="av none" id="cAv" aria-hidden="true">${ic('user')}</span><div class="hm"><p class="hn" id="cNm"></p><p class="hsb" id="cSub"></p></div></div><button class="more" data-press="in" id="bMore" data-e="more" aria-expanded="${!!S.open}" aria-controls="fold" aria-label="Show the card"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div>
-      <div class="fold" id="fold"><div><p class="big" id="cBig"><span class="roll" id="cK"></span><small id="cKu"></small></p><p class="hsb" id="cP"></p><div class="fx" id="cCh" data-chart="104"></div><ul class="kv" id="cKv" style="margin-top:8px"></ul><div class="lines" id="cLn"></div><div class="sgn" id="cSg"></div></div></div></section>
-    <div class="lc"><div class="pane glass g2" id="main" tabindex="-1" aria-labelledby="ttl"></div><div class="bar glass g2" id="bar"></div></div></div>`;
-  if(d=='b')stage.innerHTML=`<nav class="pile" id="pile" aria-label="Steps"></nav><div class="deck" id="deck"><aside class="res glass g2 ans" id="ans" aria-labelledby="aT"><h2 class="sr" id="aT">Answered so far</h2>
-      <div id="bHero"><span class="hl">Daily target</span><p class="hn num"><span class="roll" id="bK"></span><small id="bKu"></small></p></div><p class="hsb" id="bP"></p><div class="lines" id="bLn" style="display:grid;gap:4px;margin-top:8px"></div><h3 class="fh" style="margin-top:16px">The pile</h3><div id="stamps"></div></aside>
-    <div class="lc"><div class="stack" id="stack"><div class="gh gh2 glass g2" aria-hidden="true"></div><div class="gh gh1 glass g2" aria-hidden="true"></div><div class="pane glass g2" id="main" tabindex="-1" aria-labelledby="stT"></div></div><div class="bar glass g2" id="bar"></div></div></div>`;
-  if(d=='c')stage.innerHTML=`<div class="deck" id="deck"><section class="res glass g2 jr" id="jr" aria-labelledby="jT"><span class="bk"></span><h2 class="sr" id="jT">The journey</h2><div class="jt"><div><span class="hl">Daily target</span><p class="hn num" id="jHn"><span class="roll" id="jK"></span><small id="jKu"></small></p></div><p class="jg" id="jG"></p></div>
-      <div class="fx" id="jCh" data-chart="${mqDesk.matches?112:86}" data-note="The journey draws here once height, weight and activity are in."></div><div class="lines" id="jLn"></div>${stepsHTML('')}</section>
-    <div class="lc"><div class="parts" id="main"></div><div class="bar glass g2" id="bar"></div></div></div>`;
-  $('#scrub').innerHTML=d=='c'?STEPS.map((t,i)=>`<button type="button" data-press="in" data-go="${i+1}"><i aria-hidden="true"></i><span>${t}</span></button>`).join(''):'';
-  if(d=='d')stage.innerHTML=`<div class="deck" id="deck"><section class="res glass g2 mean" id="mean" aria-labelledby="mH" hidden><h2 class="sr" id="mH">What this means</h2><p id="mT"></p><div class="lines" id="mLn"></div></section>
-    <div class="lc"><div class="pane glass g2" id="main" tabindex="-1" aria-labelledby="ttl"></div><div class="bar glass g2" id="bar"></div></div></div>`;
-  if(d=='e')stage.innerHTML=`<div class="deck" id="deck"><section class="res glass g2 mt" id="meter" aria-labelledby="rH"><h2 class="sr" id="rH">Readiness</h2><div class="mrow"><span class="ring" aria-hidden="true"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24"/><circle class="arc" id="rArc" cx="28" cy="28" r="24" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg><b><span class="roll" id="rN"></span><small>/9</small></b></span><div style="min-width:0"><p class="hn rt" id="rT"></p><p class="hsb" id="rS"></p></div></div><div class="lines" id="rLn"></div><div id="rNeed"></div></section>
-    <div class="lc"><div class="parts" id="main"></div><div class="bar glass g2" id="bar"></div></div></div>`;
-  if(d=='f')stage.innerHTML=`${stepsHTML('')}<div class="deck" id="deck"><section class="res glass g2 wk${S.open?' open':''}" id="card" aria-labelledby="wT"><span class="bk"></span><h2 class="sr" id="wT">The working</h2>
+function build(){cid=0;
+  stage.innerHTML=`${stepsHTML('')}<div class="deck" id="deck"><section class="res glass g2 wk${S.open?' open':''}" id="card" aria-labelledby="wT"><span class="bk"></span><h2 class="sr" id="wT">The working</h2>
       <div class="top"><div class="hero"><div class="hm"><span class="hl" id="wL">Daily target</span><p class="hn"><span class="roll" id="wK"></span><small id="wKu"></small></p><p class="hsb" id="wS"></p></div></div><button class="more" data-press="in" id="bMore" data-e="more" aria-expanded="${!!S.open}" aria-controls="fold" aria-label="Show the working"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button></div>
       <div class="fold" id="fold"><div><div id="wRows"></div><div class="lines" id="wLn"></div></div></div></section>
     <div class="lc"><div class="pane glass g2" id="main" tabindex="-1" aria-labelledby="ttl"></div><div class="bar glass g2" id="bar"></div></div></div>`;
-  main=$('#main');bar=$('#bar');
-  main.innerHTML=d=='c'?[1,2,3,4,5].map(partHTML).join(''):d=='e'?rowsHTML():paneHTML(S.step);bar.innerHTML=barHTML();hydrate();sync()}
+  main=$('#main');bar=$('#bar');main.innerHTML=paneHTML(S.step);bar.innerHTML=barHTML();hydrate();sync()}
 function hydrate(){thumbs();goalSync();sigDraw();num($('#goL'),goWord(),true);charts();$$('.ban').forEach(b=>b.dataset.key=b.innerHTML)}
-function stepsSync(){const st=$('#steps');if(st){$$('button',st).forEach((b,i)=>{const n=i+1,dn=doneN(n);b.innerHTML=(dn?ic('check'):'')+SHORT[i];b.setAttribute('aria-pressed',n==S.step);b.setAttribute('aria-disabled',S.dir!='c'&&n>S.max);b.setAttribute('aria-label',`${STEPS[i]}${dn?', done':''}`)});thumb(st)}
-  $$('#scrub button').forEach((b,i)=>{const n=i+1,dn=doneN(n);b.className=dn?'done':'';b.firstElementChild.innerHTML=dn?ic('check'):n;b.setAttribute('aria-current',n==S.step)});
-  $$('.part').forEach((p,i)=>{const dn=doneN(i+1);if(p.classList.contains('done')!=dn){p.classList.toggle('done',dn);const b=$('h2 i',p);b.innerHTML=dn?ic('check'):i+1;if(ready&&dn)anim(b,[{transform:'scale(.6)'},{transform:'scale(1)'}],CARD)}})}
-function whoSync(){const p=PV(),d=S.d,w=$('#who');let h='';
-  if(S.dir=='a'||S.dir=='f')h=mqDesk.matches?'':`<span>Step ${S.step} of 5 · ${STEPS[S.step-1]}</span>`;
-  if(S.dir=='b')h=mqDesk.matches?'':p&&p.kcal?`<span><b>${NF.format(p.kcal)} kcal</b> · ${p.protein} g protein${p.date?' · '+fdate(p.date):''}</span>`:p?`<span><b>${NF.format(p.tdee)} kcal</b> to hold this weight</span>`:'';
-  if(S.dir=='c'){const n=[1,2,3,4,5].filter(doneN).length;h=`<span>${n} of 5 parts complete</span>`}
-  put(w,h)}
-function sync(){const d=S.d,p=PV(),has=p&&p.kcal!=null;whoSync();stepsSync();
-  $('#offl').classList.toggle('on',!!S.resumed);
-  if(S.dir=='a'){const nm=d.name.trim(),ini=nm.split(/\s+/).map(s=>s[0]).slice(0,2).join('').toUpperCase(),av=$('#cAv');av.classList.toggle('none',!ini);put(av,ini?esc(ini):ic('user'));
-    put($('#cNm'),nm?esc(nm):'<span class="slot">No name yet</span>');
-    const bits=[d.sex?(d.sex=='F'?'Female':'Male'):'',p?p.age+' yr':'',hCm()?N1.format(hCm())+' cm':'',P(d.w)?d.w+' kg':''].filter(Boolean);put($('#cSub'),!mqDesk.matches&&has&&!S.open?`<b>${NF.format(p.kcal)} kcal</b> a day${p.date?' · goal '+fdate(p.date):''}`:bits.join(' · ')||'This card fills in as you go.');
-    $('#cBig').hidden=!p;if(p){num($('#cK'),NF.format(has?p.kcal:p.tdee));put($('#cKu'),has?'kcal a day':'kcal a day to hold this weight')}
-    put($('#cP'),has?`${p.protein} g protein${p.date?` · ${eta(p.weeks).toLowerCase()}`:''}`:'');
-    const a=ACT.find(x=>x[0]==d.act),g=GOALS.find(x=>x[0]==d.goal),rows=[];if(a)rows.push(['Activity',a[1]]);if(g)rows.push(['Goal',g[1]+(P(d.tw)?` to ${d.tw} kg`:'')]);if(has&&d.goal!='MAINTAIN')rows.push(['Pace',p.label+(/^.?0 kg/.test(p.hint)?'':' · '+wkWords(p.hint))]);
-    if(d.diet.length||d.pref.length)rows.push(['Diet',[...d.diet.map(rl),...d.pref].join(', ')]);kvSync($('#cKv'),rows);
-    put($('#cLn'),linesHTML());put($('#cSg'),d.sig?`<svg viewBox="0 0 100 40" aria-hidden="true">${S.sig.map(st=>`<path d="${sigPath(st,100,40)}"/>`).join('')}</svg><span class="kind k-clear">${ic('check')}Signed</span>`:'',d.sig?'s'+S.sig.length:'')}
-  if(S.dir=='b'){$('#bHero').hidden=!p;num($('#bK'),p?NF.format(has?p.kcal:p.tdee):'—');put($('#bKu'),p?' kcal':'');put($('#bP'),has?`${p.protein} g protein${p.date?` · goal ${fdate(p.date)}`:''}`:p?'To hold this weight. A goal sets the target.':'The daily target appears once the body details are in.');put($('#bLn'),linesHTML());
-    const sm=sums(),key=S.step+'|'+S.max+'|'+sm.join('|');const st=$('#stamps');if(st.dataset.key!==key){const was=+st.dataset.max||0;st.dataset.key=key;st.dataset.max=S.max;
-      st.innerHTML=STEPS.map((t,i)=>{const n=i+1,dn=n<S.max||doneN(n),cur=n==S.step;return `<button type="button" class="stamp${dn||cur?'':' todo'}${ready&&dn&&n==S.max-1&&was<S.max?' land':''}" data-press="in" data-go="${n}" aria-disabled="${n>S.max}"${cur?' aria-current="step"':''}>${dn&&!cur?ic('check'):`<b style="width:18px;text-align:center" aria-hidden="true">${n}</b>`}<span><b>${t}</b><small>${cur?'On the table now':dn?sm[i]:'Still in the deck'}</small></span></button>`}).join('')}
-    $('#pile').innerHTML=STEPS.map((t,i)=>{const n=i+1,dn=n<S.max&&n!=S.step;return `${i?`<span class="ln" style="--p:${n<=S.max?1:0}"></span>`:''}<button type="button" class="glass${dn?' done':''}" data-press="in" data-go="${n}" aria-label="${t}${dn?', done':''}" aria-disabled="${n>S.max}"${n==S.step?' aria-current="step"':''}>${dn?ic('check'):n}</button>`}).join('');
-    $$('.gh',stage).forEach((g,i)=>g.classList.toggle('out',5-S.step<2-i))}
-  if(S.dir=='c'){num($('#jK'),p?NF.format(has?p.kcal:p.tdee):'—');put($('#jKu'),p?(has?' kcal':' kcal to hold this weight'):'');put($('#jG'),has?`${p.protein} g protein<small>${p.date?eta(p.weeks)+' to the goal':'a day'}</small>`:'');$('.jt',stage).hidden=!p;const sf=safety();put($('#jLn'),!mqDesk.matches&&sf.length>1?`<span class="kind k-${sf.some(x=>x[0]=='flag')?'flag':'overdue'}">${ic('alert')}${sf.length} safety notes, in Goal and safety</span>`:linesHTML());
-    const rv=$('#cRv');if(rv)kvSync(rv,[...sumRows(3).slice(0,3).filter(r=>r[1]&&r[1]!=' kg'),['Diet',[...d.diet.map(rl),...d.pref].join(', ')||'No restrictions']])}
-  if(S.dir=='d'){const t=meaning();$('#mean').hidden=!t;put($('#mT'),t);put($('#mLn'),linesHTML())}
-  if(S.dir=='e'){const m=missing(),done=9-m.length-(d.sig?0:1);$('#rArc').style.strokeDashoffset=(1-done/9)*150.8;num($('#rN'),done);put($('#rT'),m.length?`${m.length} ${m.length>1?'answers':'answer'} to go`:d.sig?'Ready to create':'Ready to sign');
-    put($('#rS'),has?`<b>${NF.format(p.kcal)} kcal</b> · ${p.protein} g protein${p.date?' · <span style="white-space:nowrap">'+fdate(p.date)+'</span>':''}`:p?`<b>${NF.format(p.tdee)} kcal</b> to hold this weight`:'8 answers and a signature make a client.');put($('#rLn'),linesHTML());
-    put($('#rNeed'),m.length?`<h3 class="fh">Still needed</h3>${m.map(([k,t,n])=>`<button type="button" class="lr" data-press="in" data-need="${k}" data-n="${n}"><span><b>${t}</b><small>${STEPS[n-1]}</small></span>${ic('next')}</button>`).join('')}`:'');eHead()}
-  if(S.dir=='f'){const a=ACT.find(x=>x[0]==d.act),g=GOALS.find(x=>x[0]==d.goal),w=P(d.w),tw=P(d.tw),sgn=n=>(n<0?MINUS:n>0?'+':'')+NF.format(Math.abs(n));
-    $('#wL').textContent=has?'Daily target':'To hold this weight';$('#wL').hidden=!p;$('#wK').parentNode.hidden=!p;num($('#wK'),p?NF.format(has?p.kcal:p.tdee):'—');put($('#wKu'),p?' kcal':'');
-    put($('#wS'),has?`${p.protein} g protein${p.date?` · ${d.tw} kg around ${fdate(p.date)}`:''}`:p?'A goal turns this into a target.':'The working fills in as the answers arrive.');
-    const row=(n,t,sm,v,cur)=>`<button type="button" class="lr wr${cur?' cur':''}" data-press="in" data-go="${n}"${n>S.max?' aria-disabled="true"':''}><span><b>${t}</b><small>${sm}</small></span><em class="num">${v}</em></button>`,
-      h=[row(1,'At rest',p?`${d.sex=='F'?'Female':'Male'}, ${p.age} yr${d.dob?'':' (assumed)'}, ${N1.format(hCm())} cm, ${d.w} kg`:'Needs sex, height and weight',p?NF.format(p.bmr)+' kcal':'—'),
-        row(2,'Activity',a?`${a[1]}: × ${a[0]}`:'Needs an activity level',p?'+'+NF.format(p.tdee-p.bmr)+' kcal':'—'),
-        row(2,`To hold ${w?d.w+' kg':'this weight'}`,'What the body burns in a day',p?NF.format(p.tdee)+' kcal':'—',p&&!has),
-        row(3,g?g[1]+(has&&d.goal!='MAINTAIN'?', '+p.label.toLowerCase():''):'Goal and pace',has?(/^.?0 kg/.test(p.hint)?'No change a week':wkWords(p.hint)):'Needs a goal',has?sgn(p.kcal-p.tdee)+' kcal':'—'),
-        row(3,'Daily target',has?`Safe minimum ${NF.format(p.floor)} kcal`:'What to eat in a day',has?NF.format(p.kcal)+' kcal':'—',has),
-        row(3,'Protein','Set by the goal and the weight',has?p.protein+' g':'—'),
-        row(3,'Goal date',has&&p.date?`${N1.format(Math.abs(tw-w))} kg ${tw<w?'to lose':'to gain'}, ${eta(p.weeks).toLowerCase()}`:d.goal=='MAINTAIN'?'Maintain has no date':'Needs a goal and a target weight',has&&p.date?fdate(p.date):'—')].join(''),el=$('#wRows');
-    if(el.dataset.key!==h){el.dataset.key=h;el.innerHTML=h}put($('#wLn'),linesHTML())}
-  if(S.dir=='d'||S.dir=='e'){const g=$('#goL'),bg=$('#bGo');if(g&&bg&&!bg.classList.contains('busy')&&!bg.classList.contains('ok')&&g.dataset.v!='Try again'&&g.dataset.v!='Creating…')num(g,goWord())}
-  charts();banSync()}
-function kvSync(ul,rows){const have=new Map($$('li',ul).map(l=>[l.dataset.k,l]));
-  rows.forEach(([k,v],i)=>{let li=have.get(k);if(!li){li=document.createElement('li');li.dataset.k=k;li.innerHTML=`<span>${k}</span><b class="num"><span class="roll" style="font-weight:inherit"></span></b>`;ul.insertBefore(li,ul.children[i]||null);num($('.roll',li),v.replace(/&amp;/g,'&'),true);if(ready&&!S.rm)grow(li)}else num($('.roll',li),v.replace(/&amp;/g,'&'));have.delete(k)});
-  have.forEach(l=>l.remove())}
-function live(o={}){goalSync(o.glide,o.cut);sync()}
+function stepsSync(){const st=$('#steps');if(st){$$('button',st).forEach((b,i)=>{const n=i+1,dn=doneN(n);b.innerHTML=(dn?ic('check'):'')+SHORT[i];b.setAttribute('aria-pressed',n==S.step);b.setAttribute('aria-disabled',n>S.max);b.setAttribute('aria-label',`${STEPS[i]}${dn?', done':''}`)});thumb(st)}
+}
+function whoSync(){put($('#who'),mqDesk.matches?'':`<span>Step ${S.step} of 5 · ${STEPS[S.step-1]}</span>`)}
+let cutting=false;
+const WORK=7;
+function workSync(rows){const el=$('#wRows');if(el.children.length!=WORK)el.innerHTML=rows.map(()=>`<button type="button" class="lr wr" data-press="in"><span><b></b><small></small></span><em class="num"><span class="roll"></span></em></button>`).join('');
+  rows.forEach(([n,t,sm,v,cls],i)=>{const b=el.children[i];b.className='lr wr'+(cls?' '+cls:'')+(v=='—'?' wait':'');b.dataset.go=n;n>S.max?b.setAttribute('aria-disabled','true'):b.removeAttribute('aria-disabled');
+    const tb=$('b',b);if(tb.textContent!=t)tb.textContent=t;const ts=$('small',b);if(ts.textContent!=sm){if(ready&&ts.textContent&&!cutting)put(ts,esc(sm));else{ts.textContent=sm;ts.dataset.key=esc(sm)}}num($('.roll',b),v,cutting);
+    b.setAttribute('aria-label',`${t}: ${v=='—'?sm:v+', '+sm}. ${n>S.max?'':'Go to '+STEPS[n-1]}`)})}
+function sync(){const d=S.d,p=PV(),has=p&&p.kcal!=null;whoSync();stepsSync();$('#offl').classList.toggle('on',!!S.resumed);
+  const a=ACT.find(x=>x[0]==d.act),g=GOALS.find(x=>x[0]==d.goal),w=P(d.w),tw=P(d.tw),sgn=n=>n==0?'0':(n<0?MINUS:'+')+NF.format(Math.abs(n));
+  $('#wL').textContent=has?'Daily target':'To hold this weight';$('#wL').hidden=!p;$('#wK').parentNode.hidden=!p;num($('#wK'),p?NF.format(has?p.kcal:p.tdee):'—',cutting);put($('#wKu'),p?' kcal':'');
+  put($('#wS'),has?`${p.protein} g protein${p.date?` · ${esc(d.tw)} kg around ${fdate(p.date)}`:''}`:p?'A goal turns this into a daily target.':'The working fills in as the answers arrive.');
+  workSync([[1,'At rest',p?`${d.sex=='F'?'Female':'Male'}, ${p.age} yr${d.dob?'':' (assumed)'}, ${N1.format(hCm())} cm, ${d.w} kg`:'Needs sex, height and weight',p?NF.format(p.bmr)+' kcal':'—'],
+    [2,'Activity',a?`${a[1]}: × ${a[0]}`:'Needs an activity level',p?'+'+NF.format(p.tdee-p.bmr)+' kcal':'—'],
+    [2,`To hold ${w?d.w+' kg':'this weight'}`,'What the body burns in a day',p?NF.format(p.tdee)+' kcal':'—','sum'+(p&&!has?' cur':'')],
+    [3,g?g[1]+(has&&d.goal!='MAINTAIN'?', '+p.label.toLowerCase():''):'Goal and pace',has?(/^.?0 kg/.test(p.hint)?'No change a week':wkWords(p.hint)):'Needs a goal',has?sgn(p.kcal-p.tdee)+' kcal':'—'],
+    [3,'Daily target',has?`Safe minimum ${NF.format(p.floor)} kcal`:'What to eat in a day',has?NF.format(p.kcal)+' kcal':'—','sum'+(has?' cur':'')+(has&&p.warn==3?' low':'')],
+    [3,'Protein','Set by the goal and the weight',has?p.protein+' g':'—'],
+    [3,'Goal date',has&&p.date?`${N1.format(Math.abs(tw-w))} kg ${tw<w?'to lose':'to gain'}, ${eta(p.weeks).toLowerCase()}`:d.goal=='MAINTAIN'?'Maintain has no date':'Needs a goal and a target weight',has&&p.date?fdate(p.date):'—']]);
+  put($('#wLn'),linesHTML());charts();banSync()}
+function live(o={}){cutting=!!o.cut;goalSync(o.glide,o.cut);sync();cutting=false}
 
-/* ---- one step for another. A: the pane's content slides 16 px and the pane resizes (shared 9.10). B: the card is thrown to the pile, or pulled back from it ---- */
+/* ---- one step for another: the pane's content slides 16 px and the pane resizes (shared 9.10) ---- */
 function swapA(html,dir){const h0=main.offsetHeight,old=main.firstElementChild;
   if(S.rm||!ready||!old){main.innerHTML=html;if(ready&&S.rm)anim(main.firstElementChild,[{opacity:0},{opacity:1}]);return}
   $$('[id]',old).forEach(e=>e.removeAttribute('id'));old.inert=true;old.style.cssText=`position:absolute;left:12px;top:12px;width:${old.offsetWidth}px`;
@@ -1325,23 +1042,16 @@ function swapA(html,dir){const h0=main.offsetHeight,old=main.firstElementChild;
   anim(old,[{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-16*dir}px)`}],{dur:100,ease:'linear',fill:'both'}).then(()=>old.remove());
   anim(nw,[{opacity:0,transform:`translateX(${16*dir}px)`},{opacity:1,transform:'none'}],{...SP.layout,delay:100});
   anim(main,[{height:h0+'px'},{height:h1+'px'}],SP.layout)}
-const AWAY='translate(-42%,-40px) rotate(-7deg)',UNDER='translateY(10px) scale(.955)';
-function swapB(html,dir,then){if(S.rm||!ready){main.innerHTML=html;if(ready)anim(main,[{opacity:0},{opacity:1}]);then();return}
-  main.inert=true;anim(main,[{transform:'none',opacity:1},{transform:dir>0?AWAY:UNDER,opacity:dir>0?0:.4}],{dur:dir>0?280:160,ease:IN,fill:'both'}).then(()=>{main.getAnimations().forEach(a=>a.cancel());main.innerHTML=html;main.inert=false;then();
-    anim(main,[{transform:dir>0?UNDER:AWAY,opacity:dir>0?.5:0},{transform:'none',opacity:1}],CARD)})}
-function goStep(n,o={}){if(S.dir=='d'){const k=o.keepErr&&Object.keys(S.err)[0];return dGo(k&&qIdx(k)>=0?qIdx(k):n>=5?QS.length-1:QS.findIndex(q=>q.s==n),n>=S.step?1:-1,o)}if(S.dir=='e')return eOpen(n,o);if(n>S.max&&!o.force)return;const from=S.step,dir=n>=from?1:-1;S.step=n;S.max=Math.max(S.max,n);if(!o.keepErr)S.err={};save(true);
-  if(S.dir=='c'){sync();const p=$('#p-'+n);p&&p.scrollIntoView({block:'start',behavior:S.rm?'auto':'smooth'});return}
-  const after=()=>{if(S.dir=='a'&&n==5&&!mqDesk.matches&&!S.open){S.open=true;$('#card').classList.add('open');$('#bMore').setAttribute('aria-expanded',true)}bar.innerHTML=barHTML();hydrate();sync();scroll.scrollTo({top:0,behavior:S.rm?'auto':'smooth'});say(`Step ${n} of 5, ${STEPS[n-1]}`);
-    setTimeout(()=>{const s=$('#sum');(s||main).focus({preventScroll:true})},S.rm?0:T(200))};
-  if(S.dir=='b')swapB(paneHTML(n),dir,after);else{swapA(paneHTML(n),dir);after()}}
+function goStep(n,o={}){if(n>S.max&&!o.force)return;const dir=n>=S.step?1:-1;S.step=n;S.max=Math.max(S.max,n);if(!o.keepErr)S.err={};save(true);
+  swapA(paneHTML(n),dir);bar.innerHTML=barHTML();hydrate();sync();scroll.scrollTo({top:0,behavior:S.rm?'auto':'smooth'});say(`Step ${n} of 5, ${STEPS[n-1]}`);
+  setTimeout(()=>{const s=$('#sum');(s||main).focus({preventScroll:true})},S.rm?0:T(200))}
 function clearErr(k){if(!S.err[k])return;delete S.err[k];const m=$('#m-'+k);if(m){m.className='hlp';m.innerHTML=m.dataset.h||''}const f=$('#f-'+k);f&&f.classList.remove('bad');const i=$('#i-'+k);i&&i.removeAttribute('aria-invalid');
   k=='act'&&$('#w-act').classList.remove('bad');k=='sig'&&$('#sig')&&$('#sig').classList.remove('bad')}
-function rerender(n){if(S.dir=='c'){const p=$('#p-'+n);if(p){p.outerHTML=partHTML(n)}}else if(S.dir=='e')main.innerHTML=rowsHTML();else main.innerHTML=paneHTML(S.step);hydrate();sync()}
+function rerender(){main.innerHTML=paneHTML(S.step);hydrate();sync()}
 const focusKey=k=>{const t=k=='sex'?$('#g-sex button'):k=='act'?$('#adh [tabindex="0"]'):k=='goal'?$('#g-goal button'):k=='sig'?$('#sig'):k=='h'&&S.d.hu!='cm'?$('#i-hft'):$('#i-'+k);if(t){t.focus({preventScroll:true});t.scrollIntoView({block:'center',behavior:S.rm?'auto':'smooth'})}};
-function next(){const b=$('#bGo');if(b.classList.contains('busy')||b.classList.contains('ok'))return;if(S.dir=='d')return dNext();if(S.dir=='e')return eNext();
-  if(S.dir=='c'){let all={};[1,2,3,5].forEach(n=>Object.assign(all,check(n)));S.err=all;const ks=Object.keys(all);if(ks.length){[1,2,3,5].forEach(rerender);S.max=5;sync();focusKey(ks[0]);$('#alertR').textContent=`${ks.length} ${ks.length>1?'problems':'problem'}. `+ks.map(k=>all[k]).join('. ')+'.';return}return create()}
+function next(){const b=$('#bGo');if(b.classList.contains('busy')||b.classList.contains('ok'))return;
   const e=check(S.step),ks=Object.keys(e);
-  if(ks.length){S.err=e;rerender(S.step);focusKey(ks[0]);$('#alertR').textContent=(ks.length>1?`${ks.length} problems. `:'')+ks.map(k=>e[k]).join('. ')+'.';return}
+  if(ks.length){S.err=e;rerender();focusKey(ks[0]);$('#alertR').textContent=(ks.length>1?`${ks.length} problems. `:'')+ks.map(k=>e[k]).join('. ')+'.';return}
   if(S.back){S.back=0;return goStep(5,{force:1})}
   if(S.step<5)return goStep(S.step+1,{force:1});create()}
 
@@ -1350,16 +1060,11 @@ function create(){const b=$('#bGo'),e=$('#sErr');if(e)e.innerHTML='';b.classList
   setTimeout(()=>{main.inert=false;b.classList.remove('busy');b.removeAttribute('aria-busy');const k=S.createfail;
     if(k=='net'){S.createfail=null;syncProto();num($('#goL'),'Try again');const s=$('#sErr');s.innerHTML=`<p class="alert" style="margin-top:8px">${ic('warn')}<span><b>The client wasn't created.</b>The connection dropped. Everything you entered is still here.</span></p>`;anim(s.firstChild,[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{dur:240});$('#alertR').textContent="The client wasn't created. The connection dropped. Everything you entered is still here.";s.scrollIntoView({block:'nearest',behavior:S.rm?'auto':'smooth'});return}
     if(k=='field'){S.createfail=null;syncProto();num($('#goL'),goWord());S.err={phone:'This number was not accepted. Check it and try again.'};const sum=`<div class="alert" id="sum" tabindex="-1" role="alert">${ic('warn')}<span><b>The client wasn't created: 1 problem here</b>WhatsApp number: this number was not accepted.</span></div>`;
-      if(S.dir=='e')S.step=1;if(S.dir=='c'||S.dir=='e'){rerender(1);$('#p-1 h2').insertAdjacentHTML('afterend',sum);$('#p-1').scrollIntoView({block:'start',behavior:S.rm?'auto':'smooth'});setTimeout(()=>$('#sum').focus({preventScroll:true}),T(300))}
-      else{S.back=5;goStep(1,{keepErr:1});const put_=()=>{const s=$('#sErr');if(s)s.innerHTML=sum};S.dir=='b'&&ready&&!S.rm?setTimeout(put_,T(300)):put_()}return}
+      S.back=5;goStep(1,{keepErr:1});const s=$('#sErr');if(s)s.innerHTML=sum;return}
     b.classList.add('ok');setTimeout(created,S.rm?200:T(520))},T(900))}
 function created(){const nm=S.d.name.trim();S.drafts=S.drafts.filter(x=>!x.cur);S.view='created';clearTimeout(saveT);setSave('');
-  const card=S.dir=='a'&&ready&&!S.rm?$('#card'):null,r0=card&&card.getBoundingClientRect(),clone=card&&card.cloneNode(true);
   stand(`<div class="panel glass g2" id="spanel"><h2>${esc(nm)}</h2><p>Stand-in for the client page (S04), where a new client lands. The draft is gone from New client.</p><button class="btnq glass g1" data-press="in" data-e="reset">Start another intake</button></div>`,'Clients');
-  toast(`${esc(nm)} added`);say(`${nm} added.`);
-  if(clone){$$('[id]',clone).forEach(e=>e.removeAttribute('id'));clone.classList.add('fly','open');const a=app.getBoundingClientRect(),r1=$('#spanel').getBoundingClientRect();clone.style.cssText=`left:${r0.left-a.left}px;top:${r0.top-a.top}px;width:${r0.width}px;height:${r0.height}px;overflow:hidden`;app.append(clone);
-    anim($('#spanel'),[{opacity:0},{opacity:1}],{dur:300,delay:260});
-    anim(clone,[{transform:'none',opacity:1},{transform:'translateY(-10px) scale(1.03)',opacity:1,offset:.25},{transform:`translate(${r1.left-r0.left}px,${r1.top-r0.top}px) scale(.94)`,opacity:0}],{dur:640,ease:'cubic-bezier(.3,1.2,.5,1)',fill:'both'}).then(()=>clone.remove());clone.style.transformOrigin='0 0'}}
+  toast(`${esc(nm)} added`);say(`${nm} added.`)}
 let toastT;function toast(t){const el=$('#toast');el.innerHTML=ic('check')+`<span>${t}</span>`;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),4000)}
 
 /* ---- leaving: the close question (shared 9.54), the Clients stand-in and the "Continue" row in its New client sheet ---- */
@@ -1380,33 +1085,32 @@ function newSheet(){if(!S.drafts.length)return start(blank(),1);
 function closeSheet(){sh.classList.remove('on');body.classList.remove('open');app.inert=false}
 $('#scrim').onclick=()=>{closeSheet();const b=$('#bNew');b&&b.focus()};
 function unstand(){S.stand='';$('#standin').hidden=true;col.classList.remove('gone');app.classList.remove('away');col.inert=false;app.classList.add('focus');dock.inert=!mqDesk.matches;dockSync()}
-function start(d,step,o={}){closeSheet();unstand();S.view='form';S.q=null;S.d=d;S.sig=[];S.d.sig=false;S.step=step;S.max=o.max||step;S.err={};S.back=0;S.resumed=!!o.resumed;setSave(o.resumed?'saved':'');scroll.scrollTop=0;load(T(o.resumed?700:300))}
+function start(d,step,o={}){closeSheet();unstand();S.view='form';S.d=d;S.sig=[];S.d.sig=false;S.step=step;S.max=o.max||step;S.err={};S.back=0;S.resumed=!!o.resumed;setSave(o.resumed?'saved':'');scroll.scrollTop=0;load(T(o.resumed?700:300))}
 function dockSync(){const cur='Clients';$$('#dock button').forEach(b=>b.dataset.view==cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));thumb(dock)}
 
 /* ---- events ---- */
 document.addEventListener('click',e=>{const t=e.target;let b;
-  if(b=t.closest('[data-go]')){if(b.getAttribute('aria-disabled')=='true')return;return goStep(+b.dataset.go,{force:S.dir=='c'||S.dir=='e'})}
-  if(b=t.closest('[data-need]')){S.step=+b.dataset.n;S.max=Math.max(S.max,S.step);S.err={};rerender(S.step);const k=b.dataset.need;setTimeout(()=>focusKey(k),S.rm?0:T(120));return}
+  if(b=t.closest('[data-go]')){if(b.getAttribute('aria-disabled')=='true')return;return goStep(+b.dataset.go)}
   if(b=t.closest('[data-resume]')){const x=S.drafts[+b.dataset.resume];S.drafts.forEach(y=>y.cur=y==x?1:0);return start(x.d?{...x.d}:filled(x.step-1),x.step,{resumed:1,max:x.max||x.step})}
   if(b=t.closest('[data-seg] button')){const k=b.parentNode.dataset.seg,v=b.dataset.v,d=S.d;if(d[k]===v&&k!='rate')return;
     if(k=='hu'){const cm=hCm();d.hu=v;if(cm){if(v=='cm')d.h=String(Math.round(cm));else{const inches=Math.round(cm/2.54);d.hft=String(Math.floor(inches/12));d.hin=String(inches%12)}}rerender(2);save();return}
     d[k]=v;if(k=='goal'){d.rate='STANDARD';d.kcal=null}if(k=='rate')d.kcal=null;if(k=='sex'&&v=='M')d.preg=false;
-    $$('button',b.parentNode).forEach(x=>x.setAttribute('aria-pressed',x==b));thumb(b.parentNode);clearErr(k);if(k=='sex'&&$('#w-med'))$('#w-med').outerHTML=medHTML();live({glide:1});save();if(S.dir=='d'&&(k=='sex'||k=='goal')&&QS[S.q].k==k)setTimeout(()=>{if(S.dir=='d'&&QS[S.q].k==k&&S.d[k]===v)dNext()},T(420));return}
+    $$('button',b.parentNode).forEach(x=>x.setAttribute('aria-pressed',x==b));thumb(b.parentNode);clearErr(k);if(k=='sex'&&$('#w-med'))$('#w-med').outerHTML=medHTML();live({glide:1});save();return}
   if(b=t.closest('.adh button'))return setAct(b.dataset.v);
   if(b=t.closest('[data-sw]')){const k=b.dataset.sw;S.d[k]=!S.d[k];b.setAttribute('aria-checked',S.d[k]);live();save();return}
   if(b=t.closest('[data-chip]')){const l=S.d[b.dataset.chip],c=b.dataset.c,i=l.indexOf(c);i<0?l.push(c):l.splice(i,1);b.setAttribute('aria-pressed',i<0);live();save();return}
   if(b=t.closest('.ah')){const a=b.closest('.ai'),on=!a.classList.contains('on');a.classList.toggle('on',on);b.setAttribute('aria-expanded',on);S.meas=on;return}
   if(!(b=t.closest('[data-e]')))return;const k=b.dataset.e;
-  if(k=='close')close();if(k=='next')next();if(k=='back')S.dir=='d'?dBack():goStep(S.step-1);if(k=='usew'){S.d.tw=S.d.w;clearErr('tw');rerender(3);save()}
+  if(k=='close')close();if(k=='next')next();if(k=='back')goStep(S.step-1);if(k=='usew'){S.d.tw=S.d.w;clearErr('tw');rerender(3);save()}
   if(k=='resave'){S.savefail=false;syncProto();save(true)}
   if(k=='edit'){S.back=5;goStep(+b.dataset.n)}
   if(k=='clear')sign([]);
-  if(k=='more'){S.open=!S.open;setTimeout(sync,0);$('#card').classList.toggle('open',S.open);b.setAttribute('aria-expanded',S.open);b.setAttribute('aria-label',(S.open?'Hide ':'Show ')+(S.dir=='f'?'the working':'the card'));setTimeout(charts,0)}
+  if(k=='more'){S.open=!S.open;setTimeout(sync,0);$('#card').classList.toggle('open',S.open);b.setAttribute('aria-expanded',S.open);b.setAttribute('aria-label',(S.open?'Hide ':'Show ')+'the working');setTimeout(charts,0)}
   if(k=='new')newSheet();if(k=='startnew')start(blank(),1);
   if(k=='reset'){$('#toast').classList.remove('on');start(blank(),1)}
   if(k=='retry')load(T(700))});
 function setAct(v,focus){const d=S.d,i=ACT.findIndex(x=>x[0]==v),a=$('#adh');d.act=v;clearErr('act');a.classList.remove('unset');a.style.setProperty('--v',i/4);$$('button',a).forEach((b,j)=>{b.setAttribute('aria-checked',j==i);b.tabIndex=j==i?0:-1});
-  const vl=$('#actV');if(!$('.roll',vl))vl.innerHTML='<span class="roll"></span>';num($('.roll',vl),ACT[i][1]);const m=$('#m-act');m.dataset.h=ACT[i][2]+'.';m.className='hlp';m.textContent=ACT[i][2]+'.';if(focus)$$('button',a)[i].focus();live({glide:1});save();if(S.dir=='d'&&!focus&&QS[S.q].k=='act')setTimeout(()=>{if(S.dir=='d'&&QS[S.q].k=='act'&&S.d.act===v)dNext()},T(520))}
+  const vl=$('#actV');if(!$('.roll',vl))vl.innerHTML='<span class="roll"></span>';num($('.roll',vl),ACT[i][1]);const m=$('#m-act');m.dataset.h=ACT[i][2]+'.';m.className='hlp';m.textContent=ACT[i][2]+'.';if(focus)$$('button',a)[i].focus();live({glide:1});save()}
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
   if(t.id=='i-kcal'){S.d.kcal=+t.value;live({cut:1});return}
   if(!k||!t.closest('#stage'))return;S.d[k]=t.value;clearErr(k=='hft'||k=='hin'?'h':k);
@@ -1415,13 +1119,10 @@ document.addEventListener('change',e=>{if(e.target.closest('#stage'))save()});
 document.addEventListener('keydown',e=>{const t=e.target;
   if(e.key=='Escape'){if(body.classList.contains('dopen'))closeDlg(true);else if(sh.classList.contains('on'))$('#scrim').onclick();else if(!$('#pp').hidden)$('#proto>button').click();return}
   if(e.key=='Tab'&&(body.classList.contains('dopen')||sh.classList.contains('on'))){const f=$$('button',body.classList.contains('dopen')?$('#dlg'):sh),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();return}
-  if(e.key=='Enter'&&S.dir=='d'&&S.view=='form'&&t.matches&&!t.matches('button,textarea,input,a,[role=img]')&&!body.classList.contains('dopen')&&!sh.classList.contains('on')){e.preventDefault();next();return}
-  if(e.key=='Enter'&&t.matches&&t.matches('#stage input:not([type=range])')){e.preventDefault();if(S.dir=='c'||S.dir=='e'){const all=$$('input,textarea',t.closest('.part,.rw')),i=all.indexOf(t);all[i+1]&&all[i+1].focus()}else next();return}
-  if(S.dir=='d'&&/^[1-9]$/.test(e.key)&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&t.matches&&!t.matches('input,textarea')&&S.view=='form'&&!body.classList.contains('dopen')){const bs=$$('.dqb .seg:not(#g-hu) button,.dqb .adh .stops button',main.lastElementChild),x=bs[+e.key-1];if(x){e.preventDefault();x.click();return}}
+  if(e.key=='Enter'&&t.matches&&t.matches('#stage input:not([type=range])')){e.preventDefault();next();return}
   const b=t.closest&&t.closest('.adh button');if(b){const i=ACT.findIndex(x=>x[0]==(S.d.act||b.dataset.v)),d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
     if(d){e.preventDefault();setAct(ACT[Math.min(4,Math.max(0,S.d.act?i+d:i))][0],true)}if(e.key=='Home'){e.preventDefault();setAct(ACT[0][0],true)}if(e.key=='End'){e.preventDefault();setAct(ACT[4][0],true)}}});
-scroll.addEventListener('scroll',()=>{const j=$('#jr')||$('#card');if(j)j.classList.toggle('stuck',scroll.scrollTop>4&&(S.dir=='c'||!mqDesk.matches));if(S.dir!='c'||S.view!='form'||!j)return;const edge=j.getBoundingClientRect().bottom+60;let n=1;$$('.part').forEach((p,i)=>{if(p.getBoundingClientRect().top<edge)n=i+1});
-  if(scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-4)n=5;if(n!=S.step){S.step=n;if(n>S.max){S.max=n;save(true)}stepsSync();whoSync()}},{passive:true});
+scroll.addEventListener('scroll',()=>{const j=$('#card');if(j)j.classList.toggle('stuck',scroll.scrollTop>4&&!mqDesk.matches)},{passive:true});
 const unpress=()=>$$('.pressed').forEach(el=>el.classList.remove('pressed'));
 document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-press]');if(el&&!el.disabled)el.classList.add('pressed')});
 for(const ev of ['pointerup','pointercancel','dragend'])document.addEventListener(ev,unpress);
@@ -1442,54 +1143,55 @@ function sky(){const w=innerWidth,hh=innerHeight,u=(hour-5)/17;
 $('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
 
 /* ---- loading a draft (the real layout, breathing), the entrance, and the error with its retry ---- */
-function rise(){if(S.rm)return;[...$$('#steps,#pile,.res,#main,#bar',stage),$('#scrub')].filter(c=>c.getClientRects().length).forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*40}))}
+function rise(){if(S.rm)return;$$('#steps,.res,#main,#bar',stage).filter(c=>c.getClientRects().length).forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*40}))}
 function load(ms){clearTimeout(load.t);S.mode='loading';ready=false;build();stage.classList.add('loading');stage.setAttribute('aria-busy','true');stage.inert=true;if(ms!=null)load.t=setTimeout(enter,ms);syncProto()}
 function enter(){clearTimeout(load.t);S.mode='ok';stage.classList.remove('loading');stage.removeAttribute('aria-busy');stage.inert=false;build();ready=true;rise();
   if(load.dock&&!S.rm){load.dock=0;const d=mqDesk.matches;if(d){anim(dock,[{transform:'translateX(-24px)',opacity:0},{transform:'none',opacity:1}],{...SP.layout,delay:120});anim($('.brand'),[{transform:'translateX(-24px)',opacity:0},{transform:'none',opacity:1}],{...SP.layout,delay:120})}}
-  requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));if(S.dir=='d'&&mqDesk.matches&&S.view=='form')dFocus();syncProto()}
+  requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));syncProto()}
 function fail(){clearTimeout(load.t);S.mode='error';ready=false;stage.classList.remove('loading');stage.inert=false;stage.innerHTML=`<div class="pane glass g2"><div class="empty flow on" role="alert"><span class="e-ic glass g1">${ic('alert')}</span><h2>Could not load this draft</h2><p>Check your connection, then try again. The draft is safe.</p><button class="btn2" data-press="in" data-e="retry">Try again</button></div></div>`;syncProto()}
 
 /* ---- prototype controls ---- */
 const theme=()=>{root.dataset.theme=S.pref;setTimeout(sigDraw,0)};
 $('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
-const DN={a:'A · the card that fills in',b:'B · a deck of five',c:'C · one page, the journey line',d:'D · the conversation',e:'E · the file and its readiness',f:'F · the working, shown'},FL=()=>S.dir=='c'||S.dir=='e',at=(k,n)=>{if(S.dir=='d'){S.q=qIdx(k);S.qmax=Math.max(S.qmax||0,S.q);S.step=QS[S.q].s}if(S.dir=='e')S.step=n},CF={null:'works',net:'the connection drops',field:'the server refuses a field'};
+const CF={null:'works',net:'the connection drops',field:'the server refuses a field'};
 function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());
   const on={loading:S.mode=='loading',error:S.mode=='error',savefail:S.savefail,slowsave:S.slowsave,resumed:S.resumed,long:S.d.name==LONGNAME,slow:S.slow,rm:S.rm,floor:S.d.kcal==1000,beyond:S.d.kcal==1300,med:S.d.clear,preg:S.d.preg,nodob:!S.d.dob&&!!S.d.name};
   for(const k in on)$(`[data-p=${k}]`).setAttribute('aria-pressed',!!on[k]);
-  $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=dir]').textContent='Direction: '+DN[S.dir];$('[data-p=createfail]').textContent='Next create: '+CF[S.createfail];
+  $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=createfail]').textContent='Next create: '+CF[S.createfail];
   $('[data-p=goal]').textContent='Goal: '+((GOALS.find(x=>x[0]==S.d.goal)||[0,'none'])[1])}
-const form=(d,step,o={})=>{closeSheet();closeDlg();if(S.stand)unstand();clearTimeout(load.t);S.view='form';S.mode='ok';if(d){S.d=d;S.sig=[]}S.step=step;S.max=Math.max(o.max||0,step);S.err={};S.back=0;stage.classList.remove('loading');stage.inert=false;ready=false;build();ready=true;if(FL()&&step>1)$('#p-'+step).scrollIntoView({block:'start'});else scroll.scrollTop=0;syncProto()};
-const upTo3=()=>{if(!PV()||!S.d.goal){form({...filled(3),sex:'F'},3)}else if(S.dir!='c'&&S.step!=3)form(null,3,{max:S.max});at('pace',3)};
+const form=(d,step,o={})=>{closeSheet();closeDlg();if(S.stand)unstand();clearTimeout(load.t);S.view='form';S.mode='ok';if(d){S.d=d;S.sig=[]}S.step=step;S.max=Math.max(o.max||0,step);S.err={};S.back=0;stage.classList.remove('loading');stage.inert=false;ready=false;build();ready=true;scroll.scrollTop=0;syncProto()};
+const upTo3=()=>{if(!PV()||!S.d.goal)form({...filled(3),sex:'F'},3);else if(S.step!=3)form(null,3,{max:S.max})};
 $('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{dataset:{}}).dataset.p;if(!p)return;const d=S.d;
   if(p=='theme'){S.pref=S.pref=='dark'?'light':'dark';theme()}
-  if(p=='dir'){S.dir={a:'b',b:'c',c:'d',d:'e',e:'f',f:'a'}[S.dir];S.q=null;S.open=false;form(null,S.step,{max:S.max});if(S.d.sig)sigDraw()}
   if(p=='replay'){load.dock=1;load(T(700))}
   if(p=='loading'){if(S.mode=='loading')enter();else load(null)}
   if(p=='error'){if(S.mode=='error')load(T(700));else fail()}
-  if(p=='empty'){S.q=null;form(blank(),1)}
-  if(p=='fill'){const n=FL()?(S.fillN=(S.fillN||0)%4+1):Math.min(4,S.step);const f=filled(n);S.q=null;form(FL()?f:Object.assign({...d},Object.fromEntries(FILL[n].map(k=>[k,f[k]]))),FL()?(S.dir=='e'?Math.min(5,n+1):1):S.step,{max:FL()?n+1:S.max});save(true)}
-  if(p=='all'){S.q=null;form(filled(4),5,{max:5});sign(CANNED);save(true)}
-  if(p=='invalid'){S.q=null;if(FL()){form({...blank(),email:'sara@',h:'16'},1,{max:5});next()}else{const n=S.step==4?3:S.step;form(n==1?{...d,name:'',sex:'',phone:'12',email:'sara@'}:n==2?{...d,h:'16',w:'',act:'',waist:'x'}:n==3?{...d,goal:'',tw:''}:{...d},n,{max:S.max});S.d.sig=false;S.sig=[];next()}}
+  if(p=='empty')form(blank(),1);
+  if(p=='fill'){const n=Math.min(4,S.step),f=filled(n);form(Object.assign({...d},Object.fromEntries(FILL[n].map(k=>[k,f[k]]))),S.step,{max:S.max});save(true)}
+  if(p=='all'){form(filled(4),5,{max:5});sign(CANNED);save(true)}
+  if(p=='invalid'){const n=S.step==4?3:S.step;form(n==1?{...d,name:'',sex:'',phone:'12',email:'sara@'}:n==2?{...d,h:'16',w:'',act:'',waist:'x'}:n==3?{...d,goal:'',tw:''}:{...d},n,{max:S.max});S.d.sig=false;S.sig=[];next()}
   if(p=='goal'){upTo3();const i=GOALS.findIndex(x=>x[0]==S.d.goal),g=GOALS[(i+1)%4][0];Object.assign(S.d,{goal:g,rate:'STANDARD',kcal:null,tw:TW[g]});rerender(3)}
   if(p=='floor'||p=='beyond'){upTo3();const v=p=='floor'?1000:1300,off=S.d.kcal==v;Object.assign(S.d,{goal:'LOSE',tw:'68',kcal:off?null:v});rerender(3)}
-  if(p=='med'){upTo3();at('med',3);S.d.clear=!S.d.clear;S.d.cond=S.d.clear?'Hypertension, asthma':'';rerender(3)}
-  if(p=='preg'){upTo3();at('med',3);S.d.sex='F';S.d.preg=!S.d.preg;rerender(3);if(S.dir=='c')rerender(1)}
-  if(p=='nodob'){if(!d.name)form(filled(4),1,{max:5});S.d.dob=S.d.dob?'':DEMO.dob;rerender(1);if(S.dir=='c')rerender(3)}
-  if(p=='long'){S.d.name=d.name==LONGNAME?DEMO.name:LONGNAME;rerender(1);if(!FL())rerender(S.step)}
-  if(p=='sign'){S.q=null;if(S.dir=='e'){if(!d.name)form(filled(4),5,{max:5});else{S.step=5;rerender(5)}}else if(S.dir!='c'&&S.step!=5)form(d.name?null:filled(4),5,{max:5});else if(S.dir=='c'){if(!d.name)form(filled(4),5,{max:5});else $('#p-5').scrollIntoView({block:'start'})}sign(S.d.sig?[]:CANNED)}
+  if(p=='med'){upTo3();S.d.clear=!S.d.clear;S.d.cond=S.d.clear?'Hypertension, asthma':'';rerender(3)}
+  if(p=='preg'){upTo3();S.d.sex='F';S.d.preg=!S.d.preg;rerender()}
+  if(p=='nodob'){if(!d.name)form(filled(4),1,{max:5});else if(S.step!=1)form(null,1,{max:S.max});S.d.dob=S.d.dob?'':DEMO.dob;rerender()}
+  if(p=='long'){S.d.name=d.name==LONGNAME?DEMO.name:LONGNAME;rerender()}
+  if(p=='sign'){if(S.step!=5)form(d.name?null:filled(4),5,{max:5});sign(S.d.sig?[]:CANNED)}
+  if(p=='open'){if(S.mode=='ok'&&S.view=='form')$('#bMore').click()}
+  if(p=='maintain'){upTo3();Object.assign(S.d,{goal:'MAINTAIN',rate:'STANDARD',kcal:null,tw:''});rerender()}
   if(p=='savefail'){S.savefail=!S.savefail;save(true)}
   if(p=='slowsave'){S.slowsave=!S.slowsave;save(true)}
   if(p=='resumed'){if(S.resumed){S.resumed=false;sync()}else start({...filled(3),goal:'LOSE',tw:''},3,{resumed:1,max:3})}
   if(p=='clients'){S.drafts=S.drafts.length?S.drafts:fresh().drafts;clients();setTimeout(newSheet,T(350))}
-  if(p=='closeq'){if(!dirty()){S.q=null;form(filled(2),3,{max:3})}close()}
+  if(p=='closeq'){if(!dirty())form(filled(2),3,{max:3});close()}
   if(p=='createfail')S.createfail={null:'net',net:'field',field:null}[S.createfail];
-  if(p=='create'){S.q=null;form(filled(4),5,{max:5});sign(CANNED);if(S.dir=='c')scroll.scrollTop=scroll.scrollHeight;next()}
+  if(p=='create'){form(filled(4),5,{max:5});sign(CANNED);next()}
   if(p=='slow')S.slow=!S.slow;
   if(p=='rm')S.rm=!S.rm;
-  if(p=='reset'){const dir=S.dir;S=fresh();S.dir=dir;theme();closeSheet();closeDlg();unstand();setSave('');scroll.scrollTop=0;load.dock=1;load(T(700))}
+  if(p=='reset'){S=fresh();theme();closeSheet();closeDlg();unstand();setSave('');scroll.scrollTop=0;load.dock=1;load(T(700))}
   syncProto()});
 
-const fresh=()=>({dir:(new URLSearchParams(location.search).get('d')||'a').toLowerCase().replace(/[^a-f]/g,'')||'a',q:0,qmax:0,stand:'',mode:'loading',view:'form',step:1,max:1,d:blank(),sig:[],err:{},back:0,save:'',open:false,meas:false,resumed:false,savefail:false,slowsave:false,createfail:null,
+const fresh=()=>({stand:'',mode:'loading',view:'form',step:1,max:1,d:blank(),sig:[],err:{},back:0,save:'',open:false,meas:false,resumed:false,savefail:false,slowsave:false,createfail:null,
   drafts:[{name:'Sara Ahmed',step:3,ago:'2 days ago'},{name:null,step:1,ago:'3 weeks ago'}],pref:new URLSearchParams(location.search).get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
 function seatDock(){if(mqDesk.matches)$('.brand').after(dock);else app.append(dock);thumb(dock);dock.inert=S.view=='form'&&!mqDesk.matches}
 mqDesk.addEventListener('change',()=>{seatDock();if(S.view=='form'&&S.mode=='ok')form(null,S.step,{max:S.max})});
@@ -1500,7 +1202,7 @@ if(window.visualViewport){const kb=()=>root.style.setProperty('--kb',Math.max(0,
 (document.fonts&&document.fonts.ready||Promise.resolve()).then(relayout);
 dock.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.view=='form')close()});
 load.dock=1;load(500);
-window.__s8={QS:()=>QS,dNext:()=>dNext(),S:()=>S,set:o=>{Object.assign(S,o);syncProto()},form,filled,blank,sign,CANNED,next,goStep,close,clients,newSheet,start,create,load,enter,fail,save,live,rerender,PV,check,proto:p=>$(`[data-p=${p}]`).click()};   // for scripted checks only
+window.__s8={S:()=>S,set:o=>{Object.assign(S,o);syncProto()},form,filled,blank,sign,CANNED,next,goStep,close,clients,newSheet,start,create,load,enter,fail,save,live,rerender,PV,check,proto:p=>$(`[data-p=${p}]`).click()};   // for scripted checks only
 })();
 
 </script>
