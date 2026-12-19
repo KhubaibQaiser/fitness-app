@@ -2,7 +2,7 @@ import { getApiClientConfig } from '@gymos/contracts';
 import { storage } from '@gymos/platform';
 
 /** What this device keeps for one signed-in account. Sign-out clears every one of them. */
-export const ACCOUNT_KEYS = ['gymos.palette.recentClients', 'gymos.inbox.seenUnread'] as const;
+export const ACCOUNT_KEYS = ['gymos.palette.recentClients'] as const;
 export type AccountKey = (typeof ACCOUNT_KEYS)[number];
 
 /**

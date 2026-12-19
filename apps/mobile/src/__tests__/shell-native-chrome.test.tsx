@@ -16,6 +16,7 @@ import ClientsStack from '../../app/(coach)/(clients)/_layout';
 import InboxStack from '../../app/(coach)/(inbox)/_layout';
 import TodayStack from '../../app/(coach)/(today)/_layout';
 import ToolsStack from '../../app/(coach)/(tools)/_layout';
+import { PanelScreenLayout } from '../coach-shell/panel-screen-layout';
 
 /**
  * F6 fix round 1, the native chrome jest can reach: each tab stack's own route and bar material, and Close's ask
@@ -103,12 +104,12 @@ beforeEach(() => {
 describe('every tab stack gives each screen its own route (N7)', () => {
   // A background screen reading the focused URL would draw a task's client line under the sheet.
   it.each([
-    ['Today', TodayStack],
-    ['Clients', ClientsStack],
-    ['Inbox', InboxStack],
-    ['Tools', ToolsStack],
-    ['Account', AccountStack],
-  ])('%s', async (_tab, TabStack) => {
+    ['Today', TodayStack, ScreenPath],
+    ['Clients', ClientsStack, PanelScreenLayout],
+    ['Inbox', InboxStack, PanelScreenLayout],
+    ['Tools', ToolsStack, PanelScreenLayout],
+    ['Account', AccountStack, PanelScreenLayout],
+  ])('%s', async (_tab, TabStack, layout) => {
     mockStacks.length = 0;
     await render(
       <SafeAreaProvider initialMetrics={METRICS}>
@@ -117,11 +118,11 @@ describe('every tab stack gives each screen its own route (N7)', () => {
         </Providers>
       </SafeAreaProvider>,
     );
-    expect(mockStacks[0]?.screenLayout).toBe(ScreenPath);
+    expect(mockStacks[0]?.screenLayout).toBe(layout);
   });
 });
 
-describe('old screens stand on the canvas panel above the dock (9.33 "On native", O409)', () => {
+describe('old screens stand on their own canvas panel above the dock (9.33 "On native", O409)', () => {
   type Node = { props?: { style?: unknown }; children?: unknown[] | null };
   const absolute = (node: Node, found: Record<string, unknown>[] = []) => {
     const style = StyleSheet.flatten(node.props?.style as StyleProp<ViewStyle>) as
@@ -132,37 +133,46 @@ describe('old screens stand on the canvas panel above the dock (9.33 "On native"
     }
     return found;
   };
-  it.each([
-    ['Clients', ClientsStack],
-    ['Inbox', InboxStack],
-    ['Tools', ToolsStack],
-    ['Account', AccountStack],
-  ])('%s ends 84 plus the bottom safe area above the bottom', async (_tab, TabStack) => {
+  const panelOf = async (route: { name: string; params?: object }) => {
     const view = await render(
       <SafeAreaProvider initialMetrics={METRICS}>
         <Providers>
-          <TabStack />
+          <PanelScreenLayout route={route}>
+            <Text>screen</Text>
+          </PanelScreenLayout>
         </Providers>
       </SafeAreaProvider>,
     );
-    expect(absolute(view.toJSON() as Node)).toContainEqual(
+    return absolute(view.toJSON() as Node);
+  };
+
+  it.each([
+    ['the client hub', { name: 'clients/[clientId]/index', params: { clientId: 'c1' } }],
+    ['the Inbox', { name: 'notifications/index' }],
+    ['Tools', { name: 'tools/index' }],
+    ['Account', { name: 'settings/index' }],
+  ])('%s ends 84 plus the bottom safe area above the bottom', async (_name, route) => {
+    expect(await panelOf(route)).toContainEqual(
       expect.objectContaining({ top: 0, bottom: 84 + 34 }),
     );
   });
 
-  it('Clients runs to the bottom edge on a task screen, which has no dock under it', async () => {
+  it('runs to the bottom edge on a task screen, which has no dock under it', async () => {
+    expect(
+      await panelOf({ name: 'clients/[clientId]/plan', params: { clientId: 'c1' } }),
+    ).toContainEqual(expect.objectContaining({ top: 0, bottom: 0 }));
+  });
+
+  // R1: a task opening on top (a sheet, or the plan editor pushed) moves the focused URL, not this screen's.
+  it("keeps a screen's panel when another screen's task is the focused URL", async () => {
     mockPath = '/clients/c1/plan';
-    const view = await render(
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <Providers>
-          <ClientsStack />
-        </Providers>
-      </SafeAreaProvider>,
-    );
-    expect(absolute(view.toJSON() as Node)).not.toContainEqual(
-      expect.objectContaining({ bottom: 84 + 34 }),
-    );
-    mockPath = '/notifications';
+    try {
+      expect(
+        await panelOf({ name: 'clients/[clientId]/index', params: { clientId: 'c1' } }),
+      ).toContainEqual(expect.objectContaining({ top: 0, bottom: 84 + 34 }));
+    } finally {
+      mockPath = '/notifications';
+    }
   });
 });
 

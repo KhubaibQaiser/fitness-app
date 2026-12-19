@@ -2,9 +2,9 @@ import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 import { ClientName } from '@gymos/app/features/shell/client-name';
 import { parentHref, routePath, routeTitle } from '@gymos/app/features/shell/route-map';
-import { ScreenPath } from '@gymos/app/features/shell/screen-path';
 import { TaskCloseButton } from '@gymos/app/features/shell/task-close-button';
-import { CanvasPanel } from '../../../src/coach-shell/canvas-panel';
+import { ClearStackTheme } from '../../../src/coach-shell/clear-stack-theme';
+import { PanelScreenLayout } from '../../../src/coach-shell/panel-screen-layout';
 import { TabSky } from '../../../src/coach-shell/tab-sky';
 
 // The roster sits under a deep-linked hub, so Back returns to it (section 7).
@@ -56,9 +56,9 @@ export default function ClientsStack() {
   return (
     // Not rebuilt yet: on the canvas panel above the dock (9.33 "On native", O409), on the tab's own sky (O421).
     <TabSky>
-      <CanvasPanel>
+      <ClearStackTheme>
         <Stack
-          screenLayout={ScreenPath}
+          screenLayout={PanelScreenLayout}
           // iOS: the collapsed bar draws the system material, so content never shows through it (F3).
           screenOptions={({ route }) => ({
             title: routeTitle(route.name),
@@ -72,7 +72,7 @@ export default function ClientsStack() {
             <Stack.Screen key={name} name={name} options={taskOptions} />
           ))}
         </Stack>
-      </CanvasPanel>
+      </ClearStackTheme>
     </TabSky>
   );
 }

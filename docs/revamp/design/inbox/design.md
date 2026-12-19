@@ -25,7 +25,7 @@ Line references are to `main` at 42257a8d. **As built (pull request 398, `7b0282
 ### 2.1 The shipped screens
 
 - **Inbox route:** web `apps/web/app/(coach)/notifications/page.tsx` renders the notifications screen (`packages/app/src/features/notifications/index.tsx`, 105 lines). It reads `useNotifications()` (`index.tsx:33`), shows an `ErrorState` "Could not load alerts." with retry (`:48`), a "Mark all read" ghost button (`:61`), an `EmptyState` "No alerts" (`:68`), and orders rows with HIGH priority first (`:74`); a row with a `deepLink` is a link (`:93`). No groups and no filters. **As built (pull request 398):** web's route renders the Glass Deck Inbox (`packages/app/src/features/inbox/inbox-screen.tsx`) in the sidebar shell; native still renders the old screen, which `apps/mobile` imports.
-- **The bell:** the shell's bell (`packages/app/src/features/shell/app-shell.tsx:51`, `shell-bell`; `native-bell.tsx` on iOS and Android) opens the Inbox. Its count (`use-bell.ts:19-38`, `bell.ts:9-18`) is unread notices beyond those seen when the Inbox was last open, kept per account on the device (O72). O258 replaces the bell with the fifth dock item, and O262 replaces that count rule with every unread notice, narrowed by O309 to every unread notice of a kind the Inbox shows.
+- **The bell (removed: web in pull request 391, native in pull request 541, with `native-bell.tsx`, `use-bell.ts` and `bell.ts` deleted):** the shell's bell (`packages/app/src/features/shell/app-shell.tsx:51`, `shell-bell`) opened the Inbox. Its count was unread notices beyond those seen when the Inbox was last open, kept per account on the device (O72). O258 replaces the bell with the fifth dock item, and O262 replaces that count rule with every unread notice, narrowed by O309 to every unread notice of a kind the Inbox shows.
 - **404:** web `apps/web/app/not-found.tsx` renders `NotFoundScreen` (`packages/app/src/features/not-found/index.tsx`), with "This screen isn't on the roster" (`:134`) and "View clients" (`:148`); native `apps/mobile/app/+not-found.tsx`. The shipped code draws one 404 for signed in and signed out (the designer's notes).
 
 ### 2.2 The notifications API the design is built on
@@ -481,7 +481,7 @@ Unused by this design: `priority` (the order is by time), `payload.flags` (the r
 4. The app's bell count rule (`bell.ts`, `use-bell.ts`) is replaced by the plain unread count on the dock (O262); the seen number kept on the device goes.
 5. The list response is typed in the contract (today an open object list), so the rows' fields are checked at the boundary. A contract change for the contracts lane.
 
-**As built (pull request 398):** items 1, 2, 3 and 5 are done. Item 4: on web the bell is gone (pull request 391); on native the bell went with the system tab bar when the Glass Deck shell's dock took the Inbox as its fifth item (native S1, O409), and its count rule and seen number (`bell.ts`, `use-bell.ts`) were deleted in that pull request. Sign-out still clears a retired seen number an older install may hold (`account-storage.ts`).
+**As built (pull request 398):** items 1, 2, 3 and 5 are done. Item 4: on web the bell is gone (pull request 391); on native the bell went with the system tab bar when the Glass Deck shell's dock took the Inbox as its fifth item (native S1, O409), and its count rule and seen number (`bell.ts`, `use-bell.ts`) were deleted in that pull request.
 
 ## 11. What was left out, and why
 

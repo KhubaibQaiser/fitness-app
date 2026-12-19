@@ -1,4 +1,5 @@
 import { act, render, renderHook } from '@testing-library/react-native';
+import { TabActions } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
 import { Keyboard } from 'react-native';
 import { releaseGdDockHold, setGdDockHold } from '@gymos/app/glass-deck/gd-dock-hold';
@@ -17,7 +18,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 let mockPath = '/';
-const mockDispatch = jest.fn();
+const mockDispatch = jest.fn((_action: unknown) => undefined);
 // Expo Router's root slot wraps the app's routes, as on the device.
 const ROOT = {
   key: 'root',
@@ -131,9 +132,9 @@ describe('the shell dock (native S1)', () => {
     mockPath = '/';
     const { result } = await renderHook(() => useCoachDock());
     await act(() => result.current.go('/notifications'));
-    expect(mockDispatch).toHaveBeenCalledWith({
-      type: 'JUMP_TO',
-      payload: { name: '(inbox)' },
+    // Strict: the library's action carries `payload.params: undefined`, which a hand-written one lacks.
+    expect(mockDispatch.mock.calls[0]?.[0]).toStrictEqual({
+      ...TabActions.jumpTo('(inbox)'),
       target: 'tabs-1',
     });
   });

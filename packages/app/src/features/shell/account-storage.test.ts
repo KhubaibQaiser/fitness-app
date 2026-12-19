@@ -34,18 +34,16 @@ describe('per-account storage', () => {
   });
 
   it('keys by the tenant host and the user', () => {
-    expect(accountKey('gymos.inbox.seenUnread', 'coach-a')).toBe(
-      'gymos.inbox.seenUnread:https://api.test:coach-a',
+    expect(accountKey('gymos.palette.recentClients', 'coach-a')).toBe(
+      'gymos.palette.recentClients:https://api.test:coach-a',
     );
   });
 
   it("clears the account's entries at sign-out and leaves others", () => {
     rememberClient('coach-a', ana);
     rememberClient('coach-b', ben);
-    values.set(accountKey('gymos.inbox.seenUnread', 'coach-a'), '3');
     clearAccountStorage('coach-a');
     expect(readRecentClients('coach-a')).toEqual([]);
-    expect(values.has(accountKey('gymos.inbox.seenUnread', 'coach-a'))).toBe(false);
     expect(readRecentClients('coach-b')).toEqual([ben]);
   });
 
