@@ -23,6 +23,8 @@ export const AccountScreen = () => {
   const { m, look, top } = useAccountNativeScreen();
   return (
     <View style={{ flex: 1, overflow: 'hidden' }}>
+      {/* ponytail: no veil yet (design 3.6). Once lane 1's `veil` prop on the native GlassDeckSky lands (branch
+          feature/native-c2-clients-screen, no PR yet), draw <GlassDeckSky veil /> full-bleed here, as Clients does. */}
       <View
         style={{
           flex: 1,
