@@ -8,10 +8,10 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { GD_MS, GD_SPRINGS } from '@gymos/ui';
+import { GD_BEZIER, GD_MS, GD_SPRINGS } from '@gymos/ui';
 
 /** CSS `ease`, the curve a transition with none named runs on (10.2). */
-const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+const EASE = Easing.bezier(...GD_BEZIER.ease);
 /** The app chooses the reduced motion itself (10.6), so Reanimated must not cut it again for the system setting. */
 const OWN = ReduceMotion.Never;
 
