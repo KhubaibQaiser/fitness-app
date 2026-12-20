@@ -321,6 +321,8 @@ export const useInboxScreen = () => {
     say,
     refs: { scroller },
     retry: () => void list.refetch(),
+    /** Pull to refresh and a tab's return (native, O460): the list again, said when it is back. */
+    refresh: () => list.refetch().then(() => undefined),
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y;
       scrollTop.current = y;

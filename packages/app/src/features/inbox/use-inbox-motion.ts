@@ -19,7 +19,7 @@ const SCRIPT_OUT = cssBezier(GD_BEZIER.scriptOut);
 const leave = (node: HTMLElement, list: HTMLElement, top: number) => {
   const { leaveMs, arriveMs, arriveScale, trayFadeMs } = INBOX_MOTION.reflow;
   const ghost = node.cloneNode(true) as HTMLElement;
-  for (const el of [ghost, ...ghost.querySelectorAll('[id]')]) el.removeAttribute('id');
+  for (const el of [ghost, ...Array.from(ghost.querySelectorAll('[id]'))]) el.removeAttribute('id');
   for (const name of ['role', 'aria-posinset', 'aria-setsize']) ghost.removeAttribute(name);
   ghost.inert = true;
   ghost.setAttribute('aria-hidden', 'true');

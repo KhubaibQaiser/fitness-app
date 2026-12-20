@@ -12,6 +12,7 @@ type GdScreenScrollProps = Pick<
   | 'stickyHeaderIndices'
   | 'keyboardShouldPersistTaps'
   | 'contentContainerStyle'
+  | 'refreshControl'
 > & {
   ref?: Ref<ComponentRef<typeof ScrollView>>;
   children: ReactNode;
@@ -38,6 +39,7 @@ export const GdScreenScroll = ({
   stickyHeaderIndices,
   keyboardShouldPersistTaps,
   contentContainerStyle,
+  refreshControl,
 }: GdScreenScrollProps) => {
   const edges = useGdScreenScroll(foot, wide);
   return (
@@ -50,6 +52,7 @@ export const GdScreenScroll = ({
       stickyHeaderIndices={stickyHeaderIndices}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       contentContainerStyle={[contentContainerStyle, edges.content]}
+      refreshControl={refreshControl}
       showsVerticalScrollIndicator={false}
       automaticallyAdjustKeyboardInsets={edges.adjustKeyboard}
       style={edges.style}
