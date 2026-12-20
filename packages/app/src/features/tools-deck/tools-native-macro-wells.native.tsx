@@ -45,7 +45,7 @@ export const ToolsNativeMacroWells = ({
               }}
             />
           </GdLoadingBlock>
-          <GdLoadingBlock loading={m.loading} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
+          <GdLoadingBlock loading={m.loading} style={{ marginTop: 10 }}>
             <Text style={look.value}>
               {m.macros.label} <Text style={look.valueSecond}>· {m.macros.detail}</Text>
             </Text>
@@ -65,7 +65,7 @@ export const ToolsNativeMacroWells = ({
             />
           </View>
           <ToolsNativeGroupLine look={look} id={lineId} text={m.groupError} reduced={m.reduced} />
-          <GdLoadingBlock loading={m.loading} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
+          <GdLoadingBlock loading={m.loading} style={{ marginTop: 8 }}>
             <Text style={[look.helper, { marginTop: 0 }]}>{m.macros.perGramLine}</Text>
           </GdLoadingBlock>
         </GdWellSection>

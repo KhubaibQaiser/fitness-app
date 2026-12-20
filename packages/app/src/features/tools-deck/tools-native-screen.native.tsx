@@ -82,13 +82,18 @@ export const ToolsNativeScreen = ({
             </Animated.View>
           )}
           {m.failed ? null : (
-            <Animated.View
-              style={[{ marginTop: 12 }, s.motion.resultsStyle]}
+            // The sticky header: React Native moves this child's style onto its own core Animated.View and
+            // sets the translateY that pins it (ScrollViewStickyHeader.js, RN 0.88.1, 289-308), so the rise
+            // runs on a view inside it.
+            <View
+              style={{ marginTop: 12 }}
               pointerEvents={m.loading ? 'none' : 'auto'}
               accessibilityState={{ busy: m.loading }}
             >
-              <ToolsNativeResults m={m} stuck={s.stuck} motion={s.motion} />
-            </Animated.View>
+              <Animated.View testID="tools-results-rise" style={s.motion.resultsStyle}>
+                <ToolsNativeResults m={m} stuck={s.stuck} motion={s.motion} />
+              </Animated.View>
+            </View>
           )}
           <Animated.View
             style={[{ marginTop: 12 }, s.motion.inputsStyle]}

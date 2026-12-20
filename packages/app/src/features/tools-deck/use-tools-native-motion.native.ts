@@ -38,8 +38,8 @@ const wellRise =
     return {
       initialValues: { opacity: 0, transform: [{ translateY: RISE_PX }] },
       animations: {
-        opacity: withDelay(i * WELL_STAGGER_MS, withSpring(1, LAYOUT)),
-        transform: [{ translateY: withDelay(i * WELL_STAGGER_MS, withSpring(0, LAYOUT)) }],
+        opacity: withDelay(i * WELL_STAGGER_MS, withSpring(1, LAYOUT), OWN),
+        transform: [{ translateY: withDelay(i * WELL_STAGGER_MS, withSpring(0, LAYOUT), OWN) }],
       },
     };
   };
@@ -96,7 +96,7 @@ export const useToolsNativeMotion = ({
       v.value = 0;
       v.value = reduced
         ? withTiming(1, { duration: GD_MS.reduced, easing: Easing.linear, reduceMotion: OWN })
-        : withDelay(i * DECK_STAGGER_MS, withSpring(1, LAYOUT));
+        : withDelay(i * DECK_STAGGER_MS, withSpring(1, LAYOUT), OWN);
     });
   }, [ready, arrival, reduced, plate, results, inputs]);
   const plateStyle = useAnimatedStyle(() => ({
@@ -111,12 +111,12 @@ export const useToolsNativeMotion = ({
     opacity: inputs.value,
     transform: [{ translateY: reduced ? 0 : (1 - inputs.value) * RISE_PX }],
   }));
-  // A change plays only after the calculator changes once: the first draw is the entrance's.
+  // A change plays only after the calculator changes once: the first draw is the entrance's. It is worked out
+  // while rendering, so the render that mounts the new calculator's blocks already carries their `entering`
+  // (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [first] = useState(calc);
   const [changed, setChanged] = useState(false);
-  const first = useRef(calc);
-  useEffect(() => {
-    if (calc !== first.current) setChanged(true);
-  }, [calc]);
+  if (!changed && calc !== first) setChanged(true);
   const moves = changed && !reduced;
   return {
     plateStyle,

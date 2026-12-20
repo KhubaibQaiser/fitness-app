@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -79,6 +79,15 @@ describe('Glass Deck Tools on native (S10)', () => {
     expect(pinned()).toHaveStyle({ opacity: 0 });
     await fireEvent.scroll(scroller(), { nativeEvent: { contentOffset: { x: 0, y: 150 } } });
     expect(pinned()).toHaveStyle({ opacity: 1 });
+  });
+
+  it('rises the results pane inside the sticky child, which React Native restyles to pin it (7.1)', async () => {
+    await render(tree());
+    // ScrollViewStickyHeader moves the sticky child's style onto its own core Animated.View and gives the child
+    // `flex: 1`, so a Reanimated style there would not run: the rise sits one view in.
+    const rise = screen.getByTestId('tools-results-rise', HIDDEN);
+    expect(rise.parent?.props.style).toEqual({ marginTop: 12 });
+    expect(within(rise).getByTestId('tools-results', HIDDEN)).toBeTruthy();
   });
 
   it('shows and hides the working from the round button', async () => {
