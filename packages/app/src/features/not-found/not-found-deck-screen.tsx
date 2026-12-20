@@ -47,7 +47,7 @@ const veil = (vig: string) =>
 /**
  * The Glass Deck 404 (inbox design.md 5.12, 5.13): the deck with its top card missing on the sky (no veil, no vignette), the
  * title, one line and the ways back. Signed in it sits in the shell's main landmark with the dock; signed out
- * it is the window, with the wordmark and the theme button. Web; the native 404 is not rebuilt yet.
+ * it is the window, with the wordmark and the theme button. Web; native: `not-found-deck-screen.native.tsx`.
  */
 export const NotFoundDeckScreen = ({
   signedIn,

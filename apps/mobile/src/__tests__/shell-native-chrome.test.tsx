@@ -107,7 +107,7 @@ describe('every tab stack gives each screen its own route (N7)', () => {
     ['Today', TodayStack, ScreenPath],
     ['Inbox', InboxStack, PanelScreenLayout],
     ['Tools', ToolsStack, PanelScreenLayout],
-    ['Account', AccountStack, PanelScreenLayout],
+    ['Account', AccountStack, ScreenPath],
   ])('%s', async (_tab, TabStack, layout) => {
     mockStacks.length = 0;
     await render(
@@ -139,7 +139,6 @@ describe('old screens stand on their own canvas panel above the dock (9.33 "On n
     ['the client hub', { name: 'clients/[clientId]/index', params: { clientId: 'c1' } }],
     ['the Inbox', { name: 'notifications/index' }],
     ['Tools', { name: 'tools/index' }],
-    ['Account', { name: 'settings/index' }],
   ])('%s ends 84 plus the bottom safe area above the bottom', async (_name, route) => {
     expect(await panelOf(route)).toHaveStyle({ top: 0, bottom: 84 + 34 });
   });
@@ -189,7 +188,6 @@ describe("every tab stack's collapsed bar draws the system material (fix round 3
     ['Clients', ClientsStack, 'clients/index'],
     ['Inbox', InboxStack, 'notifications/index'],
     ['Tools', ToolsStack, 'tools/index'],
-    ['Account', AccountStack, 'settings/index'],
   ])('%s', async (_tab, TabStack, root) => {
     mockStacks.length = 0;
     await render(
