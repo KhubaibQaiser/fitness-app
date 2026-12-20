@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { EntryExitAnimationFunction } from 'react-native-reanimated';
 import type { RosterRow } from '@gymos/contracts';
+import { usePathname } from '@gymos/platform';
 import { gdRowHeight } from '@gymos/ui';
 import { CLIENTS_MOTION } from './clients-motion';
 import { clientsNativePhase, type ClientsNativePhase } from './clients-native-motion';
@@ -8,7 +9,6 @@ import {
   CLIENTS_ROW_SLIDE,
   clientsEndEnter,
   clientsRowArrive,
-  clientsRowEnter,
   clientsRowLeave,
 } from './clients-native-row-motion.native';
 import type { ClientsScreenModel } from './use-clients-screen';
@@ -34,16 +34,27 @@ export const useClientsNativeMotion = (m: ClientsScreenModel) => {
   const before = useRef<ReadonlySet<string>>(new Set());
   const phase = useRef<ClientsNativePhase>({ key: null, kind: 'none', ids: new Set() });
   const cache = useRef(new Map<string, EntryExitAnimationFunction>());
+  // The tab comes into view from another tab (the hub and intake are inside it): the entrance plays again.
+  const pathname = usePathname();
+  if (pathname === null) throw new Error('useClientsNativeMotion: no PathnameProvider');
+  const inTab = pathname === '/clients' || pathname.startsWith('/clients/');
+  const wasInTab = useRef(false);
+  const replay = inTab && !wasInTab.current;
+  // Counts the entrances, so one plays again on rows already drawn.
+  const entrance = useRef(0);
   const next = clientsNativePhase(phase.current, m.listKey, {
     first,
     before: before.current,
     now: drawn,
     reduced: m.reduced,
+    replay,
   });
   if (next !== phase.current) cache.current = new Map();
+  if (next !== phase.current && next.kind === 'enter') entrance.current += 1;
   phase.current = next;
   useLayoutEffect(() => {
     before.current = new Set(drawn);
+    wasInTab.current = inTab;
   });
   // Places drawn as waiting rows in this result set: the client that lands there fades in (shared 9.16).
   const waited = useRef<{ key: string | null; at: Set<number> }>({ key: null, at: new Set() });
@@ -59,16 +70,17 @@ export const useClientsNativeMotion = (m: ClientsScreenModel) => {
   const motionOf = (index: number, row: RosterRow | null) => {
     if (row === null) {
       waited.current.at.add(index);
-      return { entering: undefined, exiting: undefined, arrive: false };
+      return { entering: undefined, exiting: undefined, arrive: false, enterIndex: null };
     }
     const { kind, ids } = phase.current;
-    const entering = !ids.has(row.id)
-      ? undefined
-      : kind === 'enter'
-        ? once(`enter:${row.id}`, () => clientsRowEnter(index, h))
-        : once(`arrive:${row.id}`, () => clientsRowArrive(index, h, m.reduced));
+    const plays = ids.has(row.id);
     return {
-      entering,
+      // The first entrance plays on the row as drawn (`useClientsNativeRow`); a re-flow's arrival is a mount.
+      enterIndex: plays && kind === 'enter' ? index : null,
+      entering:
+        plays && kind === 'reflow'
+          ? once(`arrive:${row.id}`, () => clientsRowArrive(index, h, m.reduced))
+          : undefined,
       // Reduced motion: no exit (shared 10.9).
       exiting: m.reduced ? undefined : once(`leave:${index}`, () => clientsRowLeave(index, h)),
       arrive: waited.current.at.has(index),
@@ -82,7 +94,8 @@ export const useClientsNativeMotion = (m: ClientsScreenModel) => {
     motionOf,
     onShown,
     slide: m.reduced ? undefined : CLIENTS_ROW_SLIDE,
-    endKey: m.listKey ?? 'none',
+    entrance: entrance.current,
+    endKey: `${m.listKey ?? 'none'}:${entrance.current}`,
     endEntering: clientsEndEnter(phase.current.kind === 'enter', m.roster.count, m.reduced),
   };
 };
