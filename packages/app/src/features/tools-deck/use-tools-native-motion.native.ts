@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Easing,
-  LinearTransition,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -11,6 +10,7 @@ import {
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
 import { GD_BEZIER, GD_MS, GD_SPRINGS } from '@gymos/ui';
+import { useToolsNativePaneResize } from './use-tools-native-pane-resize.native';
 import type { ToolsCalc } from './use-tools-screen';
 
 /** The deck's blocks rise this far, 40 ms apart; a new calculator's wells 28 ms apart (shared 10.14). */
@@ -22,13 +22,6 @@ const HERO_FROM_PX = 6;
 const OWN = ReduceMotion.Never;
 const LAYOUT = { ...GD_SPRINGS.layout, reduceMotion: OWN };
 const OUT = Easing.bezier(...GD_BEZIER.scriptOut);
-
-/** A pane takes its new height on the layout spring (Tools 7.3, 7.4). */
-const RESIZE = LinearTransition.springify()
-  .stiffness(GD_SPRINGS.layout.stiffness)
-  .damping(GD_SPRINGS.layout.damping)
-  .mass(GD_SPRINGS.layout.mass)
-  .reduceMotion(OWN);
 
 /** A new calculator's well rises 12 px on the layout spring, `i` places in (7.3). */
 const wellRise =
@@ -60,7 +53,7 @@ const fadeUp =
  * Native: Tools' motion (design.md 7, shared 10.14). The entrance, each time the screen arrives (first load,
  * and from another dock item) once the numbers are in: the plate, the results pane and the inputs pane rise
  * 12 px from nothing on the layout spring, 40 ms apart. A calculator change: both panes take their new heights
- * on the layout spring, the new wells rise 28 ms apart, the hero fades in from 6 px and the working fades in,
+ * on the layout spring (`use-tools-native-pane-resize.native.ts`), the new wells rise 28 ms apart, the hero fades in from 6 px and the working fades in,
  * over 240 ms. Reduced motion: the entrance is a 120 ms fade, a change cuts (7.8).
  */
 export const useToolsNativeMotion = ({
@@ -118,11 +111,14 @@ export const useToolsNativeMotion = ({
   const [changed, setChanged] = useState(false);
   if (!changed && calc !== first) setChanged(true);
   const moves = changed && !reduced;
+  const resultsPane = useToolsNativePaneResize(calc, reduced);
+  const inputsPane = useToolsNativePaneResize(calc, reduced);
   return {
     plateStyle,
     resultsStyle,
     inputsStyle,
-    resize: reduced ? undefined : RESIZE,
+    resultsPane,
+    inputsPane,
     wellEntering: (i: number) => (moves ? wellRise(i) : undefined),
     heroEntering: moves ? fadeUp(HERO_FROM_PX) : undefined,
     workingEntering: moves ? fadeUp(0) : undefined,

@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import { ToolsNativeHeroBmi } from './tools-native-hero-bmi.native';
 import { ToolsNativeHeroMacros } from './tools-native-hero-macros.native';
 import { ToolsNativeHeroTdee } from './tools-native-hero-tdee.native';
+import { ToolsNativePane } from './tools-native-pane.native';
 import { ToolsNativeWorking } from './tools-native-working.native';
 import type { useToolsNativeMotion } from './use-tools-native-motion.native';
 import { useToolsNativeResults } from './use-tools-native-results.native';
@@ -28,32 +28,35 @@ export const ToolsNativeResults = ({
   const r = useToolsNativeResults(stuck, m.open, m.reduced);
   const { look } = r;
   return (
-    <Animated.View
-      testID="tools-results"
-      accessibilityLabel="Result"
-      {...(motion.resize === undefined ? {} : { layout: motion.resize })}
-    >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          { position: 'absolute', inset: 0, borderRadius: look.radius, boxShadow: r.lift },
-          r.pinnedStyle,
-        ]}
-      />
-      <GlassDeckSurface depth="mid" radius={look.radius}>
-        <Animated.View
-          testID="tools-results-pinned"
-          pointerEvents="none"
-          style={[
-            {
-              position: 'absolute',
-              inset: 1,
-              borderRadius: look.radius - 1,
-              backgroundColor: look.bar,
-            },
-            r.pinnedStyle,
-          ]}
-        />
+    <View testID="tools-results" accessibilityLabel="Result">
+      <ToolsNativePane
+        resize={motion.resultsPane}
+        radius={look.radius}
+        behind={
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              { position: 'absolute', inset: 0, borderRadius: look.radius, boxShadow: r.lift },
+              r.pinnedStyle,
+            ]}
+          />
+        }
+        under={
+          <Animated.View
+            testID="tools-results-pinned"
+            pointerEvents="none"
+            style={[
+              {
+                position: 'absolute',
+                inset: 1,
+                borderRadius: look.radius - 1,
+                backgroundColor: look.bar,
+              },
+              r.pinnedStyle,
+            ]}
+          />
+        }
+      >
         <View style={{ paddingTop: 12, paddingBottom: 12, paddingStart: 20, paddingEnd: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Animated.View
@@ -117,7 +120,7 @@ export const ToolsNativeResults = ({
             </View>
           </Animated.View>
         </View>
-      </GlassDeckSurface>
-    </Animated.View>
+      </ToolsNativePane>
+    </View>
   );
 };
