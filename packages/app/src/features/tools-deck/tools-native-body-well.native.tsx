@@ -2,7 +2,8 @@ import { useId } from 'react';
 import { Text, View } from 'react-native';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
-import { ToolsNativeField } from './tools-native-field.native';
+import { ToolsNativeBodyFieldsCm } from './tools-native-body-fields-cm.native';
+import { ToolsNativeBodyFieldsFtIn } from './tools-native-body-fields-ft-in.native';
 import { ToolsNativeGroupLine } from './tools-native-group-line.native';
 import { ToolsNativeUnitsLine } from './tools-native-units-line.native';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
@@ -31,52 +32,13 @@ export const ToolsNativeBodyWell = ({
   const ft = m.units.height === 'ft_in';
   return (
     <GdWellSection icon="user" title="Body">
-      {/* One row per height unit: kg and cm is three fields at 92 basis, ft and in four at 40% (5.5). The row is
-          drawn again when the units arrive, so no field keeps the other row's basis (seen on the simulator). */}
-      <View key={ft ? 'ft' : 'cm'} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <ToolsNativeField
-          m={m}
-          id="weight"
-          label="Weight"
-          unit={m.units.weight}
-          lineId={lineId}
-          quarter={ft}
-        />
-        {withAge ? (
-          <ToolsNativeField
-            m={m}
-            id="age"
-            label="Age"
-            unit="yr"
-            numeric
-            lineId={lineId}
-            quarter={ft}
-          />
-        ) : null}
-        {ft ? (
-          <>
-            <ToolsNativeField
-              m={m}
-              id="heightFt"
-              label="Height"
-              unit="ft"
-              numeric
-              lineId={lineId}
-              quarter
-            />
-            <ToolsNativeField
-              m={m}
-              id="heightIn"
-              label="Height"
-              unit="in"
-              lineId={lineId}
-              quarter
-            />
-          </>
-        ) : (
-          <ToolsNativeField m={m} id="heightCm" label="Height" unit="cm" lineId={lineId} />
-        )}
-      </View>
+      {/* One layout per unit set (5.5). A units change swaps the component, so React mounts new views
+          (https://react.dev/learn/preserving-and-resetting-state) and no field's basis changes once laid out. */}
+      {ft ? (
+        <ToolsNativeBodyFieldsFtIn m={m} withAge={withAge} lineId={lineId} />
+      ) : (
+        <ToolsNativeBodyFieldsCm m={m} withAge={withAge} lineId={lineId} />
+      )}
       <ToolsNativeGroupLine look={look} id={lineId} text={m.groupError} reduced={m.reduced} />
       {withAge ? (
         <View
