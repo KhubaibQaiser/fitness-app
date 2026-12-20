@@ -39,6 +39,8 @@ describe('GdField on native: unit, group and leaving (shared 9.36, 9.37; #567)',
     );
     expect(screen.getByLabelText('Weight').props['aria-invalid']).toBe(true);
     expect(screen.queryByText('Shown alone', HIDDEN)).toBeNull();
+    // Nor a spoken hint of its own: the group's line speaks for it.
+    expect(screen.getByLabelText('Weight').props.accessibilityHint).toBeUndefined();
   });
 
   it('a valid group member is not invalid', async () => {
