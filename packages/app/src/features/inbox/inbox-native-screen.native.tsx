@@ -1,5 +1,6 @@
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { GD_LIST, GdFarPlate, GlassDeckSky } from '@gymos/ui';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { inboxListLabel } from './inbox-copy';
 import { InboxEnd } from './inbox-end';
 import { InboxGroupLabel } from './inbox-group-label';
@@ -24,15 +25,10 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
   return (
     <View testID={INBOX_COLUMN_ID} style={{ flex: 1, overflow: 'hidden' }}>
       <GlassDeckSky veil="inbox" />
-      {/* ponytail: a hand-built ScrollView with the foot padding written here, because `GdScreenScroll` has no
-          `refreshControl` prop. Lane 3 is adding one: then this becomes `GdScreenScroll` with that prop and the
-          kit's foot padding. */}
-      <ScrollView
+      <GdScreenScroll
         onScroll={m.onScroll}
         scrollEventThrottle={16}
         stickyHeaderIndices={m.plate ? [1] : []}
-        showsVerticalScrollIndicator={false}
-        contentInsetAdjustmentBehavior="never"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -41,11 +37,7 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
             progressViewOffset={layout.top}
           />
         }
-        contentContainerStyle={{
-          paddingTop: layout.top,
-          paddingHorizontal: layout.start,
-          paddingBottom: layout.padBottom,
-        }}
+        contentContainerStyle={{ paddingTop: layout.top, paddingHorizontal: layout.start }}
       >
         <InboxHead layout={layout} c={m.c} />
         {m.plate ? <InboxNativePlate m={m} /> : <View />}
@@ -84,7 +76,7 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
           {m.end ? <InboxEnd c={m.c} /> : null}
           {m.note === null ? null : <InboxNote m={m} note={m.note} />}
         </View>
-      </ScrollView>
+      </GdScreenScroll>
     </View>
   );
 };
