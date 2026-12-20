@@ -1,40 +1,15 @@
-import { Redirect } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { GdField } from '@gymos/app/glass-deck/gd-field';
-import { GdScreenScroll } from '@gymos/app/glass-deck/gd-screen-scroll';
-import { GdWellSection } from '@gymos/app/glass-deck/gd-well-section';
-import { GlassDeckSky, useGdColors } from '@gymos/ui';
+import { Redirect, useLocalSearchParams } from 'expo-router';
+import { PartsAccordion } from '../../src/dev/parts/parts-accordion';
+import { PartsFrame } from '../../src/dev/parts/parts-frame';
+import { PartsScrollWell } from '../../src/dev/parts/parts-scroll-well';
 
-// Dev only (`exp://<host>/--/dev/parts`, no sign-in): each shared native Glass Deck part on the sky before a
-// screen uses it (N1: the scroller and the well). A release build goes to `/`.
+/**
+ * Dev only, no sign-in: one shared native Glass Deck part on the sky before a screen uses it, picked by
+ * `exp://<host>/--/dev/parts?part=<name>`: `scroll-well` (N1, the default: long enough to scroll under the
+ * dock) or `accordion` (N2). A release build goes to `/`.
+ */
 export default function DevPartsPage() {
-  const c = useGdColors();
-  const [weight, setWeight] = useState('');
+  const { part } = useLocalSearchParams<{ part?: string }>();
   if (process.env.NODE_ENV === 'production') return <Redirect href="/" />;
-  return (
-    <View style={styles.fill}>
-      <GlassDeckSky />
-      <SafeAreaView edges={['top']} style={styles.column}>
-        <GdScreenScroll keyboardShouldPersistTaps="handled" contentContainerStyle={styles.gap}>
-          {ROWS.map((row) => (
-            <GdWellSection key={row} icon="note" title={row}>
-              <Text style={{ color: c.ink2 }}>A well, its heading in ink-2.</Text>
-            </GdWellSection>
-          ))}
-          <GdWellSection icon="target" title="Weight" required>
-            <GdField id="dev-weight" label="Weight" value={weight} onChangeText={setWeight} />
-          </GdWellSection>
-        </GdScreenScroll>
-      </SafeAreaView>
-    </View>
-  );
+  return <PartsFrame>{part === 'accordion' ? <PartsAccordion /> : <PartsScrollWell />}</PartsFrame>;
 }
-
-const ROWS = Array.from({ length: 8 }, (_, i) => `Row ${i + 1}`);
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  column: { flex: 1, paddingHorizontal: 16 },
-  gap: { gap: 12 },
-});
