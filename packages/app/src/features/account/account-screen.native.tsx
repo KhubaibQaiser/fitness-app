@@ -54,6 +54,7 @@ export const AccountScreen = () => {
               {m.failed ? (
                 <GdEmptyNote
                   inFlow
+                  skyLine
                   icon="alert"
                   title="Can't load your account"
                   line="Check your connection, then try again."
