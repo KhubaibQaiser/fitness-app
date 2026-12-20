@@ -82,4 +82,16 @@ describe('native Clients motion phase (design.md 7.1, 7.4)', () => {
       }).ids.size,
     ).toBe(0);
   });
+
+  it('a replay plays only on the first rows still drawn, so rows scrolled in later never play (never on a scroll-in)', () => {
+    const was: ClientsNativePhase = { key: 'a', kind: 'reflow', ids: new Set() };
+    const p = clientsNativePhase(was, 'a', {
+      first: ['c1', 'c2', 'c3'],
+      before: new Set(),
+      now: ['c3', 'c40'],
+      reduced: false,
+      replay: true,
+    });
+    expect(p.ids).toEqual(new Set(['c3']));
+  });
 });

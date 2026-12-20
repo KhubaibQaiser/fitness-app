@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {
   ReduceMotion,
   useAnimatedStyle,
@@ -10,6 +10,7 @@ import type { RosterRow } from '@gymos/contracts';
 import { GD_SPRINGS, gdRowHeight, useGdColors, type GdListLayout } from '@gymos/ui';
 import { clientsRowView } from './clients-copy';
 import { CLIENTS_MOTION, clientsEnterDy } from './clients-motion';
+import { clientsRowArrive, clientsRowLeave } from './clients-native-row-motion.native';
 
 /**
  * A native row's colours and words (the client's name and status line, or null for a place still waiting), and
@@ -26,17 +27,30 @@ export const useClientsNativeRow = (p: {
   enterIndex: number | null;
   entrance: number;
   onShown: (id: string) => void;
+  arriveIndex: number | null;
+  leaveIndex: number | null;
+  reduced: boolean;
 }) => {
-  const { row, today, list, enterIndex, entrance, onShown } = p;
+  const { row, today, list, enterIndex, entrance, onShown, arriveIndex, leaveIndex, reduced } = p;
+  const h = gdRowHeight(list);
+  // One animation object per place, so `memo` and Reanimated keep it between renders.
+  const entering = useMemo(
+    () => (arriveIndex === null ? undefined : clientsRowArrive(arriveIndex, h, reduced)),
+    [arriveIndex, h, reduced],
+  );
+  const exiting = useMemo(
+    () => (leaveIndex === null ? undefined : clientsRowLeave(leaveIndex, h)),
+    [leaveIndex, h],
+  );
   const id = row?.id ?? null;
   useEffect(() => {
     if (id !== null) onShown(id);
   }, [id, entrance, onShown]);
   const progress = useSharedValue(enterIndex === null ? 1 : 0);
   // The place it enters from stays put while its entrance runs, after it is no longer asked to play.
-  const from = useRef(enterIndex ?? 0);
-  if (enterIndex !== null) from.current = enterIndex;
-  const dy = clientsEnterDy(from.current, gdRowHeight(list));
+  const [from, setFrom] = useState(enterIndex ?? 0);
+  if (enterIndex !== null && enterIndex !== from) setFrom(enterIndex);
+  const dy = clientsEnterDy(from, h);
   useLayoutEffect(() => {
     if (enterIndex === null) return;
     progress.value = 0;
@@ -58,5 +72,7 @@ export const useClientsNativeRow = (p: {
     c: useGdColors(),
     view: row === null ? null : { name: row.name, ...clientsRowView(row, today) },
     enterStyle,
+    entering,
+    exiting,
   };
 };
