@@ -1,0 +1,53 @@
+import { useId } from 'react';
+import { Text, View } from 'react-native';
+import { GdSegmented } from '../../glass-deck/gd-segmented';
+import { GdWellSection } from '../../glass-deck/gd-well-section';
+import { MACRO_PRESETS, type MacroPresetId } from '../../lib/macro-split';
+import { ToolsNativeField } from './tools-native-field.native';
+import { ToolsNativeGroupLine } from './tools-native-group-line.native';
+import type { ToolsNativeLook } from './use-tools-native-look.native';
+import type { ToolsModel } from './use-tools-screen';
+
+const PRESETS = MACRO_PRESETS.map((p) => ({ id: p.id, label: p.label }));
+const IDS: readonly string[] = MACRO_PRESETS.map((p) => p.id);
+const isPreset = (id: string): id is MacroPresetId => IDS.includes(id);
+
+/** Native: the macro split's wells (Tools 5.8): Split (the presets and their shares) and Calories (one field). Web: `tools-macro-wells.tsx`. */
+export const ToolsNativeMacroWells = ({ m, look }: { m: ToolsModel; look: ToolsNativeLook }) => {
+  const lineId = useId();
+  return (
+    <>
+      <GdWellSection icon="food" title="Split">
+        <GdSegmented
+          variant="section"
+          label="Macro split"
+          equal
+          buttonPadX={6}
+          labelSize={13}
+          items={PRESETS}
+          value={m.macro}
+          onChange={(id) => {
+            if (isPreset(id)) m.setMacro(id);
+          }}
+        />
+        <Text style={[look.value, { marginTop: 10 }]}>
+          {m.macros.label} <Text style={look.valueSecond}>· {m.macros.detail}</Text>
+        </Text>
+      </GdWellSection>
+      <GdWellSection icon="bolt" title="Calories">
+        <View style={{ flexDirection: 'row' }}>
+          <ToolsNativeField
+            m={m}
+            id="kcal"
+            label="Daily calories"
+            unit="kcal"
+            numeric
+            lineId={lineId}
+          />
+        </View>
+        <ToolsNativeGroupLine look={look} id={lineId} text={m.groupError} reduced={m.reduced} />
+        <Text style={look.helper}>{m.macros.perGramLine}</Text>
+      </GdWellSection>
+    </>
+  );
+};
