@@ -17,6 +17,7 @@ import InboxStack from '../../app/(coach)/(inbox)/_layout';
 import TodayStack from '../../app/(coach)/(today)/_layout';
 import ToolsStack from '../../app/(coach)/(tools)/_layout';
 import { PanelScreenLayout } from '../coach-shell/panel-screen-layout';
+import { rootScreenLayout } from '../coach-shell/root-screen-layout';
 
 /**
  * F6 fix round 1, the native chrome jest can reach: each tab stack's own route and bar material, and Close's ask
@@ -107,7 +108,7 @@ describe('every tab stack gives each screen its own route (N7)', () => {
     ['Today', TodayStack, ScreenPath],
     ['Clients', ClientsStack, PanelScreenLayout],
     ['Inbox', InboxStack, PanelScreenLayout],
-    ['Tools', ToolsStack, PanelScreenLayout],
+    ['Tools', ToolsStack, rootScreenLayout('tools/index')],
     ['Account', AccountStack, PanelScreenLayout],
   ])('%s', async (_tab, TabStack, layout) => {
     mockStacks.length = 0;
@@ -139,7 +140,7 @@ describe('old screens stand on their own canvas panel above the dock (9.33 "On n
   it.each([
     ['the client hub', { name: 'clients/[clientId]/index', params: { clientId: 'c1' } }],
     ['the Inbox', { name: 'notifications/index' }],
-    ['Tools', { name: 'tools/index' }],
+    ['the Tools guides', { name: 'tools/targets' }],
     ['Account', { name: 'settings/index' }],
   ])('%s ends 84 plus the bottom safe area above the bottom', async (_name, route) => {
     expect(await panelOf(route)).toHaveStyle({ top: 0, bottom: 84 + 34 });
