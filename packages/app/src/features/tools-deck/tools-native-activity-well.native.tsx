@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
+import { GdLoadingBlock } from '../../glass-deck/gd-loading-block.native';
 import { GdSlider } from '../../glass-deck/gd-slider/gd-slider';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ACTIVITY_OPTIONS } from '../../lib/activity-levels';
@@ -16,26 +17,30 @@ export const ToolsNativeActivityWell = ({ m, look }: { m: ToolsModel; look: Tool
   const level = ACTIVITY_OPTIONS[i] ?? ACTIVITY_OPTIONS[2];
   return (
     <GdWellSection icon="bolt" title="Activity">
-      <Text style={look.value}>
-        {level?.label} <Text style={look.valueSecond}>× {level?.value}</Text>
-      </Text>
-      <GdSlider
-        name="Activity level"
-        min={0}
-        max={4}
-        value={i}
-        valueText={`${level?.label}, times ${level?.value}`}
-        ticks={STOPS}
-        fillFrom={0}
-        onChange={(n) => {
-          const next = ACTIVITY_OPTIONS[n];
-          if (next !== undefined) m.setActivity(next.value);
-        }}
-      />
-      <View style={look.endsRow}>
+      <GdLoadingBlock loading={m.loading}>
+        <Text style={look.value}>
+          {level?.label} <Text style={look.valueSecond}>× {level?.value}</Text>
+        </Text>
+      </GdLoadingBlock>
+      <GdLoadingBlock loading={m.loading}>
+        <GdSlider
+          name="Activity level"
+          min={0}
+          max={4}
+          value={i}
+          valueText={`${level?.label}, times ${level?.value}`}
+          ticks={STOPS}
+          fillFrom={0}
+          onChange={(n) => {
+            const next = ACTIVITY_OPTIONS[n];
+            if (next !== undefined) m.setActivity(next.value);
+          }}
+        />
+      </GdLoadingBlock>
+      <GdLoadingBlock loading={m.loading} contentStyle={look.endsRow}>
         <Text style={look.ends}>Sedentary</Text>
         <Text style={look.ends}>Athlete</Text>
-      </View>
+      </GdLoadingBlock>
     </GdWellSection>
   );
 };

@@ -52,7 +52,13 @@ export const ToolsNativeScreen = () => {
             <GdOfflinePill words="Offline. The calculators still work." />
           </ToolsNativeFold>
           {m.failed ? null : (
-            <View testID="tools-plate" onLayout={s.onPlateLayout}>
+            <View
+              testID="tools-plate"
+              onLayout={s.onPlateLayout}
+              // Loading (state 1): the plate at .4 and nothing in the deck takes input.
+              pointerEvents={m.loading ? 'none' : 'auto'}
+              style={m.loading ? { opacity: 0.4 } : undefined}
+            >
               <GdSegmented
                 variant="plate"
                 label="Calculator"
@@ -67,11 +73,19 @@ export const ToolsNativeScreen = () => {
             </View>
           )}
           {m.failed ? null : (
-            <View style={{ marginTop: 12 }}>
+            <View
+              style={{ marginTop: 12 }}
+              pointerEvents={m.loading ? 'none' : 'auto'}
+              accessibilityState={{ busy: m.loading }}
+            >
               <ToolsNativeResults m={m} stuck={s.stuck} />
             </View>
           )}
-          <View style={{ marginTop: 12 }}>
+          <View
+            style={{ marginTop: 12 }}
+            pointerEvents={m.loading ? 'none' : 'auto'}
+            accessibilityState={{ busy: m.loading }}
+          >
             <ToolsNativeInputs m={m} look={look} />
           </View>
         </GdScreenScroll>

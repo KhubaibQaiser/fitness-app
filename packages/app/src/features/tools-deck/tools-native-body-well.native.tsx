@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Text, View } from 'react-native';
+import { GdLoadingBlock } from '../../glass-deck/gd-loading-block.native';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ToolsNativeField } from './tools-native-field.native';
@@ -94,18 +95,20 @@ export const ToolsNativeBodyWell = ({
           }
         >
           <Text style={look.rowLabel}>Sex</Text>
-          <GdSegmented
-            variant="section"
-            label="Sex"
-            equal={m.narrow}
-            buttonPadX={m.narrow ? 6 : 12}
-            labelSize={13}
-            items={SEXES}
-            value={m.sex}
-            onChange={(id) => {
-              if (isSex(id)) m.setSex(id);
-            }}
-          />
+          <GdLoadingBlock loading={m.loading} radius={17}>
+            <GdSegmented
+              variant="section"
+              label="Sex"
+              equal={m.narrow}
+              buttonPadX={m.narrow ? 6 : 12}
+              labelSize={13}
+              items={SEXES}
+              value={m.sex}
+              onChange={(id) => {
+                if (isSex(id)) m.setSex(id);
+              }}
+            />
+          </GdLoadingBlock>
         </View>
       ) : null}
       <ToolsNativeUnitsLine look={look} units={m.units} />
