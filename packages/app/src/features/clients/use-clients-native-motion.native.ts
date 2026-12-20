@@ -1,7 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { EntryExitAnimationFunction } from 'react-native-reanimated';
 import type { RosterRow } from '@gymos/contracts';
-import { usePathname } from '@gymos/platform';
 import { gdRowHeight } from '@gymos/ui';
 import { CLIENTS_MOTION } from './clients-motion';
 import { clientsNativePhase, type ClientsNativePhase } from './clients-native-motion';
@@ -18,7 +17,7 @@ import type { ClientsScreenModel } from './use-clients-screen';
  * decide it: who enters or arrives when an answer lands (`clientsNativePhase`), which place's client lands over a
  * waiting row (shared 9.16), one animation object per row so a row's `memo` holds, and the end line's entrance.
  */
-export const useClientsNativeMotion = (m: ClientsScreenModel) => {
+export const useClientsNativeMotion = (m: ClientsScreenModel, shown: number) => {
   const h = gdRowHeight(m.layout.list);
   const drawn: string[] = [];
   for (let index = m.win.start; index < m.win.end; index += 1) {
@@ -34,12 +33,9 @@ export const useClientsNativeMotion = (m: ClientsScreenModel) => {
   const before = useRef<ReadonlySet<string>>(new Set());
   const phase = useRef<ClientsNativePhase>({ key: null, kind: 'none', ids: new Set() });
   const cache = useRef(new Map<string, EntryExitAnimationFunction>());
-  // The tab comes into view from another tab (the hub and intake are inside it): the entrance plays again.
-  const pathname = usePathname();
-  if (pathname === null) throw new Error('useClientsNativeMotion: no PathnameProvider');
-  const inTab = pathname === '/clients' || pathname.startsWith('/clients/');
-  const wasInTab = useRef(false);
-  const replay = inTab && !wasInTab.current;
+  // The tab came into view again (`shown` counts its focus events): the entrance plays again.
+  const shownWas = useRef(shown);
+  const replay = shown !== shownWas.current;
   // Counts the entrances, so one plays again on rows already drawn.
   const entrance = useRef(0);
   const next = clientsNativePhase(phase.current, m.listKey, {
@@ -54,7 +50,7 @@ export const useClientsNativeMotion = (m: ClientsScreenModel) => {
   phase.current = next;
   useLayoutEffect(() => {
     before.current = new Set(drawn);
-    wasInTab.current = inTab;
+    shownWas.current = shown;
   });
   // Places drawn as waiting rows in this result set: the client that lands there fades in (shared 9.16).
   const waited = useRef<{ key: string | null; at: Set<number> }>({ key: null, at: new Set() });
