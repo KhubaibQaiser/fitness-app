@@ -13,6 +13,21 @@ import { useGdWellShadow } from './use-gd-well-shadow.native';
 
 const { field } = GD_FORM;
 
+// iOS number pads have no return key. RN core draws its own toolbar with a Done button for them when a return
+// key type or a button label is set and no inputAccessoryViewID is (RCTTextInputComponentView.mm
+// setDefaultInputAccessoryView; TextInput.flow.js inputAccessoryViewButtonLabel). O461.
+const PAD_MODES: ReadonlySet<string> = new Set(['numeric', 'decimal', 'tel']);
+const PAD_TYPES: ReadonlySet<string> = new Set([
+  'number-pad',
+  'decimal-pad',
+  'numeric',
+  'phone-pad',
+]);
+const isNumberPad = (input: GdFieldProps['input']) =>
+  input?.inputMode === undefined
+    ? input?.keyboardType !== undefined && PAD_TYPES.has(input.keyboardType)
+    : PAD_MODES.has(input.inputMode);
+
 /**
  * Native: the field well (shared design.md 9.11). A `View` well with an absolutely placed label and a
  * full-size `TextInput` (`paddingTop: 26`); focus colours through `interpolateColor`. React Native has no
@@ -131,6 +146,10 @@ export const GdField = ({
             cursorColor={f.c.ink}
             selectionColor={f.c.ink}
             secureTextEntry={password && !shown}
+            // Before `input`, so a screen's own return key type still wins.
+            {...(isNumberPad(input)
+              ? { returnKeyType: 'done', inputAccessoryViewButtonLabel: 'Done' }
+              : {})}
             style={[
               f.text.value,
               {
