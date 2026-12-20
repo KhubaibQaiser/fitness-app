@@ -1,6 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Children, isValidElement, type ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import type * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import type * as Motion from '@gymos/app/features/inbox/inbox-native-motion.native';
 import { InboxNativeScreen } from '@gymos/app/features/inbox/inbox-native-screen.native';
 import type { Notification } from '@gymos/contracts';
 import { ThemeModeProvider } from '@gymos/platform';
@@ -15,6 +19,31 @@ import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual<object>('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+const mockConfig = jest.fn((props: { children?: ReactNode; skipExiting?: boolean }) => props);
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual<typeof Reanimated>('react-native-reanimated');
+  return {
+    ...actual,
+    // The real component renders; the spy only reads what it is given.
+    LayoutAnimationConfig: (props: { children: ReactNode; skipExiting?: boolean }) => {
+      mockConfig(props);
+      return <actual.LayoutAnimationConfig {...props} />;
+    },
+  };
+});
+const mockEnter = jest.fn();
+jest.mock('@gymos/app/features/inbox/inbox-native-motion.native', () => {
+  const actual = jest.requireActual<typeof Motion>(
+    '@gymos/app/features/inbox/inbox-native-motion.native',
+  );
+  return {
+    ...actual,
+    inboxEnter: (index: number) => {
+      mockEnter(index);
+      return actual.inboxEnter(index);
+    },
+  };
+});
 const mockPush = jest.fn();
 jest.mock('solito/navigation', () => ({
   ...jest.requireActual<object>('solito/navigation'),
@@ -63,7 +92,9 @@ const frame = (visit: number) => (
         }}
       >
         <ThemeModeProvider>
-          <InboxNativeScreen visit={visit} />
+          <GestureHandlerRootView>
+            <InboxNativeScreen visit={visit} />
+          </GestureHandlerRootView>
         </ThemeModeProvider>
       </SafeAreaProvider>
     </TamaguiProvider>
@@ -75,6 +106,8 @@ describe('native Inbox', () => {
     mockPush.mockClear();
     mockMark.mockClear();
     mockRefetch.mockClear();
+    mockConfig.mockClear();
+    mockEnter.mockClear();
     mockList.items = [notice({})];
     mockList.isError = false;
   });
@@ -137,5 +170,23 @@ describe('native Inbox', () => {
     await render(frame(1));
     expect(screen.getByText('Nothing needs action')).toBeTruthy();
     expect(await screen.findByText('Show all 1')).toBeTruthy();
+  });
+
+  it('counts the group label in the entrance stagger: label first, then each row (7.1, B3)', async () => {
+    mockList.items = [notice({ id: 'a' }), notice({ id: 'b' })];
+    await render(frame(1));
+    const positions = new Set(mockEnter.mock.calls.map(([index]) => index as number));
+    expect([...positions].sort()).toEqual([0, 1, 2]);
+  });
+
+  it('an entrance replaces the old rows without their exit: skipExiting on a config per entrance (B2)', async () => {
+    await render(frame(1));
+    expect(mockConfig).toHaveBeenCalled();
+    expect(mockConfig.mock.calls.at(-1)?.[0]).toMatchObject({ skipExiting: true });
+    // One host child: with several, Reanimated wraps each in a `skipExiting` config of its own, and a
+    // single row leaving in a re-flow would lose its exit (B6).
+    const host = Children.only(mockConfig.mock.calls.at(-1)?.[0].children);
+    // The config reads this view's tag, so it must not be flattened away (https://reactnative.dev/docs/view#collapsable).
+    expect(isValidElement<{ collapsable?: boolean }>(host) && host.props.collapsable).toBe(false);
   });
 });
