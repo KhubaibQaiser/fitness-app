@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GlassDeckSky } from '@gymos/ui';
 import { ClientsNativeEnd } from './clients-native-end.native';
@@ -19,9 +19,15 @@ import { useClientsNativeScreen } from './use-clients-native-screen.native';
  * plate) the full-screen note of a failed first load or a first run.
  */
 export const ClientsNativeScreen = ({
+  onScreenFocus,
+  onScreenBlur,
   onTabFocus,
 }: {
-  /** Subscribes to the Clients tab coming into view; returns the unsubscribe. */
+  /** Subscribes to the roster coming into view (the tab chosen, or a pushed hub popped); returns the unsubscribe. */
+  onScreenFocus: (listener: () => void) => () => void;
+  /** Subscribes to the roster leaving view (a pushed hub covering it); returns the unsubscribe. */
+  onScreenBlur: (listener: () => void) => () => void;
+  /** Subscribes to the Clients tab being chosen; returns the unsubscribe. */
   onTabFocus: (listener: () => void) => () => void;
 }) => {
   const {
@@ -35,9 +41,11 @@ export const ClientsNativeScreen = ({
     onDown,
     onUp,
     motion,
+    refreshing,
+    onRefresh,
     getItemLayout,
     keyExtractor,
-  } = useClientsNativeScreen(onTabFocus);
+  } = useClientsNativeScreen(onScreenFocus, onScreenBlur, onTabFocus);
   const { layout } = m;
   const tray = shows === 'rows' || shows === 'loading';
   return (
@@ -93,6 +101,12 @@ export const ClientsNativeScreen = ({
         renderScrollComponent={(props) => (
           <ClientsNativeScroll {...props} scroller={m.refs.scroller} />
         )}
+        // https://reactnative.dev/docs/refreshcontrol
+        refreshControl={
+          shows === 'rows' || shows === 'chipNote' ? (
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={m.c.ink2} />
+          ) : undefined
+        }
         onScroll={m.onScroll}
         onLayout={m.onLayout}
         scrollEventThrottle={16}
