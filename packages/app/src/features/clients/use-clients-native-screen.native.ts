@@ -2,12 +2,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, type FlatList } from 'react-native';
 import { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
-import { usePathname } from '@gymos/platform';
 import { qk } from '../../api';
 import {
   clientsNativeItem,
   clientsNativeKey,
-  clientsNativeOpenId,
   clientsNativeShows,
   clientsPlateHold,
 } from './clients-native-list';
@@ -25,14 +23,10 @@ export const useClientsNativeScreen = (
   onScreenFocus: (listener: () => void) => () => void,
   onTabFocus: (listener: () => void) => () => void,
 ) => {
-  const pathname = usePathname();
-  if (pathname === null) throw new Error('useClientsNativeScreen: no PathnameProvider');
-  // The hub is a system push over the roster (O409 Q9): its client is the model's open page. Only a path inside
-  // the Clients tab moves it, so a switch to another tab with a hub open does not run the list's way back.
-  const inTab = pathname === '/clients' || pathname.startsWith('/clients/');
-  const pathOpenId = clientsNativeOpenId(pathname);
-  const [openId, setOpenId] = useState(pathOpenId);
-  if (inTab && pathOpenId !== openId) setOpenId(pathOpenId);
+  // The hub is a system push over the roster (O409 Q9): its client is the model's open page, from the tap that
+  // opens it until the roster is in view again. The roster is frozen while the hub covers it, so neither its path
+  // nor its renders can say when the hub came and went; its own focus event says it is back.
+  const [openId, setOpenId] = useState<string | null>(null);
   const m = useClientsScreen(openId);
   // Pull to refresh, with no haptic (O409 Q11): every page of the roster is read again; changed rows move.
   const queryClient = useQueryClient();
@@ -49,6 +43,7 @@ export const useClientsNativeScreen = (
   useEffect(
     () =>
       onScreenFocus(() => {
+        setOpenId(null);
         void queryClient.refetchQueries({ queryKey: qk.rosterAll, stale: true, type: 'active' });
       }),
     [onScreenFocus, queryClient],
@@ -70,17 +65,24 @@ export const useClientsNativeScreen = (
   const data = useMemo(() => Array.from({ length: rows }, (_, i) => i), [rows]);
   // The rows' handlers read the latest model when they run, so they keep one identity and `memo` holds
   // (https://react.dev/reference/react/useRef: refs are read in handlers, written after render).
-  const live = useRef(m);
+  const live = useRef({ m, openId });
   useLayoutEffect(() => {
-    live.current = m;
+    live.current = { m, openId };
   });
-  const onRow = useCallback((index: number) => live.current.onRow(index), []);
+  // One open at a time, as the model allows: the client is the open page from this tap on.
+  const onRow = useCallback((index: number) => {
+    const { m: now, openId: open } = live.current;
+    const row = now.rowAt(index);
+    if (open !== null || row === null) return;
+    setOpenId(row.id);
+    now.onRow(index);
+  }, []);
   const onRetry = useCallback(
-    (index: number) => clientsFailedAt(index, live.current.roster.failedPages).retry?.(),
+    (index: number) => clientsFailedAt(index, live.current.m.roster.failedPages).retry?.(),
     [],
   );
-  const onDown = useCallback((index: number) => live.current.onRowDown(index), []);
-  const onUp = useCallback(() => live.current.onRowUp(), []);
+  const onDown = useCallback((index: number) => live.current.m.onRowDown(index), []);
+  const onUp = useCallback(() => live.current.m.onRowUp(), []);
   // How many times the tab has come into view: the entrance plays again on each (design.md 7.1, O423).
   const [shown, setShown] = useState(0);
   useEffect(() => onTabFocus(() => setShown((n) => n + 1)), [onTabFocus]);

@@ -5,7 +5,6 @@ import {
   clientsNativeItem,
   clientsNativeKey,
   clientsNativeNoteBox,
-  clientsNativeOpenId,
   clientsNativeShows,
   clientsNativeStatusVeil,
   clientsNativeTrayFromEnd,
@@ -103,14 +102,5 @@ describe('native Clients list (design.md 3.1, 4)', () => {
   it('the status bar veil is solid over the safe area and clear 12 pt below it, where the pinned plate starts (O409 Q7)', () => {
     // Safe area 62: the column (and the pinned plate) starts at 74.
     expect(clientsNativeStatusVeil(l)).toEqual({ height: 74, solidTo: 62 / 74 });
-  });
-
-  it('reads the client a pushed hub shows from the path, at any depth; the roster and intake are no client (O409 Q9)', () => {
-    expect(clientsNativeOpenId('/clients')).toBeNull();
-    expect(clientsNativeOpenId('/clients/new')).toBeNull();
-    expect(clientsNativeOpenId('/clients/c9')).toBe('c9');
-    expect(clientsNativeOpenId('/clients/c9/journey')).toBe('c9');
-    expect(clientsNativeOpenId('/clients/c9/check-ins/k1')).toBe('c9');
-    expect(clientsNativeOpenId('/')).toBeNull();
   });
 });
