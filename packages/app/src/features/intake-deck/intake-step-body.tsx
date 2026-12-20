@@ -2,12 +2,13 @@
 
 import { useId, useState } from 'react';
 import { GdAccordion } from '../../glass-deck/gd-accordion/gd-accordion';
+import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { IntakeActivity } from './intake-activity';
-import { IntakeChoice } from './intake-choice';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { switchHeightUnit } from './intake-height-unit';
+import { pickOption } from './intake-pick';
 import { INTAKE_MEASURES } from './intake-values';
 import type { IntakeModel } from './use-intake-screen';
 
@@ -32,12 +33,21 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
         icon="scale"
         title="Height and weight"
         action={
-          <IntakeChoice
-            name="Height unit"
-            options={UNITS}
-            value={v.heightUnit}
-            onChange={(unit) => m.edit(switchHeightUnit(v, unit), ['height'])}
-          />
+          <span className="chw hu">
+            <GdSegmented
+              variant="section"
+              label="Height unit"
+              equal
+              buttonPadX={6}
+              labelSize={13}
+              items={UNITS}
+              value={v.heightUnit}
+              onChange={(id) => {
+                const unit = pickOption(UNITS, id);
+                if (unit !== undefined) m.edit(switchHeightUnit(v, unit), ['height']);
+              }}
+            />
+          </span>
         }
       >
         <span className="fg">

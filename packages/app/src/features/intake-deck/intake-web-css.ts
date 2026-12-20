@@ -53,22 +53,12 @@ export const intakeWebCss = (): string => {
     `${T} .savec:empty{display:none;}` +
     // The line under the title (5.3).
     `${T} .who{display:flex;align-items:center;min-height:24px;margin:0 0 12px;font:400 14px/20px var(--f-ui);color:var(--gd-ink-sky);}` +
-    // The section control's phone track (shared 9.23): the choices (5.6) and the step control (5.3).
-    `${T} .seg{position:relative;display:flex;flex-direction:row;}` +
-    `${T} .ch{flex:none;padding:3px;border-radius:17px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);transition:opacity var(--t-move),box-shadow var(--t-move);}` +
-    `${T} .seg .thumb{position:absolute;left:0;top:0;border-radius:14px;background:var(--gd-thumb);box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge);pointer-events:none;` +
-    `transition:transform var(--t-ui) var(--sp-ui),width var(--t-ui) var(--sp-ui),height var(--t-ui) var(--sp-ui),opacity var(--t-move);}` +
-    `${T} .seg button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:14px;font:500 13px/1 var(--f-ui);color:var(--gd-ink2);white-space:nowrap;transition:color var(--t-fade) linear,transform var(--t-rel) var(--sp-ui);}` +
-    `${T} .seg button:focus-visible{outline-offset:-2px;}` +
-    `${T} .seg [aria-checked=true],${T} .seg [aria-current=step]{color:var(--gd-ink);font-weight:650;}` +
-    `@media (hover:hover){${T} .seg button:hover{color:var(--gd-ink);}}` +
-    `${T} .secs{display:flex;}${T} .secs button{flex:1 1 0;min-height:34px;min-width:44px;padding:0 6px;}` +
-    `${T} .secs button::after{content:"";position:absolute;inset:-5px 0;}` +
-    `${T} .ch.bad{box-shadow:${EDGE};}` +
-    `${T} .gd-well .hrow .ch{margin:0 0 2px;width:94px;}` +
+    // The choices and the step control are the shared section control (O463); the wrapper carries a choice's
+    // fine `flag` edge when it is required and left empty (5.6).
+    `${T} .chw{display:block;border-radius:17px;transition:box-shadow var(--t-move);}` +
+    `${T} .chw.bad{box-shadow:${EDGE};}` +
+    `${T} .gd-well .hrow .chw.hu{flex:none;width:94px;margin:0 0 2px;}` +
     `${T} .steps{display:none;}` +
-    `${T} .steps button{min-height:36px;padding:0 14px;font-size:14px;}` +
-    `${T} .steps button[aria-disabled=true]{opacity:.45;cursor:default;}` +
     // The deck (3.1, 3.2): a flex column with the form and the bar as its own items under 1024; never a grid row.
     `${T} .deck{display:flex;flex-direction:column;gap:12px;}` +
     `${T} .lc{display:contents;}` +

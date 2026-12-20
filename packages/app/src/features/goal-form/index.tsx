@@ -27,7 +27,7 @@ import { resolveWeightKg } from '../client-onboarding/validate-step';
 import { AppScreen } from '../shell/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
 import { GOAL_FIELDS_START, GoalFields, type GoalFieldsValue } from './goal-fields';
-import { GOAL_FORM_FOOTNOTE, GOAL_FORM_SUBTITLE } from './goal-form-copy';
+import { GOAL_FORM_FOOTNOTE, GOAL_FORM_SUBTITLE, goalFormPaceHint } from './goal-form-copy';
 
 const activityLevelFrom = (value: number | null): ActivityLevelValue =>
   ACTIVITY_LEVELS.find((option) => Number(option.value) === value)?.value ?? '1.55';
@@ -198,6 +198,7 @@ export const GoalFormScreen = ({ clientId }: { clientId: string }) => {
           onClearError={clearError}
           bind={chain.bind}
           pace={pace}
+          paceHint={client === undefined ? undefined : goalFormPaceHint(client.dob)}
         />
 
         {errors.form ? (

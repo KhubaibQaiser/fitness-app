@@ -2,12 +2,13 @@
 
 import { useId } from 'react';
 import { DateField } from '@gymos/ui';
+import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { useDobBounds } from '../client-onboarding/use-dob-bounds';
-import { IntakeChoice } from './intake-choice';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { IntakeIcon } from './intake-icon';
+import { choiceTarget, pickOption } from './intake-pick';
 import type { IntakeModel } from './use-intake-screen';
 
 const SEXES = [
@@ -41,16 +42,25 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
                 *
               </i>
             </span>
-            <IntakeChoice
-              name="Sex"
-              options={SEXES}
-              value={v.sex}
-              required
-              invalid={m.errors.sex !== undefined}
-              describedBy={sexLine}
-              firstRef={m.target('sex')}
-              onChange={(sex) => m.edit(sex === 'M' ? { sex, pregnant: false } : { sex }, ['sex'])}
-            />
+            <span
+              ref={choiceTarget(m.target('sex'))}
+              className={m.errors.sex === undefined ? 'chw' : 'chw bad'}
+            >
+              <GdSegmented
+                variant="section"
+                label="Sex"
+                equal
+                buttonPadX={6}
+                labelSize={13}
+                items={SEXES}
+                value={v.sex}
+                onChange={(id) => {
+                  const sex = pickOption(SEXES, id);
+                  if (sex !== undefined)
+                    m.edit(sex === 'M' ? { sex, pregnant: false } : { sex }, ['sex']);
+                }}
+              />
+            </span>
             <IntakeFieldError id={sexLine} error={m.errors.sex} />
           </span>
           <span

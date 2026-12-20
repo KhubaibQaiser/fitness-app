@@ -3,14 +3,15 @@
 import { useId } from 'react';
 import type { GoalPreset } from '@gymos/core/nutrition';
 import { GdGoal } from '../../glass-deck/gd-goal/gd-goal';
+import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { formatBodyWeight } from '../../lib/format/units';
 import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
-import { IntakeChoice } from './intake-choice';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { IntakeIcon } from './intake-icon';
 import { intakeWeightKg } from './intake-numbers';
+import { choiceTarget, pickOption } from './intake-pick';
 import { IntakeSwitchRow } from './intake-switch-row';
 import type { IntakeModel } from './use-intake-screen';
 
@@ -38,7 +39,8 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
         desktop={false}
         pace={m.calc?.pace ?? null}
         preset={v.goal}
-        tdeeKcal={m.calc?.preview.tdeeKcal ?? null}
+        // The rail's filled part only with a pace, as Tools: with no goal the slider waits unfilled (shared 9.42).
+        tdeeKcal={m.calc?.pace == null ? null : m.calc.preview.tdeeKcal}
         weightUnit={m.prefs.weight}
         emptyHint={
           m.calc === null
@@ -50,16 +52,24 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
         onTarget={(targetKcal, rate) => m.edit({ targetKcal, rate })}
         choice={
           <span className={m.errors.goal === undefined ? 'f' : 'f bad'}>
-            <IntakeChoice
-              name="Goal"
-              options={GOALS}
-              value={v.goal}
-              required
-              invalid={m.errors.goal !== undefined}
-              describedBy={goalLine}
-              firstRef={m.target('goal')}
-              onChange={choose}
-            />
+            <span
+              ref={choiceTarget(m.target('goal'))}
+              className={m.errors.goal === undefined ? 'chw' : 'chw bad'}
+            >
+              <GdSegmented
+                variant="section"
+                label="Goal"
+                equal
+                buttonPadX={6}
+                labelSize={13}
+                items={GOALS}
+                value={v.goal}
+                onChange={(id) => {
+                  const goal = pickOption(GOALS, id);
+                  if (goal !== undefined) choose(goal);
+                }}
+              />
+            </span>
             <IntakeFieldError id={goalLine} error={m.errors.goal} />
           </span>
         }
