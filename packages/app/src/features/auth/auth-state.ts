@@ -259,3 +259,28 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
       };
   }
 };
+
+/**
+ * The screen's state in a store the flow can read at any moment (`get`), read by the screen through
+ * `useSyncExternalStore`. `useReducer` gives an event only the last render's copy, and on native a press can
+ * come before the render of the keystrokes just dispatched (#562). An action that changes nothing notifies no one.
+ */
+export const createAuthStore = (initial: AuthState) => {
+  let state = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => state,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    dispatch: (action: AuthAction) => {
+      const next = authReduce(state, action);
+      if (next === state) return;
+      state = next;
+      listeners.forEach((listener) => listener());
+    },
+  };
+};

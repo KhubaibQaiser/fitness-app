@@ -3,6 +3,7 @@ import { AUTH_SIGNED_OUT_UNCONFIRMED, type AuthView } from './auth-copy';
 import {
   AUTH_RESET_SIGN_IN,
   authReduce,
+  createAuthStore,
   initialAuthState,
   type AuthAction,
   type AuthState,
@@ -491,5 +492,22 @@ describe('the notice for an unconfirmed sign-out', () => {
   it('is gone after the first submit, as any notice is', () => {
     const s = authReduce(initialAuthState('signin', true), { type: 'submit' });
     expect(s.notice).toBeNull();
+  });
+});
+
+describe('the store (#562)', () => {
+  it('holds every dispatch at once, and tells its listeners only of a change', () => {
+    const store = createAuthStore(initialAuthState('signin'));
+    let heard = 0;
+    const stop = store.subscribe(() => (heard += 1));
+    store.dispatch({ type: 'edit', field: 'email', value: 'c' });
+    expect(store.get().values.email).toBe('c');
+    // A link while the same content shows changes nothing.
+    store.dispatch({ type: 'go', view: 'signin', fine: true });
+    expect(heard).toBe(1);
+    stop();
+    store.dispatch({ type: 'edit', field: 'email', value: 'co' });
+    expect(heard).toBe(1);
+    expect(store.get().values.email).toBe('co');
   });
 });
