@@ -86,7 +86,7 @@ export const GdGoal = ({
         <Text style={g.look.small}>{g.endWords?.[1] ?? ''}</Text>
       </Animated.View>
       <Animated.View style={[g.look.fold, g.line]}>
-        <View onLayout={g.onLineLayout}>
+        <View style={g.look.lineInner} onLayout={g.onLineLayout}>
           {g.helper.tone === null ? (
             <Text style={g.look.helper}>{g.helper.text}</Text>
           ) : (

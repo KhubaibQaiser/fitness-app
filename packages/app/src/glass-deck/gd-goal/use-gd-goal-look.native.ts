@@ -81,7 +81,7 @@ export const useGdGoalLook = ({
     endsDim.value = withTiming(waiting ? 0.4 : 1, fade);
   }, [paceWaits, waiting, reduced, paceDim, endsDim]);
   const line = useAnimatedStyle(() => ({
-    height: measured.value === 0 ? undefined : measured.value * open.value,
+    height: measured.value * open.value,
     opacity: open.value,
   }));
   const icon = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
@@ -116,6 +116,8 @@ export const useGdGoalLook = ({
       ends,
       small,
       fold: { marginTop: 8, overflow: 'hidden' } satisfies ViewStyle,
+      // Measured at its own height in a box whose height follows it (the accordion's fold, 9.40).
+      lineInner: { position: 'absolute', top: 0, start: 0, end: 0 } satisfies ViewStyle,
       helper: small,
       warning: { ...gdText('fieldError', 'phone'), flex: 1 } satisfies TextStyle,
       warnRow: { flexDirection: 'row', gap: 6 } satisfies ViewStyle,
