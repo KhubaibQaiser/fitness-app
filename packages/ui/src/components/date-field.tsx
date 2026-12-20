@@ -113,6 +113,7 @@ export const DateField = ({
           onCancel={f.onCancel}
           onClosed={f.onClosed}
           onClick={f.onDialogClick}
+          onKeyDown={f.onDialogKey}
         />
       )}
     </div>

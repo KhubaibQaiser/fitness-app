@@ -1,4 +1,4 @@
-import type { MouseEvent, RefObject } from 'react';
+import type { KeyboardEvent, MouseEvent, RefObject } from 'react';
 import { GD_GLASS_CLASS } from '../../glass-deck/glass-web-css';
 import type { Iso } from '../calendar-math';
 import { CalendarDeck } from './calendar-deck';
@@ -26,6 +26,7 @@ export const CalendarDialog = ({
   onCancel,
   onClosed,
   onClick,
+  onKeyDown,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   label: string;
@@ -42,6 +43,7 @@ export const CalendarDialog = ({
   onCancel: (event: { preventDefault: () => void }) => void;
   onClosed: () => void;
   onClick: (event: MouseEvent<HTMLDialogElement>) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLDialogElement>) => void;
 }) => (
   <dialog
     ref={dialogRef}
@@ -60,6 +62,7 @@ export const CalendarDialog = ({
     onCancel={onCancel}
     onClose={onClosed}
     onClick={onClick}
+    onKeyDown={onKeyDown}
   >
     {layout === 'sheet' ? (
       <div className="shead">
@@ -82,6 +85,7 @@ export const CalendarDialog = ({
       max={max}
       reduced={reduced}
       onPick={onPick}
+      label={label}
     />
   </dialog>
 );

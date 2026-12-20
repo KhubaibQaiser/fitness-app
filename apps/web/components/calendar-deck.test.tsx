@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+// @vitest-environment jsdom
+import { act, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -35,16 +37,34 @@ describe('the date field (9.58)', () => {
     expect(out).not.toContain('aria-describedby');
   });
 
-  it('shows the date in words and the age under the field once chosen (O453), never the native hint', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 11, 20, 12));
+  it('leaves the age out of the server render: no server clock (review N8), never the native hint', () => {
     const out = html(
       <DateField label="Date of birth" value="1994-03-12" onChange={noop} hint="Optional" />,
     );
-    vi.useRealTimers();
     expect(out).toMatch(/class="val"[^>]*>12 Mar 1994</);
-    expect(out).toContain('12 March 1994 · 32 years old');
+    expect(out).not.toContain('years old');
     expect(out).not.toContain('Optional');
+  });
+
+  it('shows the date in words and the age from the browser clock once chosen (O453)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 20, 12));
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(<DateField label="Date of birth" value="1994-03-12" onChange={noop} />);
+      await Promise.resolve();
+    });
+    const line = host.querySelector('.hlp')?.textContent;
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
+    host.remove();
+    vi.useRealTimers();
+    expect(line).toBe('12 March 1994 · 32 years old');
   });
 
   it('puts the error in the helper line’s place, with the error edge', () => {
@@ -62,6 +82,7 @@ describe('the calendar panel (9.58)', () => {
   const deck = (value: string) =>
     html(
       <CalendarDeck
+        label="Date of birth"
         value={value}
         today="2026-12-20"
         min="1906-12-20"
@@ -103,6 +124,15 @@ describe('the calendar panel (9.58)', () => {
       /class="d sel" tabindex="0"[^>]*aria-pressed="true" aria-label="Saturday, 12 March 1994, selected"/,
     );
     expect(out).toContain('aria-label="Previous month"');
+  });
+
+  it('takes earlier and later out of the tab order when there is nowhere to go (N2)', () => {
+    expect(deck('')).toMatch(/aria-label="Next month" aria-disabled="true" tabindex="-1"/);
+    expect(deck('')).not.toMatch(/aria-label="Previous month"[^>]*tabindex="-1"/);
+  });
+
+  it('has a polite live region, empty until it speaks after opening (N3)', () => {
+    expect(deck('')).toContain('<div class="sr" aria-live="polite"></div>');
   });
 
   it('logs no React warning', () => {

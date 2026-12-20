@@ -7,6 +7,7 @@ import {
   dateInWordsWithAge,
   deckDayName,
   deckMonthName,
+  deckSaid,
   deckStep,
   gridMove,
 } from './calendar-deck-logic';
@@ -97,5 +98,12 @@ describe('the Glass Deck calendar (shared design 9.58)', () => {
     expect(calendarDeckLayout(390)).toBe('sheet');
     expect(calendarDeckLayout(1023)).toBe('sheet');
     expect(calendarDeckLayout(1024)).toBe('pop');
+  });
+  it("says what the prototype's live region says on open, a view change and a pick (N3)", () => {
+    expect(deckSaid.open('Date of birth', 1994, 2)).toBe('Choose date of birth. March 1994');
+    expect(deckSaid.view('days', 1994, 2)).toBe('March 1994');
+    expect(deckSaid.view('months', 1994, 2)).toBe('Choose a month');
+    expect(deckSaid.view('years', 1994, 2)).toBe('Choose a year');
+    expect(deckSaid.pick('1994-03-12')).toBe('Saturday, 12 March 1994, selected');
   });
 });

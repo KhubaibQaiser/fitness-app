@@ -12,6 +12,7 @@ import {
   calendarDeckTarget,
   deckMonthOpen,
   deckMoveTo,
+  deckSaid,
   deckStep,
   gridMove,
   type DeckView,
@@ -40,7 +41,9 @@ export const useCalendarDeck = ({
   max,
   reduced,
   onPick,
+  label,
 }: {
+  label: string;
   value: string;
   today: Iso;
   min: Iso;
@@ -56,6 +59,14 @@ export const useCalendarDeck = ({
   const { y, m } = at(focus);
   const swap = useCalendarSwap({ view, y, m }, reduced);
   const shownKey = deckShownKey(swap.shown);
+  // The polite region's words (9.58 Names): set 60 ms after opening, as the prototype does, so it is heard.
+  const [said, setSaid] = useState('');
+  const opening = useRef({ label, y, m });
+  useEffect(() => {
+    const at0 = opening.current;
+    const t = setTimeout(() => setSaid(deckSaid.open(at0.label, at0.y, at0.m)), 60);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (!wantsFocus.current || !swap.settled) return;
@@ -75,15 +86,17 @@ export const useCalendarDeck = ({
       list.scrollTop = chosen.offsetTop - list.clientHeight / 2 + chosen.offsetHeight / 2;
   }, [shownKey, swap.shown.view]);
 
-  const show = (next: DeckView) => {
+  const show = (next: DeckView, where: { y: number; m: number } = { y, m }) => {
     wantsFocus.current = true;
     setCell(null);
     setView(next);
+    setSaid(deckSaid.view(next, where.y, where.m));
   };
   const months = MONTHS.map((_, i) => i).filter((i) => deckMonthOpen(y, i, min, max));
   const years = yearRange(min, max);
 
   return {
+    said,
     view,
     y,
     m,
@@ -108,16 +121,17 @@ export const useCalendarDeck = ({
     pickDay: (iso: Iso) => {
       if (!isAvailable(iso, min, max)) return;
       setFocus(iso);
+      setSaid(deckSaid.pick(iso));
       onPick(iso);
     },
     pickMonth: (month: number) => {
       if (!deckMonthOpen(y, month, min, max)) return;
       setFocus(deckMoveTo(focus, y, month, min, max));
-      show('days');
+      show('days', at(deckMoveTo(focus, y, month, min, max)));
     },
     pickYear: (year: number) => {
       setFocus(deckMoveTo(focus, year, m, min, max));
-      show('days');
+      show('days', at(deckMoveTo(focus, year, m, min, max)));
     },
     onDaysKey: (event: KeyboardEvent<HTMLElement>) => {
       if (!isCalendarKey(event.key)) return;

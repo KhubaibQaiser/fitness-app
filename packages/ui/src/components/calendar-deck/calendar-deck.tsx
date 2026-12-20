@@ -15,7 +15,9 @@ export const CalendarDeck = ({
   max,
   reduced,
   onPick,
+  label,
 }: {
+  label: string;
   value: string;
   today: Iso;
   min: Iso;
@@ -23,7 +25,7 @@ export const CalendarDeck = ({
   reduced: boolean;
   onPick: (iso: Iso) => void;
 }) => {
-  const cal = useCalendarDeck({ value, today, min, max, reduced, onPick });
+  const cal = useCalendarDeck({ label, value, today, min, max, reduced, onPick });
   const now = parseIso(today);
   const { shown } = cal;
   return (
@@ -68,6 +70,9 @@ export const CalendarDeck = ({
             />
           )}
         </div>
+      </div>
+      <div className="sr" aria-live="polite">
+        {cal.said}
       </div>
     </>
   );

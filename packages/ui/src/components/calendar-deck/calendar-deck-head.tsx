@@ -39,6 +39,7 @@ export const CalendarDeckHead = ({
         data-press=""
         aria-label={earlier}
         aria-disabled={canEarlier ? undefined : true}
+        tabIndex={canEarlier ? undefined : -1}
         onClick={() => onStep(-1)}
       >
         <CalendarDeckIcon name="prev" />
@@ -73,6 +74,7 @@ export const CalendarDeckHead = ({
         data-press=""
         aria-label={later}
         aria-disabled={canLater ? undefined : true}
+        tabIndex={canLater ? undefined : -1}
         onClick={() => onStep(1)}
       >
         <CalendarDeckIcon name="next" />

@@ -87,6 +87,7 @@ export const calendarDeckWebCss = (): string => {
     `${C} :focus-visible{outline:2px solid var(--gd-focus);outline-offset:2px;}`,
     // The body: 286 tall in every view, so the panel never changes size.
     `${C} .cbody{position:relative;height:286px;}`,
+    `${C} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}`,
     `${C} .view{height:100%;}`,
     `${C} .out-1{animation:gd-cal-out1 ${CAL_SWAP_OUT_MS}ms linear forwards;}`,
     `${C} .out--1{animation:gd-cal-out0 ${CAL_SWAP_OUT_MS}ms linear forwards;}`,

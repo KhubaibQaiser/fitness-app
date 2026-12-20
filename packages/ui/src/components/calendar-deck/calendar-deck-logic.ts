@@ -48,6 +48,20 @@ export const deckMonthName = (
 ): string =>
   `${MONTHS[m]} ${y}${s.selected ? ', selected' : ''}${s.available ? '' : ', unavailable'}`;
 
+/** What the panel's polite live region says (9.58 Names; the prototype's region): on open, a view change, a pick. */
+export const deckSaid = {
+  open: (label: string, y: number, m: number): string =>
+    `Choose ${label.toLowerCase()}. ${MONTHS[m] ?? ''} ${y}`,
+  view: (view: DeckView, y: number, m: number): string =>
+    view === 'days'
+      ? `${MONTHS[m] ?? ''} ${y}`
+      : view === 'months'
+        ? 'Choose a month'
+        : 'Choose a year',
+  pick: (iso: Iso): string =>
+    deckDayName(iso, { selected: true, today: false, min: iso, max: iso }),
+};
+
 /** Whole years from `iso` to `today`. */
 const ageYears = (iso: Iso, today: Iso): number => {
   const born = parts(iso);
