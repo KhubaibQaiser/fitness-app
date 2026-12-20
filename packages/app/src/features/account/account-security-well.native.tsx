@@ -1,10 +1,11 @@
 import { Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { GdRoll } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { AccountErrorLine } from './account-error-line.native';
-import { useAccountLook } from './use-account-look.native';
 import type { AccountModel } from './use-account-screen';
+import { useAccountSecurity } from './use-account-security.native';
 
 /**
  * Native: Security (Account 5.16): "Sign out" signs out at once, its words rolling to "Signing out…"; apart,
@@ -13,20 +14,21 @@ import type { AccountModel } from './use-account-screen';
  * `account-security-well.tsx`.
  */
 export const AccountSecurityWell = ({ m }: { m: AccountModel }) => {
-  const s = useAccountLook();
+  const { s, busyStyle } = useAccountSecurity(m.signingOut);
   const words = m.signingOut ? 'Signing out…' : 'Sign out';
   return (
     <GdWellSection icon="lock" title="Security">
-      <GdPressable
-        accessibilityRole="button"
-        accessibilityLabel={words}
-        accessibilityState={{ busy: m.signingOut }}
-        onPress={m.signingOut ? undefined : m.signOut}
-        style={{ marginTop: 4 }}
-        contentStyle={s.quiet(m.signingOut)}
-      >
-        <GdRoll value={words} lineHeight={20} style={s.quietWords} />
-      </GdPressable>
+      <Animated.View style={[{ marginTop: 4 }, busyStyle]}>
+        <GdPressable
+          accessibilityRole="button"
+          accessibilityLabel={words}
+          accessibilityState={{ busy: m.signingOut }}
+          onPress={m.signingOut ? undefined : m.signOut}
+          contentStyle={s.quiet}
+        >
+          <GdRoll value={words} lineHeight={20} style={s.quietWords} />
+        </GdPressable>
+      </Animated.View>
       <AccountErrorLine text={m.signOutError || undefined} />
       <View style={s.apart}>
         <GdPressable
