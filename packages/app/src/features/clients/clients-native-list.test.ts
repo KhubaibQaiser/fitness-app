@@ -5,6 +5,7 @@ import {
   clientsNativeItem,
   clientsNativeKey,
   clientsNativeNoteBox,
+  clientsNativeOpenId,
   clientsNativeShows,
   clientsNativeTrayFromEnd,
   clientsPlateHold,
@@ -96,5 +97,14 @@ describe('native Clients list (design.md 3.1, 4)', () => {
     expect(ipad.list).toBe('phone');
     expect(ipad.width).toBe(520 - 32);
     expect(clientsLayout(1032, 1376, 24, 20, undefined, webBreakpoint(1032)).list).toBe('desktop');
+  });
+
+  it('reads the client a pushed hub shows from the path, at any depth; the roster and intake are no client (O409 Q9)', () => {
+    expect(clientsNativeOpenId('/clients')).toBeNull();
+    expect(clientsNativeOpenId('/clients/new')).toBeNull();
+    expect(clientsNativeOpenId('/clients/c9')).toBe('c9');
+    expect(clientsNativeOpenId('/clients/c9/journey')).toBe('c9');
+    expect(clientsNativeOpenId('/clients/c9/check-ins/k1')).toBe('c9');
+    expect(clientsNativeOpenId('/')).toBeNull();
   });
 });

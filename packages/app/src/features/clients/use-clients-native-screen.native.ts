@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, type FlatList } from 'react-native';
 import { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
+import { usePathname } from '@gymos/platform';
+import { qk } from '../../api';
 import {
   clientsNativeItem,
   clientsNativeKey,
+  clientsNativeOpenId,
   clientsNativeShows,
   clientsPlateHold,
 } from './clients-native-list';
@@ -18,7 +22,27 @@ import { useClientsScreen } from './use-clients-screen';
  * live region, iOS says through VoiceOver (https://reactnative.dev/docs/accessibilityinfo#announceforaccessibility).
  */
 export const useClientsNativeScreen = () => {
-  const m = useClientsScreen();
+  const pathname = usePathname();
+  if (pathname === null) throw new Error('useClientsNativeScreen: no PathnameProvider');
+  // The hub is a system push over the roster (O409 Q9): its client is the model's open page.
+  const m = useClientsScreen(clientsNativeOpenId(pathname));
+  // Pull to refresh, with no haptic (O409 Q11): every page of the roster is read again; changed rows move.
+  const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    // A failed read shows in the list (its note or its failed page), so the spinner only has to stop.
+    void queryClient
+      .invalidateQueries({ queryKey: qk.rosterAll })
+      .finally(() => setRefreshing(false));
+  }, [queryClient]);
+  // Back on the roster (another tab, or the hub popped), the roster is read again (O409 Q11).
+  const shown = pathname === '/clients';
+  const wasShown = useRef(shown);
+  useEffect(() => {
+    if (shown && !wasShown.current) void queryClient.invalidateQueries({ queryKey: qk.rosterAll });
+    wasShown.current = shown;
+  }, [shown, queryClient]);
   const listRef = useAnimatedRef<FlatList<number>>();
   const offset = useScrollOffset(listRef);
   const { titleHeight } = m.layout;
@@ -62,6 +86,8 @@ export const useClientsNativeScreen = () => {
     onDown,
     onUp,
     motion,
+    refreshing,
+    onRefresh,
     getItemLayout: (_data: ArrayLike<number> | null | undefined, index: number) =>
       clientsNativeItem(m.layout, index),
     keyExtractor: (index: number) => clientsNativeKey(index, m.rowAt(index)),

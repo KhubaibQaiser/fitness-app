@@ -84,3 +84,13 @@ export const clientsNativeNoteBox = (
   const top = l.top + clientsTitleHeight(l, !firstRun);
   return { top, paddingBottom: noteBottom + top };
 };
+
+/**
+ * The client whose hub is pushed over the roster, from the path (O409 Q9), at any depth of the hub's stack; null
+ * on the roster itself and on intake. The shared model takes it as its `openId`: the open lands when it appears,
+ * and the way back (the row brought into view, the lens under it, "Back to clients.") runs when it goes.
+ */
+export const clientsNativeOpenId = (pathname: string): string | null => {
+  const id = /^\/clients\/([^/]+)/.exec(pathname)?.[1];
+  return id === undefined || id === 'new' ? null : id;
+};

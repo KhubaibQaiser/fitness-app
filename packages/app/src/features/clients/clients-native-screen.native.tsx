@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GlassDeckSky } from '@gymos/ui';
 import { ClientsNativeEnd } from './clients-native-end.native';
@@ -30,6 +30,8 @@ export const ClientsNativeScreen = () => {
     onDown,
     onUp,
     motion,
+    refreshing,
+    onRefresh,
     getItemLayout,
     keyExtractor,
   } = useClientsNativeScreen();
@@ -86,6 +88,12 @@ export const ClientsNativeScreen = () => {
         renderScrollComponent={(props) => (
           <ClientsNativeScroll {...props} scroller={m.refs.scroller} />
         )}
+        // https://reactnative.dev/docs/refreshcontrol
+        refreshControl={
+          shows === 'rows' || shows === 'chipNote' ? (
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={m.c.ink2} />
+          ) : undefined
+        }
         onScroll={m.onScroll}
         onLayout={m.onLayout}
         scrollEventThrottle={16}
