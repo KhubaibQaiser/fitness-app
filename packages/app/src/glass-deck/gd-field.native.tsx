@@ -146,8 +146,9 @@ export const GdField = ({
             cursorColor={f.c.ink}
             selectionColor={f.c.ink}
             secureTextEntry={password && !shown}
-            // Before `input`, so a screen's own return key type still wins.
-            {...(isNumberPad(input)
+            // Only when the screen names no return key: then React Native labels the button for the screen's own
+            // key (returnKeyTypeToString, RCTTextInputComponentView.mm), so a `next` field reads Next, not Done.
+            {...(isNumberPad(input) && input?.returnKeyType === undefined
               ? { returnKeyType: 'done', inputAccessoryViewButtonLabel: 'Done' }
               : {})}
             style={[

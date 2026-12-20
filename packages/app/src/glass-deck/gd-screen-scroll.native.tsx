@@ -55,8 +55,10 @@ export const GdScreenScroll = ({
       refreshControl={refreshControl}
       showsVerticalScrollIndicator={false}
       automaticallyAdjustKeyboardInsets={edges.adjustKeyboard}
-      // O461: a drag down the column takes the keyboard with it.
-      keyboardDismissMode="interactive"
+      // O461: a drag down the column takes the keyboard with it, where the scroller owns the keyboard (the dock
+      // foot). A bar or none scroller leaves the keyboard to the screen, whose KeyboardAvoidingView follows the
+      // keyboard's events, not a drag, so it keeps React Native's default (`none`).
+      keyboardDismissMode={edges.adjustKeyboard ? 'interactive' : 'none'}
       style={edges.style}
     >
       {children}

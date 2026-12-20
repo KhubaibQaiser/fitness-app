@@ -68,6 +68,8 @@ describe('GdField on native: unit, group and leaving (shared 9.36, 9.37; #567)',
       wrap(<GdField {...base} input={{ keyboardType: 'number-pad', returnKeyType: 'next' }} />),
     );
     expect(screen.getByLabelText('Weight').props.returnKeyType).toBe('next');
+    // No label of ours: React Native names the button for the screen's own key.
+    expect(screen.getByLabelText('Weight').props.inputAccessoryViewButtonLabel).toBeUndefined();
     await rerender(wrap(<GdField {...base} input={{ autoComplete: 'off' }} />));
     expect(screen.getByLabelText('Weight').props.returnKeyType).toBeUndefined();
     expect(screen.getByLabelText('Weight').props.inputAccessoryViewButtonLabel).toBeUndefined();

@@ -131,6 +131,8 @@ describe('GdScreenScroll on native (shared 9.33, O409 Q8)', () => {
       ),
     );
     expect(propOf('automaticallyAdjustKeyboardInsets')).toBe(false);
+    // The screen's own keyboard handling follows events, not a drag: no interactive dismiss here.
+    expect(propOf('keyboardDismissMode')).toBe('none');
     await keyboard('keyboardWillShow', 336);
     expect(content()).toEqual([undefined, { paddingBottom: SAFE_B + 12 }]);
     await rerender(
