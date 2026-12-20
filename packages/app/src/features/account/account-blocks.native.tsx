@@ -22,6 +22,7 @@ export const accountBlocks = (m: AccountModel): { key: string; node: ReactNode }
           node: (
             <GdEmptyNote
               inFlow
+              skyLine
               icon="alert"
               title="Can't load your account"
               line="Check your connection, then try again."
