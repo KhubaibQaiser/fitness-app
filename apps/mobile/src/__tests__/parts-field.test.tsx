@@ -54,4 +54,24 @@ describe('GdField on native: unit, group and leaving (shared 9.36, 9.37; #567)',
     await fireEvent(screen.getByLabelText('Weight'), 'blur');
     expect(onBlur).toHaveBeenCalledTimes(1);
   });
+
+  it('a number pad gets the iOS Done toolbar of React Native core, with no custom accessory (O461)', async () => {
+    await render(wrap(<GdField {...base} input={{ inputMode: 'decimal' }} />));
+    const input = screen.getByLabelText('Weight');
+    expect(input.props.returnKeyType).toBe('done');
+    expect(input.props.inputAccessoryViewButtonLabel).toBe('Done');
+    expect(input.props.inputAccessoryViewID).toBeUndefined();
+  });
+
+  it("keeps a screen's own return key on a number pad, and leaves a text field alone", async () => {
+    const { rerender } = await render(
+      wrap(<GdField {...base} input={{ keyboardType: 'number-pad', returnKeyType: 'next' }} />),
+    );
+    expect(screen.getByLabelText('Weight').props.returnKeyType).toBe('next');
+    // No label of ours: React Native names the button for the screen's own key.
+    expect(screen.getByLabelText('Weight').props.inputAccessoryViewButtonLabel).toBeUndefined();
+    await rerender(wrap(<GdField {...base} input={{ autoComplete: 'off' }} />));
+    expect(screen.getByLabelText('Weight').props.returnKeyType).toBeUndefined();
+    expect(screen.getByLabelText('Weight').props.inputAccessoryViewButtonLabel).toBeUndefined();
+  });
 });
