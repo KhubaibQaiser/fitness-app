@@ -2,9 +2,10 @@
 
 import { useId, type CSSProperties } from 'react';
 import { GdRoll } from '@gymos/ui';
+import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
 import { IntakeFieldError } from './intake-field-error';
-import { IntakeWell } from './intake-well';
+import { IntakeIcon } from './intake-icon';
 import type { IntakeModel } from './use-intake-screen';
 import { useIntakeStops } from './use-intake-stops';
 
@@ -29,7 +30,12 @@ export const IntakeActivity = ({ m }: { m: IntakeModel }) => {
   const error = m.errors.activity;
   const rail: CSSProperties & { '--v': number } = { '--v': at < 0 ? 0 : at / 4 };
   return (
-    <IntakeWell icon="pulse" title="Activity" required bad={error !== undefined}>
+    <GdWellSection
+      glyph={<IntakeIcon name="pulse" size={14} stroke={2.2} />}
+      title="Activity"
+      required
+      className={error === undefined ? undefined : 'bad'}
+    >
       <span className={level === undefined ? 'vl q' : 'vl'}>
         {level === undefined ? (
           'How active is the client in a normal week?'
@@ -77,6 +83,6 @@ export const IntakeActivity = ({ m }: { m: IntakeModel }) => {
       ) : (
         <IntakeFieldError id={lineId} error={error} />
       )}
-    </IntakeWell>
+    </GdWellSection>
   );
 };

@@ -1,12 +1,12 @@
 'use client';
 
-import type { IntakeIconName } from './intake-icon';
+import type { GdIconName } from '@gymos/ui';
+import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { buildReview } from './intake-review';
 import type { IntakeStep } from './intake-values';
-import { IntakeWell } from './intake-well';
 import type { IntakeModel } from './use-intake-screen';
 
-const ICONS: Record<IntakeStep, IntakeIconName> = {
+const ICONS: Record<IntakeStep, GdIconName> = {
   1: 'user',
   2: 'scale',
   3: 'target',
@@ -23,7 +23,7 @@ export const IntakeStepReview = ({ m }: { m: IntakeModel }) => (
     {m.today === null
       ? null
       : buildReview(m.values, m.calc, m.prefs, m.today).map((w) => (
-          <IntakeWell
+          <GdWellSection
             key={w.step}
             icon={ICONS[w.step]}
             title={w.title}
@@ -47,7 +47,7 @@ export const IntakeStepReview = ({ m }: { m: IntakeModel }) => (
                 </li>
               ))}
             </ul>
-          </IntakeWell>
+          </GdWellSection>
         ))}
   </>
 );

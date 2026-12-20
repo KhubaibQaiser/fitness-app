@@ -1,5 +1,5 @@
 import type { GoalPreset } from '@gymos/core/nutrition';
-import type { PaceControlView } from '../../lib/pace-control';
+import { customTargetHelper, type PaceControlView } from '../../lib/pace-control';
 
 const KCAL = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
@@ -23,10 +23,7 @@ export const gdGoalHelper = (
 ): { tone: 'flag' | 'over' | null; text: string } => {
   if (pace === null) return { tone: null, text: emptyHint };
   if (calm && (pace.warning === 'floor' || pace.warning === 'beyond'))
-    return {
-      tone: null,
-      text: `Custom target · suggested is ${KCAL.format(pace.suggestedValue)} kcal.`,
-    };
+    return { tone: null, text: customTargetHelper(pace.suggestedValue) };
   if (pace.warning === 'floor') return { tone: 'flag', text: pace.helper };
   if (pace.warning === 'beyond') return { tone: 'over', text: pace.helper };
   // The file's words for Maintain at TDEE (open point 52).

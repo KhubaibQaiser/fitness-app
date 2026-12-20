@@ -121,7 +121,7 @@ const adherenceOverall = (ratings: readonly number[]): string => {
 
 /**
  * Full years on the outlet's day; null for a date of birth that is not a real calendar date or is after
- * today, so the well never shows an invented age (`ageYearsFromDob` assumes 30 for the targets instead).
+ * today, so the well never shows an invented age (as `ageYearsFromDob`, which gives no age then).
  */
 const ageOn = (dob: string, today: string): number | null => {
   const born = calendarDateOf(dob);

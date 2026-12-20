@@ -11,6 +11,7 @@ import {
   type PaceClampReason,
   type Sex,
 } from '@gymos/core/nutrition';
+import { calendarDateOf } from './format/dates';
 import { formatPaceKgPerWeek, weeklyDeltaKgFromPublicConfig } from './goal-pace';
 
 const MS_PER_DAY = 86_400_000;
@@ -64,16 +65,24 @@ export type GoalPreview = {
   proteinG: number | null;
 };
 
-export const ageYearsFromDob = (dob: string | null | undefined, today = new Date()): number => {
-  if (dob === null || dob === undefined || dob.trim() === '') return 30;
-  const birth = new Date(`${dob}T00:00:00Z`);
-  if (!Number.isFinite(birth.getTime()) || birth.getTime() >= today.getTime()) return 30;
+/**
+ * Whole years from a date of birth (`YYYY-MM-DD`) to `today`'s UTC day, or null when there is no real age: no
+ * date, not a calendar date, today or later, or under one year. Never an assumed age: every caller shows no figure
+ * then (fail closed, rule 4 of the intake design, O432; #595).
+ */
+export const ageYearsFromDob = (
+  dob: string | null | undefined,
+  today = new Date(),
+): number | null => {
+  if (dob === null || dob === undefined) return null;
+  const birth = calendarDateOf(dob.trim());
+  if (birth === null) return null;
   let years = today.getUTCFullYear() - birth.getUTCFullYear();
   const beforeBirthday =
     today.getUTCMonth() < birth.getUTCMonth() ||
     (today.getUTCMonth() === birth.getUTCMonth() && today.getUTCDate() < birth.getUTCDate());
   if (beforeBirthday) years -= 1;
-  return years > 0 ? years : 30;
+  return years >= 1 ? years : null;
 };
 
 export const estimateGoalWeeks = (
@@ -167,9 +176,11 @@ const paceAdjustmentFrom = (
   };
 };
 
-export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview => {
+/** The preview, or null when the date of birth gives no real age: no figure is computed then (#595). */
+export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview | null => {
   const today = input.today ?? new Date();
   const ageYears = ageYearsFromDob(input.dob, today);
+  if (ageYears === null) return null;
   const physiology = {
     sex: input.sex,
     ageYears,

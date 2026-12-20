@@ -31,8 +31,10 @@ export const buildReview = (
   const level = ACTIVITY_LEVELS.find((a) => a.value === v.activity);
   const goal = GOAL_PRESET_OPTIONS.find((g) => g.value === v.goal);
   const pace = calc?.pace ?? null;
+  const age = ageYearsFromDob(v.dob, today);
+  // The age only when there is a real one (#595): never an assumed age.
   const dob =
-    v.dob === '' ? '' : `${formatDateWithYear(v.dob)} · ${ageYearsFromDob(v.dob, today)} yr`;
+    v.dob === '' ? '' : `${formatDateWithYear(v.dob)}${age === null ? '' : ` · ${age} yr`}`;
   const measures = INTAKE_MEASURES.flatMap(([key, label]) => {
     const cm = intakeMeasureCm(v, key, prefs);
     return cm === null ? [] : [{ name: label, value: formatCircumference(cm, prefs.length) }];

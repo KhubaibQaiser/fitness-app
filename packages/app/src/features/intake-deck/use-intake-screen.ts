@@ -85,7 +85,7 @@ export const useIntakeScreen = () => {
   );
 
   const edit = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
-    setDraft({ ...values, ...patch });
+    setDraft((was) => ({ ...(was ?? blankIntake(prefs.height)), ...patch }));
     if (cleared.some((id) => errors[id] !== undefined)) {
       setErrors((was) => {
         const left = Object.entries(was).filter(([id]) => !cleared.some((c) => c === id));

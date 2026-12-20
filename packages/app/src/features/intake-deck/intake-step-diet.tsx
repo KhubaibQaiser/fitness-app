@@ -3,11 +3,11 @@
 import { useId, useRef, useState } from 'react';
 import type { Food, Restriction } from '@gymos/contracts';
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
+import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { DIETARY_ALLERGENS, DIETARY_RELIGIOUS } from '../dietary/dietary-catalog';
 import { IntakeChip } from './intake-chip';
 import { IntakeFoodSheet } from './intake-food-sheet';
 import { IntakeIcon } from './intake-icon';
-import { IntakeWell } from './intake-well';
 import type { IntakeModel } from './use-intake-screen';
 
 const ALLERGY = DIETARY_ALLERGENS.map((a) => ({
@@ -39,7 +39,7 @@ export const IntakeStepDiet = ({ m }: { m: IntakeModel }) => {
     toggle({ type: 'PREFERRED', code: `preferred:${food.id}`, note: food.name });
   return (
     <>
-      <IntakeWell icon="alert" title="Severe allergies">
+      <GdWellSection icon="alert" title="Severe allergies">
         <span className="chips" role="group" aria-labelledby={alId}>
           <span id={alId} className="sr">
             Severe allergies
@@ -54,8 +54,8 @@ export const IntakeStepDiet = ({ m }: { m: IntakeModel }) => {
           ))}
         </span>
         <span className="hlp c4">A severe allergy keeps those foods out of every plan.</span>
-      </IntakeWell>
-      <IntakeWell icon="food" title="Religious and lifestyle">
+      </GdWellSection>
+      <GdWellSection icon="food" title="Religious and lifestyle">
         <span className="chips" role="group" aria-labelledby={liId}>
           <span id={liId} className="sr">
             Religious and lifestyle
@@ -69,8 +69,11 @@ export const IntakeStepDiet = ({ m }: { m: IntakeModel }) => {
             />
           ))}
         </span>
-      </IntakeWell>
-      <IntakeWell icon="heart" title="Preferred foods">
+      </GdWellSection>
+      <GdWellSection
+        glyph={<IntakeIcon name="heart" size={14} stroke={2.2} />}
+        title="Preferred foods"
+      >
         <span className="chips" role="group" aria-labelledby={prId}>
           <span id={prId} className="sr">
             Preferred foods
@@ -96,7 +99,7 @@ export const IntakeStepDiet = ({ m }: { m: IntakeModel }) => {
           </button>
         </span>
         <span className="hlp c4">The planner picks these more often.</span>
-      </IntakeWell>
+      </GdWellSection>
       <IntakeFoodSheet
         open={sheet}
         chosen={new Set(preferred.map((r) => r.code.replace(/^preferred:/, '')))}

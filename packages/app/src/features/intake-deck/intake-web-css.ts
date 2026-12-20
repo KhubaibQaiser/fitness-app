@@ -37,6 +37,8 @@ export const intakeWebCss = (): string => {
     `${T} button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} button:focus-visible,${T} textarea:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
+    // The form pane focused after a step change (7.2) draws the ring, as the file's `:focus-visible` does.
+    `${T} .main>[tabindex='-1']:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     `${T} [data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);-webkit-user-select:none;user-select:none;}` +
     `${T} [data-press]:active{transition-duration:80ms;transition-timing-function:ease-out;transform:scale(.96);}` +
     `${T} .i{display:block;flex:none;}` +
@@ -63,7 +65,7 @@ export const intakeWebCss = (): string => {
     `${T} .secs{display:flex;}${T} .secs button{flex:1 1 0;min-height:34px;min-width:44px;padding:0 6px;}` +
     `${T} .secs button::after{content:"";position:absolute;inset:-5px 0;}` +
     `${T} .ch.bad{box-shadow:${EDGE};}` +
-    `${T} .well .hrow .ch{margin:0 0 2px;width:94px;}` +
+    `${T} .gd-well .hrow .ch{margin:0 0 2px;width:94px;}` +
     `${T} .steps{display:none;}` +
     `${T} .steps button{min-height:36px;padding:0 14px;font-size:14px;}` +
     `${T} .steps button[aria-disabled=true]{opacity:.45;cursor:default;}` +
@@ -112,13 +114,12 @@ export const intakeWebCss = (): string => {
     // The form pane's content (4): wells 8 apart; inside a well, fields 8 apart.
     `${T} .main{min-width:0;}` +
     `${T} .x,${T} .x2{display:grid;gap:8px;}${T} .x>*,${T} .x2>*{min-width:0;}` +
-    `${T} .well{display:block;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);transition:box-shadow var(--t-move);}` +
-    `${T} .well.bad{box-shadow:${EDGE},var(--wellbox);}` +
-    `${T} .well h3{display:flex;align-items:center;gap:6px;min-height:20px;margin:0 0 4px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
-    `${T} .well h3 .req,${T} .sx .req{font-style:normal;color:var(--gd-flag);font-weight:600;margin-left:-3px;}` +
+    `${T} .gd-well{transition:box-shadow var(--t-move);}` +
+    `${T} .gd-well.bad{box-shadow:${EDGE},var(--wellbox);}` +
+    `${T} .sx .req{font-style:normal;color:var(--gd-flag);font-weight:600;margin-left:-3px;}` +
     `${T} .sx .req{margin-left:3px;}` +
-    `${T} .hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-6px -8px 0 0;}` +
-    `${T} .hrow h3{margin:0;}` +
+    `${T} .hrow{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin:-6px -8px 0 0;}` +
+    `${T} .hrow .wh{margin:0;}` +
     `${T} .tb{min-height:44px;min-width:44px;padding:0 8px;border-radius:12px;font:650 14px/20px var(--f-ui);color:var(--gd-ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;}` +
     `${T} .f{display:block;min-width:0;}` +
     `${T} .fg{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:8px;}` +
@@ -133,7 +134,7 @@ export const intakeWebCss = (): string => {
     `${T} .hlp{display:block;margin-top:8px;min-height:16px;padding:0 16px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
     `${T} .hlp:empty{display:none;}` +
     `${T} .hlp.c4{margin-top:4px;padding:0;}` +
-    `${T} .well>.hlp,${T} .well>.msg{padding-left:0;padding-right:0;}` +
+    `${T} .gd-well>.hlp,${T} .gd-well>.msg{padding-left:0;padding-right:0;}` +
     `${T} .vl{display:block;margin-top:4px;font:500 16px/20px var(--f-ui);text-wrap:pretty;}` +
     `${T} .vl.q{font-weight:400;color:var(--gd-ink2);}` +
     `${T} .ends{display:flex;justify-content:space-between;gap:12px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
@@ -141,7 +142,7 @@ export const intakeWebCss = (): string => {
     `${T} .pad{display:block;padding:2px 0 14px;}${T} .pad .fg{margin-top:0;}` +
     // The Goal part's intake values (5.8): the value line 14/20, 10 under the pace choice; the target weight 8 under the goal choice.
     `${T} .tw{display:block;margin-top:8px;}` +
-    `${T} .pv{margin-top:10px;font-size:14px;}` +
+    `${T} .gd-well .vl.pv{margin-top:10px;font-size:14px;}` +
     // The multi-line well (shared 9.46), here 76 tall at least.
     `${T} .ta{position:relative;display:block;border-radius:16px;background:var(--gd-well);box-shadow:var(--wellbox);transition:background-color var(--t-fade) linear;}` +
     `${T} .ta:has(textarea:focus){background:var(--gd-field);outline:2px solid var(--gd-focus);outline-offset:-2px;}` +
@@ -151,7 +152,7 @@ export const intakeWebCss = (): string => {
     `${T} .ta textarea::placeholder{color:var(--gd-placeholder);}` +
     `${T} .ta+.hlp{padding:0 16px;}` +
     // The switch row and the chip (5.9).
-    `${T} .sws{display:block;margin-top:8px;}` +
+    `${T} .sws{display:block;}` +
     `${T} .swr{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:6px 0;text-align:left;border-top:1px solid var(--gd-rule);}` +
     `${T} .swr:first-child{border-top:0;}` +
     `${T} .swr b{display:block;font:500 16px/20px var(--f-ui);}` +
@@ -198,8 +199,8 @@ export const intakeWebCss = (): string => {
     `${T} .bar .a-go{display:flex;flex:1;min-width:0;}${T} .bar .a-qb{display:flex;flex:none;}${T} .bar .a-go>*{flex:1;min-width:0;}` +
     // Loading (section 6): the real layout, its wells breathing (shared 9.8), nothing pressable.
     `@keyframes gd-intake-breathe{to{opacity:.35}}` +
-    `${T} .loading .well{color:transparent!important;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-intake-breathe 1.3s ease-in-out infinite alternate;}` +
-    `${T} .loading .well>*{visibility:hidden;}` +
+    `${T} .loading .gd-well{color:transparent!important;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-intake-breathe 1.3s ease-in-out infinite alternate;}` +
+    `${T} .loading .gd-well>*{visibility:hidden;}` +
     `${T} .loading .res,${T} .loading .main,${T} .loading .bar{pointer-events:none;}` +
     `${T} .loading .more{opacity:0;}` +
     // Under 360 (3.5).
@@ -224,7 +225,6 @@ export const intakeWebCss = (): string => {
     `${T} .more{display:none;}` +
     `${T} .fold{grid-template-rows:1fr;opacity:1;visibility:visible;padding-right:0;}` +
     `${T} .fold>*{padding-top:12px;}` +
-    `${T} .well{padding:16px;}` +
     `${T} .hrow{margin:-8px -8px 0 0;}` +
     `${T} .bar{margin-top:12px;bottom:16px;}` +
     `${T} .bar-in{justify-content:space-between;}` +

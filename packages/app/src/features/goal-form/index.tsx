@@ -139,11 +139,13 @@ export const GoalFormScreen = ({ clientId }: { clientId: string }) => {
 
   const client = detail.data?.client;
   const startKg = resolveWeightKg(value.startWeightKg, prefs);
+  // No real age (no date of birth on file), no pace figures: never an assumed age (#595).
+  const ageYears = ageYearsFromDob(client?.dob);
   const pace =
-    client?.heightCm != null && startKg !== null
+    client?.heightCm != null && startKg !== null && ageYears !== null
       ? buildPaceControlView({
           sex: client.sex,
-          ageYears: ageYearsFromDob(client.dob),
+          ageYears,
           heightCm: client.heightCm,
           weightKg: startKg,
           activity: Number(value.activityLevel) as 1.2 | 1.375 | 1.55 | 1.725 | 1.9,

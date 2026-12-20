@@ -29,6 +29,9 @@ export const resolveLengthCm = (raw: string, prefs: UnitPrefs): number | null =>
   return parseLength(n, prefs.length);
 };
 
+/** An email address as the intake accepts it: empty is the caller's to allow. */
+export const isEmail = (raw: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
+
 export const resolvePhoneE164 = (raw: string, defaultCountry: string): string | null => {
   const country: CountryCode = isCountryCode(defaultCountry) ? defaultCountry : 'PK';
   return toE164(raw, country);
@@ -61,7 +64,7 @@ export const validateStep = (
     else if (resolvePhoneE164(draft.phone, defaultCountry) === null) {
       errors.phone = 'Enter a valid phone number';
     }
-    if (draft.email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
+    if (draft.email.trim() !== '' && !isEmail(draft.email)) {
       errors.email = 'Enter a valid email';
     }
   }

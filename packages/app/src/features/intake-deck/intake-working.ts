@@ -95,7 +95,9 @@ export const buildWorking = (
   }
   const p = calc.preview;
   const issue = p.safetyIssue;
-  const pace = issue === null ? calc.pace : null;
+  // A target only with its protein: without one (only when refused today) the working holds the TDEE.
+  const protein = issue === null ? p.proteinG : null;
+  const pace = calc.pace;
   const weightText = formatBodyWeight(calc.weightKg, prefs.weight);
   const sexWord = v.sex === 'F' ? 'Female' : 'Male';
   const at = line(
@@ -112,10 +114,10 @@ export const buildWorking = (
     kcalText(p.tdeeKcal),
     {
       total: true,
-      current: pace === null,
+      current: pace === null || protein === null,
     },
   );
-  if (pace === null) {
+  if (pace === null || protein === null) {
     const why = issue === null ? null : NOT_COMPUTED;
     return {
       headline: {
@@ -137,13 +139,12 @@ export const buildWorking = (
   const target = calc.targetKg;
   const dated = p.estimatedTargetDate !== null && target !== null ? p.estimatedTargetDate : null;
   const moveKg = target === null ? 0 : target - calc.weightKg;
-  const protein = p.proteinG === null ? null : `${p.proteinG} g`;
   const floor = v.sex === null ? null : calorieFloor(v.sex);
   return {
     headline: {
       label: 'Daily target',
       figure: kcal.format(p.targetKcal),
-      line: `${p.proteinG ?? ''} g protein${
+      line: `${protein} g protein${
         dated === null || target === null
           ? ''
           : ` · ${formatBodyWeight(target, prefs.weight)} around ${formatDateWithYear(dated)}`
@@ -170,7 +171,7 @@ export const buildWorking = (
         3,
         'Protein',
         p.macrosDegraded ? 'Lowered to fit this target' : 'Set by the goal and the weight',
-        protein,
+        `${protein} g`,
       ),
       line(
         3,

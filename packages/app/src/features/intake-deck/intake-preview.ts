@@ -60,6 +60,8 @@ export const buildIntakeCalc = (
     ...(config === undefined ? {} : { config }),
     today,
   });
+  // No real age (a date in the last year, today or later): the empty working, never an assumed age (#595).
+  if (preview === null) return null;
   const pace =
     v.goal === null
       ? null

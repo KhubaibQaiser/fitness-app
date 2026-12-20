@@ -2,11 +2,12 @@
 
 import { useId } from 'react';
 import { DateField } from '@gymos/ui';
+import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { useDobBounds } from '../client-onboarding/use-dob-bounds';
 import { IntakeChoice } from './intake-choice';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
-import { IntakeWell } from './intake-well';
+import { IntakeIcon } from './intake-icon';
 import type { IntakeModel } from './use-intake-screen';
 
 const SEXES = [
@@ -21,7 +22,7 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
   const sexLine = useId();
   return (
     <>
-      <IntakeWell icon="user" title="Client">
+      <GdWellSection icon="user" title="Client">
         <span className="x">
           <IntakeField
             m={m}
@@ -69,8 +70,8 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
             />
           </span>
         </span>
-      </IntakeWell>
-      <IntakeWell icon="chat" title="Contact">
+      </GdWellSection>
+      <GdWellSection glyph={<IntakeIcon name="chat" size={14} stroke={2.2} />} title="Contact">
         <span className="x">
           <IntakeField
             m={m}
@@ -98,7 +99,7 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
             }}
           />
         </span>
-      </IntakeWell>
+      </GdWellSection>
     </>
   );
 };

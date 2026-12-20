@@ -1,5 +1,5 @@
 import type { UnitPrefs } from '@gymos/core/units';
-import { resolvePhoneE164 } from '../client-onboarding/validate-step';
+import { isEmail, resolvePhoneE164 } from '../client-onboarding/validate-step';
 import {
   intakeHeightCm,
   intakeMeasureCm,
@@ -24,8 +24,6 @@ export type IntakeFieldId =
   | (typeof INTAKE_MEASURES)[number][0];
 
 export type IntakeErrors = Partial<Record<IntakeFieldId, string>>;
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The height error in the client's height unit: the metric bounds turned inward to whole units (5.21). */
 const heightSentence = (unit: IntakeValues['heightUnit']): string =>
@@ -52,7 +50,7 @@ export const validateIntakeStep = (
     if (v.phone.trim() === '') e.phone = 'Enter a WhatsApp number';
     else if (resolvePhoneE164(v.phone, defaultCountry) === null)
       e.phone = 'Enter a valid phone number';
-    if (v.email.trim() !== '' && !EMAIL.test(v.email.trim())) e.email = 'Enter a valid email';
+    if (v.email.trim() !== '' && !isEmail(v.email)) e.email = 'Enter a valid email';
   }
   if (step === 2) {
     const cm = intakeHeightCm(v);

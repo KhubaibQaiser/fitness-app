@@ -68,4 +68,14 @@ describe('the review (design 5.12)', () => {
     expect(r[1]?.slice(0, 2)).toEqual([`Height: 5${NB}ft 5${NB}in`, `Weight: 172${NB}lb`]);
     expect(r[1]?.[3]).toBe(`Waist: 35.8${NB}in`);
   });
+
+  it('gives no age for a date of birth in the last year, and the working no figure (#595)', () => {
+    const v = { ...sara, dob: '2026-09-01' };
+    expect(rows(v, METRIC)[0]?.[2]).toBe('Date of birth: 1 Sep 2026');
+    expect(buildIntakeCalc(v, METRIC, undefined, TODAY)).toBeNull();
+    expect(buildIntakeCalc({ ...sara, dob: '2026-12-20' }, METRIC, undefined, TODAY)).toBeNull();
+    expect(
+      buildIntakeCalc({ ...sara, dob: '2011-06-01' }, METRIC, undefined, TODAY)?.preview.ageYears,
+    ).toBe(15);
+  });
 });

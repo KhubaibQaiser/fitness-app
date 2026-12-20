@@ -2,13 +2,13 @@
 
 import { useId, useState } from 'react';
 import { GdAccordion } from '../../glass-deck/gd-accordion/gd-accordion';
+import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { IntakeActivity } from './intake-activity';
 import { IntakeChoice } from './intake-choice';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { switchHeightUnit } from './intake-height-unit';
 import { INTAKE_MEASURES } from './intake-values';
-import { IntakeWell } from './intake-well';
 import type { IntakeModel } from './use-intake-screen';
 
 const UNITS = [
@@ -28,7 +28,7 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
   const length = m.prefs.length;
   return (
     <>
-      <IntakeWell
+      <GdWellSection
         icon="scale"
         title="Height and weight"
         action={
@@ -127,7 +127,7 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
             ]}
           />
         </span>
-      </IntakeWell>
+      </GdWellSection>
       <IntakeActivity m={m} />
     </>
   );

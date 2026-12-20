@@ -3,14 +3,15 @@
 import { useId } from 'react';
 import type { GoalPreset } from '@gymos/core/nutrition';
 import { GdGoal } from '../../glass-deck/gd-goal/gd-goal';
+import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { formatBodyWeight } from '../../lib/format/units';
 import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
 import { IntakeChoice } from './intake-choice';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
+import { IntakeIcon } from './intake-icon';
 import { intakeWeightKg } from './intake-numbers';
 import { IntakeSwitchRow } from './intake-switch-row';
-import { IntakeWell } from './intake-well';
 import type { IntakeModel } from './use-intake-screen';
 
 const GOALS = GOAL_PRESET_OPTIONS.map((o) => ({ id: o.value, label: o.label }));
@@ -88,7 +89,7 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
           </span>
         }
       />
-      <IntakeWell icon="heart" title="Medical">
+      <GdWellSection glyph={<IntakeIcon name="heart" size={14} stroke={2.2} />} title="Medical">
         <span className="f">
           <label className="ta">
             <span className="lb">Medical conditions</span>
@@ -116,7 +117,7 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
             />
           ) : null}
         </span>
-      </IntakeWell>
+      </GdWellSection>
     </>
   );
 };
