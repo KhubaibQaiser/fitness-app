@@ -7,6 +7,7 @@ import { ClientsNativeNote } from './clients-native-note.native';
 import { ClientsNativeRow } from './clients-native-row.native';
 import { ClientsNativeScroll } from './clients-native-scroll.native';
 import { clientsFailedAt } from './clients-pages';
+import { ClientsScrubber } from './clients-scrubber';
 import { useClientsNativeScreen } from './use-clients-native-screen.native';
 
 /**
@@ -17,9 +18,26 @@ import { useClientsNativeScreen } from './use-clients-native-screen.native';
  * waiting rows while loading, the note under the plate when nobody is in the answer, and over a bare column (no
  * plate) the full-screen note of a failed first load or a first run.
  */
-export const ClientsNativeScreen = () => {
-  const { m, shows, listRef, plateStyle, data, onRow, onRetry, getItemLayout, keyExtractor } =
-    useClientsNativeScreen();
+export const ClientsNativeScreen = ({
+  onTabFocus,
+}: {
+  /** Subscribes to the Clients tab coming into view; returns the unsubscribe. */
+  onTabFocus: (listener: () => void) => () => void;
+}) => {
+  const {
+    m,
+    shows,
+    listRef,
+    plateStyle,
+    data,
+    onRow,
+    onRetry,
+    onDown,
+    onUp,
+    motion,
+    getItemLayout,
+    keyExtractor,
+  } = useClientsNativeScreen(onTabFocus);
   const { layout } = m;
   const tray = shows === 'rows' || shows === 'loading';
   return (
@@ -30,12 +48,15 @@ export const ClientsNativeScreen = () => {
         data={data}
         keyExtractor={keyExtractor}
         getItemLayout={getItemLayout}
+        {...(motion.slide === undefined ? {} : { itemLayoutAnimation: motion.slide })}
         renderItem={({ item }) => {
           const failed = clientsFailedAt(item, m.roster.failedPages);
+          const row = m.rowAt(item);
           return (
             <ClientsNativeRow
+              {...motion.motionOf(item, row)}
               index={item}
-              row={m.rowAt(item)}
+              row={row}
               message={failed.retry !== null}
               still={failed.still}
               list={layout.list}
@@ -44,6 +65,12 @@ export const ClientsNativeScreen = () => {
               today={m.today}
               onRow={onRow}
               onRetry={onRetry}
+              onDown={onDown}
+              onUp={onUp}
+              onShown={motion.onShown}
+              slow={m.slow}
+              entrance={motion.entrance}
+              reduced={m.reduced}
             />
           );
         }}
@@ -54,7 +81,14 @@ export const ClientsNativeScreen = () => {
         ListHeaderComponentStyle={{ zIndex: 2 }}
         CellRendererComponentStyle={{ zIndex: 1 }}
         ListFooterComponent={
-          tray ? <ClientsNativeEnd m={m} loading={shows === 'loading'} /> : undefined
+          tray ? (
+            <ClientsNativeEnd
+              m={m}
+              loading={shows === 'loading'}
+              endKey={motion.endKey}
+              entering={motion.endEntering}
+            />
+          ) : undefined
         }
         renderScrollComponent={(props) => (
           <ClientsNativeScroll {...props} scroller={m.refs.scroller} />
@@ -70,6 +104,23 @@ export const ClientsNativeScreen = () => {
         maxToRenderPerBatch={14}
         windowSize={5}
       />
+      {shows === 'rows' ? (
+        // The scrubber rides the column's right edge (design.md 5.10, shared 9.19); its strip is placed from the
+        // column's top, as in the web column. Each new bubble word during a drag ticks the "step" haptic
+        // (`useGdScrubber`).
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            top: layout.top,
+            start: layout.start,
+            width: layout.width,
+            bottom: 0,
+          }}
+        >
+          <ClientsScrubber m={m} />
+        </View>
+      ) : null}
       {shows === 'note' ? <ClientsNativeNote m={m} /> : null}
     </View>
   );

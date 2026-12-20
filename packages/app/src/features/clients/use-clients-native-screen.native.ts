@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, type FlatList } from 'react-native';
 import { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
 import {
@@ -8,6 +8,7 @@ import {
   clientsPlateHold,
 } from './clients-native-list';
 import { clientsFailedAt } from './clients-pages';
+import { useClientsNativeMotion } from './use-clients-native-motion.native';
 import { useClientsScreen } from './use-clients-screen';
 
 /**
@@ -16,7 +17,7 @@ import { useClientsScreen } from './use-clients-screen';
  * https://docs.swmansion.com/react-native-reanimated/docs/scroll/useScrollOffset). What the web says through its
  * live region, iOS says through VoiceOver (https://reactnative.dev/docs/accessibilityinfo#announceforaccessibility).
  */
-export const useClientsNativeScreen = () => {
+export const useClientsNativeScreen = (onTabFocus: (listener: () => void) => () => void) => {
   const m = useClientsScreen();
   const listRef = useAnimatedRef<FlatList<number>>();
   const offset = useScrollOffset(listRef);
@@ -44,6 +45,12 @@ export const useClientsNativeScreen = () => {
     (index: number) => clientsFailedAt(index, live.current.roster.failedPages).retry?.(),
     [],
   );
+  const onDown = useCallback((index: number) => live.current.onRowDown(index), []);
+  const onUp = useCallback(() => live.current.onRowUp(), []);
+  // How many times the tab has come into view: the entrance plays again on each (design.md 7.1, O423).
+  const [shown, setShown] = useState(0);
+  useEffect(() => onTabFocus(() => setShown((n) => n + 1)), [onTabFocus]);
+  const motion = useClientsNativeMotion(m, shown);
   useEffect(() => {
     if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
   }, [m.say]);
@@ -55,6 +62,9 @@ export const useClientsNativeScreen = () => {
     data,
     onRow,
     onRetry,
+    onDown,
+    onUp,
+    motion,
     getItemLayout: (_data: ArrayLike<number> | null | undefined, index: number) =>
       clientsNativeItem(m.layout, index),
     keyExtractor: (index: number) => clientsNativeKey(index, m.rowAt(index)),
