@@ -17,7 +17,7 @@ export const ToolsNativeActivityWell = ({ m, look }: { m: ToolsModel; look: Tool
   const level = ACTIVITY_OPTIONS[i] ?? ACTIVITY_OPTIONS[2];
   return (
     <GdWellSection icon="bolt" title="Activity">
-      <GdLoadingBlock loading={m.loading} style={{ alignSelf: 'flex-start' }}>
+      <GdLoadingBlock loading={m.loading}>
         <Text style={look.value}>
           {level?.label} <Text style={look.valueSecond}>× {level?.value}</Text>
         </Text>
@@ -37,7 +37,7 @@ export const ToolsNativeActivityWell = ({ m, look }: { m: ToolsModel; look: Tool
           }}
         />
       </GdLoadingBlock>
-      <GdLoadingBlock loading={m.loading} style={look.endsRow}>
+      <GdLoadingBlock loading={m.loading} contentStyle={look.endsRow}>
         <Text style={look.ends}>Sedentary</Text>
         <Text style={look.ends}>Athlete</Text>
       </GdLoadingBlock>

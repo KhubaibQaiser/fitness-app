@@ -72,7 +72,7 @@ export const GdGoal = ({
           />
         </Animated.View>
       </GdLoadingBlock>
-      <GdLoadingBlock loading={loading} style={{ alignSelf: 'flex-start' }}>
+      <GdLoadingBlock loading={loading}>
         <Text style={g.look.value}>{g.valueLine ?? ' '}</Text>
       </GdLoadingBlock>
       <GdLoadingBlock loading={loading}>
