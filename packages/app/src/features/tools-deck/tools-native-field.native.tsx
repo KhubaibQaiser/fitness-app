@@ -1,5 +1,5 @@
 import { GdField } from '../../glass-deck/gd-field';
-import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
+import { GdLoadingBlock } from '../../glass-deck/gd-loading-block.native';
 import type { ToolsFieldId } from './tools-fields';
 import type { ToolsModel } from './use-tools-screen';
 

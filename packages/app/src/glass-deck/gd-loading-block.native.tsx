@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useGdBreath } from '../use-gd-breath.native';
-import { useGdSkeletonFill } from '../use-gd-skeleton-fill';
+import { useGdBreath } from './use-gd-breath.native';
+import { useGdSkeletonFill } from './use-gd-skeleton-fill';
 
 /**
  * Native: one block of a part while its screen loads (Tools state 1, shared 9.8), the Goal part's and the Tools

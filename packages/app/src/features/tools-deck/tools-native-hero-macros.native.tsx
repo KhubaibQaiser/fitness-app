@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { GdRoll } from '@gymos/ui';
-import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
+import { GdLoadingBlock } from '../../glass-deck/gd-loading-block.native';
 import { ToolsNativeMacroBar } from './tools-native-macro-bar.native';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
 import type { ToolsModel } from './use-tools-screen';
