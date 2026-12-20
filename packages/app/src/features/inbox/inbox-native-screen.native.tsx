@@ -24,6 +24,9 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
   return (
     <View testID={INBOX_COLUMN_ID} style={{ flex: 1, overflow: 'hidden' }}>
       <GlassDeckSky veil="inbox" />
+      {/* ponytail: a hand-built ScrollView with the foot padding written here, because `GdScreenScroll` has no
+          `refreshControl` prop. Lane 3 is adding one: then this becomes `GdScreenScroll` with that prop and the
+          kit's foot padding. */}
       <ScrollView
         onScroll={m.onScroll}
         scrollEventThrottle={16}
