@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Children, type ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -185,6 +185,8 @@ describe('native Inbox', () => {
     expect(mockConfig.mock.calls.at(-1)?.[0]).toMatchObject({ skipExiting: true });
     // One host child: with several, Reanimated wraps each in a `skipExiting` config of its own, and a
     // single row leaving in a re-flow would lose its exit (B6).
-    expect(Children.count(mockConfig.mock.calls.at(-1)?.[0].children)).toBe(1);
+    const host = Children.only(mockConfig.mock.calls.at(-1)?.[0].children);
+    // The config reads this view's tag, so it must not be flattened away (https://reactnative.dev/docs/view#collapsable).
+    expect(isValidElement<{ collapsable?: boolean }>(host) && host.props.collapsable).toBe(false);
   });
 });

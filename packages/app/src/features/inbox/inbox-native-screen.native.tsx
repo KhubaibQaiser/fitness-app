@@ -86,7 +86,9 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
                     each in a `skipExiting` config of its own and a single row's exit would be skipped too
                     (https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/layout-animation-config). */}
                 <LayoutAnimationConfig key={entranceKey} skipExiting>
-                  <View>
+                  {/* `collapsable={false}`: Android may flatten a view with no style, and the config reads this view's
+                      tag (https://reactnative.dev/docs/view#collapsable). */}
+                  <View collapsable={false}>
                     {m.drawn.map((e, position) =>
                       e.type === 'label' ? (
                         <InboxNativeLabel
