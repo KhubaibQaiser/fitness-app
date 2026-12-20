@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AccountScreen } from '@gymos/app/features/account/account-screen.native';
 import type { Me } from '@gymos/contracts';
 import { ThemeModeProvider } from '@gymos/platform';
-import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
+import { GLASS_DECK_COLORS, tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 
 /**
  * Native Account (S11, A1): the phone screen draws the who block, Profile, Units, This device, Meal planner,
@@ -144,6 +144,10 @@ describe('native Account', () => {
     mockMe.answer = answer({ isError: true });
     await draw();
     expect(screen.getByText("Can't load your account")).toBeTruthy();
+    // Web draws this note as the window note, so its line is `ink-sky`, not the in-flow `ink-2` (O423).
+    expect(screen.getByText('Check your connection, then try again.')).toHaveStyle({
+      color: GLASS_DECK_COLORS.light.inkSky,
+    });
     expect(screen.queryByText('Weight')).toBeNull();
     expect(screen.queryByText('Meal naming instructions')).toBeNull();
     expect(screen.getByText('Sign out')).toBeTruthy();
