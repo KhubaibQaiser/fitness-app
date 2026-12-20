@@ -6,6 +6,7 @@ import {
   clientsNativeKey,
   clientsNativeNoteBox,
   clientsNativeShows,
+  clientsNativeStatusVeil,
   clientsNativeTrayFromEnd,
   clientsPlateHold,
 } from './clients-native-list';
@@ -96,5 +97,10 @@ describe('native Clients list (design.md 3.1, 4)', () => {
     expect(ipad.list).toBe('phone');
     expect(ipad.width).toBe(520 - 32);
     expect(clientsLayout(1032, 1376, 24, 20, undefined, webBreakpoint(1032)).list).toBe('desktop');
+  });
+
+  it('the status bar veil is solid over the safe area and clear 12 pt below it, where the pinned plate starts (O409 Q7)', () => {
+    // Safe area 62: the column (and the pinned plate) starts at 74.
+    expect(clientsNativeStatusVeil(l)).toEqual({ height: 74, solidTo: 62 / 74 });
   });
 });

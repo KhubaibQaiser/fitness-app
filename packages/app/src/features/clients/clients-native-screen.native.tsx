@@ -6,6 +6,7 @@ import { ClientsNativeHead } from './clients-native-head.native';
 import { ClientsNativeNote } from './clients-native-note.native';
 import { ClientsNativeRow } from './clients-native-row.native';
 import { ClientsNativeScroll } from './clients-native-scroll.native';
+import { ClientsNativeStatusVeil } from './clients-native-status-veil.native';
 import { clientsFailedAt } from './clients-pages';
 import { ClientsScrubber } from './clients-scrubber';
 import { useClientsNativeScreen } from './use-clients-native-screen.native';
@@ -136,6 +137,7 @@ export const ClientsNativeScreen = ({
         </View>
       ) : null}
       {shows === 'note' ? <ClientsNativeNote m={m} /> : null}
+      <ClientsNativeStatusVeil layout={layout} />
     </View>
   );
 };

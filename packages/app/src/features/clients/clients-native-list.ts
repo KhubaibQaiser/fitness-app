@@ -50,6 +50,20 @@ export const clientsNativeKey = (index: number, row: { id: string } | null): str
 /** The tray's side padding: the rows sit inside it edge to edge (shared 9.16). */
 export const CLIENTS_NATIVE_ROW_INSET = GD_LIST.tray.padX;
 
+/** The fade's height under the safe area. */
+const CLIENTS_STATUS_VEIL_FADE = 12;
+
+/**
+ * The soft veil over the status bar (owner, 2026-12-20, "Add a soft veil"; design.md 3.6, O409 Q7): rows that
+ * scroll under the status bar sit under it. Solid over the safe area, then clear 12 pt below it, at the column's
+ * top, where the pinned plate starts, so it never covers the plate. `solidTo` is where the fade begins, as a share
+ * of the height.
+ */
+export const clientsNativeStatusVeil = (l: ClientsLayout): { height: number; solidTo: number } => ({
+  height: l.top,
+  solidTo: (l.top - CLIENTS_STATUS_VEIL_FADE) / l.top,
+});
+
 /** What the native roster draws (design.md 6), in the web's order (`clients-screen-browser.tsx`, `clients-column.tsx`). */
 export type ClientsNativeShows = 'note' | 'loading' | 'chipNote' | 'rows';
 
