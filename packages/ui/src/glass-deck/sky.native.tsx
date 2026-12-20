@@ -3,15 +3,21 @@ import grain from './grain.png';
 import { GRAIN_TILE_PX, grainTilesPerSide, vignetteHeightPx } from './sky-maths';
 import { SkyPool } from './sky-pool.native';
 import { SkyVignette } from './sky-vignette.native';
+import { GLASS_TINTS_BASE } from './tuning';
+import { useGlassDeckMode } from './use-glass-deck-mode';
 import { useSkyScene } from './use-sky-scene.native';
 
 /**
  * Native: the Glass Deck sky from what is installed (`react-native-svg` gradients, a
  * tiled grain PNG), with no Skia and no `expo-linear-gradient` (not installed; see build-log.md).
- * Behind everything and hidden from assistive technology. Web: `sky.tsx`.
+ * Behind everything and hidden from assistive technology. `veil`: the Clients veil, the base at 62% laid
+ * between the pools and the grain in place of the top vignette (clients design.md 3.6); the phone layout at every
+ * native width (O409), so `'inbox'` covers the whole screen too. Web: `sky.tsx`.
  */
-export const GlassDeckSky = () => {
+export const GlassDeckSky = ({ veil = false }: { veil?: boolean | 'inbox' }) => {
   const { width, height, colors, strength, places, pools, radius } = useSkyScene();
+  // Not a tuned tint (tuning.ts), so the base value as the prototype draws it.
+  const veilColor = GLASS_TINTS_BASE[useGlassDeckMode()].veil;
   const tiles = grainTilesPerSide(width, height);
   return (
     <View
@@ -34,7 +40,11 @@ export const GlassDeckSky = () => {
         color={pools.cool}
         opacity={strength.poolA}
       />
-      <SkyVignette width={width} height={vignetteHeightPx(width)} vig={colors.vig} />
+      {veil === false ? (
+        <SkyVignette width={width} height={vignetteHeightPx(width)} vig={colors.vig} />
+      ) : (
+        <View testID="sky-veil" style={[StyleSheet.absoluteFill, { backgroundColor: veilColor }]} />
+      )}
       <View
         style={{
           position: 'absolute',
