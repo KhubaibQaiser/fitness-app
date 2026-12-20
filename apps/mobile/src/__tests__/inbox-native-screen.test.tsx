@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { InboxNativeScreen } from '@gymos/app/features/inbox/inbox-native-screen.native';
 import type { Notification } from '@gymos/contracts';
@@ -63,7 +64,9 @@ const frame = (visit: number) => (
         }}
       >
         <ThemeModeProvider>
-          <InboxNativeScreen visit={visit} />
+          <GestureHandlerRootView>
+            <InboxNativeScreen visit={visit} />
+          </GestureHandlerRootView>
         </ThemeModeProvider>
       </SafeAreaProvider>
     </TamaguiProvider>

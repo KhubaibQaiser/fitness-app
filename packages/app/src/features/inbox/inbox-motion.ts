@@ -45,15 +45,22 @@ export const inboxSwipeStart = (dx: number, dy: number): 'swipe' | 'scroll' | 'w
 
 /** How far left the row is pulled, in px (positive): 1 to 1 after the 8 px dead zone up to 96, then a third. */
 export const inboxSwipePull = (dx: number): number => {
+  'worklet';
   const d = Math.min(0, dx + SWIPE.dead);
   return 0 - (d > -SWIPE.free ? d : -SWIPE.free + (d + SWIPE.free) * SWIPE.drag);
 };
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const clamp = (v: number, lo: number, hi: number) => {
+  'worklet';
+  return Math.min(hi, Math.max(lo, v));
+};
 
 /** The seat behind the row: shows from 28 px, whole at 56; armed (marks on release) from 72 (9.28). */
-export const inboxSwipeSeat = (pull: number) => ({
-  opacity: clamp((pull - SWIPE.seatFrom) / SWIPE.seatSpan, 0, 1),
-  scale: clamp(0.6 + (pull - SWIPE.seatFrom) / 70, 0.6, 1),
-  armed: pull >= SWIPE.arm,
-});
+export const inboxSwipeSeat = (pull: number) => {
+  'worklet';
+  return {
+    opacity: clamp((pull - SWIPE.seatFrom) / SWIPE.seatSpan, 0, 1),
+    scale: clamp(0.6 + (pull - SWIPE.seatFrom) / 70, 0.6, 1),
+    armed: pull >= SWIPE.arm,
+  };
+};
