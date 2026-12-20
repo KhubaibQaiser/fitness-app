@@ -99,7 +99,9 @@ export const useClientsNativeScreen = (
     [onScreenBlur],
   );
   // The model is back with no open page (its landing fallback ran): a push that lands later is not its open page.
-  useEffect(() => {
+  // A layout effect, so the tap is gone at that commit, before a blur can come in
+  // (https://react.dev/reference/react/useLayoutEffect).
+  useLayoutEffect(() => {
     if (!m.away) tapped.current = null;
   }, [m.away]);
   const onRetry = useCallback(
