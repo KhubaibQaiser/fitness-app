@@ -5,9 +5,9 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
   useTransition,
   type ComponentRef,
 } from 'react';
@@ -45,7 +45,7 @@ import {
   authRoutedDispatch,
 } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
-import { authReduce, initialAuthState } from './auth-state';
+import { createAuthStore, initialAuthState } from './auth-state';
 import { clearUnconfirmedSignOut, isSignOutUnconfirmed } from './sign-out-notice';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
@@ -62,9 +62,9 @@ const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
  * focus and the two spoken regions, the entrance and the phone fit.
  */
 export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void) => {
-  const [state, dispatch] = useReducer(authReduce, route, (view) =>
-    initialAuthState(view, isSignOutUnconfirmed()),
-  );
+  const [store] = useState(() => createAuthStore(initialAuthState(route, isSignOutUnconfirmed())));
+  const state = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const { dispatch } = store;
   const look = useAuthLook();
   const insets = useSafeAreaInsets();
   const load = useAuthLoad(look.reduced);
@@ -190,6 +190,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   });
   const flow: AuthFlowDeps = {
     api,
+    state: store.get,
     dispatch: authRoutedDispatch(dispatch, ask),
     busy,
     resendBusy,
@@ -209,12 +210,26 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     leaving: () => handoffStore.get().phase === 'flying',
     callOff: handoff.callOff,
   };
-  const submit = () => authSubmit(state, flow);
+  /**
+   * A fault of the app that left the flow (a reducer's impossible-state check): an error boundary does not see a
+   * handler's error (https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary),
+   * so it is logged here and the form opens again with the trouble notice, its primary the retry.
+   */
+  const fault = (operation: string) => (cause: unknown) => {
+    console.error(`[auth.${operation}] failed in the app`, {
+      operation: `auth.${operation}`,
+      cause,
+    });
+    flow.dispatch({ type: 'faulted', fine: authPointerFine(), from: store.get().view });
+  };
+  const submit = () => {
+    authSubmit(flow).catch(fault(store.get().view));
+  };
 
   /** A link in the panel. While a submit waits, every link does nothing (8.1). */
   const go = (to: AuthFooterLink['to']) => {
-    if (state.phase !== 'idle') return;
-    if (to === 'resend') return void authResend(state, flow);
+    if (store.get().phase !== 'idle') return;
+    if (to === 'resend') return void authResend(flow).catch(fault(`${store.get().view}Resend`));
     const next = to === 'details' ? 'signup' : to;
     dispatch({ type: 'go', view: next, fine: authPointerFine(), keep: to === 'details' });
     ask(authBase(next));
@@ -244,14 +259,14 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
         ...(plain ? { autoCorrect: false, spellCheck: false } : {}),
         ...(spec.inputMode === undefined ? {} : { inputMode: spec.inputMode }),
         returnKeyType: AUTH_FIELDS[state.view].at(-1) === name ? 'go' : 'next',
-        onSubmitEditing: () => void submit(),
+        onSubmitEditing: submit,
       },
     };
   };
   const code = (): GdCodeCellsProps => ({
     ...shared('code'),
     helper: state.codeHelper,
-    onSubmitEditing: () => void submit(),
+    onSubmitEditing: submit,
   });
 
   return {
@@ -269,7 +284,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     sentence: state.done ? AUTH_RESET_DONE : AUTH_SENTENCE[state.view],
     buttonLabel: state.retry ? AUTH_RETRY : AUTH_BUTTON[state.view].idle,
     waitingLabel: AUTH_BUTTON[state.view].waiting,
-    submit: () => void submit(),
+    submit,
     go,
     field,
     code,
