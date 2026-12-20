@@ -15,7 +15,7 @@ export const ToolsNativeHeroBmi = ({ m, look }: { m: ToolsModel; look: ToolsNati
       <GdLoadingBlock loading={m.loading}>
         <Text style={look.label}>BMI</Text>
       </GdLoadingBlock>
-      <GdLoadingBlock loading={m.loading} style={{ alignSelf: 'flex-start' }}>
+      <GdLoadingBlock loading={m.loading}>
         <GdRoll value={b.value} style={look.figure} lineHeight={32} ready={ready} />
       </GdLoadingBlock>
       <GdLoadingBlock loading={m.loading}>

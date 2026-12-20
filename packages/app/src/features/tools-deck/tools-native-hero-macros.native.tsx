@@ -30,7 +30,7 @@ export const ToolsNativeHeroMacros = ({ m, look }: { m: ToolsModel; look: ToolsN
           >
             <GdLoadingBlock
               loading={m.loading}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+              contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
             >
               <View
                 style={{
@@ -50,7 +50,7 @@ export const ToolsNativeHeroMacros = ({ m, look }: { m: ToolsModel; look: ToolsN
             ) : null}
             <GdLoadingBlock
               loading={m.loading}
-              style={{ flexDirection: 'row', alignItems: 'baseline' }}
+              contentStyle={{ flexDirection: 'row', alignItems: 'baseline' }}
             >
               <GdRoll value={p.grams} style={look.figureSmall} lineHeight={28} ready={!m.loading} />
               {m.macros.empty ? null : <Text style={look.unit}> g</Text>}

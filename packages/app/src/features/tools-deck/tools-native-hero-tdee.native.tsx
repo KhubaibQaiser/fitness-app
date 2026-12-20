@@ -32,7 +32,7 @@ export const ToolsNativeHeroTdee = ({
         </GdLoadingBlock>
         <GdLoadingBlock
           loading={m.loading}
-          style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' }}
+          contentStyle={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' }}
         >
           <GdRoll value={t.target} style={look.figure} lineHeight={32} ready={ready} />
           {t.target === TOOLS_DASH ? null : <Text style={look.unit}> kcal a day</Text>}
