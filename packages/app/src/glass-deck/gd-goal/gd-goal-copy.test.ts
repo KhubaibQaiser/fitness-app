@@ -38,4 +38,16 @@ describe('the Goal part (shared 9.42)', () => {
       'Maintain keeps calories at TDEE. Move the slider to set your own.',
     );
   });
+  it('keeps the helper calm where the screen says the warning elsewhere (intake 5.8)', () => {
+    const floor = buildPaceControlView({
+      ...body,
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      targetKcal: 900,
+    });
+    expect(gdGoalHelper(floor, 'LOSE', HINT, true)).toEqual({
+      tone: null,
+      text: `Custom target · suggested is ${new Intl.NumberFormat('en-PK').format(floor.suggestedValue)} kcal.`,
+    });
+  });
 });

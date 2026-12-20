@@ -1,0 +1,78 @@
+import type { UnitPrefs } from '@gymos/core/units';
+import { resolvePhoneE164 } from '../client-onboarding/validate-step';
+import {
+  intakeHeightCm,
+  intakeMeasureCm,
+  intakeTargetKg,
+  intakeWeightKg,
+  weightBounds,
+} from './intake-numbers';
+import { INTAKE_MEASURES, type IntakeStep, type IntakeValues } from './intake-values';
+
+/** A field that can fail, named as the screen focuses it. */
+export type IntakeFieldId =
+  | 'name'
+  | 'sex'
+  | 'dob'
+  | 'phone'
+  | 'email'
+  | 'height'
+  | 'weight'
+  | 'activity'
+  | 'goal'
+  | 'targetWeight'
+  | (typeof INTAKE_MEASURES)[number][0];
+
+export type IntakeErrors = Partial<Record<IntakeFieldId, string>>;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The height error in the client's height unit: the metric bounds turned inward to whole units (5.21). */
+const heightSentence = (unit: IntakeValues['heightUnit']): string =>
+  unit === 'cm'
+    ? 'Enter a height between 100 and 305 cm'
+    : 'Enter a height between 3 ft 4 in and 10 ft';
+
+/**
+ * The step's rules (design section 6): `validate-step.ts`'s, regrouped into five steps, with the three required
+ * choices and the required date of birth added, and the approved file's sentences. In the order the fields stand,
+ * so the first key is the first failing field. Step 5's signature arrives with the signature pad.
+ */
+export const validateIntakeStep = (
+  step: IntakeStep,
+  v: IntakeValues,
+  prefs: UnitPrefs,
+  defaultCountry: string,
+): IntakeErrors => {
+  const e: IntakeErrors = {};
+  if (step === 1) {
+    if (v.name.trim() === '') e.name = "Enter the client's name";
+    if (v.sex === null) e.sex = 'Choose a sex';
+    if (v.dob.trim() === '') e.dob = 'Enter a date of birth';
+    if (v.phone.trim() === '') e.phone = 'Enter a WhatsApp number';
+    else if (resolvePhoneE164(v.phone, defaultCountry) === null)
+      e.phone = 'Enter a valid phone number';
+    if (v.email.trim() !== '' && !EMAIL.test(v.email.trim())) e.email = 'Enter a valid email';
+  }
+  if (step === 2) {
+    const cm = intakeHeightCm(v);
+    if (cm === null || cm < 100 || cm > 305) e.height = heightSentence(v.heightUnit);
+    const kg = intakeWeightKg(v, prefs);
+    if (kg === null || kg < 20 || kg > 400) {
+      const b = weightBounds(prefs.weight);
+      e.weight = `Enter a weight between ${b.lo} and ${b.hi} ${prefs.weight}`;
+    }
+    for (const [key] of INTAKE_MEASURES) {
+      if (v[key].trim() !== '' && intakeMeasureCm(v, key, prefs) === null) {
+        e[key] = 'Enter a valid number';
+      }
+    }
+    if (v.activity === null) e.activity = 'Choose an activity level';
+  }
+  if (step === 3) {
+    if (v.goal === null) e.goal = 'Choose a goal';
+    const kg = intakeTargetKg(v, prefs);
+    if (kg === null || kg < 20 || kg > 400) e.targetWeight = 'Enter a target weight';
+  }
+  return e;
+};

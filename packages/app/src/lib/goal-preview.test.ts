@@ -130,4 +130,34 @@ describe('goal preview', () => {
     expect(preview.belowSexFloor).toBe(true);
     expect(preview.beyondRecommended).toBe(true);
   });
+  it('gives the protein target computeTargets set, and none when it refuses (S08 intake O436)', () => {
+    const demo = {
+      sex: 'F',
+      dob: '1994-03-12',
+      heightCm: 165,
+      weightKg: 78,
+      activity: 1.375,
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startWeightKg: 78,
+      targetWeightKg: 68,
+      today: new Date('2026-12-20T09:00:00Z'),
+    } as const;
+    const preview = buildGoalPreview(demo);
+    expect(preview.bmrKcal).toBe(1490);
+    expect(preview.tdeeKcal).toBe(2049);
+    expect(preview.targetKcal).toBe(1639);
+    expect(preview.proteinG).toBe(172);
+    expect(preview.estimatedTargetDate).toBe('2027-06-28');
+    const refused = buildGoalPreview({
+      ...demo,
+      dob: '1950-01-01',
+      heightCm: 150,
+      weightKg: 120,
+      activity: 1.2,
+      startWeightKg: 120,
+    });
+    expect(refused.safetyIssue).not.toBeNull();
+    expect(refused.proteinG).toBeNull();
+  });
 });

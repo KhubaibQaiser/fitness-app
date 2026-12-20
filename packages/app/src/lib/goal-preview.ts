@@ -60,6 +60,8 @@ export type GoalPreview = {
   beyondRecommended: boolean;
   belowSexFloor: boolean;
   macrosDegraded: boolean;
+  /** The protein target `computeTargets` set; null when it refused (the fallback energy has no macros). */
+  proteinG: number | null;
 };
 
 export const ageYearsFromDob = (dob: string | null | undefined, today = new Date()): number => {
@@ -257,5 +259,6 @@ export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview => {
     beyondRecommended: energy.beyondRecommended,
     belowSexFloor: energy.belowSexFloor,
     macrosDegraded: energy.macrosDegraded,
+    proteinG: computation.ok ? computation.value.targets.proteinG : null,
   };
 };

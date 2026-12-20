@@ -1,0 +1,104 @@
+'use client';
+
+import { useId } from 'react';
+import { DateField } from '@gymos/ui';
+import { useDobBounds } from '../client-onboarding/use-dob-bounds';
+import { IntakeChoice } from './intake-choice';
+import { IntakeField } from './intake-field';
+import { IntakeFieldError } from './intake-field-error';
+import { IntakeWell } from './intake-well';
+import type { IntakeModel } from './use-intake-screen';
+
+const SEXES = [
+  { id: 'F', label: 'Female' },
+  { id: 'M', label: 'Male' },
+] as const;
+
+/** Step 1, Client (design 4): name, sex and date of birth, all required (O432); then the WhatsApp number and email. */
+export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
+  const v = m.values;
+  const bounds = useDobBounds();
+  const sexLine = useId();
+  return (
+    <>
+      <IntakeWell icon="user" title="Client">
+        <span className="x">
+          <IntakeField
+            m={m}
+            id="intake-name"
+            error="name"
+            label="Full name"
+            required
+            value={v.name}
+            onChange={(name) => m.edit({ name }, ['name'])}
+            input={{ autoCapitalize: 'words', autoComplete: 'off', returnKeyType: 'next' }}
+          />
+          <span className={m.errors.sex === undefined ? 'f' : 'f bad'}>
+            <span className="sub sx">
+              Sex
+              <i className="req" aria-hidden>
+                *
+              </i>
+            </span>
+            <IntakeChoice
+              name="Sex"
+              options={SEXES}
+              value={v.sex}
+              required
+              invalid={m.errors.sex !== undefined}
+              describedBy={sexLine}
+              firstRef={m.target('sex')}
+              onChange={(sex) => m.edit(sex === 'M' ? { sex, pregnant: false } : { sex }, ['sex'])}
+            />
+            <IntakeFieldError id={sexLine} error={m.errors.sex} />
+          </span>
+          <span
+            ref={(el) =>
+              m.target('dob')(
+                el === null ? null : { focus: () => el.querySelector('button')?.focus() },
+              )
+            }
+          >
+            <DateField
+              label="Date of birth"
+              required
+              value={v.dob}
+              onChange={(dob) => m.edit({ dob }, ['dob'])}
+              error={m.errors.dob ?? null}
+              {...(bounds === null ? {} : { maxDate: bounds.max, minDate: bounds.min })}
+            />
+          </span>
+        </span>
+      </IntakeWell>
+      <IntakeWell icon="chat" title="Contact">
+        <span className="x">
+          <IntakeField
+            m={m}
+            id="intake-phone"
+            error="phone"
+            label="WhatsApp number"
+            required
+            placeholder="e.g. 0300 1234567"
+            value={v.phone}
+            onChange={(phone) => m.edit({ phone }, ['phone'])}
+            input={{ inputMode: 'tel', autoComplete: 'off', returnKeyType: 'next' }}
+          />
+          <IntakeField
+            m={m}
+            id="intake-email"
+            error="email"
+            label="Email"
+            value={v.email}
+            onChange={(email) => m.edit({ email }, ['email'])}
+            input={{
+              inputMode: 'email',
+              autoComplete: 'off',
+              autoCapitalize: 'none',
+              returnKeyType: 'next',
+            }}
+          />
+        </span>
+      </IntakeWell>
+    </>
+  );
+};
