@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 
-const mocks = vi.hoisted(() => ({
-  push: vi.fn(),
-  mark: vi.fn(),
-  items: [] as unknown[],
-}));
+const mocks = vi.hoisted(() => {
+  const items: unknown[] = [];
+  return { push: vi.fn(), mark: vi.fn(), items };
+});
 
 // The fake runtime has no `useSyncExternalStore`: a store's current value is all one render needs here.
 vi.mock('react', async () => ({
