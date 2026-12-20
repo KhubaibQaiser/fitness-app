@@ -1,6 +1,6 @@
 # The date field's calendar panel, in Glass Deck
 
-Approved 2026-12-20 (rulings O452 to O455). `prototype.html` is the calendar panel that the kit's date field opens, in the Glass Deck language; ruling O443 asked for it. Every date field uses it. Its values are in [`../shared/design.md`](../shared/design.md) section 9.58, and the same file is [`../../screens/calendar.html`](../../screens/calendar.html) (O197; sha256 `1d4c2fe8fe847852dfc117beee3db533c5fd54fe2f749e053a715f8bd35ba7f5`).
+Approved 2026-12-20 (rulings O452 to O456). `prototype.html` is the calendar panel that the kit's date field opens, in the Glass Deck language; ruling O443 asked for it. Every date field uses it. Its values are in [`../shared/design.md`](../shared/design.md) section 9.58, and the same file is [`../../screens/calendar.html`](../../screens/calendar.html) (O197; sha256 `f3b6aea25a5ac2608deef735ca25e9fce9f5d6594d8870fa4094466944f80bd8`).
 
 ## What is already ruled, and kept
 
@@ -22,7 +22,7 @@ Open `prototype.html` in a browser (no server needed). Look at it at 390 x 844 a
 - **On the phone** the panel is the sheet (shared 9.6): the title "Date of birth" and a round Close button, then the calendar. The page dims behind it.
 - **From 1024** it is a popover of top glass under the field, 340 wide, its left edge on the field's; if there is no room below it opens above. No dimming; a press outside closes it.
 - **The calendar's head:** earlier, the month, the year, later. The month and the year are two quiet pills; the one whose view is open turns to the lens.
-- **Days:** seven across, Monday first, six rows, each day a 44 px target with a 40 px disc. Today has a ring. The chosen day is on one lens disc, which slides to a newly picked day before the panel closes. Days of the months around are muted and can still be picked. A day outside the allowed dates is dimmed and cannot be picked (no strike-through, O452).
+- **Days:** seven across, Monday first, six rows, each day a 44 px target with a 40 px disc. Today has a ring. The chosen day is on one lens disc, which slides to a newly picked day before the panel closes. The days of the months around are not drawn: their cells stay empty (O456). A day outside the allowed dates is dimmed and cannot be picked (no strike-through, O452); so a dimmed day only ever means unavailable.
 - **Months:** twelve, four across. **Years:** four across, in a list that scrolls from the earliest allowed year to the latest, opened centred on the chosen year, with soft edges at the top and bottom.
 - **The panel never changes size:** the three views share one height.
 - **Motion:** the sheet rises as shared 9.6; the popover arrives from 8 px higher and 98% on the card curve; a month change slides the days 16 px (old out in 100 ms, new in on the layout spring); a change of view fades through 98%; the disc slides on the control spring. Reduced motion: fades only.
@@ -39,6 +39,7 @@ The panel shows no stored data: its value is the field's own (`client.dob` in th
 2. A helper line under the field: "Old helper line" (O453). The old mock's line is back under the field in Glass Deck type and colour: "12 March 1994 · 32 years old". Applied here and in the intake's date of birth.
 3. Where an empty date of birth opens: "This month" (O454). As drawn.
 4. Picking a day closes the panel: "Picking closes (Recommended)" (O455). As drawn.
+5. Asked afterwards, how a dimmed unavailable day is told from a muted day of a neighbouring month: "Empty neighbour cells (Recommended)" (O456). Neighbouring-month days are not drawn. Applied.
 
 ## Skills
 

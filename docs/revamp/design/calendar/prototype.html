@@ -576,7 +576,6 @@ h3+.pr{border-top:0}
 .days{position:relative;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:44px}
 .d{position:relative;display:grid;place-items:center;height:44px;font:500 15px/20px var(--f-ui);font-variant-numeric:tabular-nums;border-radius:22px}
 .d span{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;transition:color var(--t-fade) linear,background-color var(--t-move)}
-.d.o{color:var(--ink-2)}
 .d.today span{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .d.sel span{color:var(--on-lens);font-weight:650}
 .d.sel.today span{box-shadow:inset 0 0 0 1.5px var(--on-lens),0 0 0 1.5px var(--lens)}
@@ -755,7 +754,8 @@ const head=()=>{const v=S.view,at=ym(S.y,S.m);
     <button type="button" class="nav" data-press="in" data-n="1" aria-label="${v=='years'?'Later years':v=='months'?'Next year':'Next month'}"${(v=='days'&&at>=YM1)||(v=='months'&&S.y>=MAXY)||v=='years'?' aria-disabled="true"':''}>${ic('next')}</button></div>`};
 function daysHTML(){const first=mk(S.y,S.m,1),lead=(first.getUTCDay()+6)%7,foc=S.foc;let h='';
   for(let i=0;i<42;i++){const t=mk(S.y,S.m,1-lead+i),k=key(t),out=t.getUTCMonth()!=S.m,dis=!ok(t),sel=k==S.sel,td=k==key(TODAY);
-    h+=`<button type="button" class="d${out?' o':''}${td?' today':''}${sel?' sel':''}" data-k="${k}" tabindex="${k==foc?0:-1}"${dis?' aria-disabled="true"':''}${sel?' aria-pressed="true"':''} aria-label="${full(t)}${sel?', selected':''}${dis?`, unavailable, ${t>MAX?'after the latest date':'before the earliest date'}`:''}${td?', today':''}"><span>${t.getUTCDate()}</span></button>`}
+    if(out){h+='<span class="d e" aria-hidden="true"></span>';continue}   // a neighbouring month's day is not drawn (O456): the cell stays, empty
+    h+=`<button type="button" class="d${td?' today':''}${sel?' sel':''}" data-k="${k}" tabindex="${k==foc?0:-1}"${dis?' aria-disabled="true"':''}${sel?' aria-pressed="true"':''} aria-label="${full(t)}${sel?', selected':''}${dis?`, unavailable, ${t>MAX?'after the latest date':'before the earliest date'}`:''}${td?', today':''}"><span>${t.getUTCDate()}</span></button>`}
   return `<div class="wk" aria-hidden="true">${WD.map(w=>`<span>${w.slice(0,2)}</span>`).join('')}</div><div class="days" role="group" aria-label="${MON[S.m]} ${S.y}"><i class="disc" aria-hidden="true"></i>${h}</div>`}
 const monthsHTML=()=>`<div class="grid4" role="group" aria-label="Months of ${S.y}">${MON.map((n,i)=>{const dis=ym(S.y,i)<YM0||ym(S.y,i)>YM1,sel=i==S.m;return `<button type="button" class="c${sel?' sel':''}${S.y==MAXY&&i==TODAY.getUTCMonth()?' now':''}" data-press="in" data-m="${i}" tabindex="${sel?0:-1}"${dis?' aria-disabled="true"':''}${sel?' aria-pressed="true"':''} aria-label="${n} ${S.y}${sel?', selected':''}${dis?', unavailable':''}">${n.slice(0,3)}</button>`}).join('')}</div>`;
 const yearsHTML=()=>{let h='';for(let y=MINY;y<=MAXY;y++){const sel=y==S.y;h+=`<button type="button" class="c${sel?' sel':''}${y==MAXY?' now':''}" data-press="in" data-y="${y}" tabindex="${sel?0:-1}"${sel?' aria-pressed="true"':''} aria-label="${y}${sel?', selected':''}">${y}</button>`}return `<div class="yscroll" id="ys" tabindex="-1"><div class="grid4" role="group" aria-label="Years, ${MINY} to ${MAXY}">${h}</div></div>`};
