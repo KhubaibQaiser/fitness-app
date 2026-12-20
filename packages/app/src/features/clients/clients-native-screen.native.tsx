@@ -64,6 +64,7 @@ export const ClientsNativeScreen = () => {
               onUp={onUp}
               onShown={motion.onShown}
               slow={m.slow}
+              entrance={motion.entrance}
             />
           );
         }}

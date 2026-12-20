@@ -42,6 +42,10 @@ type Props = {
   arrive: boolean;
   /** A new answer is slow: the old rows dim to half (7.3). */
   slow: boolean;
+  /** This row's place when it has the first entrance to play (7.1), else null. */
+  enterIndex: number | null;
+  /** Counts the entrances, so a new one plays on a row already drawn. */
+  entrance: number;
 };
 
 /**
@@ -51,7 +55,14 @@ type Props = {
  * and the client's row, inside the tray's side padding.
  */
 export const ClientsNativeRow = memo(function ClientsNativeRow(p: Props) {
-  const { c, view } = useClientsNativeRow(p.row, p.today, p.onShown);
+  const { c, view, enterStyle } = useClientsNativeRow({
+    row: p.row,
+    today: p.today,
+    list: p.list,
+    enterIndex: p.enterIndex,
+    entrance: p.entrance,
+    onShown: p.onShown,
+  });
   return (
     <Animated.View
       {...(p.entering === undefined ? {} : { entering: p.entering })}
@@ -65,10 +76,13 @@ export const ClientsNativeRow = memo(function ClientsNativeRow(p: Props) {
             onTouchEnd: p.onUp,
             onTouchCancel: p.onUp,
           })}
-      style={{
-        marginHorizontal: CLIENTS_NATIVE_ROW_INSET,
-        opacity: p.slow ? CLIENTS_MOTION.slowAnswer.opacity : 1,
-      }}
+      style={[
+        {
+          marginHorizontal: CLIENTS_NATIVE_ROW_INSET,
+          opacity: p.slow ? CLIENTS_MOTION.slowAnswer.opacity : 1,
+        },
+        enterStyle,
+      ]}
     >
       {view !== null ? (
         <GdListRow
