@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
@@ -27,8 +28,13 @@ const RESULTS_INDEX = 3;
  * pins as the scroller's sticky header (9.34) and stays pinned while the keyboard is open (O431), and the inputs
  * pane. The guides panel is the shared sheet. Web: `tools-screen.tsx`.
  */
-export const ToolsNativeScreen = () => {
-  const s = useToolsNativeScreen();
+export const ToolsNativeScreen = ({
+  arrival = 0,
+}: {
+  /** Goes up each time the screen arrives (the route's focus), so the deck rises again (7.1). */
+  arrival?: number;
+}) => {
+  const s = useToolsNativeScreen(arrival);
   const { m, look } = s;
   return (
     <View style={{ flex: 1 }}>
@@ -52,12 +58,12 @@ export const ToolsNativeScreen = () => {
             <GdOfflinePill words="Offline. The calculators still work." />
           </ToolsNativeFold>
           {m.failed ? null : (
-            <View
+            <Animated.View
               testID="tools-plate"
               onLayout={s.onPlateLayout}
               // Loading (state 1): the plate at .4 and nothing in the deck takes input.
               pointerEvents={m.loading ? 'none' : 'auto'}
-              style={m.loading ? { opacity: 0.4 } : undefined}
+              style={[s.motion.plateStyle, m.loading ? { opacity: 0.4 } : null]}
             >
               <GdSegmented
                 variant="plate"
@@ -70,24 +76,24 @@ export const ToolsNativeScreen = () => {
                   if (isCalc(id)) m.setCalc(id);
                 }}
               />
-            </View>
+            </Animated.View>
           )}
           {m.failed ? null : (
-            <View
-              style={{ marginTop: 12 }}
+            <Animated.View
+              style={[{ marginTop: 12 }, s.motion.resultsStyle]}
               pointerEvents={m.loading ? 'none' : 'auto'}
               accessibilityState={{ busy: m.loading }}
             >
-              <ToolsNativeResults m={m} stuck={s.stuck} />
-            </View>
+              <ToolsNativeResults m={m} stuck={s.stuck} motion={s.motion} />
+            </Animated.View>
           )}
-          <View
-            style={{ marginTop: 12 }}
+          <Animated.View
+            style={[{ marginTop: 12 }, s.motion.inputsStyle]}
             pointerEvents={m.loading ? 'none' : 'auto'}
             accessibilityState={{ busy: m.loading }}
           >
-            <ToolsNativeInputs m={m} look={look} />
-          </View>
+            <ToolsNativeInputs m={m} look={look} motion={s.motion} />
+          </Animated.View>
         </GdScreenScroll>
       </View>
       <ToolsNativeGuides g={s.guides} look={look} failed={m.failed} retry={m.retry} />
