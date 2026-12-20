@@ -1,7 +1,8 @@
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GlassDeckSurface } from '@gymos/platform';
-import { GD_SHEET } from '@gymos/ui';
+import { GD_SHEET, GdIcon } from '@gymos/ui';
+import { GdPressable } from './gd-pressable';
 import type { GdSheetProps } from './gd-sheet-types';
 import { useGdSheet } from './use-gd-sheet';
 import { useGdSheetBox } from './use-gd-sheet-box.native';
@@ -15,9 +16,9 @@ const { phone } = GD_SHEET;
  * than the window less the top safe area less 32, and its content scrolls. A tap on the scrim closes it; on Android
  * the scrim covers the status bar. It always takes this bottom-sheet form (a tablet too), draws nothing to move
  * the fields clear of the keyboard, and ignores `initialFocus` and `returnFocus` (the `Modal` holds the focus).
- * Web: `gd-sheet.tsx`.
+ * With `closeName`, the title shares its row with a 44 round close button (Tools 5.11), as web's. Web: `gd-sheet.tsx`.
  */
-export const GdSheet = ({ open, onClose, title, hint, children }: GdSheetProps) => {
+export const GdSheet = ({ open, onClose, title, hint, closeName, children }: GdSheetProps) => {
   const s = useGdSheet({ open });
   const box = useGdSheetBox();
   const motion = useGdSheetMotion(s.shown, s.reduced);
@@ -64,9 +65,43 @@ export const GdSheet = ({ open, onClose, title, hint, children }: GdSheetProps) 
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ padding: phone.padding }}
             >
-              <Text accessibilityRole="header" style={[s.text.title, { color: s.c.ink }]}>
-                {title}
-              </Text>
+              {closeName === undefined ? (
+                <Text accessibilityRole="header" style={[s.text.title, { color: s.c.ink }]}>
+                  {title}
+                </Text>
+              ) : (
+                // The title and its close button (Tools 5.11, `sh-h`): the button sits 8 into the padding.
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    marginTop: -8,
+                    marginEnd: -8,
+                    marginBottom: 8,
+                  }}
+                >
+                  <Text accessibilityRole="header" style={[s.text.title, { color: s.c.ink }]}>
+                    {title}
+                  </Text>
+                  <GdPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={closeName}
+                    onPress={onClose}
+                    style={{ width: 44, height: 44 }}
+                    contentStyle={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <GdIcon name="x" color={s.c.ink} />
+                  </GdPressable>
+                </View>
+              )}
               {hint === undefined ? null : (
                 <Text style={[s.text.hint, { color: s.c.ink2, marginTop: GD_SHEET.hintGap }]}>
                   {hint}
