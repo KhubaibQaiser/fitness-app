@@ -5,6 +5,7 @@ import { ClientsNativeEnd } from './clients-native-end.native';
 import { ClientsNativeHead } from './clients-native-head.native';
 import { ClientsNativeRow } from './clients-native-row.native';
 import { ClientsNativeScroll } from './clients-native-scroll.native';
+import { ClientsNativeStatusVeil } from './clients-native-status-veil.native';
 import { clientsFailedAt } from './clients-pages';
 import { useClientsNativeScreen } from './use-clients-native-screen.native';
 
@@ -64,6 +65,7 @@ export const ClientsNativeScreen = () => {
         maxToRenderPerBatch={14}
         windowSize={5}
       />
+      <ClientsNativeStatusVeil layout={layout} />
     </View>
   );
 };
