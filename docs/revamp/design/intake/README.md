@@ -1,6 +1,6 @@
 # S08 New client intake: "the working, shown"
 
-The owner picked this direction on 2026-12-20 from six moving prototypes (ruling O426: "F: the working, shown"). `prototype.html` holds only that direction, refined. Its fourteen open questions are answered (rulings O432 to O441) and the file matches every answer. It is not yet the approved mock: the mock as a whole waits for his approval in pull request 556. When he approves it, the file is copied to `../../screens/` and this folder gets its `design.md` (design README, section 8). The five directions he did not pick (A to E) are in pull request 556's history and their pictures are on the `screenshots` branch under `s08/`.
+The owner picked this direction on 2026-12-20 from six moving prototypes (ruling O426: "F: the working, shown"). `prototype.html` holds only that direction, refined. Its fourteen open questions are answered (rulings O432 to O441) and the file matches every answer. He approved it as the S08 mock on 2026-12-20 (O442). Its specification is [`design.md`](design.md), which also records the states added after the approval (O443 to O451). When he approves it, the file is copied to `../../screens/` and this folder gets its `design.md` (design README, section 8). The five directions he did not pick (A to E) are in pull request 556's history and their pictures are on the `screenshots` branch under `s08/`.
 
 ## How to view
 
@@ -56,7 +56,7 @@ Every value maps to a field that exists on `main`. Nothing needs a new table or 
 
 - The spec's "WhatsApp" checkbox beside the phone: there is no such field. The field is named "WhatsApp number", as shipped.
 - The activity levels' one-line descriptions are new words; the code has only the five names.
-- The six preferred foods are stand-ins for the shipped food search (`PlanFoodPicker`, `GET /v1/foods`).
+- The ten foods in the food search sheet are stand-ins for the shipped food search (`PlanFoodPicker`, `GET /v1/foods`).
 - The words of the pregnancy banner, the medical banner's title, the two create errors and the working's line names are new (open questions in the pull request).
 - Weight is in kg only here; the build uses the coach's units (`GET /v1/me`).
 

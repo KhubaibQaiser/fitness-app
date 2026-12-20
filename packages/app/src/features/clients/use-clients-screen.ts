@@ -44,6 +44,7 @@ import { clientsLayout, clientsPaneBox, clientsResetTop, clientsScrollFor } from
 import { CLIENTS_MOTION, CLIENTS_STAGE } from './clients-motion';
 import { clientsRowAt } from './clients-pages';
 import {
+  clientsBreakpoint,
   clientsColumnInert,
   clientsEntryMark,
   clientsEntryUnmark,
@@ -88,7 +89,14 @@ const localDay = (): string => {
 export const useClientsScreen = (openId: string | null = null) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const layout = clientsLayout(width, height, insets.top, insets.bottom, useGdContentStart());
+  const layout = clientsLayout(
+    width,
+    height,
+    insets.top,
+    insets.bottom,
+    useGdContentStart(),
+    clientsBreakpoint(width),
+  );
   const desktop = layout.list === 'desktop';
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
