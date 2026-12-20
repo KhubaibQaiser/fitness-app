@@ -1,11 +1,12 @@
 import { RefreshControl, View } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 import { GD_LIST, GdFarPlate, GlassDeckSky } from '@gymos/ui';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { inboxListLabel } from './inbox-copy';
 import { InboxEnd } from './inbox-end';
-import { InboxGroupLabel } from './inbox-group-label';
 import { InboxHead } from './inbox-head';
 import { INBOX_COLUMN_ID } from './inbox-ids';
+import { InboxNativeLabel } from './inbox-native-label.native';
 import { InboxNativeLens } from './inbox-native-lens.native';
 import { InboxNativePlate } from './inbox-native-plate.native';
 import { InboxNativeRow } from './inbox-native-row.native';
@@ -13,8 +14,6 @@ import { InboxNativeTray } from './inbox-native-tray.native';
 import { InboxNativeWaitingRow } from './inbox-native-waiting-row.native';
 import { InboxNote } from './inbox-note';
 import { useInboxNativeScreen } from './use-inbox-native-screen.native';
-
-const noRef = (_node: unknown): void => undefined;
 
 /**
  * Glass Deck Inbox on iPhone (docs/revamp/design/inbox/design.md), the phone layout at every width (O409): the
@@ -82,31 +81,42 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
                 style={{ position: 'relative' }}
               >
                 <InboxNativeLens box={lensBox} reduced={m.reduced} />
-                {m.drawn.map((e) =>
-                  e.type === 'label' ? (
-                    <InboxGroupLabel key={e.key} boxRef={noRef} text={e.text} c={m.c} />
-                  ) : (
-                    <InboxNativeRow
-                      key={`${entranceKey}:${e.key}`}
-                      n={e.notice}
-                      index={e.index}
-                      count={m.rowCount}
-                      c={m.c}
-                      look={m.look}
-                      offline={m.offline}
-                      reduced={m.reduced}
-                      delay={m.delays.get(e.notice.id) ?? 0}
-                      entering={enteringOf(e.index)}
-                      onOpen={onOpen}
-                      onMark={onMark}
-                      onSwipeMark={onSwipeMark}
-                      onSwiped={onSwiped}
-                      onDown={onDown}
-                      onUp={onUp}
-                      onBox={onBox}
-                    />
-                  ),
-                )}
+                {/* A tab return mounts a new set of rows: the old set goes without an exit (the entrance
+                    replaces it), which `skipExiting` does when this config unmounts
+                    (https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/layout-animation-config). */}
+                <LayoutAnimationConfig key={entranceKey} skipExiting>
+                  {m.drawn.map((e, position) =>
+                    e.type === 'label' ? (
+                      <InboxNativeLabel
+                        key={e.key}
+                        text={e.text}
+                        c={m.c}
+                        reduced={m.reduced}
+                        entering={enteringOf(position)}
+                      />
+                    ) : (
+                      <InboxNativeRow
+                        key={e.key}
+                        n={e.notice}
+                        index={e.index}
+                        count={m.rowCount}
+                        c={m.c}
+                        look={m.look}
+                        offline={m.offline}
+                        reduced={m.reduced}
+                        delay={m.delays.get(e.notice.id) ?? 0}
+                        entering={enteringOf(position)}
+                        onOpen={onOpen}
+                        onMark={onMark}
+                        onSwipeMark={onSwipeMark}
+                        onSwiped={onSwiped}
+                        onDown={onDown}
+                        onUp={onUp}
+                        onBox={onBox}
+                      />
+                    ),
+                  )}
+                </LayoutAnimationConfig>
               </View>
             </InboxNativeTray>
           )}

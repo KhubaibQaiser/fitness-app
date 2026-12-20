@@ -78,12 +78,15 @@ export const useInboxNativeRow = ({
     opacity: 1 - read.value,
     transform: [{ scale: 1 - 0.6 * read.value }],
   }));
+  const iconOut = useAnimatedStyle(() => ({ opacity: 1 - read.value }));
+  const iconIn = useAnimatedStyle(() => ({ opacity: read.value }));
   const move = useAnimatedStyle(() => ({ transform: [{ translateX: -swipe.pull.value }] }));
   return {
     press,
     swipe,
     weightRead,
-    styles: { name, status, action, dot, move },
-    iconColor: n.unread && strong ? kind : c.ink2,
+    styles: { name, status, action, dot, move, iconOut, iconIn },
+    /** The colours the icons start from (they end on `ink-2`). */
+    icons: { status: strong ? kind : c.ink2, action: c.ink },
   };
 };

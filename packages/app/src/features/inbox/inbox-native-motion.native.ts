@@ -3,11 +3,12 @@ import {
   LinearTransition,
   ReduceMotion,
   withDelay,
+  withSequence,
   withSpring,
   withTiming,
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
-import { GD_BEZIER, GD_MS, GD_SPRINGS } from '@gymos/ui';
+import { GD_BEZIER, GD_DOCK_BADGE, GD_MS, GD_SPRINGS } from '@gymos/ui';
 import { INBOX_MOTION } from './inbox-motion';
 
 /**
@@ -117,4 +118,19 @@ export const inboxTrayFade = (to: 0 | 1, reduced: boolean) => {
     easing: to === 0 ? Easing.bezier(...GD_BEZIER.easeOut) : Easing.bezier(...GD_BEZIER.ease),
     reduceMotion: never,
   });
+};
+
+/**
+ * The seat's armed pop (shared 9.28, 10.10, 10.12): scale 1.16 at 35% over 420 ms on the control curve, per
+ * segment, so a `withSequence` of one `withTiming` each, 147 ms up and 273 ms down.
+ */
+export const inboxArmedPop = () => {
+  'worklet';
+  const { scale, at, ms } = GD_DOCK_BADGE.pop;
+  const easing = Easing.bezier(...GD_BEZIER.controlFallback);
+  return withSequence(
+    never,
+    withTiming(scale, { duration: ms * at, easing, reduceMotion: never }),
+    withTiming(1, { duration: ms * (1 - at), easing, reduceMotion: never }),
+  );
 };

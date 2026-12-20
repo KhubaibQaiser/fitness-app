@@ -17,7 +17,7 @@ export const InboxNativeSeat = ({
   c: GdColors;
   reduced: boolean;
 }) => {
-  const style = useInboxNativeSeat(pull, pop, c, reduced);
+  const { seat, ink, onLens } = useInboxNativeSeat(pull, pop, c, reduced);
   return (
     <Animated.View
       pointerEvents="none"
@@ -36,10 +36,15 @@ export const InboxNativeSeat = ({
           alignItems: 'center',
           justifyContent: 'center',
         },
-        style,
+        seat,
       ]}
     >
-      <GdIcon name="check" use="kind" color={c.ink} />
+      <Animated.View style={ink}>
+        <GdIcon name="check" use="kind" color={c.ink} />
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute' }, onLens]}>
+        <GdIcon name="check" use="kind" color={c.onLens} />
+      </Animated.View>
     </Animated.View>
   );
 };

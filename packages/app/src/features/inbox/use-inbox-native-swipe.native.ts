@@ -9,6 +9,7 @@ import {
 import { scheduleOnRN } from 'react-native-worklets';
 import { GD_BEZIER, GD_MS } from '@gymos/ui';
 import { inboxSwipePull, inboxSwipeSeat } from './inbox-motion';
+import { inboxArmedPop } from './inbox-native-motion.native';
 
 /** A far-off right edge: only a pull to the left starts the swipe (the range's own end is not wanted). */
 const NO_RIGHT = 10_000;
@@ -20,7 +21,7 @@ const NO_RIGHT = 10_000;
  * (`activeOffsetX`, `failOffsetY`). The row follows the finger on the UI thread (1 to 1 to 96 px, then a third
  * as fast); armed at 72; on release it returns over 440 ms on the card curve and, armed, the notice is marked.
  * Reduced motion: the return is a cut. `onStart` cancels the row's press and blocks the tap that follows.
- * `pull` is the pulled distance in px (positive), `pop` the armed pop's progress 0 to 1.
+ * `pull` is the pulled distance in px (positive), `pop` the armed pop's scale (1 at rest).
  */
 export const useInboxNativeSwipe = ({
   enabled,
@@ -38,7 +39,7 @@ export const useInboxNativeSwipe = ({
   pop: SharedValue<number>;
 } => {
   const pull = useSharedValue(0);
-  const pop = useSharedValue(0);
+  const pop = useSharedValue(1);
   const pan = usePanGesture({
     enabled,
     activeOffsetX: [-8, NO_RIGHT],
@@ -49,14 +50,9 @@ export const useInboxNativeSwipe = ({
     onUpdate: (e) => {
       const was = inboxSwipeSeat(pull.value).armed;
       pull.value = inboxSwipePull(e.translationX);
-      // The seat pops as it arms: one progress value on the control fallback curve (shared 10.10).
+      // The seat pops as it arms: a keyframe pop is a `withSequence`, one `withTiming` per segment (shared 10.10).
       if (!was && inboxSwipeSeat(pull.value).armed && !reduced) {
-        pop.value = 0;
-        pop.value = withTiming(1, {
-          duration: GD_MS.release,
-          easing: Easing.bezier(...GD_BEZIER.controlFallback),
-          reduceMotion: ReduceMotion.Never,
-        });
+        pop.value = inboxArmedPop();
       }
     },
     onDeactivate: (e) => {

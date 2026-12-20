@@ -1,6 +1,13 @@
 import type * as Reanimated from 'react-native-reanimated';
-import { ReduceMotion, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import {
+  ReduceMotion,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import {
+  inboxArmedPop,
   inboxArrive,
   inboxEnter,
   inboxLeave,
@@ -23,6 +30,7 @@ jest.mock('react-native-reanimated', () => {
     withSpring: jest.fn(actual.withSpring),
     withTiming: jest.fn(actual.withTiming),
     withDelay: jest.fn(actual.withDelay),
+    withSequence: jest.fn(actual.withSequence),
   };
 });
 
@@ -83,5 +91,17 @@ describe('the Inbox list motion', () => {
       160, 240, 120,
     ]);
     everyAnimationIsNever();
+  });
+
+  it('the seat pops as a withSequence of 147 then 273 ms, one timing per segment (shared 10.10)', () => {
+    inboxArmedPop();
+    expect(jest.mocked(withSequence).mock.calls[0]?.[0]).toBe(NEVER);
+    const segments = jest
+      .mocked(withTiming)
+      .mock.calls.map(([to, cfg]) => [to, Math.round(cfg?.duration ?? 0), cfg?.reduceMotion]);
+    expect(segments).toEqual([
+      [1.16, 147, NEVER],
+      [1, 273, NEVER],
+    ]);
   });
 });

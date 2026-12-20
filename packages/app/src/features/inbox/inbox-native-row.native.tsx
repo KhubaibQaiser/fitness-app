@@ -2,9 +2,10 @@ import { memo } from 'react';
 import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { type EntryExitAnimationFunction } from 'react-native-reanimated';
-import { GD_RADIUS_ROUND, GdAvatarToken, GdIcon, type GdColors, type GlassLook } from '@gymos/ui';
+import { GD_RADIUS_ROUND, GdAvatarToken, type GdColors, type GlassLook } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import type { InboxNotice } from './inbox-copy';
+import { InboxNativeFadeIcon } from './inbox-native-fade-icon.native';
 import { INBOX_ROW_SLIDE, inboxLeave } from './inbox-native-motion.native';
 import { InboxNativeSeat } from './inbox-native-seat.native';
 import { inboxNativeText } from './inbox-native-type.native';
@@ -43,7 +44,7 @@ type Props = {
  */
 export const InboxNativeRow = memo(function InboxNativeRow(p: Props) {
   const { n, c, reduced } = p;
-  const { press, swipe, weightRead, styles, iconColor } = useInboxNativeRow({
+  const { press, swipe, weightRead, styles, icons } = useInboxNativeRow({
     n,
     c,
     reduced,
@@ -121,7 +122,13 @@ export const InboxNativeRow = memo(function InboxNativeRow(p: Props) {
                     }}
                   >
                     <View style={{ marginTop: 3 }}>
-                      <GdIcon name={n.icon} use="listStatus" color={iconColor} />
+                      <InboxNativeFadeIcon
+                        name={n.icon}
+                        from={icons.status}
+                        to={c.ink2}
+                        out={styles.iconOut}
+                        into={styles.iconIn}
+                      />
                     </View>
                     <Animated.Text
                       style={[
@@ -148,7 +155,13 @@ export const InboxNativeRow = memo(function InboxNativeRow(p: Props) {
                     >
                       {n.action}
                     </Animated.Text>
-                    <GdIcon name="rightArrow" use="listStatus" color={n.unread ? c.ink : c.ink2} />
+                    <InboxNativeFadeIcon
+                      name="rightArrow"
+                      from={icons.action}
+                      to={c.ink2}
+                      out={styles.iconOut}
+                      into={styles.iconIn}
+                    />
                   </View>
                 </View>
               </View>

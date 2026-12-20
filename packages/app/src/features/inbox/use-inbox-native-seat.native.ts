@@ -1,6 +1,5 @@
 import {
   Easing,
-  interpolate,
   interpolateColor,
   ReduceMotion,
   useAnimatedStyle,
@@ -13,8 +12,8 @@ import { inboxSwipeSeat } from './inbox-motion';
 
 /**
  * The seat's look from the pull (shared 9.28): it shows from 28 px of pull and is whole at 56; as it arms it
- * turns from `field` with its edge to `lens` over 140 ms (120 under reduced motion) and pops to 1.16 at 35% of
- * one progress value on the control fallback curve (shared 10.10).
+ * turns from `field` with its edge to `lens`, and its check from `ink` to `on-lens`, over 140 ms (120 under
+ * reduced motion); it pops as it arms (`pop` is its scale, a `withSequence`, shared 10.10).
  */
 export const useInboxNativeSeat = (
   pull: SharedValue<number>,
@@ -29,13 +28,17 @@ export const useInboxNativeSeat = (
       reduceMotion: ReduceMotion.Never,
     }),
   );
-  return useAnimatedStyle(() => {
-    const seat = inboxSwipeSeat(pull.value);
+  const seat = useAnimatedStyle(() => {
+    const look = inboxSwipeSeat(pull.value);
     return {
-      opacity: seat.opacity,
-      transform: [{ scale: seat.scale * interpolate(pop.value, [0, 0.35, 1], [1, 1.16, 1]) }],
+      opacity: look.opacity,
+      transform: [{ scale: look.scale * pop.value }],
       backgroundColor: interpolateColor(armed.value, [0, 1], [c.field, c.lens]),
       borderColor: interpolateColor(armed.value, [0, 1], [c.edge, 'rgba(0,0,0,0)']),
     };
   });
+  // Two checks cross-fade on the armed progress: the kit's icon takes a plain colour.
+  const ink = useAnimatedStyle(() => ({ opacity: 1 - armed.value }));
+  const onLens = useAnimatedStyle(() => ({ opacity: armed.value }));
+  return { seat, ink, onLens };
 };
