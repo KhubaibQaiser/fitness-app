@@ -36,8 +36,9 @@ export const clientsLayout = (
   safeTop: number,
   safeBottom: number,
   contentStart: number = GD_SHELL.pad.start,
+  /** Native pins it to the phone (O409 Q2, `clients-platform.native.ts`). */
+  bp: GdBreakpoint = gdBreakpoint(windowWidth),
 ): ClientsLayout => {
-  const bp = gdBreakpoint(windowWidth);
   if (bp === 'phone') {
     const frame = Math.min(windowWidth, PHONE_MAX);
     const top = safeTop + 12;

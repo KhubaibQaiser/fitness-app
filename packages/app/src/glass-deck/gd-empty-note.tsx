@@ -18,14 +18,23 @@ export type GdEmptyNoteProps = {
    * `32px 16px 24px`, the line in `ink-2` at most 32 characters wide.
    */
   inFlow?: boolean;
+  /** In the flow, keep the window note's `ink-sky` line (Account's state 3, as web draws it, O423). */
+  skyLine?: boolean;
 };
 
 /**
  * The empty-state note (shared design.md 9.7): a quiet, centred note on the sky. A 56 px far-glass disc with
  * an icon, a title, one line, and one way back. No celebration.
  */
-export const GdEmptyNote = ({ icon, title, line, action, inFlow = false }: GdEmptyNoteProps) => {
-  const note = useGdEmptyNote(inFlow);
+export const GdEmptyNote = ({
+  icon,
+  title,
+  line,
+  action,
+  inFlow = false,
+  skyLine = false,
+}: GdEmptyNoteProps) => {
+  const note = useGdEmptyNote(inFlow, skyLine);
   return (
     <GdEmptyEnter style={inFlow ? {} : { flex: 1 }}>
       <View
