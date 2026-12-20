@@ -9,7 +9,7 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { GD_MS, GD_SPRINGS, useGdColors, useReducedMotion } from '@gymos/ui';
+import { GD_BEZIER, GD_MS, GD_SPRINGS, useGdColors, useReducedMotion } from '@gymos/ui';
 import { useGdWellShadow } from '../use-gd-well-shadow.native';
 import type { GdSliderProps } from './gd-slider';
 import { gdSliderSpot } from './gd-slider-maths';
@@ -22,7 +22,7 @@ const HELD_SCALE = 1.14;
 const OWN = ReduceMotion.Never;
 const CONTROL = { ...GD_SPRINGS.control, reduceMotion: OWN };
 /** CSS `ease` (10.2): web's opacity transition names no curve. */
-const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+const EASE = Easing.bezier(...GD_BEZIER.ease);
 
 /**
  * Native: the labelled slider's touch, motion and look (shared 9.35). A Gesture Handler `Pan` drags the knob once a
