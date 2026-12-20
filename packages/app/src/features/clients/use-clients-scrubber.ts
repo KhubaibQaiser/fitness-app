@@ -12,7 +12,11 @@ import type { ClientsScreenModel } from './use-clients-screen';
  * drag scrolls the list on every move; the pages under it are read once the drag rests (`useClientsRoster`),
  * and the bubble keeps its last word over rows that have not arrived.
  */
-export const useClientsScrubber = (m: ClientsScreenModel): GdScrubberProps => {
+export const useClientsScrubber = (
+  m: Pick<ClientsScreenModel, 'store' | 'layout' | 'rowAt' | 'sort' | 'today' | 'scrollTo'> & {
+    roster: Pick<ClientsScreenModel['roster'], 'count'>;
+  },
+): GdScrubberProps => {
   const scroll = useSyncExternalStore(m.store.subscribe, m.store.get, m.store.get);
   const word = useRef('');
   const layout = m.layout.list;

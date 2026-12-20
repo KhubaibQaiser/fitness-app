@@ -4,6 +4,9 @@ import {
   clientsNativeHead,
   clientsNativeItem,
   clientsNativeKey,
+  clientsNativeNoteBox,
+  clientsNativeOpenId,
+  clientsNativeShows,
   clientsNativeStatusVeil,
   clientsNativeTrayFromEnd,
   clientsPlateHold,
@@ -59,6 +62,37 @@ describe('native Clients list (design.md 3.1, 4)', () => {
     expect(clientsNativeKey(3, null)).toBe('waiting-3');
   });
 
+  it('shows the full-screen note on a failed first load or a first run, before anything else (design.md 6, states 6, 7)', () => {
+    const base = { failed: false, firstRun: false, loading: false, count: 151, loadingRows: 9 };
+    expect(clientsNativeShows({ ...base, failed: true, loading: true })).toEqual({
+      shows: 'note',
+      rows: 0,
+    });
+    expect(clientsNativeShows({ ...base, firstRun: true, count: 0 })).toEqual({
+      shows: 'note',
+      rows: 0,
+    });
+  });
+
+  it('shows the roster’s own waiting rows while loading, the note under the plate with nobody, else the rows (states 1, 8 to 10)', () => {
+    const base = { failed: false, firstRun: false, loading: false, count: 151, loadingRows: 9 };
+    expect(clientsNativeShows({ ...base, loading: true, count: 0 })).toEqual({
+      shows: 'loading',
+      rows: 9,
+    });
+    expect(clientsNativeShows({ ...base, count: 0 })).toEqual({ shows: 'chipNote', rows: 0 });
+    expect(clientsNativeShows(base)).toEqual({ shows: 'rows', rows: 151 });
+  });
+
+  it('centres the full-screen note where the web draws it, from under the title row so "New client" stays tappable', () => {
+    // Web: the whole screen less `noteBottom` (34 + 72); its middle is (874 - 106) / 2 = 384.
+    const box = clientsNativeNoteBox(l, false, 106);
+    expect(box).toEqual({ top: 74 + 52, paddingBottom: 106 + 74 + 52 });
+    expect((box.top + 874 - box.paddingBottom) / 2).toBe(384);
+    // A first run hides "New client": the title row falls to 48 (5.1).
+    expect(clientsNativeNoteBox(l, true, 106).top).toBe(74 + 48);
+  });
+
   it('a 13" iPad in portrait (1032 wide) still gets the phone column on native, the web the compact one (O409 Q2)', () => {
     const ipad = clientsLayout(1032, 1376, 24, 20, undefined, clientsBreakpoint(1032));
     expect(ipad.list).toBe('phone');
@@ -69,5 +103,14 @@ describe('native Clients list (design.md 3.1, 4)', () => {
   it('the status bar veil is solid over the safe area and clear 12 pt below it, where the pinned plate starts (O409 Q7)', () => {
     // Safe area 62: the column (and the pinned plate) starts at 74.
     expect(clientsNativeStatusVeil(l)).toEqual({ height: 74, solidTo: 62 / 74 });
+  });
+
+  it('reads the client a pushed hub shows from the path, at any depth; the roster and intake are no client (O409 Q9)', () => {
+    expect(clientsNativeOpenId('/clients')).toBeNull();
+    expect(clientsNativeOpenId('/clients/new')).toBeNull();
+    expect(clientsNativeOpenId('/clients/c9')).toBe('c9');
+    expect(clientsNativeOpenId('/clients/c9/journey')).toBe('c9');
+    expect(clientsNativeOpenId('/clients/c9/check-ins/k1')).toBe('c9');
+    expect(clientsNativeOpenId('/')).toBeNull();
   });
 });
