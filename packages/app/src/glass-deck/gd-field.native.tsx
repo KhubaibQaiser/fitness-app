@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, TextInput, View, type TextStyle } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GD_FORM } from '@gymos/ui';
 import { GdFieldMessage } from './gd-field-message';
@@ -16,7 +16,9 @@ const { field } = GD_FORM;
 /**
  * Native: the field well (shared design.md 9.11). A `View` well with an absolutely placed label and a
  * full-size `TextInput` (`paddingTop: 26`); focus colours through `interpolateColor`. React Native has no
- * outline, so the 2 px focus ring is an inset shadow layer. A password field carries the reveal (9.12).
+ * outline, so the 2 px focus ring is an inset shadow layer. A password field carries the reveal (9.12). The unit
+ * sits at the label row's end and is spoken with the label (9.36); in a group (9.37) the well takes the red edge
+ * from the group and the group's line replaces its own message.
  * Web: `gd-field.tsx`.
  */
 export const GdField = ({
@@ -32,8 +34,11 @@ export const GdField = ({
   shakeTrigger = 0,
   inputRef,
   input,
+  unit,
+  group,
+  onBlur,
 }: GdFieldProps) => {
-  const f = useGdField({ id, required, helper, error });
+  const f = useGdField({ id, required, helper, error, group });
   const boxShadow = useGdWellShadow({
     ...(f.edge === undefined ? {} : { edge: f.edge }),
     ...(f.focused ? { focusRing: f.c.focus } : {}),
@@ -78,7 +83,7 @@ export const GdField = ({
                 importantForAccessibility="no"
                 style={{
                   color: f.c.flag,
-                  fontWeight: String(field.asterisk.weight) as TextStyle['fontWeight'],
+                  fontWeight: field.asterisk.weight,
                   marginStart: field.asterisk.gap,
                 }}
               >
@@ -86,17 +91,41 @@ export const GdField = ({
               </Text>
             ) : null}
           </Animated.Text>
+          {unit === undefined ? null : (
+            // 9.36: the unit at the label row's right end; the label speaks it.
+            <Text
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              pointerEvents="none"
+              style={[
+                f.text.unit,
+                {
+                  position: 'absolute',
+                  end: field.labelStart,
+                  top: field.labelTop,
+                  zIndex: 1,
+                  color: f.c.ink2,
+                },
+              ]}
+            >
+              {unit.shown}
+            </Text>
+          )}
           <TextInput
             ref={inner}
             nativeID={id}
-            accessibilityLabel={label}
+            accessibilityLabel={unit === undefined ? label : `${label}${unit.spoken}`}
             aria-invalid={f.invalid}
             {...(required ? { 'aria-required': true } : {})}
-            accessibilityHint={f.error ?? f.helper}
+            // A grouped field has no message of its own: its group's line speaks for it (9.37).
+            {...(group === undefined ? { accessibilityHint: f.error ?? f.helper } : {})}
             value={value}
             onChangeText={onChangeText}
             onFocus={f.onFocus}
-            onBlur={f.onBlur}
+            onBlur={() => {
+              f.onBlur();
+              onBlur?.();
+            }}
             placeholder={placeholder}
             placeholderTextColor={f.c.placeholder}
             cursorColor={f.c.ink}
@@ -122,7 +151,10 @@ export const GdField = ({
           {password ? <GdPasswordReveal shown={shown} onToggle={reveal} /> : null}
         </Animated.View>
       </GdShake>
-      <GdFieldMessage id={f.messageId} helper={f.helper} error={f.error} />
+      {/* A grouped field is described by its group's one line (9.37), which the screen draws. */}
+      {group === undefined ? (
+        <GdFieldMessage id={f.messageId} helper={f.helper} error={f.error} />
+      ) : null}
     </View>
   );
 };
