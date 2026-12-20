@@ -32,7 +32,9 @@ export const ToolsNativeBodyWell = ({
   const ft = m.units.height === 'ft_in';
   return (
     <GdWellSection icon="user" title="Body">
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {/* One row per height unit: kg and cm is three fields at 92 basis, ft and in four at 40% (5.5). The row is
+          drawn again when the units arrive, so no field keeps the other row's basis (seen on the simulator). */}
+      <View key={ft ? 'ft' : 'cm'} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <ToolsNativeField
           m={m}
           id="weight"
