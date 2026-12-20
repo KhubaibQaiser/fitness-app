@@ -21,13 +21,18 @@ import { useClientsScreen } from './use-clients-screen';
  */
 export const useClientsNativeScreen = (
   onScreenFocus: (listener: () => void) => () => void,
+  onScreenBlur: (listener: () => void) => () => void,
   onTabFocus: (listener: () => void) => () => void,
 ) => {
-  // The hub is a system push over the roster (O409 Q9): its client is the model's open page, from the tap that
-  // opens it until the roster is in view again. The roster is frozen while the hub covers it, so neither its path
-  // nor its renders can say when the hub came and went; its own focus event says it is back.
+  // The hub is a system push over the roster (O409 Q9): its client is the model's open page from the moment the
+  // push covers the roster (the roster's blur) until the roster is in view again (its focus)
+  // (https://reactnavigation.org/docs/navigation-events). The roster is frozen while the hub covers it, so neither
+  // its path nor its renders can say when the hub came and went. Between the tap and the blur the model's own
+  // landing fallback runs: a push that never lands brings the list back after `LAND_WAIT_MS`.
   const [openId, setOpenId] = useState<string | null>(null);
   const m = useClientsScreen(openId);
+  // The client a tap asked for, until the push covers the roster or the roster is in view again.
+  const tapped = useRef<string | null>(null);
   // Pull to refresh, with no haptic (O409 Q11): every page of the roster is read again; changed rows move.
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
@@ -40,11 +45,18 @@ export const useClientsNativeScreen = (
   }, [queryClient]);
   // Back in view (the tab chosen, or the hub popped), the roster is read again (O409 Q11), as TanStack's React
   // Native guide refreshes a screen on focus (https://tanstack.com/query/latest/docs/framework/react/react-native).
+  // Every tab is mounted at start, so the first focus can come long after the first read; a read still running
+  // (that first one) is kept rather than cancelled and sent again (`cancelRefetch: false`,
+  // https://tanstack.com/query/latest/docs/reference/QueryClient#queryclientrefetchqueries).
   useEffect(
     () =>
       onScreenFocus(() => {
+        tapped.current = null;
         setOpenId(null);
-        void queryClient.refetchQueries({ queryKey: qk.rosterAll, stale: true, type: 'active' });
+        void queryClient.refetchQueries(
+          { queryKey: qk.rosterAll, stale: true, type: 'active' },
+          { cancelRefetch: false },
+        );
       }),
     [onScreenFocus, queryClient],
   );
@@ -65,18 +77,26 @@ export const useClientsNativeScreen = (
   const data = useMemo(() => Array.from({ length: rows }, (_, i) => i), [rows]);
   // The rows' handlers read the latest model when they run, so they keep one identity and `memo` holds
   // (https://react.dev/reference/react/useRef: refs are read in handlers, written after render).
-  const live = useRef({ m, openId });
+  const live = useRef({ m });
   useLayoutEffect(() => {
-    live.current = { m, openId };
+    live.current = { m };
   });
-  // One open at a time, as the model allows: the client is the open page from this tap on.
+  // One open at a time, as the model allows: a tap it turns down (another open under way) records nothing.
   const onRow = useCallback((index: number) => {
-    const { m: now, openId: open } = live.current;
-    const row = now.rowAt(index);
-    if (open !== null || row === null) return;
-    setOpenId(row.id);
-    now.onRow(index);
+    const id = live.current.m.onRow(index);
+    if (id !== null) tapped.current = id;
   }, []);
+  // The push covers the roster: its client is the open page. After the landing fallback has brought the list
+  // back (the model no longer away), a late push is not the model's open page.
+  useEffect(
+    () =>
+      onScreenBlur(() => {
+        const id = tapped.current;
+        tapped.current = null;
+        if (id !== null && live.current.m.away) setOpenId(id);
+      }),
+    [onScreenBlur],
+  );
   const onRetry = useCallback(
     (index: number) => clientsFailedAt(index, live.current.m.roster.failedPages).retry?.(),
     [],
