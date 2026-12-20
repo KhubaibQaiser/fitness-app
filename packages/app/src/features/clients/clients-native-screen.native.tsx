@@ -19,9 +19,12 @@ import { useClientsNativeScreen } from './use-clients-native-screen.native';
  * plate) the full-screen note of a failed first load or a first run.
  */
 export const ClientsNativeScreen = ({
+  onScreenFocus,
   onTabFocus,
 }: {
-  /** Subscribes to the Clients tab coming into view; returns the unsubscribe. */
+  /** Subscribes to the roster coming into view (the tab chosen, or a pushed hub popped); returns the unsubscribe. */
+  onScreenFocus: (listener: () => void) => () => void;
+  /** Subscribes to the Clients tab being chosen; returns the unsubscribe. */
   onTabFocus: (listener: () => void) => () => void;
 }) => {
   const {
@@ -39,7 +42,7 @@ export const ClientsNativeScreen = ({
     onRefresh,
     getItemLayout,
     keyExtractor,
-  } = useClientsNativeScreen(onTabFocus);
+  } = useClientsNativeScreen(onScreenFocus, onTabFocus);
   const { layout } = m;
   const tray = shows === 'rows' || shows === 'loading';
   return (
