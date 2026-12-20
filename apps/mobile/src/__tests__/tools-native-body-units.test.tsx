@@ -3,6 +3,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToolsNativeScreen } from '@gymos/app/features/tools-deck/tools-native-screen.native';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
+import { withLayoutRead } from './support/layout-read';
+
+withLayoutRead();
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual<object>('@react-native-async-storage/async-storage/jest/async-storage-mock'),

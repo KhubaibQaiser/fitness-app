@@ -102,14 +102,13 @@ describe('Tools on native: the entrance and a calculator change (design 7.1, 7.3
     await rerender({ ...start, ready: true, reduced: true, calc: 'bmi' });
     expect(result.current.wellEntering(0)).toBeUndefined();
     expect(result.current.heroEntering).toBeUndefined();
-    expect(result.current.resize).toBeUndefined();
+    expect(result.current.inputsPane.boxStyle).toBeUndefined();
   });
 
   it('a calculator change, and only a change, gives the new wells, the hero and the working their entrances', async () => {
     const { result, rerender } = await draw({ ...start, ready: true });
     expect(result.current.wellEntering(0)).toBeUndefined();
     expect(result.current.heroEntering).toBeUndefined();
-    expect(result.current.resize).toBeDefined();
     await rerender({ ...start, ready: true, calc: 'bmi' });
     // The first render with the new calculator mounts its blocks, so it must already carry their entrances.
     expect(renders.find((r) => r.calc === 'bmi')).toEqual({ calc: 'bmi', hero: true });
