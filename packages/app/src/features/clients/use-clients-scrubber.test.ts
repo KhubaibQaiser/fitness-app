@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { RosterRow } from '@gymos/contracts';
 import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 import { clientsLayout } from './clients-layout';
 import { createClientsScrollStore } from './clients-scroll-store';
+import type { useClientsScrubber as Scrubber } from './use-clients-scrubber';
 
 const mocks = vi.hoisted(() => ({ haptic: vi.fn() }));
 
@@ -58,6 +59,12 @@ beforeEach(() => {
 afterEach(() => {
   unmount();
   vi.useRealTimers();
+});
+
+// Before the native mount the hook took the whole screen model; it takes only what it reads, so a list's own
+// parts can feed it (https://vitest.dev/api/expect-typeof.html; `tsc` fails here on the old parameter).
+it('the scrubber takes only the parts of the model it reads', () => {
+  expectTypeOf(m).toExtend<Parameters<typeof Scrubber>[0]>();
 });
 
 describe('the native Clients scrubber haptics (design.md 7.9, shared 9.19, 10.7)', () => {

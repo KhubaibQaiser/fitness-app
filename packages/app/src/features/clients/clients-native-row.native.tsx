@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { type EntryExitAnimationFunction } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import type { RosterRow } from '@gymos/contracts';
 import {
   GD_LIST,
@@ -36,8 +36,11 @@ type Props = {
   onUp: () => void;
   /** The row has mounted, so its entrance or arrival has played (`useClientsNativeMotion`). */
   onShown: (id: string) => void;
-  entering: EntryExitAnimationFunction | undefined;
-  exiting: EntryExitAnimationFunction | undefined;
+  /** This row's place when a re-flow brings it (it fades in, 7.4), else null. */
+  arriveIndex: number | null;
+  /** This row's place for its leave when an answer drops it, or null under reduced motion. */
+  leaveIndex: number | null;
+  reduced: boolean;
   /** Its page landed over a waiting row: the kit row's 240 ms fade (shared 9.16). */
   arrive: boolean;
   /** A new answer is slow: the old rows dim to half (7.3). */
@@ -55,18 +58,21 @@ type Props = {
  * and the client's row, inside the tray's side padding.
  */
 export const ClientsNativeRow = memo(function ClientsNativeRow(p: Props) {
-  const { c, view, enterStyle } = useClientsNativeRow({
+  const { c, view, enterStyle, entering, exiting } = useClientsNativeRow({
     row: p.row,
     today: p.today,
     list: p.list,
     enterIndex: p.enterIndex,
     entrance: p.entrance,
     onShown: p.onShown,
+    arriveIndex: p.arriveIndex,
+    leaveIndex: p.leaveIndex,
+    reduced: p.reduced,
   });
   return (
     <Animated.View
-      {...(p.entering === undefined ? {} : { entering: p.entering })}
-      {...(p.exiting === undefined ? {} : { exiting: p.exiting })}
+      {...(entering === undefined ? {} : { entering })}
+      {...(exiting === undefined ? {} : { exiting })}
       // The shared row raises the lens from pointer events, which iOS does not send here; a view's touch events
       // do (https://reactnative.dev/docs/view#ontouchstart). A scroll lets it go (`onScroll`, 7.5).
       {...(p.row === null

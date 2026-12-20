@@ -26,8 +26,15 @@ export const clientsNativePhase = (
     replay: boolean;
   },
 ): ClientsNativePhase => {
-  if (s.replay && key !== null)
-    return { key, kind: 'enter', ids: new Set(s.reduced ? [] : s.first) };
+  if (s.replay && key !== null) {
+    // Only the first rows drawn now: one off screen would play later, when a scroll brings it in.
+    const drawn = new Set(s.now);
+    return {
+      key,
+      kind: 'enter',
+      ids: new Set(s.reduced ? [] : s.first.filter((id) => drawn.has(id))),
+    };
+  }
   if (key === was.key) return was;
   if (key === null) return { key, kind: 'none', ids: new Set() };
   if (was.key === null) return { key, kind: 'enter', ids: new Set(s.reduced ? [] : s.first) };
