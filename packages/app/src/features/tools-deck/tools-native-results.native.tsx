@@ -7,6 +7,7 @@ import { ToolsNativeHeroBmi } from './tools-native-hero-bmi.native';
 import { ToolsNativeHeroMacros } from './tools-native-hero-macros.native';
 import { ToolsNativeHeroTdee } from './tools-native-hero-tdee.native';
 import { ToolsNativeWorking } from './tools-native-working.native';
+import type { useToolsNativeMotion } from './use-tools-native-motion.native';
 import { useToolsNativeResults } from './use-tools-native-results.native';
 import type { ToolsModel } from './use-tools-screen';
 
@@ -15,11 +16,23 @@ import type { ToolsModel } from './use-tools-screen';
  * round "Show the working" button and the fold behind it. The screen pins it as the scroll view's sticky header;
  * pinned, it takes the bar fill and its shadow. Web: `tools-results-pane.tsx`.
  */
-export const ToolsNativeResults = ({ m, stuck }: { m: ToolsModel; stuck: boolean }) => {
+export const ToolsNativeResults = ({
+  m,
+  stuck,
+  motion,
+}: {
+  m: ToolsModel;
+  stuck: boolean;
+  motion: ReturnType<typeof useToolsNativeMotion>;
+}) => {
   const r = useToolsNativeResults(stuck, m.open, m.reduced);
   const { look } = r;
   return (
-    <View testID="tools-results" accessibilityLabel="Result">
+    <Animated.View
+      testID="tools-results"
+      accessibilityLabel="Result"
+      {...(motion.resize === undefined ? {} : { layout: motion.resize })}
+    >
       <Animated.View
         pointerEvents="none"
         style={[
@@ -43,7 +56,10 @@ export const ToolsNativeResults = ({ m, stuck }: { m: ToolsModel; stuck: boolean
         />
         <View style={{ paddingTop: 12, paddingBottom: 12, paddingStart: 20, paddingEnd: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <View
+            <Animated.View
+              // Keyed by the calculator, so a change mounts the new hero, which fades in (7.3).
+              key={m.calc}
+              {...(motion.heroEntering === undefined ? {} : { entering: motion.heroEntering })}
               style={{
                 flex: 1,
                 minWidth: 0,
@@ -58,7 +74,7 @@ export const ToolsNativeResults = ({ m, stuck }: { m: ToolsModel; stuck: boolean
               ) : null}
               {m.calc === 'bmi' ? <ToolsNativeHeroBmi m={m} look={look} /> : null}
               {m.calc === 'macros' ? <ToolsNativeHeroMacros m={m} look={look} /> : null}
-            </View>
+            </Animated.View>
             <GdPressable
               accessibilityRole="button"
               accessibilityLabel={m.open ? 'Hide the working' : 'Show the working'}
@@ -90,11 +106,18 @@ export const ToolsNativeResults = ({ m, stuck }: { m: ToolsModel; stuck: boolean
               style={{ position: 'absolute', top: 0, start: 0, end: 12 }}
               onLayout={r.fold.onBodyLayout}
             >
-              <ToolsNativeWorking m={m} look={look} />
+              <Animated.View
+                key={m.calc}
+                {...(motion.workingEntering === undefined
+                  ? {}
+                  : { entering: motion.workingEntering })}
+              >
+                <ToolsNativeWorking m={m} look={look} />
+              </Animated.View>
             </View>
           </Animated.View>
         </View>
       </GlassDeckSurface>
-    </View>
+    </Animated.View>
   );
 };

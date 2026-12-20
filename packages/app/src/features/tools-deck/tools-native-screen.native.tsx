@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
@@ -27,8 +28,16 @@ const RESULTS_INDEX = 3;
  * pins as the scroller's sticky header (9.34) and stays pinned while the keyboard is open (O431), and the inputs
  * pane. The guides panel is the shared sheet. Web: `tools-screen.tsx`.
  */
-export const ToolsNativeScreen = () => {
-  const s = useToolsNativeScreen();
+export const ToolsNativeScreen = ({
+  arrival = 0,
+  focused = true,
+}: {
+  /** Goes up each time the screen arrives (the route's focus), so the deck rises again (7.1). */
+  arrival?: number;
+  /** Whether the screen is in front (the route's focus). */
+  focused?: boolean;
+}) => {
+  const s = useToolsNativeScreen(arrival, focused);
   const { m, look } = s;
   return (
     <View style={{ flex: 1 }}>
@@ -52,12 +61,12 @@ export const ToolsNativeScreen = () => {
             <GdOfflinePill words="Offline. The calculators still work." />
           </ToolsNativeFold>
           {m.failed ? null : (
-            <View
+            <Animated.View
               testID="tools-plate"
               onLayout={s.onPlateLayout}
               // Loading (state 1): the plate at .4 and nothing in the deck takes input.
               pointerEvents={m.loading ? 'none' : 'auto'}
-              style={m.loading ? { opacity: 0.4 } : undefined}
+              style={[s.motion.plateStyle, m.loading ? { opacity: 0.4 } : null]}
             >
               <GdSegmented
                 variant="plate"
@@ -70,24 +79,29 @@ export const ToolsNativeScreen = () => {
                   if (isCalc(id)) m.setCalc(id);
                 }}
               />
-            </View>
+            </Animated.View>
           )}
           {m.failed ? null : (
+            // The sticky header: React Native moves this child's style onto its own core Animated.View and
+            // sets the translateY that pins it (ScrollViewStickyHeader.js, RN 0.88.1, 289-308), so the rise
+            // runs on a view inside it.
             <View
               style={{ marginTop: 12 }}
               pointerEvents={m.loading ? 'none' : 'auto'}
               accessibilityState={{ busy: m.loading }}
             >
-              <ToolsNativeResults m={m} stuck={s.stuck} />
+              <Animated.View testID="tools-results-rise" style={s.motion.resultsStyle}>
+                <ToolsNativeResults m={m} stuck={s.stuck} motion={s.motion} />
+              </Animated.View>
             </View>
           )}
-          <View
-            style={{ marginTop: 12 }}
+          <Animated.View
+            style={[{ marginTop: 12 }, s.motion.inputsStyle]}
             pointerEvents={m.loading ? 'none' : 'auto'}
             accessibilityState={{ busy: m.loading }}
           >
-            <ToolsNativeInputs m={m} look={look} />
-          </View>
+            <ToolsNativeInputs m={m} look={look} motion={s.motion} />
+          </Animated.View>
         </GdScreenScroll>
       </View>
       <ToolsNativeGuides g={s.guides} look={look} failed={m.failed} retry={m.retry} />

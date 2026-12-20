@@ -28,7 +28,8 @@ export const ToolsNativeBmiScale = ({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       onLayout={mk.onLayout}
-      style={{ height: 38, marginTop: 6 }}
+      // Drawn once its width is known, so no frame shows the bands at nothing and the cuts piled up.
+      style={{ height: 38, marginTop: 6, opacity: mk.width === 0 ? 0 : 1 }}
     >
       {BMI_BANDS.map((b) => (
         <View
