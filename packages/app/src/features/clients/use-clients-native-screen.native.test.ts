@@ -102,6 +102,16 @@ describe('useClientsNativeScreen: the open page across a push', () => {
     expect(lastOpen()).toBe('c2');
   });
 
+  it('takes the open page from a blur that comes before the roster has rendered the tap', () => {
+    // React Navigation emits the blur as the push starts, in the same turn as the tap.
+    const s = step();
+    s.onRow(5);
+    emit(listeners.blur);
+    mocks.model.away = true;
+    step();
+    expect(lastOpen()).toBe('c5');
+  });
+
   it('records nothing for a tap the model turns down', () => {
     const s = step();
     s.onRow(1);
