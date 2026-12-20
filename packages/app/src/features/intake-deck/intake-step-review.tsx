@@ -1,7 +1,9 @@
 'use client';
 
+import { Fragment } from 'react';
 import type { GdIconName } from '@gymos/ui';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
+import { IntakeBanners } from './intake-banners';
 import { buildReview } from './intake-review';
 import type { IntakeStep } from './intake-values';
 import type { IntakeModel } from './use-intake-screen';
@@ -15,39 +17,42 @@ const ICONS: Record<IntakeStep, GdIconName> = {
 };
 
 /**
- * Step 5, Review and sign (design 4, 5.12): the four summary wells, each with Edit. The path chart, the safety
- * banners and the signature arrive in their own pull requests.
+ * Step 5, Review and sign (design 4, 5.12): the four summary wells, each with Edit, and the safety banners between
+ * Goal and Diet. The path chart and the signature arrive in their own pull requests.
  */
 export const IntakeStepReview = ({ m }: { m: IntakeModel }) => (
   <>
     {m.today === null
       ? null
       : buildReview(m.values, m.calc, m.prefs, m.today).map((w) => (
-          <GdWellSection
-            key={w.step}
-            icon={ICONS[w.step]}
-            title={w.title}
-            action={
-              <button
-                type="button"
-                className="tb"
-                data-press=""
-                aria-label={`Edit ${w.title.toLowerCase()}`}
-                onClick={() => m.editStep(w.step)}
-              >
-                Edit
-              </button>
-            }
-          >
-            <ul className="kv">
-              {w.rows.map((r) => (
-                <li key={r.name}>
-                  <span>{r.name}</span>
-                  <b>{r.value}</b>
-                </li>
-              ))}
-            </ul>
-          </GdWellSection>
+          <Fragment key={w.step}>
+            <GdWellSection
+              icon={ICONS[w.step]}
+              title={w.title}
+              action={
+                <button
+                  type="button"
+                  className="tb"
+                  data-press=""
+                  aria-label={`Edit ${w.title.toLowerCase()}`}
+                  onClick={() => m.editStep(w.step)}
+                >
+                  Edit
+                </button>
+              }
+            >
+              <ul className="kv">
+                {w.rows.map((r) => (
+                  <li key={r.name}>
+                    <span>{r.name}</span>
+                    <b>{r.value}</b>
+                  </li>
+                ))}
+              </ul>
+            </GdWellSection>
+            {/* The safety banners between Goal and Diet (design 4, 5.10). */}
+            {w.step === 3 ? <IntakeBanners items={m.safety} /> : null}
+          </Fragment>
         ))}
   </>
 );

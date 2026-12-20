@@ -11,6 +11,13 @@ const SHAPES = {
   x: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   down: <path d="M6 9.5l6 6 6-6" />,
   warn: <path d="M12 4.5l8.5 15h-17zM12 10v4.5M12 17v.2" />,
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5v5.5M12 16.3v.2" />
+    </>
+  ),
+  flag: <path d="M6 20.5V4M6 5.5c4-2 6.5 2 11.5 0v7.5c-5 2-7.5-2-11.5 0" />,
   plus: <path d="M12 5.5v13M5.5 12h13" />,
 } as const;
 

@@ -9,6 +9,7 @@ import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold'
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { useAppRouter } from '../shell/use-app-router';
 import { buildIntakeCalc } from './intake-preview';
+import { buildSafety } from './intake-safety';
 import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
 import { blankIntake, intakeStepName, type IntakeStep, type IntakeValues } from './intake-values';
 import { buildWorking } from './intake-working';
@@ -61,6 +62,7 @@ export const useIntakeScreen = () => {
   const today = useMemo(() => (mounted ? new Date() : null), [mounted]);
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const working = buildWorking(values, calc, prefs);
+  const safety = today === null ? [] : buildSafety(values, calc, today);
 
   // The pinned working takes its fill once the page has scrolled 4 px (5.5, 7.12); the phone only.
   const [stuck, setStuck] = useState(false);
@@ -154,6 +156,7 @@ export const useIntakeScreen = () => {
     today,
     calc,
     working,
+    safety,
     stuck: stuck && !desktop,
     open,
     toggleOpen: () => setOpen((o) => !o),

@@ -7,6 +7,7 @@ import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { formatBodyWeight } from '../../lib/format/units';
 import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
+import { IntakeBanners } from './intake-banners';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { IntakeIcon } from './intake-icon';
@@ -19,8 +20,8 @@ const GOALS = GOAL_PRESET_OPTIONS.map((o) => ({ id: o.value, label: o.label }));
 
 /**
  * Step 3, Goal and safety (design 4): the Goal part (shared 9.42 with the intake's differences, 5.8) holding the
- * goal choice, Target weight and the "Hold at" chip; then Medical, its conditions and switches. The safety banners
- * arrive in their own pull request.
+ * goal choice, Target weight and the "Hold at" chip; the safety banners (5.10); then Medical, its conditions and
+ * switches.
  */
 export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
   const v = m.values;
@@ -99,6 +100,7 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
           </span>
         }
       />
+      <IntakeBanners items={m.safety} />
       <GdWellSection glyph={<IntakeIcon name="heart" size={14} stroke={2.2} />} title="Medical">
         <span className="f">
           <label className="ta">

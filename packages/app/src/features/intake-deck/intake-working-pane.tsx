@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdRoll } from '@gymos/ui';
 import { IntakeIcon } from './intake-icon';
+import { IntakeSafetyLines } from './intake-safety-lines';
 import { IntakeWorkingLine } from './intake-working-line';
 import type { IntakeModel } from './use-intake-screen';
 
@@ -62,6 +63,7 @@ export const IntakeWorkingPane = ({ m }: { m: IntakeModel }) => {
                 <IntakeWorkingLine key={LINE_KEYS[i]} m={m} line={line} />
               ))}
             </span>
+            <IntakeSafetyLines items={m.safety} />
           </span>
         </span>
       </GlassDeckSurface>

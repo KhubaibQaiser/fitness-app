@@ -5,10 +5,12 @@ import { DateField } from '@gymos/ui';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { useDobBounds } from '../client-onboarding/use-dob-bounds';
+import { IntakeBanners } from './intake-banners';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { IntakeIcon } from './intake-icon';
 import { choiceTarget, pickOption } from './intake-pick';
+import { UNDER_16 } from './intake-safety';
 import type { IntakeModel } from './use-intake-screen';
 
 const SEXES = [
@@ -81,6 +83,7 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
           </span>
         </span>
       </GdWellSection>
+      <IntakeBanners items={m.safety.filter((s) => s.key === UNDER_16.key)} />
       <GdWellSection glyph={<IntakeIcon name="chat" size={14} stroke={2.2} />} title="Contact">
         <span className="x">
           <IntakeField

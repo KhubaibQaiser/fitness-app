@@ -172,6 +172,16 @@ export const intakeWebCss = (): string => {
     `${T} .adh .knob::after{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--gd-on-lens);}` +
     `${T} .adh.unset .knob{opacity:0;scale:.5;}${T} .adh.unset .fill{opacity:0;}` +
     `${T} .adh:has(button:active) .knob{scale:1.14;}` +
+    // The safety banners (5.10): alert wells in the state's colour that drop in (7.7); the safety lines under the
+    // working (5.5) rise in as a changed small line does.
+    `${T} .ban{display:grid;gap:8px;overflow:hidden;}${T} .ban:empty{display:none;}` +
+    `${T} .bn{display:flex;gap:8px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--c) 62%,transparent);font:400 14px/20px var(--f-ui);color:var(--gd-ink);text-wrap:pretty;animation:gd-intake-drop var(--t-move) ${OUT};}` +
+    `${T} .bn .i{color:var(--c);margin-top:2px;}` +
+    `${T} .bn b{display:block;color:var(--c);font-weight:650;}` +
+    `${T} .lines{display:grid;gap:4px;margin-top:10px;}` +
+    `${T} .kind{display:inline-flex;align-items:flex-start;gap:6px;font:650 14px/20px var(--f-ui);color:var(--c);animation:gd-intake-line var(--t-lay) var(--sp-lay);}` +
+    `${T} .kind .i{margin-top:2px;}` +
+    `@keyframes gd-intake-line{from{opacity:0;transform:translateY(6px)}}` +
     // The review's rows (5.12).
     `${T} .kv{list-style:none;padding:0;margin:0;}` +
     `${T} .kv li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font:400 14px/20px var(--f-ui);border-top:1px solid var(--gd-rule);}` +
