@@ -4,9 +4,8 @@ const PIN_GAP = 12;
 /**
  * Native: whether the results pane takes its pinned state, from the scroll offset and the plate's bottom in the
  * scroll content's coordinates (`onLayout`'s y + height), as web's `toolsPaneStuck` reads the DOM. Never without a
- * plate (the error state). A worklet, so the pinned fill can follow the scroll on the UI thread.
+ * plate (the error state). The screen calls it from the scroll view's `onScroll`, on the JS thread.
  */
 export const toolsPinned = (scrollY: number, plateBottom: number | null): boolean => {
-  'worklet';
   return plateBottom !== null && scrollY > plateBottom + PIN_GAP;
 };
