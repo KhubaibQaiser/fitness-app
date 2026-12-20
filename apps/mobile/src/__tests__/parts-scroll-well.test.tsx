@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { DeviceEventEmitter, Text, type KeyboardEvent } from 'react-native';
+import { DeviceEventEmitter, RefreshControl, Text, type KeyboardEvent } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GdScreenScroll } from '@gymos/app/glass-deck/gd-screen-scroll.native';
 import { GdWellSection } from '@gymos/app/glass-deck/gd-well-section.native';
@@ -86,6 +86,26 @@ describe('GdScreenScroll on native (shared 9.33, O409 Q8)', () => {
     expect(content()).toEqual([undefined, { paddingBottom: 8 }]);
     await keyboard('keyboardWillHide');
     expect(content()).toEqual([undefined, { paddingBottom: SAFE_B + 96 }]);
+  });
+
+  it('passes a refresh control straight to the scroll view, and has none by default', async () => {
+    const { rerender } = await render(
+      wrap(
+        <GdScreenScroll>
+          <Text>row</Text>
+        </GdScreenScroll>,
+      ),
+    );
+    expect(propOf('refreshControl')).toBeUndefined();
+    const control = <RefreshControl refreshing={false} onRefresh={() => undefined} />;
+    await rerender(
+      wrap(
+        <GdScreenScroll refreshControl={control}>
+          <Text>row</Text>
+        </GdScreenScroll>,
+      ),
+    );
+    expect(propOf('refreshControl')).toBe(control);
   });
 
   it('a bar or none scroller leaves the keyboard to the screen', async () => {
