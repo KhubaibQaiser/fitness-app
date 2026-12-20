@@ -86,17 +86,22 @@ export const useClientsNativeScreen = (
     const id = live.current.m.onRow(index);
     if (id !== null) tapped.current = id;
   }, []);
-  // The push covers the roster: its client is the open page. After the landing fallback has brought the list
-  // back (the model no longer away), a late push is not the model's open page.
+  // The push covers the roster: its client is the open page. React Navigation emits the blur as the push starts,
+  // before the roster has rendered the tap (seen on the simulator), so the blur cannot ask the model whether it
+  // is still away.
   useEffect(
     () =>
       onScreenBlur(() => {
         const id = tapped.current;
         tapped.current = null;
-        if (id !== null && live.current.m.away) setOpenId(id);
+        if (id !== null) setOpenId(id);
       }),
     [onScreenBlur],
   );
+  // The model is back with no open page (its landing fallback ran): a push that lands later is not its open page.
+  useEffect(() => {
+    if (!m.away) tapped.current = null;
+  }, [m.away]);
   const onRetry = useCallback(
     (index: number) => clientsFailedAt(index, live.current.m.roster.failedPages).retry?.(),
     [],
