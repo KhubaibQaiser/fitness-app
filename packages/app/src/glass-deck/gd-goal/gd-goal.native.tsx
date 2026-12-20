@@ -4,11 +4,11 @@ import type { GoalPreset, GoalRate } from '@gymos/core/nutrition';
 import { GdIcon } from '@gymos/ui';
 import { GOAL_PRESET_OPTIONS, GOAL_RATE_OPTIONS } from '../../lib/goal-options';
 import { rateFromSliderKcal } from '../../lib/pace-control';
+import { GdLoadingBlock } from '../gd-loading-block.native';
 import { GdSegmented } from '../gd-segmented';
 import { GdSlider } from '../gd-slider/gd-slider';
 import { GdWellSection } from '../gd-well-section';
 import type { GdGoalProps as WebProps } from './gd-goal';
-import { GdLoadingBlock } from './gd-loading-block.native';
 import { useGdGoalLook } from './use-gd-goal-look.native';
 
 const GOALS = GOAL_PRESET_OPTIONS.map((o) => ({ id: o.value, label: o.label }));

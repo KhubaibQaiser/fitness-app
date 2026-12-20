@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Text, View } from 'react-native';
-import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
+import { GdLoadingBlock } from '../../glass-deck/gd-loading-block.native';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ToolsNativeField } from './tools-native-field.native';

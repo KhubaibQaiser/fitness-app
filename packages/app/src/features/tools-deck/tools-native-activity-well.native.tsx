@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
+import { GdLoadingBlock } from '../../glass-deck/gd-loading-block.native';
 import { GdSlider } from '../../glass-deck/gd-slider/gd-slider';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ACTIVITY_OPTIONS } from '../../lib/activity-levels';

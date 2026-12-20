@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GdRoll } from '@gymos/ui';
-import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
+import { GdLoadingBlock } from '../../glass-deck/gd-loading-block.native';
 import { ToolsNativeHeroLine } from './tools-native-hero-line.native';
 import { TOOLS_DASH } from './tools-results';
 import type { ToolsNativeLook } from './use-tools-native-look.native';

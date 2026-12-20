@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react';
 import type { LayoutChangeEvent, TextStyle, ViewStyle } from 'react-native';
 import {
   Easing,
+  interpolate,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -18,7 +18,7 @@ import { gdText } from '../gd-text';
 import { gdGoalEnds, gdGoalHelper } from './gd-goal-copy';
 
 /** The icon's one pop: up to 1.16 at 35% of 420 ms, then back (shared 9.42, web's keyframes). */
-const POP = { scale: 1.16, upMs: Math.round(GD_MS.release * 0.35) } as const;
+const POP = { scale: 1.16, at: 0.35 } as const;
 /** The app picks the reduced motion itself (10.6), so Reanimated must not cut it again for the system setting. */
 const OWN = ReduceMotion.Never;
 /** CSS `ease` (10.2): web's `.ch` opacity transition names no curve. */
@@ -58,18 +58,14 @@ export const useGdGoalLook = ({
     if (helper.tone === null || before !== null || reduced) return;
     open.value = 0;
     open.value = withSpring(1, { ...GD_SPRINGS.layout, reduceMotion: OWN });
-    pop.value = withSequence(
-      withTiming(POP.scale, {
-        duration: POP.upMs,
-        easing: Easing.out(Easing.quad),
-        reduceMotion: OWN,
-      }),
-      withTiming(1, {
-        duration: GD_MS.release - POP.upMs,
-        easing: Easing.out(Easing.quad),
-        reduceMotion: OWN,
-      }),
-    );
+    // One progress over 420 ms on the control curve, mapped through the keyframes (shared 10.10, the second kind):
+    // web's one Web Animation with `gdSpringEasing('control')`; `controlFallback` is 10.1's stand-in for it.
+    pop.value = 0;
+    pop.value = withTiming(1, {
+      duration: GD_MS.release,
+      easing: Easing.bezier(...GD_BEZIER.controlFallback),
+      reduceMotion: OWN,
+    });
   }, [helper.tone, reduced, open, pop]);
   useEffect(() => {
     const fade = {
@@ -84,7 +80,9 @@ export const useGdGoalLook = ({
     height: measured.value * open.value,
     opacity: open.value,
   }));
-  const icon = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  const icon = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(pop.value, [0, POP.at, 1], [1, POP.scale, 1]) }],
+  }));
   const paceStyle = useAnimatedStyle(() => ({ opacity: paceDim.value }));
   const endsStyle = useAnimatedStyle(() => ({ opacity: endsDim.value }));
   const small: TextStyle = { ...gdText('fieldHelper', 'phone'), color: c.ink2 };

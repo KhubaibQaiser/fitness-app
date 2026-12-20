@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, TextInput, View, type TextStyle } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GD_FORM } from '@gymos/ui';
 import { GdFieldMessage } from './gd-field-message';
@@ -83,7 +83,7 @@ export const GdField = ({
                 importantForAccessibility="no"
                 style={{
                   color: f.c.flag,
-                  fontWeight: String(field.asterisk.weight) as TextStyle['fontWeight'],
+                  fontWeight: field.asterisk.weight,
                   marginStart: field.asterisk.gap,
                 }}
               >
@@ -117,7 +117,8 @@ export const GdField = ({
             accessibilityLabel={unit === undefined ? label : `${label}${unit.spoken}`}
             aria-invalid={f.invalid}
             {...(required ? { 'aria-required': true } : {})}
-            accessibilityHint={f.error ?? f.helper}
+            // A grouped field has no message of its own: its group's line speaks for it (9.37).
+            {...(group === undefined ? { accessibilityHint: f.error ?? f.helper } : {})}
             value={value}
             onChangeText={onChangeText}
             onFocus={f.onFocus}

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Text, View } from 'react-native';
 import type { EntryExitAnimationFunction } from 'react-native-reanimated';
-import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
+import { GdLoadingBlock } from '../../glass-deck/gd-loading-block.native';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { MACRO_PRESETS, type MacroPresetId } from '../../lib/macro-split';
