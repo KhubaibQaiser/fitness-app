@@ -8,6 +8,7 @@ import {
   clientsPlateHold,
 } from './clients-native-list';
 import { clientsFailedAt } from './clients-pages';
+import { useClientsNativeMotion } from './use-clients-native-motion.native';
 import { useClientsScreen } from './use-clients-screen';
 
 /**
@@ -44,6 +45,9 @@ export const useClientsNativeScreen = () => {
     (index: number) => clientsFailedAt(index, live.current.roster.failedPages).retry?.(),
     [],
   );
+  const onDown = useCallback((index: number) => live.current.onRowDown(index), []);
+  const onUp = useCallback(() => live.current.onRowUp(), []);
+  const motion = useClientsNativeMotion(m);
   useEffect(() => {
     if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
   }, [m.say]);
@@ -55,6 +59,9 @@ export const useClientsNativeScreen = () => {
     data,
     onRow,
     onRetry,
+    onDown,
+    onUp,
+    motion,
     getItemLayout: (_data: ArrayLike<number> | null | undefined, index: number) =>
       clientsNativeItem(m.layout, index),
     keyExtractor: (index: number) => clientsNativeKey(index, m.rowAt(index)),
