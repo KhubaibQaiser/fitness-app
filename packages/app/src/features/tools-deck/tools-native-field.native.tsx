@@ -1,6 +1,6 @@
-import { View } from 'react-native';
 import { GdField } from '../../glass-deck/gd-field';
 import type { ToolsFieldId } from './tools-fields';
+import { ToolsNativeSk } from './tools-native-sk.native';
 import type { ToolsModel } from './use-tools-screen';
 
 const SPOKEN: Record<string, string> = { yr: 'years', ft: 'feet', in: 'inches' };
@@ -27,7 +27,11 @@ export const ToolsNativeField = ({
   /** In the four-field row (height in feet and inches): `flex-basis: 40%`. */
   quarter?: boolean;
 }) => (
-  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: quarter ? '40%' : 92, minWidth: 0 }}>
+  <ToolsNativeSk
+    loading={m.loading}
+    radius={16}
+    style={{ flexGrow: 1, flexShrink: 1, flexBasis: quarter ? '40%' : 92, minWidth: 0 }}
+  >
     <GdField
       id={`tools-${id}`}
       label={label}
@@ -38,5 +42,5 @@ export const ToolsNativeField = ({
       group={{ invalid: m.bad.includes(id), lineId }}
       input={{ inputMode: numeric ? 'numeric' : 'decimal', autoComplete: 'off' }}
     />
-  </View>
+  </ToolsNativeSk>
 );

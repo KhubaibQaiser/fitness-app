@@ -5,6 +5,7 @@ import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { MACRO_PRESETS, type MacroPresetId } from '../../lib/macro-split';
 import { ToolsNativeField } from './tools-native-field.native';
 import { ToolsNativeGroupLine } from './tools-native-group-line.native';
+import { ToolsNativeSk } from './tools-native-sk.native';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
 import type { ToolsModel } from './use-tools-screen';
 
@@ -18,21 +19,25 @@ export const ToolsNativeMacroWells = ({ m, look }: { m: ToolsModel; look: ToolsN
   return (
     <>
       <GdWellSection icon="food" title="Split">
-        <GdSegmented
-          variant="section"
-          label="Macro split"
-          equal
-          buttonPadX={6}
-          labelSize={13}
-          items={PRESETS}
-          value={m.macro}
-          onChange={(id) => {
-            if (isPreset(id)) m.setMacro(id);
-          }}
-        />
-        <Text style={[look.value, { marginTop: 10 }]}>
-          {m.macros.label} <Text style={look.valueSecond}>· {m.macros.detail}</Text>
-        </Text>
+        <ToolsNativeSk loading={m.loading} radius={17}>
+          <GdSegmented
+            variant="section"
+            label="Macro split"
+            equal
+            buttonPadX={6}
+            labelSize={13}
+            items={PRESETS}
+            value={m.macro}
+            onChange={(id) => {
+              if (isPreset(id)) m.setMacro(id);
+            }}
+          />
+        </ToolsNativeSk>
+        <ToolsNativeSk loading={m.loading} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
+          <Text style={look.value}>
+            {m.macros.label} <Text style={look.valueSecond}>· {m.macros.detail}</Text>
+          </Text>
+        </ToolsNativeSk>
       </GdWellSection>
       <GdWellSection icon="bolt" title="Calories">
         <View style={{ flexDirection: 'row' }}>
@@ -46,7 +51,9 @@ export const ToolsNativeMacroWells = ({ m, look }: { m: ToolsModel; look: ToolsN
           />
         </View>
         <ToolsNativeGroupLine look={look} id={lineId} text={m.groupError} reduced={m.reduced} />
-        <Text style={look.helper}>{m.macros.perGramLine}</Text>
+        <ToolsNativeSk loading={m.loading} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
+          <Text style={[look.helper, { marginTop: 0 }]}>{m.macros.perGramLine}</Text>
+        </ToolsNativeSk>
       </GdWellSection>
     </>
   );

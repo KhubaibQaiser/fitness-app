@@ -4,6 +4,7 @@ import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ToolsNativeField } from './tools-native-field.native';
 import { ToolsNativeGroupLine } from './tools-native-group-line.native';
+import { ToolsNativeSk } from './tools-native-sk.native';
 import { ToolsNativeUnitsLine } from './tools-native-units-line.native';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
 import type { ToolsModel } from './use-tools-screen';
@@ -93,18 +94,20 @@ export const ToolsNativeBodyWell = ({
           }
         >
           <Text style={look.rowLabel}>Sex</Text>
-          <GdSegmented
-            variant="section"
-            label="Sex"
-            equal={m.narrow}
-            buttonPadX={m.narrow ? 6 : 12}
-            labelSize={13}
-            items={SEXES}
-            value={m.sex}
-            onChange={(id) => {
-              if (isSex(id)) m.setSex(id);
-            }}
-          />
+          <ToolsNativeSk loading={m.loading} radius={17}>
+            <GdSegmented
+              variant="section"
+              label="Sex"
+              equal={m.narrow}
+              buttonPadX={m.narrow ? 6 : 12}
+              labelSize={13}
+              items={SEXES}
+              value={m.sex}
+              onChange={(id) => {
+                if (isSex(id)) m.setSex(id);
+              }}
+            />
+          </ToolsNativeSk>
         </View>
       ) : null}
       <ToolsNativeUnitsLine look={look} units={m.units} />

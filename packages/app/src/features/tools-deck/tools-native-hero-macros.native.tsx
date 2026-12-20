@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { GdRoll } from '@gymos/ui';
 import { ToolsNativeMacroBar } from './tools-native-macro-bar.native';
+import { ToolsNativeSk } from './tools-native-sk.native';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
 import type { ToolsModel } from './use-tools-screen';
 
@@ -27,7 +28,10 @@ export const ToolsNativeHeroMacros = ({ m, look }: { m: ToolsModel; look: ToolsN
                 : { flex: 1, minWidth: 0 }
             }
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <ToolsNativeSk
+              loading={m.loading}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            >
               <View
                 style={{
                   width: 8,
@@ -38,17 +42,30 @@ export const ToolsNativeHeroMacros = ({ m, look }: { m: ToolsModel; look: ToolsN
                 }}
               />
               <Text style={look.label}>{p.name}</Text>
-            </View>
-            {long ? <Text style={[look.line, { flex: 1 }]}>{p.share}%</Text> : null}
-            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+            </ToolsNativeSk>
+            {long ? (
+              <ToolsNativeSk loading={m.loading} style={{ flex: 1 }}>
+                <Text style={look.line}>{p.share}%</Text>
+              </ToolsNativeSk>
+            ) : null}
+            <ToolsNativeSk
+              loading={m.loading}
+              style={{ flexDirection: 'row', alignItems: 'baseline' }}
+            >
               <GdRoll value={p.grams} style={look.figureSmall} lineHeight={28} ready={!m.loading} />
               {m.macros.empty ? null : <Text style={look.unit}> g</Text>}
-            </View>
-            {long ? null : <Text style={look.line}>{p.share}%</Text>}
+            </ToolsNativeSk>
+            {long ? null : (
+              <ToolsNativeSk loading={m.loading}>
+                <Text style={look.line}>{p.share}%</Text>
+              </ToolsNativeSk>
+            )}
           </View>
         ))}
       </View>
-      <ToolsNativeMacroBar look={look} shares={parts.map((p) => p.share)} reduced={m.reduced} />
+      <ToolsNativeSk loading={m.loading}>
+        <ToolsNativeMacroBar look={look} shares={parts.map((p) => p.share)} reduced={m.reduced} />
+      </ToolsNativeSk>
     </View>
   );
 };
