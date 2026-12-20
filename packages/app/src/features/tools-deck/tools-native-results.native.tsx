@@ -64,7 +64,8 @@ export const ToolsNativeResults = ({ m, stuck }: { m: ToolsModel; stuck: boolean
               accessibilityLabel={m.open ? 'Hide the working' : 'Show the working'}
               accessibilityState={{ expanded: m.open }}
               onPress={m.toggleOpen}
-              style={{ width: 44, height: 44 }}
+              // Hidden while loading (state 1).
+              style={{ width: 44, height: 44, opacity: m.loading ? 0 : 1 }}
               contentStyle={{
                 width: 44,
                 height: 44,

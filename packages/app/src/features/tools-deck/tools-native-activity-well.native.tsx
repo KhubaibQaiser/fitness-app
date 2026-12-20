@@ -1,8 +1,8 @@
 import { Text } from 'react-native';
+import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
 import { GdSlider } from '../../glass-deck/gd-slider/gd-slider';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ACTIVITY_OPTIONS } from '../../lib/activity-levels';
-import { ToolsNativeSk } from './tools-native-sk.native';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
 import type { ToolsModel } from './use-tools-screen';
 
@@ -17,12 +17,12 @@ export const ToolsNativeActivityWell = ({ m, look }: { m: ToolsModel; look: Tool
   const level = ACTIVITY_OPTIONS[i] ?? ACTIVITY_OPTIONS[2];
   return (
     <GdWellSection icon="bolt" title="Activity">
-      <ToolsNativeSk loading={m.loading} style={{ alignSelf: 'flex-start' }}>
+      <GdLoadingBlock loading={m.loading} style={{ alignSelf: 'flex-start' }}>
         <Text style={look.value}>
           {level?.label} <Text style={look.valueSecond}>× {level?.value}</Text>
         </Text>
-      </ToolsNativeSk>
-      <ToolsNativeSk loading={m.loading}>
+      </GdLoadingBlock>
+      <GdLoadingBlock loading={m.loading}>
         <GdSlider
           name="Activity level"
           min={0}
@@ -36,11 +36,11 @@ export const ToolsNativeActivityWell = ({ m, look }: { m: ToolsModel; look: Tool
             if (next !== undefined) m.setActivity(next.value);
           }}
         />
-      </ToolsNativeSk>
-      <ToolsNativeSk loading={m.loading} style={look.endsRow}>
+      </GdLoadingBlock>
+      <GdLoadingBlock loading={m.loading} style={look.endsRow}>
         <Text style={look.ends}>Sedentary</Text>
         <Text style={look.ends}>Athlete</Text>
-      </ToolsNativeSk>
+      </GdLoadingBlock>
     </GdWellSection>
   );
 };

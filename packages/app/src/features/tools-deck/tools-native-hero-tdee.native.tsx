@@ -1,8 +1,8 @@
 import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GdRoll } from '@gymos/ui';
+import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
 import { ToolsNativeHeroLine } from './tools-native-hero-line.native';
-import { ToolsNativeSk } from './tools-native-sk.native';
 import { TOOLS_DASH } from './tools-results';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
 import type { useToolsNativeResults } from './use-tools-native-results.native';
@@ -27,17 +27,17 @@ export const ToolsNativeHeroTdee = ({
   return (
     <>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <ToolsNativeSk loading={m.loading}>
+        <GdLoadingBlock loading={m.loading}>
           <Text style={look.label}>Target</Text>
-        </ToolsNativeSk>
-        <ToolsNativeSk
+        </GdLoadingBlock>
+        <GdLoadingBlock
           loading={m.loading}
           style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' }}
         >
           <GdRoll value={t.target} style={look.figure} lineHeight={32} ready={ready} />
           {t.target === TOOLS_DASH ? null : <Text style={look.unit}> kcal a day</Text>}
-        </ToolsNativeSk>
-        <ToolsNativeSk loading={m.loading}>
+        </GdLoadingBlock>
+        <GdLoadingBlock loading={m.loading}>
           <ToolsNativeHeroLine
             look={look}
             text={t.line.text}
@@ -45,7 +45,7 @@ export const ToolsNativeHeroTdee = ({
             tone={t.line.tone}
             reduced={m.reduced}
           />
-        </ToolsNativeSk>
+        </GdLoadingBlock>
       </View>
       <Animated.View testID="tools-side" style={[{ flexShrink: 0, gap: 4 }, sideStyle]}>
         {t.side.map((s) => (
@@ -59,9 +59,9 @@ export const ToolsNativeHeroTdee = ({
             }}
           >
             <Text style={look.sideLabel}>{s.label}</Text>
-            <ToolsNativeSk loading={m.loading}>
+            <GdLoadingBlock loading={m.loading}>
               <GdRoll value={s.value} style={look.sideValue} lineHeight={20} ready={ready} />
-            </ToolsNativeSk>
+            </GdLoadingBlock>
           </View>
         ))}
       </Animated.View>

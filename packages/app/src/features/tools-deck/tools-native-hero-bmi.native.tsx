@@ -1,8 +1,8 @@
 import { Text, View } from 'react-native';
 import { GdRoll } from '@gymos/ui';
+import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
 import { ToolsNativeBmiScale } from './tools-native-bmi-scale.native';
 import { ToolsNativeHeroLine } from './tools-native-hero-line.native';
-import { ToolsNativeSk } from './tools-native-sk.native';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
 import type { ToolsModel } from './use-tools-screen';
 
@@ -12,13 +12,13 @@ export const ToolsNativeHeroBmi = ({ m, look }: { m: ToolsModel; look: ToolsNati
   const ready = !m.loading;
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <ToolsNativeSk loading={m.loading}>
+      <GdLoadingBlock loading={m.loading}>
         <Text style={look.label}>BMI</Text>
-      </ToolsNativeSk>
-      <ToolsNativeSk loading={m.loading} style={{ alignSelf: 'flex-start' }}>
+      </GdLoadingBlock>
+      <GdLoadingBlock loading={m.loading} style={{ alignSelf: 'flex-start' }}>
         <GdRoll value={b.value} style={look.figure} lineHeight={32} ready={ready} />
-      </ToolsNativeSk>
-      <ToolsNativeSk loading={m.loading}>
+      </GdLoadingBlock>
+      <GdLoadingBlock loading={m.loading}>
         <ToolsNativeHeroLine
           look={look}
           icon={b.look?.icon ?? null}
@@ -36,10 +36,10 @@ export const ToolsNativeHeroBmi = ({ m, look }: { m: ToolsModel; look: ToolsNati
             ready={ready}
           />
         </ToolsNativeHeroLine>
-      </ToolsNativeSk>
-      <ToolsNativeSk loading={m.loading}>
+      </GdLoadingBlock>
+      <GdLoadingBlock loading={m.loading}>
         <ToolsNativeBmiScale look={look} marker={b.marker} reduced={m.reduced} />
-      </ToolsNativeSk>
+      </GdLoadingBlock>
     </View>
   );
 };

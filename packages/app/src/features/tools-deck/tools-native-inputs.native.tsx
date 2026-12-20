@@ -42,6 +42,7 @@ export const ToolsNativeInputs = ({ m, look }: { m: ToolsModel; look: ToolsNativ
             weightUnit={m.units.weight}
             emptyHint="Enter weight, height and age to set a calorie target."
             desktop={false}
+            loading={m.loading}
           />
         </>
       ) : null}

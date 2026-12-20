@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { GdRoll } from '@gymos/ui';
+import { GdLoadingBlock } from '../../glass-deck/gd-goal/gd-loading-block.native';
 import { ToolsNativeMacroBar } from './tools-native-macro-bar.native';
-import { ToolsNativeSk } from './tools-native-sk.native';
 import type { ToolsNativeLook } from './use-tools-native-look.native';
 import type { ToolsModel } from './use-tools-screen';
 
@@ -28,7 +28,7 @@ export const ToolsNativeHeroMacros = ({ m, look }: { m: ToolsModel; look: ToolsN
                 : { flex: 1, minWidth: 0 }
             }
           >
-            <ToolsNativeSk
+            <GdLoadingBlock
               loading={m.loading}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
             >
@@ -42,30 +42,30 @@ export const ToolsNativeHeroMacros = ({ m, look }: { m: ToolsModel; look: ToolsN
                 }}
               />
               <Text style={look.label}>{p.name}</Text>
-            </ToolsNativeSk>
+            </GdLoadingBlock>
             {long ? (
-              <ToolsNativeSk loading={m.loading} style={{ flex: 1 }}>
+              <GdLoadingBlock loading={m.loading} style={{ flex: 1 }}>
                 <Text style={look.line}>{p.share}%</Text>
-              </ToolsNativeSk>
+              </GdLoadingBlock>
             ) : null}
-            <ToolsNativeSk
+            <GdLoadingBlock
               loading={m.loading}
               style={{ flexDirection: 'row', alignItems: 'baseline' }}
             >
               <GdRoll value={p.grams} style={look.figureSmall} lineHeight={28} ready={!m.loading} />
               {m.macros.empty ? null : <Text style={look.unit}> g</Text>}
-            </ToolsNativeSk>
+            </GdLoadingBlock>
             {long ? null : (
-              <ToolsNativeSk loading={m.loading}>
+              <GdLoadingBlock loading={m.loading}>
                 <Text style={look.line}>{p.share}%</Text>
-              </ToolsNativeSk>
+              </GdLoadingBlock>
             )}
           </View>
         ))}
       </View>
-      <ToolsNativeSk loading={m.loading}>
+      <GdLoadingBlock loading={m.loading}>
         <ToolsNativeMacroBar look={look} shares={parts.map((p) => p.share)} reduced={m.reduced} />
-      </ToolsNativeSk>
+      </GdLoadingBlock>
     </View>
   );
 };

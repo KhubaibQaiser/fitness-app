@@ -31,6 +31,12 @@ export type GdGoalProps = {
   emptyHint: string;
   /** From 1024: the choices at 14 px and the value line at 16 (shared 9.42). */
   desktop: boolean;
+  /**
+   * The screen is loading (Tools state 1): the choices, value line, slider, ends and helper breathe in their own
+   * boxes. Native draws it; web's screen does it from its stylesheet (`tools-web-css.ts`, `.loading .gd-well`),
+   * so the web part reads nothing here.
+   */
+  loading?: boolean;
 };
 
 /**
