@@ -70,6 +70,8 @@ export const authSubmit = async (d: AuthFlowDeps): Promise<void> => {
   const still = d.guard();
   const email = values.email.trim();
   let tokens: AuthTokens | null = null;
+  // Only the API's answers are inside the `try`: a fault of the app is not shown as a failed call.
+  let next = false;
   try {
     if (from === 'signin') tokens = await d.api.login(email, values.password);
     else if (from === 'signup') {
@@ -81,12 +83,11 @@ export const authSubmit = async (d: AuthFlowDeps): Promise<void> => {
         password: values.password,
         ...(joinCode.length > 0 ? { joinCode } : {}),
       });
-      if (still())
-        d.dispatch({ type: 'next', email, fine: d.pointerFine(), details: values, from });
+      next = true;
     } else if (from === 'code') tokens = await d.api.signupCoachConfirm(state.email, values.code);
     else if (from === 'forgot') {
       await d.api.forgotPassword(email);
-      if (still()) d.dispatch({ type: 'next', email, fine: d.pointerFine(), from });
+      next = true;
     } else {
       await d.api.resetPassword(state.email, values.code, values.password);
       try {
@@ -108,6 +109,17 @@ export const authSubmit = async (d: AuthFlowDeps): Promise<void> => {
     d.busy.current = false;
   }
   // Outside the `try`: a fault from here on is a fault of the app, not an answer of the API.
+  if (next) {
+    if (still())
+      d.dispatch({
+        type: 'next',
+        email,
+        fine: d.pointerFine(),
+        ...(from === 'signup' ? { details: values } : {}),
+        from,
+      });
+    return;
+  }
   if (tokens === null || !still()) return;
   try {
     d.dispatch({ type: 'succeeded', from });

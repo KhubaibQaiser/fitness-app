@@ -139,6 +139,18 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     expect(s.api.login).toHaveBeenCalledWith('coach@example.com', 'correct-horse');
     expect(s.world.state.phase).not.toBe('waiting');
   });
+  it('a fault of the app after a good answer is not taken for an API failure (#562 review N1)', async () => {
+    const s = screen(typed(initialAuthState('forgot'), { email: 'coach@example.com' }));
+    const fault = new Error('auth: forgot has no next step');
+    const dispatch = s.deps.dispatch;
+    s.deps.dispatch = (action) => {
+      if (action.type === 'next') throw fault;
+      dispatch(action);
+    };
+    await expect(authSubmit(s.deps)).rejects.toBe(fault);
+    expect(s.log).toEqual(['submit']);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
   it('a second submit while the first waits does nothing (two Enters in one frame)', async () => {
     const s = screen(signin);
     const pending = later<typeof tokens>();
