@@ -76,53 +76,52 @@ export const ClientsNativeRow = memo(function ClientsNativeRow(p: Props) {
             onTouchEnd: p.onUp,
             onTouchCancel: p.onUp,
           })}
-      style={[
-        {
-          marginHorizontal: CLIENTS_NATIVE_ROW_INSET,
-          opacity: p.slow ? CLIENTS_MOTION.slowAnswer.opacity : 1,
-        },
-        enterStyle,
-      ]}
+      style={{ marginHorizontal: CLIENTS_NATIVE_ROW_INSET }}
     >
-      {view !== null ? (
-        <GdListRow
-          name={view.name}
-          statusKind={view.kind}
-          statusText={view.statusText}
-          {...(view.figure === undefined ? {} : { figure: view.figure })}
-          layout={p.list}
-          onLens={p.onLens}
-          look={p.look}
-          arrive={p.arrive}
-          accessibilityLabel={view.label}
-          onPress={() => p.onRow(p.index)}
-        />
-      ) : !p.message ? (
-        <GdWaitingRow layout={p.list} still={p.still} />
-      ) : (
-        <View
-          style={{
-            height: gdRowHeight(p.list),
-            paddingHorizontal: GD_LIST.row.padEnd,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-          }}
-        >
-          <Text role="status" style={[clientsText(13, 400), { color: c.ink2 }]}>
-            {CLIENTS_WORDS.moreFailed}
-          </Text>
-          <GdPressable
-            role="button"
-            onPress={() => p.onRetry(p.index)}
-            hitSlopY={12}
-            contentStyle={{ borderRadius: 8 }}
+      {/* The entrance's and the slow answer's opacity sit inside, so they never override the arrival's own. */}
+      <Animated.View
+        style={[{ opacity: p.slow ? CLIENTS_MOTION.slowAnswer.opacity : 1 }, enterStyle]}
+      >
+        {view !== null ? (
+          <GdListRow
+            name={view.name}
+            statusKind={view.kind}
+            statusText={view.statusText}
+            {...(view.figure === undefined ? {} : { figure: view.figure })}
+            layout={p.list}
+            onLens={p.onLens}
+            look={p.look}
+            arrive={p.arrive}
+            accessibilityLabel={view.label}
+            onPress={() => p.onRow(p.index)}
+          />
+        ) : !p.message ? (
+          <GdWaitingRow layout={p.list} still={p.still} />
+        ) : (
+          <View
+            style={{
+              height: gdRowHeight(p.list),
+              paddingHorizontal: GD_LIST.row.padEnd,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
           >
-            <Text style={[clientsText(13, 500), { color: c.inkSky }]}>{CLIENTS_WORDS.retry}</Text>
-          </GdPressable>
-        </View>
-      )}
+            <Text role="status" style={[clientsText(13, 400), { color: c.ink2 }]}>
+              {CLIENTS_WORDS.moreFailed}
+            </Text>
+            <GdPressable
+              role="button"
+              onPress={() => p.onRetry(p.index)}
+              hitSlopY={12}
+              contentStyle={{ borderRadius: 8 }}
+            >
+              <Text style={[clientsText(13, 500), { color: c.inkSky }]}>{CLIENTS_WORDS.retry}</Text>
+            </GdPressable>
+          </View>
+        )}
+      </Animated.View>
     </Animated.View>
   );
 });
