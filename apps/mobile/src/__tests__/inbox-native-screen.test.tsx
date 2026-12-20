@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -24,9 +24,10 @@ jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual<typeof Reanimated>('react-native-reanimated');
   return {
     ...actual,
-    LayoutAnimationConfig: (props: { children: ReactNode }) => {
+    // The real component renders; the spy only reads what it is given.
+    LayoutAnimationConfig: (props: { children: ReactNode; skipExiting?: boolean }) => {
       mockConfig(props);
-      return props.children;
+      return <actual.LayoutAnimationConfig {...props} />;
     },
   };
 });
@@ -182,5 +183,8 @@ describe('native Inbox', () => {
     await render(frame(1));
     expect(mockConfig).toHaveBeenCalled();
     expect(mockConfig.mock.calls.at(-1)?.[0]).toMatchObject({ skipExiting: true });
+    // One host child: with several, Reanimated wraps each in a `skipExiting` config of its own, and a
+    // single row leaving in a re-flow would lose its exit (B6).
+    expect(Children.count(mockConfig.mock.calls.at(-1)?.[0].children)).toBe(1);
   });
 });

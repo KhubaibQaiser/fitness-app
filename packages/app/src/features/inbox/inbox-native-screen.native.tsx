@@ -82,40 +82,43 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
               >
                 <InboxNativeLens box={lensBox} reduced={m.reduced} />
                 {/* A tab return mounts a new set of rows: the old set goes without an exit (the entrance
-                    replaces it), which `skipExiting` does when this config unmounts
+                    replaces it), which `skipExiting` does when this config unmounts. It takes one host child: with several, Reanimated wraps
+                    each in a `skipExiting` config of its own and a single row's exit would be skipped too
                     (https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/layout-animation-config). */}
                 <LayoutAnimationConfig key={entranceKey} skipExiting>
-                  {m.drawn.map((e, position) =>
-                    e.type === 'label' ? (
-                      <InboxNativeLabel
-                        key={e.key}
-                        text={e.text}
-                        c={m.c}
-                        reduced={m.reduced}
-                        entering={enteringOf(position)}
-                      />
-                    ) : (
-                      <InboxNativeRow
-                        key={e.key}
-                        n={e.notice}
-                        index={e.index}
-                        count={m.rowCount}
-                        c={m.c}
-                        look={m.look}
-                        offline={m.offline}
-                        reduced={m.reduced}
-                        delay={m.delays.get(e.notice.id) ?? 0}
-                        entering={enteringOf(position)}
-                        onOpen={onOpen}
-                        onMark={onMark}
-                        onSwipeMark={onSwipeMark}
-                        onSwiped={onSwiped}
-                        onDown={onDown}
-                        onUp={onUp}
-                        onBox={onBox}
-                      />
-                    ),
-                  )}
+                  <View>
+                    {m.drawn.map((e, position) =>
+                      e.type === 'label' ? (
+                        <InboxNativeLabel
+                          key={e.key}
+                          text={e.text}
+                          c={m.c}
+                          reduced={m.reduced}
+                          entering={enteringOf(position)}
+                        />
+                      ) : (
+                        <InboxNativeRow
+                          key={e.key}
+                          n={e.notice}
+                          index={e.index}
+                          count={m.rowCount}
+                          c={m.c}
+                          look={m.look}
+                          offline={m.offline}
+                          reduced={m.reduced}
+                          delay={m.delays.get(e.notice.id) ?? 0}
+                          entering={enteringOf(position)}
+                          onOpen={onOpen}
+                          onMark={onMark}
+                          onSwipeMark={onSwipeMark}
+                          onSwiped={onSwiped}
+                          onDown={onDown}
+                          onUp={onUp}
+                          onBox={onBox}
+                        />
+                      ),
+                    )}
+                  </View>
                 </LayoutAnimationConfig>
               </View>
             </InboxNativeTray>
