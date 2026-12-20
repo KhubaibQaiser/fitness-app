@@ -23,12 +23,15 @@ jest.mock('solito/navigation', () => ({
 }));
 const mockMark = jest.fn();
 const mockRefetch = jest.fn(() => Promise.resolve());
-const mockList: { items: Notification[] | undefined } = { items: undefined };
+const mockList: { items: Notification[] | undefined; isError: boolean } = {
+  items: undefined,
+  isError: false,
+};
 jest.mock('@gymos/app/api', () => ({
   ...jest.requireActual<object>('@gymos/app/api'),
   useNotifications: () => ({
     data: mockList.items === undefined ? undefined : { items: mockList.items },
-    isError: false,
+    isError: mockList.isError,
     fetchStatus: 'idle',
     refetch: mockRefetch,
   }),
@@ -73,6 +76,7 @@ describe('native Inbox', () => {
     mockMark.mockClear();
     mockRefetch.mockClear();
     mockList.items = [notice({})];
+    mockList.isError = false;
   });
 
   it('draws the title, the plate and the notice', async () => {
@@ -108,5 +112,30 @@ describe('native Inbox', () => {
     expect(mockRefetch).not.toHaveBeenCalled();
     await view.rerender(frame(2));
     expect(mockRefetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits with the plate and breathing rows, and no notice, while the list loads (state 1)', async () => {
+    mockList.items = undefined;
+    await render(frame(1));
+    expect(screen.getByText('Needs action')).toBeTruthy();
+    expect(screen.queryByText('Ava Brooks')).toBeNull();
+    expect(screen.queryByText('Inbox clear')).toBeNull();
+    expect(screen.getByTestId('inbox-plate')).toHaveProp('aria-busy', true);
+  });
+
+  it('says the list did not load, with a retry, and draws no plate (O430)', async () => {
+    mockList.items = undefined;
+    mockList.isError = true;
+    await render(frame(1));
+    expect(screen.queryByTestId('inbox-plate')).toBeNull();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(mockRefetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing needs action when every notice is read, with a way to show all', async () => {
+    mockList.items = [notice({ readAt: new Date(now.getTime() - 60_000).toISOString() })];
+    await render(frame(1));
+    expect(screen.getByText('Nothing needs action')).toBeTruthy();
+    expect(await screen.findByText('Show all 1')).toBeTruthy();
   });
 });
