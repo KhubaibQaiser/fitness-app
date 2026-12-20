@@ -48,22 +48,31 @@ export const useInboxNativeScreen = (visit: number) => {
   // The first load and a tab's return play the entrance (7.1); rows that mount later arrive (7.6). A new
   // entrance is a new value of `shown`, which the screen reads in render
   // (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
-  const [entrance, setEntrance] = useState<{ visit: number; loaded: boolean; at: number }>({
-    visit,
+  const [entrance, setEntrance] = useState({
+    visit: Math.max(visit, 1),
     loaded: false,
-    at: -1,
+    count: 0,
+    playing: false,
   });
-  if (!m.loading && (!entrance.loaded || entrance.visit !== visit)) {
-    setEntrance({ visit, loaded: true, at: Date.now() });
+  // The route's first focus is the screen's own load, not a return (the same rule as the refetch above).
+  if (!m.loading && (!entrance.loaded || entrance.visit !== Math.max(visit, 1))) {
+    setEntrance({
+      visit: Math.max(visit, 1),
+      loaded: true,
+      count: entrance.count + 1,
+      playing: true,
+    });
   }
-  const [entering, setEntering] = useState(false);
   useEffect(() => {
-    if (entrance.at < 0) return undefined;
-    setEntering(true);
+    if (!entrance.playing) return undefined;
     const { stepMs, rows } = INBOX_MOTION.enter;
-    const timer = setTimeout(() => setEntering(false), rows * stepMs + 600);
+    const timer = setTimeout(
+      () => setEntrance((e) => (e.count === entrance.count ? { ...e, playing: false } : e)),
+      rows * stepMs + 600,
+    );
     return () => clearTimeout(timer);
-  }, [entrance.at]);
+  }, [entrance.playing, entrance.count]);
+  const entering = entrance.playing;
   const enteringOf = (index: number): EntryExitAnimationFunction | null =>
     m.reduced
       ? entering
@@ -102,6 +111,8 @@ export const useInboxNativeScreen = (visit: number) => {
     onUp,
     onBox,
     enteringOf,
+    /** Changes with each entrance, so the rows mount again and play it (the tab stays mounted). */
+    entranceKey: entrance.count,
     lensBox,
     refreshing,
     refresh,

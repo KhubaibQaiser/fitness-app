@@ -33,6 +33,7 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
     onUp,
     onBox,
     enteringOf,
+    entranceKey,
     lensBox,
     refreshing,
     refresh,
@@ -86,7 +87,7 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
                     <InboxGroupLabel key={e.key} boxRef={noRef} text={e.text} c={m.c} />
                   ) : (
                     <InboxNativeRow
-                      key={e.key}
+                      key={`${entranceKey}:${e.key}`}
                       n={e.notice}
                       index={e.index}
                       count={m.rowCount}
