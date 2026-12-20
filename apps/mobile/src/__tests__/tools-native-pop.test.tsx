@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 import type * as Reanimated from 'react-native-reanimated';
-import { Easing, ReduceMotion, withTiming } from 'react-native-reanimated';
+import { Easing, ReduceMotion, withSequence, withTiming } from 'react-native-reanimated';
 import { useToolsNativePop } from '@gymos/app/features/tools-deck/use-tools-native-pop.native';
 import { GD_BEZIER, GD_MS } from '@gymos/ui';
 
@@ -10,6 +10,7 @@ jest.mock('react-native-reanimated', () => {
   return {
     ...actual,
     withTiming: jest.fn(actual.withTiming),
+    withSequence: jest.fn(actual.withSequence),
     Easing: { ...actual.Easing, bezier: jest.fn(actual.Easing.bezier) },
   };
 });
@@ -32,6 +33,8 @@ describe("the hero icon's pop (Tools .pop, shared 10.10)", () => {
       [1, GD_MS.release - up, ReduceMotion.Never],
     ]);
     expect(jest.mocked(Easing.bezier)).toHaveBeenCalledWith(...GD_BEZIER.controlFallback);
+    // The sequence takes its own reduced motion first; the app picks it (10.6).
+    expect(jest.mocked(withSequence).mock.calls[0]?.[0]).toBe(ReduceMotion.Never);
   });
 
   it('does not pop under reduced motion', async () => {

@@ -30,6 +30,7 @@ export const useToolsNativePop = (key: string | null, reduced: boolean) => {
     last.current = key;
     if (key === null || key === before || reduced) return;
     scale.value = withSequence(
+      OWN,
       withTiming(1.16, { duration: UP_MS, easing: CONTROL, reduceMotion: OWN }),
       withTiming(1, { duration: GD_MS.release - UP_MS, easing: CONTROL, reduceMotion: OWN }),
     );

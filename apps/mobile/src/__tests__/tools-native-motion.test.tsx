@@ -1,4 +1,5 @@
 import { renderHook } from '@testing-library/react-native';
+import { useLayoutEffect } from 'react';
 import type * as Reanimated from 'react-native-reanimated';
 import { ReduceMotion, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useToolsNativeMotion } from '@gymos/app/features/tools-deck/use-tools-native-motion.native';
@@ -24,10 +25,30 @@ type Props = {
   reduced: boolean;
 };
 const start: Props = { ready: false, arrival: 1, focused: true, calc: 'tdee', reduced: false };
-const draw = (p: Props) => renderHook((q: Props) => useToolsNativeMotion(q), { initialProps: p });
+// Every committed render's result (a layout effect runs once per commit, before paint), so a test reads the
+// render that mounts the new calculator's blocks, not the last one. A render React discards for a state update
+// made while rendering is not committed, and its output reaches no child
+// (https://react.dev/reference/react/useState#storing-information-from-previous-renders).
+let renders: { calc: ToolsCalc; hero: boolean }[] = [];
+const draw = (p: Props) =>
+  renderHook(
+    (q: Props) => {
+      const motion = useToolsNativeMotion(q);
+      const hero = motion.heroEntering !== undefined;
+      useLayoutEffect(() => {
+        renders.push({ calc: q.calc, hero });
+      });
+      return motion;
+    },
+    { initialProps: p },
+  );
 const layout = { ...GD_SPRINGS.layout, reduceMotion: ReduceMotion.Never };
 const delays = () => jest.mocked(withDelay).mock.calls.map(([ms]) => ms);
-beforeEach(() => jest.clearAllMocks());
+const delayMotion = () => jest.mocked(withDelay).mock.calls.map(([, , reduce]) => reduce);
+beforeEach(() => {
+  jest.clearAllMocks();
+  renders = [];
+});
 
 describe('Tools on native: the entrance and a calculator change (design 7.1, 7.3)', () => {
   it('starts the blocks at nothing when the numbers are already in, so the first frame never shows them settled', async () => {
@@ -52,6 +73,8 @@ describe('Tools on native: the entrance and a calculator change (design 7.1, 7.3
     expect(withSpring).not.toHaveBeenCalled();
     await rerender({ ...start, ready: true });
     expect(delays()).toEqual([0, 40, 80]);
+    // The app picks the reduced motion itself (10.6): the delays must not cut it again for the system setting.
+    expect(delayMotion()).toEqual([ReduceMotion.Never, ReduceMotion.Never, ReduceMotion.Never]);
     expect(jest.mocked(withSpring).mock.calls.map(([to, cfg]) => [to, cfg])).toEqual([
       [1, layout],
       [1, layout],
@@ -88,6 +111,8 @@ describe('Tools on native: the entrance and a calculator change (design 7.1, 7.3
     expect(result.current.heroEntering).toBeUndefined();
     expect(result.current.resize).toBeDefined();
     await rerender({ ...start, ready: true, calc: 'bmi' });
+    // The first render with the new calculator mounts its blocks, so it must already carry their entrances.
+    expect(renders.find((r) => r.calc === 'bmi')).toEqual({ calc: 'bmi', hero: true });
     expect(result.current.wellEntering(0)).toBeInstanceOf(Function);
     expect(result.current.heroEntering).toBeInstanceOf(Function);
     expect(result.current.workingEntering).toBeInstanceOf(Function);
