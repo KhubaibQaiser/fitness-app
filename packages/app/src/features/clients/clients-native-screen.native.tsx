@@ -18,7 +18,12 @@ import { useClientsNativeScreen } from './use-clients-native-screen.native';
  * waiting rows while loading, the note under the plate when nobody is in the answer, and over a bare column (no
  * plate) the full-screen note of a failed first load or a first run.
  */
-export const ClientsNativeScreen = () => {
+export const ClientsNativeScreen = ({
+  onTabFocus,
+}: {
+  /** Subscribes to the Clients tab coming into view; returns the unsubscribe. */
+  onTabFocus: (listener: () => void) => () => void;
+}) => {
   const {
     m,
     shows,
@@ -34,7 +39,7 @@ export const ClientsNativeScreen = () => {
     onRefresh,
     getItemLayout,
     keyExtractor,
-  } = useClientsNativeScreen();
+  } = useClientsNativeScreen(onTabFocus);
   const { layout } = m;
   const tray = shows === 'rows' || shows === 'loading';
   return (

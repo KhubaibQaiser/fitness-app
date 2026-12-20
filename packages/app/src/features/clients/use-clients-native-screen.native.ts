@@ -21,11 +21,12 @@ import { useClientsScreen } from './use-clients-screen';
  * https://docs.swmansion.com/react-native-reanimated/docs/scroll/useScrollOffset). What the web says through its
  * live region, iOS says through VoiceOver (https://reactnative.dev/docs/accessibilityinfo#announceforaccessibility).
  */
-export const useClientsNativeScreen = () => {
+export const useClientsNativeScreen = (onTabFocus: (listener: () => void) => () => void) => {
   const pathname = usePathname();
   if (pathname === null) throw new Error('useClientsNativeScreen: no PathnameProvider');
   // The hub is a system push over the roster (O409 Q9): its client is the model's open page.
-  const m = useClientsScreen(clientsNativeOpenId(pathname));
+  const openId = clientsNativeOpenId(pathname);
+  const m = useClientsScreen(openId);
   // Pull to refresh, with no haptic (O409 Q11): every page of the roster is read again; changed rows move.
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
@@ -36,13 +37,13 @@ export const useClientsNativeScreen = () => {
       .invalidateQueries({ queryKey: qk.rosterAll })
       .finally(() => setRefreshing(false));
   }, [queryClient]);
-  // Back on the roster (another tab, or the hub popped), the roster is read again (O409 Q11).
-  const shown = pathname === '/clients';
-  const wasShown = useRef(shown);
+  // Back on the roster from the hub, the roster is read again (O409 Q11); the tab's focus does the same below.
+  const wasOpen = useRef(openId !== null);
   useEffect(() => {
-    if (shown && !wasShown.current) void queryClient.invalidateQueries({ queryKey: qk.rosterAll });
-    wasShown.current = shown;
-  }, [shown, queryClient]);
+    if (openId === null && wasOpen.current)
+      void queryClient.invalidateQueries({ queryKey: qk.rosterAll });
+    wasOpen.current = openId !== null;
+  }, [openId, queryClient]);
   const listRef = useAnimatedRef<FlatList<number>>();
   const offset = useScrollOffset(listRef);
   const { titleHeight } = m.layout;
@@ -71,7 +72,18 @@ export const useClientsNativeScreen = () => {
   );
   const onDown = useCallback((index: number) => live.current.onRowDown(index), []);
   const onUp = useCallback(() => live.current.onRowUp(), []);
-  const motion = useClientsNativeMotion(m);
+  // How many times the tab has come into view: the entrance plays again on each (design.md 7.1, O423), and the
+  // roster is read again (O409 Q11). The tab is frozen while away, so this comes from its focus event.
+  const [shown, setShown] = useState(0);
+  useEffect(
+    () =>
+      onTabFocus(() => {
+        setShown((n) => n + 1);
+        void queryClient.invalidateQueries({ queryKey: qk.rosterAll });
+      }),
+    [onTabFocus, queryClient],
+  );
+  const motion = useClientsNativeMotion(m, shown);
   useEffect(() => {
     if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
   }, [m.say]);
