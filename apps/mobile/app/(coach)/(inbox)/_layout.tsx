@@ -1,24 +1,23 @@
 import { Stack } from 'expo-router';
 import { routeTitle } from '@gymos/app/features/shell/route-map';
+import { ScreenPath } from '@gymos/app/features/shell/screen-path';
 import { ClearStackTheme } from '../../../src/coach-shell/clear-stack-theme';
-import { PanelScreenLayout } from '../../../src/coach-shell/panel-screen-layout';
 import { TabSky } from '../../../src/coach-shell/tab-sky';
 
-/** The Inbox's own stack (O409): the dock marks it current. It has no back button on any platform (O258, O420). */
+/**
+ * The Inbox's own stack (O409): the dock marks it current. The Inbox is the Glass Deck screen: it draws its own
+ * title, shows no bar and no back button (O258, O420), and stands on the tab's own sky (O421), so the stack draws
+ * no canvas. No `unstable_settings` (O425).
+ */
 export default function InboxStack() {
   return (
-    // Not rebuilt yet: on the canvas panel above the dock (9.33 "On native", O409), on the tab's own sky (O421).
     <TabSky>
       <ClearStackTheme>
         <Stack
-          screenLayout={PanelScreenLayout}
-          // iOS: the collapsed bar draws the system material, so content never shows through it (F3).
-          screenOptions={({ route }) => ({
-            title: routeTitle(route.name),
-            headerBlurEffect: 'systemChromeMaterial',
-          })}
+          screenLayout={ScreenPath}
+          screenOptions={({ route }) => ({ title: routeTitle(route.name) })}
         >
-          <Stack.Screen name="notifications/index" options={{ headerLargeTitleEnabled: true }} />
+          <Stack.Screen name="notifications/index" options={{ headerShown: false }} />
         </Stack>
       </ClearStackTheme>
     </TabSky>
