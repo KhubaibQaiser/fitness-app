@@ -16,6 +16,11 @@ export type AuthApi = {
 
 export type AuthFlowDeps = {
   api: AuthApi;
+  /**
+   * The screen's state as it is now, every dispatch applied. Not a render's copy: native batches keystrokes,
+   * so a press can arrive before the render that shows them, and that copy would send stale values (#562).
+   */
+  state: () => AuthState;
   dispatch: (action: AuthAction) => void;
   /** One request at a time: a second Enter in the same frame finds this set. */
   busy: { current: boolean };
@@ -55,7 +60,8 @@ const SIGNS_IN: readonly AuthView[] = ['signin', 'code'];
  * address used after the call is the one that was sent. Success: the check draws, then after 400 ms (700 ms
  * after a reset) the session begins. A reset that goes through and then cannot sign in moves on to sign in.
  */
-export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<void> => {
+export const authSubmit = async (d: AuthFlowDeps): Promise<void> => {
+  const state = d.state();
   if (d.busy.current || state.phase !== 'idle') return;
   d.dispatch({ type: 'submit' });
   const { view: from, values } = state;
@@ -128,7 +134,8 @@ export const authSubmit = async (state: AuthState, d: AuthFlowDeps): Promise<voi
 };
 
 /** "Resend code" (5.7): the sign-up resend on the code step, the forgot request again on the reset step. */
-export const authResend = async (state: AuthState, d: AuthFlowDeps): Promise<void> => {
+export const authResend = async (d: AuthFlowDeps): Promise<void> => {
+  const state = d.state();
   if (d.resendBusy.current || state.phase !== 'idle' || state.resending) return;
   const from = state.view;
   if (from !== 'code' && from !== 'reset') throw new Error(`auth: ${from} has no code to resend`);
