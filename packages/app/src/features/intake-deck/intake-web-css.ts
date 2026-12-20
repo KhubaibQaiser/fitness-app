@@ -37,8 +37,6 @@ export const intakeWebCss = (): string => {
     `${T} button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} button:focus-visible,${T} textarea:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
-    // The form pane focused after a step change (7.2) draws the ring, as the file's `:focus-visible` does.
-    `${T} .main>[tabindex='-1']:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     `${T} [data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);-webkit-user-select:none;user-select:none;}` +
     `${T} [data-press]:active{transition-duration:80ms;transition-timing-function:ease-out;transform:scale(.96);}` +
     `${T} .i{display:block;flex:none;}` +
