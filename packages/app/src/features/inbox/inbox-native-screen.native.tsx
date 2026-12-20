@@ -8,6 +8,7 @@ import { InboxHead } from './inbox-head';
 import { INBOX_COLUMN_ID } from './inbox-ids';
 import { InboxNativePlate } from './inbox-native-plate.native';
 import { InboxNativeRow } from './inbox-native-row.native';
+import { InboxNativeWaitingRow } from './inbox-native-waiting-row.native';
 import { InboxNote } from './inbox-note';
 import { useInboxNativeScreen } from './use-inbox-native-screen.native';
 
@@ -42,7 +43,22 @@ export const InboxNativeScreen = ({ visit }: { visit: number }) => {
         <InboxHead layout={layout} c={m.c} />
         {m.plate ? <InboxNativePlate m={m} /> : <View />}
         <View>
-          {m.drawn.length === 0 ? null : (
+          {m.loading ? (
+            <GdFarPlate
+              look={m.look}
+              radius={28}
+              style={{
+                marginTop: GD_LIST.tray.gapBelowPlate,
+                paddingVertical: 8,
+                paddingHorizontal: 8,
+              }}
+            >
+              <InboxNativeWaitingRow c={m.c} label />
+              {Array.from({ length: layout.waitingRows }, (_, i) => (
+                <InboxNativeWaitingRow key={i} c={m.c} />
+              ))}
+            </GdFarPlate>
+          ) : m.drawn.length === 0 ? null : (
             <GdFarPlate
               look={m.look}
               radius={28}
