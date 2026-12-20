@@ -6,7 +6,7 @@ import { useGdIconButtonLook } from './use-gd-icon-button-look.native';
 
 /**
  * Native: a round icon button: a far-glass disc `seat` wide in a 44 px touch target, the Glass Deck press, and
- * whatever it is given inside. `name` is its accessible name. `flat` draws the disc with no drop shadow, as
+ * whatever it is given inside. `name` is its accessible name. `flat` draws the disc with no edge or drop shadow, as
  * shared 9.41's help button (the search plate's far plate, `GdFarPlate`); web gets the same from its screen's
  * stylesheet (`tools-web-css.ts`, `.hb .gd-glass{box-shadow:none}`). Web: `gd-icon-button.tsx`.
  */
@@ -58,7 +58,7 @@ export const GdIconButton = ({
       contentStyle={{ borderRadius: target / 2, alignItems: 'center', justifyContent: 'center' }}
     >
       {flat ? (
-        <GdFarPlate look={look} radius={seat / 2} style={disc}>
+        <GdFarPlate look={look} radius={seat / 2} style={disc} edge={false}>
           {children}
         </GdFarPlate>
       ) : (

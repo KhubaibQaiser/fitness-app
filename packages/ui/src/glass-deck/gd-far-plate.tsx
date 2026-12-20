@@ -22,6 +22,7 @@ export const GdFarPlate = ({
   children,
   style,
   tint = 'g1',
+  edge = true,
 }: {
   look: GlassLook;
   radius: number;
@@ -29,10 +30,12 @@ export const GdFarPlate = ({
   tint?: Extract<GlassTintKey, 'g1' | 'gd2'>;
   children?: ReactNode;
   style?: ViewStyle;
+  /** The 1 px edge, on by default; off for shared 9.41's help button ("no edge or shadow"). */
+  edge?: boolean;
 }) => {
   const id = useId();
   const fill = gdVar(look === 'glass' ? tint : 'solidFar');
-  const edge = gdVar(look === 'contrast' ? 'ink2' : 'edge');
+  const edgeColor = gdVar(look === 'contrast' ? 'ink2' : 'edge');
   const sheen = { stopColor: gdVar('sheenC') };
   return (
     <View style={[{ backgroundColor: fill, borderRadius: radius }, style]}>
@@ -51,16 +54,18 @@ export const GdFarPlate = ({
         </Svg>
       </View>
       {children}
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          borderRadius: radius,
-          borderWidth: 1,
-          borderColor: edge,
-        }}
-      />
+      {edge ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            borderRadius: radius,
+            borderWidth: 1,
+            borderColor: edgeColor,
+          }}
+        />
+      ) : null}
     </View>
   );
 };
