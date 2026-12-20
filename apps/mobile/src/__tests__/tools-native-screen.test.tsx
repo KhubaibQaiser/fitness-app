@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToolsNativeScreen } from '@gymos/app/features/tools-deck/tools-native-screen.native';
@@ -100,12 +101,15 @@ describe('Glass Deck Tools on native (S10)', () => {
   });
 
   it('names the bad fields in one line under the group when a field is left', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await render(tree());
     const weight = screen.getByLabelText('Weight, in kg');
     await fireEvent.changeText(weight, '0');
     await fireEvent(weight, 'blur');
     expect(screen.getByLabelText('Weight, in kg').props['aria-invalid']).toBe(true);
     expect(screen.getByRole('alert')).toHaveTextContent(/Weight/);
+    // iOS does not announce a view by its alert role, so the line's words are said (web's role="alert").
+    expect(say).toHaveBeenCalledWith(expect.stringMatching(/Weight/));
   });
 
   it('when the units or pace settings fail: the note with retry, no plate, no pane, nothing pinned', async () => {
