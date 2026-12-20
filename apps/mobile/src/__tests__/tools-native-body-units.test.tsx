@@ -74,7 +74,8 @@ describe('Tools on native: the Body fields per unit set (5.5)', () => {
     const weightCm = box('Weight, in kg');
     expect(weightCm.props.style).toMatchObject({ flexBasis: 92 });
     expect(box('Height, in cm').props.style).toMatchObject({ flexBasis: 92 });
-    // React Native 0.88 does not re-lay out a view whose flex basis changes, so the box must be a new view.
+    // React Native keeps a stale flex basis on a kept view (react/react-native#59741), so the row is keyed by its
+    // unit set and the box must be a new view.
     expect(weightCm).not.toBe(weightFt);
     mockMe.data = undefined;
     await rerender(tree());
