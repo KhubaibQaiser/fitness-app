@@ -8,7 +8,7 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { GD_MS, GD_SPRINGS } from '@gymos/ui';
+import { GD_BEZIER, GD_MS, GD_SPRINGS } from '@gymos/ui';
 
 /**
  * Native: the BMI marker (shared 9.38): it glides to its place on the control spring and fades over 240 ms when
@@ -27,7 +27,7 @@ export const useToolsNativeMarker = (marker: number | null, reduced: boolean) =>
         : withSpring(marker, { ...GD_SPRINGS.control, reduceMotion: own });
     shown.value = withTiming(marker === null ? 0 : 1, {
       duration: reduced ? GD_MS.reduced : GD_MS.move,
-      easing: reduced ? Easing.linear : Easing.bezier(0.25, 0.1, 0.25, 1),
+      easing: reduced ? Easing.linear : Easing.bezier(...GD_BEZIER.ease),
       reduceMotion: own,
     });
   }, [marker, reduced, at, shown]);

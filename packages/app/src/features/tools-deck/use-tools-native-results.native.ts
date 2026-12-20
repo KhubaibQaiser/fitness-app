@@ -6,7 +6,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { GD_MS } from '@gymos/ui';
+import { GD_BEZIER, GD_MS } from '@gymos/ui';
 import { useGdAccordionItem } from '../../glass-deck/gd-accordion/use-gd-accordion-item.native';
 import { useToolsNativeLook } from './use-tools-native-look.native';
 
@@ -25,7 +25,7 @@ export const useToolsNativeResults = (stuck: boolean, open: boolean, reduced: bo
     // The app picks the reduced motion itself (10.6): Reanimated must not cut it again. Web names no curve: CSS `ease`.
     const fade = {
       duration: reduced ? GD_MS.reduced : GD_MS.move,
-      easing: reduced ? Easing.linear : Easing.bezier(0.25, 0.1, 0.25, 1),
+      easing: reduced ? Easing.linear : Easing.bezier(...GD_BEZIER.ease),
       reduceMotion: ReduceMotion.Never,
     };
     pinned.value = withTiming(stuck ? 1 : 0, fade);

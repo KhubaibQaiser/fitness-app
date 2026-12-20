@@ -11,7 +11,7 @@ import {
 } from 'react-native-reanimated';
 import type { GoalPreset } from '@gymos/core/nutrition';
 import type { WeightUnit } from '@gymos/core/units';
-import { GD_MS, GD_SPRINGS, useGdColors, useReducedMotion } from '@gymos/ui';
+import { GD_BEZIER, GD_MS, GD_SPRINGS, useGdColors, useReducedMotion } from '@gymos/ui';
 import { paceValueText } from '../../features/goal-form/pace-value-text';
 import type { PaceControlView } from '../../lib/pace-control';
 import { gdText } from '../gd-text';
@@ -22,7 +22,7 @@ const POP = { scale: 1.16, upMs: Math.round(GD_MS.release * 0.35) } as const;
 /** The app picks the reduced motion itself (10.6), so Reanimated must not cut it again for the system setting. */
 const OWN = ReduceMotion.Never;
 /** CSS `ease` (10.2): web's `.ch` opacity transition names no curve. */
-const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+const EASE = Easing.bezier(...GD_BEZIER.ease);
 
 /**
  * Native: what the Goal part draws and how (shared 9.42), from the shipped `buildPaceControlView` through the same
