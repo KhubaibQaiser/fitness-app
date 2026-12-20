@@ -9,6 +9,13 @@ import { ToolsNativeScreen } from '@gymos/app/features/tools-deck/tools-native-s
  */
 export default function ToolsPage() {
   const [arrival, setArrival] = useState(0);
-  useFocusEffect(useCallback(() => setArrival((n) => n + 1), []));
-  return <ToolsNativeScreen arrival={arrival} />;
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setArrival((n) => n + 1);
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  return <ToolsNativeScreen arrival={arrival} focused={focused} />;
 }

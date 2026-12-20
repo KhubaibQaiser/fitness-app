@@ -66,19 +66,29 @@ const fadeUp =
 export const useToolsNativeMotion = ({
   ready,
   arrival,
+  focused,
   calc,
   reduced,
 }: {
   ready: boolean;
   /** Goes up each time the screen arrives (the route's focus). */
   arrival: number;
+  /** Whether the screen is in front; while it is not, the blocks wait at nothing, so an arrival never flashes. */
+  focused: boolean;
   calc: ToolsCalc;
   reduced: boolean;
 }) => {
-  const plate = useSharedValue(1);
-  const results = useSharedValue(1);
-  const inputs = useSharedValue(1);
+  // Loading draws the real layout (state 1), so the blocks show; with the numbers already in, they start at nothing.
+  const plate = useSharedValue(ready ? 0 : 1);
+  const results = useSharedValue(ready ? 0 : 1);
+  const inputs = useSharedValue(ready ? 0 : 1);
   const risen = useRef<number | null>(null);
+  useEffect(() => {
+    if (focused || !ready) return;
+    [plate, results, inputs].forEach((v) => {
+      v.value = 0;
+    });
+  }, [focused, ready, plate, results, inputs]);
   useEffect(() => {
     if (!ready || risen.current === arrival) return;
     risen.current = arrival;

@@ -17,11 +17,12 @@ import { useToolsScreen } from './use-tools-screen';
  * guides panel, its look, the results pane's pinned state from the scroll offset (shared 9.34; never in the
  * error state), its motion (`use-tools-native-motion.native.ts`) and the live region's words, said by VoiceOver after the queue (web's `aria-live="polite"`).
  */
-export const useToolsNativeScreen = (arrival: number) => {
+export const useToolsNativeScreen = (arrival: number, focused: boolean) => {
   const m = useToolsScreen();
   const motion = useToolsNativeMotion({
     ready: !m.loading,
     arrival,
+    focused,
     calc: m.calc,
     reduced: m.reduced,
   });

@@ -30,11 +30,14 @@ const RESULTS_INDEX = 3;
  */
 export const ToolsNativeScreen = ({
   arrival = 0,
+  focused = true,
 }: {
   /** Goes up each time the screen arrives (the route's focus), so the deck rises again (7.1). */
   arrival?: number;
+  /** Whether the screen is in front (the route's focus). */
+  focused?: boolean;
 }) => {
-  const s = useToolsNativeScreen(arrival);
+  const s = useToolsNativeScreen(arrival, focused);
   const { m, look } = s;
   return (
     <View style={{ flex: 1 }}>

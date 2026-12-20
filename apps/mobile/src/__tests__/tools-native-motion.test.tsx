@@ -16,14 +16,37 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-type Props = { ready: boolean; arrival: number; calc: ToolsCalc; reduced: boolean };
-const start: Props = { ready: false, arrival: 1, calc: 'tdee', reduced: false };
+type Props = {
+  ready: boolean;
+  arrival: number;
+  focused: boolean;
+  calc: ToolsCalc;
+  reduced: boolean;
+};
+const start: Props = { ready: false, arrival: 1, focused: true, calc: 'tdee', reduced: false };
 const draw = (p: Props) => renderHook((q: Props) => useToolsNativeMotion(q), { initialProps: p });
 const layout = { ...GD_SPRINGS.layout, reduceMotion: ReduceMotion.Never };
 const delays = () => jest.mocked(withDelay).mock.calls.map(([ms]) => ms);
 beforeEach(() => jest.clearAllMocks());
 
 describe('Tools on native: the entrance and a calculator change (design 7.1, 7.3)', () => {
+  it('starts the blocks at nothing when the numbers are already in, so the first frame never shows them settled', async () => {
+    const { result } = await draw({ ...start, ready: true });
+    // Reanimated's mock reads an animated style's value at once: the entrance has settled it to 1 by now,
+    // so the start is read from the first spring's call: it rises from 0.
+    expect(result.current.plateStyle).toBeDefined();
+    expect(withSpring).toHaveBeenCalledWith(1, layout);
+  });
+
+  it('puts the blocks back to nothing while the screen is away, so an arrival rises from there', async () => {
+    const { rerender } = await draw({ ...start, ready: true });
+    jest.clearAllMocks();
+    await rerender({ ...start, ready: true, focused: false });
+    expect(withSpring).not.toHaveBeenCalled();
+    await rerender({ ...start, ready: true, focused: true, arrival: 2 });
+    expect(delays()).toEqual([0, 40, 80]);
+  });
+
   it('rises the plate, the results and the inputs on the layout spring, 40 ms apart, once the numbers are in', async () => {
     const { rerender } = await draw(start);
     expect(withSpring).not.toHaveBeenCalled();
