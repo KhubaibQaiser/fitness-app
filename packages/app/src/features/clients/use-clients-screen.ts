@@ -374,27 +374,29 @@ export const useClientsScreen = (openId: string | null = null) => {
   };
   /**
    * Opens a client at once, with the page's own arrival: on desktop (owner, 2026-12-10) beside the list; on the
-   * phone (owner, 2026-12-11) the page itself grows out of the tapped row (7.7) as the column fades out.
+   * phone (owner, 2026-12-11) the page itself grows out of the tapped row (7.7) as the column fades out. Returns
+   * the client whose page it asked for, or `null` when it asked for none (another open is under way).
    */
-  const open = (index: number) => {
+  const open = (index: number): string | null => {
     if (paged) {
       switchTo(index);
-      return;
+      return null;
     }
     const row = rowAt(index);
-    if (row === null || away || opening.current) return;
+    if (row === null || away || opening.current) return null;
     opening.current = true;
     clientsEntryMark(row.id);
     clientsKeep({ top: store.get().top, typed, cursor: desktop ? index : cursor, openId: row.id });
     if (desktop) {
       setGoingTo(row.id);
       go(row.id);
-      return;
+      return row.id;
     }
     release();
     setAway(true);
     clientsOpeningSet(row.id);
     go(row.id);
+    return row.id;
   };
   // Phone: the open page asks where a client's row is, to grow out of it and shrink back into it. The place
   // comes from the list's own box, because a row that is still entering is drawn at .96 and would measure small.

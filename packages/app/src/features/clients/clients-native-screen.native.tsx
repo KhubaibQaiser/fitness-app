@@ -21,10 +21,13 @@ import { useClientsNativeScreen } from './use-clients-native-screen.native';
  */
 export const ClientsNativeScreen = ({
   onScreenFocus,
+  onScreenBlur,
   onTabFocus,
 }: {
   /** Subscribes to the roster coming into view (the tab chosen, or a pushed hub popped); returns the unsubscribe. */
   onScreenFocus: (listener: () => void) => () => void;
+  /** Subscribes to the roster leaving view (a pushed hub covering it); returns the unsubscribe. */
+  onScreenBlur: (listener: () => void) => () => void;
   /** Subscribes to the Clients tab being chosen; returns the unsubscribe. */
   onTabFocus: (listener: () => void) => () => void;
 }) => {
@@ -43,7 +46,7 @@ export const ClientsNativeScreen = ({
     onRefresh,
     getItemLayout,
     keyExtractor,
-  } = useClientsNativeScreen(onScreenFocus, onTabFocus);
+  } = useClientsNativeScreen(onScreenFocus, onScreenBlur, onTabFocus);
   const { layout } = m;
   const tray = shows === 'rows' || shows === 'loading';
   return (
