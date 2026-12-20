@@ -94,6 +94,8 @@ describe('GdScreenScroll on native (shared 9.33, O409 Q8)', () => {
       ),
     );
     expect(propOf('automaticallyAdjustKeyboardInsets')).toBe(true);
+    // O461: a drag down the column takes the keyboard with it.
+    expect(propOf('keyboardDismissMode')).toBe('interactive');
     await keyboard('keyboardWillShow', 336);
     expect(content()).toEqual([undefined, { paddingBottom: 8 }]);
     await keyboard('keyboardWillHide');
