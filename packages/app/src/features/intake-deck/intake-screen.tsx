@@ -7,6 +7,7 @@ import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdFormPanel } from '../../glass-deck/gd-form-panel';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { IntakeBar } from './intake-bar';
+import { IntakeFoodSheet } from './intake-food-sheet';
 import { IntakeHead } from './intake-head';
 import { IntakeStepBody } from './intake-step-body';
 import { IntakeStepClient } from './intake-step-client';
@@ -94,6 +95,15 @@ export const IntakeScreen = () => {
           </GdScreenScroll>
         </View>
       </View>
+      {/* Mounted with step 4 only, so the food search asks nothing before it. */}
+      {m.step === 4 ? (
+        <IntakeFoodSheet
+          open={m.foodSheet}
+          chosen={m.preferredIds}
+          onToggle={m.toggleFood}
+          onClose={m.closeFoodSheet}
+        />
+      ) : null}
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>
       </View>
