@@ -587,6 +587,7 @@ The built screen is compared with the file at 390x844 and 1440x1000, in light an
 12. The refused state is staged by a proto control on a body the shipped code does not refuse, so the Goal part's own numbers beside it are the unrefused ones.
 13. The file's figures for an under-16 client are the shipped code's for the same body born 1 Jun 2011, at the three named paces only: the calorie slider does nothing in that state. Any other date of birth shows the 32-year-old's figures or the 15-year-old's, by which side of 16 it falls.
 14. The file does not put the draft's id in the address, and does not guard the browser's own Back (section 8).
+15. The file hides the empty safety banner region (`.ban:empty{display:none}`), so the `status` region is not in the accessibility tree before its first banner and a screen reader can miss it (WCAG 2.2 SC 4.1.3, technique [ARIA22](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22)). The build keeps it exposed and out of the flow (`position: absolute`), so it takes no room.
 
 ## 15. React Native equivalents, in one place
 

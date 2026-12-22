@@ -174,7 +174,7 @@ export const intakeWebCss = (): string => {
     `${T} .adh:has(button:active) .knob{scale:1.14;}` +
     // The safety banners (5.10): alert wells in the state's colour that drop in (7.7); the safety lines under the
     // working (5.5) rise in as a changed small line does.
-    `${T} .ban{display:grid;gap:8px;overflow:hidden;}${T} .ban:empty{display:none;}` +
+    `${T} .ban{display:grid;gap:8px;overflow:hidden;}${T} .ban:empty{position:absolute;}` +
     `${T} .bn{display:flex;gap:8px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--c) 62%,transparent);font:400 14px/20px var(--f-ui);color:var(--gd-ink);text-wrap:pretty;animation:gd-intake-drop var(--t-move) ${OUT};}` +
     `${T} .bn .i{color:var(--c);margin-top:2px;}` +
     `${T} .bn b{display:block;color:var(--c);font-weight:650;}` +
