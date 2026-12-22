@@ -4,6 +4,7 @@ import { Fragment } from 'react';
 import type { GdIconName } from '@gymos/ui';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { IntakeBanners } from './intake-banners';
+import { IntakeChart } from './intake-chart-view';
 import { buildReview } from './intake-review';
 import type { IntakeStep } from './intake-values';
 import type { IntakeModel } from './use-intake-screen';
@@ -18,7 +19,7 @@ const ICONS: Record<IntakeStep, GdIconName> = {
 
 /**
  * Step 5, Review and sign (design 4, 5.12): the four summary wells, each with Edit, and the safety banners between
- * Goal and Diet. The path chart and the signature arrive in their own pull requests.
+ * Goal and Diet, and the path chart in the Goal well. The signature arrives in its own pull request.
  */
 export const IntakeStepReview = ({ m }: { m: IntakeModel }) => (
   <>
@@ -49,6 +50,7 @@ export const IntakeStepReview = ({ m }: { m: IntakeModel }) => (
                   </li>
                 ))}
               </ul>
+              {w.step === 3 ? <IntakeChart m={m} /> : null}
             </GdWellSection>
             {/* The safety banners between Goal and Diet (design 4, 5.10). */}
             {w.step === 3 ? <IntakeBanners items={m.safety} /> : null}

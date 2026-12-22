@@ -3,7 +3,7 @@ import type { ActivityLevel } from '@gymos/core/nutrition';
 import type { UnitPrefs } from '@gymos/core/units';
 import type { ActivityLevelValue } from '../../lib/activity-levels';
 import { weeklyDeltaKgFromPublicConfig } from '../../lib/goal-pace';
-import { buildGoalPreview, type GoalPreview } from '../../lib/goal-preview';
+import { buildGoalPreview, type GoalPreview, type GoalPreviewInput } from '../../lib/goal-preview';
 import { buildPaceControlView, type PaceControlView } from '../../lib/pace-control';
 import { intakeHeightCm, intakeTargetKg, intakeWeightKg } from './intake-numbers';
 import type { IntakeValues } from './intake-values';
@@ -21,6 +21,8 @@ export type IntakeCalc = {
   preview: GoalPreview;
   /** The shipped pace control for the chosen goal; null before a goal. */
   pace: PaceControlView | null;
+  /** The goal date at the Aggressive pace, for a target past it or under the floor (5.13); null otherwise. */
+  aggressiveDate: string | null;
   heightCm: number;
   weightKg: number;
   targetKg: number | null;
@@ -46,7 +48,7 @@ export const buildIntakeCalc = (
   const preset = v.goal ?? 'MAINTAIN';
   const targetKg = intakeTargetKg(v, prefs);
   const custom = v.goal !== null && v.targetKcal !== null ? { targetKcal: v.targetKcal } : {};
-  const preview = buildGoalPreview({
+  const input: GoalPreviewInput = {
     sex: v.sex,
     dob: v.dob,
     heightCm,
@@ -56,10 +58,10 @@ export const buildIntakeCalc = (
     rate: v.rate,
     startWeightKg: weightKg,
     targetWeightKg: targetKg,
-    ...custom,
     ...(config === undefined ? {} : { config }),
     today,
-  });
+  };
+  const preview = buildGoalPreview({ ...input, ...custom });
   // No real age (a date in the last year, today or later): the empty working, never an assumed age (#595).
   if (preview === null) return null;
   const pace =
@@ -76,5 +78,10 @@ export const buildIntakeCalc = (
           ...custom,
           weeklyDeltaForRate: (rate) => weeklyDeltaKgFromPublicConfig(config, preset, rate),
         });
-  return { preview, pace, heightCm, weightKg, targetKg };
+  const aggressive =
+    preview.belowSexFloor || preview.beyondRecommended
+      ? buildGoalPreview({ ...input, rate: 'AGGRESSIVE' })
+      : null;
+  const aggressiveDate = aggressive?.safetyIssue === null ? aggressive.estimatedTargetDate : null;
+  return { preview, pace, aggressiveDate, heightCm, weightKg, targetKg };
 };
