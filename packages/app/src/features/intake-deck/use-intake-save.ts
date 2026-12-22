@@ -32,6 +32,7 @@ export const useIntakeSave = (
   const [sent, setSent] = useState<string | null>(null);
   const waiting = useRef(0);
   const away = useRef(false);
+  const closing = useRef(false);
   const options = intakeSaveOptions(queryClient, draftId, scope);
   const mutation = useMutation({
     ...options,
@@ -44,7 +45,11 @@ export const useIntakeSave = (
   const send = (input: IntakeDraftInput) => {
     setSent(JSON.stringify(input));
     waiting.current += 1;
-    mutation.mutate(input, { onSuccess: (draft) => onSaved(draft.id) });
+    mutation.mutate(input, {
+      onSuccess: (draft) => {
+        if (!closing.current) onSaved(draft.id);
+      },
+    });
   };
   const known = sent ?? JSON.stringify(blank);
   const save = (input: IntakeDraftInput) => {
@@ -71,6 +76,7 @@ export const useIntakeSave = (
   });
   useLayoutEffect(() => {
     away.current = false;
+    closing.current = false;
     return () => {
       away.current = true;
       // After this commit: Strict Mode runs the effect again at once, which is not a leave.
@@ -93,6 +99,10 @@ export const useIntakeSave = (
     save,
     retry: () => {
       if (current !== null) send(current);
+    },
+    /** The coach pressed Close: a first save that lands now leaves the address to that navigation. */
+    closing: () => {
+      closing.current = true;
     },
     /** A resumed draft is on screen: this is what is saved already. */
     resumed: (input: IntakeDraftInput) => setSent(JSON.stringify(input)),

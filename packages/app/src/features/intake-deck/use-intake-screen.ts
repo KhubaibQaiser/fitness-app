@@ -262,7 +262,10 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
       goTo(n, { keepBack: true });
       setBack(true);
     },
-    close: () => router.push('/clients'),
+    close: () => {
+      saving.closing();
+      router.push('/clients');
+    },
   };
 };
 

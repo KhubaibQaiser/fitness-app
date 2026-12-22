@@ -27,7 +27,9 @@ export const useIntakeVisit = (): IntakeVisit & { key: number } => {
     resumeId: visit.resumeId,
     onSaved: (id) => {
       setVisit((v) => (v.own.includes(id) ? v : { ...v, own: [...v.own, id] }));
-      window.history.replaceState(null, '', `/clients/new?draft=${id}`);
+      // Only when it changes: a replace would call off a navigation the coach has just started.
+      if (new URLSearchParams(window.location.search).get('draft') !== id)
+        window.history.replaceState(null, '', `/clients/new?draft=${id}`);
     },
     onLeft: () => setVisit((v) => ({ key: v.key + 1, resumeId: null, own: [] })),
   };
