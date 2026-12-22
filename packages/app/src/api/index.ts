@@ -68,8 +68,6 @@ export const useUpdateMe = () => {
 export const mealInstructionsQueryOptions = () =>
   queryOptions({ queryKey: qk.mealInstructions, queryFn: api.me.mealInstructions.get });
 
-export const useMealInstructions = () => useQuery(mealInstructionsQueryOptions());
-
 export const useSaveMealInstructions = () => {
   const queryClient = useQueryClient();
   return useMutation({
