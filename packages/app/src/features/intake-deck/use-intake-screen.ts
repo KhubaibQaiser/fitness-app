@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
+import type { Food } from '@gymos/contracts';
 import { useReducedMotion } from '@gymos/ui';
 import { useMe, usePublicConfig } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
@@ -52,9 +53,11 @@ export const useIntakeScreen = () => {
   const [open, setOpen] = useState(false);
   const [say, setSay] = useState('');
   const [alert, setAlert] = useState('');
+  const [foodSheet, setFoodSheet] = useState(false);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const paneRef = useRef<ComponentRef<typeof View>>(null);
+  const addFoodRef = useRef<HTMLButtonElement | null>(null);
   const targets = useRef<Partial<Record<IntakeFieldId, Focusable | null>>>({});
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -94,6 +97,16 @@ export const useIntakeScreen = () => {
         return Object.fromEntries(left);
       });
     }
+  };
+
+  const preferred = values.dietary.filter((r) => r.type === 'PREFERRED');
+  const toggleFood = (food: Food) => {
+    const code = `preferred:${food.id}`;
+    edit({
+      dietary: values.dietary.some((r) => r.code === code)
+        ? values.dietary.filter((r) => r.code !== code)
+        : [...values.dietary, { type: 'PREFERRED', code, note: food.name }],
+    });
   };
 
   const goTo = (next: IntakeStep, opts: { force?: boolean; keepBack?: boolean } = {}) => {
@@ -164,6 +177,17 @@ export const useIntakeScreen = () => {
     alert,
     scrollRef,
     paneRef,
+    // The food search sheet (5.22) is drawn at the screen root: the form panel's glass would box it.
+    foodSheet,
+    openFoodSheet: () => setFoodSheet(true),
+    closeFoodSheet: () => {
+      setFoodSheet(false);
+      addFoodRef.current?.focus();
+    },
+    addFoodRef,
+    preferred,
+    preferredIds: new Set(preferred.map((r) => r.code.replace(/^preferred:/, ''))),
+    toggleFood,
     /** Registers the control the screen focuses when this field fails (design section 6). */
     target: (id: IntakeFieldId) => (el: Focusable | null) => {
       targets.current[id] = el;
