@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { IntakeScreen } from './intake-screen';
+import { IntakeDeck } from './intake-deck';
 
 vi.mock('tamagui', () => ({
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
@@ -26,6 +26,7 @@ vi.mock('../../glass-deck/gd-well-section', () => ({
 }));
 vi.mock('./intake-bar', () => ({ IntakeBar: () => null }));
 vi.mock('./intake-head', () => ({ IntakeHead: () => null }));
+vi.mock('./intake-resumed-note', () => ({ IntakeResumedNote: () => null }));
 vi.mock('./intake-icon', () => ({ IntakeIcon: () => null }));
 vi.mock('./intake-step-body', () => ({ IntakeStepBody: () => null }));
 vi.mock('./intake-step-client', () => ({ IntakeStepClient: () => null }));
@@ -47,7 +48,9 @@ vi.mock('./use-intake-screen', () => ({
 describe('the food search sheet (design 5.22)', () => {
   // The panel's `backdrop-filter` makes it the containing block of `position: fixed`, which boxes and clips a sheet.
   it('renders at the screen root, outside the glass form panel', () => {
-    const h = renderToStaticMarkup(<IntakeScreen />);
+    const h = renderToStaticMarkup(
+      <IntakeDeck visit={{ resumeId: null, onSaved: () => undefined, onLeft: () => undefined }} />,
+    );
     const [panel] = /<article data-panel="">.*<\/article>/.exec(h) ?? [''];
     expect(panel).toContain('Add a food');
     expect(panel).not.toContain('data-food-sheet');

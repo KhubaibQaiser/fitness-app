@@ -48,9 +48,19 @@ export const intakeWebCss = (): string => {
     `${T} .h1{flex:1;min-width:0;margin:0;font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);}` +
     `${T} .hb{flex:none;color:var(--gd-ink);}${T} .hb .gd-glass{box-shadow:none;}` +
     `${T} .savec{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;font:500 13px/20px var(--f-ui);color:var(--gd-ink-sky);white-space:nowrap;}` +
-    `${T} .savec:empty{display:none;}` +
+    // Empty it takes no room, and stays exposed so its first words are read (ARIA22, as `.ban`).
+    `${T} .savec:empty{position:absolute;}` +
+    `${T} .savec.bad{color:var(--gd-flag);}` +
+    `${T} .savec button{min-height:44px;min-width:44px;padding:0 4px;font-weight:650;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;}` +
+    `${T} .savec .dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:gd-intake-breathe .6s ease-in-out infinite alternate;}` +
     // The line under the title (5.3).
     `${T} .who{display:flex;align-items:center;min-height:24px;margin:0 0 12px;font:400 14px/20px var(--f-ui);color:var(--gd-ink-sky);}` +
+    // The resumed note (5.15), the offline pill's look and opening (shared 9.29).
+    `${T} .rsm{display:grid;grid-template-rows:0fr;}` +
+    `${T} .rsm.on{grid-template-rows:1fr;animation:gd-intake-open var(--t-lay) var(--sp-lay),gd-intake-in var(--t-move);}` +
+    `${T} .rsm>span{display:block;min-height:0;overflow:hidden;}` +
+    `${T} .rsmp{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:2px 12px 2px 8px;border-radius:10px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-edge);font:400 13px/20px var(--f-ui);color:var(--gd-ink2);}` +
+    `@keyframes gd-intake-open{from{grid-template-rows:0fr}}@keyframes gd-intake-in{from{opacity:0}}` +
     // The choices and the step control are the shared section control (O463); the wrapper carries a choice's
     // fine `flag` edge when it is required and left empty (5.6).
     `${T} .chw{display:block;border-radius:17px;transition:box-shadow var(--t-move);}` +
@@ -216,6 +226,8 @@ export const intakeWebCss = (): string => {
     `${T} .loading .gd-well>*{visibility:hidden;}` +
     `${T} .loading .res,${T} .loading .main,${T} .loading .bar{pointer-events:none;}` +
     `${T} .loading .more{opacity:0;}` +
+    // A draft on its way (14.2 item 5): the working says nothing about its answers yet, so its words breathe too.
+    `${T} .held .hsb,${T} .held .wr b,${T} .held .wr small,${T} .held .wr em{color:transparent!important;border-radius:8px;background:var(--gd-field);animation:gd-intake-breathe 1.3s ease-in-out infinite alternate;}` +
     // Under 360 (3.5).
     `@media (max-width:359px){${T} .chip{padding:0 10px;}${T} .res-in{padding-left:16px;}${T} .hn{font-size:24px;line-height:28px;}}` +
     // Desktop: the sidebar shell (3.2, 3.3).
@@ -228,6 +240,7 @@ export const intakeWebCss = (): string => {
     `${T} .head .h1{margin-right:auto;}${T} .head .savec{font-size:14px;}` +
     `${T} .h1{flex:none;font-size:48px;line-height:52px;letter-spacing:-.03em;}` +
     `${T} .who{font-size:16px;line-height:24px;margin:0;}` +
+    `${T} .rsmp{margin:8px 0 0;}` +
     `${T} .steps{display:inline-flex;align-self:flex-start;width:max-content;margin-top:12px;}` +
     `${T} .deck{margin-top:16px;max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 16px;align-items:start;}` +
     `${T} .lc{display:block;grid-area:1/1;}` +

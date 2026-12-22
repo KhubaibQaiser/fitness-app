@@ -15,7 +15,7 @@ export const useIntakeStops = (m: IntakeModel, at: number | null) => {
   const choose = (i: number) => {
     const level = ACTIVITY_LEVELS[i];
     if (level === undefined) return;
-    m.edit({ activity: level.value }, ['activity']);
+    m.choose({ activity: level.value }, ['activity']);
     buttons.current[i]?.focus();
   };
   return {

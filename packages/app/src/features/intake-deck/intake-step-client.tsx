@@ -59,7 +59,7 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
                 onChange={(id) => {
                   const sex = pickOption(SEXES, id);
                   if (sex !== undefined)
-                    m.edit(sex === 'M' ? { sex, pregnant: false } : { sex }, ['sex']);
+                    m.choose(sex === 'M' ? { sex, pregnant: false } : { sex }, ['sex']);
                 }}
               />
             </span>
@@ -76,7 +76,7 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
               label="Date of birth"
               required
               value={v.dob}
-              onChange={(dob) => m.edit({ dob }, ['dob'])}
+              onChange={(dob) => m.choose({ dob }, ['dob'])}
               error={m.errors.dob ?? null}
               {...(bounds === null ? {} : { maxDate: bounds.max, minDate: bounds.min })}
             />

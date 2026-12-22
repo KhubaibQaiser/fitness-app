@@ -30,7 +30,7 @@ export const IntakeStepDiet = ({ m }: { m: IntakeModel }) => {
   const liId = useId();
   const prId = useId();
   const toggle = (r: Restriction) =>
-    m.edit({ dietary: has(r.code) ? list.filter((x) => x.code !== r.code) : [...list, r] });
+    m.choose({ dietary: has(r.code) ? list.filter((x) => x.code !== r.code) : [...list, r] });
   return (
     <>
       <GdWellSection icon="alert" title="Severe allergies">

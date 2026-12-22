@@ -4,16 +4,27 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
 import type { Food } from '@gymos/contracts';
 import { useReducedMotion } from '@gymos/ui';
-import { useMe, usePublicConfig } from '../../api';
+import { useIntakeDraft, useMe, usePublicConfig } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { formatRelativeTime } from '../../lib/format/dates';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { useAppRouter } from '../shell/use-app-router';
+import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
 import { buildIntakeCalc } from './intake-preview';
 import { buildSafety } from './intake-safety';
+import { isDraftGone } from './intake-save-options';
 import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
-import { blankIntake, intakeStepName, type IntakeStep, type IntakeValues } from './intake-values';
+import {
+  blankIntake,
+  intakeStepName,
+  intakeStepOf,
+  type IntakeStep,
+  type IntakeValues,
+} from './intake-values';
 import { buildWorking } from './intake-working';
+import { useIntakeSave } from './use-intake-save';
+import type { IntakeVisit } from './use-intake-visit';
 
 /** Focus goes to the pane this long into a step change (design 7.2). */
 const FOCUS_MS = 200;
@@ -28,9 +39,10 @@ type Focusable = { focus: (options?: FocusOptions) => void };
  * The intake's model (docs/revamp/design/intake/design.md): the coach's answers, the step on screen and the
  * furthest reached, each step's problems, the working from the shipped preview, and every action: Continue,
  * Back, a step chosen in the control or the working, Edit from the review and back to it, and the words the
- * live and alert regions say. Drafts, the close question, the signature and create arrive in later pull requests.
+ * live and alert regions say. The draft of the visit is resumed here and saved by `useIntakeSave`. The close
+ * question, the signature and create arrive in later pull requests.
  */
-export const useIntakeScreen = () => {
+export const useIntakeScreen = (visit: IntakeVisit) => {
   const router = useAppRouter();
   const me = useMe();
   const config = usePublicConfig();
@@ -40,8 +52,8 @@ export const useIntakeScreen = () => {
   const desktop = width >= 1024;
   const prefs = unitPrefsFrom(me.data, config.data);
   const defaultCountry = defaultCountryFrom(me.data, config.data);
-  const loading = me.isPending || config.isPending;
-  const failed = !loading && (me.isError || config.isError);
+  const settled = !me.isPending && !config.isPending;
+  const noSettings = settled && (me.isError || config.isError);
 
   const [draft, setDraft] = useState<IntakeValues | null>(null);
   const values = draft ?? blankIntake(prefs.height);
@@ -52,6 +64,14 @@ export const useIntakeScreen = () => {
   const [direction, setDirection] = useState<1 | -1>(1);
   const [open, setOpen] = useState(false);
   const [say, setSay] = useState('');
+  // A draft from the address is read once: after that the form is ahead of the server.
+  const [resumed, setResumed] = useState<string | null>(null);
+  const resuming = visit.resumeId !== null && resumed === null;
+  const stored = useIntakeDraft(resuming ? visit.resumeId : null);
+  const gone = resuming && isDraftGone(stored.error);
+  const noDraft = resuming && stored.isError && !gone;
+  const failed = noSettings || noDraft;
+  const loading = !failed && (!settled || resuming);
   const [alert, setAlert] = useState('');
   const [foodSheet, setFoodSheet] = useState(false);
 
@@ -64,6 +84,26 @@ export const useIntakeScreen = () => {
   // Today is read in the browser only: the static prerender refuses a clock read during render (ADR-0028 W4).
   const today = useMemo(() => (mounted ? new Date() : null), [mounted]);
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
+  const bodyOf = (v: IntakeValues, at: IntakeStep) => ({ step: at, data: intakeToDraft(v, prefs) });
+  const saving = useIntakeSave(
+    visit,
+    loading || failed ? null : bodyOf(values, step),
+    loading || failed ? null : bodyOf(blankIntake(prefs.height), 1),
+  );
+  // The draft has arrived: its step and every field, unsigned (O438).
+  if (resuming && settled && !failed && stored.data !== undefined && !stored.isFetching) {
+    const at = intakeStepOf(stored.data.step);
+    const restored = intakeFromDraft(stored.data.data, prefs);
+    setResumed(stored.data.updatedAt);
+    setDraft(restored);
+    setStep(at);
+    setReached(at);
+    saving.resumed(bodyOf(restored, at));
+  }
+  // A draft that is gone goes back to Clients (O446); the toast there arrives with the Continue sheet.
+  useEffect(() => {
+    if (gone) router.replace('/clients');
+  }, [gone, router]);
   const working = buildWorking(values, calc, prefs);
   const safety = today === null ? [] : buildSafety(values, calc, today);
 
@@ -99,10 +139,16 @@ export const useIntakeScreen = () => {
     }
   };
 
+  /** A choice, a switch or a chip saves when pressed; typing saves when its field is left (O437). */
+  const choose = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
+    edit(patch, cleared);
+    saving.save(bodyOf({ ...values, ...patch }, step));
+  };
+
   const preferred = values.dietary.filter((r) => r.type === 'PREFERRED');
   const toggleFood = (food: Food) => {
     const code = `preferred:${food.id}`;
-    edit({
+    choose({
       dietary: values.dietary.some((r) => r.code === code)
         ? values.dietary.filter((r) => r.code !== code)
         : [...values.dietary, { type: 'PREFERRED', code, note: food.name }],
@@ -111,6 +157,7 @@ export const useIntakeScreen = () => {
 
   const goTo = (next: IntakeStep, opts: { force?: boolean; keepBack?: boolean } = {}) => {
     if (next > reached && opts.force !== true) return;
+    saving.save(bodyOf(values, next));
     setDirection(next >= step ? 1 : -1);
     setStep(next);
     setReached((r) => (next > r ? next : r));
@@ -153,14 +200,29 @@ export const useIntakeScreen = () => {
     reduced,
     desktop,
     loading,
+    resuming,
     failed,
+    failure: noDraft
+      ? {
+          title: 'Could not load this draft',
+          line: 'Check your connection, then try again. The draft is safe.',
+        }
+      : { title: 'Could not load the intake', line: 'Check your connection, then try again.' },
+    /** When the resumed draft was last saved, in words; null for a new intake (5.15). */
+    resumedAt: resumed === null || today === null ? null : formatRelativeTime(resumed, today),
+    saveState: saving.state,
+    saveAlert: saving.alert,
+    retrySave: saving.retry,
+    leaveField: () => saving.save(bodyOf(values, step)),
     retry: () => {
+      if (noDraft) void stored.refetch();
       if (me.isError) void me.refetch();
       if (config.isError) void config.refetch();
     },
     prefs,
     values,
     edit,
+    choose,
     errors,
     step,
     reached,

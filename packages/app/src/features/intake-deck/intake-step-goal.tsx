@@ -30,7 +30,7 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
   const hold =
     v.goal === 'MAINTAIN' && weightKg !== null && v.targetWeight.trim() === '' ? weightKg : null;
   const choose = (goal: GoalPreset) =>
-    m.edit({ goal, rate: 'STANDARD', targetKcal: null }, ['goal']);
+    m.choose({ goal, rate: 'STANDARD', targetKcal: null }, ['goal']);
   return (
     <>
       <GdGoal
@@ -49,7 +49,7 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
             : 'Choose a goal to set its pace.'
         }
         onPreset={choose}
-        onRate={(rate) => m.edit({ rate, targetKcal: null })}
+        onRate={(rate) => m.choose({ rate, targetKcal: null })}
         onTarget={(targetKcal, rate) => m.edit({ targetKcal, rate })}
         choice={
           <span className={m.errors.goal === undefined ? 'f' : 'f bad'}>
@@ -92,7 +92,7 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
                 type="button"
                 className="chip use"
                 data-press=""
-                onClick={() => m.edit({ targetWeight: v.weight }, ['targetWeight'])}
+                onClick={() => m.choose({ targetWeight: v.weight }, ['targetWeight'])}
               >
                 Hold at {formatBodyWeight(hold, m.prefs.weight)}
               </button>
@@ -119,13 +119,13 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
           <IntakeSwitchRow
             label="Physician clearance required"
             on={v.clearance}
-            onToggle={() => m.edit({ clearance: !v.clearance })}
+            onToggle={() => m.choose({ clearance: !v.clearance })}
           />
           {v.sex === 'F' ? (
             <IntakeSwitchRow
               label="Currently pregnant"
               on={v.pregnant}
-              onToggle={() => m.edit({ pregnant: !v.pregnant })}
+              onToggle={() => m.choose({ pregnant: !v.pregnant })}
             />
           ) : null}
         </span>

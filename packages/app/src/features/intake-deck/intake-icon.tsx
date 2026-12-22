@@ -18,6 +18,12 @@ const SHAPES = {
     </>
   ),
   flag: <path d="M6 20.5V4M6 5.5c4-2 6.5 2 11.5 0v7.5c-5 2-7.5-2-11.5 0" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
   plus: <path d="M12 5.5v13M5.5 12h13" />,
 } as const;
 

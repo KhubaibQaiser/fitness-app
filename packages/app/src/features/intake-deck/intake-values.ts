@@ -83,6 +83,15 @@ export const INTAKE_STEPS = [
 
 export type IntakeStep = 1 | 2 | 3 | 4 | 5;
 
+const STEP_NUMBERS = [1, 2, 3, 4, 5] as const satisfies readonly IntakeStep[];
+
+/** A saved draft's step as one of the five; the server keeps it within them. */
+export const intakeStepOf = (n: number): IntakeStep => {
+  const step = STEP_NUMBERS.find((s) => s === n);
+  if (step === undefined) throw new Error(`Not an intake step: ${n}`);
+  return step;
+};
+
 const NAMES: Record<IntakeStep, string> = {
   1: 'Client',
   2: 'Body and activity',

@@ -44,7 +44,7 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
               value={v.heightUnit}
               onChange={(id) => {
                 const unit = pickOption(UNITS, id);
-                if (unit !== undefined) m.edit(switchHeightUnit(v, unit), ['height']);
+                if (unit !== undefined) m.choose(switchHeightUnit(v, unit), ['height']);
               }}
             />
           </span>
