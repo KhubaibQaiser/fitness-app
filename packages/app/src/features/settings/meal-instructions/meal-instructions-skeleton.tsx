@@ -19,7 +19,7 @@ import { AppScreen } from '../../shell/app-screen';
 import { FIELD_LABEL, INSTRUCTIONS_NOTE, PAGE_SUBTITLE, PAGE_TITLE, TOOLBAR } from './copy';
 
 /**
- * Twin of MealInstructionsForm: static words as they are, the toolbar and the field as their own disabled
+ * Twin of MealInstructionsEditor: static words as they are, the toolbar and the field as their own disabled
  * chrome under the pulse (their height differs by platform and pointer, so no number is guessed), Save off.
  */
 export const MealInstructionsSkeleton = () => {

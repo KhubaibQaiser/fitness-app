@@ -149,4 +149,69 @@ describe('meal instructions with suspense (native route)', () => {
     expect(put).toHaveBeenCalledWith('Server trimmed  ');
     expect(field().props.value).toBe('Server trimmed');
   });
+
+  const savedAnswer = (richText: string) => ({
+    instructions: {
+      ...saved(2, richText),
+      previousPlainText: 'Old',
+      changed: true,
+      numericClaimWarning: false,
+    },
+  });
+  const openCached = async () => {
+    const client = newClient();
+    client.setQueryData(qk.mealInstructions, { instructions: saved(1, 'Old') });
+    await open(client);
+    return client;
+  };
+  // React Query notifies on a timer: let the screen draw the new state before looking.
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+  it('a save keeps the same input mounted, so focus and scroll stay', async () => {
+    get.mockReset();
+    get.mockReturnValue(new Promise(() => undefined));
+    put.mockResolvedValue(savedAnswer('Server trimmed'));
+    await openCached();
+    const input = field();
+
+    await fireEvent.changeText(input, 'Server trimmed  ');
+    await fireEvent.press(saveButton());
+    await screen.findByText('Saved');
+    await settle();
+
+    expect(field()).toBe(input);
+    expect(field().props.value).toBe('Server trimmed');
+  });
+
+  it('typed text is kept when a background refetch brings a newer version', async () => {
+    get.mockReset();
+    get.mockResolvedValue({ instructions: saved(2, 'Edited elsewhere') });
+    const client = await openCached();
+
+    await fireEvent.changeText(field(), 'My unsaved words');
+    await act(() => client.refetchQueries({ queryKey: qk.mealInstructions }));
+    await settle();
+
+    expect(client.getQueryData(qk.mealInstructions)).toEqual({
+      instructions: saved(2, 'Edited elsewhere'),
+    });
+    expect(field().props.value).toBe('My unsaved words');
+  });
+
+  it('text typed while a save is in flight is kept when the save lands', async () => {
+    get.mockReset();
+    get.mockReturnValue(new Promise(() => undefined));
+    let answer: (value: ReturnType<typeof savedAnswer>) => void = () => undefined;
+    put.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await openCached();
+
+    await fireEvent.changeText(field(), 'First');
+    await fireEvent.press(saveButton());
+    await fireEvent.changeText(field(), 'First and more');
+    await act(() => answer(savedAnswer('First')));
+    await screen.findByText('Saved');
+    await settle();
+
+    expect(field().props.value).toBe('First and more');
+  });
 });
