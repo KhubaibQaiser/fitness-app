@@ -1,10 +1,17 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
 import type { Food } from '@gymos/contracts';
 import { toast, useReducedMotion } from '@gymos/ui';
-import { useDraftClient, useIntakeDraft, useMe, usePublicConfig } from '../../api';
+import {
+  refreshOnboarded,
+  useDraftClient,
+  useIntakeDraft,
+  useMe,
+  usePublicConfig,
+} from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import { onGdPanelSettled } from '../../glass-deck/gd-panel-settled';
@@ -58,6 +65,7 @@ type Focusable = { focus: (options?: FocusOptions) => void };
  */
 export const useIntakeScreen = (visit: IntakeVisit) => {
   const router = useAppRouter();
+  const queryClient = useQueryClient();
   const me = useMe();
   const config = usePublicConfig();
   const reduced = useReducedMotion();
@@ -139,6 +147,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     if (!gone || toldGone.current || madeClient.isFetching || !madeClient.isSuccess) return;
     toldGone.current = true;
     const client = madeClient.data;
+    if (client !== null) refreshOnboarded(queryClient, client.id, client.id);
     leaveGoneDraft(
       true,
       client === null ? { is: 'gone' } : { is: 'found', clientId: client.id, name: client.name },

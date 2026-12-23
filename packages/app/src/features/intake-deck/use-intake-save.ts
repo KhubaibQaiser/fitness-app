@@ -168,7 +168,7 @@ export const useIntakeSave = (
       endGone();
       return;
     }
-    if (draft.isUnanswered && draft.id !== null) refreshOnboarded(queryClient, draft.id);
+    if (draft.isUnanswered && draft.id !== null) refreshOnboarded(queryClient, draft.id, draft.id);
     request.done(result, !away.current, draft.isUnanswered);
     if (draft.created && away.current) onLeft();
   };
