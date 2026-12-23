@@ -53,13 +53,13 @@ beforeEach(() => {
 });
 
 describe('after a session change (bug D)', () => {
-  it('replaces the page on web', async () => {
+  it('replaces the page in the app after a sign-in on web', async () => {
     const web = jest.requireActual<typeof WebAfterSessionChange>(
       '../../../../packages/app/src/features/shell/use-after-session-change.ts',
     );
     const { result } = await renderHook(() => web.useAfterSessionChange());
-    result.current('/login');
-    expect(mockReplace).toHaveBeenCalledWith('/login');
+    result.current('/');
+    expect(mockReplace).toHaveBeenCalledWith('/');
   });
 
   it('leaves native to the root guard, so nothing navigates to an unmounted group', async () => {

@@ -1,3 +1,4 @@
+import { gdBreakpoint, type GdBreakpoint } from '@gymos/ui';
 import { clientsAddressRead, clientsAddressWrite, type ClientsAddress } from './clients-address';
 import { CLIENTS_COLUMN_ID, CLIENTS_LIST_ID, clientsRowDomId } from './clients-ids';
 import { clientsMark, clientsMarked } from './clients-kept';
@@ -55,3 +56,6 @@ export const clientsRowBox = (
   const l = list.getBoundingClientRect();
   return { x: l.left, y: l.top + index * rowHeight, width: l.width, height: rowHeight };
 };
+
+/** The column's breakpoint: from the window's width (shared design.md 2). */
+export const clientsBreakpoint = (width: number): GdBreakpoint => gdBreakpoint(width);
