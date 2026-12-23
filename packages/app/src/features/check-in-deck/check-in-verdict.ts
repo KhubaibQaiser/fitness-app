@@ -258,7 +258,12 @@ export const checkInVerdictView = (
         };
       }
       if (r && change !== null) {
-        const early = { ...waiting, state: EARLY, title: [{ t: `${changeWords(change, unit)}.` }] };
+        const wholeDays = { ...change, days: Math.floor(change.days) };
+        const early = {
+          ...waiting,
+          state: EARLY,
+          title: [{ t: `${changeWords(wholeDays, unit)}.` }],
+        };
         const have = weighedOver(r.weighIns, r.spanDays);
         if (pace === null)
           return {

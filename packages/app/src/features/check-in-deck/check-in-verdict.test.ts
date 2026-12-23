@@ -240,7 +240,7 @@ describe('weight progress in three steps (design 5.14.3)', () => {
     expect(v.state).toEqual({ label: 'Early progress', icon: 'clock', tone: 'ink2' });
     expect(said(v)).toEqual([
       'Early progress',
-      '0.8 kg down in 8 days.',
+      '0.8 kg down in 7 days.',
       'The weekly pace shows from 3 weigh-ins over 13 days. There are 2 over 7 days.',
       null,
     ]);
@@ -252,7 +252,6 @@ describe('weight progress in three steps (design 5.14.3)', () => {
     [0.4, 7, '0.4 kg up in 7 days.'],
     [-0.04, 7, 'No change in 7 days.'],
     [0.3, 1.2, '0.3 kg up in 1 day.'],
-    [-0.8, 6.95, '0.8 kg down in 7 days.'],
     [0.05, 7, '0.1 kg up in 7 days.'],
     [-0.05, 7, '0.1 kg down in 7 days.'],
   ])('a change of %s over %s days', (kg, days, words) => {
@@ -430,8 +429,31 @@ describe('weight progress in three steps (design 5.14.3)', () => {
       ...need(4, 19.9),
       progress: { change: change(-1.1, 19.9, 4), pace: pace(-0.5, -0.9, -0.1) },
     });
-    expect(text(v.title)).toBe('1.1 kg down in 20 days.');
+    expect(text(v.title)).toBe('1.1 kg down in 19 days.');
     expect(v.small).toContain('There are 4 over 19 days.');
+  });
+
+  it.each([
+    [1.2, '1 day'],
+    [6.95, '6 days'],
+    [12.8, '12 days'],
+  ])('a change and a count on one card agree on %s days', (days, words) => {
+    const v = view({ ...need(2, days), progress: { change: change(-1, days, 2), pace: null } });
+    expect(text(v.title)).toBe(`1.0 kg down in ${words}.`);
+    expect(text(v.body[0] ?? [])).toContain(`There are 2 over ${words}.`);
+  });
+
+  it.each([
+    [6.95, '7 days'],
+    [20.95, '21 days'],
+  ])('without a count on the card %s days go to the nearest day', (days, words) => {
+    const v = view({
+      ...base,
+      type: 'HOLD',
+      expectedWeeklyDeltaKg: -0.5,
+      progress: { change: change(-1.6, days, 4), pace: pace(-0.5, -0.8, -0.2) },
+    });
+    expect(v.small).toBe(`Planned: 0.50 kg a week down. 1.6 kg down in ${words}.`);
   });
 
   it("speaks the coach's unit", () => {

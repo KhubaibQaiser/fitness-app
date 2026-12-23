@@ -12,12 +12,13 @@ const rounded = (kg: number, unit: WeightUnit): number =>
 
 const amount = (n: number, unit: WeightUnit): string => `${Math.abs(n).toFixed(1)} ${unit}`;
 
+const dayWords = (days: number): string => `${days} ${days === 1 ? 'day' : 'days'}`;
+
 export const weighedOver = (weighIns: number, days: number): string =>
-  `${weighIns} over ${Math.floor(days)} days`;
+  `${weighIns} over ${dayWords(Math.floor(days))}`;
 
 export const changeWords = ({ changeKg, days }: Change, unit: WeightUnit): string => {
-  const whole = Math.round(days);
-  const span = `in ${whole} ${whole === 1 ? 'day' : 'days'}`;
+  const span = `in ${dayWords(Math.round(days))}`;
   const change = rounded(changeKg, unit);
   if (change === 0) return `No change ${span}`;
   return `${amount(change, unit)} ${change < 0 ? 'down' : 'up'} ${span}`;
