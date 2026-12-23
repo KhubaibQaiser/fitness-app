@@ -33,6 +33,7 @@ export type GdSegmentedProps = {
   gap?: number;
   /** A screen's own least button width (Plan's option tabs: 44, 17.6). */
   buttonMinWidth?: number;
+  buttonMinHeight?: number;
   /** The counts keep their space but are not shown (a screen still loading, Today 4.1). */
   countsHidden?: boolean;
   /** A screen's own label and count size (the chips under 360 px are 12, 9.17); line height follows it. */
