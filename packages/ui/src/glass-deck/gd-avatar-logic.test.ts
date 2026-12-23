@@ -40,7 +40,16 @@ describe('initials', () => {
     ['Demo client 12', 'D1'],
     ['Sara —', 'SA'],
   ])('%s gives %s', (name, expected) => expect(gdInitials(name)).toBe(expected));
-  it('throws on a name with no letters', () => expect(() => gdInitials('   ')).toThrow());
+  it.each(['?', '   ', '- . -', '🙂', ''])(
+    'a name with no letter or digit ("%s") has none',
+    (name) => expect(gdInitials(name)).toBeNull(),
+  );
+  it.each([
+    ['عائشہ خان', 'عخ'],
+    ['محمد', 'مح'],
+    ['王小明', '王小'],
+    ['007', '00'],
+  ])('%s gives %s', (name, expected) => expect(gdInitials(name)).toBe(expected));
 });
 
 describe('the "+N" rule', () => {
