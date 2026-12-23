@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, type IntakeDraft, type IntakeDraftInput } from '@gymos/contracts';
 import { meQueryOptions, qk } from '../../api';
+import { getSessionPresence } from '../shell/session-presence';
 import { intakeDiscardOptions, intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
 import type { IntakeHold, IntakeVisit } from './use-intake-visit';
 
@@ -154,7 +155,9 @@ export const useIntakeSave = (
   // A reload or a closed tab warns while something is not saved (design 8).
   useEffect(() => {
     if (!isUnsaved) return undefined;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    const warn = (e: BeforeUnloadEvent) => {
+      if (getSessionPresence()) e.preventDefault();
+    };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [isUnsaved]);

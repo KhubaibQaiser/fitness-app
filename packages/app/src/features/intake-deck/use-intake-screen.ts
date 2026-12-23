@@ -6,6 +6,7 @@ import type { Food } from '@gymos/contracts';
 import { toast, useReducedMotion } from '@gymos/ui';
 import { useIntakeDraft, useMe, usePublicConfig } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
+import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import { formatRelativeTime } from '../../lib/format/dates';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { useAppRouter } from '../shell/use-app-router';
@@ -113,12 +114,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     setReached(at);
     saving.resumed(bodyOf(restored, at));
   }
-  const leaving = useIntakeLeave({
-    saving,
-    isEntered: draft !== null && !isHidden && isIntakeEntered(draft),
-    onAsk: () => setFoodSheet(false),
-    leave: () => router.push('/clients'),
-  });
   const toldGone = useRef(false);
   useEffect(() => {
     if (!gone || toldGone.current) return;
@@ -138,6 +133,17 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     return () => node.removeEventListener('scroll', onScroll);
   }, [mounted, loading]);
 
+  // The phone dock steps away while the intake is open; the action bar takes its place (shared 9.44, O295).
+  useEffect(() => {
+    setGdDockHold({ away: true, guard: null });
+    return releaseGdDockHold;
+  }, []);
+  const leaving = useIntakeLeave({
+    saving,
+    isEntered: draft !== null && !isHidden && isIntakeEntered(draft),
+    onAsk: () => setFoodSheet(false),
+    leave: () => router.push('/clients'),
+  });
   useEffect(
     () => () => {
       if (focusTimer.current !== null) clearTimeout(focusTimer.current);

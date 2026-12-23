@@ -10,10 +10,22 @@ import {
   type Me,
 } from '@gymos/contracts';
 
-const { warn, moved } = vi.hoisted(() => ({ warn: vi.fn(), moved: new Set<() => void>() }));
+const { warn, moved, done, refused, session } = vi.hoisted(() => ({
+  warn: vi.fn(),
+  done: vi.fn(),
+  refused: vi.fn(),
+  session: { isOn: true },
+  moved: new Set<() => void>(),
+}));
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
-vi.mock('@gymos/ui', () => ({ useReducedMotion: () => true, toast: { warning: warn } }));
+vi.mock('@gymos/ui', () => ({
+  useReducedMotion: () => true,
+  toast: { warning: warn, success: done, error: refused },
+}));
+vi.mock('../../../packages/app/src/features/shell/session-presence', () => ({
+  getSessionPresence: () => session.isOn,
+}));
 vi.mock('solito/navigation', async () => {
   const react = await import('react');
   const go = (how: 'pushState' | 'replaceState') => (href: string) => {
@@ -39,6 +51,8 @@ const { useIntakeScreen } =
   await import('../../../packages/app/src/features/intake-deck/use-intake-screen');
 const { useIntakeVisit } =
   await import('../../../packages/app/src/features/intake-deck/use-intake-visit');
+
+const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
 
 type Visit = Parameters<typeof useIntakeScreen>[0];
 type Model = ReturnType<typeof useIntakeScreen>;
@@ -109,6 +123,10 @@ const fakeFetch = async (
   const id = path.split('/').at(-1) ?? '';
   const found = server.drafts.get(id);
   if (found === undefined) return problem(404);
+  if (method === 'DELETE') {
+    server.drafts.delete(id);
+    return new Response(null, { status: 204 });
+  }
   if (input !== null) server.drafts.set(id, { ...found, ...input });
   return Response.json(server.drafts.get(id));
 };
@@ -197,6 +215,9 @@ beforeEach(() => {
   server.drafts.clear();
   server.replies.clear();
   warn.mockClear();
+  done.mockClear();
+  refused.mockClear();
+  session.isOn = true;
   queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 15_000, retry: false } },
   });
@@ -523,6 +544,9 @@ describe('one visit of the intake', () => {
     expect(isStopped()).toBe(false);
     await type('Sara');
     expect(isStopped()).toBe(true);
+    session.isOn = false;
+    expect(isStopped()).toBe(false);
+    session.isOn = true;
     await leaveField();
     expect(shown.saveState).toBe('saved');
     expect(isStopped()).toBe(false);
@@ -624,5 +648,266 @@ describe('one visit of the intake', () => {
     await settle();
     expect(shown.saveState).toBe('failed');
     expect(address()).toBe('/clients/new?draft=d1');
+  });
+});
+
+const press = async (action: () => void) => {
+  await act(async () => {
+    action();
+    await Promise.resolve();
+  });
+  await settle();
+};
+const holdOnly = (method: string) => {
+  const waiting: ((status: number) => void)[] = [];
+  server.answer = (r) =>
+    r.method === method ? new Promise((resolve) => waiting.push(resolve)) : 200;
+  return (status: number) => press(() => waiting.shift()?.(status));
+};
+const methods = () => server.sent.map((r) => r.method);
+const askToLeave = () => press(() => shown.close());
+const keep = () => press(() => shown.leaving.keep());
+const discard = () => press(() => shown.leaving.discard());
+
+describe('the close question (design 5.18)', () => {
+  it('leaves at once with nothing entered', async () => {
+    await open('/clients/new');
+    expect(gdDockHeld(() => undefined)).toBe(false);
+    await askToLeave();
+    expect(address()).toBe('/clients');
+    expect(server.sent).toEqual([]);
+  });
+
+  it('asks on Close, and staying keeps the form', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    await askToLeave();
+    expect(shown.leaving.isAsking).toBe(true);
+    expect(address()).toBe('/clients/new');
+    await press(() => shown.leaving.stay());
+    expect(shown.leaving.isAsking).toBe(false);
+    expect(shown.values.name).toBe('Sara');
+  });
+
+  it('asks before a dock or sidebar press', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    let isHeld = false;
+    await press(() => {
+      isHeld = gdDockHeld(() => undefined);
+    });
+    expect(isHeld).toBe(true);
+    expect(shown.leaving.isAsking).toBe(true);
+    await keep();
+    expect(address()).toBe('/clients');
+    expect(gdDockHeld(() => undefined)).toBe(false);
+  });
+
+  it.each([false, true])(
+    'keeps: says so once it is saved, then goes to Clients (strict: %s)',
+    async (strict) => {
+      await open('/clients/new', strict);
+      const release = holdOnly('POST');
+      await type('Sara');
+      await askToLeave();
+      await keep();
+      await press(() => shown.leaving.stay());
+      expect(shown.leaving.isAsking).toBe(true);
+      expect(address()).toBe('/clients/new');
+      expect(done).not.toHaveBeenCalled();
+      await release(200);
+      expect(address()).toBe('/clients');
+      expect(done.mock.calls).toEqual([['Draft kept']]);
+      expect(methods()).toEqual(['POST']);
+      await visit('/clients/new');
+      expect(shown.values.name).toBe('');
+      expect(shown.loading).toBe(false);
+    },
+  );
+
+  it('stays on the form with Not saved when the draft cannot be kept', async () => {
+    await open('/clients/new');
+    server.answer = offline;
+    await type('Sara');
+    await leaveField();
+    await askToLeave();
+    expect(shown.saveState).toBe('failed');
+    await keep();
+    expect(address()).toBe('/clients/new');
+    expect(shown.leaving.isAsking).toBe(false);
+    expect(shown.saveState).toBe('failed');
+    expect(shown.saveAlert).toBe('The draft was not saved. Everything you entered is still here.');
+    expect(done).not.toHaveBeenCalled();
+    server.answer = () => 200;
+    await askToLeave();
+    await keep();
+    expect(address()).toBe('/clients');
+    expect(server.drafts.size).toBe(1);
+  });
+
+  it('says the draft is gone, not kept, when keeping finds it gone', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    server.drafts.clear();
+    await type('Sara Ahmed');
+    await askToLeave();
+    await keep();
+    expect(address()).toBe('/clients');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(done).not.toHaveBeenCalled();
+  });
+
+  it('discards an intake that was never saved without sending anything', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    await askToLeave();
+    await discard();
+    expect(address()).toBe('/clients');
+    expect(done.mock.calls).toEqual([['Draft discarded']]);
+    expect(server.sent).toEqual([]);
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+  });
+
+  it('discards a saved draft with changes on screen, and leaving does not save them', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    await type('Sara Ahmed');
+    await askToLeave();
+    await discard();
+    expect(address()).toBe('/clients');
+    expect(methods()).toEqual(['DELETE']);
+    expect(server.drafts.size).toBe(0);
+  });
+
+  it('discards with the first save in flight: the draft it makes is removed', async () => {
+    await open('/clients/new');
+    const release = holdOnly('POST');
+    await type('Sara');
+    await leaveField();
+    await askToLeave();
+    await discard();
+    expect(methods()).toEqual(['POST']);
+    await release(200);
+    expect(methods()).toEqual(['POST', 'DELETE']);
+    expect(server.drafts.size).toBe(0);
+    expect(address()).toBe('/clients');
+  });
+
+  it('discards with one save in flight and one queued: the queued one is never sent', async () => {
+    await open('/clients/new');
+    const release = holdOnly('POST');
+    await type('Sara');
+    await leaveField();
+    await type('Sara Ahmed');
+    await leaveField();
+    await askToLeave();
+    await discard();
+    await release(200);
+    expect(methods()).toEqual(['POST', 'DELETE']);
+    expect(server.drafts.size).toBe(0);
+    expect(address()).toBe('/clients');
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+    expect(shown.saveState).toBe('none');
+  });
+
+  it('removes a draft whose first reply was lost', async () => {
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await open('/clients/new');
+    await type('Sara');
+    await leaveField();
+    expect(server.drafts.size).toBe(1);
+    server.answer = () => 200;
+    await askToLeave();
+    await discard();
+    expect(server.drafts.size).toBe(0);
+    expect(address()).toBe('/clients');
+  });
+
+  it('stays and says so when the draft was not discarded, then saves again', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    server.answer = (r) => (r.method === 'DELETE' ? 'drop' : 200);
+    await askToLeave();
+    await discard();
+    expect(address()).toBe('/clients/new?draft=d1');
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(done).not.toHaveBeenCalled();
+    expect(shown.leaving.isAsking).toBe(false);
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara Ahmed');
+  });
+
+  it('counts a draft that is already gone as discarded', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    server.drafts.clear();
+    await askToLeave();
+    await discard();
+    expect(address()).toBe('/clients');
+    expect(done.mock.calls).toEqual([['Draft discarded']]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('does not save again when the page is left while the discard is on its way', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    const release = holdOnly('DELETE');
+    await type('Sara Ahmed');
+    await askToLeave();
+    await discard();
+    await visit('/tools');
+    await release(200);
+    expect(methods()).toEqual(['DELETE']);
+    expect(server.drafts.size).toBe(0);
+    expect(address()).toBe('/tools');
+  });
+});
+
+describe("the close question on the browser's Back (O448)", () => {
+  const traverse = async (navigationType: string, cancelable: boolean) => {
+    const event = Object.assign(new Event('navigate', { cancelable }), { navigationType });
+    await press(() => {
+      navigation.dispatchEvent(event);
+    });
+    return event.defaultPrevented;
+  };
+  let navigation: EventTarget;
+  beforeEach(() => {
+    navigation = new EventTarget();
+    vi.stubGlobal('navigation', navigation);
+  });
+
+  it('asks when something is entered, and only for a Back or Forward it may hold', async () => {
+    await open('/clients/new');
+    expect(await traverse('traverse', true)).toBe(false);
+    await type('Sara');
+    expect(await traverse('push', true)).toBe(false);
+    expect(await traverse('traverse', false)).toBe(false);
+    expect(shown.leaving.isAsking).toBe(false);
+    expect(await traverse('traverse', true)).toBe(true);
+    expect(shown.leaving.isAsking).toBe(true);
+  });
+
+  it('asks again for an unsaved intake the coach comes back to', async () => {
+    await open('/clients/new');
+    server.answer = offline;
+    await type('Sara');
+    await visit('/clients');
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('Sara');
+    await press(() => {
+      gdDockHeld(() => undefined);
+    });
+    expect(shown.leaving.isAsking).toBe(true);
+  });
+
+  it('stops asking once the intake is left', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    await visit('/clients');
+    expect(await traverse('traverse', true)).toBe(false);
   });
 });

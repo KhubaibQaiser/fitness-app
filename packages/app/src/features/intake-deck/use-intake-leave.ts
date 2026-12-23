@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '@gymos/ui';
-import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import type { useIntakeSave } from './use-intake-save';
 
 const NOT_DISCARDED = 'The draft was not discarded. Check your connection, then try again.';
@@ -39,13 +39,7 @@ export const useIntakeLeave = ({
     setGdDockHold({ away: true, guard: isEntered ? askFirst : null });
   }, [isEntered]);
 
-  useEffect(
-    () => () => {
-      releaseGdDockHold();
-      close();
-    },
-    [],
-  );
+  useEffect(() => close, []);
 
   useEffect(() => {
     if (!isEntered || !('navigation' in window)) return undefined;

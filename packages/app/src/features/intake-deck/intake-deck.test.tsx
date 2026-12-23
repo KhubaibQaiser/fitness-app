@@ -25,6 +25,7 @@ vi.mock('../../glass-deck/gd-well-section', () => ({
   GdWellSection: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));
 vi.mock('./intake-bar', () => ({ IntakeBar: () => null }));
+vi.mock('./intake-close-dialog', () => ({ IntakeCloseDialog: () => null }));
 vi.mock('./intake-head', () => ({ IntakeHead: () => null }));
 vi.mock('./intake-resumed-note', () => ({ IntakeResumedNote: () => null }));
 vi.mock('./intake-icon', () => ({ IntakeIcon: () => null }));
