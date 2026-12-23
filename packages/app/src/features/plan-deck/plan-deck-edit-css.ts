@@ -45,7 +45,7 @@ export const planDeckEditCss = (): string => {
     `${T} .stp button[aria-disabled=true]{opacity:.35;cursor:default;}` +
     `${T} .stp output{min-width:76px;text-align:center;font:500 14px/20px ${ui};font-variant-numeric:tabular-nums;white-space:nowrap;}` +
     `${T} .nf{grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;font:500 12px/16px ${ui};color:var(--gd-flag);}` +
-    `${T} .nf .lnk{min-height:44px;}${T} .nf>span{max-width:calc(100% - 20px);}${T} .well>.nf{padding:0 0 12px;}` +
+    `${T} .nf .lnk{min-height:44px;}${T} .nf>span{max-width:calc(100% - 20px);}${T} .well>.nf{padding:4px 0 12px;}${T} .hd>.nf,${T} .sh-b>.nf{margin-top:8px;}` +
     `${T} .tot{transition:opacity ${GD_MS.move}ms;}${T} .tot[aria-busy=true]{opacity:.5;}` +
     `${T} .sh-links{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px 20px;margin-top:12px;}` +
     `${T} .q5{margin-top:16px;}${T} .q5 .fld::-webkit-search-cancel-button{display:block;}${T} .res5{margin-bottom:12px;}${T} .res5 li+li{border-top:1px solid var(--gd-rule);}` +
