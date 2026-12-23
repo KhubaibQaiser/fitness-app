@@ -1,5 +1,9 @@
 import { and, asc, eq } from 'drizzle-orm';
-import { assertNoRestrictedFoods, type RestrictionType } from '@gymos/core/nutrition';
+import {
+  assertNoRestrictedFoods,
+  type ReligiousCode,
+  type RestrictionType,
+} from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
@@ -85,6 +89,32 @@ export const restrictionConflicts = (
     const { id: itemId, foodId, foodName, day, mealIndex } = item;
     return [{ itemId, foodId, foodName, day, mealIndex, allergen: check.error.allergen }];
   });
+
+const FOOD_RULES: readonly {
+  rule: ReligiousCode;
+  broken: (flags: Partial<s.DietaryFlags>) => boolean;
+}[] = [
+  { rule: 'halal', broken: (f) => f.halalStatus !== 'HALAL' },
+  { rule: 'vegetarian', broken: (f) => f.vegetarian !== true },
+  { rule: 'vegan', broken: (f) => f.vegan !== true },
+  { rule: 'no_beef', broken: (f) => f.containsBeef === true },
+  { rule: 'no_pork', broken: (f) => f.containsPork === true },
+  { rule: 'no_alcohol', broken: (f) => f.containsAlcohol === true },
+];
+
+export const brokenFoodRule = (
+  food: { dietaryFlags: Partial<s.DietaryFlags> },
+  restrictions: readonly { code: string }[],
+): ReligiousCode | null => {
+  const codes = new Set(restrictions.map((r) => r.code));
+  return (
+    FOOD_RULES.find(
+      ({ rule, broken }) => codes.has(`religious:${rule}`) && broken(food.dietaryFlags),
+    )?.rule ?? null
+  );
+};
+
+export type FoodRuleConflict = Omit<RestrictionConflict, 'allergen'> & { rule: ReligiousCode };
 
 export type PutProfileResult = {
   profile: DietaryProfile;
