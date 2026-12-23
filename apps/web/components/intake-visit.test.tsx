@@ -121,7 +121,10 @@ const onboard = async (key: string | null, body: OnboardClientInput, signal?: Ab
   if (typeof answer === 'number' && answer >= 400) return problem(answer);
   let made = server.clients.find((c) => c.key === key);
   if (made === undefined) {
-    made = { id: `c${server.clients.length + 1}`, key, body };
+    const id = body.draftId ?? '';
+    if (!server.drafts.has(id))
+      return Response.json({ status: 409, code: 'DRAFT_GONE', title: 'x' }, { status: 409 });
+    made = { id, key, body };
     server.clients.push(made);
     server.drafts.delete(body.draftId ?? '');
   }
@@ -159,6 +162,12 @@ const fakeFetch = async (
     return Response.json(made, { status: 201 });
   }
   const id = path.split('/').at(-1) ?? '';
+  if (path.startsWith('/v1/clients/')) {
+    const client = server.clients.find((c) => c.id === id);
+    return client === undefined
+      ? problem(404)
+      : Response.json({ client: { id, name: client.body.client.name } });
+  }
   const found = server.drafts.get(id);
   if (found === undefined) return problem(404);
   if (method === 'DELETE') {
@@ -1440,7 +1449,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(shown.creation.phase).toBe('success');
     expect(address()).toBe('/clients/new?draft=d1');
     await arrive();
-    expect(address()).toBe('/clients/c1');
+    expect(address()).toBe('/clients/d1');
     expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
     expect(paths()).toEqual(SAVE_AND_CREATE);
     expect(server.clients).toHaveLength(1);
@@ -1525,7 +1534,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(paths()).toEqual([...SAVE_AND_CREATE, 'POST /v1/clients/onboard']);
     expect(server.sent[2]?.key).toBe(server.sent[1]?.key);
     expect(server.clients).toHaveLength(1);
-    expect(address()).toBe('/clients/c1');
+    expect(address()).toBe('/clients/d1');
   });
 
   it('uses a new key once the answers change after a drop that made nothing', async () => {
@@ -1544,57 +1553,196 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(server.clients).toHaveLength(1);
   });
 
-  it('never makes a second client when the reply was lost and the answers then change', async () => {
+  const lostCreate = async () => {
     await filled();
     server.answer = onlyCreate('lose reply');
     await press(() => shown.next());
     server.answer = () => 200;
+  };
+  const warned = () => warn.mock.calls.map((c: unknown[]) => c[0]);
+  const NOT_SAVED = 'Sara Ahmed was already added. Your last changes were not saved.';
+  const MAY_BE = 'Sara Ahmed may already be added. Check Clients before you start again.';
+
+  it('opens the client a lost reply made, and says that later changes were not saved (O492)', async () => {
+    await lostCreate();
+    server.answer = offline;
+    await press(() => shown.editStep(1));
+    await press(() => shown.edit({ name: 'Sara A' }));
+    server.answer = () => 200;
+    await press(() => shown.leaveField());
+    expect(address()).toBe('/clients/d1');
+    expect(warned()).toEqual([NOT_SAVED]);
+    expect(done).not.toHaveBeenCalled();
+    expect(server.clients).toHaveLength(1);
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+  });
+
+  it('opens the client a lost reply made as if it had just worked when nothing changed (O492)', async () => {
+    await lostCreate();
+    await press(() => shown.editStep(1));
+    expect(address()).toBe('/clients/d1');
+    expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('opens the client when the same request is refused because its draft is used (O492)', async () => {
+    await lostCreate();
+    server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
+    await press(() => shown.next());
+    expect(paths()).toEqual([...SAVE_AND_CREATE, 'POST /v1/clients/onboard']);
+    expect(address()).toBe('/clients/d1');
+    expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('keeps the form and can try again when it cannot ask for the client (O492)', async () => {
+    for (const answer of ['drop', 500] as const) {
+      await lostCreate();
+      server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
+      server.answer = (r) => (r.path === '/v1/clients/d1' ? answer : 200);
+      await press(() => shown.next());
+      expect(address()).toBe('/clients/new?draft=d1');
+      expect(shown.creation.failure).not.toBeNull();
+      expect(shown.values.name).toBe('Sara Ahmed');
+      await press(() => shown.leaveField());
+      server.answer = () => 200;
+      await press(() => shown.next());
+      expect(address()).toBe('/clients/d1');
+      expect(warn).not.toHaveBeenCalled();
+      act(() => root?.unmount());
+      server.clients = [];
+    }
+  });
+
+  it('keeps an edited form with Retry when it cannot ask for the client (O492)', async () => {
+    await lostCreate();
+    server.answer = (r) => (r.path === '/v1/clients/d1' ? 'drop' : 200);
+    await press(() => shown.editStep(1));
+    expect(address()).toBe('/clients/new?draft=d1');
+    expect(shown.saveState).toBe('failed');
+    server.answer = () => 200;
+    await press(() => shown.retrySave());
+    expect(address()).toBe('/clients/d1');
+  });
+
+  it('says the client may be added when the draft is gone and no client has its id', async () => {
+    await lostCreate();
+    server.clients = [];
     await press(() => shown.editStep(1));
     expect(address()).toBe('/clients');
-    expect(warn.mock.calls.map((c: unknown[]) => c[0])).toEqual([
-      'Sara Ahmed may already be added. Check Clients before you start again.',
-    ]);
-    expect(server.clients).toHaveLength(1);
+    expect(warned()).toEqual([MAY_BE]);
   });
 
   it('never makes a second client from a draft another tab has finished', async () => {
     await filled();
+    const body = { client: { name: 'Sara Ahmed' } } as OnboardClientInput;
+    server.clients = [{ id: 'd1', key: 'other tab', body }];
     server.drafts.clear();
     await press(() => shown.next());
     expect(paths()).toEqual(['PUT /v1/intake-drafts/d1']);
+    expect(address()).toBe('/clients/d1');
+    expect(warned()).toEqual([NOT_SAVED]);
+  });
+
+  it('says a draft discarded elsewhere is gone when it became no client', async () => {
+    await filled();
+    server.drafts.clear();
+    await press(() => shown.next());
     expect(server.clients).toHaveLength(0);
     expect(address()).toBe('/clients');
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warned()).toEqual([
+      'This draft is no longer here. It was discarded, or it is more than 30 days old.',
+    ]);
   });
 
   it('asks the server about the draft again once the key is too old to be remembered', async () => {
-    await filled();
-    server.answer = onlyCreate('lose reply');
-    await press(() => shown.next());
-    server.answer = () => 200;
+    await lostCreate();
     server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
     const later = Date.now() + 25 * 60 * 60 * 1000;
     vi.spyOn(Date, 'now').mockReturnValue(later);
     await press(() => shown.next());
     expect(server.clients).toHaveLength(1);
-    expect(address()).toBe('/clients');
+    expect(address()).toBe('/clients/d1');
   });
 
-  it('does not call a draft discarded or kept when its client may be made', async () => {
+  it('opens the client instead of calling its draft discarded or kept', async () => {
     for (const answer of ['discard', 'keep'] as const) {
-      await filled();
-      server.answer = onlyCreate('lose reply');
-      await press(() => shown.next());
-      server.answer = () => 200;
+      await lostCreate();
       await press(() => shown.close());
       await press(() => shown.leaving[answer]());
-      expect(address()).toBe('/clients');
-      expect(done).not.toHaveBeenCalled();
-      expect(warn).toHaveBeenCalledTimes(1);
-      warn.mockClear();
+      expect(address()).toBe('/clients/d1');
+      expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+      done.mockClear();
       act(() => root?.unmount());
       server.clients = [];
     }
+  });
+
+  it('asks the server before it ends a visit whose create had no answer', async () => {
+    await lostCreate();
+    await visit('/clients');
+    expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+    expect(address()).toBe('/clients');
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('keeps the visit when that question gets no answer either', async () => {
+    await lostCreate();
+    server.answer = offline;
+    await visit('/clients');
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.saveState).toBe('failed');
+  });
+
+  it('shows a refusal, and names the client, for a coach who left and came back while it waited', async () => {
+    for (const answer of ['refuse phone', 200] as const) {
+      await filled();
+      let reply: (a: typeof answer) => void = () => undefined;
+      server.answer = (r) =>
+        r.path === '/v1/clients/onboard'
+          ? new Promise((resolve) => {
+              reply = resolve;
+            })
+          : 200;
+      await press(() => shown.next());
+      await visit('/clients');
+      await visit('/clients/new');
+      expect(shown.loading).toBe(true);
+      await press(() => reply(answer));
+      if (answer === 200) {
+        await arrive();
+        expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+      } else {
+        expect(shown.step).toBe(1);
+        expect(shown.errors.phone).toContain('This number was not accepted.');
+        expect(shown.creation.summary?.step).toBe(1);
+        expect(shown.values.name).toBe('Sara Ahmed');
+      }
+      act(() => root?.unmount());
+    }
+  });
+
+  it('shows the refused field on return when the refusal landed while the coach was away', async () => {
+    await filled();
+    let reply: (a: 'refuse phone') => void = () => undefined;
+    server.answer = (r) =>
+      r.path === '/v1/clients/onboard'
+        ? new Promise((resolve) => {
+            reply = resolve as never;
+          })
+        : 200;
+    await press(() => shown.next());
+    await visit('/clients');
+    await press(() => reply('refuse phone'));
+    expect(refused).toHaveBeenCalledTimes(1);
+    await visit('/clients/new');
+    expect(shown.step).toBe(1);
+    expect(shown.errors.phone).toContain('This number was not accepted.');
+    expect(shown.creation.failure).toBeNull();
   });
 
   it('goes to the refused field with the summary, then back to the review', async () => {
@@ -1709,7 +1857,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await arrive();
     expect(done).not.toHaveBeenCalled();
     expect(shown.creation.isSigned).toBe(false);
-    expect(address()).not.toContain('/clients/c1');
+    expect(address()).not.toContain('/clients/d1');
   });
 
   it('keeps the signature out of the drafts, the caches and the address', async () => {

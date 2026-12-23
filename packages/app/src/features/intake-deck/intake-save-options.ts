@@ -6,14 +6,22 @@ import {
   type IntakeDraftInput,
   type OnboardClientInput,
 } from '@gymos/contracts';
-import { discardIntakeDraftOptions, onboardClientOptions, saveIntakeDraftOptions } from '../../api';
+import {
+  discardIntakeDraftOptions,
+  findClient,
+  intakeDraftTimeout,
+  onboardClientOptions,
+  saveIntakeDraftOptions,
+} from '../../api';
 
 export type IntakeCreated = { clientId: string };
+
+/** The client this draft became; `isOwn` when an earlier try from this visit may have made it. */
+export type IntakeFound = { clientId: string; name: string; isOwn: boolean };
 
 export type IntakeCreateRequest = {
   answers: IntakeDraftInput;
   signal: AbortSignal;
-  isSaved: boolean;
   inputFor: (draftId: string, signedAt: string) => OnboardClientInput;
   done: (result: IntakeCreated | Error, isOnScreen: boolean) => void;
 };
@@ -27,7 +35,12 @@ export type IntakeSavedDraft = {
   unanswered: { input: IntakeDraftInput; idempotencyKey: string } | null;
   creating: IntakeCreateRequest | null;
   created: boolean;
-  attempt: { input: OnboardClientInput; idempotencyKey: string } | null;
+  attempt: {
+    input: OnboardClientInput;
+    idempotencyKey: string;
+    answers: IntakeDraftInput;
+  } | null;
+  found: IntakeFound | null;
 };
 
 export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
@@ -38,6 +51,7 @@ export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
   creating: null,
   created: false,
   attempt: null,
+  found: null,
 });
 
 const isDraftMissing = (error: unknown): boolean =>
@@ -46,6 +60,13 @@ const isDraftMissing = (error: unknown): boolean =>
 /** The draft is not there: discarded, past its 30 days, another coach's, or an address that names none. */
 export const isDraftGone = (error: unknown): boolean =>
   isDraftMissing(error) || (error instanceof ApiError && error.code === 'VALIDATION_FAILED');
+
+const endDraft = async (draft: IntakeSavedDraft, isOwn: boolean, signal: AbortSignal) => {
+  if (draft.id === null) throw new Error('Intake draft: a draft with no id cannot be gone');
+  const client = await findClient(draft.id, signal);
+  if (client !== null) draft.found = { clientId: client.id, name: client.name, isOwn };
+  draft.gone = true;
+};
 
 const wasAnswered = (error: unknown): boolean => error instanceof ApiError && error.status < 500;
 
@@ -90,7 +111,10 @@ export const intakeSaveOptions = (
     try {
       return await shared.mutationFn({ ...input, draftId, signal });
     } catch (error) {
-      if (isDraftMissing(error)) draft.gone = true;
+      if (!isDraftMissing(error)) throw error;
+      const isOwn = draft.attempt !== null;
+      if (isOwn || draft.creating !== null) await endDraft(draft, isOwn, signal);
+      else draft.gone = true;
       throw error;
     }
   };
@@ -146,7 +170,7 @@ export const intakeDiscardOptions = (
       } catch (error) {
         if (!isDraftMissing(error)) throw error;
         if (draft.attempt !== null) {
-          draft.gone = true;
+          await endDraft(draft, true, signal);
           throw error;
         }
       }
@@ -189,16 +213,16 @@ export const intakeCreateOptions = (
       const request = draft.creating;
       if (request === null) throw new Error('Intake create: nothing to create');
       if (!isSameCoach()) throw new Error('Intake create: the signed-in coach changed');
-      if (!isAskedAgain(request)) {
+      const isAgain = isAskedAgain(request);
+      if (!isAgain) {
         const saved = await save.mutationFn({
           input: request.answers,
           signal: request.signal,
         });
         onDraftSaved(saved, request.answers);
         const input = request.inputFor(saved.id, new Date().toISOString());
-        draft.attempt = { input, idempotencyKey: uuid() };
+        draft.attempt = { input, idempotencyKey: uuid(), answers: request.answers };
       }
-      request.isSaved = true;
       if (draft.attempt === null) throw new Error('Intake create: no attempt to send');
       const { input, idempotencyKey } = draft.attempt;
       try {
@@ -208,7 +232,9 @@ export const intakeCreateOptions = (
         if (isSameCoach()) onboard.onSuccess(made, input);
         return { clientId: made.client.id };
       } catch (error) {
-        if (wasRefused(error)) draft.attempt = null;
+        if (error instanceof ApiError && error.code === 'DRAFT_GONE')
+          await endDraft(draft, isAgain, intakeDraftTimeout());
+        else if (wasRefused(error)) draft.attempt = null;
         throw error;
       }
     },

@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, type IntakeDraft, type IntakeDraftInput } from '@gymos/contracts';
-import { intakeDraftTimeout, meQueryOptions, qk } from '../../api';
+import { intakeDraftTimeout, meQueryOptions, qk, refreshOnboarded } from '../../api';
 import { getSessionPresence } from '../shell/session-presence';
 import {
   intakeCreateOptions,
@@ -27,6 +27,11 @@ const failureWords = (error: unknown): string =>
 const textOf = (input: IntakeDraftInput | null) => (input === null ? null : JSON.stringify(input));
 
 type DiscardDone = (error: Error | null, onScreen: boolean) => void;
+export type IntakeGone =
+  | { is: 'gone' }
+  | { is: 'unknown'; name: string }
+  | { is: 'client'; clientId: string; name: string; isChanged: boolean };
+
 type DiscardVars = { done: DiscardDone; signal: AbortSignal };
 
 type Live = {
@@ -49,7 +54,7 @@ export const useIntakeSave = (
   { coachId, resumeId, isWaiting, onSaved, onHold, onEnding, onLeft }: IntakeVisit,
   current: IntakeDraftInput | null,
   blank: IntakeDraftInput | null,
-  onGone: (onScreen: boolean, mayBeCreated: boolean) => void,
+  onGone: (onScreen: boolean, gone: IntakeGone) => void,
 ) => {
   const queryClient = useQueryClient();
   const scope = useId();
@@ -76,18 +81,25 @@ export const useIntakeSave = (
     !away.current && new URLSearchParams(window.location.search).get('draft') === draft.id;
   const savesInQueue = () => queryClient.isMutating({ mutationKey: options.mutationKey });
 
+  const whatIsGone = (): IntakeGone => {
+    const { attempt, found } = draft;
+    if (found !== null) {
+      const { isOwn, ...client } = found;
+      const answers = JSON.stringify(live.current?.input?.data);
+      const isSame = isOwn && answers === JSON.stringify(attempt?.answers.data);
+      return { is: 'client', ...client, isChanged: !isSame };
+    }
+    return attempt === null ? { is: 'gone' } : { is: 'unknown', name: attempt.input.client.name };
+  };
   const isToldGone = useRef(false);
   const endGone = () => {
     if (isToldGone.current) return;
     isToldGone.current = true;
     setIsGone(true);
     queryClient.removeQueries({ queryKey: qk.intakeDraft(draft.id ?? '') });
-    const mayBeCreated = draft.attempt !== null;
-    if (mayBeCreated) {
-      void queryClient.invalidateQueries({ queryKey: qk.clients() });
-      void queryClient.invalidateQueries({ queryKey: qk.rosterAll });
-    }
-    onGone(!away.current, mayBeCreated);
+    if (draft.id !== null && (draft.found !== null || draft.attempt !== null))
+      refreshOnboarded(queryClient, draft.id, draft.id);
+    onGone(!away.current, whatIsGone());
     if (away.current) onLeft();
   };
 
@@ -249,12 +261,15 @@ export const useIntakeSave = (
           return;
         }
         const hasSettled = last.hold === 'saving' && unsettled.current.size === 0;
-        const isAllSaved = last.hold === 'nothing' || (hasSettled && didLastSave.current);
+        // A create with no answer may have worked: one more save asks the server before the visit ends.
+        const isAllSaved =
+          draft.attempt === null &&
+          (last.hold === 'nothing' || (hasSettled && didLastSave.current));
         if (draft.gone || draft.discarded || draft.created || isAllSaved || last.input === null) {
           last.end();
           return;
         }
-        if (last.hold === 'unsaved' || hasSettled) last.sendOnLeaving(last.input);
+        if (last.hold !== 'saving' || hasSettled) last.sendOnLeaving(last.input);
         else last.ending();
       });
     };

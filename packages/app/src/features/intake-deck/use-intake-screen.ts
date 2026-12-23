@@ -7,6 +7,7 @@ import { toast, useReducedMotion } from '@gymos/ui';
 import { useIntakeDraft, useMe, usePublicConfig } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { onGdPanelSettled } from '../../glass-deck/gd-panel-settled';
 import { formatRelativeTime } from '../../lib/format/dates';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { useAppRouter } from '../shell/use-app-router';
@@ -27,7 +28,7 @@ import {
 import { buildWorking } from './intake-working';
 import { useIntakeCreate } from './use-intake-create';
 import { useIntakeLeave } from './use-intake-leave';
-import { useIntakeSave } from './use-intake-save';
+import { useIntakeSave, type IntakeGone } from './use-intake-save';
 import type { IntakeVisit } from './use-intake-visit';
 
 /** Focus goes to the pane this long into a step change (design 7.2). */
@@ -38,8 +39,12 @@ const STEP_BEFORE: Record<IntakeStep, IntakeStep> = { 1: 1, 2: 1, 3: 2, 4: 3, 5:
 
 const DRAFT_GONE =
   'This draft is no longer here. It was discarded, or it is more than 30 days old.';
-const mayBeAdded = (name: string) =>
-  `${intakeCalled(name)} may already be added. Check Clients before you start again.`;
+const goneWords = (gone: IntakeGone) => {
+  if (gone.is === 'gone') return DRAFT_GONE;
+  return gone.is === 'client'
+    ? `${gone.name} was already added. Your last changes were not saved.`
+    : `${gone.name} may already be added. Check Clients before you start again.`;
+};
 const WARNING_MS = 8_000;
 
 /** What the screen focuses to show a failing field: an input, a choice's button or a wrapper holding one. */
@@ -100,9 +105,10 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const today = useMemo(() => (mounted ? new Date() : null), [mounted]);
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const bodyOf = (v: IntakeValues, at: IntakeStep) => ({ step: at, data: intakeToDraft(v, prefs) });
-  const leaveGoneDraft = (onScreen: boolean, isMaybeAdded = false) => {
-    toast.warning(isMaybeAdded ? mayBeAdded(values.name) : DRAFT_GONE, undefined, WARNING_MS);
-    if (onScreen) router.replace('/clients');
+  const leaveGoneDraft = (onScreen: boolean, gone: IntakeGone) => {
+    if (gone.is === 'client' && !gone.isChanged) toast.success(`${gone.name} added`);
+    else toast.warning(goneWords(gone), undefined, WARNING_MS);
+    if (onScreen) router.replace(gone.is === 'client' ? `/clients/${gone.clientId}` : '/clients');
   };
   const saving = useIntakeSave(
     visit,
@@ -129,7 +135,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   useEffect(() => {
     if (!gone || toldGone.current) return;
     toldGone.current = true;
-    leaveGoneDraft(true);
+    leaveGoneDraft(true, { is: 'gone' });
   }, [gone]);
   const working = buildWorking(values, calc, prefs);
   const safety = today === null ? [] : buildSafety(values, calc, today);
@@ -149,7 +155,16 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     setGdDockHold({ away: true, guard: null });
     return releaseGdDockHold;
   }, []);
-  const showFoot = () => scrollRef.current?.scrollToEnd({ animated: !reduced });
+  const [footAsked, setFootAsked] = useState(0);
+  useEffect(() => {
+    const pane: unknown = paneRef.current;
+    if (footAsked === 0 || !(pane instanceof HTMLElement)) return undefined;
+    return onGdPanelSettled(pane, () => {
+      setFootAsked(0);
+      scrollRef.current?.scrollToEnd({ animated: !reduced });
+    });
+  }, [footAsked]);
+  const showFoot = () => setFootAsked((n) => n + 1);
   const creation = useIntakeCreate({
     saving,
     values,
@@ -169,12 +184,12 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
       setErrors({ signature: sentence });
       setAlert(`${sentence}.`);
       targets.current.signature?.focus({ preventScroll: true });
-      focusLater(showFoot);
+      showFoot();
     },
     onFailed: ({ title, line }) => {
       setAlert(`${title} ${line}`);
       goRef.current?.focus({ preventScroll: true });
-      focusLater(showFoot);
+      showFoot();
     },
     openClient: (clientId) => router.replace(`/clients/${clientId}`),
   });
@@ -230,8 +245,10 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     opts: { force?: boolean; keepBack?: boolean; errors?: IntakeErrors } = {},
   ) => {
     const isRefused = opts.errors !== undefined;
-    if (loading || (isCreating && !isRefused) || (next > reached && opts.force !== true)) return;
+    const isHeld = loading || isCreating || (next > reached && opts.force !== true);
+    if (isHeld && !isRefused) return;
     if (!isRefused) creation.forget();
+    setFootAsked(0);
     saving.save(bodyOf(values, next));
     setDirection(next >= step ? 1 : -1);
     setStep(next);
