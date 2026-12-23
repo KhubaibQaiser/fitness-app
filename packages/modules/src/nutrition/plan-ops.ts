@@ -80,6 +80,14 @@ export class PatchPlanNotEditable extends Error {
 export const isPlanEditable = (status: string): boolean =>
   status === 'DRAFT' || status === 'NEEDS_REVIEW';
 
+export const lockClient = async (tx: DbOrTx, clientId: string) => {
+  await tx
+    .select({ id: s.clients.id })
+    .from(s.clients)
+    .where(eq(s.clients.id, clientId))
+    .for('no key update');
+};
+
 export const lockPlan = async (tx: DbOrTx, planId: string) => {
   const [owner] = await tx
     .select({ clientId: s.mealPlans.clientId })
@@ -90,11 +98,7 @@ export const lockPlan = async (tx: DbOrTx, planId: string) => {
   // client run one after the other, so the checks and the writes that follow see one profile and
   // one set of versions. NO KEY UPDATE, because two of these exclude each other while a foreign-key
   // insert pointing at the client (a new plan version) doesn't wait on it.
-  await tx
-    .select({ id: s.clients.id })
-    .from(s.clients)
-    .where(eq(s.clients.id, owner.clientId))
-    .for('no key update');
+  await lockClient(tx, owner.clientId);
   const [plan] = await tx
     .select({
       clientId: s.mealPlans.clientId,
