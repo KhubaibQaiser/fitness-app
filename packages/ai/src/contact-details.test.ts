@@ -44,6 +44,7 @@ describe('hasContactDetails', () => {
     'Call (042) 3571 2345',
     'Warm names.\nCall 0300 1234567\nShort notes.',
     'Mail ali@example.com',
+    'Mail mailto:ali@example.com',
     'See https://example.com/menu',
     'See HTTP://EXAMPLE.COM',
     'See www.example.com',

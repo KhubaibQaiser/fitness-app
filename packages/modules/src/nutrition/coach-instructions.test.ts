@@ -82,7 +82,22 @@ describe('readInstructions', () => {
 
   it('never gives the model a tag that was typed as text', () => {
     const read = readInstructions('<p>&lt;script&gt;alert(1)&lt;/script&gt; lean</p>');
-    expect(read).toMatchObject({ ok: true, value: { plainText: 'alert(1) lean' } });
+    expect(read).toMatchObject({
+      ok: true,
+      value: { plainText: 'script alert(1) /script lean' },
+    });
+  });
+
+  it.each([
+    ['<p>Prep &lt; 10 min, protein &gt; carbs</p>', 'Prep 10 min, protein carbs'],
+    ['<p>Onions = none</p>', 'Onions = none'],
+  ])('keeps every word of %s', (richText, plainText) => {
+    expect(readInstructions(richText)).toEqual({ ok: true, value: { richText, plainText } });
+  });
+
+  it('keeps the text on the page when only signs were typed', () => {
+    const richText = '<p>&lt;&gt;</p>';
+    expect(readInstructions(richText)).toEqual({ ok: true, value: { richText, plainText: '' } });
   });
 
   it.each([
