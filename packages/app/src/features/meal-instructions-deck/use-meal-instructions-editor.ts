@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { EnrichedTextInputInstance, OnChangeStateEvent } from 'react-native-enriched-html';
 import type { TamaguiElement } from 'tamagui';
 import { editorHtml, hasWords } from './meal-instructions-copy';
+import type { MealDraft } from './use-meal-instructions-visit';
 
 export const TOOLS = [
   { id: 'bold', name: 'Bold' },
@@ -17,12 +18,12 @@ const NONE: Record<ToolId, boolean> = { bold: false, italic: false, heading: fal
 
 export const useMealInstructionsEditor = ({
   saved,
-  draftOver,
+  draft,
   bad,
   onEdit,
 }: {
   saved: string | null;
-  draftOver: string | null;
+  draft: MealDraft | null;
   bad: (words: string) => boolean;
   onEdit: () => void;
 }) => {
@@ -30,9 +31,9 @@ export const useMealInstructionsEditor = ({
   const area = useRef<TamaguiElement>(null);
   const filling = useRef(false);
   const id = useId();
-  const [html, setHtml] = useState('');
+  const [html, setHtml] = useState(draft?.html ?? '');
   const [words, setWords] = useState('');
-  const [base, setBase] = useState(draftOver);
+  const [base, setBase] = useState(draft?.saved ?? null);
   const [pressed, setPressed] = useState(NONE);
   const invalid = bad(words);
 

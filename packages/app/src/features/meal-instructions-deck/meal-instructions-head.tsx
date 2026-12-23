@@ -1,5 +1,6 @@
 'use client';
 
+import type { RefObject } from 'react';
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
@@ -8,9 +9,11 @@ import { GdPressable } from '../../glass-deck/gd-pressable';
 
 export const MealInstructionsHead = ({
   titleId,
+  title,
   onBack,
 }: {
   titleId: string;
+  title: RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
 }) => (
   <View className="head">
@@ -44,6 +47,8 @@ export const MealInstructionsHead = ({
         </GlassDeckSurface>
       </GdPressable>
     </View>
-    <h1 id={titleId}>Meal naming instructions</h1>
+    <h1 id={titleId} ref={title} tabIndex={-1}>
+      Meal naming instructions
+    </h1>
   </View>
 );

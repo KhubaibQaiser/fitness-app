@@ -19,7 +19,7 @@ export const MealInstructionsPage = (visit: MealVisit) => {
       <View className="app">
         <View render="main" aria-labelledby={titleId} className="col">
           <GdScreenScroll wide foot="dock">
-            <MealInstructionsHead titleId={titleId} onBack={m.leave.leave} />
+            <MealInstructionsHead titleId={titleId} title={m.title} onBack={m.leave.leave} />
             <View className="whor">
               <p className="who">{m.who}</p>
               <MealInstructionsChip chip={m.chip} />

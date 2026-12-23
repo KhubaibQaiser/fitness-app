@@ -28,6 +28,7 @@ export const mealInstructionsWebCss = (): string => {
     `${T} .col{position:absolute;inset:calc(var(--safe-t) + 12px) 16px 0;display:flex;flex-direction:column;}` +
     `${T} .head{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:52px;}` +
     `${T} h1{flex:1;min-width:0;font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);}` +
+    `${T} h1:focus{outline:0;}` +
     `${T} .bk1,${T} .bk2{flex:none;color:var(--gd-ink);}${T} .bk2{display:none;}` +
     `${T} .bk1 .gd-glass,${T} .bk2 .gd-glass{box-shadow:none;}` +
     `${T} .bkn{font:500 15px/20px var(--f-ui);color:var(--gd-ink);}` +

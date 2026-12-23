@@ -50,6 +50,8 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   const [check, setCheck] = useState(false);
   const [said, setSaid] = useState('Meal naming instructions.');
   const primary = useRef<TamaguiElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const unanswered = useRef(false);
 
   const [shown, setShown] = useState<Shown | null>(null);
   const [first, setFirst] = useState('');
@@ -70,7 +72,7 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
 
   const field = useMealInstructionsEditor({
     saved: shown?.html ?? null,
-    draftOver: draft?.saved ?? null,
+    draft,
     bad: (words) => limitWords(wordCount(words)) !== '',
     onEdit: () => setOutcome(NONE),
   });
@@ -84,19 +86,24 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   }, [html, base, dirty, shown, latest]);
   const saving = outcome.kind === 'saving';
   const newer = shown !== null && currentVersion !== shown.version && !saving;
+  const theirs = newer && dirty && current?.richText !== html;
 
   useEffect(() => {
-    if (!newer || field.dirty || !field.ready) return;
-    const html = current?.richText ?? '';
-    field.fill(html);
-    setShown({ version: currentVersion, html });
+    if (!newer || theirs || !field.ready) return;
+    const next = current?.richText ?? '';
+    if (dirty) {
+      field.accept();
+      unanswered.current = false;
+      setOutcome(NONE);
+    } else field.fill(next);
+    setShown({ version: currentVersion, html: next });
   });
 
   const desktop = width >= 1024;
   const { ready, focusQuietly } = field;
   useEffect(() => {
-    if (ready && desktop) focusQuietly();
-  }, [ready]);
+    if (ready && mode === 'ok' && desktop) focusQuietly();
+  }, [ready, mode]);
 
   useEffect(() => {
     if (!check) return undefined;
@@ -148,12 +155,19 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
           field.fill(instructions.richText);
         setOutcome({
           kind: 'saved',
-          saved: { changed: instructions.changed, numbers: instructions.numericClaimWarning },
+          saved: {
+            changed: instructions.changed || unanswered.current,
+            numbers: instructions.numericClaimWarning,
+          },
         });
+        unanswered.current = false;
         setCheck(true);
         setSaid('Saved.');
       },
-      onError: failed,
+      onError: (error) => {
+        if (!saveFailure(error).refused) unanswered.current = true;
+        failed(error);
+      },
     });
   };
 
@@ -169,7 +183,7 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
     desktop,
     who: mode === 'ok' && shown !== null ? versionWords(shown.version) : '',
     chip,
-    newer: newer && field.dirty,
+    newer: theirs,
     counter: counterWords(n),
     full: n >= INSTRUCTIONS_MAX,
     limit,
@@ -178,8 +192,12 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
     failure,
     phase,
     primary,
+    title,
     onSave,
-    retry: () => void query.refetch(),
+    retry: () => {
+      title.current?.focus();
+      void query.refetch();
+    },
     say: mode === 'ok' ? said : MODE_WORDS[mode],
   };
 };

@@ -186,6 +186,81 @@ describe('the meal naming instructions', () => {
     expect(button('Save')).toBeDefined();
   });
 
+  it('moves focus to the title while it loads again', async () => {
+    server.get
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockReturnValueOnce(new Promise(() => undefined));
+    await open();
+    button('Try again')?.focus();
+    await press('Try again');
+    expect(button('Try again')).toBeUndefined();
+    expect(document.activeElement?.tagName).toBe('H1');
+  });
+
+  it('puts focus in the field on a desktop return visit with unsaved text', async () => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1440);
+    window.dispatchEvent(new Event('resize'));
+    await open();
+    expect(document.activeElement?.hasAttribute('contenteditable')).toBe(true);
+    await type('<p>Mine.</p>');
+    await show('hidden');
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    await show('visible');
+    expect(document.activeElement).toBe(document.querySelector('[contenteditable]'));
+  });
+
+  it('says when the text is used after a save that follows a lost answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    server.put.mockResolvedValue(saved(4, '<p>Mine.</p>', { changed: false }));
+    await press('Try again');
+    expect(page()).toContain('next generated plan');
+    expect(page()).not.toContain('Nothing in the wording changed');
+    await type('<p><b>Mine.</b></p>');
+    await vi.waitFor(() => expect(button('Save')).toBeDefined(), 3000);
+    server.put.mockResolvedValue(saved(5, '<p><b>Mine.</b></p>', { changed: false }));
+    await press('Save');
+    expect(page()).toContain('Nothing in the wording changed');
+  });
+
+  it('takes a saved text equal to the field as its own', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    await act(async () => {
+      client.setQueryData(api.qk.mealInstructions, saved(4, '<p>Mine.</p>'));
+      await Promise.resolve();
+    });
+    await settle();
+    expect(page()).not.toContain('A newer saved version exists');
+    expect(page()).not.toContain('Not saved');
+    expect(page()).not.toContain('Unsaved changes');
+    expect(page()).toContain('Version 4');
+  });
+
+  it('knows its own save on a return visit', async () => {
+    let answer: (value: object) => void = () => undefined;
+    server.put.mockReturnValue(new Promise((done) => (answer = done)));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    await show('hidden');
+    server.get.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    await act(async () => {
+      answer(saved(4, '<p>Mine.</p>'));
+      await Promise.resolve();
+    });
+    await show('visible');
+    expect(page()).toContain('Version 4');
+    expect(page()).not.toContain('A newer saved version exists');
+    expect(page()).not.toContain('Unsaved changes');
+  });
+
   it('sends nothing when nothing changed', async () => {
     await open();
     await press('Save');
