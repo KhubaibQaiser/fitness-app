@@ -4,17 +4,18 @@ import { View } from 'tamagui';
 import { GD_GLASS_STYLE_HREF, glassDeckWebCss } from '@gymos/ui';
 import { GdConfirmDialog } from '../../glass-deck/gd-confirm-dialog/gd-confirm-dialog';
 import { gdWebStyle } from '../../glass-deck/gd-web-style';
+import type { TaskFormLeaving } from './task-form-leaving';
 import { TaskFormPage } from './task-form-page';
 import { TaskFormPanel } from './task-form-panel';
 import type { TaskFormProps } from './task-form-types';
 import { TASK_FORM_STYLE_HREF, taskFormWebCss } from './task-form-web-css';
 
 export const TaskFormFrame = ({
-  leaveLine,
+  leaving,
   say,
   alert,
   ...props
-}: TaskFormProps & { leaveLine: string; say: string; alert: string }) => {
+}: TaskFormProps & { leaving: TaskFormLeaving; say: string; alert: string }) => {
   const { form } = props;
   if (!form.drawn) return null;
   return (
@@ -42,10 +43,10 @@ export const TaskFormFrame = ({
       )}
       <GdConfirmDialog
         open={form.asking}
-        title="Discard changes?"
-        line={leaveLine}
-        keepLabel="Keep editing"
-        dropLabel="Discard"
+        title={leaving.title}
+        line={leaving.line}
+        keepLabel={leaving.keep}
+        dropLabel={leaving.drop}
         onKeep={form.stay}
         onDrop={form.discard}
       />

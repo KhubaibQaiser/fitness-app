@@ -9,6 +9,7 @@ import {
 } from '../../components/body-fat-estimate/body-fat-estimate';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import { leaveSent, leaveUnsent } from '../task-form/task-form-leaving';
 import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
 import { useVitalsValues } from './use-vitals-values';
@@ -19,9 +20,11 @@ import {
   typedWaistCm,
   vitalsLeaveLine,
   vitalsPayload,
+  vitalsSentLine,
   vitalsWeightLine,
   type VitalsFieldId,
 } from './vitals-form-fields';
+import { vitalsOnFile } from './vitals-on-file';
 
 const READY_FOCUS_MS = 60;
 const YEARS_BACK = 5;
@@ -59,19 +62,23 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
   const form = useTaskForm({
     clientId,
     direct,
-    dirty: changed && phase === 'idle',
-    unsaved: changed && phase !== 'success',
+    dirty: changed && phase !== 'success',
   });
-  const { record, refresh } = useRecordVitalsHeld(clientId);
+  const { record, onFile, refresh } = useRecordVitalsHeld(clientId);
   const save = useTaskFormSave({
     operation: 'vitals.record',
     clientId,
     request: record,
+    checkFor: (body) => {
+      const known = new Set(items.map((row) => row.id));
+      return async () => vitalsOnFile(await onFile(), known, body);
+    },
     refresh,
     words: {
       notSaved: "The vitals weren't saved.",
+      maybeSaved: 'The vitals may not be saved.',
       serverRefused: "The server didn't save them.",
-      saved: () => `Vitals saved for ${first}`,
+      saved: `Vitals saved for ${first}`,
     },
     reduced: form.reduced,
     leave: form.leave,
@@ -122,7 +129,10 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
       for (const query of [me, config, detail, vitals]) if (query.isError) void query.refetch();
     },
     submit: () => void submit(),
-    leaveLine: vitalsLeaveLine(fields.values, first),
+    leaving:
+      phase === 'waiting' || save.unsure
+        ? leaveSent(vitalsSentLine(fields.values, first))
+        : leaveUnsent(vitalsLeaveLine(fields.values, first)),
     date: {
       value: day,
       min: calendarDateYearsAgo(YEARS_BACK),

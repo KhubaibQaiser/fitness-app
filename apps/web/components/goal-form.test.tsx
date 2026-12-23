@@ -268,4 +268,28 @@ describe('leaving the goal form', () => {
     await pass(300);
     expect(question()?.textContent).toContain("The changes to Demo's goal will not be saved.");
   });
+
+  it('does not promise the changes are dropped while a save is out, or got no clear answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let answer: (error: Error) => void = () => undefined;
+    api.save.mockReturnValue(new Promise((_, reject) => (answer = reject)));
+    await draw();
+    type('target', '66');
+    await press('Save goal');
+    await press('Cancel');
+    await pass(300);
+    expect(question()?.textContent).toContain("The changes to Demo's goal may still be saved.");
+    await press('Stay here');
+    await act(async () => {
+      answer(new TypeError('Failed to fetch'));
+      await Promise.resolve();
+    });
+    await pass(400);
+    expect(alertWords()).toBe(
+      "The goal may not be saved.The save wasn't confirmed. Everything you entered is still here.",
+    );
+    await press('Cancel');
+    await pass(300);
+    expect(question()?.textContent).toContain('may still be saved.');
+  });
 });

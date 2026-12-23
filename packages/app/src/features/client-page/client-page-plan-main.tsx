@@ -71,7 +71,7 @@ export const ClientPagePlanMain = ({
         <p className="in pl-w">{b.line.text}</p>
       )}
       <View className="in pl-a">
-        <View className="pl-b">
+        <View className={b.action.primary ? 'pl-b go' : 'pl-b'}>
           <GdButton
             kind={b.action.primary ? 'primary' : 'quiet'}
             label={b.action.label}

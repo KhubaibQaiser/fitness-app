@@ -92,6 +92,7 @@ export const clientPageWebCss = (): string => {
     `${T} .s-in{display:flex;flex-direction:column;flex:1;}` +
     `${T} .s-t{text-wrap:pretty;max-width:44ch;color:var(--gd-ink);}${T} .s-t b{font-weight:650;}` +
     `${T} .s-row{display:flex;flex-direction:row;gap:8px;margin-top:auto;padding-top:12px;}${T} .s-row>*{flex:1;}` +
+    `${T} .s-row,${T} .pl-b.go{transition:opacity var(--t-move),visibility 0s;}` +
     `@keyframes gdcp-deal{from{transform:translateY(46%) scale(.94);opacity:0;}}` +
     `${T} .step.deal{animation:gdcp-deal 440ms var(--card) both;}` +
     `${T} .calm{display:flex;flex-direction:row;align-items:center;gap:12px;padding:4px var(--in) 12px;}` +
@@ -222,6 +223,7 @@ export const clientPageWebCss = (): string => {
     `${T}.rm.sw .card2{animation:none;}` +
     `${T}.rm .rise,${T}.rm .step.deal{animation:none;}${T}.rm .step,${T}.rm .strip,${T}.rm .secw,${T}.rm .kind,${T}.rm .peek{transition-duration:120ms;}` +
     `${T}.rm .roll .r-in{animation:gdcp-fade 120ms linear both;}${T}.rm .roll .r-out{animation:gdcp-gone 120ms linear both;}` +
+    `${T}.rm .s-row,${T}.rm .pl-b.go{transition-duration:120ms,0s;}` +
     `@media (prefers-reduced-motion:reduce){${T} .rise,${T} .step.deal{animation:none;}}` +
     // The menu (5.11, shared 9.25): the sheet's place on the phone.
     `${T} .scrim{position:fixed;inset:0;z-index:50;background:var(--gd-scrim);opacity:0;transition:opacity 240ms;}` +
@@ -238,6 +240,7 @@ export const clientPageWebCss = (): string => {
     `@media (max-width:359px){${T} .secs [role=button] *{font-size:12px!important;}}` +
     // From 1024 (3.2, 3.3).
     `@media (min-width:1024px){` +
+    `${T}.cov .s-row,${T}.cov .pl-b.go{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}` +
     // Doubled to beat the base rule's `.gd-cp.gd-cp`: text 32 from the pane's edge (3.2), as the file draws it.
     `${T}${T}{--in:20px;}` +
     // The roster beside the pane stays usable (3.2): only the pane, the open menu and its scrim take the pointer.

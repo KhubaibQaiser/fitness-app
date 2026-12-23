@@ -356,8 +356,13 @@ export const useRecordVitalsHeld = (clientId: string) => {
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
     mutationFn: (input: Record<string, number | string>) => api.vitals.record(clientId, input),
+    networkMode: 'always',
   });
-  return { record: mutateAsync, refresh: () => invalidateClient(queryClient, clientId) };
+  return {
+    record: mutateAsync,
+    onFile: async () => (await api.vitals.list(clientId)).items,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
 };
 
 export const usePutDietary = (clientId: string) => {
@@ -382,6 +387,7 @@ export const useSaveActiveGoalHeld = (clientId: string) => {
   const { mutateAsync } = useMutation({
     mutationFn: (input: Parameters<typeof api.goals.saveActive>[1]) =>
       api.goals.saveActive(clientId, input),
+    networkMode: 'always',
   });
   return { save: mutateAsync, refresh: () => invalidateClient(queryClient, clientId) };
 };

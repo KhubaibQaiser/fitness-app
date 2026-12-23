@@ -29,7 +29,7 @@ export const GoalForm = ({ clientId, direct }: { clientId: string; direct: boole
         onPress: m.submit,
         boxRef: m.primary,
       }}
-      leaveLine={`The changes to ${m.first}'s goal will not be saved.`}
+      leaving={m.leaving}
       say={m.say}
       alert={m.alert}
     >

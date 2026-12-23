@@ -124,10 +124,7 @@ export const vitalsProblems = (v: VitalsValues, units: VitalUnits): VitalsProble
   };
 };
 
-const noonOf = (day: string): string => {
-  const [y = 0, m = 1, d = 1] = day.split('-').map(Number);
-  return new Date(y, m - 1, d, 12).toISOString();
-};
+const noonOf = (day: string): string => `${day}T12:00:00.000Z`;
 
 export const vitalsPayload = (
   v: VitalsValues,
@@ -156,8 +153,13 @@ export const vitalsWeightLine = (
   return weightLine(older ? null : kg, { kg: last.value, date: last.day }, units);
 };
 
-export const vitalsLeaveLine = (v: VitalsValues, firstName: string): string => {
+const typedWords = (v: VitalsValues): string => {
   const n = typedCount(v);
-  const what = n === 0 ? 'The date' : `${n} ${n === 1 ? 'measurement' : 'measurements'}`;
-  return `${what} for ${firstName} will not be saved.`;
+  return n === 0 ? 'The date' : `${n} ${n === 1 ? 'measurement' : 'measurements'}`;
 };
+
+export const vitalsLeaveLine = (v: VitalsValues, firstName: string): string =>
+  `${typedWords(v)} for ${firstName} will not be saved.`;
+
+export const vitalsSentLine = (v: VitalsValues, firstName: string): string =>
+  `${typedWords(v)} for ${firstName} may still be saved.`;
