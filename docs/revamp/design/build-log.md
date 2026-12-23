@@ -1209,6 +1209,14 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 3. **Failed saves (open point 11).** The sheet or dialog stays open with what was typed and one line: "The connection dropped. Try again." or "Something went wrong. Try again." A plan changed elsewhere is loaded again, with "This plan was changed somewhere else, so it was loaded again." These words are the build's.
 4. **No connection.** The rename and discard requests run with React Query's `networkMode: 'always'`. The default pauses a mutation while the browser is offline, so the screen would stay busy with no message.
 
+### 2026-12-23, Plan (S06) part 5: editing an option in its sheet (web)
+
+1. **Amounts.** A press moves the grams at once. One request runs at a time per food; presses made meanwhile go out as one request with the last amount. Energy, total and range stay the server's. Household units and their steps wait for the API.
+2. **Swap and "Add a food" (open point 5).** Neither flow is drawn, so both use 17.7 B's search field and rows inside the same sheet, with "Back".
+3. **A blocked food names the real kind of allergy.** The server refuses severe and mild allergies and intolerances alike, so the line reads "a severe allergy", "a mild allergy" or "an intolerance". The file draws only the first.
+4. **Failed saves.** The food's row stays with "Not saved: the connection dropped." and "Try again" (17.7 B's line). A sheet closed before the failure opens again.
+5. **`GdSheet` has a new optional `pinnedFoot` (web).** The foods scroll and the buttons stay at the foot, as the file draws. Other sheets are unchanged; the native sheet ignores it.
+
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 
 1. **What.** The coach shell (`useDockPrefetch`, `apps/web/app/(coach)/`) calls `router.prefetch` for the five dock routes and again on every route change, and again when Next says a prefetch went stale (`onInvalidate`). The dock sends a tap through `router.push`, not a link, so nothing prefetched before.
