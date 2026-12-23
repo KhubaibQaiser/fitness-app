@@ -17,9 +17,11 @@ const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as cons
 export const PlanDeckHead = ({
   v,
   review = null,
+  notice = null,
 }: {
   v: PlanDeckView;
   review?: { label: string; onPress: () => void } | null;
+  notice?: string | null;
 }) => (
   <>
     <View className="pl-h">
@@ -60,6 +62,12 @@ export const PlanDeckHead = ({
       </View>
     ) : (
       <p className="pl-w">{v.line.text}</p>
+    )}
+    {notice === null ? null : (
+      <View className="pl-w al" role="alert">
+        <GdIcon name="alert" use="kind" color="currentColor" />
+        <span>{notice}</span>
+      </View>
     )}
     {review === null ? null : (
       <View className="pl-a">

@@ -6,6 +6,7 @@ import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { PlanDeckAdded } from './plan-deck-added';
 import { PlanDeckBuildFailed } from './plan-deck-build-failed';
 import { PlanDeckBuilding } from './plan-deck-building';
+import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { PlanDeckOptionRow } from './plan-deck-option-row';
 import type { PlanDeckMeal as Meal } from './plan-deck-view';
 import type { PlanDeckMealWork } from './use-plan-deck-options';
@@ -24,6 +25,7 @@ export const PlanDeckMeal = ({
   slide,
   bump = null,
   work,
+  failed = null,
   onChoose,
   onOpen,
   onAdd,
@@ -37,6 +39,7 @@ export const PlanDeckMeal = ({
   slide: 'r' | 'l' | null;
   bump?: { optionKey: string; n: number } | null;
   work: PlanDeckMealWork;
+  failed?: string | null;
   onChoose: (key: string) => void;
   onOpen: (key: string) => void;
   onAdd: () => void;
@@ -106,6 +109,7 @@ export const PlanDeckMeal = ({
           <PlanDeckBuildFailed
             letter={work.failed.letter}
             line={work.failed.line}
+            unsure={work.failed.lost}
             onAgain={onAgain}
             onSelf={onSelf}
           />
@@ -115,6 +119,7 @@ export const PlanDeckMeal = ({
             letter={work.undo.letter}
             busy={work.undo.busy}
             error={work.undo.error}
+            unsure={work.undo.lost}
             onUndo={onUndo}
           />
         )}
@@ -130,6 +135,7 @@ export const PlanDeckMeal = ({
         ) : (
           <PlanDeckBuilding letter={work.building.letter} about={m.aimKcal} />
         )}
+        {failed === null ? null : <PlanDeckNotSaved line={failed} onRetry={null} />}
       </View>
     </section>
   );

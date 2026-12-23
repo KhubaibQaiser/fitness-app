@@ -1202,12 +1202,32 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
 6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
 
+### 2026-12-23, Plan (S06) options: the same review fixes on PR 638 (web)
+
+1. **Adding, undoing and removing an option keep their plan.** If another draft takes over the page, or the option's foods change behind the question, nothing is sent and the dialog says why, with "Close".
+2. **No clear answer means no repeat, for now.** "Remove option" is sent by position, so a repeat could take the next option. The question then only closes, and Undo goes away. A lost "Add option" offers "Check again" in place of "Try again" and "Build it yourself". "Try again" comes back once the Idempotency-Key header is repaired (O502).
+3. **"New meal for this option" keeps "Try again"** after a lost answer, because a repeat still leaves one meal. It no longer says "Nothing was changed."
+4. **A plan changed elsewhere** no longer closes the sheet of an option being built by hand; the line shows in it.
+
+### 2026-12-23, Plan (S06) editing: fixes from the review of PR 631 (web)
+
+1. **A late failure never replaces what is open.** The option's sheet opens again only when no sheet, menu or dialog is open. The option's card also says which option has a change that was not saved.
+2. **The search keeps its option.** The food goes to the option and the plan the search was opened for.
+3. **An added food with no clear answer has no "Try again".** Sending it again could add it twice, and reading the plan can't prove the first request is over. The plan is read again; the line goes once the food is there. "Try again" comes back when the API can recognise a repeat.
+4. **A plan changed elsewhere** is said in the open sheet, above the buttons, or under the version line when no sheet is open.
+5. **Remove drops a waiting amount**, so the server is never asked to change a food that is gone.
+6. **The total dims** while its range check is out, because the foods above it are already new.
+
 ### 2026-12-23, Plan (S06) part 5: the draft's More menu, rename and discard (web)
 
 1. **Menu.** The More sheet is now shared 9.25's menu, placed by plan 5.7. A draft and a needs-review plan have Rename, "Edit in the classic editor" and Discard; a live plan has the PDF and the classic editor. "New meals for the whole draft" is not drawn: no API does it yet. The classic editor row stays until everything it does exists here (O404).
 2. **Discard names what stays.** "Version {n} stays live." only when a version is live; else "The client has no plan until you generate a new draft."
 3. **Failed saves (open point 11).** The sheet or dialog stays open with what was typed and one line: "The connection dropped. Try again." or "Something went wrong. Try again." A plan changed elsewhere is loaded again, with "This plan was changed somewhere else, so it was loaded again." These words are the build's.
 4. **No connection.** The rename and discard requests run with React Query's `networkMode: 'always'`. The default pauses a mutation while the browser is offline, so the screen would stay busy with no message.
+5. **The open sheet or dialog keeps its plan (review of PR 629).** A newer draft can take over the page while "Discard draft version 3?" is open. The request goes to the draft the dialog names.
+6. **A plan changed elsewhere is said on screen.** The sheet or dialog stays open with the line and one "Close" button.
+7. **Discard with no live version and an older draft:** "Draft version {n} stays. This draft's changes are lost."
+8. **A read that fails when the plan was already shown** no longer says "Nothing was changed.", because a save may have gone through: "The plan and its checks couldn't be read again. Saved changes are kept. Try again."
 
 ### 2026-12-23, Plan (S06) part 5: editing an option in its sheet (web)
 
@@ -1238,7 +1258,8 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 6. **Several options with an allergen** (open point 6): "2 options contain peanut and milk. Replace them first; a plan with an allergen cannot be published."
 7. **A plan with no range to check against** says "Not checked" and "Publish with {n} options not checked against a range".
 8. **Focus** goes to the plan's heading once the page is live, since the button that opened the sheet is gone.
-9. **Shared kit, additive.** Two icon uses: `checkRow` (14, stroke 3) and `publishStamp` (34, stroke 2.4). The check row (9.53) lives in the Plan feature until a second screen needs it.
+9. **The sheet publishes the plan it was opened for.** If another draft took over, or the plan was published somewhere else, the sheet closes, nothing is sent, and the page says so under the version line.
+10. **Shared kit, additive.** Two icon uses: `checkRow` (14, stroke 3) and `publishStamp` (34, stroke 2.4). The check row (9.53) lives in the Plan feature until a second screen needs it.
 
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 

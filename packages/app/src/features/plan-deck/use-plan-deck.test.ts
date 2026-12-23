@@ -31,7 +31,12 @@ type Mocks = {
     reset: ReturnType<typeof vi.fn>;
   };
   pdf: { isPending: boolean; mutate: ReturnType<typeof vi.fn> };
-  patch: { isPending: boolean; mutate: ReturnType<typeof vi.fn> };
+  patch: {
+    isPending: boolean;
+    mutate: ReturnType<typeof vi.fn>;
+    mutateAsync: ReturnType<typeof vi.fn>;
+  };
+  overlay: unknown;
   discard: {
     isPending: boolean;
     isSuccess: boolean;
@@ -49,7 +54,8 @@ const m = vi.hoisted((): Mocks => ({
   drift: undefined,
   generate: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   pdf: { isPending: false, mutate: vi.fn() },
-  patch: { isPending: false, mutate: vi.fn() },
+  patch: { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() },
+  overlay: null,
   discard: { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() },
   listen: vi.fn(),
   push: vi.fn(),
@@ -79,13 +85,17 @@ vi.mock('../../api', async () => ({
   },
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
-  usePatchPlan: () => m.patch,
+  useEditPlan: () => m.patch,
   usePublishPlan: () => ({ isPending: false, mutate: vi.fn() }),
   usePlanSaving: () => false,
   useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
 }));
-vi.stubGlobal('document', { addEventListener: m.listen, removeEventListener: vi.fn() });
+vi.stubGlobal('document', {
+  addEventListener: m.listen,
+  removeEventListener: vi.fn(),
+  querySelector: () => m.overlay,
+});
 
 const { usePlanDeck } = await import('./use-plan-deck');
 
@@ -164,7 +174,8 @@ beforeEach(() => {
   m.drift = q(staleDrift);
   m.generate = { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() };
   m.pdf = { isPending: false, mutate: vi.fn() };
-  m.patch = { isPending: false, mutate: vi.fn() };
+  m.patch = { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() };
+  m.overlay = null;
   m.discard = { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() };
 });
 
@@ -430,6 +441,15 @@ const callbacks = (mutate: ReturnType<typeof vi.fn>, call = 0) =>
   mutate.mock.calls[call]?.[1] as Callbacks;
 const lost = new TypeError('Failed to fetch');
 
+const showNewerDraft = () => {
+  const newer = { ...filled, plan: { ...filled.plan, id: 'p9', version: 9 } };
+  const [draft] = detail.plans;
+  if (draft === undefined) throw new Error('the fixture has no plan');
+  m.detail = q({ ...detail, plans: [{ ...draft, id: 'p9', version: 9 }, draft] });
+  m.plan = q(newer);
+  m.drift = q({ ...freshDrift, planId: 'p9' });
+};
+
 describe('usePlanDeck: renaming a draft (5.10)', () => {
   beforeEach(() => {
     m.plan = q(filled);
@@ -445,7 +465,10 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
   it('saves the trimmed name, closes and says it', () => {
     hook().draft.rename.set('  Ramadan plan ');
     hook().draft.rename.save();
-    expect(m.patch.mutate.mock.calls[0]?.[0]).toEqual([{ op: 'set-title', title: 'Ramadan plan' }]);
+    expect(m.patch.mutate.mock.calls[0]?.[0]).toEqual({
+      planId: 'p1',
+      ops: [{ op: 'set-title', title: 'Ramadan plan' }],
+    });
     callbacks(m.patch.mutate).onSuccess();
     expect(hook().draft.rename.open).toBe(false);
     expect(hook().say.text).toBe('Plan named Ramadan plan.');
@@ -480,16 +503,28 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     });
     log.mockRestore();
   });
-  it('a plan published somewhere else is read again and the sheet closes (17.7)', () => {
+  it('a plan published somewhere else is read again, and the sheet stays to say so (17.7)', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     hook().draft.rename.set('Cut');
     hook().draft.rename.save();
     callbacks(m.patch.mutate).onError(new ApiError(422, 'PLAN_NOT_EDITABLE', 'x'));
-    expect(hook().draft.rename.open).toBe(false);
+    expect(hook().draft.rename).toMatchObject({
+      open: true,
+      moved: true,
+      error: 'This plan was changed somewhere else, so it was loaded again.',
+    });
     expect((m.plan as Q<PlanWithItems>).refetch).toHaveBeenCalled();
     expect((m.detail as Q<ClientDetail>).refetch).toHaveBeenCalled();
-    expect(hook().say.text).toBe('This plan was changed somewhere else, so it was loaded again.');
+    hook().draft.rename.save();
+    expect(m.patch.mutate).toHaveBeenCalledTimes(1);
+    expect(hook().draft.rename.open).toBe(false);
     log.mockRestore();
+  });
+  it('a newer draft that takes over the page never gets the name typed for this one', () => {
+    hook().draft.rename.set('Cut');
+    showNewerDraft();
+    hook().draft.rename.save();
+    expect(m.patch.mutate.mock.calls[0]?.[0]).toMatchObject({ planId: 'p1' });
   });
 });
 
@@ -528,6 +563,27 @@ describe('usePlanDeck: discarding a draft (5.12)', () => {
     expect(hook().draft.discard.open).toBe(false);
     expect(hook().say.text).toBe('Draft discarded.');
   });
+  it('discards the draft it names, also when a newer draft takes over the page', () => {
+    showNewerDraft();
+    expect(hook().view?.heading).toBe('Version 9');
+    expect(hook().draft.discard.title).toBe('Discard draft version 1?');
+    hook().draft.discard.act();
+    expect(m.discard.mutate.mock.calls[0]?.[0]).toBe('p1');
+  });
+  it('a draft that is already gone: the dialog stays to say so, and its button only closes', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().draft.discard.act();
+    callbacks(m.discard.mutate).onError(new ApiError(422, 'PLAN_NOT_DISCARDABLE', 'x'));
+    expect(hook().draft.discard).toMatchObject({
+      open: true,
+      moved: true,
+      error: 'This plan was changed somewhere else, so it was loaded again.',
+    });
+    hook().draft.discard.act();
+    expect(m.discard.mutate).toHaveBeenCalledTimes(1);
+    expect(hook().draft.discard.open).toBe(false);
+    log.mockRestore();
+  });
   it('a failure keeps the dialog open with its line, and the act tries again', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     hook().draft.discard.act();
@@ -541,5 +597,39 @@ describe('usePlanDeck: discarding a draft (5.12)', () => {
     expect(m.discard.mutate).toHaveBeenCalledTimes(2);
     expect(hook().draft.discard.error).toBe('');
     log.mockRestore();
+  });
+});
+
+describe('usePlanDeck: an amount save that fails after its sheet was closed', () => {
+  const failLate = async (cause: unknown) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    m.patch.mutateAsync.mockRejectedValue(cause);
+    hook().sheet.show('0.1');
+    const h = hook();
+    const row = h.sheet.shown?.rows[0];
+    if (row === undefined) throw new Error('the option has no food');
+    h.edit.step(row, 1);
+    h.sheet.close();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  it('opens its sheet again when nothing else is open', async () => {
+    await failLate(lost);
+    expect(hook().sheet.open).toBe(true);
+  });
+  it('never takes the place of what the coach has open', async () => {
+    m.overlay = {};
+    await failLate(lost);
+    expect(hook().sheet.open).toBe(false);
+  });
+  it('a plan changed elsewhere is said on the page when no sheet can say it', async () => {
+    m.overlay = {};
+    await failLate(new ApiError(422, 'PLAN_NOT_EDITABLE', 'x'));
+    expect(hook().notice).toBe('This plan was changed somewhere else, so it was loaded again.');
+    m.overlay = null;
+    hook().sheet.show('0.1');
+    expect(hook().notice).toBeNull();
+    expect(hook().edit.notice).not.toBe('');
   });
 });

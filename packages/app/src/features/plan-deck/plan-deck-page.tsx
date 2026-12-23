@@ -113,6 +113,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
           <View className="hd in" style={n(0)}>
             <PlanDeckHead
               v={v}
+              notice={m.notice}
               review={
                 m.publish.review === null
                   ? null
@@ -131,6 +132,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                   onChoose={(key) => m.options.choose(meal, key)}
                   bump={m.edit.bump}
                   work={m.adding.workOf(meal)}
+                  failed={m.edit.failedIn(meal)}
                   onOpen={m.sheet.show}
                   onAdd={() => m.adding.show(meal.key)}
                   onAgain={() => m.adding.again(meal.key)}

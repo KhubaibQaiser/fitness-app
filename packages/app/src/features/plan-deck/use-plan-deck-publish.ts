@@ -20,6 +20,7 @@ export const usePlanDeckPublish = ({
   checking,
   unsaved,
   say,
+  notify,
   reload,
   landed,
 }: {
@@ -30,12 +31,14 @@ export const usePlanDeckPublish = ({
   checking: boolean;
   unsaved: number;
   say: (text: string) => void;
+  notify: (text: string) => void;
   reload: () => void;
   landed: () => void;
 }) => {
-  const publish = usePublishPlan(planId ?? '', clientId);
-  const saving = usePlanSaving(planId ?? '');
+  const publish = usePublishPlan(clientId);
+  const saving = usePlanSaving(clientId);
   const [open, setOpen] = useState(false);
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [given, setGiven] = useState(NO_TICKS);
   const ticks = given.of === plan ? given : NO_TICKS;
@@ -44,6 +47,12 @@ export const usePlanDeckPublish = ({
   };
   const waiting = open && !publish.isPending && (saving || checking);
   const ready = ticks.reviewed && (ticks.outside || review?.outside == null);
+
+  const moved = () => {
+    setOpen(false);
+    notify(PLAN_MOVED);
+    reload();
+  };
 
   return {
     review,
@@ -57,6 +66,8 @@ export const usePlanDeckPublish = ({
     show: () => {
       setError('');
       setGiven(NO_TICKS);
+      setOpenedOn(planId);
+      notify('');
       setOpen(true);
     },
     close: () => {
@@ -66,13 +77,17 @@ export const usePlanDeckPublish = ({
     tickReviewed: tick('reviewed'),
     act: () => {
       if (review?.blocked !== null || publish.isPending || waiting) return;
+      if (planId === null || planId !== openedOn) {
+        moved();
+        return;
+      }
       if (!ready) {
         say('Tick the boxes to publish.');
         return;
       }
       setError('');
       publish.mutate(
-        { reviewed: true, ...(review.outside === null ? {} : { acknowledgeDrift: true }) },
+        { planId, reviewed: true, ...(review.outside === null ? {} : { acknowledgeDrift: true }) },
         {
           onSuccess: () => {
             setOpen(false);
@@ -83,9 +98,7 @@ export const usePlanDeckPublish = ({
             console.error('[plan.publish] failed', { clientId, planId, cause });
             const failure = publishFailure(cause);
             if (failure.kind === 'moved') {
-              setOpen(false);
-              reload();
-              say(PLAN_MOVED);
+              moved();
               return;
             }
             setError(failure.line);

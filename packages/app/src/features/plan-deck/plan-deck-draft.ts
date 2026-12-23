@@ -1,5 +1,6 @@
 import { ApiError } from '@gymos/contracts';
 import type { PlanSummary } from '@gymos/contracts';
+import { pickPreferredPlanId } from '../../api/preferred-plan';
 import { isNetworkError } from './plan-deck-view';
 
 export type PlanMenuRow = {
@@ -40,14 +41,21 @@ export const planMenuRows = (status: PlanSummary['status'] | null): readonly Pla
   }
 };
 
-export const discardWords = (version: number, plans: readonly PlanSummary[]) => {
+export const discardWords = (
+  { id, version }: Pick<PlanSummary, 'id' | 'version'>,
+  plans: readonly PlanSummary[],
+) => {
   const live = plans.find((p) => p.status === 'PUBLISHED');
+  const others = plans.filter((p) => p.id !== id);
+  const next = others.find((p) => p.id === pickPreferredPlanId(others));
   return {
     title: `Discard draft version ${version}?`,
     line:
       live !== undefined
         ? `Version ${live.version} stays live. The draft's changes are lost.`
-        : 'The client has no plan until you generate a new draft.',
+        : next?.status === 'DRAFT' || next?.status === 'NEEDS_REVIEW'
+          ? `Draft version ${next.version} stays. This draft's changes are lost.`
+          : 'The client has no plan until you generate a new draft.',
   };
 };
 
@@ -79,6 +87,12 @@ export const draftSaveFailure = (error: unknown): DraftSaveFailure =>
           ? 'The connection dropped. Try again.'
           : 'Something went wrong. Try again.',
       };
+
+export const unanswered = (error: unknown): boolean =>
+  !(error instanceof ApiError) || error.status >= 500;
+
+export const unsureAdd = (error: unknown): string =>
+  `${isNetworkError(error) ? 'The connection dropped' : 'Something went wrong'}, so this may not be saved. Check the option before you add it again.`;
 
 export type ItemSaveFailure = { kind: 'moved' } | { kind: 'failed'; line: string; retry: boolean };
 

@@ -28,7 +28,7 @@ export const PlanDeckOptionFoods = ({
       {edit.adding === null ? null : <PlanDeckAddingRow a={edit.adding} />}
     </ul>
     {s.rows.length === 0 ? null : (
-      <View className="tot">
+      <View className="tot" aria-busy={edit.checking || undefined}>
         <span className={s.total.tone === 'off' ? 'ov' : undefined}>
           {s.total.tone === 'none' ? null : (
             <GdIcon

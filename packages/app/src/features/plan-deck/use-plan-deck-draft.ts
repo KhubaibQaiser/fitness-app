@@ -2,13 +2,23 @@
 
 import { useEffect, useState } from 'react';
 import type { ClientDetail, PlanVersion } from '@gymos/contracts';
-import { useDiscardPlan, usePatchPlan } from '../../api';
+import { useDiscardPlan, useEditPlan } from '../../api';
 import { discardWords, draftSaveFailure, PLAN_MOVED, renameWords } from './plan-deck-draft';
 import { generateHolds } from './plan-deck-view';
 
+const NO_RENAME = {
+  open: false,
+  planId: '',
+  was: '',
+  value: '',
+  version: 0,
+  error: '',
+  moved: false,
+};
+const NO_ASK = { open: false, planId: '', title: '', line: '', error: '', moved: false };
+
 export const usePlanDeckDraft = ({
   clientId,
-  planId,
   plan,
   plans,
   refetching,
@@ -16,17 +26,16 @@ export const usePlanDeckDraft = ({
   reload,
 }: {
   clientId: string;
-  planId: string | null;
   plan: PlanVersion | null;
   plans: ClientDetail['plans'];
   refetching: boolean;
   say: (text: string) => void;
   reload: () => void;
 }) => {
-  const patch = usePatchPlan(planId ?? '', clientId);
-  const discard = useDiscardPlan(planId ?? '', clientId);
-  const [rename, setRename] = useState({ open: false, value: '', version: 0, error: '' });
-  const [ask, setAsk] = useState({ open: false, title: '', line: '', error: '' });
+  const patch = useEditPlan(clientId);
+  const discard = useDiscardPlan(clientId);
+  const [rename, setRename] = useState(NO_RENAME);
+  const [ask, setAsk] = useState(NO_ASK);
   const discarding = generateHolds({
     pending: discard.isPending,
     succeeded: discard.isSuccess,
@@ -40,13 +49,12 @@ export const usePlanDeckDraft = ({
     say('Draft discarded.');
   }, [discard, discarding]);
 
-  const failed = (operation: 'rename' | 'discard', cause: unknown): string | null => {
+  const failed = (operation: 'rename' | 'discard', planId: string, cause: unknown) => {
     console.error(`[plan.${operation}] failed`, { clientId, planId, cause });
     const failure = draftSaveFailure(cause);
-    if (failure.kind === 'failed') return failure.line;
+    if (failure.kind === 'failed') return { error: failure.line, moved: false };
     reload();
-    say(PLAN_MOVED);
-    return null;
+    return { error: PLAN_MOVED, moved: true };
   };
 
   return {
@@ -55,30 +63,42 @@ export const usePlanDeckDraft = ({
       saving: patch.isPending,
       show: () => {
         if (plan === null) return;
-        setRename({ open: true, value: plan.title ?? '', version: plan.version, error: '' });
+        const was = plan.title ?? '';
+        setRename({
+          ...NO_RENAME,
+          open: true,
+          planId: plan.id,
+          was,
+          value: was,
+          version: plan.version,
+        });
       },
       close: () => {
         if (!patch.isPending) setRename((r) => ({ ...r, open: false }));
       },
       set: (value: string) => setRename((r) => ({ ...r, value, error: '' })),
       save: () => {
-        if (patch.isPending || plan === null) return;
+        if (patch.isPending) return;
+        const { planId } = rename;
         const title = rename.value.trim();
-        if (title === (plan.title ?? '')) {
+        if (rename.moved || title === rename.was) {
           setRename((r) => ({ ...r, open: false }));
           return;
         }
         setRename((r) => ({ ...r, error: '' }));
-        patch.mutate([{ op: 'set-title', title }], {
-          onSuccess: () => {
-            setRename((r) => ({ ...r, open: false }));
-            say(renameWords(title));
+        patch.mutate(
+          { planId, ops: [{ op: 'set-title', title }] },
+          {
+            onSuccess: () => {
+              setRename((r) => ({ ...r, open: false }));
+              say(renameWords(title));
+            },
+            onError: (cause) => {
+              const failure = failed('rename', planId, cause);
+              setRename((r) => ({ ...r, ...failure }));
+            },
           },
-          onError: (cause) => {
-            const line = failed('rename', cause);
-            setRename((r) => ({ ...r, open: line !== null, error: line ?? '' }));
-          },
-        });
+        );
       },
     },
     discard: {
@@ -86,18 +106,23 @@ export const usePlanDeckDraft = ({
       busy: discarding,
       show: () => {
         if (plan === null) return;
-        setAsk({ open: true, error: '', ...discardWords(plan.version, plans) });
+        setAsk({ ...NO_ASK, open: true, planId: plan.id, ...discardWords(plan, plans) });
       },
       keep: () => {
         if (!discarding) setAsk((a) => ({ ...a, open: false }));
       },
       act: () => {
         if (discarding) return;
+        if (ask.moved) {
+          setAsk((a) => ({ ...a, open: false }));
+          return;
+        }
+        const { planId } = ask;
         setAsk((a) => ({ ...a, error: '' }));
-        discard.mutate(undefined, {
+        discard.mutate(planId, {
           onError: (cause) => {
-            const line = failed('discard', cause);
-            setAsk((a) => ({ ...a, open: line !== null, error: line ?? '' }));
+            const failure = failed('discard', planId, cause);
+            setAsk((a) => ({ ...a, ...failure }));
           },
         });
       },

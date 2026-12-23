@@ -35,14 +35,23 @@ describe('the More menu rows (design 5.7, 17.4; O404 keeps the classic editor)',
 describe('the discard dialog names what the client keeps (5.12)', () => {
   it('with a live version it names that version, not the number before the draft', () => {
     expect(
-      discardWords(5, [version(5, 'DRAFT'), version(4, 'SUPERSEDED'), version(3, 'PUBLISHED')]),
+      discardWords(version(5, 'DRAFT'), [
+        version(5, 'DRAFT'),
+        version(4, 'SUPERSEDED'),
+        version(3, 'PUBLISHED'),
+      ]),
     ).toEqual({
       title: 'Discard draft version 5?',
       line: "Version 3 stays live. The draft's changes are lost.",
     });
   });
+  it('without a live version it names the older draft that stays', () => {
+    expect(discardWords(version(4, 'DRAFT'), [version(4, 'DRAFT'), version(3, 'DRAFT')]).line).toBe(
+      "Draft version 3 stays. This draft's changes are lost.",
+    );
+  });
   it('without one it says the client has no plan', () => {
-    expect(discardWords(1, [version(1, 'DRAFT')]).line).toBe(
+    expect(discardWords(version(1, 'DRAFT'), [version(1, 'DRAFT')]).line).toBe(
       'The client has no plan until you generate a new draft.',
     );
   });

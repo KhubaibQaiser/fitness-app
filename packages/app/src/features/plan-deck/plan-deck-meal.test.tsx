@@ -37,6 +37,7 @@ vi.mock('../../glass-deck/gd-segmented', () => ({
     />
   ),
 }));
+vi.mock('@gymos/ui', () => ({ GdIcon: () => null }));
 vi.mock('./plan-deck-option-row', () => ({
   PlanDeckOptionRow: ({ o, slide }: { o: PlanDeckOption; slide: string | null }) => (
     <button data-option={o.key} data-slide={slide ?? ''} />
@@ -70,6 +71,7 @@ const html = (
   chosen = '0.1',
   slide: 'r' | 'l' | null = null,
   work: Partial<PlanDeckMealWork> = {},
+  failed: string | null = null,
 ) =>
   renderToStaticMarkup(
     <PlanDeckMeal
@@ -77,6 +79,7 @@ const html = (
       chosen={chosen}
       slide={slide}
       work={{ ...idle, ...work }}
+      failed={failed}
       onChoose={() => undefined}
       onOpen={() => undefined}
       onAdd={() => undefined}
@@ -100,6 +103,11 @@ const props = (h: string) => {
 };
 
 describe('a meal shows one option at a time (v5 17.6, O415 to O417)', () => {
+  it('a save that failed is named under the option, as an alert', () => {
+    expect(html(meal(2), '0.1', null, {}, 'Option B. Not saved.')).toMatch(
+      /role="alert"><span>Option B\. Not saved\.<\/span>/,
+    );
+  });
   it('one option: no control, its option shown, the title is the name alone', () => {
     const h = html(meal(1));
     expect(h).not.toContain('data-props');
@@ -140,7 +148,7 @@ describe('adding an option to a draft (17.7)', () => {
   it('building: the new segment is pressed and waits, and the stage line stands in for the option', () => {
     const h = html(meal(2), '0.1', null, {
       held: true,
-      building: { mealKey: '0', letter: 'C', key: null },
+      building: { planId: 'p1', mealKey: '0', letter: 'C', key: null },
     });
     const p = props(h);
     expect(p.value).toBe('building');
@@ -150,7 +158,13 @@ describe('adding an option to a draft (17.7)', () => {
   });
   it('a failed build is an alert with both ways on, over the option that was there', () => {
     const h = html(meal(1), '0.1', null, {
-      failed: { mealKey: '0', letter: 'B', line: 'Why. Nothing was added.' },
+      failed: {
+        planId: 'p1',
+        lost: false,
+        mealKey: '0',
+        letter: 'B',
+        line: 'Why. Nothing was added.',
+      },
     });
     expect(h).toContain('role="alert"');
     expect(h).toContain('Couldn&#x27;t build option B');
@@ -159,9 +173,37 @@ describe('adding an option to a draft (17.7)', () => {
     expect(h).toContain('data-option="0.1"');
   });
   it('an added option offers Undo', () => {
-    const undo = { mealKey: '0', key: '0.2', letter: 'B', before: '0.1', busy: false, error: '' };
+    const undo = {
+      planId: 'p1',
+      lost: false,
+      mealKey: '0',
+      key: '0.2',
+      letter: 'B',
+      before: '0.1',
+      busy: false,
+      error: '',
+    };
     const h = html(meal(2), '0.2', null, { undo });
     expect(h).toContain('Option B added by the planner.');
     expect(h).toContain('>Undo<');
+  });
+  it('no clear answer: "Check again" in place of "Try again", and no Undo that could take the next option', () => {
+    const failed = { planId: 'p1', mealKey: '0', letter: 'B', line: 'Why.', lost: true };
+    const h = html(meal(1), '0.1', null, { failed });
+    expect(h).toContain('Option B may not be added');
+    expect(h).toContain('Check again');
+    expect(h).not.toContain('Try again');
+    expect(h).not.toContain('Build it yourself');
+    const undo = {
+      planId: 'p1',
+      mealKey: '0',
+      key: '0.2',
+      letter: 'B',
+      before: '0.1',
+      busy: false,
+      error: 'Why.',
+      lost: true,
+    };
+    expect(html(meal(2), '0.2', null, { undo })).not.toContain('>Undo<');
   });
 });

@@ -6,19 +6,23 @@ export const PlanDeckAdded = ({
   letter,
   busy,
   error,
+  unsure,
   onUndo,
 }: {
   letter: string;
   busy: boolean;
   error: string;
+  unsure: boolean;
   onUndo: () => void;
 }) => (
   <p className="undo5">
     <GdIcon name="check" use="wellHeading" color="currentColor" />
     <span>{`Option ${letter} added by the planner.`}</span>
-    <button type="button" className="lnk" aria-busy={busy} onClick={onUndo}>
-      {busy ? 'Undoing…' : 'Undo'}
-    </button>
+    {unsure ? null : (
+      <button type="button" className="lnk" aria-busy={busy} onClick={onUndo}>
+        {busy ? 'Undoing…' : 'Undo'}
+      </button>
+    )}
     {error === '' ? null : (
       <span className="nf" role="alert">
         {error}

@@ -77,7 +77,7 @@ export const usePlanDeck = (clientId: string) => {
   const [stuck, setStuck] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [making, setMaking] = useState<PlanDeckAdd | null>(null);
+  const [making, setMaking] = useState<(PlanDeckAdd & { planId: string | null }) | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreAt, setMoreAt] = useState<PlanMenuPlace>({ top: 0, end: 0 });
   // Each meal's chosen option and the side the last switch came from (17.6, 17.11): kept while the page is open.
@@ -261,7 +261,6 @@ export const usePlanDeck = (clientId: string) => {
   const shownPlan = state.kind === 'plan' ? state.plan.plan : null;
   const draft = usePlanDeckDraft({
     clientId,
-    planId,
     plan: shownPlan,
     plans: detail.data?.plans ?? [],
     refetching: detail.isFetching,
@@ -288,10 +287,6 @@ export const usePlanDeck = (clientId: string) => {
   };
   const pickOption = (mealKey: string, key: string) =>
     setChosen((c) => ({ ...c, [mealKey]: { key, slide: null } }));
-  const moved = () => {
-    if (fresh !== null) setSheetOpen(false);
-    retry();
-  };
   const edit = usePlanDeckEdit({
     clientId,
     planId,
@@ -300,8 +295,11 @@ export const usePlanDeck = (clientId: string) => {
     meal: view?.meals.find((m) => m.key === sheet?.split('.')[0]) ?? null,
     checking: drift.isFetching,
     say: setSay,
-    reload: moved,
-    reopen: openSheet,
+    stale: fresh !== null && making?.planId !== planId,
+    reload: retry,
+    reopen: (key) => {
+      if (!overlayOpen()) openSheet(key);
+    },
     edited: () => adding.edited(),
     added: (key) => pickOption(key.split('.')[0] ?? '', key),
   });
@@ -312,12 +310,12 @@ export const usePlanDeck = (clientId: string) => {
     page: scroller,
     covered: overlayOpen,
     say: setSay,
-    moved,
+    notify: edit.notify,
     refetch: retry,
     choose: pickOption,
     bump: edit.bumpAt,
     build: (add) => {
-      setMaking(add);
+      setMaking({ ...add, planId });
       openSheet(add.key);
     },
     leave: () => setSheetOpen(false),
@@ -339,13 +337,19 @@ export const usePlanDeck = (clientId: string) => {
           })
         : null,
     checking: drift.isFetching || diff.isFetching,
-    unsaved: edit.unsaved.filter((id) => rowIds.has(id)).length,
+    unsaved: edit.unsaved.filter((id) => rowIds.has(id)).length + edit.unsavedFoods,
     say: setSay,
+    notify: edit.notify,
     reload: retry,
     landed: () => {
       if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });
     },
   });
+  const sheetShown = sheetOpen && shown !== null;
+  const notice = edit.notice === '' || sheetShown ? null : edit.notice;
+  useEffect(() => {
+    if (notice !== null) scroller.current?.scrollTo({ top: 0 });
+  }, [notice]);
 
   return {
     state,
@@ -387,7 +391,7 @@ export const usePlanDeck = (clientId: string) => {
     sheet: {
       shown,
       fresh: fresh !== null,
-      open: sheetOpen && shown !== null,
+      open: sheetShown,
       show: (key: string) => {
         setMaking(null);
         openSheet(key);
@@ -404,6 +408,7 @@ export const usePlanDeck = (clientId: string) => {
     adding,
     publish,
     stamped: stamp.page !== null,
+    notice,
     onSay: setSay,
     more: {
       open: moreOpen,

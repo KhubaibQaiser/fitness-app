@@ -124,5 +124,6 @@ describe('publishFailure', () => {
       reread: true,
     });
     expect(refused('INTERNAL')).toMatchObject({ reread: false });
+    expect(publishFailure(new ApiError(503, 'INTERNAL', 'x'))).toMatchObject({ reread: true });
   });
 });

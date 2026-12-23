@@ -33,15 +33,16 @@ const reviewOf = (over: Partial<PlanReview> = {}): PlanReview => ({
   ...over,
 });
 const planOf = () => ({ items: [] }) as unknown as PlanWithItems;
-const spies = { say: vi.fn(), reload: vi.fn(), landed: vi.fn() };
+const spies = { notify: vi.fn(), say: vi.fn(), reload: vi.fn(), landed: vi.fn() };
 let review: PlanReview | null = reviewOf();
 let plan = planOf();
+let planId = 'p2';
 let checking = false;
 const hook = () =>
   render(() =>
     usePlanDeckPublish({
       clientId: 'c1',
-      planId: 'p2',
+      planId,
       plan,
       review,
       checking,
@@ -62,6 +63,7 @@ beforeEach(() => {
   m.saving = false;
   review = reviewOf();
   plan = planOf();
+  planId = 'p2';
   checking = false;
   for (const spy of Object.values(spies)) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -77,13 +79,13 @@ describe('publishing (5.9, 7.7)', () => {
     expect(spies.say).toHaveBeenCalledWith('Tick the boxes to publish.');
     hook().tickOutside(true);
     hook().act();
-    expect(last().body).toEqual({ reviewed: true, acknowledgeDrift: true });
+    expect(last().body).toEqual({ planId: 'p2', reviewed: true, acknowledgeDrift: true });
   });
   it('acknowledges options outside the range only when the coach was shown them', () => {
     hook().show();
     hook().tickReviewed(true);
     hook().act();
-    expect(last().body).toEqual({ reviewed: true });
+    expect(last().body).toEqual({ planId: 'p2', reviewed: true });
   });
   it('closes and lands only on the server’s success', () => {
     hook().show();
@@ -140,6 +142,18 @@ describe('publishing (5.9, 7.7)', () => {
     last().on.onError(new ApiError(422, 'PLAN_NOT_PUBLISHABLE', 'x'));
     expect(hook().open).toBe(false);
     expect(spies.reload).toHaveBeenCalledOnce();
+    expect(spies.notify).toHaveBeenLastCalledWith(
+      'This plan was changed somewhere else, so it was loaded again.',
+    );
+  });
+  it('never publishes a draft that took over the page while the sheet was open', () => {
+    hook().show();
+    planId = 'p3';
+    hook().tickReviewed(true);
+    hook().act();
+    expect(m.sent).toHaveLength(0);
+    expect(hook().open).toBe(false);
+    expect(spies.notify).toHaveBeenLastCalledWith(expect.stringContaining('somewhere else'));
   });
   it('can’t be closed or sent twice while it runs', () => {
     hook().show();

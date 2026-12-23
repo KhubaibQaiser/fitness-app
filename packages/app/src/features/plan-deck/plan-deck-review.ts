@@ -1,5 +1,6 @@
 import { ApiError } from '@gymos/contracts';
 import type { ClientDetail, PlanDiff, PlanDrift, PlanWithItems } from '@gymos/contracts';
+import { unanswered } from './plan-deck-draft';
 import { allergenWord, isNetworkError, plural } from './plan-deck-view';
 
 const both = new Intl.ListFormat('en-GB', { type: 'conjunction' });
@@ -87,5 +88,5 @@ export const publishFailure = (
     };
   return isNetworkError(error)
     ? { kind: 'failed', line: 'The connection dropped. Try again.', reread: true }
-    : { kind: 'failed', line: 'Something went wrong. Try again.', reread: false };
+    : { kind: 'failed', line: 'Something went wrong. Try again.', reread: unanswered(error) };
 };
