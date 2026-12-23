@@ -61,6 +61,13 @@ export const PlanDeckReviewSheet = ({
                     : `${p.unsaved} changes aren't saved, so they won't be published.`}
                 </p>
               )}
+              {p.unsure === 0 ? null : (
+                <p className="fh">
+                  {p.unsure === 1
+                    ? '1 change may not be saved. Check it before you publish.'
+                    : `${p.unsure} changes may not be saved. Check them before you publish.`}
+                </p>
+              )}
               {p.error === '' ? null : (
                 <p className="fe" role="alert">
                   {p.error}

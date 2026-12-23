@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, type PlanWithItems } from '@gymos/contracts';
-import { render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+import { ApiError, type PlanSummary, type PlanWithItems } from '@gymos/contracts';
+import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
 import type { PlanReview } from './plan-deck-review';
 
 type Handlers = { onSuccess: () => void; onError: (cause: unknown) => void };
@@ -32,14 +32,17 @@ const reviewOf = (over: Partial<PlanReview> = {}): PlanReview => ({
   published: 'Version 2 published. Version 1 replaced.',
   ...over,
 });
-const planOf = () => ({ items: [] }) as unknown as PlanWithItems;
+const planOf = (status = 'DRAFT') =>
+  ({ plan: { id: 'p2', status }, items: [] }) as unknown as PlanWithItems;
 const spies = { notify: vi.fn(), say: vi.fn(), reload: vi.fn(), landed: vi.fn() };
 let review: PlanReview | null = reviewOf();
 let plan = planOf();
 let planId = 'p2';
 let checking = false;
-const hook = () =>
-  render(() =>
+let listed = 'DRAFT';
+let reading = false;
+const hook = () => {
+  const model = render(() =>
     usePlanDeckPublish({
       clientId: 'c1',
       planId,
@@ -47,9 +50,15 @@ const hook = () =>
       review,
       checking,
       unsaved: 0,
+      unsure: 0,
+      plans: [{ id: 'p2', status: listed }] as unknown as PlanSummary[],
+      reading,
       ...spies,
     }),
   );
+  commit();
+  return model;
+};
 const last = () => {
   const call = m.sent.at(-1);
   if (call === undefined) throw new Error('nothing sent');
@@ -65,6 +74,8 @@ beforeEach(() => {
   plan = planOf();
   planId = 'p2';
   checking = false;
+  listed = 'DRAFT';
+  reading = false;
   for (const spy of Object.values(spies)) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -154,6 +165,64 @@ describe('publishing (5.9, 7.7)', () => {
     expect(m.sent).toHaveLength(0);
     expect(hook().open).toBe(false);
     expect(spies.notify).toHaveBeenLastCalledWith(expect.stringContaining('somewhere else'));
+  });
+  it('two presses before the page draws again send one publish', () => {
+    hook().show();
+    hook().tickReviewed(true);
+    const drawn = hook();
+    drawn.act();
+    drawn.act();
+    expect(m.sent).toHaveLength(1);
+  });
+  it('a refusal lets the coach press again', () => {
+    hook().show();
+    hook().tickReviewed(true);
+    hook().act();
+    last().on.onError(new ApiError(429, 'RATE_LIMITED', 'x'));
+    hook().act();
+    expect(m.sent).toHaveLength(2);
+  });
+  it('a lost answer that did publish says so and lands, and the sheet stays shut for the next draft', () => {
+    hook().show();
+    hook().tickReviewed(true);
+    hook().act();
+    reading = true;
+    last().on.onError(new TypeError('Failed to fetch'));
+    expect(hook()).toMatchObject({ open: true, error: 'The connection dropped. Try again.' });
+    plan = planOf('PUBLISHED');
+    listed = 'PUBLISHED';
+    review = null;
+    hook();
+    expect(spies.say).toHaveBeenLastCalledWith('Version 2 published. Version 1 replaced.');
+    expect(spies.landed).toHaveBeenCalledOnce();
+    expect(spies.notify).not.toHaveBeenCalledWith(expect.stringContaining('somewhere else'));
+    reading = false;
+    review = reviewOf();
+    planId = 'p3';
+    expect(hook()).toMatchObject({ open: false, error: '' });
+  });
+  it('a lost answer that did not publish keeps the sheet and its words', () => {
+    hook().show();
+    hook().tickReviewed(true);
+    hook().act();
+    last().on.onError(new TypeError('Failed to fetch'));
+    hook();
+    expect(hook()).toMatchObject({ open: true, error: 'The connection dropped. Try again.' });
+    expect(spies.landed).not.toHaveBeenCalled();
+  });
+  it('published in another tab while the sheet was open: it closes and says why', () => {
+    hook().show();
+    reading = true;
+    review = null;
+    plan = planOf('PUBLISHED');
+    hook();
+    expect(spies.notify).toHaveBeenLastCalledWith('');
+    reading = false;
+    hook();
+    expect(hook().open).toBe(false);
+    expect(spies.notify).toHaveBeenLastCalledWith(
+      'This plan was changed somewhere else, so it was loaded again.',
+    );
   });
   it('can’t be closed or sent twice while it runs', () => {
     hook().show();

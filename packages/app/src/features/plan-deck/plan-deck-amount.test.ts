@@ -28,10 +28,61 @@ describe('one press of + or − (5.8, O490)', () => {
   it('comes down from an amount above the most', () => {
     expect(stepped(2.5, cup, -1)).toBe(2.25);
   });
-  it('moves 10 g in grams, and with no most stops at the server’s limit', () => {
-    expect(stepped(4.2, g, 1)).toBe(14.2);
-    expect(stepped(15, g, -1)).toBeNull();
-    expect(stepped(2995, g, 1)).toBeNull();
+  it.each([
+    [1.5, 2, 1],
+    [0.5, 1, null],
+    [2.4, 3, 2],
+    [2.5, 3, 2],
+    [3, null, 2],
+    [3.4, null, 3],
+  ])('from %s whole pieces with a most of 3: + gives %s, − gives %s', (from, plus, minus) => {
+    const piece = unit('piece', 50, 1, 3);
+    expect(stepped(from, piece, 1)).toBe(plus);
+    expect(stepped(from, piece, -1)).toBe(minus);
+  });
+  it('+ goes to a most that is not a whole number of steps, and never over it (O506)', () => {
+    const bowl = unit('bowl', 250, 0.5, 1.75);
+    expect(stepped(1.5, bowl, 1)).toBe(1.75);
+    expect(stepped(1.75, bowl, 1)).toBeNull();
+    expect(stepped(1.75, bowl, -1)).toBe(1.5);
+  });
+  it('from every half amount of every seeded unit, + and − reach whole steps and stay inside the limits', () => {
+    const steps: [string, number, number][] = [
+      ['cup', 245, 0.25],
+      ['tbsp', 13.5, 0.5],
+      ['tsp', 4.2, 0.5],
+      ['slice', 35, 0.5],
+      ['glass', 250, 0.5],
+      ['bowl', 120, 0.5],
+      ['piece', 7.1, 1],
+      ['handful', 28, 1],
+      ['serving', 150, 1],
+    ];
+    for (const [name, grams, step] of steps)
+      for (const max of [null, 2, 3])
+        for (let from = 0.5; from <= 6; from += 0.5) {
+          const u = unit(name, grams, step, max);
+          const plus = stepped(from, u, 1);
+          const minus = stepped(from, u, -1);
+          if (plus === null) expect(from).toBeGreaterThanOrEqual(max ?? Infinity);
+          else {
+            expect(plus).toBeGreaterThan(from);
+            expect(plus - from).toBeLessThanOrEqual(step);
+            expect(plus % step === 0 || plus === max).toBe(true);
+          }
+          if (minus === null) expect(from).toBeLessThanOrEqual(step);
+          else {
+            expect(minus).toBeLessThan(from);
+            expect(minus % step).toBe(0);
+          }
+        }
+  });
+  it('moves to the next 10 g in grams, and with no most stops at the server’s limit', () => {
+    expect(stepped(4.2, g, 1)).toBe(10);
+    expect(stepped(15, g, -1)).toBe(10);
+    expect(stepped(10, g, -1)).toBeNull();
+    expect(stepped(2995, g, 1)).toBe(3000);
+    expect(stepped(3000, g, 1)).toBeNull();
     expect(stepped(12, unit('bowl', 250, 0.5), 1)).toBeNull();
   });
 });
