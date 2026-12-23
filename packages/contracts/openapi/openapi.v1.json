@@ -5335,7 +5335,8 @@
                               "format": "uuid"
                             }
                           },
-                          "required": ["op", "itemId", "foodId"]
+                          "required": ["op", "itemId", "foodId"],
+                          "description": "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max."
                         },
                         {
                           "type": "object",
