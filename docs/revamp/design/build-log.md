@@ -1207,6 +1207,7 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 1. The plan name and the safety reason were built in part 2 and match v5. Once a draft is made, both fields are emptied: a coach who discards that draft and generates again is asked for the reason again, and the audit log never gets a reason given for another plan.
 2. **A field's placeholder is `placeholder`** (O256), not `ink-2`: the plan name, the safety reason and the food search.
 3. **The override screen names the cause** the server returns (O509): a client under 16, a client who is pregnant, or a client with a medical restriction. Several are joined in the order age, medical restriction, pregnancy.
+4. **A lost answer whose draft still arrives** is let go like a normal one: the name, the reason and the request are cleared and the page says the draft is ready, so nothing old comes back after a discard.
 
 ### 2026-12-23, Plan (S06) part 4: household amounts (web)
 
@@ -1283,6 +1284,10 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 8. **Focus** goes to the plan's heading once the page is live, since the button that opened the sheet is gone.
 9. **The sheet publishes the plan it was opened for.** If another draft took over, or the plan was published somewhere else, the sheet closes, nothing is sent, and the page says so under the version line.
 10. **Shared kit, additive.** Two icon uses: `checkRow` (14, stroke 3) and `publishStamp` (34, stroke 2.4). The check row (9.53) lives in the Plan feature until a second screen needs it.
+11. **A plan that can't be read again stays on screen.** The page and the review sheet say "The plan and its checks couldn't be read again. Saved changes are kept. Try again.", and Publish waits until a read works.
+12. **Publish waits for every read that was asked for**, also while the connection is down, so a change with no clear answer is checked first.
+13. **A publish whose answer was lost is said when the plan turns out live**, also if the sheet was closed.
+14. **"Review and publish" fades while a sheet is open**, as the client page's button does, so it no longer shows through the sheet under a line of text.
 
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 

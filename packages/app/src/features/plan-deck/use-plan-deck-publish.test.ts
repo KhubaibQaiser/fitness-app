@@ -41,6 +41,7 @@ let planId = 'p2';
 let checking = false;
 let listed = 'DRAFT';
 let reading = false;
+let stale = false;
 const hook = () => {
   const model = render(() =>
     usePlanDeckPublish({
@@ -49,6 +50,7 @@ const hook = () => {
       plan,
       review,
       checking,
+      stale,
       unsaved: 0,
       unsure: 0,
       plans: [{ id: 'p2', status: listed }] as unknown as PlanSummary[],
@@ -76,6 +78,7 @@ beforeEach(() => {
   checking = false;
   listed = 'DRAFT';
   reading = false;
+  stale = false;
   for (const spy of Object.values(spies)) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -200,6 +203,28 @@ describe('publishing (5.9, 7.7)', () => {
     review = reviewOf();
     planId = 'p3';
     expect(hook()).toMatchObject({ open: false, error: '' });
+  });
+  it('a lost answer that did publish is said also when the coach closed the sheet (Review K, 646-3)', () => {
+    hook().show();
+    hook().tickReviewed(true);
+    hook().act();
+    last().on.onError(new TypeError('Failed to fetch'));
+    hook().close();
+    hook();
+    plan = planOf('PUBLISHED');
+    listed = 'PUBLISHED';
+    review = null;
+    hook();
+    expect(spies.say).toHaveBeenLastCalledWith('Version 2 published. Version 1 replaced.');
+    expect(spies.landed).toHaveBeenCalledOnce();
+  });
+  it('sends nothing while the plan could not be read again (Review K, 646-2)', () => {
+    hook().show();
+    hook().tickReviewed(true);
+    stale = true;
+    hook().act();
+    expect(m.sent).toHaveLength(0);
+    expect(hook()).toMatchObject({ open: true, ready: false, waiting: false });
   });
   it('a lost answer that did not publish keeps the sheet and its words', () => {
     hook().show();

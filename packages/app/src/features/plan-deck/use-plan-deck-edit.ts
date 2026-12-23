@@ -185,6 +185,11 @@ export const usePlanDeckEdit = ({
     return { unsure: true, asked: { planId: to.planId, readAt: lastRead.current, met, done } };
   };
 
+  const again = (focus: string, run: () => void) => () => {
+    refocus.current = focus;
+    run();
+  };
+
   const saveAmount = async (row: PlanDeckSheetRow, to: Target) => {
     if (stepping.current.has(row.id)) return;
     edited();
@@ -226,7 +231,7 @@ export const usePlanDeckEdit = ({
         [row.id]: {
           kind: 'amount',
           error: failure.line,
-          retry: failure.retry ? () => void saveAmount(row, to) : null,
+          retry: failure.retry ? again(`swap-${row.id}`, () => void saveAmount(row, to)) : null,
           ...asked,
         },
       }));
@@ -261,7 +266,9 @@ export const usePlanDeckEdit = ({
         [row.id]: {
           kind,
           error: failure.line,
-          retry: failure.retry ? () => void reshape(row, to, kind, op, met, done) : null,
+          retry: failure.retry
+            ? again(`swap-${row.id}`, () => void reshape(row, to, kind, op, met, done))
+            : null,
           ...asked,
         },
       }));
@@ -319,7 +326,7 @@ export const usePlanDeckEdit = ({
       show({
         ...row,
         error: failure.line,
-        retry: failure.retry ? () => void add(food, to, known) : null,
+        retry: failure.retry ? again('done', () => void add(food, to, known)) : null,
       });
     } finally {
       reshaping.current = false;
@@ -358,10 +365,10 @@ export const usePlanDeckEdit = ({
   const failures = [
     ...Object.entries(saves)
       .filter(([id, s]) => s.error !== null && items.some((i) => i.id === id))
-      .map(([, s]) => ({ unsure: s.unsure, waiting: s.asked?.readAt === readAt })),
+      .map(([, s]) => s.unsure),
     ...Object.values(adds)
       .filter((a) => a.error !== null && a.to.planId === planId && !landed(a))
-      .map((a) => ({ unsure: a.known !== null, waiting: a.readAt === readAt })),
+      .map((a) => a.known !== null),
   ];
 
   const reshapingNow =
@@ -374,9 +381,8 @@ export const usePlanDeckEdit = ({
     bump,
     refocus,
     reshaping: reshapingNow,
-    unsaved: failures.filter((f) => !f.unsure).length,
-    unsure: failures.filter((f) => f.unsure).length,
-    unknown: failures.some((f) => f.waiting),
+    unsaved: failures.filter((unsure) => !unsure).length,
+    unsure: failures.filter((unsure) => unsure).length,
     clear,
     checking,
     notice,
@@ -476,7 +482,11 @@ export const usePlanDeckEdit = ({
       setNotice('');
       setRenew((r) => (r?.optionKey === optionKey && r.error !== null ? null : r));
       if (optionKey !== null)
-        setAdds((a) => (typeof a[optionKey]?.error === 'string' ? without(a, optionKey) : a));
+        setAdds((a) => {
+          const mine = a[optionKey];
+          const waiting = mine?.known != null && mine.readAt === readAt;
+          return typeof mine?.error === 'string' && !waiting ? without(a, optionKey) : a;
+        });
     },
   };
 };

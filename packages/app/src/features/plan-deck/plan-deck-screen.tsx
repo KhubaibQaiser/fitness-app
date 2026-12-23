@@ -39,7 +39,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
   const m = usePlanDeck(clientId);
   const light = m.state.kind === 'plan' ? (m.view?.light ?? 'clear') : LIGHT[m.state.kind];
   return (
-    <PlanDeckGround reduced={m.reduced} light={light}>
+    <PlanDeckGround reduced={m.reduced} light={light} covered={m.covered}>
       <GlassDeckSurface depth="mid" radius={28} className={m.stamped ? 'pane done' : 'pane'}>
         <View
           ref={m.refs.scroller as never}
