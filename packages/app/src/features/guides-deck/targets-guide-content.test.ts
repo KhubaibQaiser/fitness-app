@@ -123,7 +123,9 @@ describe('How targets work', () => {
     expect(words('safety')).not.toMatch(/8,000/);
     expect(words('safety').split('Named paces stop here')).toHaveLength(4);
     expect(words('safety')).not.toContain('Aggressive pace');
-    expect(words('safety')).toContain('A goal’s calories stay the target until you change them.');
+    expect(words('safety')).toContain(
+      'A goal’s calories stay the same until you change the goal. Applying a check-in changes the plan, not the goal.',
+    );
   });
 
   it('says how a check-in reads the weigh-ins, as the engine does', () => {

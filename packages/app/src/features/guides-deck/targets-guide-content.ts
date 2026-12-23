@@ -134,7 +134,7 @@ export const targetsGuideSections = (
         ),
         heading('If a target is unsafe'),
         quiet(
-          'The named paces (Gentle, Standard, Aggressive) are held inside the limits above. A named pace is refused only when protein and fat can’t fit its calories. Dragging Pace past the named paces warns instead, and create and save stay available. Weekly check-in suggestions are still held inside the limits. A goal’s calories stay the target until you change them.',
+          'The named paces (Gentle, Standard, Aggressive) are held inside the limits above. A named pace is refused only when protein and fat can’t fit its calories. Dragging Pace past the named paces warns instead, and create and save stay available. Weekly check-in suggestions are still held inside the limits. A goal’s calories stay the same until you change the goal. Applying a check-in changes the plan, not the goal.',
         ),
         heading('Expected weekly weight change'),
         quiet('From the gap between target calories and TDEE, at about 7,700 kcal per kg.'),
