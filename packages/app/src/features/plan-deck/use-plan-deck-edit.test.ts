@@ -455,6 +455,10 @@ describe('a new meal for the option (5.8)', () => {
     expect(hook().reshaping).toBe(false);
     expect(hook().bump).toEqual({ optionKey: '1.2', n: 1 });
   });
+  it('asks for the focus back on its button, so "Try again" never loses it', () => {
+    hook().newMeal();
+    expect(hook().refocus.current).toBe('new');
+  });
   it('says why it could not, and that nothing changed', async () => {
     hook().newMeal();
     renewed().fail(refusal('SOLVER_FAILED'));
