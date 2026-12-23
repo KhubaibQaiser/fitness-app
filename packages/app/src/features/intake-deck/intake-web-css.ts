@@ -266,17 +266,16 @@ export const intakeWebCss = (): string => {
     `@media (max-width:1023px) and (prefers-reduced-motion:reduce){[data-gd-nav],[data-gd-nav][data-gd-away=on]{transform:none;transition:opacity 120ms,visibility 0s 120ms;}}` +
     `${T}${T} .ask-s{position:fixed;inset:0;z-index:60;background:var(--gd-scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move);}` +
     `${T}${T} .ask-s.on{opacity:1;pointer-events:auto;}` +
-    `${T}${T} .ask{position:fixed;inset:0;z-index:61;margin:auto;width:min(360px,calc(100% - 32px));height:fit-content;opacity:0;transform:translateY(4%) scale(.96);transition:transform ${ASK_OUT_MS}ms ${IN},opacity ${ASK_OUT_MS}ms;}` +
-    `${T}${T} .ask.on{opacity:1;transform:none;transition:transform ${GD_MS.card}ms ${cssBezier(GD_BEZIER.card)},opacity var(--t-move);}` +
+    `${T}${T} .ask{position:fixed;inset:0;z-index:61;margin:auto;width:min(360px,calc(100% - 32px));height:fit-content;opacity:0;transform:translateY(4%) scale(.96);transition:opacity ${ASK_OUT_MS}ms,transform ${ASK_OUT_MS}ms ${IN};}` +
+    `${T}${T} .ask.on{opacity:1;transform:none;transition:opacity var(--t-move),transform ${GD_MS.card}ms ${cssBezier(GD_BEZIER.card)};}` +
     `${T}${T}.rm .ask{transform:none;}` +
     `${T} .ask-in{position:relative;padding:24px;outline:0;}` +
     `${T} .ask-t{margin:0;font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance;}` +
     `${T} .ask-p{margin:6px 0 0;font:400 15px/22px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;overflow-wrap:anywhere;}` +
     `${T} .ask-b{display:flex;gap:8px;margin-top:20px;}` +
     `${T} .ask-b button{flex:1 1 0;min-width:0;height:48px;border-radius:14px;font:500 15px/24px var(--f-ui);white-space:nowrap;}` +
-    `${T} .ask-b .keep{background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
+    `${T} .ask-b .keep{padding:0 16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
     `${T} .ask-b .drop{background:var(--gd-flag);color:var(--gd-base);font-weight:650;}` +
-    `${T} .ask-b button:focus-visible{outline-offset:2px;}` +
     `${T} .ask-b button[aria-busy=true]{opacity:.8;}` +
     // The food search sheet (5.22), inside the shared sheet.
     `.gd-isheet{display:grid;gap:8px;margin-top:16px;}` +
