@@ -356,6 +356,30 @@ describe('usePlanDeck: the option tabs (17.6)', () => {
   });
 });
 
+describe('usePlanDeck: a new plan after a discarded draft', () => {
+  it('starts with no name and no reason, so the safety gate asks again', () => {
+    m.detail = q({ ...detail, plans: [] });
+    hook().planName.set('Ramadan plan');
+    m.generate.error = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'Safety gate');
+    hook().gate.set('Cleared by a physician letter');
+    hook().onOverride();
+    m.generate.error = null;
+    m.generate.isSuccess = true;
+    m.detail = q(detail);
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    hook();
+    commit();
+    m.generate.isSuccess = false;
+    m.detail = q({ ...detail, plans: [] });
+    const again = hook();
+    expect(again.planName.value).toBe('');
+    expect(again.gate.value).toBe('');
+    again.onGenerate();
+    expect(Object.keys(m.generate.mutate.mock.lastCall?.[0] as object)).toEqual(['idempotencyKey']);
+  });
+});
+
 describe('usePlanDeck: a retried generate never makes a second draft (owner, PR 440)', () => {
   beforeEach(() => {
     m.detail = q({ ...detail, plans: [] });

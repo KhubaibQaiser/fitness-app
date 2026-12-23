@@ -150,6 +150,9 @@ export const usePlanDeck = (clientId: string) => {
     generate.reset();
     // That request is done: the next generate is a new one.
     attempt.current = null;
+    override.current = undefined;
+    setName('');
+    setReason('');
     if (planId === null)
       // The server answered with a draft that the client's plans do not list: the screen falls back to "No plan"
       // with Generate, and the mismatch is logged rather than held forever.
