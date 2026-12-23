@@ -31,3 +31,26 @@ describe('createDb', () => {
     vi.doUnmock('postgres');
   });
 });
+
+describe('createMigrationDb', () => {
+  it('switches the time limits off on its connection before it is handed out', async () => {
+    vi.resetModules();
+    const statements: string[] = [];
+    const sql = Object.assign(
+      (parts: TemplateStringsArray) => {
+        statements.push(parts.join('?'));
+        return Promise.resolve([]);
+      },
+      { end: () => Promise.resolve() },
+    );
+    vi.doMock('postgres', () => ({ default: () => sql }));
+    const { createMigrationDb } = await import('./client');
+    await createMigrationDb('postgres://x:x@localhost:5432/x');
+    expect(statements).toEqual([
+      'SET lock_timeout = 0',
+      'SET statement_timeout = 0',
+      'SET idle_in_transaction_session_timeout = 0',
+    ]);
+    vi.doUnmock('postgres');
+  });
+});

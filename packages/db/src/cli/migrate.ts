@@ -15,7 +15,7 @@ const migrationsFolder = path.resolve(
   '../../migrations',
 );
 
-const { sql, close } = createMigrationDb(url);
+const { sql, close } = await createMigrationDb(url);
 try {
   await migrate(drizzle(sql), { migrationsFolder });
   console.log('migrations applied');

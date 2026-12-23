@@ -45,9 +45,12 @@ export const createDb = (url: string, maxConnections = 4, options?: DbOptions): 
 };
 
 /** Single-connection handle for migrations (direct, non-pooled URL). */
-export const createMigrationDb = (
+export const createMigrationDb = async (
   url: string,
-): { sql: postgres.Sql; close: () => Promise<void> } => {
+): Promise<{ sql: postgres.Sql; close: () => Promise<void> }> => {
   const sql = postgres(url, { max: 1, onnotice: () => undefined });
+  await sql`SET lock_timeout = 0`;
+  await sql`SET statement_timeout = 0`;
+  await sql`SET idle_in_transaction_session_timeout = 0`;
   return { sql, close: () => sql.end({ timeout: 5 }) };
 };

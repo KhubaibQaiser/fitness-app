@@ -12,7 +12,7 @@ import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
-import { ProblemError, problemResponse, validationProblem } from './problems';
+import { isDatabaseTimeout, ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
 import { resolveRequestId } from './request-id';
@@ -122,6 +122,9 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
       );
     }
     console.error(`[${c.get('requestId')}]`, error);
+    if (isDatabaseTimeout(error)) {
+      return problemResponse(c, 503, 'DATABASE_TIMEOUT', 'This took too long. Try again');
+    }
     return problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
   });
 

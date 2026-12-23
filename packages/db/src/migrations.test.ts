@@ -242,3 +242,23 @@ describe('migration 0022 (food limits)', () => {
     for (const { name, maxUnits } of rows) expect(maxUnits, name).toBe(mosts.get(name));
   });
 });
+
+describe('migration 0023 (time limits)', () => {
+  it('sets the three limits for the role that migrates, and nothing else', async () => {
+    const client = new PGlite();
+    await migrate(drizzle(client), { migrationsFolder });
+    const { rows } = await client.query(
+      'select rolname = current_user as own, rolconfig from pg_roles where rolconfig is not null',
+    );
+    expect(rows).toEqual([
+      {
+        own: true,
+        rolconfig: [
+          'lock_timeout=5s',
+          'statement_timeout=20s',
+          'idle_in_transaction_session_timeout=15s',
+        ],
+      },
+    ]);
+  });
+});
