@@ -70,6 +70,7 @@ describe('the due line and the planned pace', () => {
   });
 
   it('prints the planned pace with two decimals and a real minus', () => {
-    expect(plannedPace(-0.5)).toBe('−0.50 kg a week');
+    expect(plannedPace(-0.5, 'kg')).toBe('−0.50 kg a week');
+    expect(plannedPace(-0.5, 'lb')).toBe('−1.10 lb a week');
   });
 });

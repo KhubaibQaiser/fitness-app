@@ -110,7 +110,12 @@ export const CheckInSummary = ({ m }: { m: CheckInModel }) => {
                     ...(m.plan === null ? [] : targetRows(m.plan.targets)),
                     ...(goal === null
                       ? []
-                      : [{ k: 'Planned pace', v: plannedPace(goal.expectedWeeklyDeltaKg) }]),
+                      : [
+                          {
+                            k: 'Planned pace',
+                            v: plannedPace(goal.expectedWeeklyDeltaKg, m.units.weight),
+                          },
+                        ]),
                     ...(goal?.targetWeightKg == null
                       ? []
                       : [

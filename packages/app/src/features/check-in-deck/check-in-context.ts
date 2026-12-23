@@ -2,6 +2,7 @@ import type { CheckIn, ClientDetail, MacroTargets, WeightUnit } from '@gymos/con
 import { formatAdherence, isAdherenceRating } from '../../lib/format/adherence';
 import { daysAgo, formatWeekdayDate } from '../../lib/format/dates';
 import { formatBodyWeight } from '../../lib/format/units';
+import { weightWords } from './weight-progress-words';
 
 /**
  * What the check-in shows around the form and the verdict (design.md 5.2 to 5.4, 5.18): the due check-in, the
@@ -103,5 +104,5 @@ export const targetRows = (t: MacroTargets) => [
 ];
 
 /** "−0.50 kg a week", two decimals, as the goal stores it. */
-export const plannedPace = (kgPerWeek: number): string =>
-  `${kgPerWeek < 0 ? '−' : kgPerWeek > 0 ? '+' : ''}${Math.abs(kgPerWeek).toFixed(2)} kg a week`;
+export const plannedPace = (kgPerWeek: number, unit: WeightUnit): string =>
+  `${kgPerWeek < 0 ? '−' : kgPerWeek > 0 ? '+' : ''}${weightWords(Math.abs(kgPerWeek), unit, 2)} a week`;

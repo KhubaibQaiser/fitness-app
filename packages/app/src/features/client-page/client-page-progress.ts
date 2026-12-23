@@ -3,6 +3,7 @@ import { formatWeight, KG_PER_LB, type UnitPrefs } from '@gymos/core/units';
 import type { GdChartDate, GdChartModel, GdPct } from '@gymos/ui';
 import { formatShortDate, formatWeekdayDate } from '../../lib/format/dates';
 import { verdictWords } from '../../lib/format/status';
+import { TOO_EARLY } from '../check-in-deck/check-in-verdict';
 import { GOAL_RANGE_MIN, journeyEstimate } from './client-page-chart';
 import { dayNo, isoOf, paceSentence, type Sentence } from './client-page-view';
 
@@ -57,7 +58,9 @@ export const verdictText = (c: ProgressCheckIn): string =>
     ? 'Skipped'
     : c.verdict === null
       ? 'Completed'
-      : verdictWords(c.verdict).label;
+      : c.verdictReasons?.some((r) => r.code === 'TOO_EARLY_TO_TELL') === true
+        ? TOO_EARLY.label
+        : verdictWords(c.verdict).label;
 
 /** Where the client stands against the plan, from the latest weighed check-in or the goal's start weight. */
 const estimateOf = (s: ProgressSeries) => {

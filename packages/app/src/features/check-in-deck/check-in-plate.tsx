@@ -29,13 +29,7 @@ export const CheckInPlate = ({ m }: { m: CheckInModel }) => {
           No weight or adherence was recorded for the week of{' '}
           {m.row ? checkInDate(m.row.scheduledFor) : ''}.
         </Text>
-      ) : (
-        view.body.map((words, i) => (
-          <Text key={i} className="vr">
-            <CheckInWords words={words} />
-          </Text>
-        ))
-      )}
+      ) : null}
       {!skipped && view.flags.length > 0 ? (
         <View render="ul" className="flags">
           {view.flags.map((flag, i) => (
@@ -48,17 +42,25 @@ export const CheckInPlate = ({ m }: { m: CheckInModel }) => {
           ))}
         </View>
       ) : null}
+      {skipped
+        ? null
+        : view.body.map((words, i) => (
+            <Text key={i} className="vr">
+              <CheckInWords words={words} />
+            </Text>
+          ))}
+      {!skipped && view.small !== null ? <Text className="vr small">{view.small}</Text> : null}
       {!skipped && view.redFlag ? <Text className="vr">{RED_FLAG_PARAGRAPH}</Text> : null}
       {!skipped && view.pace !== null ? (
         <View
           role="img"
-          aria-label={`Planned ${view.pace.planned}, actual ${view.pace.actual}`}
+          aria-label={`Planned ${view.pace.planned}, ${view.pace.actualName.toLowerCase()} ${view.pace.actual}`}
           className="pace2"
         >
           <Text aria-hidden>Planned</Text>
           <i className="pl" style={{ ['--w' as string]: 1 }} />
           <b aria-hidden>{view.pace.planned}</b>
-          <Text aria-hidden>Actual</Text>
+          <Text aria-hidden>{view.pace.actualName}</Text>
           <i style={{ ['--w' as string]: view.pace.ratio }} />
           <b aria-hidden>{view.pace.actual}</b>
         </View>

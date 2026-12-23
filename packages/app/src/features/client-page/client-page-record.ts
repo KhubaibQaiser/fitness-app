@@ -2,7 +2,8 @@ import type { ProgressCheckIn, ProgressSeries } from '@gymos/contracts';
 import type { UnitPrefs } from '@gymos/core/units';
 import { formatAdherence } from '../../lib/format/adherence';
 import { formatShortDate } from '../../lib/format/dates';
-import { checkInVerdictView, type CheckInWords } from '../check-in-deck/check-in-verdict';
+import { checkInVerdictView } from '../check-in-deck/check-in-verdict';
+import type { CheckInWords } from '../check-in-deck/weight-progress-words';
 import { measureWords } from './client-page-facts';
 import {
   changeText,
@@ -57,7 +58,7 @@ const reasonOf = (c: ProgressCheckIn, units: UnitPrefs): CheckInWords | null => 
   const body = checkInVerdictView(
     { type: c.verdict, confidence: 0, reasons: [], reasonData: c.verdictReasons },
     null,
-    (kg, dp) => weightText(kg, units, dp),
+    { unit: units.weight, goalWeeklyKg: null, weighedBefore: true },
   ).body;
   return body.length === 0 ? null : body.flat();
 };

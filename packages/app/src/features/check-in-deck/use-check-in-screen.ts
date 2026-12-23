@@ -172,7 +172,15 @@ export const useCheckInScreen = ({
   const name = detail.data?.client.name ?? '';
   const first = name.split(' ')[0] ?? name;
   const verdict: Verdict | null = stored?.ok === true ? stored.verdict : null;
-  const view = verdict === null ? null : checkInVerdictView(verdict, plan);
+  const verdictContext = {
+    unit: units.weight,
+    goalWeeklyKg:
+      goal !== null && (row === undefined || row.goalId === goal.id)
+        ? goal.expectedWeeklyDeltaKg
+        : null,
+    weighedBefore: around.weighIns.some((p) => !p.isNew),
+  };
+  const view = verdict === null ? null : checkInVerdictView(verdict, plan, verdictContext);
   const fromToday = params?.getAll('from').length === 1 && params.get('from') === 'today';
 
   // Today's batch (S07 spec, Batch): only ids Today listed as due are kept; any other is dropped and logged.
@@ -237,7 +245,7 @@ export const useCheckInScreen = ({
   };
 
   const sayVerdict = (v: Verdict) => {
-    const words = checkInVerdictView(v, plan);
+    const words = checkInVerdictView(v, plan, verdictContext);
     arrive(`${words.state.label}. ${words.title.map((p) => p.t).join('')}`);
   };
 
