@@ -44,3 +44,11 @@ it('stays until the live plan has been read, so the draft never shows again', ()
   hook();
   expect(hook().page).toBeNull();
 });
+it('leaving the page ends it, so it never plays again on the way back', () => {
+  hook().hold({ page: 'draft' });
+  hook().drop();
+  expect(hook().page).toBeNull();
+  vi.advanceTimersByTime(PLAN_STAMP_MS);
+  hook();
+  expect(placed).not.toHaveBeenCalled();
+});

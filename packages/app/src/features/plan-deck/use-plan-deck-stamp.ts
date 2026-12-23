@@ -27,5 +27,12 @@ export const usePlanDeckStamp = <Page extends object>({
     placed();
   }, [due, refetching]);
 
-  return { page, hold: (shown: Page) => setPage(shown) };
+  return {
+    page,
+    hold: (shown: Page) => setPage(shown),
+    drop: () => {
+      setDue(false);
+      setPage(null);
+    },
+  };
 };

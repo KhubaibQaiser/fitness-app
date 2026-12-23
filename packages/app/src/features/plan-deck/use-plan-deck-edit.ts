@@ -336,6 +336,7 @@ export const usePlanDeckEdit = ({
   const newMeal = async (to: Target) => {
     if (reshaping.current || meal === null) return;
     reshaping.current = true;
+    refocus.current = 'new';
     edited();
     setNotice('');
     setRenew({ optionKey: to.key, error: null });

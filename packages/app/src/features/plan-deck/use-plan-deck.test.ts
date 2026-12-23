@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import type { ClientDetail, PlanDrift, PlanWithItems } from '@gymos/contracts';
-import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 
 type Q<T> = {
   data: T | undefined;
@@ -762,5 +762,62 @@ describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
     plans(['p3', 'NEEDS_REVIEW'], ['p1', 'SUPERSEDED']);
     show();
     expect(m.planFor).toHaveBeenLastCalledWith('p3');
+  });
+  it('coming back to the page shows the newer draft (662-B1): Next hides a page, it does not remove it', () => {
+    publishP1();
+    plans(['p2', 'DRAFT'], ['p1', 'PUBLISHED']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p1');
+    unmount();
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p2');
+  });
+});
+
+describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
+  const show = () => {
+    const model = hook();
+    commit();
+    return model;
+  };
+  beforeEach(() => {
+    m.detail = q(detail);
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+  });
+  it('comes back with the menu, the sheets and their ticks closed, and option A', () => {
+    show().more.show({ top: 0, end: 0 });
+    show().sheet.show('0.1');
+    show().publish.show();
+    show().publish.tickReviewed(true);
+    show().draft.discard.show();
+    expect(show()).toMatchObject({
+      more: { open: true },
+      sheet: { open: true },
+      publish: { open: true },
+      draft: { discard: { open: true } },
+    });
+    unmount();
+    expect(show()).toMatchObject({
+      more: { open: false },
+      sheet: { open: false },
+      publish: { open: false },
+      draft: { discard: { open: false } },
+      covered: false,
+    });
+  });
+  it('says an old line no more', () => {
+    show().edit.notify('The plan changed.');
+    expect(show().notice).toBe('The plan changed.');
+    unmount();
+    expect(show().notice).toBeNull();
+  });
+  it('keeps the name the coach is typing', () => {
+    show().planName.set('Cut');
+    show().draft.rename.show();
+    show().draft.rename.set('Lean');
+    unmount();
+    expect(show().planName.value).toBe('Cut');
+    expect(show().draft.rename).toMatchObject({ open: true, value: 'Lean' });
   });
 });
