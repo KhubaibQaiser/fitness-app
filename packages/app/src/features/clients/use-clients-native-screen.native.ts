@@ -1,0 +1,49 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { AccessibilityInfo, type FlatList } from 'react-native';
+import { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
+import { clientsNativeItem, clientsNativeKey, clientsPlateHold } from './clients-native-list';
+import { clientsFailedAt } from './clients-pages';
+import { useClientsScreen } from './use-clients-screen';
+
+/**
+ * The native roster: the shared model (`useClientsScreen`), the list's fixed-height rows (O409 Q13), and the
+ * plate's place driven by the scroll on the UI thread (Reanimated `useScrollOffset`,
+ * https://docs.swmansion.com/react-native-reanimated/docs/scroll/useScrollOffset). What the web says through its
+ * live region, iOS says through VoiceOver (https://reactnative.dev/docs/accessibilityinfo#announceforaccessibility).
+ */
+export const useClientsNativeScreen = () => {
+  const m = useClientsScreen();
+  const listRef = useAnimatedRef<FlatList<number>>();
+  const offset = useScrollOffset(listRef);
+  const { titleHeight } = m.layout;
+  const plateStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: clientsPlateHold(offset.value, titleHeight) }],
+  }));
+  const count = m.roster.loading ? 0 : m.roster.count;
+  const data = useMemo(() => Array.from({ length: count }, (_, i) => i), [count]);
+  // The rows' handlers read the latest model when they run, so they keep one identity and `memo` holds
+  // (https://react.dev/reference/react/useRef: refs are read in handlers, written after render).
+  const live = useRef(m);
+  useLayoutEffect(() => {
+    live.current = m;
+  });
+  const onRow = useCallback((index: number) => live.current.onRow(index), []);
+  const onRetry = useCallback(
+    (index: number) => clientsFailedAt(index, live.current.roster.failedPages).retry?.(),
+    [],
+  );
+  useEffect(() => {
+    if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
+  }, [m.say]);
+  return {
+    m,
+    listRef,
+    plateStyle,
+    data,
+    onRow,
+    onRetry,
+    getItemLayout: (_data: ArrayLike<number> | null | undefined, index: number) =>
+      clientsNativeItem(m.layout, index),
+    keyExtractor: (index: number) => clientsNativeKey(index, m.rowAt(index)),
+  };
+};
