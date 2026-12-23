@@ -97,9 +97,13 @@ export const readInstructions = (
   if (words === null) return err({ code: 'INSTRUCTIONS_REFUSED' });
   if (words.replace(HIDDEN, '') !== words) return err({ code: 'INSTRUCTIONS_REFUSED' });
   if (words.trim().length > MAX_INSTRUCTIONS_LENGTH) return err({ code: 'INSTRUCTIONS_TOO_LONG' });
-  const plainText = deriveInstructionsPlainText(sanitizeInstructionsText(words));
+  const plainText = deriveInstructionsPlainText(
+    html === undefined
+      ? sanitizeInstructionsText(words)
+      : words.replace(/[<>]/g, ' ').replace(/[ \t]+/g, ' '),
+  );
   if (hasContactDetails(plainText)) return err({ code: 'INSTRUCTIONS_CONTACT_DETAILS' });
-  if (plainText === '') return ok({ richText: '', plainText });
+  if (words.trim() === '') return ok({ richText: '', plainText: '' });
   return ok({ richText: html ?? paragraphs(plainText), plainText });
 };
 
@@ -154,17 +158,22 @@ export const saveInstructions = async (
   const read = readInstructions(rawText);
   if (!read.ok) return read;
   const { richText, plainText } = read.value;
-  const previous = await getActiveInstructions(db, principal.coachId);
   const numericClaimWarning = NUMERIC_CLAIM_PATTERN.test(plainText);
-  if (previous?.richText === richText)
-    return ok({
-      ...previous,
-      previousPlainText: previous.plainText,
-      changed: false,
-      numericClaimWarning,
-    });
 
-  const created = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    await tx
+      .select({ id: s.coaches.id })
+      .from(s.coaches)
+      .where(eq(s.coaches.id, principal.coachId))
+      .for('no key update');
+    const previous = await getActiveInstructions(tx, principal.coachId);
+    if (previous?.richText === richText)
+      return ok({
+        ...previous,
+        previousPlainText: previous.plainText,
+        changed: false,
+        numericClaimWarning,
+      });
     if (previous) {
       await tx
         .update(s.coachMealInstructions)
@@ -192,16 +201,14 @@ export const saveInstructions = async (
       before: { plainText: previous?.plainText ?? null },
       after: { plainText: row.plainText },
     });
-    return row;
-  });
-
-  return ok({
-    id: created.id,
-    version: created.version,
-    richText: created.richText,
-    plainText: created.plainText,
-    previousPlainText: previous?.plainText ?? null,
-    changed: (previous?.plainText ?? '') !== plainText,
-    numericClaimWarning,
+    return ok({
+      id: row.id,
+      version: row.version,
+      richText: row.richText,
+      plainText: row.plainText,
+      previousPlainText: previous?.plainText ?? null,
+      changed: (previous?.plainText ?? '') !== plainText,
+      numericClaimWarning,
+    });
   });
 };
