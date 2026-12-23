@@ -11,7 +11,7 @@ export const PlanDeckNotSaved = ({
 }) => (
   <span className="nf" role="alert">
     <GdIcon name="alert" use="mark" color="currentColor" />
-    {line}
+    <span>{line}</span>
     {onRetry === null ? null : (
       <button type="button" className="lnk" onClick={onRetry}>
         Try again
