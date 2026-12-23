@@ -329,6 +329,14 @@ export const generateBody = z.object({
   idempotencyKey: z.string().min(8).max(128).optional(),
 });
 
+export const replaceMealsBody = z.object({
+  generationId: z.uuid().nullable().openapi({
+    description:
+      'The `generationId` of the plan on screen. Once its meals are replaced, a repeat answers with the new ones; any other value answers 409 `PLAN_CHANGED`.',
+  }),
+  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
+});
+
 /** A meal holds one to three options; option n is stored in the item's `day` (Plan design 5.4). */
 const optionNumber = z.number().int().min(1).max(3);
 
@@ -887,6 +895,12 @@ export const verdictReasonSchema = z
       spanDays: z.number(),
       minWeighIns: z.number().int(),
       minSpanDays: z.number(),
+    }),
+    z.object({
+      code: z.literal('TOO_EARLY_TO_TELL'),
+      lowKgPerWeek: z.number(),
+      highKgPerWeek: z.number(),
+      expectedKgPerWeek: z.number(),
     }),
     z.object({
       code: z.literal('RED_FLAG'),
