@@ -87,6 +87,7 @@ export const narrate = async (
     promptVersion,
     modelId,
     ...(adapterVersion !== null ? { adapterVersion } : {}),
+    ...(config.coachAddendum !== undefined ? { coachAddendum: config.coachAddendum } : {}),
     input,
   });
 
