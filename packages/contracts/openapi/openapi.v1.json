@@ -5123,6 +5123,16 @@
               }
             }
           },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Problem details",
             "content": {
@@ -5325,7 +5335,8 @@
                               "format": "uuid"
                             }
                           },
-                          "required": ["op", "itemId", "foodId"]
+                          "required": ["op", "itemId", "foodId"],
+                          "description": "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max."
                         },
                         {
                           "type": "object",
@@ -5770,6 +5781,16 @@
               }
             }
           },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Problem details",
             "content": {
@@ -5979,7 +6000,7 @@
             }
           },
           "409": {
-            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced, or the client food rules were saved, since they were read. Nothing is replaced.",
+            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.",
             "content": {
               "application/json": {
                 "schema": {
