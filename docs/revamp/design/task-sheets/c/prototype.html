@@ -941,6 +941,7 @@ h3+.vrow,.pad>.vrow:first-child{border-top:0}
     <button data-p="beyond" aria-pressed="false">Beyond the pace</button>
     <button data-p="refuse" aria-pressed="false">The save is refused</button>
     <button data-p="nodob" aria-pressed="false">No date of birth on file</button>
+    <button data-p="med" aria-pressed="false">Medical flags on file</button>
     <hr>
     <b>dietary</b>
     <button data-p="nodiet" aria-pressed="false">Nothing on file</button>
@@ -1058,7 +1059,7 @@ function safety(){const p=PV(),a=[];if(!p||p.kcal==null)return a;
   if(p.adj)a.push(['overdue','alert','Pace limited by the calorie floor',`The minimum for this client is ${NF.format(p.kcal)} kcal/day (${p.hint}).`]);
   return a}
 const banHTML=()=>DIR=='a'?'':safety().map(([k,i,t,x])=>`<p class="bn k-${k}">${ic(i)}<span><b>${t}</b>${x}</span></p>`).join('');
-const topBan=()=>S.nodob?`<p class="bn k-overdue">${ic('alert')}<span><b>No date of birth on file</b>A calorie target needs ${FIRST}'s age. <button type="button" class="lnk" data-e="adddob">Add a date of birth</button></span></p>`:'';
+const topBan=()=>(S.med?`<p class="bn k-overdue">${ic('heart')}<span><b>Physician clearance required</b>Hypertension. Use clinical judgment. GymOS is not medical advice.</span></p>`:'')+(S.nodob?`<p class="bn k-overdue">${ic('alert')}<span><b>No date of birth on file</b>A calorie target needs ${FIRST}'s age. <button type="button" class="lnk" data-e="adddob">Add a date of birth</button></span></p>`:'');
 function banPut(b,html){if(!b||b.dataset.key===html)return;const h0=b.offsetHeight;b.dataset.key=html;b.innerHTML=html;if(ready&&!S.rm&&h0!=b.offsetHeight)anim(b,[{height:h0+'px'},{height:b.offsetHeight+'px'}],SP.layout)}
 function goalSync(glide,cut){const g=$('#g-goal'),pace=$('#g-rate');if(!pace)return;const d=S.d,p=PV(),on=!!(p&&p.kcal!=null),sl=$('#sl'),ends=$('#gE'),vl=$('#gV'),h=$('#gH');
   $$('button',pace).forEach((b,i)=>b.setAttribute('aria-pressed',on&&!p.warn&&d.goal!='MAINTAIN'&&RATES[i]==d.rate));
@@ -1357,7 +1358,7 @@ $('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
 const theme=()=>{root.dataset.theme=S.pref};
 $('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
 function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());
-  const on={loading:S.mode=='loading',error:S.mode=='error',savefail:S.savefail,slowsave:S.slowsave,lb:S.lb,first:!S.F.last.weight,nogoal:!S.F.goal,floor:S.form=='goal'&&S.d&&S.d.kcal==1000,beyond:S.form=='goal'&&S.d&&S.d.kcal==1300,refuse:S.refuse,nodob:S.nodob,nodiet:!S.F.ver,noplan:!S.F.plan,slow:S.slow,rm:S.rm};
+  const on={loading:S.mode=='loading',error:S.mode=='error',savefail:S.savefail,slowsave:S.slowsave,lb:S.lb,first:!S.F.last.weight,nogoal:!S.F.goal,floor:S.form=='goal'&&S.d&&S.d.kcal==1000,beyond:S.form=='goal'&&S.d&&S.d.kcal==1300,refuse:S.refuse,nodob:S.nodob,med:S.med,nodiet:!S.F.ver,noplan:!S.F.plan,slow:S.slow,rm:S.rm};
   for(const k in on)$(`[data-p=${k}]`).setAttribute('aria-pressed',!!on[k]);
   $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=goal]').textContent='Goal: '+((GOALS.find(x=>S.form=='goal'&&S.d&&x[0]==S.d.goal)||[0,'next'])[1])}
 const FILL={vitals:d=>{const f=(k,m)=>d[k]=String(r1(m*fac(vf(k)[2])));f('weight',77.4);f('fat',30.2);f('waist',84.5);f('hr',68)},
@@ -1384,6 +1385,7 @@ $('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{data
   if(p=='beyond')mutate('goal',d=>{const on=d.kcal==1300;d.goal='LOSE';d.rate='STANDARD';d.tw=d.tw||String(r1(68*fac('w')));d.kcal=on?null:1300});
   if(p=='refuse'){S.refuse=!S.refuse;if(S.refuse&&(S.view!='form'||S.form!='goal'||!dirty()))mutate('goal',FILL.goal)}
   if(p=='nodob'){S.nodob=!S.nodob;openForm('goal',()=>{})}
+  if(p=='med'){S.med=!S.med;openForm('goal',()=>{})}
   if(p=='nodiet'){if(F.ver){F.diet=[];F.pref=[];F.ver=0}else{F.diet=f0.diet;F.pref=f0.pref;F.ver=2}openForm('diet',()=>{})}
   if(p=='milk')mutate('diet',d=>{d.diet.includes('allergen:milk')||d.diet.push('allergen:milk')});
   if(p=='noplan'){F.plan=F.plan?null:3;S.view=='form'&&S.form=='diet'?mutate('diet',()=>{}):openForm('diet',()=>{})}
@@ -1393,7 +1395,7 @@ $('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{data
   syncProto()});
 
 const Q=new URLSearchParams(location.search);
-const fresh=()=>({form:['vitals','goal','diet'].includes(Q.get('form'))?Q.get('form'):'vitals',mode:'loading',view:'form',d:null,base:'',err:{},bad:{},F:file0(),lb:false,nodob:false,refuse:false,savefail:false,slowsave:false,chgw:false,meas:false,open:false,just:0,pref:Q.get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+const fresh=()=>({form:['vitals','goal','diet'].includes(Q.get('form'))?Q.get('form'):'vitals',mode:'loading',view:'form',d:null,base:'',err:{},bad:{},F:file0(),lb:false,nodob:false,med:false,refuse:false,savefail:false,slowsave:false,chgw:false,meas:false,open:false,just:0,pref:Q.get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
 function seatDock(){if(mqDesk.matches)$('.brand').after(dock);else app.append(dock);thumb(dock)}
 mqDesk.addEventListener('change',()=>{seatDock();if(S.mode=='ok'){const v=S.view;if(v=='form'){const d=S.d,b=S.base;reform();S.d=d;S.base=b;reform()}else{stage.innerHTML='';build()}}});
 S=fresh();theme();seatDock();sky();
