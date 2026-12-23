@@ -1,4 +1,5 @@
 import { z } from '@hono/zod-openapi';
+import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
@@ -1015,6 +1016,41 @@ const itemMacros = z.object({
   carbsG: z.number(),
 });
 
+const portionUnit = z
+  .object({
+    name: z.string().openapi({
+      description: "The food's own serving unit; `g` for a food without one.",
+    }),
+    grams: z.number().openapi({ description: 'Grams in one unit.' }),
+    step: z.number().openapi({ description: 'What one press of + or - moves the amount by.' }),
+    max: z.number().nullable().openapi({
+      description: 'The most for one meal, in this unit; null when the catalog holds none.',
+    }),
+    maxGrams: z.number().nullable().openapi({ description: '`max` in grams.' }),
+  })
+  .openapi('PortionUnit');
+
+export const foodList = z
+  .object({
+    items: z.array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        nameUr: z.string().nullable(),
+        foodGroup: z.string(),
+        per100g: itemMacros.extend({ fiberG: z.number() }),
+        allergenTags: z.array(z.string()),
+        servingUnits: z.array(z.object({ name: z.string(), grams: z.number() })),
+        unit: portionUnit,
+        brokenRule: z.enum(RELIGIOUS_CODES).nullable().optional().openapi({
+          description:
+            "The client's dietary rule this food breaks, so swap, add and publish refuse it; null when it breaks none. Only with clientId. A food not recorded as halal, vegetarian or vegan breaks that rule.",
+        }),
+      }),
+    ),
+  })
+  .openapi('FoodList');
+
 /** Matches the contracts' `PlanVersion`. */
 export const planVersion = z
   .object({
@@ -1066,6 +1102,10 @@ export const planWithItems = z
         foodId: z.uuid(),
         foodName: z.string(),
         portionGrams: z.number(),
+        unit: portionUnit,
+        amount: z.number().openapi({
+          description: '`portionGrams` in `unit`, to two decimal places.',
+        }),
         macros: itemMacros,
         macrosSource: z.enum(['food_db', 'coach_override']),
         prepNotes: z.string().nullable(),

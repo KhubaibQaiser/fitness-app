@@ -1,8 +1,10 @@
 import { createRoute, z } from '@hono/zod-openapi';
+import { type ReligiousCode } from '@gymos/core/nutrition';
 import {
   diffAgainstLive,
   discardPlan,
   generatePlan,
+  getActiveProfile,
   getDietPlanPdfData,
   getPlanWithItems,
   listFoods,
@@ -51,6 +53,15 @@ const generateProblem = (error: GenerateError | ReplaceMealsError): ProblemError
   return new ProblemError(422, error.code, 'Plan generation failed', JSON.stringify(error));
 };
 
+const FOOD_RULE_TITLES: Record<ReligiousCode, string> = {
+  halal: "This food is not recorded as halal, and the client's rules ask for halal",
+  vegetarian: "This food is not recorded as vegetarian, and the client's rules ask for vegetarian",
+  vegan: "This food is not recorded as vegan, and the client's rules ask for vegan",
+  no_beef: "This food contains beef, which the client's rules leave out",
+  no_pork: "This food contains pork, which the client's rules leave out",
+  no_alcohol: "This food contains alcohol, which the client's rules leave out",
+};
+
 export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
   const { db, authorize, authorizeClient, asCoach, resolveTenantManifest, resolveAiConfig } = bind;
   app.openapi(
@@ -58,18 +69,35 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'get',
       path: '/v1/foods',
       operationId: 'listFoods',
-      request: { query: z.object({ q: z.string().optional(), group: z.string().optional() }) },
-      responses: { 200: { description: 'Food catalog', ...json(dto.objectList) } },
+      request: {
+        query: z.object({
+          q: z.string().optional(),
+          group: z.string().optional(),
+          clientId: z.uuid().optional().openapi({
+            description: "Adds brokenRule to every food, from this client's dietary profile.",
+          }),
+        }),
+      },
+      responses: {
+        200: { description: 'Food catalog', ...json(dto.foodList) },
+        ...problemDocs(404),
+      },
     }),
     async (c) => {
       authorize(c, 'foods.read', { orgId: c.get('principal').orgId });
-      const { q, group } = c.req.valid('query');
-      return c.json({
-        items: await listFoods(db, {
-          ...(q !== undefined ? { q } : {}),
-          ...(group !== undefined ? { group } : {}),
-        }),
-      });
+      const { q, group, clientId } = c.req.valid('query');
+      if (clientId !== undefined) await authorizeClient(c, 'dietary.read', clientId);
+      const profile = clientId === undefined ? null : await getActiveProfile(db, clientId);
+      return c.json(
+        {
+          items: await listFoods(db, {
+            ...(q !== undefined ? { q } : {}),
+            ...(group !== undefined ? { group } : {}),
+            ...(clientId !== undefined ? { restrictions: profile?.restrictions ?? [] } : {}),
+          }),
+        },
+        200,
+      );
     },
   );
 
@@ -240,7 +268,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(404, 409),
         422: {
           description:
-            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
           ...json(dto.problem),
         },
       },
@@ -268,6 +296,14 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
             'ALLERGEN_CONFLICT',
             'This food contains an allergen the client must avoid',
             `allergen=${result.error.allergen}`,
+          );
+        }
+        if (result.error.code === 'FOOD_RULE_CONFLICT') {
+          throw new ProblemError(
+            422,
+            'FOOD_RULE_CONFLICT',
+            FOOD_RULE_TITLES[result.error.rule],
+            `rule=${result.error.rule}, foodId=${result.error.foodId}`,
           );
         }
         throw new ProblemError(
@@ -383,7 +419,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(404),
         422: {
           description:
-            "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
+            "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); FOOD_RULE_CONFLICT, in the same form, when a food breaks one of the client's dietary rules; DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
           ...json(dto.problem),
         },
       },
@@ -418,6 +454,16 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
             "This plan has a food with an allergen in the client's dietary profile",
             result.error.conflicts
               .map((i) => `${i.foodName} (${i.allergen}, option ${i.day}, item ${i.itemId})`)
+              .join('; '),
+          );
+        }
+        if (result.error.code === 'FOOD_RULE_CONFLICT') {
+          throw new ProblemError(
+            422,
+            'FOOD_RULE_CONFLICT',
+            "This plan has a food that breaks the client's dietary rules",
+            result.error.conflicts
+              .map((i) => `${i.foodName} (${i.rule}, option ${i.day}, item ${i.itemId})`)
               .join('; '),
           );
         }
