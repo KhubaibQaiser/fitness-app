@@ -246,10 +246,12 @@ describe('the dietary form (S09)', () => {
     await draw();
     await press('Vegan');
     await pass(300);
-    expect(document.querySelector('.bn')?.textContent).toContain("Chicken breast isn't vegan.");
+    expect(document.querySelector('.bn')?.textContent).toContain(
+      "Chicken breast isn't marked as vegan.",
+    );
     await press('Save profile');
     expect(question()).toContain(
-      "Chicken breast isn't vegan. Saving moves the plan to Needs review until it changes.",
+      "Chicken breast isn't marked as vegan. Saving moves the plan to Needs review until it changes.",
     );
     expect(api.save).not.toHaveBeenCalled();
     await press('Save and hold');
