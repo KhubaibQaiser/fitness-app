@@ -210,6 +210,7 @@ export { GlassDeckVarsStyle } from './glass-deck/glass-deck-vars-style';
 export {
   GD_COMPACT_MIN_PX,
   GD_TYPE_ROLES,
+  gdClippedLine,
   GD_TEXT_GROWTH,
   gdBreakpoint,
 } from './glass-deck/type-roles';

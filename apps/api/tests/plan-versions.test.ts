@@ -17,6 +17,7 @@ import {
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
 import {
+  foodList,
   planDiffResponse,
   planDriftResponse,
   planVersionList,
@@ -359,6 +360,101 @@ describe('GET /v1/meal-plans/{id}', () => {
   it('answers 200 with exactly the documented shape, mealCount included', async () => {
     const body = await okJson(await call(tokenOtherCoach, `/v1/meal-plans/${otherCoachPlanId}`));
     expect(planWithItems.parse(body)).toEqual(body);
+  });
+
+  it("answers another coach's plan and another organization's 404, as a missing one", async () => {
+    const planUrl = (id: string) => `/v1/meal-plans/${id}`;
+    const missing = planUrl(crypto.randomUUID());
+    await expectHidden(tokenOtherOrg, planUrl(otherOrgPlanId), planUrl(otherCoachPlanId), missing);
+    await expectHidden(
+      tokenOtherCoach,
+      planUrl(otherCoachPlanId),
+      planUrl(otherOrgPlanId),
+      missing,
+    );
+  });
+});
+
+describe('household units (O490)', () => {
+  const foods = async (token = tokenCoach) =>
+    foodList.parse(await okJson(await call(token, '/v1/foods'))).items;
+
+  const foodNamed = async (name: string) => {
+    const food = (await foods()).find((f) => f.name === name);
+    if (food === undefined) throw new Error(`no food ${name}`);
+    return food;
+  };
+
+  it('GET /v1/foods gives the unit, its step and the most for one meal, and needs a sign-in', async () => {
+    const body = await okJson(await call(tokenCoach, '/v1/foods'));
+    expect(foodList.parse(body)).toEqual(body);
+    expect((await foodNamed('White rice (cooked)')).unit).toEqual({
+      name: 'cup',
+      grams: 160,
+      step: 0.25,
+      max: 3,
+      maxGrams: 480,
+    });
+    expect((await foodNamed('Desi ghee')).unit).toEqual({
+      name: 'tsp',
+      grams: 4.2,
+      step: 0.5,
+      max: 2,
+      maxGrams: 8.4,
+    });
+    expect((await foodNamed('Banana')).unit).toMatchObject({ name: 'piece', step: 1, max: null });
+    expect((await app.request('/v1/foods')).status).toBe(401);
+  });
+
+  it('a plan item follows its food through an amount change and a swap', async () => {
+    const clientId = await addAssignedClient('Units client', seeded.outletId, seeded.coachId);
+    const planId = await addPlan({ clientId, version: 1 }, { days: [1] });
+    const patch = async (op: Record<string, unknown>) => {
+      const res = await app.request(`/v1/meal-plans/${planId}`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ops: [op] }),
+      });
+      const [item] = planWithItems.parse(await okJson(res)).items;
+      if (item === undefined) throw new Error('the plan lost its item');
+      return item;
+    };
+    const [first] = planWithItems.parse(
+      await okJson(await call(tokenCoach, `/v1/meal-plans/${planId}`)),
+    ).items;
+    if (first === undefined) throw new Error('the plan has no item');
+
+    const rice = await foodNamed('White rice (cooked)');
+    await patch({ op: 'swap', itemId: first.id, foodId: rice.id });
+    const more = await patch({ op: 'set-portion', itemId: first.id, portionGrams: 200 });
+    expect(more).toMatchObject({ portionGrams: 200, amount: 1.25, unit: rice.unit });
+
+    const banana = await foodNamed('Banana');
+    const swapped = await patch({ op: 'swap', itemId: first.id, foodId: banana.id });
+    expect(swapped.unit).toEqual(banana.unit);
+    expect(swapped.amount).toBe(Number((swapped.portionGrams / 118).toFixed(2)));
+  });
+
+  it('counts a food with no serving unit in grams', async () => {
+    const [plain] = await db
+      .insert(s.foods)
+      .values({
+        source: 'curated',
+        name: 'Plain test food',
+        foodGroup: 'veg',
+        dietaryFlags: { halalStatus: 'HALAL', vegetarian: true, vegan: true },
+        per100g: { kcal: 20, proteinG: 1, fatG: 0, carbsG: 4, fiberG: 1 },
+      })
+      .returning();
+    if (!plain) throw new Error('food insert failed');
+    expect((await foodNamed('Plain test food')).unit).toEqual({
+      name: 'g',
+      grams: 1,
+      step: 10,
+      max: null,
+      maxGrams: null,
+    });
+    await db.delete(s.foods).where(eq(s.foods.id, plain.id));
   });
 });
 
@@ -1168,5 +1264,203 @@ describe('plan options through the API', () => {
       }
     }
     expect(optionsOf((await read(planId)).items, 0)).toEqual([1, 2]);
+  });
+});
+
+describe("a food that breaks one of the client's dietary rules, O501", () => {
+  let foods: Record<
+    'haram' | 'unrecorded' | 'meat' | 'beef' | 'pork' | 'alcohol' | 'plain',
+    string
+  >;
+
+  beforeAll(async () => {
+    const [template] = await db.select().from(s.foods).limit(1);
+    if (!template) throw new Error('seed has no food');
+    const plain = { halalStatus: 'HALAL', vegetarian: true, vegan: true } as const;
+    const add = async (name: string, dietaryFlags: typeof s.foods.$inferInsert.dietaryFlags) => {
+      const [food] = await db
+        .insert(s.foods)
+        .values({
+          ...template,
+          id: crypto.randomUUID(),
+          name: `O501 ${name}`,
+          allergenTags: [],
+          dietaryFlags,
+        })
+        .returning({ id: s.foods.id });
+      if (!food) throw new Error('food insert failed');
+      return food.id;
+    };
+    foods = {
+      plain: await add('plain', plain),
+      haram: await add('haram', { ...plain, halalStatus: 'HARAM' }),
+      unrecorded: await add('unrecorded', plain),
+      meat: await add('meat', { halalStatus: 'HALAL' }),
+      beef: await add('beef', { ...plain, containsBeef: true }),
+      pork: await add('pork', { ...plain, containsPork: true }),
+      alcohol: await add('alcohol', { ...plain, containsAlcohol: true }),
+    };
+    await db
+      .update(s.foods)
+      .set({ dietaryFlags: sql`${s.foods.dietaryFlags} - 'halalStatus'` })
+      .where(eq(s.foods.id, foods.unrecorded));
+  });
+
+  const setRules = async (clientId: string, codes: string[]) => {
+    const res = await app.request(`/v1/clients/${clientId}/dietary-profile`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        restrictions: codes.map((code) => ({
+          type: code.startsWith('dislike:') ? 'DISLIKE' : 'RELIGIOUS',
+          code,
+        })),
+      }),
+    });
+    expect(res.status).toBe(200);
+    return (await res.json()) as { planFlagged: boolean };
+  };
+  const patch = (planId: string, ops: object[]) =>
+    app.request(`/v1/meal-plans/${planId}`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ ops }),
+    });
+  const publish = (planId: string) =>
+    call(tokenCoach, `/v1/meal-plans/${planId}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+    });
+  const itemsOf = (planId: string) =>
+    db
+      .select()
+      .from(s.mealPlanItems)
+      .where(eq(s.mealPlanItems.planId, planId))
+      .orderBy(s.mealPlanItems.id);
+  const statusOf = async (planId: string) =>
+    (
+      await db
+        .select({ status: s.mealPlans.status })
+        .from(s.mealPlans)
+        .where(eq(s.mealPlans.id, planId))
+    )[0]?.status;
+  const draftFor = async (name: string, codes: string[]) => {
+    const clientId = await addAssignedClient(`O501 ${name}`, seeded.outletId, seeded.coachId);
+    if (codes.length > 0) await setRules(clientId, codes);
+    const planId = await addPlan({ clientId, version: 1 }, { days: [1], mealCount: 3 });
+    const items = await itemsOf(planId);
+    const [item] = items;
+    if (!item) throw new Error('the draft has no item');
+    return { clientId, planId, items, item };
+  };
+  const addOp = (foodId: string) => ({
+    op: 'add',
+    day: 1,
+    mealIndex: 0,
+    mealSlot: 'breakfast',
+    foodId,
+    portionGrams: 50,
+  });
+  const putInPlan = (planId: string, foodId: string) =>
+    db
+      .update(s.mealPlanItems)
+      .set({ foodId })
+      .where(and(eq(s.mealPlanItems.planId, planId), eq(s.mealPlanItems.mealIndex, 0)));
+
+  const RULES = [
+    ['halal', 'haram'],
+    ['halal', 'unrecorded'],
+    ['vegetarian', 'meat'],
+    ['vegan', 'meat'],
+    ['no_beef', 'beef'],
+    ['no_pork', 'pork'],
+    ['no_alcohol', 'alcohol'],
+  ] as const;
+
+  it.each(RULES)('%s: refuses the %s food on swap, add, copy and publish', async (rule, kind) => {
+    const { planId, items, item } = await draftFor(`${rule} ${kind}`, [`religious:${rule}`]);
+    const foodId = foods[kind];
+    for (const ops of [
+      [{ op: 'swap', itemId: item.id, foodId }],
+      [{ op: 'set-portion', itemId: item.id, portionGrams: 5 }, addOp(foodId)],
+    ]) {
+      const res = await patch(planId, ops);
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject({
+        code: 'FOOD_RULE_CONFLICT',
+        detail: `rule=${rule}, foodId=${foodId}`,
+      });
+      expect(await itemsOf(planId)).toEqual(items);
+    }
+
+    await putInPlan(planId, foodId);
+    const copied = await patch(planId, [{ op: 'apply-day-to-week', day: 1 }]);
+    expect(copied.status).toBe(422);
+    expect(await copied.json()).toMatchObject({ code: 'FOOD_RULE_CONFLICT' });
+    const refused = await publish(planId);
+    expect(refused.status).toBe(422);
+    const problem = (await refused.json()) as { code: string; detail: string };
+    expect(problem.code).toBe('FOOD_RULE_CONFLICT');
+    expect(problem.detail).toContain(`O501 ${kind} (${rule}, option 1, item `);
+    expect(await statusOf(planId)).toBe('DRAFT');
+
+    expect(
+      (await patch(planId, [{ op: 'swap', itemId: item.id, foodId: foods.plain }])).status,
+    ).toBe(200);
+    expect((await publish(planId)).status).toBe(200);
+  });
+
+  it('takes the same foods for a client without the rule, and a disliked one', async () => {
+    const { planId } = await draftFor('no rule', [`dislike:${foods.haram}`]);
+    const res = await patch(planId, [addOp(foods.haram), addOp(foods.pork)]);
+    expect(res.status).toBe(200);
+    expect((await publish(planId)).status).toBe(200);
+  });
+
+  it('leaves a published plan as it is when a rule is added', async () => {
+    const { clientId, planId } = await draftFor('live plan', []);
+    await putInPlan(planId, foods.haram);
+    expect((await publish(planId)).status).toBe(200);
+    expect((await setRules(clientId, ['religious:halal'])).planFlagged).toBe(false);
+    expect(await statusOf(planId)).toBe('PUBLISHED');
+  });
+
+  it("says in the food list which rule of the client's a food breaks", async () => {
+    const { clientId } = await draftFor('food list', ['religious:halal', `dislike:${foods.plain}`]);
+    const listed = async (query: string) => {
+      const res = await call(tokenCoach, `/v1/foods?q=O501${query}`);
+      return new Map(foodList.parse(await okJson(res)).items.map((f) => [f.id, f.brokenRule]));
+    };
+    const forClient = await listed(`&clientId=${clientId}`);
+    expect(forClient.get(foods.haram)).toBe('halal');
+    expect(forClient.get(foods.unrecorded)).toBe('halal');
+    expect(forClient.get(foods.plain)).toBeNull();
+    expect((await listed('')).get(foods.haram)).toBeUndefined();
+  });
+
+  it('answers 404 without dietary.read, though the plain list still works', async () => {
+    const { clientId } = await draftFor('food list grant', ['religious:halal']);
+    try {
+      denied.add('dietary.read');
+      expect((await call(tokenCoach, `/v1/foods?clientId=${clientId}`)).status).toBe(404);
+      expect((await call(tokenCoach, '/v1/foods')).status).toBe(200);
+    } finally {
+      denied.clear();
+    }
+  });
+
+  it("answers 404 for a client the coach can't read, as for a missing one", async () => {
+    const { clientId } = await draftFor('food list scope', ['religious:halal']);
+    for (const [token, id] of [
+      [tokenOtherCoach, clientId],
+      [tokenOtherOrg, clientId],
+      [tokenCoach, otherOrgClientId],
+    ] as const) {
+      const res = await call(token, `/v1/foods?clientId=${id}`);
+      expect(res.status).toBe(404);
+      expect(await problemOf(res)).toEqual(
+        await problemOf(await call(token, `/v1/foods?clientId=${crypto.randomUUID()}`)),
+      );
+    }
   });
 });

@@ -2,7 +2,7 @@
 
 Two reading pages that explain the coach's numbers: one article each, with one example followed through beside it. Approved by the owner 2026-12-23 (O493): "2, worked example (Recommended)".
 
-**Authority.** [`prototype.html`](prototype.html) in this folder is the approved file (sha256 `2c14c55887a86be045c3bf8261a5771e75939fbdae7517e1bb16a07117c1ee37`, the same bytes as `2/prototype.html`). Where this doc and the file disagree, the file wins, except the defects in 14.3. The file in `1/` is the direction not picked and is not the design. The dashed "proto" and "glass" tabs, `window.__g`, and the Tools page the file opens from are review tooling, not the design.
+**Authority.** [`prototype.html`](prototype.html) in this folder is the approved file (sha256 `6acf3f8361c780412d818414bb677140c004afad805a0e2c3f91925d57be7c67`, the same bytes as `2/prototype.html`). Where this doc and the file disagree, the file wins, except the defects in 14.3. The file in `1/` is the direction not picked and is not the design. The dashed "proto" and "glass" tabs, `window.__g`, and the Tools page the file opens from are review tooling, not the design.
 
 **Shared parts** are in [`../shared/design.md`](../shared/design.md) and are named here as "shared 9.x". Tools' parts are "Tools 5.x" ([`../tools/design.md`](../tools/design.md)), the intake's "intake 5.x" ([`../intake/design.md`](../intake/design.md)). This doc states only what is this screen's own.
 
@@ -46,7 +46,7 @@ The sidebar shell as the intake draws it (sidebar 216 wide at 16, content from 2
 | A contents row                      | 992 | 302 | 272  | 44   |
 | The other guide's row               | 984 | 579 | 288  | 52   |
 
-Meals guide, same viewport (measured): article 248, 116, 704 × 1376; example pane 968, 116, 320 × 541; the meals chooser 992, 160, 272 × 42; the day's bar 992, 214, 272 × 10 (bar and key together 62 tall); contents list 992, 288, 272 × 269.
+Meals guide, same viewport (measured): article 248, 116, 704 × 1352; example pane 968, 116, 320 × 541; the meals chooser 992, 160, 272 × 42; the day's bar 992, 214, 272 × 10 (bar and key together 62 tall); contents list 992, 288, 272 × 269.
 
 ### 3.2 Compact desktop, 1024 to 1279 (measured at 1100x760)
 
@@ -142,7 +142,7 @@ Tools' proportional bar (the macro bar of the Tools results pane, Tools 5.3): a 
 
 ### 5.8 The words
 
-Every figure is from `packages/core/src/nutrition`; the build prints the constants, not these digits. The sentences are the shipped guide's in plain words (O495 keeps the body fat line).
+Every figure is from `packages/core/src/nutrition`; the build prints the constants, not these digits. The sentences are the shipped guide's in plain words (O495 keeps the body fat line), except the meals guide's words corrected to the engine (O511).
 
 **How targets work.** Lead: "GymOS sets calorie and macro targets with fixed formulas, not AI guesses. Every new goal follows five steps, in this order."
 
@@ -171,14 +171,14 @@ Figures by goal (the shipped preview's, section 10): Lose fat 1,639 kcal, −0.3
 
 **How meals are planned.** Lead: "Each day is built from fixed meal templates, not AI guesses. You pick 3, 4 or 5 meals when generating a plan. Each meal draws only from foods that fit it, so breakfast stays breakfast."
 
-| Anchor      | Heading       | Content                                                                                                                                                                                                                                                                                                                                                                                           |
-| ----------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `overview`  | Meals per day | "Each bar is a meal’s share of the day’s calories."; a value list of the three templates (`MEAL_TEMPLATES`): "3 meals (default)", "Breakfast 28% · Lunch 47% · Dinner 25%"; "4 meals, one snack", "Breakfast 25% · Lunch 35% · Snack 12% · Dinner 28%"; "5 meals, two snacks", "Breakfast 24% · Snack 8% · Lunch 32% · Snack 8% · Dinner 28%"                                                     |
-| `breakfast` | Breakfast     | "Breakfast uses only the foods below. Chicken, beef and other lunch proteins never appear here."; "Pattern": "Protein, staple and a drink. The drink is always 1 cup."; "Breakfast foods": the tags of `BREAKFAST_FOOD_NAMES` (today: Egg (whole, boiled), Egg scrambled, Omelette, Greek yogurt (plain), Granola yogurt bowl, Bran bread, Oats (dry), Black coffee, Green tea, Chai with stevia) |
-| `lunch`     | Lunch         | "Carries most of the day’s carbs and fat, because dinner has no staple and no added fat."; "Pattern": "Protein, staple, vegetable and fat. The fat is olive oil when it is available."                                                                                                                                                                                                            |
-| `dinner`    | Dinner        | "Protein with a salad or vegetable. No staple carbs and no added fat."; "Pattern": "Protein and vegetable. For example chicken with kachumber, fish with palak, paneer with salad."                                                                                                                                                                                                               |
-| `snacks`    | Snacks        | "Only when you add 1 or 2 snacks while generating a plan."; then a "For the example" well whose label is the chosen day's name and whose line is "With 3 meals there is no snack." / "One snack: fruit and fat." / "Morning snack: fruit. Afternoon snack: fat."                                                                                                                                  |
-| `prep`      | Prep          | `PREP_PREFERENCES.summary` ("Prefer Stevia as the sweetener. Prefer olive oil for light frying when oil is needed."); small "Shown on every meal plan screen, and given to the AI as a hint for prep notes."                                                                                                                                                                                      |
+| Anchor      | Heading       | Content                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `overview`  | Meals per day | "Each bar is a meal’s share of the day’s calories."; a value list of the three templates (`MEAL_TEMPLATES`): "3 meals (default)", "Breakfast 28% · Lunch 47% · Dinner 25%"; "4 meals, one snack", "Breakfast 25% · Lunch 35% · Snack 12% · Dinner 28%"; "5 meals, two snacks", "Breakfast 24% · Snack 8% · Lunch 32% · Snack 8% · Dinner 28%"                                                                                               |
+| `breakfast` | Breakfast     | "Breakfast starts from the foods below. It can borrow a protein or a staple from lunch and dinner."; "Pattern": "Protein, staple and a drink, sometimes with fruit, yogurt or a fat. The drink is always 1 cup."; "Breakfast foods": the tags of `BREAKFAST_FOOD_NAMES` (today: Egg (whole, boiled), Egg scrambled, Omelette, Greek yogurt (plain), Granola yogurt bowl, Bran bread, Oats (dry), Black coffee, Green tea, Chai with stevia) |
+| `lunch`     | Lunch         | "The biggest meal of the day."; "Pattern": "Protein, staple, vegetable and fat. The fat is olive oil when it is available."                                                                                                                                                                                                                                                                                                                 |
+| `dinner`    | Dinner        | "Built like lunch, with foods that suit dinner."; "Pattern": "Protein, staple and a vegetable or fruit, sometimes with a fat."                                                                                                                                                                                                                                                                                                              |
+| `snacks`    | Snacks        | "Only when you add 1 or 2 snacks while generating a plan."; then a "For the example" well whose label is the chosen day's name and whose line is "With 3 meals there is no snack." / "One snack: fruit or a snack food, sometimes with yogurt, an egg or nuts." / "Two snacks, each built the same way."                                                                                                                                    |
+| `prep`      | Prep          | `PREP_PREFERENCES.summary` ("Prefer Stevia as the sweetener. Prefer olive oil for light frying when oil is needed."); small "Given to the AI as a hint for prep notes."                                                                                                                                                                                                                                                                     |
 
 ## 6. States
 
@@ -257,10 +257,11 @@ No new route, table or column. Anchors: the six targets anchors and the six meal
 
 ## 12. The rulings this design records
 
-| Ruling | His words, 2026-12-23                                                                                       |
-| ------ | ----------------------------------------------------------------------------------------------------------- |
-| O493   | "2, worked example (Recommended)"                                                                           |
-| O495   | "Keep all three (Recommended)": here, the guide keeps its line about measured body fat (5.8, steps 1 and 2) |
+| Ruling | His words, 2026-12-23                                                                                                                         |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| O493   | "2, worked example (Recommended)"                                                                                                             |
+| O495   | "Keep all three (Recommended)": here, the guide keeps its line about measured body fat (5.8, steps 1 and 2)                                   |
+| O511   | "Use the new words (Recommended)": the breakfast, lunch, dinner, snack and prep words of the meals guide, corrected to match the engine (5.8) |
 
 ## 13. Acceptance
 
