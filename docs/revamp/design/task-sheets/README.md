@@ -4,7 +4,7 @@
 
 ## The three directions first drawn
 
-Moving prototypes for the three client forms (`/clients/[id]/vitals/new`, `goal/new`, `dietary`), drawn for the owner to pick one. Nothing here is the design until he approves a direction; then the chosen file becomes `prototype.html` in this folder with its `design.md`.
+Moving prototypes for the three client forms (`/clients/[id]/vitals/new`, `goal/new`, `dietary`), drawn for the owner to pick one. He picked B; A and C are not the design.
 
 | Direction | File                                   | The idea                                                                                                                         |
 | --------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
