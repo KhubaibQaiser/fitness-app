@@ -37,6 +37,7 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
         required
         calm
         hideEmptyValue
+        holdsAtMaintain
         desktop={false}
         pace={m.calc?.pace ?? null}
         preset={v.goal}

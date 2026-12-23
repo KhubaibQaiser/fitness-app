@@ -43,6 +43,7 @@ export type GdGoalProps = {
   required?: boolean;
   /** No value line at all while there is no pace, where the shared part keeps its space (intake 5.8). */
   hideEmptyValue?: boolean;
+  holdsAtMaintain?: boolean;
 };
 
 /**
@@ -64,8 +65,9 @@ export const GdGoal = ({
   calm = false,
   required = false,
   hideEmptyValue = false,
+  holdsAtMaintain = false,
 }: GdGoalProps) => {
-  const g = useGdGoal({ pace, preset, weightUnit, emptyHint, calm });
+  const g = useGdGoal({ pace, preset, weightUnit, emptyHint, calm, holdsAtMaintain });
   const size = desktop ? 14 : 13;
   return (
     <GdWellSection icon="target" title="Goal" required={required}>
