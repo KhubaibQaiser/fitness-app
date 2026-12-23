@@ -5,6 +5,15 @@ import type { PlanDeckMeal as Meal, PlanDeckOption } from './plan-deck-view';
 import type { PlanDeckMealWork } from './use-plan-deck-options';
 
 vi.mock('tamagui', () => ({
+  Text: ({
+    render: Tag = 'span',
+    className,
+    children,
+  }: {
+    render?: 'span' | 'p' | 'dt' | 'dd' | 'h1';
+    className?: string;
+    children?: ReactNode;
+  }) => <Tag className={className}>{children}</Tag>,
   View: ({
     className,
     role,
