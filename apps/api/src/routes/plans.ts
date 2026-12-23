@@ -13,6 +13,9 @@ import {
   planRestrictionCheck,
   publishPlan,
   regenerateMeal,
+  replaceMeals,
+  type GenerateError,
+  type ReplaceMealsError,
 } from '@gymos/modules/nutrition';
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
 import { json, problemDocs, type GymosApp } from '../http';
@@ -20,6 +23,29 @@ import { ProblemError } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
+
+const planChanged = () =>
+  new ProblemError(409, 'PLAN_CHANGED', 'The meals changed while this was open');
+
+const generateProblem = (error: GenerateError | ReplaceMealsError): ProblemError => {
+  if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') {
+    return new ProblemError(
+      403,
+      'BLOCKED_REQUIRES_OVERRIDE',
+      'Safety gate: coach override with reason required',
+      error.reasons.join(', '),
+    );
+  }
+  if (error.code === 'QUOTA_EXCEEDED') {
+    return new ProblemError(
+      429,
+      'QUOTA_EXCEEDED',
+      'Monthly plan generation quota exceeded',
+      `used ${error.used} of ${error.limit}`,
+    );
+  }
+  return new ProblemError(422, error.code, 'Plan generation failed', JSON.stringify(error));
+};
 
 export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
   const { db, authorize, authorizeClient, asCoach, resolveTenantManifest, resolveAiConfig } = bind;
@@ -160,28 +186,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
         }
-        if (result.error.code === 'BLOCKED_REQUIRES_OVERRIDE') {
-          throw new ProblemError(
-            403,
-            'BLOCKED_REQUIRES_OVERRIDE',
-            'Safety gate: coach override with reason required',
-            result.error.reasons.join(', '),
-          );
-        }
-        if (result.error.code === 'QUOTA_EXCEEDED') {
-          throw new ProblemError(
-            429,
-            'QUOTA_EXCEEDED',
-            'Monthly plan generation quota exceeded',
-            `used ${result.error.used} of ${result.error.limit}`,
-          );
-        }
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Plan generation failed',
-          JSON.stringify(result.error),
-        );
+        throw generateProblem(result.error);
       }
       return c.json(result.value);
     },
@@ -228,7 +233,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.idParam, body: json(dto.patchPlanBody) },
       responses: {
         200: { description: 'Updated plan with items', ...json(dto.anyObject) },
-        ...problemDocs(404),
+        ...problemDocs(404, 409),
         422: {
           description:
             "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
@@ -252,6 +257,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'PLAN_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
+        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
         if (result.error.code === 'ALLERGEN_CONFLICT') {
           throw new ProblemError(
             422,
@@ -280,7 +286,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.regenerateMealParam },
       responses: {
         200: { description: 'Plan with the regenerated meal', ...json(dto.anyObject) },
-        ...problemDocs(404, 422),
+        ...problemDocs(404, 409, 422),
       },
     }),
     async (c) => {
@@ -302,6 +308,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'PLAN_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
+        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
         if (result.error.code === 'MEAL_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Meal not found on this day');
         }
@@ -313,6 +320,51 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         );
       }
       return c.json(result.value);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: '/v1/meal-plans/{id}/regenerate',
+      operationId: 'replaceMeals',
+      request: { params: dto.idParam, body: json(dto.replaceMealsBody) },
+      responses: {
+        200: { description: 'The same draft with new meals', ...json(dto.planWithItems) },
+        ...problemDocs(403, 404, 429),
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. Nothing is replaced.',
+          ...json(dto.problem),
+        },
+        422: {
+          description:
+            'Problem details. PLAN_NOT_EDITABLE: only a DRAFT; SOLVER_FAILED or ALLERGEN_POSTCHECK_FAILED: no new meals could be made, and the old ones stay; or an invalid body.',
+          ...json(dto.problem),
+        },
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const existing = await getPlanWithItems(db, id);
+      if (!existing) throw notFound();
+      await Promise.all([
+        authorizeClient(c, 'plan.generate', existing.plan.clientId),
+        authorizeClient(c, 'plan.edit', existing.plan.clientId),
+      ]);
+      const { generationId, override } = c.req.valid('json');
+      const tenant = await resolveTenantManifest(c.get('principal'));
+      const result = await replaceMeals(db, asCoach(c.get('principal')), tenant, id, {
+        ai: resolveAiConfig(tenant),
+        expectedGenerationId: generationId,
+        ...(override === undefined ? {} : { override }),
+      });
+      if (!result.ok) {
+        if (result.error.code === 'PLAN_NOT_FOUND') throw notFound();
+        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+        throw generateProblem(result.error);
+      }
+      return c.json(result.value, 200);
     },
   );
 

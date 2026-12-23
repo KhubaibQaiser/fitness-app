@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { and, asc, count, desc, eq, gte, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import {
@@ -16,6 +17,7 @@ import {
   solveMeal,
   solveWeek,
   withinBand,
+  type GoalPreset,
   type MacroTargets,
   type NutritionRefusal,
   type SolvedDay,
@@ -31,15 +33,18 @@ import {
   restrictedAllergenCodes,
   restrictionConflicts,
   type RestrictionConflict,
+  type RestrictionInput,
 } from './dietary';
 import { candidatesForRestrictions, foodsById } from './foods';
 import {
   applyPlanOps,
+  lockPlan,
   MAX_OPTIONS,
   normalizePlanTitle,
   PatchAllergenConflict,
   PatchFoodMissing,
   PatchOptionRefused,
+  PlanChanged,
   type PlanOp,
 } from './plan-ops';
 
@@ -91,6 +96,241 @@ const safetyGateReasons = (
   return reasons;
 };
 
+const quotaExceeded = async (
+  db: Db,
+  manifest: TenantManifest,
+): Promise<Extract<GenerateError, { code: 'QUOTA_EXCEEDED' }> | null> => {
+  // Monthly SUCCEEDED quota (UTC calendar month, tenant-wide).
+  const monthStart = iso(DateTime.utc().startOf('month'));
+  const [quotaRow] = await db
+    .select({ used: count() })
+    .from(s.planGenerations)
+    .where(
+      and(eq(s.planGenerations.status, 'SUCCEEDED'), gte(s.planGenerations.createdAt, monthStart)),
+    );
+  const used = quotaRow?.used ?? 0;
+  const limit = manifest.aiConfig.monthlyGenerationQuota;
+  return used >= limit ? { code: 'QUOTA_EXCEEDED', limit, used } : null;
+};
+
+const generationConfig = (manifest: TenantManifest, ai: AiConfig, mealCount: 3 | 4 | 5) => ({
+  mealCount,
+  kcalTolerancePct: manifest.aiConfig.kcalTolerancePct,
+  macroTolerancePct: manifest.aiConfig.macroTolerancePct,
+  budgetTier: manifest.aiConfig.budgetTier,
+  prepTimeCeilingMin: manifest.aiConfig.prepTimeCeilingMin,
+  aiMode: ai.mode,
+  weekMode: manifest.aiConfig.weekMode,
+  weekTemplateCount: manifest.aiConfig.weekTemplateCount,
+  promptVersion: ai.promptVersion ?? null,
+  adapterVersion: ai.adapterVersion ?? null,
+});
+
+const failGeneration = async <E>(
+  db: Db,
+  generationId: string,
+  { status, error }: FailedGeneration<E>,
+) => {
+  await db
+    .update(s.planGenerations)
+    .set({ status, validation: { error } })
+    .where(eq(s.planGenerations.id, generationId));
+  return err(error);
+};
+
+const finishGeneration = async (
+  tx: DbOrTx,
+  generationId: string,
+  planId: string,
+  { modelId, adapterVersion, rawLlmOutput, validation }: MadeMeals,
+  latencyMs: number,
+) => {
+  await tx
+    .update(s.planGenerations)
+    .set({
+      status: 'SUCCEEDED',
+      planId,
+      modelId,
+      adapterVersion,
+      rawLlmOutput,
+      latencyMs,
+      validation,
+    })
+    .where(eq(s.planGenerations.id, generationId));
+};
+
+type MadeMeals = {
+  items: Omit<typeof s.mealPlanItems.$inferInsert, 'planId'>[];
+  modelId: string | null;
+  adapterVersion: string | null;
+  rawLlmOutput: Record<string, unknown> | null;
+  validation: Record<string, unknown>;
+};
+
+type FailedGeneration<E = GenerateError> = { status: 'FAILED' | 'REJECTED'; error: E };
+
+const makeMeals = async (
+  db: Db,
+  principal: { coachId: string },
+  manifest: TenantManifest,
+  ai: AiConfig,
+  input: {
+    generationId: string;
+    clientId: string;
+    targets: MacroTargets;
+    mealCount: 3 | 4 | 5;
+    restrictions: readonly RestrictionInput[];
+    goalPreset?: GoalPreset;
+  },
+): Promise<Result<MadeMeals, FailedGeneration>> => {
+  const candidates = await candidatesForRestrictions(db, input.restrictions, manifest, {
+    ...(input.goalPreset === undefined ? {} : { goalPreset: input.goalPreset }),
+    clientId: input.clientId,
+    varietyLookback: 3,
+  });
+  const solved = solveWeek(
+    input.targets,
+    candidates,
+    {
+      mealCount: input.mealCount,
+      kcalTolerancePct: manifest.aiConfig.kcalTolerancePct,
+      macroTolerancePct: manifest.aiConfig.macroTolerancePct,
+      seed: input.generationId,
+    },
+    // Option n of a meal is the solver's template day n: each option is a day solved on its own.
+    'rotating_template',
+    NEW_DRAFT_OPTIONS,
+  );
+  if (!solved.ok) {
+    return err({ status: 'FAILED', error: { code: 'SOLVER_FAILED', error: solved.error } });
+  }
+  const optionDays = solved.value.filter((d) => d.day <= NEW_DRAFT_OPTIONS);
+
+  // 4. Independent second allergen check on the final composition.
+  const allItems = optionDays.flatMap((d) => d.meals.flatMap((m) => m.items));
+  const foodMap = await foodsById(db, [...new Set(allItems.map((i) => i.foodId))]);
+  const postCheck = assertNoRestrictedFoods(
+    allItems,
+    foodMap,
+    restrictedAllergenCodes(input.restrictions),
+  );
+  if (!postCheck.ok) {
+    return err({
+      status: 'REJECTED',
+      error: {
+        code: 'ALLERGEN_POSTCHECK_FAILED',
+        foodId: postCheck.error.foodId,
+        allergen: postCheck.error.allergen,
+      },
+    });
+  }
+
+  // 5. Layer 3 — language only, one day of meals per option.
+  const templateDay = optionDays[0];
+  if (!templateDay) {
+    return err({
+      status: 'FAILED',
+      error: {
+        code: 'SOLVER_FAILED',
+        error: { code: 'SOLVER_INFEASIBLE', detail: 'empty template', bestErrorPct: 1 },
+      },
+    });
+  }
+
+  const llmCache = {
+    get: async (inputHash: Buffer): Promise<NarrativeOutput | null> => {
+      const [row] = await db
+        .select()
+        .from(s.llmCache)
+        .where(eq(s.llmCache.inputHash, inputHash))
+        .limit(1);
+      if (!row) return null;
+      const parsed = narrativeOutputSchema.safeParse(row.output);
+      return parsed.success ? parsed.data : null;
+    },
+    set: async (inputHash: Buffer, output: NarrativeOutput, modelId: string): Promise<void> => {
+      await db.insert(s.llmCache).values({ inputHash, output, modelId }).onConflictDoNothing();
+    },
+  };
+
+  // Coach-level narration override (ADR-0015 D2) — highest precedence,
+  // resolved fresh on every generation rather than cached on the plan.
+  const coachInstructions = await getActiveInstructions(db, principal.coachId);
+  const aiWithCoachAddendum: AiConfig = {
+    ...ai,
+    ...(coachInstructions ? { coachAddendum: coachInstructions.plainText } : {}),
+  };
+
+  const narrative = await narrate(
+    {
+      locale: manifest.locales.default,
+      cuisineContext: manifest.aiConfig.cuisineContext,
+      verbosity: manifest.aiConfig.verbosity,
+      days: optionDays.map((d) => ({
+        day: d.day,
+        meals: d.meals.map((m) => ({
+          slot: m.slot,
+          items: m.items.map((i) => ({ foodName: i.foodName, grams: i.portionGrams })),
+        })),
+      })),
+    },
+    aiWithCoachAddendum,
+    { cache: llmCache, expectedMealCount: templateDay.meals.length },
+  );
+  const mealNameOf = (optionIdx: number, mealIdx: number, slot: string, day: number): string =>
+    narrative.output.days[optionIdx]?.meals[mealIdx]?.name ?? `${slot}, day ${day}`;
+  const templateMealNames = templateDay.meals.map((meal, mealIdx) =>
+    mealNameOf(0, mealIdx, meal.slot, 1),
+  );
+
+  return ok({
+    items: optionDays.flatMap((day: SolvedDay, optionIdx) =>
+      day.meals.flatMap((meal, mealIdx) =>
+        meal.items.map((item, position) => ({
+          day: day.day,
+          mealIndex: meal.mealIndex,
+          mealSlot: meal.slot,
+          mealName: mealNameOf(optionIdx, mealIdx, meal.slot, day.day),
+          foodId: item.foodId,
+          portionGrams: item.portionGrams,
+          macros: item.macros,
+          macrosSource: 'food_db' as const,
+          prepNotes: null,
+          position,
+        })),
+      ),
+    ),
+    modelId: narrative.modelId,
+    adapterVersion: narrative.adapterVersion,
+    rawLlmOutput: narrative.rawLlmOutput,
+    validation: {
+      allergenPostCheck: 'passed',
+      fellBack: narrative.fellBack,
+      cacheHit: narrative.cacheHit,
+      guardrail: narrative.guardrail,
+      promptVersion: narrative.promptVersion,
+      circuitOpen: narrative.circuitOpen,
+      inputHashHex: narrative.inputHash?.toString('hex') ?? null,
+      dayTotals: optionDays.map((d) => d.totals),
+      /** Day-1 narrative snapshot for online edit_distance vs published names. */
+      templateMealNames,
+      templatePrepNotes: templateDay.meals.map(() => ''),
+      /**
+       * Which of the three narration layers actually contributed
+       * non-empty text (ADR-0015 D2) — prompt composition now has three
+       * layers to reason about (global → tenant pack → coach); this
+       * makes prompt-quality regressions attributable to a specific
+       * layer instead of only "the narrative changed."
+       */
+      promptLayers: {
+        base: true,
+        tenantPack: resolvePromptPack(manifest.aiConfig.promptPackId).systemAddendum.length > 0,
+        coach: coachInstructions !== null && coachInstructions.plainText.length > 0,
+      },
+    },
+  });
+};
+
 export const generatePlan = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
@@ -128,19 +368,8 @@ export const generatePlan = async (
     }
   }
 
-  // Monthly SUCCEEDED quota (UTC calendar month, tenant-wide).
-  const monthStart = iso(DateTime.utc().startOf('month'));
-  const [quotaRow] = await db
-    .select({ used: count() })
-    .from(s.planGenerations)
-    .where(
-      and(eq(s.planGenerations.status, 'SUCCEEDED'), gte(s.planGenerations.createdAt, monthStart)),
-    );
-  const used = quotaRow?.used ?? 0;
-  const limit = manifest.aiConfig.monthlyGenerationQuota;
-  if (used >= limit) {
-    return err({ code: 'QUOTA_EXCEEDED', limit, used });
-  }
+  const overQuota = await quotaExceeded(db, manifest);
+  if (overQuota) return err(overQuota);
 
   const profile = await getActiveProfile(db, clientId);
   const restrictions = profile?.restrictions ?? [];
@@ -236,16 +465,7 @@ export const generatePlan = async (
         ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),
       },
       config: {
-        mealCount,
-        kcalTolerancePct: manifest.aiConfig.kcalTolerancePct,
-        macroTolerancePct: manifest.aiConfig.macroTolerancePct,
-        budgetTier: manifest.aiConfig.budgetTier,
-        prepTimeCeilingMin: manifest.aiConfig.prepTimeCeilingMin,
-        aiMode: options.ai.mode,
-        weekMode: manifest.aiConfig.weekMode,
-        weekTemplateCount: manifest.aiConfig.weekTemplateCount,
-        promptVersion: options.ai.promptVersion ?? null,
-        adapterVersion: options.ai.adapterVersion ?? null,
+        ...generationConfig(manifest, options.ai, mealCount),
         idempotencyKey: options.idempotencyKey ?? null,
       },
       ...(options.override
@@ -257,107 +477,15 @@ export const generatePlan = async (
     .returning();
   if (!generation) throw new Error('generation insert failed');
 
-  const fail = async (status: 'FAILED' | 'REJECTED', error: GenerateError) => {
-    await db
-      .update(s.planGenerations)
-      .set({ status, validation: { error } })
-      .where(eq(s.planGenerations.id, generation.id));
-    return err(error);
-  };
-
-  const candidates = await candidatesForRestrictions(db, restrictions, manifest, {
-    goalPreset: goal.preset,
+  const made = await makeMeals(db, principal, manifest, options.ai, {
+    generationId: generation.id,
     clientId,
-    varietyLookback: 3,
-  });
-  const solved = solveWeek(
     targets,
-    candidates,
-    {
-      mealCount,
-      kcalTolerancePct: manifest.aiConfig.kcalTolerancePct,
-      macroTolerancePct: manifest.aiConfig.macroTolerancePct,
-      seed: generation.id,
-    },
-    // Option n of a meal is the solver's template day n: each option is a day solved on its own.
-    'rotating_template',
-    NEW_DRAFT_OPTIONS,
-  );
-  if (!solved.ok) {
-    return fail('FAILED', { code: 'SOLVER_FAILED', error: solved.error });
-  }
-  const optionDays = solved.value.filter((d) => d.day <= NEW_DRAFT_OPTIONS);
-
-  // 4. Independent second allergen check on the final composition.
-  const allItems = optionDays.flatMap((d) => d.meals.flatMap((m) => m.items));
-  const foodMap = await foodsById(db, [...new Set(allItems.map((i) => i.foodId))]);
-  const postCheck = assertNoRestrictedFoods(
-    allItems,
-    foodMap,
-    restrictedAllergenCodes(restrictions),
-  );
-  if (!postCheck.ok) {
-    return fail('REJECTED', {
-      code: 'ALLERGEN_POSTCHECK_FAILED',
-      foodId: postCheck.error.foodId,
-      allergen: postCheck.error.allergen,
-    });
-  }
-
-  // 5. Layer 3 — language only, one day of meals per option.
-  const templateDay = optionDays[0];
-  if (!templateDay) {
-    return fail('FAILED', {
-      code: 'SOLVER_FAILED',
-      error: { code: 'SOLVER_INFEASIBLE', detail: 'empty template', bestErrorPct: 1 },
-    });
-  }
-
-  const llmCache = {
-    get: async (inputHash: Buffer): Promise<NarrativeOutput | null> => {
-      const [row] = await db
-        .select()
-        .from(s.llmCache)
-        .where(eq(s.llmCache.inputHash, inputHash))
-        .limit(1);
-      if (!row) return null;
-      const parsed = narrativeOutputSchema.safeParse(row.output);
-      return parsed.success ? parsed.data : null;
-    },
-    set: async (inputHash: Buffer, output: NarrativeOutput, modelId: string): Promise<void> => {
-      await db.insert(s.llmCache).values({ inputHash, output, modelId }).onConflictDoNothing();
-    },
-  };
-
-  // Coach-level narration override (ADR-0015 D2) — highest precedence,
-  // resolved fresh on every generation rather than cached on the plan.
-  const coachInstructions = await getActiveInstructions(db, principal.coachId);
-  const aiWithCoachAddendum: AiConfig = {
-    ...options.ai,
-    ...(coachInstructions ? { coachAddendum: coachInstructions.plainText } : {}),
-  };
-
-  const narrative = await narrate(
-    {
-      locale: manifest.locales.default,
-      cuisineContext: manifest.aiConfig.cuisineContext,
-      verbosity: manifest.aiConfig.verbosity,
-      days: optionDays.map((d) => ({
-        day: d.day,
-        meals: d.meals.map((m) => ({
-          slot: m.slot,
-          items: m.items.map((i) => ({ foodName: i.foodName, grams: i.portionGrams })),
-        })),
-      })),
-    },
-    aiWithCoachAddendum,
-    { cache: llmCache, expectedMealCount: templateDay.meals.length },
-  );
-  const mealNameOf = (optionIdx: number, mealIdx: number, slot: string, day: number): string =>
-    narrative.output.days[optionIdx]?.meals[mealIdx]?.name ?? `${slot}, day ${day}`;
-  const templateMealNames = templateDay.meals.map((meal, mealIdx) =>
-    mealNameOf(0, mealIdx, meal.slot, 1),
-  );
+    mealCount,
+    restrictions,
+    goalPreset: goal.preset,
+  });
+  if (!made.ok) return failGeneration(db, generation.id, made.error);
   const title = options.title === undefined ? undefined : normalizePlanTitle(options.title);
 
   // 6. Persist plan + items + audit trail atomically.
@@ -406,61 +534,11 @@ export const generatePlan = async (
           .returning();
     if (!plan) throw new Error('plan write failed');
 
-    const itemRows = optionDays.flatMap((day: SolvedDay, optionIdx) =>
-      day.meals.flatMap((meal, mealIdx) =>
-        meal.items.map((item, position) => ({
-          planId: plan.id,
-          day: day.day,
-          mealIndex: meal.mealIndex,
-          mealSlot: meal.slot,
-          mealName: mealNameOf(optionIdx, mealIdx, meal.slot, day.day),
-          foodId: item.foodId,
-          portionGrams: item.portionGrams,
-          macros: item.macros,
-          macrosSource: 'food_db' as const,
-          prepNotes: null,
-          position,
-        })),
-      ),
-    );
-    await tx.insert(s.mealPlanItems).values(itemRows);
-
     await tx
-      .update(s.planGenerations)
-      .set({
-        status: 'SUCCEEDED',
-        planId: plan.id,
-        modelId: narrative.modelId,
-        adapterVersion: narrative.adapterVersion,
-        rawLlmOutput: narrative.rawLlmOutput,
-        latencyMs: Date.now() - started,
-        validation: {
-          allergenPostCheck: 'passed',
-          fellBack: narrative.fellBack,
-          cacheHit: narrative.cacheHit,
-          guardrail: narrative.guardrail,
-          promptVersion: narrative.promptVersion,
-          circuitOpen: narrative.circuitOpen,
-          inputHashHex: narrative.inputHash?.toString('hex') ?? null,
-          dayTotals: optionDays.map((d) => d.totals),
-          /** Day-1 narrative snapshot for online edit_distance vs published names. */
-          templateMealNames,
-          templatePrepNotes: templateDay.meals.map(() => ''),
-          /**
-           * Which of the three narration layers actually contributed
-           * non-empty text (ADR-0015 D2) — prompt composition now has three
-           * layers to reason about (global → tenant pack → coach); this
-           * makes prompt-quality regressions attributable to a specific
-           * layer instead of only "the narrative changed."
-           */
-          promptLayers: {
-            base: true,
-            tenantPack: resolvePromptPack(manifest.aiConfig.promptPackId).systemAddendum.length > 0,
-            coach: coachInstructions !== null && coachInstructions.plainText.length > 0,
-          },
-        },
-      })
-      .where(eq(s.planGenerations.id, generation.id));
+      .insert(s.mealPlanItems)
+      .values(made.value.items.map((item) => ({ ...item, planId: plan.id })));
+
+    await finishGeneration(tx, generation.id, plan.id, made.value, Date.now() - started);
 
     await writeAudit(tx, {
       actorUserId: principal.userId,
@@ -675,6 +753,7 @@ export type PatchError =
   | { code: 'LAST_OPTION'; mealIndex: number; option: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
   | { code: 'ADD_OPTION_NOT_ALONE' }
+  | { code: 'PLAN_CHANGED' }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string };
@@ -726,7 +805,7 @@ export const patchPlan = async (
   }
 
   try {
-    await applyPlanOps(db, principal, planId, existing.items, ops);
+    await applyPlanOps(db, principal, planId, existing, ops);
   } catch (error) {
     if (error instanceof PatchFoodMissing) {
       return err({ code: 'FOOD_NOT_FOUND', foodId: error.foodId });
@@ -737,6 +816,7 @@ export const patchPlan = async (
     if (error instanceof PatchOptionRefused) {
       return err({ code: error.code, mealIndex: error.mealIndex, option: error.option });
     }
+    if (error instanceof PlanChanged) return err({ code: 'PLAN_CHANGED' });
     throw error;
   }
 
@@ -777,6 +857,7 @@ export const discardPlan = async (
 
 export type RegenerateMealError =
   | { code: 'PLAN_NOT_FOUND' }
+  | { code: 'PLAN_CHANGED' }
   | { code: 'PLAN_NOT_EDITABLE'; status: string }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
@@ -906,7 +987,9 @@ export const regenerateMeal = async (
   );
   const mealName = narrative.output.days[0]?.meals[0]?.name ?? `${solved.value.slot}, day ${day}`;
 
-  await db.transaction(async (tx) => {
+  const replaced = await db.transaction(async (tx) => {
+    const plan = await lockPlan(tx, planId);
+    if (plan.generationId !== existing.plan.generationId) return true;
     await tx
       .delete(s.mealPlanItems)
       .where(
@@ -945,7 +1028,9 @@ export const regenerateMeal = async (
       resourceId: planId,
       after: { day, mealIndex, mealSlot: solved.value.slot },
     });
+    return false;
   });
+  if (replaced) return err({ code: 'PLAN_CHANGED' });
 
   const updated = await getPlanWithItems(db, planId);
   if (!updated) return err({ code: 'PLAN_NOT_FOUND' });
@@ -975,6 +1060,179 @@ export const addOption = async (
     Math.max(0, ...existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day)) + 1;
   if (next > MAX_OPTIONS) return err({ code: 'OPTION_LIMIT', mealIndex });
   return regenerateMeal(db, principal, manifest, ai, planId, next, mealIndex);
+};
+
+export type ReplaceMealsInput = {
+  ai: AiConfig;
+  expectedGenerationId: string | null;
+  override?: { reason: string };
+};
+
+export type ReplaceMealsError =
+  | GenerateError
+  | { code: 'PLAN_NOT_FOUND' }
+  | { code: 'PLAN_NOT_EDITABLE'; status: string }
+  | { code: 'PLAN_CHANGED' };
+
+const alreadyReplaced = async (
+  db: DbOrTx,
+  generationId: string | null,
+  expected: string | null,
+): Promise<boolean> => {
+  if (generationId === null) return false;
+  const [generation] = await db
+    .select({ config: s.planGenerations.config })
+    .from(s.planGenerations)
+    .where(eq(s.planGenerations.id, generationId));
+  return generation?.config.replacesGenerationId === expected;
+};
+
+export const replaceMeals = async (
+  db: Db,
+  principal: { userId: string; coachId: string },
+  manifest: TenantManifest,
+  planId: string,
+  { ai, expectedGenerationId, override }: ReplaceMealsInput,
+): Promise<Result<PlanWithItems, ReplaceMealsError>> => {
+  const existing = await getPlanWithItems(db, planId);
+  if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
+  const { plan } = existing;
+  if (await alreadyReplaced(db, plan.generationId, expectedGenerationId)) return ok(existing);
+  if (plan.status !== 'DRAFT') return err({ code: 'PLAN_NOT_EDITABLE', status: plan.status });
+  if (plan.generationId !== expectedGenerationId) return err({ code: 'PLAN_CHANGED' });
+
+  const overQuota = await quotaExceeded(db, manifest);
+  if (overQuota) return err(overQuota);
+
+  const [[client], profile, [goal], [previous]] = await Promise.all([
+    db.select().from(s.clients).where(eq(s.clients.id, plan.clientId)),
+    getActiveProfile(db, plan.clientId),
+    db
+      .select({ preset: s.clientGoals.preset })
+      .from(s.clientGoals)
+      .where(and(eq(s.clientGoals.clientId, plan.clientId), eq(s.clientGoals.status, 'ACTIVE'))),
+    plan.generationId === null
+      ? []
+      : db
+          .select({ kind: s.planGenerations.kind, inputs: s.planGenerations.inputs })
+          .from(s.planGenerations)
+          .where(eq(s.planGenerations.id, plan.generationId)),
+  ]);
+  if (!client) throw new Error(`replaceMeals: plan ${planId} has no client`);
+  const restrictions = profile?.restrictions ?? [];
+  const mealCount = plan.mealCount ?? manifest.aiConfig.mealCount;
+  const row = {
+    clientId: plan.clientId,
+    outletId: client.outletId,
+    coachId: principal.coachId,
+    kind: previous?.kind ?? ('INITIAL' as const),
+  };
+
+  const gateReasons = safetyGateReasons(client, restrictions);
+  if (gateReasons.length > 0 && override === undefined) {
+    await db.insert(s.planGenerations).values({
+      ...row,
+      status: 'BLOCKED_REQUIRES_OVERRIDE',
+      inputs: { gateReasons },
+      config: { mealCount },
+    });
+    return err({ code: 'BLOCKED_REQUIRES_OVERRIDE', reasons: gateReasons });
+  }
+
+  const started = Date.now();
+  const [generation] = await db
+    .insert(s.planGenerations)
+    .values({
+      ...row,
+      status: 'RUNNING',
+      inputs: {
+        ...previous?.inputs,
+        targets: plan.targets,
+        restrictionCodes: restrictions.map((r) => r.code),
+      },
+      config: {
+        ...generationConfig(manifest, ai, mealCount),
+        replacesGenerationId: expectedGenerationId,
+      },
+      ...(override
+        ? { override: { byUserId: principal.userId, reason: override.reason, at: nowIso() } }
+        : {}),
+    })
+    .returning();
+  if (!generation) throw new Error('generation insert failed');
+
+  const made = await makeMeals(db, principal, manifest, ai, {
+    generationId: generation.id,
+    clientId: plan.clientId,
+    targets: plan.targets,
+    mealCount,
+    restrictions,
+    ...(goal ? { goalPreset: goal.preset } : {}),
+  });
+  if (!made.ok) return failGeneration(db, generation.id, made.error);
+
+  const written = await db.transaction(
+    async (tx): Promise<Result<PlanWithItems, ReplaceMealsError>> => {
+      await tx
+        .select({ id: s.clients.id })
+        .from(s.clients)
+        .where(eq(s.clients.id, plan.clientId))
+        .for('no key update');
+      await tx
+        .select({ id: s.mealPlans.id })
+        .from(s.mealPlans)
+        .where(eq(s.mealPlans.id, planId))
+        .for('update');
+      const now = await getPlanWithItems(tx, planId);
+      if (!now) return err({ code: 'PLAN_NOT_FOUND' });
+      if (await alreadyReplaced(tx, now.plan.generationId, expectedGenerationId)) return ok(now);
+      if (now.plan.status !== 'DRAFT') {
+        return err({ code: 'PLAN_NOT_EDITABLE', status: now.plan.status });
+      }
+      if (
+        now.plan.generationId !== expectedGenerationId ||
+        !isDeepStrictEqual(now.items, existing.items)
+      ) {
+        return err({ code: 'PLAN_CHANGED' });
+      }
+
+      await tx.delete(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
+      await tx
+        .insert(s.mealPlanItems)
+        .values(made.value.items.map((item) => ({ ...item, planId })));
+      await tx
+        .update(s.mealPlans)
+        .set({ generationId: generation.id })
+        .where(eq(s.mealPlans.id, planId));
+      await finishGeneration(tx, generation.id, planId, made.value, Date.now() - started);
+      await tx.insert(s.aiFeedbackEvents).values({
+        planId,
+        coachId: principal.coachId,
+        generationId: generation.id,
+        kind: 'REGENERATE',
+        payload: { replacesGenerationId: expectedGenerationId },
+      });
+      await writeAudit(tx, {
+        actorUserId: principal.userId,
+        actorRole: 'COACH',
+        action: 'plan.replace_meals',
+        resourceType: 'meal_plan',
+        resourceId: planId,
+        before: { generationId: expectedGenerationId },
+        after: { generationId: generation.id },
+      });
+      const updated = await getPlanWithItems(tx, planId);
+      if (!updated) throw new Error(`replaceMeals: plan ${planId} missing after write`);
+      return ok(updated);
+    },
+  );
+  if (!written.ok || written.value.plan.generationId !== generation.id) {
+    await failGeneration(db, generation.id, {
+      status: 'FAILED',
+      error: written.ok ? { code: 'ALREADY_REPLACED' } : written.error,
+    });
+  }
+  return written;
 };
 
 export type PublishOptions = {

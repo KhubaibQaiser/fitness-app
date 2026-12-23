@@ -716,6 +716,13 @@ export const api = {
         {},
         { idempotent: true },
       ),
+    replaceMeals: (
+      planId: string,
+      body: { generationId: string | null; override?: { reason: string } },
+    ) =>
+      request<T.PlanWithItems>('POST', `/v1/meal-plans/${planId}/regenerate`, body, {
+        idempotent: true,
+      }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
     /** Only a draft; answers 204 with no body (F7.5). */

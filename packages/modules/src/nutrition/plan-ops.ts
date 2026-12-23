@@ -59,6 +59,22 @@ export class PatchAllergenConflict extends Error {
   }
 }
 
+export class PlanChanged extends Error {
+  constructor(planId: string) {
+    super(`the meals of plan ${planId} were replaced`);
+  }
+}
+
+export const lockPlan = async (tx: DbOrTx, planId: string) => {
+  const [plan] = await tx
+    .select({ clientId: s.mealPlans.clientId, generationId: s.mealPlans.generationId })
+    .from(s.mealPlans)
+    .where(eq(s.mealPlans.id, planId))
+    .for('update');
+  if (!plan) throw new Error(`lockPlan: plan ${planId} not found`);
+  return plan;
+};
+
 /** Pure: scale food macros to a portion, rounded as the engine rounds them (core `portionMacros`). */
 export const gramsMacros = (per100g: s.Per100g, grams: number) => portionMacros(per100g, grams);
 
@@ -306,17 +322,13 @@ export const applyPlanOps = async (
   db: Db,
   principal: { userId: string; coachId: string },
   planId: string,
-  existingItems: readonly PlanItemRow[],
+  existing: { plan: { generationId: string | null }; items: readonly PlanItemRow[] },
   ops: PlanOp[],
 ): Promise<void> => {
-  const working = { items: [...existingItems] };
+  const working = { items: [...existing.items] };
   await db.transaction(async (tx) => {
-    const [plan] = await tx
-      .select({ clientId: s.mealPlans.clientId })
-      .from(s.mealPlans)
-      .where(eq(s.mealPlans.id, planId))
-      .limit(1);
-    if (!plan) throw new Error(`applyPlanOps: plan ${planId} not found`);
+    const plan = await lockPlan(tx, planId);
+    if (plan.generationId !== existing.plan.generationId) throw new PlanChanged(planId);
     const profile = await getActiveProfile(tx, plan.clientId);
     const ctx: ApplyCtx = {
       tx,

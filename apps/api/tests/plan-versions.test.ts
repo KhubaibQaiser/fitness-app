@@ -1170,3 +1170,310 @@ describe('plan options through the API', () => {
     expect(optionsOf((await read(planId)).items, 0)).toEqual([1, 2]);
   });
 });
+
+describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O497)', () => {
+  type Plan = ReturnType<typeof planWithItems.parse>;
+  const send = (method: string, url: string, body: unknown, token = tokenCoach) =>
+    app.request(url, {
+      method,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const replace = (plan: Plan, extra: object = {}, token = tokenCoach) =>
+    send(
+      'POST',
+      `/v1/meal-plans/${plan.plan.id}/regenerate`,
+      { generationId: plan.plan.generationId, ...extra },
+      token,
+    );
+  const read = async (id: string) =>
+    planWithItems.parse(await okJson(await call(tokenCoach, `/v1/meal-plans/${id}`)));
+  const edit = (plan: Plan, ops: unknown[]) =>
+    send('PATCH', `/v1/meal-plans/${plan.plan.id}`, { ops });
+  const succeeded = async (plan: Plan) =>
+    (
+      await db
+        .select({ id: s.planGenerations.id })
+        .from(s.planGenerations)
+        .where(
+          and(
+            eq(s.planGenerations.clientId, plan.plan.clientId),
+            eq(s.planGenerations.status, 'SUCCEEDED'),
+          ),
+        )
+    ).length;
+  const expectRefused = async (res: Response, status: number, code: string) => {
+    expect(res.status, await res.clone().text()).toBe(status);
+    expect(await res.json()).toMatchObject({ code });
+  };
+
+  const newDraft = async (medicalFlags?: { pregnant: boolean }): Promise<Plan> => {
+    const clientId = await addAssignedClient('New meals', seeded.outletId, seeded.coachId);
+    await db
+      .update(s.clients)
+      .set({
+        heightCm: 165,
+        activityLevel: 1.55,
+        dob: '1990-01-01',
+        ...(medicalFlags ? { medicalFlags } : {}),
+      })
+      .where(eq(s.clients.id, clientId));
+    await db.insert(s.clientGoals).values({
+      clientId,
+      outletId: seeded.outletId,
+      preset: 'MAINTAIN',
+      rate: 'STANDARD',
+      startDate: '2026-10-01',
+      startWeightKg: 65,
+      expectedWeeklyDeltaKg: 0,
+    });
+    const made = (await okJson(
+      await call(tokenCoach, `${versionsUrl(clientId)}/generate`, {
+        mealCount: 4,
+        title: 'Cut phase',
+        ...(medicalFlags ? { override: { reason: 'Cleared by a doctor' } } : {}),
+      }),
+    )) as { plan: { id: string } };
+    return read(made.plan.id);
+  };
+
+  const signal = () => {
+    let fire: () => void = () => undefined;
+    const fired = new Promise<void>((resolve) => {
+      fire = resolve;
+    });
+    return { fired, fire: () => fire() };
+  };
+  const holdNextTransaction = () => {
+    const started = signal();
+    const gate = signal();
+    const original = db.transaction.bind(db);
+    const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
+      started.fire();
+      await gate.fired;
+      return original(run, config);
+    });
+    return {
+      started: started.fired,
+      release: () => {
+        gate.fire();
+        spy.mockRestore();
+      },
+    };
+  };
+
+  it('Given a draft the coach edited, When its meals are replaced, Then the same draft holds new meals with its targets, name and rules', async () => {
+    const draft = await newDraft();
+    const [item] = draft.items;
+    if (!item) throw new Error('no item');
+    await okJson(await edit(draft, [{ op: 'set-portion', itemId: item.id, portionGrams: 777 }]));
+    await okJson(await edit(draft, [{ op: 'remove-option', mealIndex: 1, option: 2 }]));
+
+    const replaced = planWithItems.parse(await okJson(await replace(draft)));
+
+    expect(replaced.plan).toMatchObject({
+      id: draft.plan.id,
+      version: draft.plan.version,
+      title: 'Cut phase',
+      status: 'DRAFT',
+      targets: draft.plan.targets,
+      mealCount: 4,
+    });
+    expect(replaced.plan.generationId).not.toBe(draft.plan.generationId);
+    expect(replaced.items.some((i) => i.portionGrams === 777)).toBe(false);
+    const oldIds = new Set(draft.items.map((i) => i.id));
+    expect(replaced.items.some((i) => oldIds.has(i.id))).toBe(false);
+    for (const { mealIndex } of replaced.meals) {
+      const options = replaced.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day);
+      expect([...new Set(options)].sort()).toEqual([1, 2]);
+    }
+    expect(await versionsOf(draft.plan.clientId)).toHaveLength(1);
+    expect(await succeeded(draft)).toBe(2);
+    expect(await read(draft.plan.id)).toEqual(replaced);
+    const audit = await db
+      .select({ before: s.auditLog.before, after: s.auditLog.after })
+      .from(s.auditLog)
+      .where(
+        and(eq(s.auditLog.resourceId, draft.plan.id), eq(s.auditLog.action, 'plan.replace_meals')),
+      );
+    expect(audit).toEqual([
+      {
+        before: { generationId: draft.plan.generationId },
+        after: { generationId: replaced.plan.generationId },
+      },
+    ]);
+  });
+
+  it('keeps what the draft was made from', async () => {
+    const draft = await newDraft();
+    const generationId = draft.plan.generationId ?? '';
+    const [before] = await db
+      .select({ inputs: s.planGenerations.inputs })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.id, generationId));
+    await db
+      .update(s.clientGoals)
+      .set({ preset: 'GAIN' })
+      .where(eq(s.clientGoals.clientId, draft.plan.clientId));
+
+    const replaced = planWithItems.parse(await okJson(await replace(draft)));
+
+    const [after] = await db
+      .select({ inputs: s.planGenerations.inputs })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.id, replaced.plan.generationId ?? ''));
+    expect(after?.inputs).toEqual(before?.inputs);
+    expect(after?.inputs).toMatchObject({ preset: 'MAINTAIN' });
+  });
+
+  it("uses the client's rules as they are now", async () => {
+    const draft = await newDraft();
+    await okJson(
+      await send('PUT', `/v1/clients/${draft.plan.clientId}/dietary-profile`, {
+        restrictions: [
+          { type: 'ALLERGY_SEVERE', code: 'allergen:egg' },
+          { type: 'ALLERGY_SEVERE', code: 'allergen:milk' },
+        ],
+      }),
+    );
+    const replaced = planWithItems.parse(await okJson(await replace(draft)));
+    const foods = await db.select({ id: s.foods.id, tags: s.foods.allergenTags }).from(s.foods);
+    const tagsOf = new Map(foods.map((f) => [f.id, f.tags]));
+    for (const item of replaced.items) {
+      expect(tagsOf.get(item.foodId)).not.toEqual(expect.arrayContaining(['egg']));
+      expect(tagsOf.get(item.foodId)).not.toEqual(expect.arrayContaining(['milk']));
+    }
+  });
+
+  it('answers a repeat with the meals the first one made, and counts one generation', async () => {
+    const draft = await newDraft();
+    const first = planWithItems.parse(await okJson(await replace(draft)));
+    const repeat = planWithItems.parse(await okJson(await replace(draft)));
+    expect(repeat).toEqual(first);
+    expect(await succeeded(draft)).toBe(2);
+  });
+
+  it('replaces the meals once when the same request arrives twice at the same time', async () => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = replace(draft);
+    await hold.started;
+    const winner = planWithItems.parse(await okJson(await replace(draft)));
+    hold.release();
+    expect(planWithItems.parse(await okJson(await held))).toEqual(winner);
+    expect(await read(draft.plan.id)).toEqual(winner);
+    expect(await succeeded(draft)).toBe(2);
+  });
+
+  it('refuses a request made from meals that are no longer there', async () => {
+    const draft = await newDraft();
+    const second = planWithItems.parse(await okJson(await replace(draft)));
+    const third = planWithItems.parse(await okJson(await replace(second)));
+    await expectRefused(await replace(draft), 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(third);
+  });
+
+  it('keeps an edit made while the new meals were being made', async () => {
+    const draft = await newDraft();
+    const [item] = draft.items;
+    if (!item) throw new Error('no item');
+    const hold = holdNextTransaction();
+    const held = replace(draft);
+    await hold.started;
+    await okJson(await edit(draft, [{ op: 'set-portion', itemId: item.id, portionGrams: 123 }]));
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    const after = await read(draft.plan.id);
+    expect(after.items.find((i) => i.id === item.id)?.portionGrams).toBe(123);
+    expect(after.items).toHaveLength(draft.items.length);
+    expect(await succeeded(draft)).toBe(1);
+  });
+
+  it('leaves a plan published meanwhile as it was published', async () => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = replace(draft);
+    await hold.started;
+    await okJson(
+      await call(tokenCoach, `/v1/meal-plans/${draft.plan.id}/publish`, {
+        reviewed: true,
+        acknowledgeDrift: true,
+      }),
+    );
+    hold.release();
+    await expectRefused(await held, 422, 'PLAN_NOT_EDITABLE');
+    const after = await read(draft.plan.id);
+    expect(after.plan.status).toBe('PUBLISHED');
+    expect(after.items).toEqual(draft.items);
+    expect(await succeeded(draft)).toBe(1);
+  });
+
+  it.each([
+    [
+      'an added food',
+      (plan: Plan) =>
+        edit(plan, [
+          { op: 'add', day: 1, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 },
+        ]),
+    ],
+    [
+      'a changed amount',
+      (plan: Plan) =>
+        edit(plan, [{ op: 'set-portion', itemId: plan.items[0]?.id, portionGrams: 50 }]),
+    ],
+    ['an added option', (plan: Plan) => edit(plan, [{ op: 'add-option', mealIndex: 0 }])],
+    [
+      'one new meal',
+      (plan: Plan) =>
+        call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/days/1/meals/0/regenerate`, {}),
+    ],
+  ])('refuses %s that was started on the old meals', async (_name, change) => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = change(draft);
+    await hold.started;
+    const replaced = planWithItems.parse(await okJson(await replace(draft)));
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(replaced);
+  });
+
+  it('keeps the old meals when new ones cannot be made', async () => {
+    const draft = await newDraft();
+    const targets = { ...draft.plan.targets, kcal: 90, proteinG: 200 };
+    await db.update(s.mealPlans).set({ targets }).where(eq(s.mealPlans.id, draft.plan.id));
+    await expectRefused(await replace(draft), 422, 'SOLVER_FAILED');
+    const after = await read(draft.plan.id);
+    expect(after.items).toEqual(draft.items);
+    expect(after.plan.generationId).toBe(draft.plan.generationId);
+    expect(await succeeded(draft)).toBe(1);
+  });
+
+  it.each(['PUBLISHED', 'NEEDS_REVIEW', 'SUPERSEDED', 'ARCHIVED'] as const)(
+    'refuses a %s plan',
+    async (status) => {
+      const draft = await newDraft();
+      await db.update(s.mealPlans).set({ status }).where(eq(s.mealPlans.id, draft.plan.id));
+      await expectRefused(await replace(draft), 422, 'PLAN_NOT_EDITABLE');
+      expect((await read(draft.plan.id)).items).toEqual(draft.items);
+    },
+  );
+
+  it('asks for a reason behind the same safety gate as a new plan', async () => {
+    const draft = await newDraft({ pregnant: true });
+    await expectRefused(await replace(draft), 403, 'BLOCKED_REQUIRES_OVERRIDE');
+    expect((await read(draft.plan.id)).items).toEqual(draft.items);
+    await okJson(await replace(draft, { override: { reason: 'Cleared by a doctor' } }));
+  });
+
+  it("answers another coach's and another organization's plan 404, as a missing one", async () => {
+    const draft = await newDraft();
+    const missing = { ...draft, plan: { ...draft.plan, id: crypto.randomUUID() } };
+    for (const token of [tokenOtherCoach, tokenOtherOrg]) {
+      const res = await replace(draft, {}, token);
+      expect(res.status).toBe(404);
+      expect(await problemOf(res)).toEqual(await problemOf(await replace(missing, {}, token)));
+    }
+    expect((await read(draft.plan.id)).items).toEqual(draft.items);
+  });
+});
