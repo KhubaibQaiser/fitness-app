@@ -152,6 +152,7 @@ describe('migration 0021 (idempotency_keys claims)', () => {
         [key],
       );
     await store('from the running API');
+    await store('from the running API');
     const { rows } = await client.query(
       `select response_status from idempotency_keys where key = 'from the running API'`,
     );

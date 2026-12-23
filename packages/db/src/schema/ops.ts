@@ -7,6 +7,7 @@ import {
   pgTable,
   smallint,
   text,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -78,7 +79,7 @@ export const idempotencyKeys = pgTable(
     expiresAt: tstz('expires_at').notNull(),
   },
   (t) => [
-    uniqueIndex('idempotency_keys_caller_key').on(t.orgId, t.userId, t.key),
+    unique('idempotency_keys_caller_key').on(t.orgId, t.userId, t.key).nullsNotDistinct(),
     index('idempotency_keys_key_idx').on(t.key),
   ],
 );
