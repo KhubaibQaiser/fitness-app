@@ -265,7 +265,7 @@ No chevrons and no editing: no route changes them (v1 choice 2). Long text: a lo
 
 A row: flex, space between, items centred, gap 12, min-height 56, padding `8px 0`, a 1 px `rule` line above (none for the first under a heading). Its name 16/20 weight 500; a small line under it, 12/16 `ink-2`, where it has one. Under 375 it stacks (3.5).
 
-**The choice** is the segmented control (shared 9.1) on a quiet track, Account's own sizes (not shared 9.23's): the track `field` with `inset 0 0 0 1px rule`, padding 3, radius 17, as wide as its labels; thumb and buttons radius 14; buttons `min-height: 34px`, `min-width: 44px`, padding `0 12px`, 13 px (desktop 14 px, padding `0 16px`; under 360, 12 px), line height 1; a transparent overhang 5 px above and below (44 to touch). The pressed option: `ink`, 650; the others `ink-2`, 500; hover (pointer devices) `ink`. A choice that cannot run sits at opacity .4 and takes no input. Each choice is a `group` labelled by its row's name, its buttons `aria-pressed`.
+**The choice** is the segmented control (shared 9.1) on a quiet track, Account's own sizes (not shared 9.23's): the track `field` with `inset 0 0 0 1px rule`, padding 3, radius 17, as wide as its labels; thumb and buttons radius 14; buttons `min-height: 34px`, `min-width: 44px`, padding `0 12px`, 13 px (desktop 14 px, padding `0 16px`; under 360, 12 px), line height 1.2 of the size, rounded up; a transparent overhang 5 px above and below (44 to touch). The pressed option: `ink`, 650; the others `ink-2`, 500; hover (pointer devices) `ink`. A choice that cannot run sits at opacity .4 and takes no input. Each choice is a `group` labelled by its row's name, its buttons `aria-pressed`.
 
 ### 5.13 Units
 
