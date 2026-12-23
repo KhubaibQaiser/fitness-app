@@ -609,7 +609,11 @@ export type TodayReasonDetail =
       /** Flags after the first. */
       moreFlags: number;
     }
-  | { kind: 'PLAN_NEEDS_REVIEW'; conflicts: { foodName: string; allergen: string }[] };
+  | {
+      kind: 'PLAN_NEEDS_REVIEW';
+      conflicts: { foodName: string; allergen: string }[];
+      ruleConflicts: { foodName: string; rule: ReligiousCode }[];
+    };
 
 export type TodayItem = {
   clientId: string;
