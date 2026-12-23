@@ -75,6 +75,7 @@ describe('a failed save (17.7: a plan changed elsewhere is loaded again)', () =>
     [422, 'PLAN_NOT_EDITABLE'],
     [422, 'PLAN_NOT_DISCARDABLE'],
     [404, 'NOT_FOUND'],
+    [409, 'PLAN_CHANGED'],
   ])('%s %s: the plan moved on', (status, code) => {
     expect(draftSaveFailure(new ApiError(status, code, 'x'))).toEqual({ kind: 'moved' });
   });
