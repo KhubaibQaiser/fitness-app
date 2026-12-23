@@ -336,6 +336,14 @@ export const generateBody = z.object({
   idempotencyKey: z.string().min(8).max(128).optional(),
 });
 
+export const replaceMealsBody = z.object({
+  generationId: z.uuid().nullable().openapi({
+    description:
+      'The `generationId` of the plan on screen. Once its meals are replaced, a repeat answers with the new ones; any other value answers 409 `PLAN_CHANGED`.',
+  }),
+  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
+});
+
 /** A meal holds one to three options; option n is stored in the item's `day` (Plan design 5.4). */
 const optionNumber = z.number().int().min(1).max(3);
 
@@ -731,11 +739,12 @@ export const todayReasonDetailSchema = z
     z.object({
       kind: z.literal('PLAN_NEEDS_REVIEW'),
       conflicts: z.array(z.object({ foodName: z.string(), allergen: z.string() })),
+      ruleConflicts: z.array(z.object({ foodName: z.string(), rule: z.enum(RELIGIOUS_CODES) })),
     }),
   ])
   .openapi('TodayReasonDetail', {
     description:
-      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once.",
+      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once per allergen in conflicts or, without an allergen, once with the first food rule it breaks in ruleConflicts.",
   });
 
 export const todayItemSchema = z
@@ -894,6 +903,12 @@ export const verdictReasonSchema = z
       spanDays: z.number(),
       minWeighIns: z.number().int(),
       minSpanDays: z.number(),
+    }),
+    z.object({
+      code: z.literal('TOO_EARLY_TO_TELL'),
+      lowKgPerWeek: z.number(),
+      highKgPerWeek: z.number(),
+      expectedKgPerWeek: z.number(),
     }),
     z.object({
       code: z.literal('RED_FLAG'),
@@ -1138,6 +1153,10 @@ const restrictionConflict = z.object({
   allergen: z.string(),
 });
 
+const foodRuleConflict = restrictionConflict
+  .omit({ allergen: true })
+  .extend({ rule: z.enum(RELIGIOUS_CODES) });
+
 export const planDriftResponse = z
   .object({
     planId: z.uuid(),
@@ -1183,6 +1202,10 @@ export const planDriftResponse = z
       .openapi('PlanAllergenCheck', {
         description: 'Publish answers 422 ALLERGEN_CONFLICT while conflicts is not empty.',
       }),
+    ruleConflicts: z.array(foodRuleConflict).openapi({
+      description:
+        "The items whose food breaks a food rule of the client's current dietary profile, each with the first rule it breaks. Publish answers 422 FOOD_RULE_CONFLICT while it is not empty. An item can be in allergens.conflicts too.",
+    }),
   })
   .openapi('PlanDrift', {
     description:
@@ -1204,12 +1227,10 @@ export const dietaryPreviewResponse = z
       description:
         "The live version's items whose food carries an allergen of the new restrictions.",
     }),
-    ruleConflicts: z
-      .array(restrictionConflict.omit({ allergen: true }).extend({ rule: z.enum(RELIGIOUS_CODES) }))
-      .openapi({
-        description:
-          "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too.",
-      }),
+    ruleConflicts: z.array(foodRuleConflict).openapi({
+      description:
+        "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too.",
+    }),
   })
   .openapi('DietaryPreview', {
     description: 'A dry run of PUT /v1/clients/{clientId}/dietary-profile. Writes nothing.',
