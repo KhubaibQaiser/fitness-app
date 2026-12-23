@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Food, PlanOp } from '@gymos/contracts';
+import type { Food, PlanItem, PlanOp } from '@gymos/contracts';
 import { useEditPlan, useRegenerateMeal } from '../../api';
 import { startGrams, stepped } from './plan-deck-amount';
 import { itemSaveFailure, PLAN_MOVED, unanswered, unsureAdd } from './plan-deck-draft';
@@ -15,16 +15,27 @@ import {
   type PlanDeckSheetRow,
 } from './plan-deck-view';
 
+type Asked = {
+  planId: string;
+  readAt: number;
+  met: (items: readonly PlanItem[]) => boolean;
+  done: () => void;
+};
 type Save = {
   kind: 'amount' | 'swap' | 'remove';
   error: string | null;
   retry: (() => void) | null;
+  unsure: boolean;
+  asked: Asked | null;
 };
 type Target = { planId: string; key: string; edit: NonNullable<PlanDeckSheet['edit']> };
 type Picking = { to: Target } & ({ kind: 'add' } | { kind: 'swap'; row: PlanDeckSheetRow });
 type Renew = { optionKey: string; error: string | null };
 type Adding = {
+  to: Target;
+  foodId: string;
   known: ReadonlySet<string> | null;
+  readAt: number | null;
   name: string;
   grams: number;
   saved: boolean;
@@ -40,12 +51,16 @@ const RANGE = {
   none: 'not checked against its range',
 } as const;
 
+const BUSY = { error: null, retry: null, unsure: false, asked: null };
+
 const without = <T>(all: Readonly<Record<string, T>>, id: string): Record<string, T> =>
   Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
 
 export const usePlanDeckEdit = ({
   clientId,
   planId,
+  items,
+  readAt,
   optionKey,
   sheet,
   meal,
@@ -59,6 +74,8 @@ export const usePlanDeckEdit = ({
 }: {
   clientId: string;
   planId: string | null;
+  items: readonly PlanItem[];
+  readAt: number;
   optionKey: string | null;
   sheet: PlanDeckSheet | null;
   meal: Pick<PlanDeckMeal, 'name' | 'aimKcal'> | null;
@@ -84,6 +101,10 @@ export const usePlanDeckEdit = ({
   const stepping = useRef(new Set<string>());
   const reshaping = useRef(false);
   const refocus = useRef<string | null>(null);
+  const lastRead = useRef(readAt);
+  useEffect(() => {
+    lastRead.current = readAt;
+  });
 
   useEffect(() => {
     if (told === null || checking) return;
@@ -101,12 +122,21 @@ export const usePlanDeckEdit = ({
   }, [adds, checking]);
 
   const own = optionKey === null ? undefined : adds[optionKey];
-  const arrived =
-    own?.known != null &&
-    (sheet?.rows.some((r) => r.name === own.name && own.known?.has(r.id) === false) ?? false);
+  const landed = ({ to, foodId, known }: Adding): boolean =>
+    known !== null &&
+    to.planId === planId &&
+    items.some(
+      (i) =>
+        i.mealIndex === to.edit.mealIndex &&
+        i.day === to.edit.option &&
+        i.foodId === foodId &&
+        !known.has(i.id),
+    );
+  const arrived = own !== undefined && landed(own);
   useEffect(() => {
-    if (arrived && optionKey !== null) setAdds((a) => without(a, optionKey));
-  }, [arrived, optionKey]);
+    if (Object.values(adds).some(landed))
+      setAdds((all) => Object.fromEntries(Object.entries(all).filter(([, a]) => !landed(a))));
+  }, [adds, items]);
 
   const target: Target | null =
     planId === null || optionKey === null || !sheet?.edit
@@ -119,20 +149,41 @@ export const usePlanDeckEdit = ({
     setSaves((s) => (s[id]?.kind === kind ? without(s, id) : s));
   };
 
-  const refused = (operation: string, cause: unknown, { planId, key }: Target) => {
-    console.error(`[plan.${operation}] failed`, { clientId, planId, cause });
-    const failure = itemSaveFailure(cause);
-    reopen(key);
-    if (failure.kind === 'failed') return failure;
+  useEffect(() => {
+    for (const [id, save] of Object.entries(saves)) {
+      const { asked } = save;
+      if (asked === null || asked.readAt === readAt) continue;
+      if (asked.planId === planId && asked.met(items)) {
+        settle(id, save.kind);
+        asked.done();
+      } else setSaves((s) => (s[id] === save ? { ...s, [id]: { ...save, asked: null } } : s));
+    }
+  }, [saves, items, readAt]);
+
+  const clear = () => {
     wanted.current.clear();
     setAmounts({});
     setSaves({});
     setAdds({});
     setRenew(null);
     setPick(null);
+  };
+
+  const refused = (operation: string, cause: unknown, { planId, key }: Target) => {
+    console.error(`[plan.${operation}] failed`, { clientId, planId, cause });
+    const failure = itemSaveFailure(cause);
+    reopen(key);
+    if (failure.kind === 'failed') return failure;
+    clear();
     setNotice(PLAN_MOVED);
     reload();
     return null;
+  };
+
+  const ask = (cause: unknown, to: Target, met: Asked['met'], done: () => void) => {
+    if (!unanswered(cause)) return { unsure: false, asked: null };
+    reload();
+    return { unsure: true, asked: { planId: to.planId, readAt: lastRead.current, met, done } };
   };
 
   const saveAmount = async (row: PlanDeckSheetRow, to: Target) => {
@@ -140,8 +191,13 @@ export const usePlanDeckEdit = ({
     edited();
     stepping.current.add(row.id);
     setNotice('');
-    setSaves((s) => ({ ...s, [row.id]: { kind: 'amount', error: null, retry: null } }));
+    setSaves((s) => ({ ...s, [row.id]: { kind: 'amount', ...BUSY } }));
     let saved: number | undefined;
+    const tell = (amount: number) =>
+      setTold({
+        optionKey: to.key,
+        text: `${row.name} ${grams(amount)}.`,
+      });
     try {
       let next = wanted.current.get(row.id);
       while (next !== undefined && next !== saved) {
@@ -154,19 +210,26 @@ export const usePlanDeckEdit = ({
       }
       if (next === undefined) return;
       settle(row.id, 'amount');
-      setTold({ optionKey: to.key, text: `${row.name} ${grams(next)}.` });
+      tell(next);
     } catch (cause) {
-      const dropped = !wanted.current.has(row.id);
+      const last = wanted.current.get(row.id);
       const failure = refused('amount', cause, to);
-      if (failure !== null && !dropped)
-        setSaves((s) => ({
-          ...s,
-          [row.id]: {
-            kind: 'amount',
-            error: failure.line,
-            retry: failure.retry ? () => void saveAmount(row, to) : null,
-          },
-        }));
+      if (failure === null || last === undefined) return;
+      const asked = ask(
+        cause,
+        to,
+        (all) => all.some((i) => i.id === row.id && i.portionGrams === last),
+        () => tell(last),
+      );
+      setSaves((s) => ({
+        ...s,
+        [row.id]: {
+          kind: 'amount',
+          error: failure.line,
+          retry: failure.retry ? () => void saveAmount(row, to) : null,
+          ...asked,
+        },
+      }));
     } finally {
       stepping.current.delete(row.id);
     }
@@ -177,28 +240,31 @@ export const usePlanDeckEdit = ({
     to: Target,
     kind: 'swap' | 'remove',
     op: PlanOp,
+    met: Asked['met'],
     done: () => void,
   ) => {
     if (reshaping.current) return;
     reshaping.current = true;
     edited();
     setNotice('');
-    setSaves((s) => ({ ...s, [row.id]: { kind, error: null, retry: null } }));
+    setSaves((s) => ({ ...s, [row.id]: { kind, ...BUSY } }));
     try {
       await patch.mutateAsync({ planId: to.planId, ops: [op] });
       settle(row.id, kind);
       done();
     } catch (cause) {
       const failure = refused(kind, cause, to);
-      if (failure !== null)
-        setSaves((s) => ({
-          ...s,
-          [row.id]: {
-            kind,
-            error: failure.line,
-            retry: failure.retry ? () => void reshape(row, to, kind, op, done) : null,
-          },
-        }));
+      if (failure === null) return;
+      const asked = ask(cause, to, met, done);
+      setSaves((s) => ({
+        ...s,
+        [row.id]: {
+          kind,
+          error: failure.line,
+          retry: failure.retry ? () => void reshape(row, to, kind, op, met, done) : null,
+          ...asked,
+        },
+      }));
     } finally {
       reshaping.current = false;
     }
@@ -210,7 +276,17 @@ export const usePlanDeckEdit = ({
     const name = capital(food.name);
     const amount = startGrams(food);
     edited();
-    const row = { known: null, saved: false, name, grams: amount, error: null, retry: null };
+    const row = {
+      to,
+      foodId: food.id,
+      known: null,
+      readAt: null,
+      saved: false,
+      name,
+      grams: amount,
+      error: null,
+      retry: null,
+    };
     const show = (next: Adding) => setAdds((a) => ({ ...a, [to.key]: next }));
     setNotice('');
     show(row);
@@ -235,7 +311,7 @@ export const usePlanDeckEdit = ({
       const failure = refused('add', cause, to);
       if (failure === null) return;
       if (unanswered(cause)) {
-        show({ ...row, known, error: unsureAdd(cause) });
+        show({ ...row, known, readAt: lastRead.current, error: unsureAdd(cause) });
         reload();
         return;
       }
@@ -278,6 +354,15 @@ export const usePlanDeckEdit = ({
     }
   };
 
+  const failures = [
+    ...Object.entries(saves)
+      .filter(([id, s]) => s.error !== null && items.some((i) => i.id === id))
+      .map(([, s]) => ({ unsure: s.unsure, waiting: s.asked?.readAt === readAt })),
+    ...Object.values(adds)
+      .filter((a) => a.error !== null && a.to.planId === planId && !landed(a))
+      .map((a) => ({ unsure: a.known !== null, waiting: a.readAt === readAt })),
+  ];
+
   const reshapingNow =
     (renew !== null && renew.error === null) ||
     Object.values(adds).some((a) => !a.saved && a.error === null) ||
@@ -288,8 +373,10 @@ export const usePlanDeckEdit = ({
     bump,
     refocus,
     reshaping: reshapingNow,
-    unsavedFoods: Object.values(adds).filter((a) => a.error !== null).length,
-    unsaved: Object.entries(saves).flatMap(([id, s]) => (s.error === null ? [] : [id])),
+    unsaved: failures.filter((f) => !f.unsure).length,
+    unsure: failures.filter((f) => f.unsure).length,
+    unknown: failures.some((f) => f.waiting),
+    clear,
     checking,
     notice,
     notify: setNotice,
@@ -326,10 +413,17 @@ export const usePlanDeckEdit = ({
       if (target === null || sheet === null || sheet.rows.length < 2 || reshapingNow) return;
       wanted.current.delete(row.id);
       setAmounts((a) => without(a, row.id));
-      void reshape(row, target, 'remove', { op: 'remove', itemId: row.id }, () => {
-        refocus.current = 'done';
-        setTold({ optionKey: target.key, text: `${row.name} removed.` });
-      });
+      void reshape(
+        row,
+        target,
+        'remove',
+        { op: 'remove', itemId: row.id },
+        (all) => all.every((i) => i.id !== row.id),
+        () => {
+          refocus.current = 'done';
+          setTold({ optionKey: target.key, text: `${row.name} removed.` });
+        },
+      );
     },
     startAdd: () => {
       if (!reshapingNow && target !== null) setPick({ kind: 'add', to: target });
@@ -362,10 +456,17 @@ export const usePlanDeckEdit = ({
       }
       const { row } = pick;
       refocus.current = `swap-${row.id}`;
-      void reshape(row, to, 'swap', { op: 'swap', itemId: row.id, foodId: food.id }, () => {
-        say('Food swapped.');
-        setBump((b) => ({ optionKey: to.key, n: (b?.n ?? 0) + 1 }));
-      });
+      void reshape(
+        row,
+        to,
+        'swap',
+        { op: 'swap', itemId: row.id, foodId: food.id },
+        (all) => all.some((i) => i.id === row.id && i.foodId === food.id),
+        () => {
+          say('Food swapped.');
+          setBump((b) => ({ optionKey: to.key, n: (b?.n ?? 0) + 1 }));
+        },
+      );
     },
     closed: () => {
       setPick(null);

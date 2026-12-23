@@ -34,6 +34,7 @@ const html = (review: Partial<PlanReview>, over: Partial<PlanDeckPublishModel> =
         open: true,
         error: '',
         unsaved: 0,
+        unsure: 0,
         ticks: { of: null, outside: false, reviewed: false },
         ready: false,
         waiting: false,
@@ -65,5 +66,13 @@ describe('the review sheet (5.9)', () => {
     const out = html({}, { unsaved: 1, error: 'The connection dropped. Try again.' });
     expect(out).toContain('role="alert">The connection dropped. Try again.');
     expect(out).toContain('1 change isn&#x27;t saved, so it won&#x27;t be published.');
+  });
+  it('a change with no clear answer is never said to be left out', () => {
+    expect(html({}, { unsaved: 1 })).toContain(
+      "1 change isn't saved, so it won't be published.".replace(/'/g, '&#x27;'),
+    );
+    const out = html({}, { unsure: 1 });
+    expect(out).toContain('1 change may not be saved. Check it before you publish.');
+    expect(out).not.toContain('published.</p>');
   });
 });

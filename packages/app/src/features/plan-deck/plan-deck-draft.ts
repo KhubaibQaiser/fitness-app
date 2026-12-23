@@ -91,8 +91,11 @@ export const draftSaveFailure = (error: unknown): DraftSaveFailure =>
 export const unanswered = (error: unknown): boolean =>
   !(error instanceof ApiError) || error.status >= 500;
 
+const unsureSave = (error: unknown): string =>
+  `${isNetworkError(error) ? 'The connection dropped' : 'Something went wrong'}, so this may not be saved.`;
+
 export const unsureAdd = (error: unknown): string =>
-  `${isNetworkError(error) ? 'The connection dropped' : 'Something went wrong'}, so this may not be saved. Check the option before you add it again.`;
+  `${unsureSave(error)} Check the option before you add it again.`;
 
 export type ItemSaveFailure = { kind: 'moved' } | { kind: 'failed'; line: string; retry: boolean };
 
@@ -106,9 +109,7 @@ export const itemSaveFailure = (error: unknown): ItemSaveFailure => {
     };
   return {
     kind: 'failed',
-    line: isNetworkError(error)
-      ? 'Not saved: the connection dropped.'
-      : 'Not saved: something went wrong.',
+    line: unanswered(error) ? unsureSave(error) : 'Not saved: something went wrong.',
     retry: true,
   };
 };

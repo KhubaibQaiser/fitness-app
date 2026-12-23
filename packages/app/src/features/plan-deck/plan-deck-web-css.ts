@@ -175,7 +175,7 @@ export const planDeckWebCss = (): string => {
     `.gd-pls .tot b{font:650 24px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;}` +
     `.gd-pls .tot>span{display:flex;flex-direction:row;align-items:center;gap:4px;font-size:13px;line-height:20px;color:var(--gd-ink2);}` +
     `.gd-pls .tot>span.ov{color:var(--gd-over);font-weight:500;}` +
-    `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1;}` +
+    `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1 1 0;min-width:0;}` +
     // Reduced motion (7.10): no rise; transitions keep only opacity and colour, over 120 ms; nothing breathes.
     `${T}.rm .rise>*,${T}.rm .skel i,${T}.rm .stage-l .dot,${T}.rm .roll>span{animation:none;}` +
     `${T}.rm .op.in-r,${T}.rm .op.in-l{animation:none;}` +
