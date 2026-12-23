@@ -11,6 +11,8 @@ const item = (mealIndex: number, kcal: number): PlanItem => ({
   foodId: 'food-1',
   foodName: 'Egg',
   portionGrams: 100,
+  unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+  amount: 100,
   macros: { kcal, proteinG: 0, fatG: 0, carbsG: 0 },
   macrosSource: 'food_db',
   prepNotes: null,
