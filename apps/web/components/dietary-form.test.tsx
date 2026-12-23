@@ -521,7 +521,7 @@ describe('the dietary form (S09)', () => {
     await pass(10);
     expect(api.save).toHaveBeenCalledOnce();
     await tryAll();
-    refuse(new ApiError(500, 'INTERNAL', 'No'));
+    refuse(new ApiError(403, 'FORBIDDEN', 'No'));
     await pass(300);
     expect(button('Cancel')?.getAttribute('aria-disabled')).toBeNull();
     await press('Cancel');
