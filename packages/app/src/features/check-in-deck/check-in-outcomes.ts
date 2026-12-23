@@ -59,6 +59,9 @@ export const settleApply = async <R>(
 
 /** A failed Apply (5.16): the server's first sentence when it is the quota, else the shipped one. */
 export const applyFailure = (error: unknown): string => {
+  if (error instanceof ApiError && error.code === 'FOOD_RULES_CHANGED') {
+    return "The client's food rules changed while the plan was being made. The check-in is saved. Try again.";
+  }
   const first =
     error instanceof ApiError && error.code === 'QUOTA_EXCEEDED'
       ? error.title
