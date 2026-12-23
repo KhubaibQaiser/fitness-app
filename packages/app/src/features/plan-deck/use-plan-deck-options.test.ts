@@ -169,6 +169,14 @@ describe('the planner adds an option (17.7 A)', () => {
     meal = lunch(3);
     expect(work().failed).toBeNull();
   });
+  it('a failed option takes the focus to its card, as the add sheet has closed', async () => {
+    planner();
+    last().fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+    await settled();
+    hook();
+    expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] .fail5 button');
+    expect(segment.focus).toHaveBeenCalledOnce();
+  });
   it('"Check again" after a lost answer reads the plan and never asks for a second option', async () => {
     planner();
     last().fail(new ApiError(503, 'INTERNAL', 'x'));

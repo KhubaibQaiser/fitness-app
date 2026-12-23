@@ -161,6 +161,7 @@ export const usePlanDeckOptions = ({
         return;
       }
       setFailed({ planId, mealKey, letter, line: failure.line, lost: failure.lost });
+      focusAt.current = `[data-meal="${mealKey}"] .fail5 button`;
       if (failure.lost) refetch();
     }
   };
