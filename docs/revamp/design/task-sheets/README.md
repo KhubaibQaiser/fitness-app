@@ -1,4 +1,8 @@
-# S09: vitals, goal and dietary forms. Three directions, not approved
+# S09: weigh-in and vitals, goal and dietary forms
+
+**Approved 2026-12-23: [`prototype.html`](prototype.html)**, direction B after three rounds: on desktop the form opens in a panel on the right, 480 wide (372 from 1024 to 1279), over the client page; on a phone it is a full page. It is a byte-for-byte copy of `b/prototype.html`. The three directions first drawn are kept below for the record. The `design.md` is not written yet.
+
+## The three directions first drawn
 
 Moving prototypes for the three client forms (`/clients/[id]/vitals/new`, `goal/new`, `dietary`), drawn for the owner to pick one. Nothing here is the design until he approves a direction; then the chosen file becomes `prototype.html` in this folder with its `design.md`.
 

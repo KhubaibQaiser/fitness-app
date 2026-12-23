@@ -864,6 +864,12 @@ h3+.vrow,.pad>.vrow:first-child{border-top:0}
   .dir-b .sheet.form{width:372px;padding:24px}
   .dir-b .shb{margin:0 -24px;padding:0 24px 28px}
 }
+.loading .est,.loading .pr,.loading .ah,.loading #gV,.loading #sl,.loading #gE,.loading .sub,.loading .well h3,.loading .chip{color:transparent!important;border-radius:8px;background:var(--field);box-shadow:none;animation:breathe calc(1.3s*var(--k)) ease-in-out infinite alternate}
+.loading .est>*,.loading .pr>*,.loading .ah>*,.loading #gV>*,.loading #sl>*,.loading #gE>*,.loading .well h3>*,.loading .chip>*{visibility:hidden}
+.loading .chip{border-radius:22px}
+.loading .well h3{width:96px}
+@media (min-width:1280px){.dir-b #sh2{width:480px}}
+@media (min-width:1024px) and (max-width:1279px){.dir-b #sh2{width:372px}}
 
 </style>
 </head>
@@ -1270,7 +1276,9 @@ const CP={w:null,d:null,card:null,opener:null,P:()=>CP.w&&CP.w.__pg,
       if(S.pref=='dark')d.querySelector('[data-p=theme]').click();
       const P=w.__pg;CP.seed();P.S().onpage=true;P.start();CP.rows();
       new w.MutationObserver(()=>w.requestAnimationFrame(CP.rows)).observe(d.body,{childList:true,subtree:true});
-      d.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-flow],[data-step]');if(!t)return;const f={'Weigh-in and vitals form':'vitals','Goal form':'goal','Dietary profile':'diet'}[t.dataset.flow||(t.dataset.step=='goal'?'Goal form':'')];if(!f)return;
+      const FLOW={'Weigh-in and vitals form':'vitals','Goal form':'goal','Dietary profile':'diet'};
+      new w.MutationObserver(()=>{const f=d.body.classList.contains('open')&&FLOW[d.querySelector('#shT').textContent];if(!f||S.view=='form')return;CP.opener=d.activeElement&&d.activeElement!=d.body?null:CP.opener;d.querySelector('#shCancel').click();CP.opener=d.activeElement;openForm(f)}).observe(d.body,{attributes:true,attributeFilter:['class']});
+      d.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-flow],[data-step],[data-a=go]');if(!t)return;const s0=t.dataset.a=='go'?P.steps(P.cur())[0]:null,f=FLOW[t.dataset.flow||(s0?s0.flow:t.dataset.step=='goal'?'Goal form':'')];if(!f)return;
         e.stopImmediatePropagation();e.preventDefault();if(d.body.classList.contains('mopen'))d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));CP.opener=t.closest('#menu')?d.querySelector('#bMore'):t;openForm(f)},true);
       const q=Q.get('form');if(['vitals','goal','diet'].includes(q))CP.go(q)})},
   go(f){const P=CP.P(),sec=f=='vitals'?'overview':'plan';S.form=f;if(P.S().sec!=sec){P.setSec(sec);setTimeout(()=>{const el=CP.d.querySelector(`[data-flow="${f=='goal'?'Goal form':'Dietary profile'}"]`);el&&el.scrollIntoView({block:'center'});CP.opener=el;openForm(f)},T(700))}else{CP.opener=CP.d.querySelector('#bMore');openForm(f)}}};
