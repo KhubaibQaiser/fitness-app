@@ -25,6 +25,7 @@ export const GdSegmented = ({
   buttonPadX,
   gap,
   buttonMinWidth,
+  buttonMinHeight,
   countsHidden = false,
   labelSize,
   iconOnly = false,
@@ -61,6 +62,7 @@ export const GdSegmented = ({
           padX={buttonPadX ?? spec.buttonPadX}
           gap={gap ?? spec.gap}
           {...(buttonMinWidth === undefined ? {} : { minWidth: buttonMinWidth })}
+          {...(buttonMinHeight === undefined ? {} : { minHeight: buttonMinHeight })}
           grow={spec.grow}
           labelSize={labelSize ?? spec.labelSize}
           countHidden={countsHidden}
