@@ -280,7 +280,7 @@ After the wells, only when saving would move the published plan to Needs review 
 
 ### 5.14 Leaving with changes
 
-Cancel, the close, Back, Escape and a tap on the scrim ask when something changed: the confirm dialog (9.54), "Discard changes?", then "{3 measurements} for {first name} will not be saved." (only the date changed: "The date for …"; goal: "The changes to {first name}'s goal will not be saved."; dietary the same with "dietary profile"), "Keep editing" and "Discard" (O499). Width 360, radius 28, padding 24, title 650 22/28, text 15/22, buttons 48 tall, radius 14. Measured 540, 414, 360 × 172 at 1440; 16, 336, 358 × 172 at 390. With nothing changed the form leaves at once. A reload with changes is guarded by the browser's own prompt.
+Cancel, the close, the form's own Back button (phone), Escape and a tap on the scrim ask when something changed: the confirm dialog (9.54), "Discard changes?", then "{3 measurements} for {first name} will not be saved." (only the date changed: "The date for …"; goal: "The changes to {first name}'s goal will not be saved."; dietary the same with "dietary profile"), "Keep editing" and "Discard" (O499). Width 360, radius 28, padding 24, title 650 22/28, text 15/22, buttons 48 tall, radius 14. Measured 540, 414, 360 × 172 at 1440; 16, 336, 358 × 172 at 390. With nothing changed the form leaves at once. A reload with changes is guarded by the browser's own prompt. **The browser's own Back (button, key or swipe) does not ask, and what was typed is lost** (O510, "Accept the loss"): the Next.js docs show no way to block it, and MDN says cancelling a Back is not yet implemented.
 
 ### 5.15 The alert well and the toast
 
@@ -405,6 +405,7 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | O499   | "Keep all five (Recommended)"                                                                                      |
 | O503   | "Yes, calendar there (Recommended)"                                                                                |
 | O505   | "Fade the button (Recommended)"                                                                                    |
+| O510   | "Accept the loss"                                                                                                  |
 
 ## 13. Acceptance
 
@@ -459,7 +460,6 @@ Still open:
 
 16. **Not measured**: contrast, 200% text, right-to-left, Safari, Firefox, a real phone, a screen reader.
 17. **A save with no clear answer**: the build says "The vitals may not be saved." ("The goal …", "The dietary profile …"), because the first try may have worked, and the leaving dialog then says "Leave before it's confirmed?", "Stay here" and "Leave". These words are the builder's and wait for the owner. An offline or refused save keeps section 6's words.
-18. **The browser's own Back** leaves without asking. No documented way to ask was found; the owner has the question.
 
 Settled since: the client page's primary no longer shows through the panel's glass; it fades while a form covers the page (O505).
 
