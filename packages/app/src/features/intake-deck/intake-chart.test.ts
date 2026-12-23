@@ -1,13 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { UnitPrefs } from '@gymos/core/units';
 import { buildIntakeChart } from './intake-chart';
 import { buildIntakeCalc } from './intake-preview';
 import { blankIntake, type IntakeValues } from './intake-values';
 
+vi.mock('@gymos/ui', async () => await import('../../../../ui/src/glass-deck/gd-chart-maths'));
+
 const TODAY = new Date('2026-12-20T09:00:00Z');
 const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
-const W = 302;
 
 const sara: IntakeValues = {
   ...blankIntake('cm'),
@@ -24,28 +25,44 @@ const chart = (patch: Partial<IntakeValues>, prefs = METRIC) => {
   const v = { ...sara, ...patch };
   const calc = buildIntakeCalc(v, prefs, undefined, TODAY);
   if (calc === null) throw new Error('the demo client has a working');
-  return { calc, view: buildIntakeChart(v.goal, calc, prefs, TODAY, W) };
+  return { calc, view: buildIntakeChart(v.goal, calc, prefs, TODAY) };
 };
-const plain = (s: string | undefined) => s?.replaceAll('\u00a0', ' ');
+const plain = (s: string | null | undefined) => s?.replaceAll('\u00a0', ' ');
+
+const day = (iso: string | null | undefined) =>
+  (Date.parse(iso ?? '') - Date.parse('2026-12-20')) / 86_400_000;
 
 describe('the path chart (design 5.13)', () => {
   it("draws today to the goal with the preview's own date", () => {
     const { calc, view } = chart({});
-    expect(plain(view.name)).toBe('The path ahead: 78 kg today to 68 kg by 28 Jun 2027');
+    expect(plain(view.model.name)).toBe('The path ahead: 78 kg today to 68 kg by 28 Jun 2027');
     expect(calc.preview.estimatedTargetDate).toBe('2027-06-28');
-    expect(view.today).toMatchObject({ x: 6, y: 24, labelY: 14 });
-    expect(view.goal).toMatchObject({ x: W - 6, y: 70, hot: false, aggressive: null });
-    expect(view.goal?.words.map((w) => [plain(w.text), w.y])).toEqual([
-      ['68 kg', 58],
-      ['28 Jun 2027', 92],
-    ]);
-    expect(view.note).toBeNull();
+    expect(view.model).toMatchObject({
+      scale: { lo: 68, span: 10, low: 68, high: 78 },
+      line: [[0, 8]],
+      dot: [0, 8],
+      fromHere: [
+        [0, 8],
+        [100, 92],
+      ],
+      goalDot: [100, 92],
+      journey: 1,
+      goalY: 92,
+      goalOpacity: 1,
+      dates: [
+        { x: 0, text: 'Today', align: 'start' },
+        { x: 100, text: '28 Jun 2027', align: 'end' },
+      ],
+    });
+    expect(plain(view.model.goalLabel)).toBe('Goal 68 kg');
+    expect([view.start, view.end].map(plain)).toEqual(['78 kg today', '68 kg by 28 Jun 2027']);
+    expect(view).toMatchObject({ kind: 'ink', note: null });
   });
 
-  it('turns a gain over: today at the foot, its weight under the dot', () => {
+  it('turns a gain over: today at the foot, the goal at the top', () => {
     const { view } = chart({ goal: 'GAIN', targetWeight: '82' });
-    expect(view.today).toMatchObject({ y: 70, labelY: 90 });
-    expect(view.goal?.y).toBe(24);
+    expect(view.model.dot).toEqual([0, 92]);
+    expect(view.model.goalDot).toEqual([100, 8]);
   });
 
   it("past the recommended pace: flagged, the goal by its date, the Aggressive pace's path beside it", () => {
@@ -54,35 +71,37 @@ describe('the path chart (design 5.13)', () => {
     const aggressive = buildIntakeCalc({ ...sara, rate: 'AGGRESSIVE' }, METRIC, undefined, TODAY)
       ?.preview.estimatedTargetDate;
     expect(calc.aggressiveDate).toBe(aggressive);
-    expect(view.goal?.hot).toBe(true);
-    const day = (iso: string | null | undefined) =>
-      (Date.parse(iso ?? '') - Date.parse('2026-12-20')) / 86_400_000;
+    expect(view.kind).toBe('flag');
     const share = day(calc.preview.estimatedTargetDate) / day(aggressive);
     expect(share).toBeLessThan(1);
-    expect(view.goal?.x).toBeCloseTo(6 + (W - 12) * share);
-    expect(view.goal?.aggressive).toEqual({ x: W - 6, y: 70 });
-    expect(view.goal?.words.map((w) => w.y)).toEqual([14, 30]);
-    expect(plain(view.goal?.words[0]?.text)).toMatch(/^68 kg by \d+ \w+ 2027$/);
-    expect(view.goal?.words[1]?.text).toMatch(/^Aggressive pace: \d+ \w+ 2027$/);
+    expect(view.model.goalDot[0]).toBeCloseTo(100 * share);
+    expect(view.model.planned).toEqual([
+      [0, 8],
+      [100, 92],
+    ]);
+    expect(view.model.dates.map((d) => d.align)).toEqual(['start', undefined, 'end']);
+    expect(plain(view.start)).toMatch(/^68 kg by \d+ \w+ 2027$/);
+    expect(view.end).toMatch(/^Aggressive pace: \d+ \w+ 2027$/);
   });
 
   it('under the floor is flagged too', () => {
     const { calc, view } = chart({ targetKcal: 1000 });
     expect(calc.preview.belowSexFloor).toBe(true);
-    expect(view.goal?.hot).toBe(true);
-  });
-
-  it('past the pace for a gain puts the words above the axis', () => {
-    const { calc, view } = chart({ goal: 'GAIN', targetWeight: '82', targetKcal: 2700 });
-    expect(calc.preview.beyondRecommended).toBe(true);
-    expect(view.goal?.words.map((w) => w.y)).toEqual([48, 64]);
+    expect(view.kind).toBe('flag');
   });
 
   it('says why there is no date', () => {
     const none = (patch: Partial<IntakeValues>) => {
       const { view } = chart(patch);
-      expect(view.goal).toBeNull();
-      expect(plain(view.name)).toBe('78 kg today. No goal date yet');
+      expect(view.model).toMatchObject({
+        journey: 0,
+        goalOpacity: 0,
+        dot: [0, 50],
+        dates: [{ x: 0, text: 'Today' }],
+      });
+      expect(plain(view.start)).toBe('78 kg today');
+      expect(view.end).toBeNull();
+      expect(plain(view.model.name)).toBe('78 kg today. No goal date yet');
       return view.note;
     };
     expect(none({ goal: 'MAINTAIN', targetWeight: '78' })).toBe(
@@ -106,20 +125,26 @@ describe('the path chart (design 5.13)', () => {
         safetyIssue: { code: 'MACROS_INFEASIBLE' as const, title: 'Refused', detail: '' },
       },
     };
-    const view = buildIntakeChart('LOSE', refused, METRIC, TODAY, W);
-    expect(view.goal).toBeNull();
+    const view = buildIntakeChart('LOSE', refused, METRIC, TODAY);
+    expect(view.model.journey).toBe(0);
     expect(view.note).toBe('Refused.');
   });
 
   it("speaks and draws in the coach's unit", () => {
     const { view } = chart({ weight: '172', targetWeight: '150' }, IMPERIAL);
-    expect(plain(view.name)).toMatch(/^The path ahead: 172 lb today to 150 lb by /);
-    expect(plain(view.today.text)).toBe('172 lb');
+    expect(plain(view.model.name)).toMatch(/^The path ahead: 172 lb today to 150 lb by /);
+    expect(plain(view.start)).toBe('172 lb today');
+    expect(view.model.scale.lo).toBeCloseTo(150);
+    expect(view.model.scale.high).toBeCloseTo(172);
   });
 
   it('a target already met draws level, with no division by a zero span', () => {
     const { view } = chart({ targetWeight: '78' });
-    expect(view.today.y).toBe(47);
-    expect(view.goal).toMatchObject({ x: W - 6, y: 47 });
+    expect(view.model).toMatchObject({
+      scale: { lo: 77, span: 2 },
+      dot: [0, 50],
+      goalDot: [100, 50],
+      goalOpacity: 0,
+    });
   });
 });
