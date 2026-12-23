@@ -11,6 +11,9 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('a field’s placeholder is fainter than its label (O256)', () => {
+    expect(planDeckWebCss()).toMatch(/\.ta::placeholder\{color:var\(--gd-placeholder\);\}/);
+  });
   it('reduced motion hides the outgoing stage word instead of leaving it on top (7.10)', () => {
     expect(planDeckWebCss()).toContain('.gd-pl.rm .roll .r-out{display:none;}');
   });
