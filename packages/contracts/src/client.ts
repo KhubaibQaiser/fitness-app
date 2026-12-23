@@ -642,6 +642,7 @@ export const api = {
     complete: (
       clientId: string,
       input: {
+        checkInId?: string;
         vitals?: Record<string, number | string | undefined>;
         adherenceRating?: 1 | 2 | 3 | 4 | 5;
         coachNotes?: string;
