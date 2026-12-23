@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from 'react';
+import { act, type ReactElement, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -101,6 +101,7 @@ describe('the calendar panel (9.58)', () => {
       <CalendarDeck
         label="Date of birth"
         value={value}
+        opensOn="2026-12-20"
         today="2026-12-20"
         min="1906-12-20"
         max="2026-12-20"
@@ -154,6 +155,42 @@ describe('the calendar panel (9.58)', () => {
 
   it('logs no React warning', () => {
     expect(errors).toEqual([]);
+  });
+});
+
+describe('where the calendar opens (9.58, O454, O531)', () => {
+  const monthShown = (field: ReactElement) => {
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: noop,
+      removeEventListener: noop,
+    }));
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => root.render(field));
+    act(() => host.querySelector<HTMLButtonElement>('.dfld')?.click());
+    const names = Array.from(document.querySelectorAll('dialog [aria-label^="Choose "]'), (el) =>
+      el.getAttribute('aria-label'),
+    );
+    act(() => root.unmount());
+    host.remove();
+    return names;
+  };
+  const field = (value: string) => (
+    <DateField label="Date of birth" value={value} opensOn="1996-12-20" onChange={noop} />
+  );
+
+  it('opens an empty field on the day the caller names', () => {
+    expect(monthShown(field(''))).toEqual(['Choose month, December', 'Choose year, 1996']);
+  });
+
+  it('opens on the chosen date all the same', () => {
+    expect(monthShown(field('1994-03-12'))).toEqual(['Choose month, March', 'Choose year, 1994']);
   });
 });
 
