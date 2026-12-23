@@ -1209,8 +1209,14 @@ export const dietaryPreviewResponse = z
     }),
     conflicts: z.array(restrictionConflict).openapi({
       description:
-        "The live version's items whose food carries an allergen of the new restrictions; empty when nothing is flagged.",
+        "The live version's items whose food carries an allergen of the new restrictions.",
     }),
+    ruleConflicts: z
+      .array(restrictionConflict.omit({ allergen: true }).extend({ rule: z.enum(RELIGIOUS_CODES) }))
+      .openapi({
+        description:
+          "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too.",
+      }),
   })
   .openapi('DietaryPreview', {
     description: 'A dry run of PUT /v1/clients/{clientId}/dietary-profile. Writes nothing.',

@@ -783,10 +783,43 @@
               },
               "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "allergen"]
             },
-            "description": "The live version's items whose food carries an allergen of the new restrictions; empty when nothing is flagged."
+            "description": "The live version's items whose food carries an allergen of the new restrictions."
+          },
+          "ruleConflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "rule": {
+                  "type": "string",
+                  "enum": ["halal", "vegetarian", "vegan", "no_beef", "no_pork", "no_alcohol"]
+                }
+              },
+              "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "rule"]
+            },
+            "description": "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too."
           }
         },
-        "required": ["planFlagged", "plan", "conflicts"],
+        "required": ["planFlagged", "plan", "conflicts", "ruleConflicts"],
         "description": "A dry run of PUT /v1/clients/{clientId}/dietary-profile. Writes nothing."
       },
       "FoodList": {

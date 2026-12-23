@@ -43,7 +43,7 @@ import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
 import { getActiveInstructions } from './coach-instructions';
 import {
-  brokenFoodRule,
+  foodRuleConflicts,
   getActiveProfile,
   restrictedAllergenCodes,
   restrictionConflicts,
@@ -1314,12 +1314,7 @@ const planFoodRuleConflicts = async (
 ): Promise<FoodRuleConflict[]> => {
   const profile = await getActiveProfile(db, clientId);
   const foods = await foodsById(db, [...new Set(items.map((i) => i.foodId))]);
-  return items.flatMap(({ id: itemId, foodId, foodName, day, mealIndex }) => {
-    const food = foods.get(foodId);
-    if (food === undefined) throw new Error(`plan item ${itemId}: food ${foodId} not found`);
-    const rule = brokenFoodRule(food, profile?.restrictions ?? []);
-    return rule === null ? [] : [{ itemId, foodId, foodName, day, mealIndex, rule }];
-  });
+  return foodRuleConflicts(items, foods, profile?.restrictions ?? []);
 };
 
 export type PublishError =
