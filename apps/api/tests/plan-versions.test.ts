@@ -17,6 +17,7 @@ import {
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
 import {
+  foodList,
   planDiffResponse,
   planDriftResponse,
   planVersionList,
@@ -359,6 +360,101 @@ describe('GET /v1/meal-plans/{id}', () => {
   it('answers 200 with exactly the documented shape, mealCount included', async () => {
     const body = await okJson(await call(tokenOtherCoach, `/v1/meal-plans/${otherCoachPlanId}`));
     expect(planWithItems.parse(body)).toEqual(body);
+  });
+
+  it("answers another coach's plan and another organization's 404, as a missing one", async () => {
+    const planUrl = (id: string) => `/v1/meal-plans/${id}`;
+    const missing = planUrl(crypto.randomUUID());
+    await expectHidden(tokenOtherOrg, planUrl(otherOrgPlanId), planUrl(otherCoachPlanId), missing);
+    await expectHidden(
+      tokenOtherCoach,
+      planUrl(otherCoachPlanId),
+      planUrl(otherOrgPlanId),
+      missing,
+    );
+  });
+});
+
+describe('household units (O490)', () => {
+  const foods = async (token = tokenCoach) =>
+    foodList.parse(await okJson(await call(token, '/v1/foods'))).items;
+
+  const foodNamed = async (name: string) => {
+    const food = (await foods()).find((f) => f.name === name);
+    if (food === undefined) throw new Error(`no food ${name}`);
+    return food;
+  };
+
+  it('GET /v1/foods gives the unit, its step and the most for one meal, and needs a sign-in', async () => {
+    const body = await okJson(await call(tokenCoach, '/v1/foods'));
+    expect(foodList.parse(body)).toEqual(body);
+    expect((await foodNamed('White rice (cooked)')).unit).toEqual({
+      name: 'cup',
+      grams: 160,
+      step: 0.25,
+      max: 3,
+      maxGrams: 480,
+    });
+    expect((await foodNamed('Desi ghee')).unit).toEqual({
+      name: 'tsp',
+      grams: 4.2,
+      step: 0.5,
+      max: 2,
+      maxGrams: 8.4,
+    });
+    expect((await foodNamed('Banana')).unit).toMatchObject({ name: 'piece', step: 1, max: null });
+    expect((await app.request('/v1/foods')).status).toBe(401);
+  });
+
+  it('a plan item follows its food through an amount change and a swap', async () => {
+    const clientId = await addAssignedClient('Units client', seeded.outletId, seeded.coachId);
+    const planId = await addPlan({ clientId, version: 1 }, { days: [1] });
+    const patch = async (op: Record<string, unknown>) => {
+      const res = await app.request(`/v1/meal-plans/${planId}`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ops: [op] }),
+      });
+      const [item] = planWithItems.parse(await okJson(res)).items;
+      if (item === undefined) throw new Error('the plan lost its item');
+      return item;
+    };
+    const [first] = planWithItems.parse(
+      await okJson(await call(tokenCoach, `/v1/meal-plans/${planId}`)),
+    ).items;
+    if (first === undefined) throw new Error('the plan has no item');
+
+    const rice = await foodNamed('White rice (cooked)');
+    await patch({ op: 'swap', itemId: first.id, foodId: rice.id });
+    const more = await patch({ op: 'set-portion', itemId: first.id, portionGrams: 200 });
+    expect(more).toMatchObject({ portionGrams: 200, amount: 1.25, unit: rice.unit });
+
+    const banana = await foodNamed('Banana');
+    const swapped = await patch({ op: 'swap', itemId: first.id, foodId: banana.id });
+    expect(swapped.unit).toEqual(banana.unit);
+    expect(swapped.amount).toBe(Number((swapped.portionGrams / 118).toFixed(2)));
+  });
+
+  it('counts a food with no serving unit in grams', async () => {
+    const [plain] = await db
+      .insert(s.foods)
+      .values({
+        source: 'curated',
+        name: 'Plain test food',
+        foodGroup: 'veg',
+        dietaryFlags: { halalStatus: 'HALAL', vegetarian: true, vegan: true },
+        per100g: { kcal: 20, proteinG: 1, fatG: 0, carbsG: 4, fiberG: 1 },
+      })
+      .returning();
+    if (!plain) throw new Error('food insert failed');
+    expect((await foodNamed('Plain test food')).unit).toEqual({
+      name: 'g',
+      grams: 1,
+      step: 10,
+      max: null,
+      maxGrams: null,
+    });
+    await db.delete(s.foods).where(eq(s.foods.id, plain.id));
   });
 });
 

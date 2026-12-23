@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, seed, type Db, type SeedResult } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
@@ -380,45 +381,123 @@ describe('expiry', () => {
   });
 });
 
-describe('onboarding with draftId', () => {
-  it("deletes the coach's own draft with the create", async () => {
+const onboard = (token: string, body: unknown, key: string = randomUUID()) =>
+  app.request('/v1/clients/onboard', {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+      'idempotency-key': key,
+    },
+    body: JSON.stringify(body),
+  });
+
+const clientsNamed = (name: string) =>
+  db.select({ id: schema.clients.id }).from(schema.clients).where(eq(schema.clients.name, name));
+
+const expectDraftGone = async (res: Response) => {
+  expect(res.status).toBe(409);
+  expect(await problemOf(res)).toEqual({
+    type: 'https://gymos.app/problems/draft-gone',
+    title: 'This draft is no longer available',
+    status: 409,
+    code: 'DRAFT_GONE',
+  });
+};
+
+const signal = () => {
+  let fire: () => void = () => undefined;
+  const fired = new Promise<void>((resolve) => {
+    fire = resolve;
+  });
+  return { fired, fire: () => fire() };
+};
+
+const holdNextTransaction = () => {
+  const started = signal();
+  const gate = signal();
+  const original = db.transaction.bind(db);
+  const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
+    started.fire();
+    await gate.fired;
+    return original(run, config);
+  });
+  return {
+    started: started.fired,
+    release: () => {
+      gate.fire();
+      spy.mockRestore();
+    },
+  };
+};
+
+describe('onboarding with draftId (O491)', () => {
+  it("deletes the coach's own draft and gives the client its id", async () => {
     const draft = await create(tokenA, 'Onboard mine');
-    const res = await call(
-      'POST',
-      '/v1/clients/onboard',
-      tokenA,
-      onboardBody('Onboard mine', draft.id),
-    );
+    expect((await call('GET', `/v1/clients/${draft.id}`, tokenA)).status).toBe(404);
+    const res = await onboard(tokenA, onboardBody('Onboard mine', draft.id));
     expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ client: { id: draft.id, name: 'Onboard mine' } });
+    expect((await call('GET', `/v1/clients/${draft.id}`, tokenA)).status).toBe(200);
     expect(await stored(draft.id)).toBeUndefined();
     expect((await call('GET', `/v1/intake-drafts/${draft.id}`, tokenA)).status).toBe(404);
     expect((await today(tokenA)).groups.intakeDrafts.map((d) => d.id)).not.toContain(draft.id);
   });
 
-  it("creates the client and leaves another coach's draft alone", async () => {
-    const theirs = await create(tokenB, 'Coach B draft');
-    const res = await call(
-      'POST',
-      '/v1/clients/onboard',
-      tokenA,
-      onboardBody('Onboard theirs', theirs.id),
-    );
-    expect(res.status).toBe(200);
-    expect(await stored(theirs.id)).toBeDefined();
-    expect((await call('GET', `/v1/intake-drafts/${theirs.id}`, tokenB)).status).toBe(200);
+  it.each([
+    ['the same key', true],
+    ['a new key and a changed answer', false],
+  ])('makes one client from overlapping creates with %s', async (label, sameKey) => {
+    const name = `Overlap with ${label}`;
+    const draft = await create(tokenA, name);
+    const body = onboardBody(name, draft.id);
+    const key = randomUUID();
+    const hold = holdNextTransaction();
+
+    const held = onboard(tokenA, body, key);
+    await hold.started;
+    const winner = sameKey
+      ? await onboard(tokenA, body, key)
+      : await onboard(tokenA, { ...body, vitals: { weightKg: 71 } });
+    hold.release();
+
+    expect(winner.status).toBe(200);
+    await expectDraftGone(await held);
+    expect(await clientsNamed(name)).toEqual([{ id: draft.id }]);
   });
 
-  it("creates the client and leaves the coach's own expired draft for the nightly run", async () => {
+  it('refuses a repeat with a new key after the create, and replays the same key', async () => {
+    const draft = await create(tokenA, 'Onboard repeat');
+    const body = onboardBody('Onboard repeat', draft.id);
+    const key = randomUUID();
+    const made = await onboard(tokenA, body, key);
+    expect(made.status).toBe(200);
+
+    await expectDraftGone(await onboard(tokenA, body));
+    const replay = await onboard(tokenA, body, key);
+    expect(replay.headers.get('x-idempotent-replay')).toBe('true');
+    expect(await replay.json()).toEqual(await made.json());
+    expect(await clientsNamed('Onboard repeat')).toEqual([{ id: draft.id }]);
+  });
+
+  it("refuses another coach's draft and another organization's, and leaves them alone", async () => {
+    for (const owner of [tokenB, tokenOther]) {
+      const theirs = await create(owner, 'Not my draft');
+      await expectDraftGone(await onboard(tokenA, onboardBody('Onboard theirs', theirs.id)));
+      expect((await call('GET', `/v1/intake-drafts/${theirs.id}`, owner)).status).toBe(200);
+
+      expect((await onboard(owner, onboardBody('Onboard their own', theirs.id))).status).toBe(200);
+      await expectDraftGone(await onboard(tokenA, onboardBody('Onboard theirs', theirs.id)));
+    }
+    expect(await clientsNamed('Onboard theirs')).toEqual([]);
+  });
+
+  it("refuses the coach's own expired draft and leaves it for the nightly run", async () => {
     const draft = await create(tokenA, 'Onboard expired');
     await savedAgo(draft.id, { days: 30, minutes: 1 });
-    const res = await call(
-      'POST',
-      '/v1/clients/onboard',
-      tokenA,
-      onboardBody('Onboard expired', draft.id),
-    );
-    expect(res.status).toBe(200);
+    await expectDraftGone(await onboard(tokenA, onboardBody('Onboard expired', draft.id)));
     expect(await stored(draft.id)).toBeDefined();
+    expect(await clientsNamed('Onboard expired')).toEqual([]);
   });
 
   it('keeps the draft when onboarding fails inside its transaction', async () => {
@@ -442,16 +521,23 @@ describe('onboarding with draftId', () => {
     expect(problem.parse(await res.json()).code).toBe('NUTRITION_REFUSAL');
     expect(await stored(draft.id)).toBeDefined();
     expect((await call('GET', `/v1/intake-drafts/${draft.id}`, tokenA)).status).toBe(200);
+
+    const corrected = await onboard(tokenA, body);
+    expect(corrected.status).toBe(200);
+    expect(await clientsNamed('Onboard refused')).toEqual([{ id: draft.id }]);
   });
 
-  it('creates the client when the draft is already gone', async () => {
-    const res = await call(
-      'POST',
-      '/v1/clients/onboard',
-      tokenA,
-      onboardBody('Onboard gone', '01936f0e-0000-7000-8000-000000000002'),
-    );
-    expect(res.status).toBe(200);
+  it('refuses a draft that was discarded', async () => {
+    const draft = await create(tokenA, 'Onboard discarded');
+    expect((await call('DELETE', `/v1/intake-drafts/${draft.id}`, tokenA)).status).toBe(204);
+    await expectDraftGone(await onboard(tokenA, onboardBody('Onboard discarded', draft.id)));
+    expect(await clientsNamed('Onboard discarded')).toEqual([]);
+  });
+
+  it('creates a client on every send without a draftId', async () => {
+    expect((await onboard(tokenA, onboardBody('Onboard no draft'))).status).toBe(200);
+    expect((await onboard(tokenA, onboardBody('Onboard no draft'))).status).toBe(200);
+    expect(await clientsNamed('Onboard no draft')).toHaveLength(2);
   });
 });
 
