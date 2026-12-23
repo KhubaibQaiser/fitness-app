@@ -1211,6 +1211,7 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 ### 2026-12-23, Plan (S06): older drafts close on publish (web)
 
 1. The review sheet's first line ends with "Draft version 29 will be closed." (O508). It names only drafts with a lower version than the one being published, from the plan list the page already has. It goes live after the server closes them.
+2. **After a publish the page stays on that plan**, also when a newer draft is still open. The newer draft shows the next time the page opens.
 
 ### 2026-12-23, Plan (S06): a new plan after a discarded draft (web)
 

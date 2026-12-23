@@ -27,6 +27,7 @@ export const usePlanDeckPublish = ({
   notify,
   reload,
   landed,
+  sending: onSend,
 }: {
   clientId: string;
   planId: string | null;
@@ -42,6 +43,7 @@ export const usePlanDeckPublish = ({
   notify: (text: string) => void;
   reload: () => void;
   landed: () => void;
+  sending: (planId: string) => void;
 }) => {
   const publish = usePublishPlan(clientId);
   const saving = usePlanSaving(clientId);
@@ -122,6 +124,7 @@ export const usePlanDeckPublish = ({
       }
       setError('');
       sending.current = true;
+      onSend(planId);
       publish.mutate(
         { planId, reviewed: true, ...(review.outside === null ? {} : { acknowledgeDrift: true }) },
         {

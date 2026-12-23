@@ -46,6 +46,8 @@ type Mocks = {
   listen: ReturnType<typeof vi.fn>;
   push: ReturnType<typeof vi.fn>;
   diffFor: Mock<(id: string | null) => void>;
+  planFor: Mock<(id: string | null) => void>;
+  publish: ReturnType<typeof vi.fn>;
   prefetch: Mock<(href: string | null) => void>;
 };
 const m = vi.hoisted((): Mocks => ({
@@ -60,6 +62,8 @@ const m = vi.hoisted((): Mocks => ({
   listen: vi.fn(),
   push: vi.fn(),
   diffFor: vi.fn(),
+  planFor: vi.fn(),
+  publish: vi.fn(),
   prefetch: vi.fn(),
 }));
 
@@ -71,7 +75,10 @@ vi.mock('@gymos/ui', () => ({ useReducedMotion: () => false }));
 vi.mock('../../api', async () => ({
   pickPreferredPlanId: (await import('../../api/preferred-plan')).pickPreferredPlanId,
   useClientDetail: () => m.detail,
-  usePlan: () => m.plan,
+  usePlan: (id: string | null) => {
+    m.planFor(id);
+    return m.plan;
+  },
   usePlanDrift: () => m.drift,
   usePlanDiff: (id: string | null) => {
     m.diffFor(id);
@@ -86,7 +93,7 @@ vi.mock('../../api', async () => ({
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
-  usePublishPlan: () => ({ isPending: false, mutate: vi.fn() }),
+  usePublishPlan: () => ({ isPending: false, mutate: m.publish }),
   usePlanSaving: () => false,
   useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
@@ -709,5 +716,51 @@ describe('usePlanDeck: reading the plan again (Review K, 638-1 and 646-2)', () =
     expect(show()).toMatchObject({ state: { kind: 'plan' }, stale: true, publish: { open: true } });
     read(2);
     expect(show()).toMatchObject({ stale: false, publish: { open: true } });
+  });
+});
+
+describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
+  const plans = (...rows: [string, string][]) => {
+    m.detail = q({
+      ...detail,
+      plans: rows.map(([id, status]) => ({
+        id,
+        status,
+        version: 1,
+        title: null,
+        createdAt: '2026-12-11T09:00:00+05:00',
+        publishedAt: '2026-12-11T09:00:00+05:00',
+      })),
+    });
+  };
+  const show = () => {
+    const model = hook();
+    commit();
+    return model;
+  };
+  const publishP1 = () => {
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    plans(['p1', 'DRAFT']);
+    show().publish.show();
+    show().publish.tickOutside(true);
+    show().publish.tickReviewed(true);
+    show().publish.act();
+    expect(m.publish).toHaveBeenCalled();
+  };
+  it('the page stays on the plan just published, not on the newer draft', () => {
+    publishP1();
+    plans(['p2', 'DRAFT'], ['p1', 'PUBLISHED']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p1');
+  });
+  it('a plan that was not published, or needs a review, is no reason to stay', () => {
+    publishP1();
+    plans(['p2', 'DRAFT'], ['p1', 'DRAFT']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p2');
+    plans(['p3', 'NEEDS_REVIEW'], ['p1', 'SUPERSEDED']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p3');
   });
 });
