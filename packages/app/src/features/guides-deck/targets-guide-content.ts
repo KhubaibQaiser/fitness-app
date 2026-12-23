@@ -5,6 +5,7 @@ import type { targetsExampleLines } from './targets-guide-example';
 
 export const TARGETS_GUIDE: GuideInfo = {
   title: 'How targets work',
+  pane: 'Example and contents',
   who: 'How GymOS works out calories and macros.',
   lead: 'GymOS sets calorie and macro targets with fixed formulas, not AI guesses. Every new goal follows five steps, in this order.',
   other: {

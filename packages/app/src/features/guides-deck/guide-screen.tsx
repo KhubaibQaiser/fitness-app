@@ -34,6 +34,7 @@ export const GuideScreen = ({
       key="pane"
       page={page}
       sections={sections}
+      name={info.pane}
       other={info.other}
       hero={hero}
       under={under}

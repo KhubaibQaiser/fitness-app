@@ -4,8 +4,9 @@ import { MEAL_COUNTS, MEALS_DAY_NAME, mealsDay, type MealCount } from './meals-g
 
 export const MEALS_GUIDE: GuideInfo = {
   title: 'How meals are planned',
+  pane: 'Meals a day and contents',
   who: 'How a day’s meals are put together.',
-  lead: 'Each day is built from fixed meal templates, not AI guesses. You pick 3, 4 or 5 meals when generating a plan. Each meal draws only from foods that fit it, so breakfast stays breakfast.',
+  lead: 'Each day is built from fixed meal templates, not AI guesses. A new plan starts with three meals and one snack. Add or remove snacks in the draft. Each meal draws from foods that suit it.',
   other: {
     href: '/tools/targets',
     title: 'How targets work',
@@ -15,7 +16,7 @@ export const MEALS_GUIDE: GuideInfo = {
 
 const SNACKS: Record<MealCount, string> = {
   3: 'With 3 meals there is no snack.',
-  4: 'One snack: fruit or a snack food, sometimes with yogurt, an egg or nuts.',
+  4: 'One snack: fruit, bread or a snack food, sometimes with yogurt, an egg or nuts.',
   5: 'Two snacks, each built the same way.',
 };
 
@@ -28,7 +29,7 @@ export const mealsGuideSections = (count: MealCount): GuideSection[] => [
     id: 'overview',
     title: 'Meals per day',
     blocks: [
-      text('Each bar is a meal’s share of the day’s calories.'),
+      text('Each meal’s share of the day’s calories.'),
       {
         kind: 'rows',
         rows: MEAL_COUNTS.map((n) => ({
@@ -61,14 +62,16 @@ export const mealsGuideSections = (count: MealCount): GuideSection[] => [
     blocks: [
       text('The biggest meal of the day.'),
       PATTERN,
-      quiet('Protein, staple, vegetable and fat. The fat is olive oil when it is available.'),
+      quiet(
+        'Protein, staple and a vegetable or fruit, sometimes with a fat. Olive oil is preferred.',
+      ),
     ],
   },
   {
     id: 'dinner',
     title: 'Dinner',
     blocks: [
-      text('Built like lunch, with foods that suit dinner.'),
+      text('Built like lunch, from the same kind of foods.'),
       PATTERN,
       quiet('Protein, staple and a vegetable or fruit, sometimes with a fat.'),
     ],
@@ -77,7 +80,7 @@ export const mealsGuideSections = (count: MealCount): GuideSection[] => [
     id: 'snacks',
     title: 'Snacks',
     blocks: [
-      text('Only when you add 1 or 2 snacks while generating a plan.'),
+      text('A new plan starts with three meals and one snack. Add or remove snacks in the draft.'),
       {
         kind: 'example',
         title: MEALS_DAY_NAME[count],

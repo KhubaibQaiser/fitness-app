@@ -22,6 +22,7 @@ export type GuideSection = {
 
 export type GuideInfo = {
   title: string;
+  pane: string;
   who: string;
   lead: string;
   other: { href: string; title: string; line: string };

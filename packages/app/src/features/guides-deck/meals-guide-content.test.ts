@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import openapi from '@gymos/contracts/openapi.json';
 import {
   BREAKFAST_FOOD_NAMES,
   MEAL_TEMPLATES,
   PREP_PREFERENCES,
   solveMeal,
+  type CandidateFood,
   type MealSlot,
 } from '@gymos/core/nutrition';
 import { MEALS_GUIDE, mealsGuideSections } from './meals-guide-content';
-import { MEAL_COUNTS, mealsDay } from './meals-guide-day';
+import { MEAL_COUNTS, MEALS_DAY_NEW_PLAN, mealsDay } from './meals-guide-day';
 
 const sections = mealsGuideSections(3);
 const blocks = (id: string) => {
@@ -73,7 +75,7 @@ describe('How meals are planned', () => {
   it('lists the shares of each day', () => {
     const rows = blocks('overview').flatMap((b) => (b.kind === 'rows' ? b.rows : []));
     expect(rows).toEqual([
-      { label: '3 meals (default)', small: 'Breakfast 28% · Lunch 47% · Dinner 25%' },
+      { label: '3 meals', small: 'Breakfast 28% · Lunch 47% · Dinner 25%' },
       { label: '4 meals, one snack', small: 'Breakfast 25% · Lunch 35% · Snack 12% · Dinner 28%' },
       {
         label: '5 meals, two snacks',
@@ -89,9 +91,9 @@ describe('How meals are planned', () => {
         .flatMap((b) => (b.kind === 'example' ? [`${b.title ?? ''}: ${b.line.before}`] : []))[0];
     const snacks = MEAL_COUNTS.map((c) => mealsDay(c).filter((m) => m.name === 'Snack').length);
     expect(snacks).toEqual([0, 1, 2]);
-    expect(line(3)).toBe('3 meals (default): With 3 meals there is no snack.');
+    expect(line(3)).toBe('3 meals: With 3 meals there is no snack.');
     expect(line(4)).toBe(
-      '4 meals, one snack: One snack: fruit or a snack food, sometimes with yogurt, an egg or nuts.',
+      '4 meals, one snack: One snack: fruit, bread or a snack food, sometimes with yogurt, an egg or nuts.',
     );
     expect(line(5)).toBe('5 meals, two snacks: Two snacks, each built the same way.');
   });
@@ -107,6 +109,58 @@ describe('How meals are planned', () => {
         'maybe staple from breakfast',
       ].join('\n'),
     ]);
+  });
+
+  it('opens on the day a new plan starts with: three meals and one snack', () => {
+    const { mealCount } =
+      openapi.paths['/v1/clients/{clientId}/meal-plans/generate'].post.requestBody.content[
+        'application/json'
+      ].schema.properties;
+    expect(MEALS_DAY_NEW_PLAN).toBe(mealCount.default);
+    const snacks = mealsDay(MEALS_DAY_NEW_PLAN).filter((m) => m.slot === 'snack').length;
+    expect([MEALS_DAY_NEW_PLAN - snacks, snacks]).toEqual([3, 1]);
+    const start =
+      'A new plan starts with three meals and one snack. Add or remove snacks in the draft.';
+    expect(MEALS_GUIDE.lead).toBe(
+      `Each day is built from fixed meal templates, not AI guesses. ${start} Each meal draws from foods that suit it.`,
+    );
+    expect(lines('snacks')).toEqual([start]);
+    expect(lines('overview')).toEqual(['Each meal’s share of the day’s calories.']);
+  });
+
+  it('prefers olive oil among equal fats, as the engine does', () => {
+    const fat = (name: string): CandidateFood => ({
+      id: name,
+      name,
+      foodGroup: 'fat',
+      per100g: { kcal: 900, proteinG: 0, fatG: 100, carbsG: 0, fiberG: 0 },
+      allergenTags: [],
+      servingUnits: [{ name: 'tbsp', grams: 10 }],
+      allowedSlots: ['lunch'],
+    });
+    const picked = Array.from({ length: 200 }, (_, i) => {
+      const meal = solveMeal(
+        0,
+        { kcal: 90, proteinG: 0, fatG: 10, carbsG: 0, fiberG: 0 },
+        [fat('Desi ghee'), fat('Olive oil')],
+        {
+          mealCount: 3,
+          seed: `fat ${i}`,
+          kcalTolerancePct: 5,
+          macroTolerancePct: 10,
+          template: [
+            {
+              slot: 'lunch',
+              share: 1,
+              pattern: [{ choices: [{ group: 'fat', slots: ['lunch'] }] }],
+            },
+          ],
+        },
+      );
+      if (!meal.ok) throw new Error(meal.error.code);
+      return meal.value.items[0]?.foodName;
+    });
+    expect(picked.filter((name) => name === 'Olive oil').length).toBeGreaterThan(120);
   });
 
   it('describes breakfast as the engine builds it, with what it can borrow', () => {
@@ -167,7 +221,10 @@ describe('How meals are planned', () => {
       const rest = day.filter((m) => m.slot !== 'lunch').map((m) => m.share);
       expect(day.find((m) => m.slot === 'lunch')?.share).toBeGreaterThan(Math.max(...rest));
     });
-    expect(lines('lunch')[0]).toBe('The biggest meal of the day.');
+    expect(lines('lunch')).toEqual([
+      'The biggest meal of the day.',
+      'Protein, staple and a vegetable or fruit, sometimes with a fat. Olive oil is preferred.',
+    ]);
   });
 
   it('describes dinner as the engine builds it: lunch, with dinner’s own foods', () => {
@@ -183,7 +240,7 @@ describe('How meals are planned', () => {
       dinner.replaceAll(/(protein|dairy|vegetable) from dinner/g, '$1 from lunch'),
     ]);
     expect(lines('dinner')).toEqual([
-      'Built like lunch, with foods that suit dinner.',
+      'Built like lunch, from the same kind of foods.',
       'Protein, staple and a vegetable or fruit, sometimes with a fat.',
     ]);
   });

@@ -6,15 +6,15 @@ import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GuideScreen } from './guide-screen';
 import { MealsDayBar } from './meals-day-bar';
 import { MEALS_GUIDE, mealsGuideSections } from './meals-guide-content';
-import { MEAL_COUNTS, type MealCount } from './meals-guide-day';
+import { MEAL_COUNTS, MEALS_DAY_NEW_PLAN } from './meals-guide-day';
 import { useGuidePage } from './use-guide-page';
 
-const IDS = mealsGuideSections(3).map((s) => s.id);
+const IDS = mealsGuideSections(MEALS_DAY_NEW_PLAN).map((s) => s.id);
 const COUNTS = MEAL_COUNTS.map((n) => ({ id: String(n), label: `${n} meals` }));
 
 export const MealsGuideScreen = () => {
   const page = useGuidePage(IDS);
-  const [count, setCount] = useState<MealCount>(3);
+  const [count, setCount] = useState(MEALS_DAY_NEW_PLAN);
   return (
     <GuideScreen
       page={page}

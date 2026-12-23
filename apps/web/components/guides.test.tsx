@@ -222,6 +222,9 @@ describe('How meals are planned', () => {
 
   it('follows the meals a day chosen, in the pane and in Snacks', () => {
     mount('meals');
+    expect(button('4 meals').getAttribute('aria-pressed')).toBe('true');
+    expect(day()).toBe('Breakfast 25%Lunch 35%Snack 12%Dinner 28%');
+    press('3 meals');
     expect(day()).toBe('Breakfast 28%Lunch 47%Dinner 25%');
     expect(section('snacks')).toContain('With 3 meals there is no snack.');
     press('5 meals');
@@ -235,6 +238,15 @@ describe('How meals are planned', () => {
     mount('meals');
     expect(button('Contents').getAttribute('aria-expanded')).toBe('false');
     expect(button('4 meals').closest('.fold')).toBeNull();
+  });
+
+  it('names the pane beside each guide by what it holds', () => {
+    const pane = () => document.querySelector('aside')?.getAttribute('aria-label');
+    mount('meals');
+    expect(pane()).toBe('Meals a day and contents');
+    act(() => unmount());
+    mount();
+    expect(pane()).toBe('Example and contents');
   });
 
   it('leaves for the other guide', () => {
