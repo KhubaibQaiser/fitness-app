@@ -21,7 +21,7 @@ import {
 } from '@gymos/modules/nutrition';
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
 import { json, problemDocs, type GymosApp } from '../http';
-import { planChanged, ProblemError } from '../problems';
+import { foodRulesChanged, planChanged, ProblemError } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
@@ -35,6 +35,7 @@ const generateProblem = (error: GenerateError | ReplaceMealsError): ProblemError
       error.reasons.join(', '),
     );
   }
+  if (error.code === 'FOOD_RULES_CHANGED') return foodRulesChanged();
   if (error.code === 'QUOTA_EXCEEDED') {
     return new ProblemError(
       429,
@@ -211,7 +212,6 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
         }
-        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
         throw generateProblem(result.error);
       }
       return c.json(result.value);
@@ -284,6 +284,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
         if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+        if (result.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
         if (result.error.code === 'ALLERGEN_CONFLICT') {
           throw new ProblemError(
             422,
@@ -343,6 +344,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
         if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+        if (result.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
         if (result.error.code === 'MEAL_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Meal not found on this day');
         }
@@ -368,7 +370,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(403, 404, 429),
         409: {
           description:
-            'Problem details. PLAN_CHANGED: the meals were edited or replaced, or the client food rules were saved, since they were read. Nothing is replaced.',
+            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.',
           ...json(dto.problem),
         },
         422: {

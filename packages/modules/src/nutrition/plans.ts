@@ -84,7 +84,7 @@ export type GenerateError =
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string }
   | { code: 'QUOTA_EXCEEDED'; limit: number; used: number }
-  | { code: 'PLAN_CHANGED' };
+  | { code: 'FOOD_RULES_CHANGED' };
 
 export type GeneratedPlan = NonNullable<Awaited<ReturnType<typeof getPlanWithItems>>> & {
   generationId: string;
@@ -592,7 +592,7 @@ export const generatePlan = async (
   if (planId === null) {
     return failGeneration(db, generation.id, {
       status: 'FAILED',
-      error: { code: 'PLAN_CHANGED' },
+      error: { code: 'FOOD_RULES_CHANGED' },
     });
   }
 
@@ -791,6 +791,7 @@ export type PatchError =
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
   | { code: 'ADD_OPTION_NOT_ALONE' }
   | { code: 'PLAN_CHANGED' }
+  | { code: 'FOOD_RULES_CHANGED' }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string };
@@ -897,6 +898,7 @@ export const discardPlan = async (
 export type RegenerateMealError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_CHANGED' }
+  | { code: 'FOOD_RULES_CHANGED' }
   | { code: 'PLAN_NOT_EDITABLE'; status: string }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
@@ -1030,14 +1032,12 @@ export const regenerateMeal = async (
     const plan = await lockPlan(tx, planId);
     if (!plan) return { code: 'PLAN_NOT_FOUND' };
     if (!isPlanEditable(plan.status)) return { code: 'PLAN_NOT_EDITABLE', status: plan.status };
-    if (
-      plan.generationId !== existing.plan.generationId ||
-      (await getActiveProfile(tx, plan.clientId))?.id !== profile?.id
-    ) {
-      return { code: 'PLAN_CHANGED' };
-    }
+    if (plan.generationId !== existing.plan.generationId) return { code: 'PLAN_CHANGED' };
     const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
     if (!sameOption(existing.items, items, mealIndex, day)) return { code: 'PLAN_CHANGED' };
+    if ((await getActiveProfile(tx, plan.clientId))?.id !== profile?.id) {
+      return { code: 'FOOD_RULES_CHANGED' };
+    }
     await tx
       .delete(s.mealPlanItems)
       .where(
@@ -1117,7 +1117,10 @@ export type ReplaceMealsInput = {
 };
 
 export type ReplaceMealsError =
-  GenerateError | { code: 'PLAN_NOT_FOUND' } | { code: 'PLAN_NOT_EDITABLE'; status: string };
+  | GenerateError
+  | { code: 'PLAN_NOT_FOUND' }
+  | { code: 'PLAN_NOT_EDITABLE'; status: string }
+  | { code: 'PLAN_CHANGED' };
 
 const alreadyReplaced = async (
   db: DbOrTx,
@@ -1227,10 +1230,12 @@ export const replaceMeals = async (
       }
       if (
         now.plan.generationId !== expectedGenerationId ||
-        !isDeepStrictEqual(now.items, existing.items) ||
-        (await getActiveProfile(tx, plan.clientId))?.id !== profile?.id
+        !isDeepStrictEqual(now.items, existing.items)
       ) {
         return err({ code: 'PLAN_CHANGED' });
+      }
+      if ((await getActiveProfile(tx, plan.clientId))?.id !== profile?.id) {
+        return err({ code: 'FOOD_RULES_CHANGED' });
       }
 
       await tx.delete(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));

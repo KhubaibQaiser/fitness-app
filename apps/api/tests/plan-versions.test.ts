@@ -1324,6 +1324,14 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     expect(await res.json()).toMatchObject({ code });
   };
 
+  const expectRulesChanged = async (res: Response) => {
+    expect(res.status, await res.clone().text()).toBe(409);
+    expect(await res.json()).toMatchObject({
+      code: 'FOOD_RULES_CHANGED',
+      title: "The client's food rules changed while the plan was being made. Try again",
+    });
+  };
+
   const newDraft = async (medicalFlags?: { pregnant: boolean }): Promise<Plan> => {
     const clientId = await addAssignedClient('New meals', seeded.outletId, seeded.coachId);
     await db
@@ -1687,7 +1695,7 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     await hold.started;
     await okJson(await saveRules(draft, code));
     hold.release();
-    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    await expectRulesChanged(await held);
     expect((await read(draft.plan.id)).items).toEqual(draft.items);
   });
 
@@ -1733,7 +1741,7 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
         await hold.started;
         await okJson(await saveRules(draft, code));
         hold.release();
-        await expectRefused(await held, 409, 'PLAN_CHANGED');
+        await expectRulesChanged(await held);
         expect(await versionsOf(draft.plan.clientId)).toEqual(versions);
         expect(await succeeded(draft)).toBe(1);
         const generations = await db
