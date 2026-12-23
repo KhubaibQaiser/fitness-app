@@ -16,13 +16,18 @@ export const useTaskFormBanners = (key: string, reduced: boolean) => {
     const before = was.current;
     was.current = now;
     if (before === null || before === now) return;
-    if (now > before)
-      el.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
-    if (reduced) return;
+    const show = () => {
+      if (now > before)
+        el.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    };
+    if (reduced) {
+      show();
+      return;
+    }
     el.animate([{ height: `${before}px` }, { height: `${now}px` }], {
       duration: LAYOUT_MS,
       easing: gdSpringEasing('layout'),
-    });
+    }).onfinish = show;
   }, [key, reduced]);
   return ref;
 };
