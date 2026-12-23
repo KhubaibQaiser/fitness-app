@@ -1,6 +1,6 @@
 # S10 guides and the meal naming instructions
 
-**Approved 2026-12-23.** The guides: [`prototype.html`](prototype.html) with [`design.md`](design.md), direction 2, "One example, followed through" (O493). The meal naming instructions: [`../meal-instructions/prototype.html`](../meal-instructions/prototype.html) with [`../meal-instructions/design.md`](../meal-instructions/design.md), direction 2, "One field" (O494). Each approved file is a byte-for-byte copy of its `2/prototype.html`. The page name, "No changes to save" and the body fat line are kept as drawn (O495).
+**Approved 2026-12-23.** The guides: [`prototype.html`](prototype.html) with [`design.md`](design.md), direction 2, "One example, followed through" (O493). The meal naming instructions: [`../meal-instructions/prototype.html`](../meal-instructions/prototype.html) with [`../meal-instructions/design.md`](../meal-instructions/design.md), direction 2, "One field" (O494). Each approved file is a byte-for-byte copy of its `2/prototype.html`. The page name and "No changes to save" are kept as drawn (O495). The words of both guides are corrected to what the app does (O511, O526).
 
 The numbered folders are kept for the record. **`1/` in each folder was not picked and is not the design.**
 
