@@ -125,6 +125,7 @@ export const ClientPageScreen = ({
                         calmNext={v.calmNext}
                         deal
                         desktop={m.desktop}
+                        birthDate={m.birthDate}
                         onGo={m.go}
                       />
                     </section>

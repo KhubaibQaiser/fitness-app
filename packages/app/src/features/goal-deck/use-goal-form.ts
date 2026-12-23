@@ -12,6 +12,7 @@ import {
 } from '../../api';
 import { ageYearsFromDob } from '../../lib/goal-preview';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { useBirthDate } from '../client-birth-date/use-birth-date';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
 import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
@@ -131,6 +132,14 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
       el?.scrollIntoView?.({ block: 'center', behavior: form.reduced ? 'auto' : 'smooth' });
     }, 0);
 
+  const birthDate = useBirthDate({
+    clientId,
+    onShown: () => {
+      save.setFailure(null);
+      goTo('activity');
+    },
+  });
+
   useEffect(() => {
     if (!ready || !form.desktop) return undefined;
     const timer = setTimeout(
@@ -201,7 +210,10 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
       for (const query of [me, config, detail, vitals]) if (query.isError) void query.refetch();
     },
     submit: () => void submit(),
-    fileBanners: ready ? goalFileBanners(client?.medicalFlags ?? null, noAge, first) : [],
+    birthDate,
+    fileBanners: ready
+      ? goalFileBanners(client?.medicalFlags ?? null, noAge, first, birthDate.failure)
+      : [],
     paceBanners: goalPaceBanners(figures.preview, figures.pace?.sexFloorKcal),
     startField: startOpen || (ready && start.filed.start === null),
     startSource: startWeightSource(

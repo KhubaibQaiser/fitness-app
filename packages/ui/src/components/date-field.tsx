@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, type ReactNode, type RefObject } from 'react';
 import { GlassDeckVarsStyle } from '../glass-deck/glass-deck-vars-style';
 import { GD_GLASS_STYLE_HREF, glassDeckWebCss } from '../glass-deck/glass-web-css';
 import { CalendarDeckIcon } from './calendar-deck/calendar-deck-icon';
@@ -13,6 +13,12 @@ import { useDeckDateField } from './calendar-deck/use-deck-date-field';
 import { shortDate } from './calendar-math';
 
 export { calendarDateYearsAgo, todayCalendarDate, toCalendarDate } from './calendar-date';
+
+export type DateFieldTrigger = {
+  ref: RefObject<HTMLButtonElement | null>;
+  expanded: boolean;
+  toggle: () => void;
+};
 
 type DateFieldProps = {
   label: string;
@@ -28,6 +34,7 @@ type DateFieldProps = {
   maxDate?: string;
   /** Earliest allowed day; also where the year list starts (about 120 years back by default). */
   minDate?: string;
+  trigger?: (field: DateFieldTrigger) => ReactNode;
 };
 
 /**
@@ -46,6 +53,7 @@ export const DateField = ({
   required = false,
   maxDate,
   minDate,
+  trigger,
 }: DateFieldProps) => {
   const id = useId();
   const f = useDeckDateField({ value, onChange, minDate, maxDate });
@@ -53,10 +61,8 @@ export const DateField = ({
   const lineId = `${id}-line`;
   const helper = ownHelper ?? f.helper;
   const line = error ?? helper;
-  return (
-    <div
-      className={['gd-date', error ? 'bad' : '', f.reduced ? 'rm' : ''].filter(Boolean).join(' ')}
-    >
+  const css = (
+    <>
       <GlassDeckVarsStyle />
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
         {glassDeckWebCss()}
@@ -64,6 +70,42 @@ export const DateField = ({
       <style href={CALENDAR_DECK_STYLE_HREF} precedence="default">
         {calendarDeckWebCss()}
       </style>
+    </>
+  );
+  const panel =
+    f.panel === null ? null : (
+      <CalendarDialog
+        dialogRef={f.dialogRef}
+        label={label}
+        layout={f.panel.layout}
+        on={f.on}
+        up={f.up}
+        reduced={f.reduced}
+        value={value}
+        today={f.panel.today}
+        min={f.panel.min}
+        max={f.panel.max}
+        onPick={f.pick}
+        onCloseButton={f.close}
+        onCancel={f.onCancel}
+        onClosed={f.onClosed}
+        onClick={f.onDialogClick}
+        onKeyDown={f.onDialogKey}
+      />
+    );
+  if (trigger !== undefined)
+    return (
+      <span style={{ display: 'contents' }}>
+        {css}
+        {trigger({ ref: f.fieldRef, expanded: f.expanded, toggle: f.toggle })}
+        {panel}
+      </span>
+    );
+  return (
+    <div
+      className={['gd-date', error ? 'bad' : '', f.reduced ? 'rm' : ''].filter(Boolean).join(' ')}
+    >
+      {css}
       <button
         ref={f.fieldRef}
         type="button"
@@ -99,26 +141,7 @@ export const DateField = ({
           {helper}
         </p>
       )}
-      {f.panel === null ? null : (
-        <CalendarDialog
-          dialogRef={f.dialogRef}
-          label={label}
-          layout={f.panel.layout}
-          on={f.on}
-          up={f.up}
-          reduced={f.reduced}
-          value={value}
-          today={f.panel.today}
-          min={f.panel.min}
-          max={f.panel.max}
-          onPick={f.pick}
-          onCloseButton={f.close}
-          onCancel={f.onCancel}
-          onClosed={f.onClosed}
-          onClick={f.onDialogClick}
-          onKeyDown={f.onDialogKey}
-        />
-      )}
+      {panel}
     </div>
   );
 };

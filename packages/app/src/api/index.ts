@@ -23,6 +23,7 @@ import {
   type RosterQuery,
   type SignedClientIntake,
 } from '@gymos/contracts';
+import { ageYearsFromDob } from '../lib/goal-preview';
 import { markNotices, unmarkNotices } from './notification-marks';
 import type { PulseSnapshot } from './pulse';
 import { qk } from './query-keys';
@@ -384,6 +385,32 @@ export const useSaveActiveGoalHeld = (clientId: string) => {
       api.goals.saveActive(clientId, input),
   });
   return { save: mutateAsync, refresh: () => invalidateClient(queryClient, clientId) };
+};
+
+export const addBirthDate = async (clientId: string, picked: string) => {
+  const { client } = await api.clients.detail(clientId);
+  if (client.dob !== null && ageYearsFromDob(client.dob) !== null)
+    return { dob: client.dob, added: client.dob === picked };
+  await api.clients.update(clientId, { dob: picked });
+  return { dob: picked, added: true };
+};
+
+export const showBirthDate = (queryClient: QueryClient, clientId: string, dob: string) => {
+  queryClient.setQueryData(clientDetailQueryOptions(clientId).queryKey, (now) =>
+    now === undefined ? now : { ...now, client: { ...now.client, dob } },
+  );
+  invalidateClient(queryClient, clientId);
+};
+
+export const useAddBirthDateHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (picked: string) => addBirthDate(clientId, picked),
+  });
+  return {
+    add: mutateAsync,
+    show: (dob: string) => showBirthDate(queryClient, clientId, dob),
+  };
 };
 
 export const useCompleteCheckIn = (clientId: string) => {

@@ -15,6 +15,7 @@ import {
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { useBirthDate } from '../client-birth-date/use-birth-date';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
 import { CLIENTS_STAGE } from '../clients/clients-motion';
 import {
@@ -331,8 +332,17 @@ export const useClientPage = (
     setMenu(null);
     focusMore();
   };
+  const frontButton = () =>
+    root.current?.querySelector<HTMLElement>('.step.front [role=button]') ?? null;
+  const birthDate = useBirthDate({
+    clientId,
+    onShown: () => {
+      setTimeout(() => (frontButton() ?? more.current)?.focus({ preventScroll: true }), 0);
+    },
+  });
   const runStep = () => {
     const front = view?.steps[0];
+    if (shown === 'overview' && front?.id === 'dob') frontButton()?.click();
     if (shown === 'overview' && front?.href != null) router.push(front.href);
   };
 
@@ -350,6 +360,7 @@ export const useClientPage = (
     const onKey = (e: KeyboardEvent) => {
       // Focus in the roster beside the page (desktop): the list's keys win, the page's are ignored (8.2).
       if (e.defaultPrevented || gone || covered || clientsInColumn(e.target)) return;
+      if (e.target instanceof Element && e.target.closest('dialog') !== null) return;
       if (e.key === 'Escape') {
         if (menu !== null) {
           e.preventDefault();
@@ -393,6 +404,7 @@ export const useClientPage = (
 
   return {
     clientId,
+    birthDate,
     reduced,
     desktop,
     hydrated,

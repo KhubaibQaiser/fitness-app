@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { gdWebStyle } from '../../glass-deck/gd-web-style';
@@ -17,9 +18,11 @@ export type TaskFormBanner = {
 export const TaskFormBanners = ({
   items,
   reduced,
+  actions = {},
 }: {
   items: readonly TaskFormBanner[];
   reduced: boolean;
+  actions?: Record<string, ReactNode>;
 }) => {
   const ref = useTaskFormBanners(items.map((b) => b.key + b.title).join('|'), reduced);
   return (
@@ -39,7 +42,7 @@ export const TaskFormBanners = ({
           </span>
           <span>
             <b>{b.title}</b>
-            {b.sentence}
+            {b.sentence} {actions[b.key]}
           </span>
         </View>
       ))}

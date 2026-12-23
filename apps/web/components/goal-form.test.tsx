@@ -7,6 +7,8 @@ const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }
 const api = vi.hoisted(() => ({
   save: vi.fn(),
   refresh: vi.fn(),
+  addBirthDate: vi.fn(),
+  redraw: vi.fn(),
   client: {},
   goal: null as object | null,
 }));
@@ -65,6 +67,13 @@ vi.mock('../../../packages/app/src/api', () => {
       }),
     useVitals: () => loaded(VITALS),
     useSaveActiveGoalHeld: () => ({ save: api.save, refresh: api.refresh }),
+    useAddBirthDateHeld: () => ({
+      add: api.addBirthDate,
+      show: (dob: string) => {
+        api.client = { ...api.client, dob };
+        api.redraw();
+      },
+    }),
   };
 });
 
@@ -89,15 +98,14 @@ const pass = (ms: number) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
+const tree = (direct = false) => (
+  <TamaguiProvider config={config} defaultTheme="light">
+    <button type="button">behind</button>
+    <GoalForm clientId="c1" direct={direct} />
+  </TamaguiProvider>
+);
 const draw = async (direct = false) => {
-  act(() =>
-    root.render(
-      <TamaguiProvider config={config} defaultTheme="light">
-        <button type="button">behind</button>
-        <GoalForm clientId="c1" direct={direct} />
-      </TamaguiProvider>,
-    ),
-  );
+  act(() => root.render(tree(direct)));
   await pass(500);
 };
 const input = (id: string) => document.getElementById(`goal-${id}`) as HTMLInputElement;
@@ -257,6 +265,71 @@ describe('the safety rules', () => {
     );
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Save goal');
     expect(nav.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('adding a date of birth from the goal form (O503)', () => {
+  const link = () => document.querySelector<HTMLButtonElement>('.gd-task .lnk');
+  const choose = async (day: string) => {
+    act(() => link()?.click());
+    await pass(50);
+    const button = [...document.querySelectorAll<HTMLButtonElement>('dialog .days button')].find(
+      (b) => b.textContent === day,
+    );
+    act(() => button?.click());
+    await pass(1500);
+  };
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function open() {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function close() {
+      this.open = false;
+    };
+    api.client = { dob: null };
+    api.redraw.mockImplementation(() => root.render(tree()));
+  });
+
+  it('keeps everything typed, shows the figures and then saves the goal', async () => {
+    api.addBirthDate.mockImplementation((dob: string) => Promise.resolve({ dob, added: true }));
+    await draw();
+    type('target', '66');
+    await press('Save goal');
+    await choose('10');
+    expect(api.addBirthDate).toHaveBeenCalledOnce();
+    expect(api.addBirthDate.mock.calls[0]?.[0]).toMatch(/^\d{4}-\d\d-10$/);
+    expect(link()).toBeNull();
+    expect(alertWords()).toBeUndefined();
+    expect(input('target').value).toBe('66');
+    expect(document.body.textContent).toContain('kcal a day');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Light');
+    await press('Save goal');
+    expect(api.save.mock.calls[0]?.[0]).toMatchObject({ targetWeightKg: 66 });
+  });
+
+  it('says so when another tab already added one, and uses that one', async () => {
+    api.addBirthDate.mockResolvedValue({ dob: '1990-01-02', added: false });
+    await draw();
+    await choose('10');
+    expect(toasts.success).toHaveBeenCalledWith('Date of birth already on file: 2 Jan 1990');
+    expect(document.body.textContent).toContain('kcal a day');
+  });
+
+  it.each([
+    [new TypeError('Failed to fetch'), 'The connection dropped. Choose it again.'],
+    [new ApiError(500, 'INTERNAL', 'No'), "The server didn't save it. Choose it again."],
+    [new ApiError(403, 'FORBIDDEN', 'No'), "Your role can't change this client's details."],
+  ])('keeps the link and says why it was not saved: %s', async (error, words) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.addBirthDate.mockRejectedValue(error);
+    await draw();
+    type('target', '66');
+    await choose('10');
+    expect(document.querySelector('.gd-task .bn')?.textContent).toBe(
+      `No date of birth on fileThe date of birth wasn't saved. ${words} Add a date of birth`,
+    );
+    expect(input('target').value).toBe('66');
+    expect(toasts.success).not.toHaveBeenCalled();
   });
 });
 

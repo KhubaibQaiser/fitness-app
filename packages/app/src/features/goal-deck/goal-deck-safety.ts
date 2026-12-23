@@ -9,6 +9,7 @@ export const goalFileBanners = (
   flags: ClientDetail['client']['medicalFlags'],
   noAge: boolean,
   firstName: string,
+  notAdded: string | null = null,
 ): TaskFormBanner[] => {
   const items: TaskFormBanner[] = [];
   const conditions = flags?.conditions ?? [];
@@ -37,7 +38,7 @@ export const goalFileBanners = (
       tone: 'over',
       icon: 'alert',
       title: 'No date of birth on file',
-      sentence: `A calorie target needs ${firstName}'s age.`,
+      sentence: notAdded ?? `A calorie target needs ${firstName}'s age.`,
     });
   return items;
 };

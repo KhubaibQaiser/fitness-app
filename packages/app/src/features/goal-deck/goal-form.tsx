@@ -5,6 +5,7 @@ import { TaskFormAlert } from '../task-form/task-form-alert';
 import { TaskFormBanners } from '../task-form/task-form-banners';
 import { TaskFormFrame } from '../task-form/task-form-frame';
 import { GoalActivityWell } from './goal-activity-well';
+import { GoalBirthDateLink } from './goal-birth-date-link';
 import { GoalChoice } from './goal-choice';
 import { GoalWeights } from './goal-weights';
 import { useGoalForm } from './use-goal-form';
@@ -33,7 +34,11 @@ export const GoalForm = ({ clientId, direct }: { clientId: string; direct: boole
       say={m.say}
       alert={m.alert}
     >
-      <TaskFormBanners items={m.fileBanners} reduced={reduced} />
+      <TaskFormBanners
+        items={m.fileBanners}
+        reduced={reduced}
+        actions={{ dob: <GoalBirthDateLink m={m.birthDate} /> }}
+      />
       <GoalActivityWell m={m} />
       <GdGoal
         required
