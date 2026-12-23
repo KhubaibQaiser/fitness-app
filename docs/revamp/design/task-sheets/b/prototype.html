@@ -972,7 +972,7 @@ h3+.vrow,.pad>.vrow:first-child{border-top:0}
     <hr>
     <b>the panel and the phone</b>
     <button data-p="pw">Panel width: 480</button>
-    <button data-p="side">Panel side: right</button>
+    <button data-p="side">Panel side: over the list</button>
     <button data-p="kb" aria-pressed="false">Phone: a 291 px keyboard is up</button>
     <hr>
     <b>goal</b>
@@ -1508,7 +1508,7 @@ $('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{data
   syncProto()});
 
 const Q=new URLSearchParams(location.search);
-const fresh=()=>({form:['vitals','goal','diet'].includes(Q.get('form'))?Q.get('form'):'vitals',mode:'loading',view:'form',d:null,base:'',err:{},bad:{},F:file0(),lb:false,nodob:false,med:false,noest:false,kb:false,pw:480,side:'right',sec:null,retry:false,refuse:false,savefail:false,slowsave:false,chgw:false,meas:false,open:false,just:0,pref:Q.get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+const fresh=()=>({form:['vitals','goal','diet'].includes(Q.get('form'))?Q.get('form'):'vitals',mode:'loading',view:'form',d:null,base:'',err:{},bad:{},F:file0(),lb:false,nodob:false,med:false,noest:false,kb:false,pw:480,side:'left',sec:null,retry:false,refuse:false,savefail:false,slowsave:false,chgw:false,meas:false,open:false,just:0,pref:Q.get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
 function seatDock(){if(mqDesk.matches)$('.brand').after(dock);else app.append(dock);thumb(dock)}
 mqDesk.addEventListener('change',()=>{seatDock();if(B&&!SH()){closeSh();sh.innerHTML=''}if(B)stage.innerHTML='';if(S.mode=='ok'){const v=S.view;if(v=='form'){const d=S.d,b=S.base;reform();S.d=d;S.base=b;reform()}else{stage.innerHTML='';build()}}});
 S=fresh();theme();seatDock();sky();
