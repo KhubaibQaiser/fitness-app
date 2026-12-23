@@ -19,6 +19,7 @@ import {
   useReducedMotion,
 } from '@gymos/ui';
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
+import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { useAppRouter } from '../shell/use-app-router';
@@ -481,6 +482,7 @@ export const useClientsScreen = (openId: string | null = null) => {
 
   return {
     layout,
+    noteBox: gdPageNoteBox(layout.bp === 'phone' ? null : layout.start, insets.bottom),
     desktop,
     reduced,
     look,

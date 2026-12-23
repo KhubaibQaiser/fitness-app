@@ -74,7 +74,10 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
           </View>
         </>
       )}
-      <TodayStage m={m} />
+      {/* Always wrapped, so the stage stays mounted when a cleared day or an error moves it to the page's note box. */}
+      <View style={hero || m.failed ? m.noteBox : { flex: 1, minHeight: 0 }}>
+        <TodayStage m={m} />
+      </View>
       {m.failed ? null : (
         <TodayActions
           action={m.top === null ? null : KIND_COPY[m.top.kind].action}

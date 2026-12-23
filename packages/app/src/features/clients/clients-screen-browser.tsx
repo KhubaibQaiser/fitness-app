@@ -4,7 +4,6 @@ import { Text, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GD_MS } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
-import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { ClientsColumn } from './clients-column';
 import { CLIENTS_NOTE, CLIENTS_PICK } from './clients-copy';
 import { CLIENTS_RING_CLASS } from './clients-web-css';
@@ -55,7 +54,7 @@ export const ClientsScreenBrowser = ({ openId }: { openId: string | null }) => {
         <Box
           className={CLIENTS_RING_CLASS}
           style={{
-            ...gdPageNoteBox(m.layout.bp === 'phone' ? null : m.layout.start, m.layout.padBottom),
+            ...m.noteBox,
             zIndex: 3,
           }}
           pointerEvents="box-none"

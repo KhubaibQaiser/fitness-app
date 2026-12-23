@@ -2,7 +2,6 @@
 
 import { View } from 'react-native';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
-import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { TodayActions } from './today-actions';
 import { ERROR_COPY, KIND_COPY } from './today-deck-copy';
 import type { DeckClient } from './today-deck-data';
@@ -65,7 +64,7 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
   } as const;
   // An error and a cleared day take the whole content area, so their note sits where every page's does,
   // with the title and date at its top left (2.5).
-  const noteBox = gdPageNoteBox(pad.start, pad.bottom);
+  const { noteBox } = m;
   if (m.failed)
     return (
       <View style={page}>
@@ -100,7 +99,6 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
               viewportHeight={layout.height}
               look={m.look}
               register={m.registerToken}
-              quiet={hero}
               onJump={m.jump}
             />
           </>
