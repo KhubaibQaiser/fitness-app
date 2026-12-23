@@ -51,7 +51,7 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   const [said, setSaid] = useState('Meal naming instructions.');
   const primary = useRef<TamaguiElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const unanswered = useRef(false);
+  const [unanswered, setUnanswered] = useState<string[]>([]);
 
   const [shown, setShown] = useState<Shown | null>(null);
   const [first, setFirst] = useState('');
@@ -91,17 +91,20 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
     latest.current = dirty ? { version: shown.version, saved: base, html } : null;
   }, [html, base, dirty, shown, latest]);
   const newer = shown !== null && currentVersion !== shown.version && !saving;
-  const theirs = newer && dirty && current?.richText !== html;
+  const stored = current?.richText ?? '';
+  const theirs = newer && dirty && stored !== html && !unanswered.includes(stored);
 
   useEffect(() => {
     if (!newer || theirs || !field.ready) return;
-    const next = current?.richText ?? '';
     if (dirty) {
-      field.accept();
-      unanswered.current = false;
-      setOutcome(NONE);
-    } else field.fill(next);
-    setShown({ version: currentVersion, html: next });
+      field.accept(stored);
+      setUnanswered([]);
+    } else field.fill(stored);
+    if (dirty && stored === html) {
+      setOutcome({ kind: 'saved', saved: { changed: true, numbers: false } });
+      setSaid('Saved.');
+    }
+    setShown({ version: currentVersion, html: stored });
   });
 
   const desktop = width >= 1024;
@@ -154,23 +157,23 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
     setSaid('Saving');
     save.mutate(sent, {
       onSuccess: ({ instructions }) => {
-        field.accept();
+        field.accept(sent);
         setShown({ version: instructions.version, html: instructions.richText });
         if (instructions.richText !== '' && instructions.richText !== sent)
           field.fill(instructions.richText);
         setOutcome({
           kind: 'saved',
           saved: {
-            changed: instructions.changed || unanswered.current,
+            changed: instructions.changed || unanswered.length > 0,
             numbers: instructions.numericClaimWarning,
           },
         });
-        unanswered.current = false;
+        setUnanswered([]);
         setCheck(true);
         setSaid('Saved.');
       },
       onError: (error) => {
-        if (!saveFailure(error).refused) unanswered.current = true;
+        if (!saveFailure(error).refused) setUnanswered((texts) => [...texts, sent]);
         failed(error);
       },
     });

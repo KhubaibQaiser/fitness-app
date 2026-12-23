@@ -67,7 +67,7 @@ export const useMealInstructionsEditor = ({
     dirty: base !== null && html !== base,
     focus: () => editor.current?.focus(),
     focusQuietly: () => editable()?.focus({ preventScroll: true }),
-    accept: () => setBase(html),
+    accept: (value: string) => setBase(value),
     fill: (next: string) => {
       const ed = editor.current;
       if (ed === null) return;
