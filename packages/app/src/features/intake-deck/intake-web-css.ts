@@ -200,8 +200,8 @@ export const intakeWebCss = (): string => {
     `${T} .kv b{font-weight:500;min-width:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}` +
     // The path chart (5.13).
     `${T} .jcw{margin-top:8px;}` +
-    `${T} .jcap{font:500 12px/16px var(--f-ui);color:var(--gd-ink2);font-variant-numeric:tabular-nums;}` +
-    `${T} .jnote{margin:0;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
+    `${T} .jcap{font:500 12px/16px var(--f-ui);color:var(--gd-ink2);font-variant-numeric:tabular-nums;}${T} .jcap>span{display:block;}` +
+    `${T} .jnote{margin:4px 0 0;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
     // The in-flow note when the coach's settings did not load.
     `${T} .enote{padding-top:8px;}` +
     // The action bar (shared 9.44): the dock's material where the dock sits, sticky inside the deck.
