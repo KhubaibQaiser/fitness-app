@@ -21,17 +21,10 @@ import {
 } from '@gymos/modules/nutrition';
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
 import { json, problemDocs, type GymosApp } from '../http';
-import { ProblemError } from '../problems';
+import { foodRulesChanged, planChanged, ProblemError } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
-
-const planChanged = () =>
-  new ProblemError(
-    409,
-    'PLAN_CHANGED',
-    "The meals or the client's food rules changed while this was open",
-  );
 
 const generateProblem = (error: GenerateError | ReplaceMealsError): ProblemError => {
   if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') {
@@ -42,6 +35,7 @@ const generateProblem = (error: GenerateError | ReplaceMealsError): ProblemError
       error.reasons.join(', '),
     );
   }
+  if (error.code === 'FOOD_RULES_CHANGED') return foodRulesChanged();
   if (error.code === 'QUOTA_EXCEEDED') {
     return new ProblemError(
       429,
@@ -157,13 +151,13 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const result = await getPlanWithItems(db, id);
       if (!result) throw notFound();
       await authorizeClient(c, 'plan.read', result.plan.clientId);
-      const [{ aiConfig }, fiberByOption, allergens] = await Promise.all([
+      const [{ aiConfig }, fiberByOption, { ruleConflicts, ...allergens }] = await Promise.all([
         resolveTenantManifest(c.get('principal')),
         planFiberByOption(db, id),
         planRestrictionCheck(db, result.plan, result.items),
       ]);
       const drift = planDrift(result.plan, result.items, aiConfig, fiberByOption);
-      return c.json({ planId: id, ...drift, allergens }, 200);
+      return c.json({ planId: id, ...drift, allergens, ruleConflicts }, 200);
     },
   );
 
@@ -197,7 +191,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.clientIdParam, body: json(dto.generateBody) },
       responses: {
         200: { description: 'Draft plan with items', ...json(dto.anyObject) },
-        ...problemDocs(403, 404, 422, 429),
+        ...problemDocs(403, 404, 409, 422, 429),
       },
     }),
     async (c) => {
@@ -290,6 +284,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
         if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+        if (result.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
         if (result.error.code === 'ALLERGEN_CONFLICT') {
           throw new ProblemError(
             422,
@@ -349,6 +344,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
         if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+        if (result.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
         if (result.error.code === 'MEAL_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Meal not found on this day');
         }
@@ -374,7 +370,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(403, 404, 429),
         409: {
           description:
-            'Problem details. PLAN_CHANGED: the meals were edited or replaced, or the client food rules were saved, since they were read. Nothing is replaced.',
+            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.',
           ...json(dto.problem),
         },
         422: {

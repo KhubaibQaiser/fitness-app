@@ -122,6 +122,7 @@ const driftOf = (options: PlanDrift['options']): PlanDrift => ({
   options,
   optionsInRange: 0,
   allergens: { solvedWith: [], checkedAgainst: [], conflicts: [] },
+  ruleConflicts: [],
 });
 // What the empty draft's drift said: one empty option, which does not describe the filled draft's items.
 const staleDrift = driftOf([]);

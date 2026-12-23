@@ -7,6 +7,7 @@ import {
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
+import { MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
 
 /** Request/response DTOs — the OpenAPI contract source. */
@@ -264,8 +265,15 @@ export const recordVitalsBody = z.object({
   notes: z.string().max(2000).optional(),
 });
 
-export const putDietaryBody = z.object({
+export const previewDietaryBody = z.object({
   restrictions: z.array(restrictionSchema).max(50),
+});
+
+export const putDietaryBody = previewDietaryBody.extend({
+  version: z.number().int().min(0).optional().openapi({
+    description:
+      "The profile version these restrictions were made from, 0 for none. When it is not the client's current one, nothing is saved: 409 DIETARY_PROFILE_CHANGED. Without it the save replaces the current profile.",
+  }),
 });
 
 export const createGoalBody = z.object({
@@ -349,9 +357,12 @@ export const planOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('set-portion'),
     itemId: z.uuid(),
-    portionGrams: z.number().min(1).max(3000),
+    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
   }),
-  z.object({ op: z.literal('swap'), itemId: z.uuid(), foodId: z.uuid() }),
+  z.object({ op: z.literal('swap'), itemId: z.uuid(), foodId: z.uuid() }).openapi({
+    description:
+      "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max.",
+  }),
   z.object({ op: z.literal('remove'), itemId: z.uuid() }),
   z.object({
     op: z.literal('add'),
@@ -359,7 +370,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
     mealIndex: z.number().int().min(0).max(6),
     mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
     foodId: z.uuid(),
-    portionGrams: z.number().min(1).max(3000),
+    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
   }),
   z.object({
     op: z.literal('override-macros'),
@@ -737,11 +748,12 @@ export const todayReasonDetailSchema = z
     z.object({
       kind: z.literal('PLAN_NEEDS_REVIEW'),
       conflicts: z.array(z.object({ foodName: z.string(), allergen: z.string() })),
+      ruleConflicts: z.array(z.object({ foodName: z.string(), rule: z.enum(RELIGIOUS_CODES) })),
     }),
   ])
   .openapi('TodayReasonDetail', {
     description:
-      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once.",
+      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once per allergen in conflicts or, without an allergen, once with the first food rule it breaks in ruleConflicts.",
   });
 
 export const todayItemSchema = z
@@ -1150,6 +1162,10 @@ const restrictionConflict = z.object({
   allergen: z.string(),
 });
 
+const foodRuleConflict = restrictionConflict
+  .omit({ allergen: true })
+  .extend({ rule: z.enum(RELIGIOUS_CODES) });
+
 export const planDriftResponse = z
   .object({
     planId: z.uuid(),
@@ -1195,6 +1211,10 @@ export const planDriftResponse = z
       .openapi('PlanAllergenCheck', {
         description: 'Publish answers 422 ALLERGEN_CONFLICT while conflicts is not empty.',
       }),
+    ruleConflicts: z.array(foodRuleConflict).openapi({
+      description:
+        "The items whose food breaks a food rule of the client's current dietary profile, each with the first rule it breaks. Publish answers 422 FOOD_RULE_CONFLICT while it is not empty. An item can be in allergens.conflicts too.",
+    }),
   })
   .openapi('PlanDrift', {
     description:
@@ -1216,12 +1236,10 @@ export const dietaryPreviewResponse = z
       description:
         "The live version's items whose food carries an allergen of the new restrictions.",
     }),
-    ruleConflicts: z
-      .array(restrictionConflict.omit({ allergen: true }).extend({ rule: z.enum(RELIGIOUS_CODES) }))
-      .openapi({
-        description:
-          "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too.",
-      }),
+    ruleConflicts: z.array(foodRuleConflict).openapi({
+      description:
+        "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too.",
+    }),
   })
   .openapi('DietaryPreview', {
     description: 'A dry run of PUT /v1/clients/{clientId}/dietary-profile. Writes nothing.',
