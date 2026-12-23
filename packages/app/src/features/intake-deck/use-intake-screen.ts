@@ -149,6 +149,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     setGdDockHold({ away: true, guard: null });
     return releaseGdDockHold;
   }, []);
+  const showFoot = () => scrollRef.current?.scrollToEnd({ animated: !reduced });
   const creation = useIntakeCreate({
     saving,
     values,
@@ -167,17 +168,13 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     onUnsigned: (sentence) => {
       setErrors({ signature: sentence });
       setAlert(`${sentence}.`);
-      targets.current.signature?.focus();
+      targets.current.signature?.focus({ preventScroll: true });
+      focusLater(showFoot);
     },
     onFailed: ({ title, line }) => {
       setAlert(`${title} ${line}`);
-      goRef.current?.focus();
-      focusLater(() =>
-        noticeRef.current?.scrollIntoView({
-          block: 'nearest',
-          behavior: reduced ? 'auto' : 'smooth',
-        }),
-      );
+      goRef.current?.focus({ preventScroll: true });
+      focusLater(showFoot);
     },
     openClient: (clientId) => router.replace(`/clients/${clientId}`),
   });

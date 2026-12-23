@@ -22,18 +22,20 @@ export const IntakeSignature = ({ m }: { m: IntakeModel }) => {
         </button>
       }
     >
-      <span
-        ref={m.target('signature')}
-        role="img"
-        tabIndex={0}
-        aria-label="Signature pad. The client signs here with a finger or the mouse."
-        aria-describedby={lineId}
-        className={error === undefined ? 'sig' : 'sig bad'}
-      >
-        {createElement('canvas', canvasProps)}
-        <span className="who-signs">{first || 'the client'} signs here</span>
+      <span className="f">
+        <span
+          ref={m.target('signature')}
+          role="img"
+          tabIndex={0}
+          aria-label="Signature pad. The client signs here with a finger or the mouse."
+          aria-describedby={lineId}
+          className={error === undefined ? 'sig' : 'sig bad'}
+        >
+          {createElement('canvas', canvasProps)}
+          <span className="who-signs">{first || 'the client'} signs here</span>
+        </span>
+        <IntakeFieldError id={lineId} error={error} />
       </span>
-      <IntakeFieldError id={lineId} error={error} />
     </GdWellSection>
   );
 };
