@@ -830,6 +830,27 @@ h3+.vrow,.pad>.vrow:first-child{border-top:0}
 .ab p.bn{padding:12px 16px}
 .ban{scroll-margin:24px 0 100px}
 .loading .hlp,.loading .vrow small,.loading .ah small,.loading .msg{visibility:hidden}
+.est{min-height:52px;margin-top:8px;padding:8px 0 0}
+.est .estv{font:650 16px/20px var(--f-ui);white-space:nowrap}
+.est .estv.no{font:400 14px/20px var(--f-ui);color:var(--ink-2)}
+.est .estv .roll{font-weight:inherit}
+.hlp.c b{color:inherit}
+.pg .kv{width:100%}
+.pg .kv b{font-weight:500}
+.ah:disabled{opacity:.45;cursor:default}
+.dir-b .fg .f>.msg{padding:4px 12px 2px}
+.dir-b .ab .sub:first-child{margin-top:2px}
+.dir-b .ab .f+.sub{margin-top:14px}
+@media (min-width:1024px){
+  .dir-b .sheet.form{width:var(--pw,480px);padding:32px}
+  .dir-b .shb{margin:0 -32px;padding:0 32px 8px}
+  .dir-b .sheet.form .shead{margin:0 -10px 0 0}
+  .dir-b .sheet.form .hint{margin:4px 0 16px}
+  .dir-b .sheet.form .row2{padding-top:24px}
+  .dir-b .sheet.form .row2>*{flex:1 1 0}
+  .dir-b .open .scrim{opacity:.45}
+}
+@media (max-width:374px){.pr.est{flex-direction:row;align-items:center;gap:12px;padding:8px 0 0}}
 
 </style>
 </head>
@@ -933,6 +954,12 @@ h3+.vrow,.pad>.vrow:first-child{border-top:0}
     <button data-p="backdate">A back-dated reading</button>
     <button data-p="lb" aria-pressed="false">Pounds and inches</button>
     <button data-p="first" aria-pressed="false">First ever reading</button>
+    <button data-p="noest" aria-pressed="false">No estimate (under 20, pregnant, no height or sex)</button>
+    <button data-p="ci">Check-in: Body measurements (extra panel)</button>
+    <hr>
+    <b>the panel and the phone</b>
+    <button data-p="pw">Panel width: 480</button>
+    <button data-p="kb" aria-pressed="false">Phone: a 291 px keyboard is up</button>
     <hr>
     <b>goal</b>
     <button data-p="goal">Goal: Lose fat</button>
@@ -1034,15 +1061,17 @@ const file0=()=>({weights:[[20261018,81.2],[20261101,80.1],[20261115,79.3],[2026
   last:{weight:[78,20261213],fat:[31,20261213],waist:[86,20261115],chest:[96,20261115],hip:[104,20261115],armL:[30,20261115],armR:[30.5,20261115],thighL:[58,20261115],thighR:[58.5,20261115],hr:[72,20261115],sys:[118,20261115],dia:[76,20261115]},
   act:'1.375',goal:{goal:'LOSE',rate:'STANDARD',kcal:null,tw:68},diet:['religious:halal','allergen:peanut'],pref:['Daal masoor'],ver:2,plan:3,review:false});
 const cw=()=>S.F.last.weight?S.F.last.weight[0]:78;
-const TITLE=()=>S.form=='vitals'?'Record vitals':S.form=='goal'?(S.F.goal?'Edit goal':'Set goal'):'Dietary profile';
+const TITLE=()=>S.form=='ci'?'Check-in':S.form=='vitals'?'Record vitals':S.form=='goal'?(S.F.goal?'Edit goal':'Set goal'):'Dietary profile';
 const THING=()=>S.form=='vitals'?`${FIRST}'s vitals`:S.form=='goal'?`${FIRST}'s goal`:`${FIRST}'s dietary profile`;
-const host=()=>DIR=='b'?sh:stage;
+const B=DIR=='b',SH=()=>B&&mqDesk.matches&&S.form!='ci';
+const host=()=>SH()?sh:stage;
 
 function initD(){const F=S.F,g=F.goal;
-  if(S.form=='vitals'){S.d={date:key(TODAY)};VF.forEach(([k])=>S.d[k]='')}
+  if(S.form=='ci')S.d={mm:'',waist:'',hip:'',chest:''};
+  else if(S.form=='vitals'){S.d={date:key(TODAY)};VF.forEach(([k])=>S.d[k]='')}
   else if(S.form=='goal')S.d={act:F.act,goal:g?g.goal:'',rate:g?g.rate:'STANDARD',kcal:g?g.kcal:null,tw:g?String(r1(g.tw*fac('w'))):'',sw:String(r1(cw()*fac('w')))};
   else S.d={diet:[...F.diet],pref:[...F.pref]};
-  S.base=JSON.stringify(S.d);S.err={};S.bad={};S.chgw=false;S.meas=false;S.open=false}
+  S.base=JSON.stringify(S.d);S.err={};S.bad={};S.chgw=false;S.meas=false;S.sec=null;S.retry=false;S.open=false}
 const dirty=()=>JSON.stringify(S.d)!=S.base;
 
 function PV(d=S.d){if(S.nodob||!d.act)return null;const e=FX[`F|${d.act}|${d.goal||'MAINTAIN'}`],o={bmr:e[1],tdee:e[2],min:e[3],max:e[4],floor:e[5],ticks:e[6]};
@@ -1055,7 +1084,8 @@ function PV(d=S.d){if(S.nodob||!d.act)return null;const e=FX[`F|${d.act}|${d.goa
 const paceWords=(p,d=S.d)=>{const wk=wkWords(p.hint),flat=/^0 kg/.test(wk);return `${d.goal=='MAINTAIN'&&!p.warn?'Maintain':p.label}${flat?'':' · '+wk} · ${NF.format(p.kcal)} kcal a day`};
 function safety(){const p=PV(),a=[];if(!p||p.kcal==null)return a;
   if(p.warn==3)a.push(['flag','warn',`Below the ${NF.format(p.floor)} kcal minimum for this client`,'This may not be healthy. Review at check-in.']);
-  if(p.warn==2)a.push(['overdue','alert','Beyond the recommended Aggressive pace','This may not be healthy for every client. Review at check-in.']);
+  const agg=p.ticks[2],bey=p.warn==2||(B&&p.warn==3&&(S.d.goal=='GAIN'?p.kcal>agg:p.kcal<agg));
+  if(bey)a.push(['overdue','alert','Beyond the recommended Aggressive pace','This may not be healthy for every client. Review at check-in.']);
   if(p.adj)a.push(['overdue','alert','Pace limited by the calorie floor',`The minimum for this client is ${NF.format(p.kcal)} kcal/day (${p.hint}).`]);
   return a}
 const banHTML=()=>DIR=='a'?'':safety().map(([k,i,t,x])=>`<p class="bn k-${k}">${ic(i)}<span><b>${t}</b>${x}</span></p>`).join('');
@@ -1087,6 +1117,32 @@ function vSmall(k){const L=S.F.last[k],kind=vf(k)[2],u=unit(kind),v=typed(k);
   const dl=r1(v-r1(L[0]*fac(kind)));return `${now} was ${show(k,L[0])}${dl==0||older()?'':` · ${sgn(dl)}`}`}
 const vFld=k=>{const [,lab,kind]=vf(k);return fld(k,lab,{unit:unit(kind),attr:'inputmode="decimal" enterkeyhint="next"',help:vHelp(k)})};
 const vRow=k=>{const [,lab,kind]=vf(k);return `<div class="vrow" id="f-${k}"><label for="i-${k}"><b>${lab}<span class="sr">, in ${unit(kind)}</span></b><small id="m-${k}">${vSmall(k)}</small></label><div class="fld sk"><span class="un" aria-hidden="true">${unit(kind)}</span><input id="i-${k}" data-k="${k}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-describedby="m-${k}" value="${esc(S.d[k])}"></div></div>`};
+
+const HT=165,WDS=t=>WD[(t.getUTCDay()+6)%7].slice(0,3);
+const LBL={hr:'Resting heart rate'},INT={hr:1,sys:1,dia:1};
+const inR=(k,v)=>{const [,,kind,lo,hi]=vf(k),f=fac(kind);return v>=lo*f&&v<=hi*f};
+function estOf(){if(S.noest)return null;const v=P(S.d.waist),okv=v!=null&&isFinite(v)&&inR('waist',v),L=S.F.last.waist,cm=okv?v/fac('l'):L?L[0]:null;
+  return cm==null?{none:1}:{pct:Math.round(64-20*HT/cm+12),from:okv?'From height and this waist':`From the waist of ${dshort(L[1])}`}}
+const estRow=()=>S.noest?'':`<div class="pr est" id="est"><div><b>Body fat, estimated</b><small id="estS"></small></div><b class="estv" id="estB"><span class="roll" id="estV"></span></b></div>`;
+function estSync(){const e=estOf(),v=$('#estV');if(!e||!v)return;const b=$('#estB');b.classList.toggle('no',!!e.none);num(v,e.none?'Add a waist to see it':`about ${e.pct}%`,!ready);const h=e.none?'From height and waist':e.from,m=$('#estS');if(m.textContent!=h)m.textContent=h}
+function wHelp(){const L=S.F.last.weight,v=P(S.d.weight),okv=v!=null&&isFinite(v)&&inR('weight',v);if(!L)return [okv?'The first weight on file.':'',0];
+  const on=`${WDS(un(L[1]))} ${dshort(L[1])}`;if(!okv||older())return [`Last: <b>${wU(L[0])}</b> on ${on}.`,0];
+  const d=r1(v-r1(L[0]*fac('w'))),far=Math.abs(v/fac('w')-L[0])>L[0]*.05,t=d==0?`<b>No change</b> since ${on}`:`<b>${sgn(d)} ${unit('w')}</b> since ${on}`;
+  return far?[`${ic('alert')}<span>${t}. Check the number.</span>`,1]:[t,0]}
+const bFld=k=>{const [,lab,kind]=vf(k),L=S.F.last[k];return fld(k,LBL[k]||lab,{unit:unit(kind),attr:`inputmode="${INT[k]?'numeric':'decimal'}" enterkeyhint="next"`,ph:L&&k!='weight'?`Last ${show(k,L[0])}`:''})};
+const sect=(id,name,small,inner)=>`<div class="ai${S.sec==id?' on':''}" id="r-${id}"><button type="button" class="ah" data-press="in" data-sec="${id}" id="h-${id}" aria-expanded="${S.sec==id}" aria-controls="b-${id}"><span><b>${name}</b><small>${small}</small></span>${ic('down')}</button><div class="ab" id="b-${id}" role="region" aria-labelledby="h-${id}"><div><div class="pad">${inner}</div></div></div></div>`;
+const MEASB=['chest','hip','armL','armR','thighL','thighR'];
+function vitalsB(){return `<div class="x2">${dateFld()}<div id="vNote">${noteHTML()}</div>
+  <section class="well" id="w-body" aria-labelledby="hw-body"><h3 id="hw-body">${ic('scale')}Body</h3><div class="x">${bFld('weight')}${bFld('waist')}</div>${estRow()}</section>
+  <section class="well" id="w-more" aria-labelledby="hw-more"><h3 id="hw-more">${ic('plus')}More, if you measured</h3><div class="acc">${sect('meas','More measurements','Chest, hip, arms, thighs',`<div class="fg">${MEASB.map(bFld).join('')}</div>`)}${sect('heart','Heart and blood pressure','Resting heart rate, blood pressure',`${bFld('hr')}<span class="sub">Blood pressure</span><div class="fg">${bFld('sys')}${bFld('dia')}</div>`)}</div></section></div>`}
+function ciHTML(){const f=(k,lab,u,L)=>fld(k,lab,{unit:u,attr:'inputmode="decimal" enterkeyhint="next"',ph:L?`Last ${L}`:''});
+  return `<div class="x2"><p class="note">${ic('alert')}<span>An extra panel, not the check-in itself: its "Body measurements" section with the same estimate line, and no body fat field. The rest of the check-in is as approved.</span></p>
+  <section class="well" aria-labelledby="hw-ci"><h3 id="hw-ci">${ic('plus')}More, if you measured</h3><div class="acc"><div class="ai"><button type="button" class="ah" data-press="in" aria-expanded="false" disabled><span><b>Heart and blood pressure</b><small>Resting heart rate, blood pressure</small></span>${ic('down')}</button></div>
+  <div class="ai on"><button type="button" class="ah" data-press="in" id="h-cib" aria-expanded="true" aria-controls="b-cib"><span><b>Body measurements</b><small>Muscle mass, waist, hip, chest</small></span>${ic('down')}</button><div class="ab" id="b-cib" role="region" aria-labelledby="h-cib"><div><div class="pad"><div class="fg">${f('mm','Muscle mass',unit('w'))}${f('waist','Waist',unit('l'),show('waist',86))}${f('hip','Hip',unit('l'),show('hip',104))}${f('chest','Chest',unit('l'),show('chest',96))}</div>${estRow()}</div></div></div></div></div></section></div>`}
+function checkB(){const e={},d=S.d,low=k=>(LBL[k]||vf(k)[1]).toLowerCase();VF.forEach(([k,lab,kind,lo,hi])=>{if(k=='fat')return;const t=String(d[k]).trim();if(!t)return;const v=P(t),f=fac(kind);
+    if(v==null||!isFinite(v))e[k]=k=='weight'?'Enter a valid weight':'Enter a number';else if(INT[k]&&v%1)e[k]='Enter a whole number';
+    else if(!inR(k,v))e[k]=k=='weight'?`Enter a weight between ${Math.ceil(lo*f)} and ${Math.floor(hi*f)} ${unit(kind)}`:`Enter ${Math.ceil(lo*f)} to ${Math.floor(hi*f)} ${unit(kind)}`});
+  const a=String(d.sys).trim(),b=String(d.dia).trim();if(a&&!b&&!e.sys)e.dia='Enter both blood pressure numbers';if(b&&!a&&!e.dia)e.sys='Enter both blood pressure numbers';return e}
 const cells=ks=>DIR=='c'?ks.map(vRow).join(''):`<div class="fg">${ks.map(vFld).join('')}</div>`;
 const em=id=>`<p class="msg" id="e-${id}" role="alert"></p>`;
 function vitalsHTML(){const open=S.meas||GRP[1][3].some(k=>S.d[k]||S.bad[k]);
@@ -1120,13 +1176,13 @@ const impactBn=()=>{const im=impact();return im.flag?`<p class="bn k-flag">${ic(
 function dietHTML(){const im=DIR=='a'?'':`<div class="ban" id="imp" role="status">${impactBn()}</div>`,o=!S.F.ver;
   if(DIR=='c')return `<div class="x2"><section class="well" aria-label="Dietary profile"><div class="acc">${row('al','Severe allergies',alCtl(),o)}${row('life','Religious and lifestyle',lifeCtl(),o)}${row('pref','Preferred foods',prefCtl(),o)}</div></section>${im}</div>`;
   return `<div class="x2">${well('al','alert','Severe allergies',alCtl())}${well('life','food','Religious and lifestyle',lifeCtl())}${well('pref','heart','Preferred foods',prefCtl())}${im}</div>`}
-const formHTML=()=>S.form=='vitals'?vitalsHTML():S.form=='goal'?goalHTML():dietHTML();
+const formHTML=()=>S.form=='ci'?ciHTML():S.form=='vitals'?(B?vitalsB():vitalsHTML()):S.form=='goal'?goalHTML():dietHTML();
 
-const nFilled=()=>VF.filter(([k])=>String(S.d[k]).trim()!='').length;
+const nFilled=()=>VF.filter(([k])=>!(B&&k=='fat')&&String(S.d[k]).trim()!='').length;
 const rowWords=d=>{if(S.form=='goal'){const p=PV(d),a=ACT.find(x=>x[0]==d.act),g=GOALS.find(x=>x[0]==d.goal);return {act:a[1],goal:g?g[1]:'',tw:d.tw?`${d.tw} ${unit('w')}`:'',pace:p&&p.kcal!=null?paceWords(p,d):''}}
   return {al:names(d,'allergen')||'None',life:names(d,'religious')||'None',pref:d.pref.join(', ')||'None'}};
 function nChanges(){if(S.form=='vitals')return nFilled();const a=rowWords(S.d),b=rowWords(JSON.parse(S.base));return Object.keys(a).filter(k=>a[k]!=b[k]).length+(S.form=='goal'&&S.d.sw!=JSON.parse(S.base).sw?1:0)}
-const goWord=()=>{const n=nChanges();if(S.form=='vitals')return DIR=='c'&&n?`Save ${n} ${n==1?'measurement':'measurements'}`:'Save vitals';return DIR=='c'&&n?`Save ${n} ${n==1?'change':'changes'}`:S.form=='goal'?'Save goal':'Save profile'};
+const goWord=()=>{if(S.form=='ci')return '';if(S.retry)return 'Try again';const n=nChanges();if(S.form=='vitals')return DIR=='c'&&n?`Save ${n} ${n==1?'measurement':'measurements'}`:'Save vitals';return DIR=='c'&&n?`Save ${n} ${n==1?'change':'changes'}`:S.form=='goal'?'Save goal':'Save profile'};
 function rowSync(){const a=rowWords(S.d),b=rowWords(JSON.parse(S.base)),fresh=S.form=='goal'?!S.F.goal:!S.F.ver;
   Object.keys(a).forEach(k=>{const el=$('#s-'+k);if(!el)return;const now=a[k],was=b[k];
     const more=k=='act'?` · ${ACT.find(x=>x[1]==now)[2].toLowerCase()}`:'',h=!now?'Not set':now==was?esc(now)+more:`<span class="chg">${esc(now)}</span> ${fresh||!was?'new':'was '+esc(was)}`;if(el.innerHTML!=h)el.innerHTML=h})}
@@ -1155,7 +1211,7 @@ function paneSync(cut){const c=$('#card');if(!c)return;const L=$('#cL'),Kn=$('#c
   if(F.dataset.key!==fold){F.dataset.key=fold;F.innerHTML=fold}c.classList.toggle('nofold',!fold)}
 
 function trends(){$$('[data-trend]').forEach(el=>{const W=el.clientWidth;if(!W)return;
-  const v=S.view=='form'&&S.form=='vitals'&&S.d?typed('weight'):null,nw=v!=null?[S.d.date,v/fac('w')]:null,all=[...S.F.weights.filter(w=>!nw||w[0]!=nw[0]),...(nw?[nw]:[])].sort((a,b)=>a[0]-b[0]);
+  const v=el.closest('#card')&&S.view=='form'&&S.form=='vitals'&&S.d?typed('weight'):null,nw=v!=null?[S.d.date,v/fac('w')]:null,all=[...S.F.weights.filter(w=>!nw||w[0]!=nw[0]),...(nw?[nw]:[])].sort((a,b)=>a[0]-b[0]);
   if(all.length<2){el.innerHTML='';el.dataset.key='';return}
   const k=JSON.stringify([W,all,S.lb,S.just]);if(el.dataset.key==k)return;const had=el.dataset.nw;el.dataset.key=k;
   const hot=a=>a===nw||(!nw&&a[0]==S.just),t=x=>un(x).getTime(),t0=t(all[0][0]),t1=t(all.at(-1)[0]),vs=all.map(a=>a[1]),lo=Math.min(...vs),hi=Math.max(...vs),x=d=>8+(W-16)*(t(d)-t0)/(t1-t0||1),y=n=>12+40*(1-(n-lo)/(hi-lo||1));
@@ -1163,7 +1219,7 @@ function trends(){$$('[data-trend]').forEach(el=>{const W=el.clientWidth;if(!W)r
   const id=nw?'f':S.just?'s'+S.just:'';el.dataset.nw=id;if(id&&had!=id&&ready)anim($('.nw',el),[{transform:'scale(0)'},{transform:'scale(1)'}],SP.ui)})}
 
 const pageHTML=()=>`<div class="pg" id="pg"><p class="stand">Stand-in for the client page (S04): only these three parts.</p><div class="pane glass g2">
-  <section class="well" aria-labelledby="pw1"><h3 id="pw1">${ic('scale')}Weight</h3><p class="big" id="pgWb"><span class="roll" id="pgW"></span><small id="pgWs"></small></p><div data-trend></div><button class="qb" data-press="in" data-open="vitals">Record vitals</button></section>
+  <section class="well" aria-labelledby="pw1"><h3 id="pw1">${ic('scale')}Weight</h3><p class="big" id="pgWb"><span class="roll" id="pgW"></span><small id="pgWs"></small></p><div data-trend></div>${B?'<ul class="kv" id="pgM"></ul>':''}<button class="qb" data-press="in" data-open="vitals">Record vitals</button></section>
   <section class="well" aria-labelledby="pw2"><h3 id="pw2">${ic('target')}Goal</h3><p class="big" id="pgKb"><span class="roll" id="pgK"></span><small> kcal a day</small></p><p id="pgG"></p><button class="qb" data-press="in" data-open="goal" id="pgGb"></button></section>
   <section class="well" aria-labelledby="pw3"><h3 id="pw3">${ic('food')}Diet</h3><p id="pgD"></p><p id="pgP"></p><button class="qb" data-press="in" data-open="diet">Edit dietary profile</button></section></div></div>`;
 function pageSync(){const F=S.F,lw=F.last.weight,g=F.goal;if(!$('#pg'))return;
@@ -1175,36 +1231,39 @@ function pageSync(){const F=S.F,lw=F.last.weight,g=F.goal;if(!$('#pg'))return;
   const al=names(F,'allergen'),li=names(F,'religious');
   put($('#pgD'),[al&&`Severe allergy: ${al}`,li,F.pref.length&&`Prefers ${F.pref.join(', ')}`].filter(Boolean).join(' · ')||'Nothing on file.');
   put($('#pgP'),F.plan?`Plan v${F.plan} · <span class="kind ${F.review?'k-flag':'k-clear'}">${ic(F.review?'warn':'check')}${F.review?'Needs review':'Published'}</span>`:'');$('#pgP').hidden=!F.plan;
+  const M=$('#pgM');if(M){const w=F.last.waist,fm=F.last.fat,rows=[w&&['Waist',`${show('waist',w[0])} ${unit('l')} · ${dshort(w[1])}`],w&&!S.noest&&['Body fat, estimated',`about ${Math.round(64-20*HT/w[0]+12)}%`],fm&&[`Body fat, measured ${dshort(fm[1])}`,`${N1.format(fm[0])}%`]].filter(Boolean),h=rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');if(M.dataset.key!=h){const first=M.dataset.key==null;M.dataset.key=h;M.innerHTML=h;if(!first&&ready)anim(M,[{opacity:.3},{opacity:1}],{dur:240})}M.hidden=!rows.length}
   trends()}
 
 const barHTML=()=>`<button type="button" class="qb" data-press="in" data-e="back">Cancel</button><button type="button" class="act a-go go" data-press="in" id="bGo" data-e="save"><span class="sw"></span><span class="gl"><span class="roll" id="goL"></span></span><svg class="i ck" aria-hidden="true"><use href="#i-check"/></svg></button>`;
-function head(){const f=S.view=='form'&&DIR!='b';$('#ttl').textContent=f?TITLE():NAME;$('#bBack').hidden=!f;$('#bBackT').textContent='Back to '+NAME;
+function head(){const f=S.view=='form'&&!SH();$('#ttl').textContent=f?TITLE():NAME;$('#bBack').hidden=!f;$('#bBackT').textContent='Back to '+NAME;
   $('#who').innerHTML=f?`<button class="bk2 glass" data-press="in" data-e="back">${ic('left')}<span>${NAME}</span></button><b class="nm">${NAME}</b>${S.form=='diet'&&S.F.ver?`<span>Version ${S.F.ver}</span>`:''}`:'';
-  app.classList.toggle('focus',S.view=='form');dock.inert=S.view=='form'&&(!mqDesk.matches||DIR=='b')}
+  app.classList.toggle('focus',S.view=='form');dock.inert=S.view=='form'&&(!mqDesk.matches||SH())}
 function build(){head();const f=S.view=='form';
-  if(DIR=='b'||!f){if(!$('#pg'))stage.innerHTML=pageHTML();pageSync()}
+  if(SH()||!f){if(!$('#pg'))stage.innerHTML=pageHTML();pageSync()}
   if(!f){main=bar=null;return}
-  if(DIR=='b'){sh.className='sheet glass g3 form'+(sh.classList.contains('on')?' on':'');sh.innerHTML=`<div class="shead"><h2 id="shT">${TITLE()}</h2><button type="button" class="xb" data-press="in" data-e="back" aria-label="Close">${ic('x')}</button></div><p class="hint">${NAME}${S.form=='diet'&&S.F.ver?` · Version ${S.F.ver}`:''}</p><div class="shb" id="main" tabindex="-1"></div><div class="row2" id="bar"></div>`}
+  if(SH()){sh.className='sheet glass g3 form'+(sh.classList.contains('on')?' on':'');sh.innerHTML=`<div class="shead"><h2 id="shT">${TITLE()}</h2><button type="button" class="xb" data-press="in" data-e="back" aria-label="Close">${ic('x')}</button></div><p class="hint">${NAME}${S.form=='diet'&&S.F.ver?` · Version ${S.F.ver}`:''}</p><div class="shb" id="main" tabindex="-1"></div><div class="row2" id="bar"></div>`}
   else stage.innerHTML=`<div class="deck${DIR=='a'?'':' solo'}" id="deck">${DIR=='a'?paneHTML():''}<div class="lc"><div class="pane glass g2" id="main" tabindex="-1" aria-labelledby="ttl"></div><div class="bar glass g2" id="bar"></div></div></div>`;
-  main=$('#main');bar=$('#bar');main.innerHTML=`<div class="x"><div id="sErr"></div>${formHTML()}</div>`;bar.innerHTML=barHTML();thumbs();markV();sync()}
+  main=$('#main');bar=$('#bar');main.innerHTML=B?`<div class="x">${formHTML()}<div id="sErr"></div></div>`:`<div class="x"><div id="sErr"></div>${formHTML()}</div>`;bar.innerHTML=barHTML();bar.hidden=S.form=='ci';thumbs();markV();sync()}
 function sync(o={}){if(S.view!='form'||!main)return;num($('#goL'),goWord(),!ready);
-  if(S.form=='vitals'){VF.forEach(([k])=>{const m=$('#m-'+k);if(!m)return;const h=DIR=='c'?vSmall(k):vHelp(k);if(m.innerHTML!=h)m.innerHTML=h});banPut($('#vNote'),noteHTML())}
+  if(S.form=='ci')estSync();
+  if(S.form=='vitals'&&B){const m=$('#m-weight');if(m&&!S.err.weight){const [h,c]=wHelp();if(m.innerHTML!=h){m.innerHTML=h;m.dataset.h=h}m.className=c?'hlp c k-overdue':'hlp'}estSync();banPut($('#vNote'),noteHTML())}
+  else if(S.form=='vitals'){VF.forEach(([k])=>{const m=$('#m-'+k);if(!m)return;const h=DIR=='c'?vSmall(k):vHelp(k);if(m.innerHTML!=h)m.innerHTML=h});banPut($('#vNote'),noteHTML())}
   if(S.form=='goal'){goalSync(o.glide,o.cut);if(S.nodob)$('#gH').textContent='Needs a date of birth.';const u=$('#useW'),h=useHTML();if(u.innerHTML!=h)u.innerHTML=h;const bn=$('#ban'),was=bn&&bn.innerHTML;banPut(bn,banHTML());if(bn&&!was&&bn.innerHTML&&ready)bn.scrollIntoView({block:'nearest',behavior:S.rm?'auto':'smooth'})}
   if(S.form=='diet'){const l=$('#alL'),h=alLine();if(l.dataset.key!=h){l.dataset.key=h;l.innerHTML=h}banPut($('#imp'),impactBn())}
   if(DIR=='c'&&S.form!='vitals')rowSync();if(DIR=='a')paneSync(o.cut);trends()}
 const live=sync;
-function rise(){if(S.rm)return;$$('.res,#main,#bar,#pg',DIR=='b'&&S.view=='form'?sh:stage).filter(c=>c.getClientRects().length).forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*40}))}
+function rise(){if(S.rm)return;$$('.res,#main,#bar,#pg',SH()&&S.view=='form'?sh:stage).filter(c=>c.getClientRects().length).forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{...SP.layout,delay:i*40}))}
 const openSh=()=>{sh.classList.add('on');body.classList.add('open');app.inert=true};
 const closeSh=()=>{sh.classList.remove('on');body.classList.toggle('open',sh2.classList.contains('on'));app.inert=false};
-function load(ms){clearTimeout(load.t);S.mode='loading';S.view='form';ready=false;initD();build();if(DIR=='b')openSh();const h=host();h.classList.remove('failed');h.classList.add('loading');h.setAttribute('aria-busy','true');main.inert=true;bar.inert=true;scroll.scrollTop=0;if(ms!=null)load.t=setTimeout(enter,ms);syncProto()}
-function enter(){clearTimeout(load.t);S.mode='ok';const h=host();h.classList.remove('loading','failed');h.removeAttribute('aria-busy');build();main.inert=false;bar.inert=false;ready=true;rise();requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));if(DIR=='b')setTimeout(()=>{const x=$('.xb',sh);x&&x.focus({preventScroll:true})},60);syncProto()}
+function load(ms){clearTimeout(load.t);S.mode='loading';S.view='form';ready=false;initD();build();if(SH())openSh();const h=host();h.classList.remove('failed');h.classList.add('loading');h.setAttribute('aria-busy','true');main.inert=true;bar.inert=true;scroll.scrollTop=0;if(ms!=null)load.t=setTimeout(enter,ms);syncProto()}
+function enter(){clearTimeout(load.t);S.mode='ok';const h=host();h.classList.remove('loading','failed');h.removeAttribute('aria-busy');build();main.inert=false;bar.inert=false;ready=true;rise();requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));if(SH())setTimeout(()=>{const x=$('#i-weight')||$$('button,input',main).find(b=>b.tabIndex!=-1&&b.getClientRects().length);x&&x.focus({preventScroll:true})},60);syncProto()}
 function fail(){clearTimeout(load.t);S.mode='error';ready=false;const h=host();h.classList.remove('loading');h.classList.add('failed');h.removeAttribute('aria-busy');main.inert=false;
   main.innerHTML=`<div class="empty flow on" role="alert"><span class="e-ic glass g1">${ic('alert')}</span><h2>Could not load ${THING()}</h2><p>Check your connection, then try again.</p><button class="btn2" data-press="in" data-e="retry">Try again</button></div>`;syncProto()}
-function reform(){clearTimeout(load.t);S.mode='ok';S.view='form';const h=host();h.classList.remove('loading','failed');build();main.inert=false;bar.inert=false;if(DIR=='b')openSh();ready=true;requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));syncProto()}
+function reform(){clearTimeout(load.t);S.mode='ok';S.view='form';const h=host();h.classList.remove('loading','failed');build();main.inert=false;bar.inert=false;if(SH())openSh();ready=true;requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));syncProto()}
 function openForm(f,mut){S.form=f;if(mut){S.view='form';initD();mut(S.d);reform()}else load(T(450))}
-function leave(t){clearTimeout(load.t);const was=S.form;S.view='page';S.mode='ok';if(DIR=='b')closeSh();else stage.innerHTML='';host().classList.remove('loading','failed');ready=DIR=='b';build();ready=true;if(DIR!='b'){scroll.scrollTop=0;rise()}
+function leave(t){clearTimeout(load.t);const was=S.form;S.view='page';S.mode='ok';if(SH())closeSh();else stage.innerHTML='';host().classList.remove('loading','failed');ready=SH();build();ready=true;if(!SH()){scroll.scrollTop=0;rise()}
   if(t)toast(...t);const b=$(`[data-open=${was}]`);b&&setTimeout(()=>b.focus({preventScroll:true}),60);syncProto()}
-function back(){if(S.view!='form')return;if(S.mode!='ok'||!dirty())return leave();const n=nFilled();
+function back(){if(S.view!='form')return;if(S.mode!='ok'||!dirty()||S.form=='ci')return leave();const n=nFilled();
   confirmDlg('Discard changes?',S.form=='vitals'?`${n?`${n} ${n==1?'measurement':'measurements'}`:'The date'} for ${FIRST} will not be saved.`:`The changes to ${THING()} will not be saved.`,'Discard','Keep editing',()=>leave(),()=>{})}
 
 function clearErr(k){if(!S.err[k])return;delete S.err[k];const m=$('#m-'+k);if(m){m.className='hlp';m.innerHTML=m.dataset.h||''}const f=$('#f-'+k);f&&f.classList.remove('bad');const i=$('#i-'+k);i&&i.removeAttribute('aria-invalid')}
@@ -1212,15 +1271,20 @@ function setErr(k,t){S.err[k]=t;const m=$('#m-'+k);if(m){m.className='msg in';m.
 function checkV(){const bad={};VF.forEach(([k,lab,kind,lo,hi])=>{const s=String(S.d[k]).trim();if(!s)return;const v=P(s),f=fac(kind);if(v==null||!isFinite(v))bad[k]=`${lab} needs a number.`;else if(v<lo*f||v>hi*f)bad[k]=`${lab} must be between ${Math.ceil(lo*f)} and ${Math.floor(hi*f)} ${unit(kind)}.`});return bad}
 function markV(){if(S.form!='vitals'||!main)return;GRP.forEach(([id,,,ks])=>{const m=$('#e-'+id),t=ks.filter(k=>S.bad[k]).map(k=>S.bad[k]).join(' ');if(m){const h=t?errHTML(t):'';if(m.innerHTML!=h){m.innerHTML=h;m.classList.toggle('in',!!t)}}
   ks.forEach(k=>{const f=$('#f-'+k),i=$('#i-'+k);f&&f.classList.toggle('bad',!!S.bad[k]);i&&i.toggleAttribute('aria-invalid',!!S.bad[k])})})}
-function formErr(t,x,el){$('#sErr').innerHTML=`<p class="alert" role="alert" tabindex="-1">${ic('warn')}<span><b>${t}</b>${x}</span></p>`;const a=$('#sErr .alert');a.scrollIntoView({block:'nearest'});(el||a).focus()}
+function formErr(t,x,el){$('#sErr').innerHTML=`<p class="alert" role="alert" tabindex="-1">${ic('warn')}<span><b>${t}</b>${x}</span></p>`;const a=$('#sErr .alert');setTimeout(()=>a.isConnected&&$('#sErr').scrollIntoView({block:'nearest',behavior:S.rm?'auto':'smooth'}),B?T(300):0);(el||a).focus({preventScroll:B})}
+function setSec(id){S.sec=S.sec==id?null:id;['meas','heart'].forEach(x=>{const a=$('#r-'+x);if(!a)return;const on=S.sec==x;a.classList.toggle('on',on);$('.ah',a).setAttribute('aria-expanded',on)});if(S.sec)setTimeout(()=>{const a=$('#r-'+S.sec);a&&a.scrollIntoView({block:'nearest',behavior:S.rm?'auto':'smooth'})},T(260))}
 const openRow=id=>{const a=$('#r-'+id)||(id=='meas'&&$('#h-meas').closest('.ai'));if(a&&!a.classList.contains('on')){a.classList.add('on');$('.ah',a).setAttribute('aria-expanded','true');if(id=='meas')S.meas=true;setTimeout(thumbs,0)}};
 function save(){const b=$('#bGo');if(!b||S.mode!='ok'||b.classList.contains('busy')||b.classList.contains('ok'))return;$('#sErr').innerHTML='';
-  if(S.form=='vitals'){S.bad=checkV();markV();sync();const k=(VF.find(([k])=>S.bad[k])||[])[0];
+  if(S.form=='ci')return;
+  if(S.form=='vitals'&&B){Object.keys(S.err).forEach(clearErr);const e=checkB(),ks=Object.keys(e);ks.forEach(k=>setErr(k,e[k]));
+    if(ks.length){const so=x=>MEASB.includes(x)?'meas':INT[x]?'heart':null,k=ks[0],opt=ks.find(so),sec=so(k)||(!S.sec&&opt?so(opt):null);if(sec&&S.sec!=sec)setSec(sec);say((ks.length>1?`${ks.length} problems. `:'')+ks.map(x=>e[x]).join('. '));setTimeout(()=>{const i=$('#i-'+k);i.focus({preventScroll:true});i.scrollIntoView({block:'center',behavior:S.rm?'auto':'smooth'})},sec?T(120):0);return}
+    if(!nFilled())return formErr('Enter at least one measurement','Fill in only what was measured.',$('#i-weight'))}
+  else if(S.form=='vitals'){S.bad=checkV();markV();sync();const k=(VF.find(([k])=>S.bad[k])||[])[0];
     if(k){if(GRP[1][3].some(x=>S.bad[x]))openRow('meas');say(Object.values(S.bad).join(' '));setTimeout(()=>$('#i-'+k).focus(),0);return}
     if(!nFilled())return formErr('Enter at least one measurement','Fill in only what was measured.',$('#i-weight'))}
   if(S.form=='goal'){const lim=`between ${Math.ceil(20*fac('w'))} and ${Math.floor(400*fac('w'))} ${unit('w')}`,ok=s=>{const n=kgOf(s);return n!=null&&n>=20&&n<=400};
     Object.keys(S.err).forEach(clearErr);if(!S.d.goal)setErr('goal','Choose a goal');if(!ok(S.d.tw))setErr('tw',`Enter a target weight ${lim}`);if(S.chgw&&!ok(S.d.sw))setErr('sw',`Enter a start weight ${lim}`);
-    const k=Object.keys(S.err)[0];if(k){openRow(k);if(S.err.goal&&S.err.tw)openRow('goal');say(Object.values(S.err).join('. '));setTimeout(()=>{const i=k=='goal'?$('#g-goal button'):$('#i-'+k);i&&i.focus()},0);return}
+    const k=Object.keys(S.err)[0];if(k){openRow(k);if(S.err.goal&&S.err.tw)openRow('goal');say((Object.keys(S.err).length>1?`${Object.keys(S.err).length} problems. `:'')+Object.values(S.err).join('. '));setTimeout(()=>{const i=k=='goal'?$('#g-goal button'):$('#i-'+k);i&&i.focus()},0);return}
     if(S.nodob)return formErr('A goal needs a date of birth',`Add ${FIRST}'s date of birth, then set the goal.`)}
   if(S.form!='vitals'&&!dirty())return leave();
   if(S.form=='diet'){const im=impact(),n=im.rows.length;if(im.flag)return confirmDlg(`Hold plan v${im.plan} for review?`,`${n} ${n==1?'food':'foods'} in the published plan ${n==1?'has':'have'} ${im.names.join(' or ')}. Saving moves the plan to Needs review until ${n==1?'it changes':'they change'}.`,'Save and hold','Keep editing',commit,()=>{})}
@@ -1229,10 +1293,11 @@ function apply(){const F=S.F,d=S.d;
   if(S.form=='vitals'){VF.forEach(([k,,kind])=>{const v=typed(k);if(v==null)return;const m=v/fac(kind);if(!F.last[k]||d.date>=F.last[k][1])F.last[k]=[m,d.date];if(k=='weight'){F.weights=[...F.weights.filter(w=>w[0]!=d.date),[d.date,m]].sort((a,b)=>a[0]-b[0]);S.just=d.date}});return [`Vitals saved for ${FIRST}`]}
   if(S.form=='goal'){F.act=d.act;F.goal={goal:d.goal,rate:d.rate,kcal:d.kcal,tw:kgOf(d.tw)};return [`Goal saved for ${FIRST}`]}
   const im=impact();F.diet=[...d.diet];F.pref=[...d.pref];F.ver++;if(im.flag)F.review=true;return im.flag?['Dietary profile saved',`Plan v${F.plan} now needs review`,'warn']:['Dietary profile saved']}
-function commit(){const b=$('#bGo');b.classList.add('busy');b.setAttribute('aria-busy','true');main.inert=true;say('Saving');
+function commit(){const b=$('#bGo');S.retry=false;$('#sErr').innerHTML='';if(B)num($('#goL'),'Saving…');b.classList.add('busy');b.setAttribute('aria-busy','true');main.inert=true;say('Saving');
   clearTimeout(load.t);load.t=setTimeout(()=>{main.inert=false;b.classList.remove('busy');b.removeAttribute('aria-busy');
-    if(S.refuse&&S.form=='goal')return formErr('Calories cannot support the minimum macros','The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.');
-    if(S.savefail)return formErr('Could not save','Check your connection, then try again. Nothing here was lost.');
+    if(S.refuse&&S.form=='goal'){if(B)num($('#goL'),goWord());return formErr('Calories cannot support the minimum macros','The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.')}
+    if(S.savefail){if(!B)return formErr('Could not save','Check your connection, then try again. Nothing here was lost.');S.retry=true;num($('#goL'),'Try again');return formErr(`${S.form=='vitals'?'The vitals weren’t':S.form=='goal'?'The goal wasn’t':'The dietary profile wasn’t'} saved.`,'The connection dropped. Everything you entered is still here.',b)}
+    if(B)num($('#goL'),goWord());
     b.classList.add('ok');say('Saved');const t=apply();load.t=setTimeout(()=>leave(t),T(S.rm?200:700))},T(S.slowsave?3000:900))}
 
 const foodRows=q=>{const hit=FOODS.filter(f=>f.toLowerCase().includes(q.trim().toLowerCase()));return hit.length?hit.map(f=>{const on=S.d.pref.includes(f);return `<button type="button" class="mi" data-press="in" data-food="${esc(f)}" aria-pressed="${on}"><span style="flex:1;min-width:0">${esc(f)}</span>${on?ic('check')+'<span class="fa">Added</span>':'<span class="fa">Add</span>'}</button>`}).join(''):`<p class="jnote" style="padding:12px">No food matches "${esc(q.trim())}".</p>`};
@@ -1249,7 +1314,7 @@ function closeDlg(stay){body.classList.remove('dopen');app.inert=false;if(stay&&
 $('#dlg').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;closeDlg();(b.dataset.d=='yes'?dlgYes:dlgNo)()});
 $('#scrim2').onclick=()=>closeDlg(true);
 const rmNow=()=>S.rm;
-function calClosed(){body.classList.remove('cald');const on=sh.classList.contains('on')||sh2.classList.contains('on');body.classList.toggle('open',on);col.inert=false;app.inert=on;dock.inert=S.view=='form'&&(!mqDesk.matches||DIR=='b')}
+function calClosed(){body.classList.remove('cald');const on=sh.classList.contains('on')||sh2.classList.contains('on');body.classList.toggle('open',on);col.inert=false;app.inert=on;dock.inert=S.view=='form'&&(!mqDesk.matches||SH())}
 function onDate(k){S.d.date=k;const f=$('#dob');f.dataset.k=k;$('#v-date').textContent=short(un(k));$('#m-date').textContent=dateWords(k);live()}
 const CAL=(()=>{const cal=$('#cal');let fld=null;const S={open:false,view:'days',y:2026,m:11,sel:null,foc:0,err:'',ysEnd:0,get rm(){return rmNow()}};
 const MAX=TODAY,MIN=mk(2021,11,20),MINY=2021,MAXY=2026,ym=(y,m)=>y*12+m,YM0=ym(2021,11),YM1=ym(2026,11);
@@ -1316,7 +1381,8 @@ document.addEventListener('click',e=>{const t=e.target;let b;
     $$('button',b.parentNode).forEach(x=>x.setAttribute('aria-pressed',x==b));thumb(b.parentNode);clearErr(k);live({glide:1});return}
   if(b=t.closest('.adh button'))return setAct(b.dataset.v);
   if(b=t.closest('[data-chip]')){const l=S.d[b.dataset.chip],c=b.dataset.c,i=l.indexOf(c);i<0?l.push(c):l.splice(i,1);b.setAttribute('aria-pressed',i<0);if(b.dataset.chip=='pref'){$('#prefC').innerHTML=prefChips();const n=$('#bAddFood');n&&n.focus({preventScroll:true})}live();return}
-  if(b=t.closest('.ah')){const a=b.closest('.ai'),on=!a.classList.contains('on');a.classList.toggle('on',on);b.setAttribute('aria-expanded',on);if(b.id=='h-meas')S.meas=on;if(on)setTimeout(thumbs,0);return}
+  if(b=t.closest('[data-sec]'))return setSec(b.dataset.sec);
+  if(b=t.closest('.ah')){if(b.disabled)return;const a=b.closest('.ai'),on=!a.classList.contains('on');a.classList.toggle('on',on);b.setAttribute('aria-expanded',on);if(b.id=='h-meas')S.meas=on;if(on)setTimeout(thumbs,0);return}
   if(!(b=t.closest('[data-e]')))return;const k=b.dataset.e;
   if(k=='back')back();if(k=='save')save();if(k=='retry')load(T(700));
   if(k=='more'){S.open=!S.open;$('#card').classList.toggle('open',S.open);b.setAttribute('aria-expanded',S.open);b.setAttribute('aria-label',S.open?'Show less':'Show more');setTimeout(trends,0)}
@@ -1327,15 +1393,15 @@ document.addEventListener('click',e=>{const t=e.target;let b;
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
   if(t.id=='i-kcal'){S.d.kcal=+t.value;live({cut:1});return}
   if(t.id=='i-fq'){$('#fres').innerHTML=foodRows(t.value);return}
-  if(!k||!main||!main.contains(t))return;S.d[k]=t.value;if(S.form=='vitals'){if(S.bad[k]){delete S.bad[k];markV()}}else clearErr(k);live()});
-document.addEventListener('keydown',e=>{const t=e.target,dl=body.classList.contains('dopen'),fs=sh2.classList.contains('on'),bs=DIR=='b'&&sh.classList.contains('on');
+  if(!k||!main||!main.contains(t))return;S.d[k]=t.value;S.retry=false;if(S.form=='vitals'&&!B){if(S.bad[k]){delete S.bad[k];markV()}}else{clearErr(k);if(k=='sys'||k=='dia'){clearErr('sys');clearErr('dia')}}live()});
+document.addEventListener('keydown',e=>{const t=e.target,dl=body.classList.contains('dopen'),fs=sh2.classList.contains('on'),bs=SH()&&sh.classList.contains('on');
   if(CAL.S.open)return;
   if(e.key=='Escape'){if(dl)closeDlg(true);else if(fs)foodDone();else if(bs)back();else if(!$('#pp').hidden)$('#proto>button').click();return}
   if(e.key=='Tab'&&(dl||fs||bs)){const f=$$('button,input',dl?$('#dlg'):fs?sh2:sh).filter(x=>x.tabIndex!=-1&&!x.closest('[inert]')&&x.getClientRects().length),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();return}
   if(e.key=='Enter'&&t.matches&&t.matches('#main input:not([type=range])')){e.preventDefault();const f=$$('#main input:not([type=range])').filter(x=>x.getClientRects().length&&x.offsetHeight>0&&!x.closest('.ai:not(.on) .ab')),n=f[f.indexOf(t)+1];n?n.focus():save();return}
   const b=t.closest&&t.closest('.adh button');if(b){const i=ACT.findIndex(x=>x[0]==S.d.act),d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
     if(d){e.preventDefault();setAct(ACT[Math.min(4,Math.max(0,i+d))][0],true)}if(e.key=='Home'){e.preventDefault();setAct(ACT[0][0],true)}if(e.key=='End'){e.preventDefault();setAct(ACT[4][0],true)}}});
-$('#scrim').addEventListener('click',()=>{if(CAL.S.open)return CAL.close();if(sh2.classList.contains('on'))return foodDone();if(DIR=='b')back()});
+$('#scrim').addEventListener('click',()=>{if(CAL.S.open)return CAL.close();if(sh2.classList.contains('on'))return foodDone();if(SH())back()});
 scroll.addEventListener('scroll',()=>{const j=$('#card');if(j)j.classList.toggle('stuck',scroll.scrollTop>4&&!mqDesk.matches)},{passive:true});
 dock.addEventListener('click',e=>{if(e.target.closest('button')&&S.view=='form')back()});
 const unpress=()=>$$('.pressed').forEach(el=>el.classList.remove('pressed'));
@@ -1358,10 +1424,10 @@ $('#time').addEventListener('input',e=>{hour=+e.target.value;sky()});
 const theme=()=>{root.dataset.theme=S.pref};
 $('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)};
 function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());
-  const on={loading:S.mode=='loading',error:S.mode=='error',savefail:S.savefail,slowsave:S.slowsave,lb:S.lb,first:!S.F.last.weight,nogoal:!S.F.goal,floor:S.form=='goal'&&S.d&&S.d.kcal==1000,beyond:S.form=='goal'&&S.d&&S.d.kcal==1300,refuse:S.refuse,nodob:S.nodob,med:S.med,nodiet:!S.F.ver,noplan:!S.F.plan,slow:S.slow,rm:S.rm};
+  const on={noest:S.noest,kb:S.kb,loading:S.mode=='loading',error:S.mode=='error',savefail:S.savefail,slowsave:S.slowsave,lb:S.lb,first:!S.F.last.weight,nogoal:!S.F.goal,floor:S.form=='goal'&&S.d&&S.d.kcal==1000,beyond:S.form=='goal'&&S.d&&S.d.kcal==1300,refuse:S.refuse,nodob:S.nodob,med:S.med,nodiet:!S.F.ver,noplan:!S.F.plan,slow:S.slow,rm:S.rm};
   for(const k in on)$(`[data-p=${k}]`).setAttribute('aria-pressed',!!on[k]);
-  $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=goal]').textContent='Goal: '+((GOALS.find(x=>S.form=='goal'&&S.d&&x[0]==S.d.goal)||[0,'next'])[1])}
-const FILL={vitals:d=>{const f=(k,m)=>d[k]=String(r1(m*fac(vf(k)[2])));f('weight',77.4);f('fat',30.2);f('waist',84.5);f('hr',68)},
+  $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=pw]').textContent='Panel width: '+S.pw;$('[data-p=goal]').textContent='Goal: '+((GOALS.find(x=>S.form=='goal'&&S.d&&x[0]==S.d.goal)||[0,'next'])[1])}
+const FILL={vitals:d=>{const f=(k,m)=>d[k]=String(r1(m*fac(vf(k)[2])));f('weight',77.4);if(!B)f('fat',30.2);f('waist',84.5);f('hr',68);if(B)S.sec='heart'},
   goal:d=>{if(!d.goal){d.goal='LOSE';d.tw=String(r1(68*fac('w')))}else{d.act='1.55';d.rate='CONSERVATIVE';d.kcal=null}},
   diet:d=>{d.diet.includes('religious:no_beef')||d.diet.push('religious:no_beef');d.pref.includes('Oats')||d.pref.push('Oats')}};
 function mutate(f,fn){if(S.view!='form'||S.form!=f||S.mode!='ok'){S.form=f;S.view='form';initD()}fn(S.d);reform()}
@@ -1370,7 +1436,7 @@ $('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{data
   if(p.startsWith('f-'))openForm(p.slice(2));
   if(p=='page')leave();
   if(p=='fill')mutate(S.view=='form'?S.form:'vitals',FILL[S.view=='form'?S.form:'vitals']);
-  if(p=='invalid'){const f=S.view=='form'&&S.form!='diet'?S.form:'vitals';mutate(f,d=>{if(f=='vitals'){d.weight='7';d.fat='95';d.hr='abc'}else{d.tw='5'}});save()}
+  if(p=='invalid'){const f=S.view=='form'&&S.form!='diet'?S.form:'vitals';mutate(f,d=>{if(f=='vitals'){d.weight='7';if(B){d.sys='120';d.hr='61.5'}else{d.fat='95';d.hr='abc'}}else{d.tw='5'}});save()}
   if(p=='save'){if(S.view!='form')mutate('vitals',FILL.vitals);save()}
   if(p=='savefail')S.savefail=!S.savefail;if(p=='slowsave')S.slowsave=!S.slowsave;
   if(p=='leave'){if(S.view!='form'||!dirty())mutate(S.view=='form'?S.form:'vitals',FILL[S.view=='form'?S.form:'vitals']);back()}
@@ -1390,14 +1456,18 @@ $('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{data
   if(p=='milk')mutate('diet',d=>{d.diet.includes('allergen:milk')||d.diet.push('allergen:milk')});
   if(p=='noplan'){F.plan=F.plan?null:3;S.view=='form'&&S.form=='diet'?mutate('diet',()=>{}):openForm('diet',()=>{})}
   if(p=='food'){if(S.view!='form'||S.form!='diet')openForm('diet',()=>{});foodSheet()}
+  if(p=='pw'){S.pw=S.pw==480?440:480;root.style.setProperty('--pw',S.pw+'px')}
+  if(p=='noest'){S.noest=!S.noest;S.view=='form'?mutate(S.form,()=>{}):(stage.innerHTML='',build())}
+  if(p=='ci')openForm('ci',()=>{});
+  if(p=='kb'){S.kb=!S.kb;root.style.setProperty('--kb',S.kb?'291px':'0px')}
   if(p=='slow')S.slow=!S.slow;if(p=='rm')S.rm=!S.rm;
   if(p=='reset'){const pr=S.pref;S=fresh();S.pref=pr;theme();sh2.classList.remove('on');closeSh();closeDlg();$('#toast').classList.remove('on');stage.innerHTML='';load(T(600))}
   syncProto()});
 
 const Q=new URLSearchParams(location.search);
-const fresh=()=>({form:['vitals','goal','diet'].includes(Q.get('form'))?Q.get('form'):'vitals',mode:'loading',view:'form',d:null,base:'',err:{},bad:{},F:file0(),lb:false,nodob:false,med:false,refuse:false,savefail:false,slowsave:false,chgw:false,meas:false,open:false,just:0,pref:Q.get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+const fresh=()=>({form:['vitals','goal','diet'].includes(Q.get('form'))?Q.get('form'):'vitals',mode:'loading',view:'form',d:null,base:'',err:{},bad:{},F:file0(),lb:false,nodob:false,med:false,noest:false,kb:false,pw:480,sec:null,retry:false,refuse:false,savefail:false,slowsave:false,chgw:false,meas:false,open:false,just:0,pref:Q.get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
 function seatDock(){if(mqDesk.matches)$('.brand').after(dock);else app.append(dock);thumb(dock)}
-mqDesk.addEventListener('change',()=>{seatDock();if(S.mode=='ok'){const v=S.view;if(v=='form'){const d=S.d,b=S.base;reform();S.d=d;S.base=b;reform()}else{stage.innerHTML='';build()}}});
+mqDesk.addEventListener('change',()=>{seatDock();if(B&&!SH()){closeSh();sh.innerHTML=''}if(B)stage.innerHTML='';if(S.mode=='ok'){const v=S.view;if(v=='form'){const d=S.d,b=S.base;reform();S.d=d;S.base=b;reform()}else{stage.innerHTML='';build()}}});
 S=fresh();theme();seatDock();sky();
 function relayout(){app.classList.add('no-t');$$('.seg').forEach(s=>s.classList.add('no-t'));sky();thumbs();trends();requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')))}
 addEventListener('resize',relayout);
