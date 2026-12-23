@@ -221,6 +221,7 @@ describe('the meal naming instructions', () => {
     expect(page()).not.toContain('Nothing in the wording changed');
     await type('<p><b>Mine.</b></p>');
     await vi.waitFor(() => expect(button('Save')).toBeDefined(), 3000);
+    await settle();
     server.put.mockResolvedValue(saved(5, '<p><b>Mine.</b></p>', { changed: false }));
     await press('Save');
     expect(page()).toContain('Nothing in the wording changed');
