@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
 import { PlanDeckAddSheet } from './plan-deck-add-sheet';
@@ -57,7 +57,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
               <View>
                 <GdIcon name="alert" use="kind" color="currentColor" />
               </View>
-              <span>{m.safety}</span>
+              <Text>{m.safety}</Text>
             </View>
           )}
           <View
