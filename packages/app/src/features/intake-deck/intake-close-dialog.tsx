@@ -55,7 +55,7 @@ export const IntakeCloseDialog = ({
               aria-busy={leaving.busy === 'discard'}
               onClick={leaving.discard}
             >
-              Discard draft
+              {leaving.busy === 'discard' ? 'Discarding…' : 'Discard draft'}
             </button>
           </span>
         </View>

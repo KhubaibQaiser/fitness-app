@@ -84,6 +84,7 @@ export const useIntakeLeave = ({
       leave();
     },
     stay: () => {
+      if (busy === 'discard') return;
       if (busy === 'keep') {
         saving.stayed();
         setBusy(null);
