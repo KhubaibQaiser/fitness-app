@@ -1,13 +1,15 @@
-# S10 guides and the meal naming instructions: directions, not approved
+# S10 guides and the meal naming instructions
 
-Moving prototypes for three screens that had no Glass Deck design: the two guides ("How targets work", `/tools/targets`; "How meals are planned", `/tools/meals`) and the meal naming instructions (`/settings/meal-planner`). Drawn for the owner to pick from. Nothing here is the design until he approves a direction; then the chosen file becomes `prototype.html` with its `design.md`.
+**Approved 2026-12-23.** The guides: [`prototype.html`](prototype.html) with [`design.md`](design.md), direction 2, "One example, followed through" (O493). The meal naming instructions: [`../meal-instructions/prototype.html`](../meal-instructions/prototype.html) with [`../meal-instructions/design.md`](../meal-instructions/design.md), direction 2, "One field" (O494). Each approved file is a byte-for-byte copy of its `2/prototype.html`. The page name, "No changes to save" and the body fat line are kept as drawn (O495).
 
-| Screen                   | Direction                              | File                                                                             |
-| ------------------------ | -------------------------------------- | -------------------------------------------------------------------------------- |
-| Guides (both, as a pair) | 1. The article and its contents        | [`1/prototype.html`](1/prototype.html)                                           |
-| Guides (both, as a pair) | 2. One example, followed through       | [`2/prototype.html`](2/prototype.html)                                           |
-| Meal naming instructions | 1. Write and preview                   | [`../meal-instructions/1/prototype.html`](../meal-instructions/1/prototype.html) |
-| Meal naming instructions | 2. One field that shows the formatting | [`../meal-instructions/2/prototype.html`](../meal-instructions/2/prototype.html) |
+The numbered folders are kept for the record. **`1/` in each folder was not picked and is not the design.**
+
+| Screen                   | Direction                              | File                                                                             | Outcome    |
+| ------------------------ | -------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
+| Guides (both, as a pair) | 1. The article and its contents        | [`1/prototype.html`](1/prototype.html)                                           | Not picked |
+| Guides (both, as a pair) | 2. One example, followed through       | [`2/prototype.html`](2/prototype.html)                                           | Approved   |
+| Meal naming instructions | 1. Write and preview                   | [`../meal-instructions/1/prototype.html`](../meal-instructions/1/prototype.html) | Not picked |
+| Meal naming instructions | 2. One field that shows the formatting | [`../meal-instructions/2/prototype.html`](../meal-instructions/2/prototype.html) | Approved   |
 
 Each file is self-contained. Open it in a browser; the dashed "proto" tab holds the states. `?theme=dark` opens dark, `?g=meals` opens the meals guide, `?at=entry` opens where the screen is reached from, and a guide opens on a section from its anchor (`1/prototype.html#goal`).
 
@@ -35,6 +37,6 @@ On `main`, Save works while the saved text is still loading, which can replace a
 - **Direction 1** keeps the text as it is stored (the small markdown subset) with four insert buttons and a live preview: beside the field on desktop, behind a Write and Preview switch on a phone.
 - **Direction 2** is one rich text field (the client page's note field) with Bold, Italic, Heading and Bulleted list, and no preview. What is saved is the same markdown subset.
 
-## Not decided here
+## Still open
 
-Listed in the pull request: the page's name, whether the guide keeps the body fat branch now that body fat is not typed, the example client, the words changed from the shipped guide, and what Save does with nothing changed.
+Each design doc ends with its numbered open points. The largest: the instructions field's stored form needs a server change the owner approves first (`../meal-instructions/design.md`, open point 1).
