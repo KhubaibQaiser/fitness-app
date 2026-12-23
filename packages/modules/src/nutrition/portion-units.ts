@@ -55,6 +55,7 @@ export const portionForKcal = (unit: PortionUnit, kcalPer100g: number, kcal: num
     kcalPer100g <= ENERGY_FREE_KCAL_PER_100G
       ? 1
       : Math.max(1, Math.round((kcal * 100) / (kcalPer100g * stepGrams)));
-  const steps = Math.min(closest, Math.floor(MAX_PORTION_GRAMS / stepGrams));
-  return round(Math.min(steps * unit.step, unit.max ?? Infinity) * unit.grams, 1);
+  const steps = Math.max(1, Math.min(closest, Math.floor(MAX_PORTION_GRAMS / stepGrams)));
+  const grams = Math.min(steps * unit.step, unit.max ?? Infinity) * unit.grams;
+  return round(Math.min(grams, MAX_PORTION_GRAMS), 1);
 };

@@ -83,6 +83,12 @@ describe('portionForKcal', () => {
     expect(portionForKcal(portionUnitOf(undefined, null), 15, 900)).toBe(MAX_PORTION_GRAMS);
     expect(portionForKcal(portionUnitOf({ name: 'cup', grams: 235 }, null), 15, 900)).toBe(2996.3);
   });
+
+  it('gives the largest portion a plan takes when one step is heavier', () => {
+    const pot = portionUnitOf({ name: 'pot', grams: 3500 }, null);
+    expect(portionForKcal(pot, 60, 500)).toBe(MAX_PORTION_GRAMS);
+    expect(portionForKcal(pot, 2, 500)).toBe(MAX_PORTION_GRAMS);
+  });
 });
 
 describe('amountIn', () => {
