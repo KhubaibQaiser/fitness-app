@@ -1,6 +1,8 @@
 import { z } from '@hono/zod-openapi';
 import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
+  isMeasuredAtInRange,
+  isSignedAtInRange,
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
   ROSTER_PLAN_STATUSES,
@@ -25,7 +27,9 @@ export const macroTargetsSchema = z.object({
 
 const clientIntakeObject = z.object({
   signaturePngBase64: z.string().min(40).max(2_000_000),
-  signedAt: z.string().min(1).max(64),
+  signedAt: z.iso
+    .datetime({ offset: true, abort: true })
+    .refine(isSignedAtInRange, 'Must be at most 24 hours ahead and at most 1 year ago'),
   heightDisplayUnit: z.enum(['cm', 'ft_in']).optional(),
 });
 
@@ -246,7 +250,10 @@ export const intakeDraftList = z
   .openapi('IntakeDraftList', { description: "The signed-in coach's drafts, newest save first." });
 
 export const recordVitalsBody = z.object({
-  recordedAt: z.iso.datetime({ offset: true }).optional(),
+  recordedAt: z.iso
+    .datetime({ offset: true, abort: true })
+    .refine(isMeasuredAtInRange, 'Must be at most 5 minutes ahead and at most 10 years ago')
+    .optional(),
   weightKg: z.number().min(20).max(400).optional(),
   bodyFatPct: z.number().min(2).max(70).optional(),
   muscleMassKg: z.number().min(5).max(120).optional(),

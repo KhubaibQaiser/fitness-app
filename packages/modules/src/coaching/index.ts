@@ -3,6 +3,7 @@ export * from './checkins';
 export * from './client-scope';
 export * from './clients';
 export * from './credentials';
+export * from './date-limits';
 export * from './goals';
 export * from './intake-drafts';
 export * from './note-body';
