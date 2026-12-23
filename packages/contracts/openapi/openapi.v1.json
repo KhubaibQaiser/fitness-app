@@ -6031,7 +6031,7 @@
         },
         "responses": {
           "200": {
-            "description": "Published plan",
+            "description": "Published plan. The client's drafts with a lower version are closed.",
             "content": {
               "application/json": {
                 "schema": {
