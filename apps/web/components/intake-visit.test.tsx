@@ -1753,9 +1753,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     server.answer = offline;
     await press(() => reply());
     expect(refused).not.toHaveBeenCalled();
-    expect(warned()).toEqual([
-      'The server did not answer, so Sara Ahmed may already be added. If they are not in Clients, open New client to try again.',
-    ]);
+    expect(warned()).toEqual([MAY_BE]);
     server.answer = () => 200;
     await visit('/clients/new');
     expect(shown.values.name).toBe('Sara Ahmed');

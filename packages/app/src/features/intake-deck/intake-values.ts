@@ -110,3 +110,5 @@ export const intakeCalled = (name: string): string => name.trim() || 'This intak
 export const INTAKE_DRAFT_GONE =
   'This draft is no longer here. It was discarded, or it is more than 30 days old.';
 export const INTAKE_WARNING_MS = 8_000;
+export const intakeMayBeAdded = (name: string) =>
+  `${intakeCalled(name)} may already be added. Check Clients before you start again.`;
