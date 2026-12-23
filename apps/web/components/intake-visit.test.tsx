@@ -50,6 +50,8 @@ const { useIntakeScreen } =
 const { useIntakeVisit } =
   await import('../../../packages/app/src/features/intake-deck/use-intake-visit');
 
+const { askForNewIntake } =
+  await import('../../../packages/app/src/features/intake-deck/intake-new-asked');
 const { setSessionPresence } =
   await import('../../../packages/app/src/features/shell/session-presence');
 const { shouldRetryQuery } = await import('../../../packages/app/src/provider/retry-query');
@@ -1764,6 +1766,116 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await arrive();
     expect(server.clients).toHaveLength(1);
     expect(address()).toBe('/clients/d1');
+  });
+
+  const startNew = async () => {
+    act(() => askForNewIntake());
+    await visit('/clients/new');
+  };
+  const createThenLeave = async (reply: 'lose reply' | 'drop', then: typeof server.answer) => {
+    await filled();
+    let release: () => void = () => undefined;
+    server.answer = (r) =>
+      r.path === '/v1/clients/onboard'
+        ? new Promise((resolve, reject) => {
+            release = () =>
+              reply === 'drop' ? reject(new TypeError('Failed to fetch')) : resolve(reply);
+          })
+        : 200;
+    await press(() => shown.next());
+    await visit('/clients');
+    server.answer = then;
+    return () => press(() => release());
+  };
+  const expectEmpty = () => {
+    expect(address()).toBe('/clients/new');
+    expect(shown.values.name).toBe('');
+    expect(shown.step).toBe(1);
+    expect(shown.creation.isSigned).toBe(false);
+    expect(shown.creation.failure).toBeNull();
+  };
+
+  it('starts empty after a create that dropped, and Continue brings its answers back', async () => {
+    const release = await createThenLeave('drop', () => 200);
+    await release();
+    await startNew();
+    expectEmpty();
+    await visit('/clients');
+    await visit('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.step).toBe(5);
+  });
+
+  it('goes back to the signed form with Continue while no new intake was started', async () => {
+    const release = await createThenLeave('drop', () => 200);
+    await release();
+    await visit('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.creation.isSigned).toBe(true);
+    expect(shown.creation.failure).not.toBeNull();
+  });
+
+  it('starts empty after a create nobody answered, and its draft opens the client it made', async () => {
+    const release = await createThenLeave('lose reply', offline);
+    await release();
+    server.answer = () => 200;
+    await startNew();
+    expectEmpty();
+    await visit('/clients');
+    await visit('/clients/new?draft=d1');
+    expect(address()).toBe('/clients/d1');
+    expect(done.mock.calls).toEqual([[FROM_CLIENT]]);
+  });
+
+  it('starts empty while a create is still running, and still says how it ended', async () => {
+    const release = await createThenLeave('lose reply', () => 200);
+    await startNew();
+    expectEmpty();
+    await type('Omar');
+    await release();
+    expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+    expect(address()).toBe('/clients/new');
+    expect(shown.values.name).toBe('Omar');
+  });
+
+  it('starts empty when the question sent on leaving a lost create got no answer', async () => {
+    await lostCreate();
+    server.answer = offline;
+    await visit('/clients');
+    await startNew();
+    expectEmpty();
+    expect(warned()).toEqual([]);
+  });
+
+  it('starts empty from an address that still names the last draft', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    await visit('/clients');
+    await startNew();
+    expectEmpty();
+    await type('Omar');
+    await leaveField();
+    expect(shown.values.name).toBe('Omar');
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara');
+  });
+
+  it('keeps answers that could not be saved, says so once, and starts empty after a Retry', async () => {
+    await open('/clients/new');
+    server.answer = offline;
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    await startNew();
+    expect(shown.values.name).toBe('Sara');
+    expect(warned()).toEqual(['Sara is not saved yet. Press Retry, then start a new intake.']);
+    await visit('/clients');
+    await visit('/clients/new');
+    expect(warned()).toHaveLength(1);
+    server.answer = () => 200;
+    await press(() => shown.retrySave());
+    await visit('/clients');
+    await startNew();
+    expectEmpty();
   });
 
   it('says a draft discarded elsewhere is gone when it became no client', async () => {

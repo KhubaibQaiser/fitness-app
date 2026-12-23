@@ -185,6 +185,10 @@ export const useIntakeSave = (
       mutation.isError ||
       isInDoubt);
   const hold: IntakeHold = !isUnsaved ? 'nothing' : text === sending ? 'saving' : 'unsaved';
+  const isSentToCreate =
+    draft.attempt !== null &&
+    JSON.stringify(current?.data) === JSON.stringify(draft.attempt.answers.data);
+  const visitHold = hold === 'unsaved' && isSentToCreate ? 'nothing' : hold;
 
   const isCreateOn = () => draft.creating !== null || draft.created;
   const send = (input: IntakeDraftInput) => {
@@ -231,8 +235,8 @@ export const useIntakeSave = (
 
   const isKnown = current !== null;
   useEffect(() => {
-    if (isKnown) onHold(hold);
-  }, [isKnown, hold]);
+    if (isKnown) onHold(visitHold);
+  }, [isKnown, visitHold]);
 
   // A reload or a closed tab warns while something is not saved (design 8).
   useEffect(() => {

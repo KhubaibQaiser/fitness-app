@@ -18,7 +18,7 @@ export const IntakeDraftsSheet = ({ m }: { m: IntakeDraftsSheetModel }) => (
       hint="Continue an unfinished intake, or start a new one."
       initialFocus={m.firstRef}
     >
-      <span className={m.reduced ? 'gd-drafts rm' : 'gd-drafts'}>
+      <span ref={m.bodyRef} tabIndex={-1} className={m.reduced ? 'gd-drafts rm' : 'gd-drafts'}>
         {m.shown === 'loading' ? (
           <span className="note" role="status">
             Loading drafts…

@@ -10,7 +10,7 @@ const WAITING: IntakeVisit = {
   coachId: null,
   resumeId: null,
   isWaiting: false,
-  isRefused: false,
+  refused: null,
   onSaved: () => undefined,
   onHold: () => undefined,
   onEnding: () => undefined,

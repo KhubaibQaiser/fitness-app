@@ -129,10 +129,11 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     saving.resumed(bodyOf(restored, at));
   }
   useEffect(() => {
-    if (!visit.isRefused) return;
-    const said = `${intakeCalled(values.name)} is not saved yet. Press Retry, then open the other draft.`;
+    if (visit.refused === null) return;
+    const next = visit.refused === 'new' ? 'start a new intake' : 'open the other draft';
+    const said = `${intakeCalled(values.name)} is not saved yet. Press Retry, then ${next}.`;
     toast.warning(said, undefined, INTAKE_WARNING_MS);
-  }, [visit.isRefused]);
+  }, [visit.refused]);
   const toldGone = useRef(false);
   useEffect(() => {
     if (!gone || toldGone.current || madeClient.isFetching || !madeClient.isSuccess) return;

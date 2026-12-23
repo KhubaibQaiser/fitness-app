@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'solito/navigation';
 import { useMe } from '../../api';
+import { useNewIntakeAsked } from './intake-new-asked';
 
 export type IntakeHold = 'nothing' | 'saving' | 'unsaved';
 
@@ -11,7 +12,7 @@ export type IntakeVisit = {
   coachId: string | null;
   resumeId: string | null;
   isWaiting: boolean;
-  isRefused: boolean;
+  refused: 'draft' | 'new' | null;
   /** The draft of this visit has an id now: the address carries it (O449), so a reload resumes it. */
   onSaved: (draftId: string, onScreen: boolean) => void;
   onHold: (hold: IntakeHold) => void;
@@ -22,6 +23,7 @@ export type IntakeVisit = {
 
 type Visit = {
   key: number;
+  newAsked: number;
   coachId: string | null;
   resumeId: string | null;
   own: readonly string[];
@@ -29,8 +31,14 @@ type Visit = {
   isEnding: boolean;
 };
 
-const begin = (key: number, coachId: string | null, asked: string | null): Visit => ({
+const begin = (
+  key: number,
+  coachId: string | null,
+  asked: string | null,
+  newAsked: number,
+): Visit => ({
   key,
+  newAsked,
   coachId,
   resumeId: asked,
   own: asked === null ? [] : [asked],
@@ -56,34 +64,40 @@ const showInAddress = (draftId: string | undefined) => {
 export const useIntakeVisit = (): IntakeVisit & { key: number } => {
   const asked = useSearchParams<{ draft: string }>()?.get('draft') ?? null;
   const coachId = useMe().data?.userId ?? null;
-  const [visit, setVisit] = useState(() => begin(0, coachId, asked));
+  const newAsked = useNewIntakeAsked();
+  const [visit, setVisit] = useState(() => begin(0, coachId, asked, newAsked));
 
   const isAnotherCoach = coachId !== null && visit.coachId !== null && coachId !== visit.coachId;
+  const isNew = newAsked !== visit.newAsked;
   const isAnotherDraft = asked !== null && !visit.own.includes(asked);
-  if (isAnotherCoach || (isAnotherDraft && visit.hold === 'nothing'))
-    setVisit(begin(visit.key + 1, coachId, asked));
+  const isAnother = isNew || isAnotherDraft;
+  if (isAnotherCoach || (isAnother && visit.hold === 'nothing'))
+    setVisit(begin(visit.key + 1, coachId, isNew && !isAnotherDraft ? null : asked, newAsked));
   else if (coachId !== null && visit.coachId === null) setVisit({ ...visit, coachId });
-
-  const isRefused = isAnotherDraft && visit.hold === 'unsaved';
-  const ownDraft = visit.own.at(-1);
-  useEffect(() => {
-    if (isRefused) showInAddress(ownDraft);
-  }, [isRefused, ownDraft]);
 
   const change = (next: (v: Visit) => Visit) =>
     setVisit((v) => (v.key === visit.key ? next(v) : v));
+
+  const refused = !isAnother || visit.hold !== 'unsaved' ? null : isNew ? 'new' : 'draft';
+  const ownDraft = visit.own.at(-1);
+  useEffect(() => {
+    if (refused === null) return;
+    showInAddress(ownDraft);
+    change((v) => ({ ...v, newAsked }));
+  }, [refused, ownDraft]);
+
   return {
     key: visit.key,
     coachId: visit.coachId,
     resumeId: visit.resumeId,
     isWaiting: visit.isEnding && (asked === null || isAnotherDraft),
-    isRefused,
+    refused,
     onSaved: (id, onScreen) => {
       change((v) => (v.own.includes(id) ? v : { ...v, own: [...v.own, id] }));
       if (onScreen) showInAddress(id);
     },
     onHold: (hold) => change((v) => (v.hold === hold ? v : { ...v, hold })),
     onEnding: (isEnding) => change((v) => (v.isEnding === isEnding ? v : { ...v, isEnding })),
-    onLeft: () => change((v) => begin(v.key + 1, v.coachId, null)),
+    onLeft: () => change((v) => begin(v.key + 1, v.coachId, null, newAsked)),
   };
 };

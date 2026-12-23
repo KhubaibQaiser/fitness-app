@@ -7,7 +7,7 @@ export const intakeDraftsCss = (): string => {
   const font = (weight: 400 | 500 | 650) => gdFontFace('ui', weight).fontFamily;
   const press = `transform ${GD_MS.release}ms`;
   return (
-    `${T}{display:flex;flex-direction:column;flex:1 0 auto;margin-top:12px;color:var(--gd-ink);}` +
+    `${T}{display:flex;flex-direction:column;flex:1 0 auto;margin-top:12px;outline:none;color:var(--gd-ink);}` +
     `${T} *{box-sizing:border-box;}` +
     `${T} .dr{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;border:0;border-radius:16px;background:none;color:inherit;cursor:pointer;text-align:left;font:500 16px/20px ${font(500)};` +
     `touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:${press} ${cssBezier(GD_BEZIER.controlFallback)};}` +

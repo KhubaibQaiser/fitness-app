@@ -314,7 +314,12 @@ export const useCollectSignature = (clientId: string) =>
 
 /** The signed-in coach's intake drafts, newest save first (F7.9). */
 export const intakeDraftsQueryOptions = () =>
-  queryOptions({ queryKey: qk.intakeDrafts, queryFn: api.intakeDrafts.list });
+  queryOptions({
+    queryKey: qk.intakeDrafts,
+    queryFn: api.intakeDrafts.list,
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  });
 
 export const useIntakeDrafts = () => useQuery(intakeDraftsQueryOptions());
 
@@ -325,6 +330,7 @@ export const intakeDraftQueryOptions = (draftId: string) =>
   queryOptions({
     queryKey: qk.intakeDraft(draftId),
     queryFn: () => api.intakeDrafts.get(draftId, intakeDraftTimeout()),
+    networkMode: 'always',
   });
 
 /** One draft with its fields, to resume it; idle while `draftId` is null. */

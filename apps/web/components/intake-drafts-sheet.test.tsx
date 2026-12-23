@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureApiClient, type IntakeDraftSummary } from '@gymos/contracts';
 
-const push = vi.hoisted(() => vi.fn());
+const { push, askForNew } = vi.hoisted(() => ({ push: vi.fn(), askForNew: vi.fn() }));
+vi.mock('../../../packages/app/src/features/intake-deck/intake-new-asked', () => ({
+  askForNewIntake: askForNew,
+}));
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('../../../packages/app/src/features/intake-deck/intake-drafts/intake-drafts-css', () => ({
@@ -39,6 +42,8 @@ let host: HTMLElement;
 let root: Root;
 let queryClient: QueryClient;
 const warn = vi.spyOn(toast, 'warning').mockImplementation(() => '');
+const said = vi.spyOn(toast, 'success').mockImplementation(() => '');
+let clients: Record<string, string>;
 
 const fakeFetch = async (url: string) => {
   const path = url.replace(/^https?:\/\/[^/]+/, '');
@@ -49,6 +54,11 @@ const fakeFetch = async (url: string) => {
       JSON.stringify({ status, code: status === 404 ? 'NOT_FOUND' : 'X', title: 'x' }),
       { status },
     );
+  const client = clients[path.replace('/v1/clients/', '')];
+  if (path.startsWith('/v1/clients/'))
+    return client === undefined
+      ? Response.json({ status: 404, code: 'NOT_FOUND', title: 'x' }, { status: 404 })
+      : Response.json({ client: { id: path.split('/').at(-1), name: client, intake: null } });
   if (path === '/v1/intake-drafts') return Response.json({ items: drafts });
   return Response.json({ ...drafts.find((d) => path.endsWith(d.id)), data: {} });
 };
@@ -102,7 +112,10 @@ beforeEach(() => {
   drafts = [draftOf('d1', 'Sara Ahmed', 3), draftOf('d2', null, 1)];
   answer = () => 200;
   asked = [];
+  clients = {};
   push.mockClear();
+  askForNew.mockClear();
+  said.mockClear();
   warn.mockClear();
   queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 15_000, retry: false } },
@@ -116,6 +129,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => root.unmount());
+  onlineManager.setOnline(true);
   host.remove();
   vi.unstubAllGlobals();
 });
@@ -139,6 +153,7 @@ describe('the Continue row on Clients (design 5.19)', () => {
     await open();
     await settle();
     await press('New client');
+    expect(askForNew).toHaveBeenCalledTimes(1);
     expect(went()).toEqual(['/clients/new']);
     expect(dialog()).toBeNull();
   });
@@ -157,7 +172,9 @@ describe('the Continue row on Clients (design 5.19)', () => {
     await open();
     await settle();
     await press('New client');
+    expect(askForNew).not.toHaveBeenCalled();
     await press('Start a new intake');
+    expect(askForNew).toHaveBeenCalledTimes(1);
     expect(went()).toEqual(['/clients/new']);
   });
 
@@ -176,6 +193,49 @@ describe('the Continue row on Clients (design 5.19)', () => {
     expect(document.activeElement).toBe(button('New client'));
     await press('New client');
     expect(document.querySelectorAll('.dr')).toHaveLength(1);
+  });
+
+  it('opens the client a draft became in another tab, and says it was already added', async () => {
+    await open();
+    await settle();
+    await press('New client');
+    clients = { d1: 'Sara Ahmed' };
+    answer = (path) => (path === '/v1/intake-drafts/d1' ? 404 : 200);
+    drafts = drafts.slice(1);
+    await press('Sara Ahmed');
+    await closed();
+    expect(went()).toEqual(['/clients/d1']);
+    expect(said.mock.calls.map((c) => c[0])).toEqual(['Sara Ahmed was already added.']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('leaves a draft whose client cannot be asked for to the intake', async () => {
+    await open();
+    await settle();
+    await press('New client');
+    answer = (path) =>
+      path === '/v1/intake-drafts/d1' ? 404 : path === '/v1/clients/d1' ? 500 : 200;
+    await press('Sara Ahmed');
+    expect(went()).toEqual(['/clients/new?draft=d1']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('offline, a row goes to the intake and the list says it did not load', async () => {
+    await open();
+    await settle();
+    onlineManager.setOnline(false);
+    const refuse = () => Promise.reject(new TypeError('Failed to fetch'));
+    answer = refuse;
+    await press('New client');
+    await press('Sara Ahmed');
+    expect(went()).toEqual(['/clients/new?draft=d1']);
+    act(() => root.unmount());
+    queryClient.clear();
+    root = createRoot(host);
+    await open();
+    await settle();
+    await press('New client');
+    expect(dialog()?.textContent).toContain('The drafts did not load.');
   });
 
   it('leaves any other failure to the intake, which has its own Try again', async () => {
@@ -254,5 +314,23 @@ describe('the Continue row on Clients (design 5.19)', () => {
     answer = () => 200;
     await press('Try again');
     expect(document.querySelectorAll('.dr')).toHaveLength(2);
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toMatch(/^Sara Ahmed/));
+  });
+
+  it('keeps focus in the sheet while Try again waits, and after it fails again', async () => {
+    answer = () => 500;
+    await open();
+    await settle();
+    await press('New client');
+    let release: (status: number) => void = () => undefined;
+    answer = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    await press('Try again');
+    expect(dialog()?.contains(document.activeElement)).toBe(true);
+    release(500);
+    await settle();
+    expect(dialog()?.contains(document.activeElement)).toBe(true);
   });
 });
