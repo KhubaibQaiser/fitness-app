@@ -276,7 +276,7 @@ The shared sheet over the panel, at the panel's own width (480, or 372), or the 
 
 After the wells, only when saving would move the published plan to Needs review (the preview route's answer): a banner on `flag` with `warn`, "Saving puts plan v{n} into Needs review", then one sentence for each allergen, "Lassi has milk.", "Raita and Lassi have milk." (The file says "Day {d}, meal {m}: …", but a plan's `day` is now its option number, so the build leaves it out.) A food that breaks a food rule adds a sentence for its rule (O518): "Chicken breast isn't marked as vegan.", "Egg and Milk aren't marked as vegan.", "Beef mince has beef." (O529). Over four foods in one sentence: three names and "{2} more". In the banner, a food named for an allergen is not named again for a rule. A banner that grew scrolls clear of the button bar once the panel has grown around it. With no published plan there is no banner and no question.
 
-**Saving with an impact asks first** (9.54; O499): "Hold plan v{n} for review?", "{n} foods in the published plan have {allergen}. Saving moves the plan to Needs review until they change." (one food: "1 food … has … until it changes."), "Keep editing" and "Save and hold". For a food rule, the banner's sentences stand in the place of the allergen count, or after it. "Save and hold" reads the newest list and checks the plan again; a different answer asks again. The save carries the version of the list it was made from (O523). When someone else saved first, the form reads the list again, applies the coach's changes and saves once more; refused again, it says "The dietary profile wasn't saved. Someone else is changing it too. Everything you entered is still here." with "Try again". Measured 360 × 216 at 540, 392.
+**Saving with an impact asks first** (9.54; O499): "Hold plan v{n} for review?", "{n} foods in the published plan have {allergen}. Saving moves the plan to Needs review until they change." (one food: "1 food … has … until it changes."), "Keep editing" and "Save and hold". For a food rule, the banner's sentences stand in the place of the allergen count, or after it. "Save and hold" reads the newest list and checks the plan again; a different answer asks again. The save carries the version of the list it was made from (O523). When someone else saved first, the form reads the list again, applies the coach's changes and saves once more; refused again, it says "The dietary profile wasn't saved. Someone else is changing it too. Everything you entered is still here." with "Try again" (O540), and the form shows the newest list with the coach's changes on top. After a save with no clear answer, only the entries this coach touched go onto the newest list: what someone else removed stays removed, and what they added stays. The message after a save names the plan the server held. Measured 360 × 216 at 540, 392.
 
 ### 5.14 Leaving with changes
 
@@ -299,7 +299,7 @@ O519. The file does not draw it; it is built from the calendar (9.58) and the co
 - **The calendar opens** on the date on file. With none, it opens 30 years back, because targets assume age 30 until a date is added.
 - **While it saves**, "Save" reads "Saving…", Cancel stands at 40% and is marked disabled, and Escape and a press outside do nothing (O532).
 - **When another date was saved first**, nothing is sent and the dialog stays: "Your date was not saved. Another one was saved first: 1 January 1980, age 46." Save replaces that date, Cancel keeps it.
-- **After a save that changes the age the goal was made for**, a first date included, because without one the goal assumes age 30 (O531): "Date of birth saved", "The goal's calories were worked out with the old age. Open the goal and save it to update them.", "Not now" and "Open goal".
+- **After a save that changes the age the goal was made for**, a first date included, because without one the goal assumes age 30 (O531): "Date of birth saved", "The goal's calories were worked out with the old age. Open the goal and save it to update them.", "Not now" and "Open goal". After a first date the sentence is "The goal's calories were worked out for age 30. Open the goal and save it to update them." (O540).
 - **A failed save** stays in the dialog, with "Try again" for "Save". With no clear answer it reads the client again; if the date is there it is saved, else "The date of birth may not be saved. The save wasn't confirmed."
 
 ## 6. States
@@ -424,6 +424,7 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | O529   | Approve, "isn't marked as" (Recommended)                                                                           |
 | O531   | "Yes, both (Recommended)"                                                                                          |
 | O532   | "Yes, on every form (Recommended)"                                                                                 |
+| O540   | The recommended option, 2026-12-24                                                                                 |
 
 ## 13. Acceptance
 
@@ -477,7 +478,7 @@ All settled on 2026-12-23. The numbers are the ones the rest of this doc uses.
 Still open:
 
 16. **Not measured**: contrast, 200% text, right-to-left, Safari, Firefox, a real phone, a screen reader.
-17. **A save with no clear answer**: the build says "The vitals may not be saved." ("The goal …", "The dietary profile …"), because the first try may have worked, and the leaving dialog then says "Leave before it's confirmed?", "Stay here" and "Leave". A client changed in another tab while a goal form was open: "The details changed since you opened this form. The form shows the newest ones, with your changes on top. Check them, then save again." An unconfirmed vitals save with empty fields: "The measurements for {first name} may still be saved." These words, 5.17's and "Someone else is changing it too." of 5.13 are the builder's and wait for the owner. An offline or refused save keeps section 6's words.
+17. **A save with no clear answer**: the build says "The vitals may not be saved." ("The goal …", "The dietary profile …"), because the first try may have worked, and the leaving dialog then says "Leave before it's confirmed?", "Stay here" and "Leave". A client changed in another tab while a goal form was open: "The details changed since you opened this form. The form shows the newest ones, with your changes on top. Check them, then save again." An unconfirmed vitals save with empty fields: "The measurements for {first name} may still be saved." These words are the builder's and wait for the owner; those of 5.17 and "Someone else is changing it too." of 5.13 are his (O540). An offline or refused save keeps section 6's words.
 
 Settled since: the client page's primary no longer shows through the panel's glass; it fades while a form covers the page (O505).
 
