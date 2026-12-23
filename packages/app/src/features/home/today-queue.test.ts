@@ -489,12 +489,29 @@ describe('fix round 1: the hand-off, the roving list, offline and the fuller rea
                   { foodName: 'Demo food 1', allergen: 'peanut' },
                   { foodName: 'Demo food 2', allergen: 'peanut' },
                 ],
+                ruleConflicts: [],
               },
             },
           ],
         }),
       ),
     ).toBe('Plan v2 has Demo food 1 and 1 more · peanut');
+    expect(
+      reasonOf(
+        today({
+          plansBlocked: [
+            {
+              ...blocked(7),
+              detail: {
+                kind: 'PLAN_NEEDS_REVIEW',
+                conflicts: [],
+                ruleConflicts: [{ foodName: 'Demo food 1', rule: 'no_beef' }],
+              },
+            },
+          ],
+        }),
+      ),
+    ).toBe('Plan v2 has Demo food 1 · No Beef');
   });
 });
 
