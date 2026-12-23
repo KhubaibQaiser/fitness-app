@@ -46,8 +46,11 @@ export type GdRoleSpec = {
 
 const same = <T>(value: T): PerBreakpoint<T> => ({ phone: value, compact: value, desktop: value });
 const m = (size: number, line: number | null): GdMetric => ({ size, line });
-/** "Line height 1": the line box is the font size. */
+/** "Line height 1": the line box is the font size. Not for words that truncate: web clips them to it. */
 const m1 = (size: number): GdMetric => m(size, size);
+/** A truncating line clips at its line box, so it needs room for descenders: the "normal" line height (owner, 2026-12-23). */
+export const gdClippedLine = (size: number): number => Math.ceil(size * 1.2);
+const mc = (size: number): GdMetric => m(size, gdClippedLine(size));
 
 export const GD_TYPE_ROLES = {
   /** From 1024 it is the page header's title, 48/52 (9.33, O282). */
@@ -68,7 +71,7 @@ export const GD_TYPE_ROLES = {
   cardName: {
     face: 'display',
     weight: 650,
-    metric: { phone: m(32, 36), compact: m(32, 36), desktop: m(40, 44) },
+    metric: { phone: mc(32), compact: mc(32), desktop: mc(40) },
     tracking: same(-0.025),
     growth: 'reading',
   },
@@ -144,7 +147,7 @@ export const GD_TYPE_ROLES = {
     face: 'ui',
     weight: 500,
     weightAlt: 650,
-    metric: { phone: m1(14), compact: m1(13), desktop: m1(14) },
+    metric: { phone: mc(14), compact: mc(13), desktop: mc(14) },
     tracking: same(0),
     growth: 'control',
   },
@@ -153,14 +156,14 @@ export const GD_TYPE_ROLES = {
     face: 'ui',
     weight: 500,
     weightAlt: 650,
-    metric: { phone: m1(13), compact: null, desktop: null },
+    metric: { phone: mc(13), compact: null, desktop: null },
     tracking: same(0),
     growth: 'control',
   },
   dockLabel: {
     face: 'ui',
     weight: 500,
-    metric: same(m1(12)),
+    metric: same(mc(12)),
     tracking: same(0),
     growth: 'control',
   },
@@ -340,7 +343,7 @@ export const GD_TYPE_ROLES = {
     face: 'ui',
     weight: 500,
     weightAlt: 650,
-    metric: { phone: m1(13), compact: m1(13), desktop: m1(14) },
+    metric: { phone: mc(13), compact: mc(13), desktop: mc(14) },
     tracking: same(0),
     growth: 'control',
   },
@@ -348,7 +351,7 @@ export const GD_TYPE_ROLES = {
   scrubberBubble: {
     face: 'ui',
     weight: 650,
-    metric: same(m1(14)),
+    metric: same(mc(14)),
     tracking: same(0),
     growth: 'control',
   },
