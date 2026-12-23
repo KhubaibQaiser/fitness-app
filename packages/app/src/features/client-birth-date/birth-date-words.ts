@@ -38,6 +38,18 @@ export const birthDateCheck = (
   go: 'Save',
 });
 
+export const savedFirstWords = (dob: string, today: string): string =>
+  `Another one was saved first: ${dateAndAge(dob, today)}.`;
+
+export const birthDateSavedFirst = (
+  dob: string,
+  savedFirst: string,
+  today: string,
+): BirthDateQuestion => ({
+  ...birthDateCheck(dob, savedFirst, today),
+  line: `Your date was not saved. ${savedFirstWords(savedFirst, today)}`,
+});
+
 export const GOAL_ON_OLD_AGE: BirthDateQuestion = {
   asks: 'goal',
   title: 'Date of birth saved',

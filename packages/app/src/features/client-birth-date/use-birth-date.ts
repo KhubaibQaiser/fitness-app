@@ -9,7 +9,13 @@ import { useInBrowser } from '../../components/use-in-browser';
 import { ageOn } from '../../lib/age-on';
 import { formatDateWithYear } from '../../lib/format/dates';
 import { isUnanswered } from '../task-form/task-form-unanswered';
-import { birthDateCheck, GOAL_ON_OLD_AGE, type BirthDateQuestion } from './birth-date-words';
+import {
+  birthDateCheck,
+  birthDateSavedFirst,
+  GOAL_ON_OLD_AGE,
+  savedFirstWords,
+  type BirthDateQuestion,
+} from './birth-date-words';
 
 const CALENDAR_CLOSED_MS = 480;
 const USUAL_AGE = 30;
@@ -45,6 +51,7 @@ export const useBirthDate = ({
   const [question, setQuestion] = useState<BirthDateQuestion | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const wasMissing = useRef(false);
   const here = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -59,6 +66,7 @@ export const useBirthDate = ({
     if (saving || dob === filed) return;
     setPicked(dob);
     setFrom(filed);
+    wasMissing.current = filed === null;
     setFailure(null);
     setQuestion(birthDateCheck(dob, filed, todayCalendarDate()));
     timer.current = setTimeout(() => setAsking(true), CALENDAR_CLOSED_MS);
@@ -68,12 +76,25 @@ export const useBirthDate = ({
     setAsking(false);
     setPicked('');
   };
+  const cancel = () => {
+    if (saving) return;
+    close();
+    if (wasMissing.current && filed !== null) onAdded();
+  };
   const finish = (saved: { dob: string; isPicked: boolean }) => {
     show(saved.dob);
     const today = todayCalendarDate();
+    if (!saved.isPicked) {
+      if (!here.current) {
+        toast.error(`${NOT_SAVED} ${savedFirstWords(saved.dob, today)}`);
+        return;
+      }
+      setFrom(saved.dob);
+      setQuestion(birthDateSavedFirst(picked, saved.dob, today));
+      return;
+    }
     if (
       here.current &&
-      saved.isPicked &&
       goalHref !== null &&
       from !== null &&
       ageOn(from, today) !== ageOn(saved.dob, today)
@@ -83,12 +104,10 @@ export const useBirthDate = ({
       setAsking(true);
       return;
     }
-    toast.success(
-      `${saved.isPicked ? 'Date of birth saved' : 'Date of birth already on file'}: ${formatDateWithYear(saved.dob)}`,
-    );
+    toast.success(`Date of birth saved: ${formatDateWithYear(saved.dob)}`);
     if (!here.current) return;
     close();
-    if (from === null) onAdded();
+    if (wasMissing.current) onAdded();
   };
   const fail = (words: string) => {
     if (!here.current) {
@@ -134,7 +153,7 @@ export const useBirthDate = ({
     asking,
     question,
     failure,
-    close,
+    close: cancel,
     go: () => {
       if (question?.asks !== 'goal' || goalHref === null) {
         void save();
