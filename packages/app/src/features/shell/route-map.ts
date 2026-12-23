@@ -99,7 +99,13 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   },
   // Glass Deck Tools (S10). Web only for now: the native screen keeps the old calculators until its unit lands.
   { pattern: '/tools', label: 'Tools', tab: '/tools', task: false, fullViewport: true },
-  { pattern: '/tools/meals', label: 'How meals are planned', tab: '/tools', task: false },
+  {
+    pattern: '/tools/meals',
+    label: 'How meals are planned',
+    tab: '/tools',
+    task: false,
+    fullViewport: true,
+  },
   {
     pattern: '/tools/targets',
     label: 'How targets work',

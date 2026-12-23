@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicConfig } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
-import type * as ScreenModule from '../../../packages/app/src/features/guides-deck/targets-guide-screen';
+import type * as MealsModule from '../../../packages/app/src/features/guides-deck/meals-guide-screen';
+import type * as TargetsModule from '../../../packages/app/src/features/guides-deck/targets-guide-screen';
 
 const dims = vi.hoisted(() => ({ width: 1440, height: 900, scale: 1, fontScale: 1 }));
 vi.mock('react-native', async () => ({
@@ -34,7 +35,8 @@ const api = vi.hoisted((): { config: unknown } => ({ config: undefined }));
 vi.mock('../../../packages/app/src/api', () => ({ usePublicConfig: () => api.config }));
 
 let ui: typeof UiKit;
-let screen: typeof ScreenModule;
+let targets: typeof TargetsModule;
+let meals: typeof MealsModule;
 const scrolled = vi.fn();
 let fontsLoaded: () => void = () => undefined;
 const fontsReady = new Promise<void>((resolve) => {
@@ -62,7 +64,8 @@ beforeAll(async () => {
   Element.prototype.scroll = scrolled;
   Object.defineProperty(document, 'fonts', { value: { ready: fontsReady } });
   ui = await import('@gymos/ui');
-  screen = await import('../../../packages/app/src/features/guides-deck/targets-guide-screen');
+  targets = await import('../../../packages/app/src/features/guides-deck/targets-guide-screen');
+  meals = await import('../../../packages/app/src/features/guides-deck/meals-guide-screen');
 }, 60_000);
 
 let unmount: () => void = () => undefined;
@@ -77,7 +80,8 @@ afterEach(() => {
   scrolled.mockClear();
 });
 
-const mount = () => {
+const mount = (guide: 'targets' | 'meals' = 'targets') => {
+  const Screen = guide === 'targets' ? targets.TargetsGuideScreen : meals.MealsGuideScreen;
   const host = document.createElement('div');
   document.body.replaceChildren(host);
   const root = createRoot(host);
@@ -85,7 +89,7 @@ const mount = () => {
     act(() =>
       root.render(
         <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-          <screen.TargetsGuideScreen />
+          <Screen />
         </ui.TamaguiProvider>,
       ),
     );
@@ -197,6 +201,58 @@ describe('How targets work', () => {
     });
     expect(button('Contents').getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(button('Contents'));
+  });
+});
+
+describe('How meals are planned', () => {
+  const day = () => document.querySelector('.key')?.textContent.replace(/\s+/g, ' ').trim();
+
+  it('has its six sections, with no numbers', () => {
+    mount('meals');
+    expect([...document.querySelectorAll('article section')].map((s) => s.id)).toEqual([
+      'overview',
+      'breakfast',
+      'lunch',
+      'dinner',
+      'snacks',
+      'prep',
+    ]);
+    expect(contents()).toEqual(['Meals per day', 'Breakfast', 'Lunch', 'Dinner', 'Snacks', 'Prep']);
+  });
+
+  it('follows the meals a day chosen, in the pane and in Snacks', () => {
+    mount('meals');
+    expect(button('4 meals').getAttribute('aria-pressed')).toBe('true');
+    expect(day()).toBe('Breakfast 25%Lunch 35%Snack 12%Dinner 28%');
+    press('3 meals');
+    expect(day()).toBe('Breakfast 28%Lunch 47%Dinner 25%');
+    expect(section('snacks')).toContain('With 3 meals there is no snack.');
+    press('5 meals');
+    expect(day()).toBe('Breakfast 24%Snack 8%Lunch 32%Snack 8%Dinner 28%');
+    expect(section('snacks')).toContain('5 meals, two snacks');
+    expect(section('snacks')).toContain('Two snacks, each built the same way.');
+  });
+
+  it('keeps the chooser in sight with the contents folded (phone)', () => {
+    dims.width = 390;
+    mount('meals');
+    expect(button('Contents').getAttribute('aria-expanded')).toBe('false');
+    expect(button('4 meals').closest('.fold')).toBeNull();
+  });
+
+  it('names the pane beside each guide by what it holds', () => {
+    const pane = () => document.querySelector('aside')?.getAttribute('aria-label');
+    mount('meals');
+    expect(pane()).toBe('Meals a day and contents');
+    act(() => unmount());
+    mount();
+    expect(pane()).toBe('Example and contents');
+  });
+
+  it('leaves for the other guide', () => {
+    mount('meals');
+    press('How targets work');
+    expect(push).toHaveBeenLastCalledWith('/tools/targets', expect.anything());
   });
 });
 

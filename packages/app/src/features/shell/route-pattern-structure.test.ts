@@ -76,7 +76,7 @@ describe('the shell structure of each route pattern', () => {
     [
       '/tools/meals',
       '/tools',
-      'old',
+      'deck',
       true,
       'How meals are planned',
       ['Tools', 'How meals are planned'],

@@ -9,6 +9,7 @@ import type { GuidePage } from './use-guide-page';
 export const GuidePane = ({
   page,
   sections,
+  name,
   other,
   hero,
   under,
@@ -17,6 +18,7 @@ export const GuidePane = ({
 }: {
   page: GuidePage;
   sections: readonly GuideSection[];
+  name: string;
   other: GuideInfo['other'];
   hero: ReactNode;
   under?: ReactNode;
@@ -29,7 +31,7 @@ export const GuidePane = ({
     <View
       ref={page.refs.pane}
       render="aside"
-      aria-label="Example and contents"
+      aria-label={name}
       className={cls.filter(Boolean).join(' ')}
     >
       <GlassDeckSurface depth="mid" radius={28} className="res-in">
