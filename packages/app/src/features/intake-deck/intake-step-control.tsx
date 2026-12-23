@@ -22,7 +22,7 @@ export const IntakeStepControl = ({ m }: { m: IntakeModel }) => (
       value={String(m.step)}
       items={STEPS.map((n) => {
         const info = INTAKE_STEPS[n - 1];
-        const done = n < m.reached;
+        const done = n < m.reached || (n === 5 && m.creation.isSigned);
         return {
           id: String(n),
           label: info?.short ?? '',

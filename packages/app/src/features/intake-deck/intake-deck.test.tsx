@@ -43,6 +43,7 @@ vi.mock('./use-intake-screen', () => ({
     preferred: [],
     preferredIds: new Set(),
     values: { dietary: [] },
+    creation: { summary: null, failure: null, isSigned: false },
   }),
 }));
 

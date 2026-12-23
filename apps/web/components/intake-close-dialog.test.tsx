@@ -17,13 +17,13 @@ let root: Root;
 let host: HTMLElement;
 let leaving: Leaving;
 
-const draw = async (isAsking: boolean, name = 'Sara Ahmed') => {
+const draw = async (isAsking: boolean, name = 'Sara Ahmed', isSigned = false) => {
   leaving = { ...leaving, isAsking };
   await act(async () => {
     root.render(
       <TamaguiProvider config={config} defaultTheme="light">
         <button type="button">Close new client</button>
-        <IntakeCloseDialog leaving={leaving} name={name} step={2} />
+        <IntakeCloseDialog leaving={leaving} name={name} step={2} isSigned={isSigned} />
       </TamaguiProvider>,
     );
     await new Promise((resolve) => setTimeout(resolve, 80));
@@ -65,6 +65,8 @@ describe('the close question dialog (design 5.18, shared 9.54)', () => {
     );
     await draw(true, ' ');
     expect(said('aria-describedby')).toMatch(/^This intake is at step 2 of 5\./);
+    await draw(true, 'Sara Ahmed', true);
+    expect(said('aria-describedby')).toMatch(/for 30 days\. The signature is not kept\.$/);
   });
 
   it('starts on Keep draft, holds the page behind it, and gives focus back on staying', async () => {

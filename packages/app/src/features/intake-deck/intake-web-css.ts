@@ -199,6 +199,17 @@ export const intakeWebCss = (): string => {
     `${T} .kv li:first-child{border-top:0;}` +
     `${T} .kv span{color:var(--gd-ink2);flex:none;}` +
     `${T} .kv b{font-weight:500;min-width:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}` +
+    `${T} .alert{display:flex;gap:8px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox),${EDGE};font:500 14px/20px var(--f-ui);color:var(--gd-flag);scroll-margin:24px 0 100px;animation:gd-intake-drop var(--t-move) ${OUT};}` +
+    `${T} .alert.foot{margin-top:8px;}` +
+    `${T} .alert .i{flex:none;margin-top:2px;}` +
+    `${T} .alert span{color:var(--gd-ink);font-weight:400;min-width:0;}` +
+    `${T} .alert b{display:block;color:var(--gd-flag);font-weight:500;}` +
+    `${T} .alert span>span{display:block;overflow-wrap:anywhere;}` +
+    `${T} .sig{position:relative;display:block;height:160px;border-radius:16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);overflow:hidden;touch-action:none;cursor:crosshair;}` +
+    `${T} .sig::before{content:"";position:absolute;left:24px;right:24px;bottom:44px;border-top:1px dashed var(--gd-rule);}` +
+    `${T} .sig .who-signs{position:absolute;left:24px;right:24px;bottom:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);pointer-events:none;}` +
+    `${T} .sig.bad{box-shadow:${EDGE};}` +
+    `${T} .sig:focus-visible{outline-offset:2px;}` +
     // The path chart (5.13): drawn by a wipe from the left (7.15).
     `${T} .jcw{margin-top:8px;}` +
     `${T} .jc{display:block;width:100%;height:96px;overflow:visible;}` +

@@ -8,6 +8,8 @@ import { GdFormPanel } from '../../glass-deck/gd-form-panel';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { IntakeBar } from './intake-bar';
 import { IntakeCloseDialog } from './intake-close-dialog';
+import { IntakeCreateFailed } from './intake-create-failed';
+import { IntakeErrorSummary } from './intake-error-summary';
 import { IntakeFoodSheet } from './intake-food-sheet';
 import { IntakeHead } from './intake-head';
 import { IntakeResumedNote } from './intake-resumed-note';
@@ -83,9 +85,17 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
                       </View>
                     ) : (
                       // Leaving any field of the step saves the draft (O437).
-                      <View className="x" onBlur={m.leaveField}>
+                      <View
+                        className="x"
+                        onBlur={m.leaveField}
+                        {...(m.isCreating ? { inert: true } : {})}
+                      >
                         {/* The error summary's place above the step (section 6); on the review it is at the foot. */}
-                        {m.step === 5 ? null : <View className="serr" />}
+                        {m.step === 5 ? null : (
+                          <View className="serr">
+                            <IntakeErrorSummary m={m} />
+                          </View>
+                        )}
                         <View className="x2">
                           {m.step === 1 ? <IntakeStepClient m={m} /> : null}
                           {m.step === 2 ? <IntakeStepBody m={m} /> : null}
@@ -93,6 +103,11 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
                           {m.step === 4 ? <IntakeStepDiet m={m} /> : null}
                           {m.step === 5 ? <IntakeStepReview m={m} /> : null}
                         </View>
+                        {m.step === 5 ? (
+                          <View className="serr">
+                            <IntakeCreateFailed m={m} />
+                          </View>
+                        ) : null}
                       </View>
                     )}
                   </GdFormPanel>
@@ -112,7 +127,12 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
           onClose={m.closeFoodSheet}
         />
       ) : null}
-      <IntakeCloseDialog leaving={m.leaving} name={m.values.name} step={m.step} />
+      <IntakeCloseDialog
+        leaving={m.leaving}
+        name={m.values.name}
+        step={m.step}
+        isSigned={m.creation.isSigned}
+      />
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>
       </View>

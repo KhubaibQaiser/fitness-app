@@ -1,12 +1,30 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { ApiError, uuid, type IntakeDraftInput } from '@gymos/contracts';
-import { discardIntakeDraftOptions, saveIntakeDraftOptions } from '../../api';
+import {
+  ApiError,
+  uuid,
+  type IntakeDraft,
+  type IntakeDraftInput,
+  type OnboardClientInput,
+} from '@gymos/contracts';
+import { discardIntakeDraftOptions, onboardClientOptions, saveIntakeDraftOptions } from '../../api';
+
+export type IntakeCreated = { clientId: string };
+
+export type IntakeCreateRequest = {
+  answers: IntakeDraftInput;
+  isSaved: boolean;
+  inputFor: (draftId: string, signedAt: string) => OnboardClientInput;
+  done: (result: IntakeCreated | Error, isOnScreen: boolean) => void;
+};
 
 export type IntakeSavedDraft = {
   id: string | null;
   gone: boolean;
   discarded: boolean;
   unanswered: { input: IntakeDraftInput; idempotencyKey: string } | null;
+  creating: IntakeCreateRequest | null;
+  created: boolean;
+  attempt: { input: OnboardClientInput; idempotencyKey: string } | null;
 };
 
 export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
@@ -14,6 +32,9 @@ export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
   gone: false,
   discarded: false,
   unanswered: null,
+  creating: null,
+  created: false,
+  attempt: null,
 });
 
 const isDraftMissing = (error: unknown): boolean =>
@@ -43,8 +64,9 @@ export const intakeSaveOptions = (
     if (!isSameCoach()) throw new Error('Intake draft not sent: the signed-in coach changed');
   };
 
-  const requireNotDiscarded = () => {
+  const requireOpen = () => {
     if (draft.discarded) throw new Error('Intake draft not sent: the coach discarded it');
+    if (draft.created) throw new Error('Intake draft not sent: its client is created');
   };
 
   const create = async (latest: IntakeDraftInput) => {
@@ -78,12 +100,12 @@ export const intakeSaveOptions = (
     mutationFn: async (input: IntakeDraftInput) => {
       requireSameCoach();
       if (draft.gone) throw new Error('Intake draft not sent: the draft is gone');
-      requireNotDiscarded();
+      requireOpen();
       if (draft.id !== null) return update(draft.id, input);
       const { made, isLatest } = await create(input);
       if (isLatest) return made;
       requireSameCoach();
-      requireNotDiscarded();
+      requireOpen();
       return update(made.id, input);
     },
   };
@@ -120,8 +142,69 @@ export const intakeDiscardOptions = (
         await discard.mutationFn(id);
       } catch (error) {
         if (!isDraftMissing(error)) throw error;
+        if (draft.attempt !== null) {
+          draft.gone = true;
+          throw error;
+        }
       }
       discard.onSuccess(undefined, id);
+    },
+  };
+};
+
+const NOT_HANDLED = [401, 408, 429];
+
+const wasRefused = (error: unknown): boolean =>
+  error instanceof ApiError && error.status < 500 && !NOT_HANDLED.includes(error.status);
+
+const KEY_LIFE_MS = 23 * 60 * 60 * 1000;
+
+export const intakeCreateOptions = (
+  queryClient: QueryClient,
+  draft: IntakeSavedDraft,
+  scope: string,
+  isSameCoach: () => boolean,
+  onDraftSaved: (made: IntakeDraft, answers: IntakeDraftInput) => void,
+) => {
+  const save = intakeSaveOptions(queryClient, draft, scope, isSameCoach);
+  const onboard = onboardClientOptions(queryClient);
+
+  const isAskedAgain = ({ inputFor }: IntakeCreateRequest) => {
+    if (draft.attempt === null) return false;
+    const { input } = draft.attempt;
+    const { signedAt } = input.client.intake;
+    if (Date.now() - Date.parse(signedAt) > KEY_LIFE_MS) return false;
+    return JSON.stringify(inputFor(input.draftId ?? '', signedAt)) === JSON.stringify(input);
+  };
+
+  return {
+    mutationKey: ['intake-create', scope],
+    scope: { id: scope },
+    networkMode: 'always' as const,
+    gcTime: 0,
+    mutationFn: async (): Promise<IntakeCreated> => {
+      const request = draft.creating;
+      if (request === null) throw new Error('Intake create: nothing to create');
+      if (!isSameCoach()) throw new Error('Intake create: the signed-in coach changed');
+      if (!isAskedAgain(request)) {
+        const saved = await save.mutationFn(request.answers);
+        onDraftSaved(saved, request.answers);
+        const input = request.inputFor(saved.id, new Date().toISOString());
+        draft.attempt = { input, idempotencyKey: uuid() };
+      }
+      request.isSaved = true;
+      if (draft.attempt === null) throw new Error('Intake create: no attempt to send');
+      const { input, idempotencyKey } = draft.attempt;
+      try {
+        const made = await onboard.mutationFn({ ...input, idempotencyKey });
+        draft.created = true;
+        draft.attempt = null;
+        if (isSameCoach()) onboard.onSuccess(made, input);
+        return { clientId: made.client.id };
+      } catch (error) {
+        if (wasRefused(error)) draft.attempt = null;
+        throw error;
+      }
     },
   };
 };

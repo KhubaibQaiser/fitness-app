@@ -11,10 +11,12 @@ export const IntakeCloseDialog = ({
   leaving,
   name,
   step,
+  isSigned,
 }: {
   leaving: IntakeLeave;
   name: string;
   step: IntakeStep;
+  isSigned: boolean;
 }) => {
   const d = useIntakeCloseDialog(leaving);
   if (!d.mounted) return null;
@@ -35,7 +37,7 @@ export const IntakeCloseDialog = ({
             Keep this draft?
           </h2>
           <p id={d.lineId} className="ask-p">
-            {`${intakeCalled(name)} is at step ${step} of 5. A draft waits under New client for 30 days.`}
+            {`${intakeCalled(name)} is at step ${step} of 5. A draft waits under New client for 30 days.${isSigned ? ' The signature is not kept.' : ''}`}
           </p>
           <span className="ask-b">
             <button

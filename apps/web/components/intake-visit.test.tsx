@@ -8,6 +8,7 @@ import {
   type IntakeDraft,
   type IntakeDraftInput,
   type Me,
+  type OnboardClientInput,
 } from '@gymos/contracts';
 
 const { warn, moved, done, refused } = vi.hoisted(() => ({
@@ -85,8 +86,11 @@ const server = {
   coach: COACH,
   drafts: new Map<string, IntakeDraft>(),
   sent: [] as Sent[],
-  answer: (_request: Sent): number | 'drop' | 'lose reply' | 'other 404' | Promise<number> => 200,
+  answer: (
+    _request: Sent,
+  ): number | 'drop' | 'lose reply' | 'other 404' | 'refuse phone' | Promise<number> => 200,
   replies: new Map<string, IntakeDraft>(),
+  clients: [] as { id: string; key: string | null; body: OnboardClientInput }[],
 };
 
 const problem = (status: number) =>
@@ -99,14 +103,42 @@ const abortOf = (signal: AbortSignal | undefined) =>
     signal?.addEventListener('abort', () => reject(signal.reason as Error));
   });
 
+const onboard = async (key: string | null, body: OnboardClientInput, signal?: AbortSignal) => {
+  const request = { method: 'POST', path: '/v1/clients/onboard', name: body.client.name, key };
+  server.sent.push(request);
+  const answer = await Promise.race([server.answer(request), abortOf(signal)]);
+  if (answer === 'drop') throw new TypeError('Failed to fetch');
+  if (answer === 'refuse phone')
+    return Response.json(
+      {
+        status: 422,
+        code: 'VALIDATION_FAILED',
+        title: 'x',
+        errors: [{ pointer: '#/client/phone', detail: 'x' }],
+      },
+      { status: 422 },
+    );
+  if (typeof answer === 'number' && answer >= 400) return problem(answer);
+  let made = server.clients.find((c) => c.key === key);
+  if (made === undefined) {
+    made = { id: `c${server.clients.length + 1}`, key, body };
+    server.clients.push(made);
+    server.drafts.delete(body.draftId ?? '');
+  }
+  if (answer === 'lose reply') throw new TypeError('Failed to fetch');
+  return Response.json({ client: { id: made.id, name: body.client.name } });
+};
+
 const fakeFetch = async (
   url: string,
   init: { method?: string; body?: string; headers?: object; signal?: AbortSignal },
 ) => {
   const path = url.replace(/^https?:\/\/[^/]+/, '');
   const method = init.method ?? 'GET';
-  const input = init.body === undefined ? null : (JSON.parse(init.body) as IntakeDraftInput);
   const key = new Headers(Object.entries(init.headers ?? {})).get('idempotency-key');
+  if (path === '/v1/clients/onboard')
+    return onboard(key, JSON.parse(init.body ?? '') as OnboardClientInput, init.signal);
+  const input = init.body === undefined ? null : (JSON.parse(init.body) as IntakeDraftInput);
   const request = { method, path, name: input?.data.client?.name, key };
   if (path.startsWith('/v1/intake-drafts') && method !== 'GET') server.sent.push(request);
   const answer = await Promise.race([server.answer(request), abortOf(init.signal)]);
@@ -217,7 +249,7 @@ const drawn = () => document.querySelector('output')?.textContent;
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  Object.assign(server, { coach: COACH, sent: [], answer: () => 200 });
+  Object.assign(server, { coach: COACH, sent: [], clients: [], answer: () => 200 });
   server.drafts.clear();
   server.replies.clear();
   warn.mockClear();
@@ -1273,5 +1305,375 @@ describe('a draft request that gets no answer (O477)', () => {
     server.answer = () => 200;
     await press(() => shown.retry());
     expect(shown.values.name).toBe('Sara');
+  });
+});
+
+describe('create (design 5.14, section 6, 7.16)', () => {
+  const PNG = 'cG5n'.repeat(12);
+  const ANSWERS = {
+    name: 'Sara Ahmed',
+    sex: 'F',
+    dob: '1994-03-12',
+    phone: '0300 5550142',
+    heightCm: '165',
+    weight: '78',
+    activity: '1.375',
+    goal: 'LOSE',
+    targetWeight: '68',
+  } as const;
+  const press = async (action: () => void) => {
+    await act(async () => {
+      action();
+      await Promise.resolve();
+    });
+    await settle();
+  };
+  const arrive = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+  const filled = async () => {
+    await open('/clients/new');
+    await press(() => shown.edit(ANSWERS));
+    for (let step = 1; step < 5; step += 1) await press(() => shown.next());
+    expect(shown.step).toBe(5);
+    await press(() => shown.signPad(PNG));
+    server.sent = [];
+  };
+  const onlyCreate = (answer: ReturnType<typeof server.answer>) => (r: Sent) =>
+    r.path === '/v1/clients/onboard' ? answer : 200;
+  const holdCreate = () => {
+    let answer: (status: number) => void = () => undefined;
+    server.answer = (r) =>
+      r.path === '/v1/clients/onboard'
+        ? new Promise((resolve) => {
+            answer = resolve;
+          })
+        : 200;
+    return (status: number) => press(() => answer(status));
+  };
+  const paths = () => server.sent.map((r) => `${r.method} ${r.path}`);
+  const SAVE_AND_CREATE = ['PUT /v1/intake-drafts/d1', 'POST /v1/clients/onboard'];
+
+  it('makes the client, finishes the draft, then shows the client page and starts afresh', async () => {
+    await filled();
+    await press(() => shown.next());
+    expect(shown.creation.phase).toBe('success');
+    expect(address()).toBe('/clients/new?draft=d1');
+    await arrive();
+    expect(address()).toBe('/clients/c1');
+    expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+    expect(paths()).toEqual(SAVE_AND_CREATE);
+    expect(server.clients).toHaveLength(1);
+    expect(server.clients[0]?.body.draftId).toBe('d1');
+    expect(server.clients[0]?.body.client.intake.signaturePngBase64).toBe(PNG);
+    expect(server.drafts.size).toBe(0);
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+    expect(shown.creation.isSigned).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+    expect(server.sent).toHaveLength(2);
+  });
+
+  it('needs the signature, on the pad, and sends nothing without it', async () => {
+    await filled();
+    await press(() => shown.signPad(null));
+    await press(() => shown.next());
+    expect(shown.errors).toEqual({ signature: "The client's signature is needed" });
+    expect(shown.alert).toBe("The client's signature is needed.");
+    expect(server.sent).toEqual([]);
+    await press(() => shown.signPad(PNG));
+    expect(shown.errors).toEqual({});
+  });
+
+  it('checks every step first and goes to the first bad one', async () => {
+    await filled();
+    await press(() => shown.goTo(2));
+    await press(() => shown.edit({ weight: '' }));
+    await press(() => shown.goTo(5));
+    server.sent = [];
+    await press(() => shown.next());
+    expect(shown.step).toBe(2);
+    expect(shown.back).toBe(true);
+    expect(shown.errors.weight).toBe('Enter a weight between 20 and 400 kg');
+    expect(shown.creation.summary?.title).toBe("The client wasn't created: 1 problem here");
+    expect(paths()).not.toContain('POST /v1/clients/onboard');
+  });
+
+  it('makes one client however often it is pressed', async () => {
+    await filled();
+    const answer = holdCreate();
+    act(() => {
+      shown.next();
+      shown.next();
+    });
+    await settle();
+    await press(() => shown.next());
+    await answer(200);
+    await press(() => shown.next());
+    await arrive();
+    expect(paths()).toEqual(SAVE_AND_CREATE);
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('changes nothing and saves nothing while it waits', async () => {
+    await filled();
+    const answer = holdCreate();
+    await press(() => shown.next());
+    await press(() => shown.choose({ name: 'Other' }));
+    await press(() => shown.leaveField());
+    await press(() => shown.goTo(1));
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.step).toBe(5);
+    expect(paths()).toEqual(SAVE_AND_CREATE);
+    await answer(200);
+    await arrive();
+    expect(server.drafts.size).toBe(0);
+  });
+
+  it('tries again with the same key and body, so a lost reply makes one client', async () => {
+    await filled();
+    server.answer = onlyCreate('lose reply');
+    await press(() => shown.next());
+    expect(shown.creation.failure).toEqual({
+      title: "The client wasn't created.",
+      line: 'The connection dropped. Everything you entered is still here.',
+    });
+    expect(shown.creation.isSigned).toBe(true);
+    server.answer = () => 200;
+    await press(() => shown.next());
+    await arrive();
+    expect(paths()).toEqual([...SAVE_AND_CREATE, 'POST /v1/clients/onboard']);
+    expect(server.sent[2]?.key).toBe(server.sent[1]?.key);
+    expect(server.clients).toHaveLength(1);
+    expect(address()).toBe('/clients/c1');
+  });
+
+  it('uses a new key once the answers change after a drop that made nothing', async () => {
+    await filled();
+    server.answer = onlyCreate('drop');
+    await press(() => shown.next());
+    server.answer = () => 200;
+    await press(() => shown.editStep(1));
+    await press(() => shown.edit({ name: 'Sara A' }));
+    await press(() => shown.next());
+    await press(() => shown.next());
+    await arrive();
+    const creates = server.sent.filter((r) => r.path === '/v1/clients/onboard');
+    expect(creates.map((r) => r.name)).toEqual(['Sara Ahmed', 'Sara A']);
+    expect(creates[1]?.key).not.toBe(creates[0]?.key);
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('never makes a second client when the reply was lost and the answers then change', async () => {
+    await filled();
+    server.answer = onlyCreate('lose reply');
+    await press(() => shown.next());
+    server.answer = () => 200;
+    await press(() => shown.editStep(1));
+    expect(address()).toBe('/clients');
+    expect(warn.mock.calls.map((c: unknown[]) => c[0])).toEqual([
+      'Sara Ahmed may already be added. Check Clients before you start again.',
+    ]);
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('never makes a second client from a draft another tab has finished', async () => {
+    await filled();
+    server.drafts.clear();
+    await press(() => shown.next());
+    expect(paths()).toEqual(['PUT /v1/intake-drafts/d1']);
+    expect(server.clients).toHaveLength(0);
+    expect(address()).toBe('/clients');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the server about the draft again once the key is too old to be remembered', async () => {
+    await filled();
+    server.answer = onlyCreate('lose reply');
+    await press(() => shown.next());
+    server.answer = () => 200;
+    server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
+    const later = Date.now() + 25 * 60 * 60 * 1000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    await press(() => shown.next());
+    expect(server.clients).toHaveLength(1);
+    expect(address()).toBe('/clients');
+  });
+
+  it('does not call a draft discarded or kept when its client may be made', async () => {
+    for (const answer of ['discard', 'keep'] as const) {
+      await filled();
+      server.answer = onlyCreate('lose reply');
+      await press(() => shown.next());
+      server.answer = () => 200;
+      await press(() => shown.close());
+      await press(() => shown.leaving[answer]());
+      expect(address()).toBe('/clients');
+      expect(done).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockClear();
+      act(() => root?.unmount());
+      server.clients = [];
+    }
+  });
+
+  it('goes to the refused field with the summary, then back to the review', async () => {
+    await filled();
+    server.answer = onlyCreate('refuse phone');
+    await press(() => shown.next());
+    expect(shown.step).toBe(1);
+    expect(shown.back).toBe(true);
+    expect(shown.errors).toEqual({
+      phone: 'This number was not accepted. Check it and try again.',
+    });
+    expect(shown.creation.summary?.lines).toEqual([
+      'WhatsApp number: this number was not accepted.',
+    ]);
+    server.answer = () => 200;
+    await press(() => shown.edit({ phone: '0300 5550143' }, ['phone']));
+    await press(() => shown.next());
+    expect(shown.step).toBe(5);
+    expect(shown.creation.summary).toBeNull();
+    expect(shown.creation.isSigned).toBe(true);
+    await press(() => shown.next());
+    await arrive();
+    expect(server.clients.map((c) => c.body.client.phone)).toEqual(['+923005550143']);
+  });
+
+  it('waits for a save in flight, then creates', async () => {
+    await filled();
+    let release: (status: number) => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'PUT' && server.sent.length === 1
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await press(() => shown.choose({ clearance: true }));
+    await press(() => shown.next());
+    expect(paths()).toEqual(['PUT /v1/intake-drafts/d1']);
+    await press(() => release(200));
+    await arrive();
+    expect(paths()).toEqual(['PUT /v1/intake-drafts/d1', ...SAVE_AND_CREATE]);
+    expect(server.drafts.size).toBe(0);
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('creates after a first save that failed, and never leaves a draft behind', async () => {
+    await open('/clients/new');
+    server.answer = offline;
+    await press(() => shown.edit(ANSWERS));
+    for (let step = 1; step < 5; step += 1) await press(() => shown.next());
+    await press(() => shown.signPad(PNG));
+    await press(() => shown.next());
+    expect(shown.creation.failure?.line).toContain('The connection dropped.');
+    expect(server.clients).toHaveLength(0);
+    server.answer = () => 200;
+    await press(() => shown.next());
+    await arrive();
+    expect(server.clients).toHaveLength(1);
+    expect(server.drafts.size).toBe(0);
+  });
+
+  it('does not bring the draft back when the coach leaves while it waits', async () => {
+    await filled();
+    const answer = holdCreate();
+    await press(() => shown.next());
+    await press(() => shown.close());
+    expect(shown.leaving.isAsking).toBe(false);
+    expect(address()).toBe('/clients');
+    await answer(200);
+    expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+    expect(address()).toBe('/clients');
+    expect(server.drafts.size).toBe(0);
+    expect(paths()).toEqual(SAVE_AND_CREATE);
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+  });
+
+  it('says so when it fails after the coach left, and New client shows it again', async () => {
+    await filled();
+    const answer = holdCreate();
+    await press(() => shown.next());
+    await visit('/clients');
+    await answer(500);
+    expect(refused.mock.calls).toEqual([
+      ["The client wasn't created. Open New client to try again."],
+    ]);
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.creation.failure?.line).toContain('Something went wrong.');
+    server.answer = () => 200;
+    await press(() => shown.next());
+    await arrive();
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('does not pull a coach who left during the check to the client page', async () => {
+    await filled();
+    await press(() => shown.next());
+    await visit('/clients');
+    await arrive();
+    expect(address()).toBe('/clients');
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows nothing of it to another coach', async () => {
+    await filled();
+    const answer = holdCreate();
+    await press(() => shown.next());
+    await press(() => {
+      queryClient.setQueryData(['me'], { ...COACH, userId: 'coach-2' });
+    });
+    await answer(200);
+    await arrive();
+    expect(done).not.toHaveBeenCalled();
+    expect(shown.creation.isSigned).toBe(false);
+    expect(address()).not.toContain('/clients/c1');
+  });
+
+  it('keeps the signature out of the drafts, the caches and the address', async () => {
+    await filled();
+    const answer = holdCreate();
+    await press(() => shown.next());
+    const cached = () =>
+      JSON.stringify([
+        queryClient
+          .getMutationCache()
+          .getAll()
+          .map((m) => m.state),
+        queryClient
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.state.data),
+      ]);
+    expect(cached()).not.toContain(PNG);
+    expect(JSON.stringify([...server.drafts.values()])).not.toContain(PNG);
+    expect(window.location.href).not.toContain(PNG);
+    await answer(200);
+    expect(cached()).not.toContain(PNG);
+  });
+
+  it('asks for the signature again on a resumed draft', async () => {
+    await filled();
+    await press(() => shown.close());
+    await press(() => shown.leaving.keep());
+    await visit('/clients/new?draft=d1');
+    expect(shown.step).toBe(5);
+    expect(shown.creation.isSigned).toBe(false);
+    await press(() => shown.next());
+    expect(shown.errors.signature).toBe("The client's signature is needed");
+    expect(server.clients).toHaveLength(0);
+  });
+
+  it('warns before a reload while it waits', async () => {
+    await filled();
+    const answer = holdCreate();
+    await press(() => shown.next());
+    const leave = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(true);
+    await answer(200);
   });
 });

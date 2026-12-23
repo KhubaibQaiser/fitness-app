@@ -49,7 +49,9 @@ const leaving: IntakeLeave = {
 
 describe('the close question (design 5.18, shared 9.54)', () => {
   it('is a modal alert dialog, and a press on the scrim goes back to the form', () => {
-    const html = renderToStaticMarkup(<IntakeCloseDialog leaving={leaving} name="Sara" step={2} />);
+    const html = renderToStaticMarkup(
+      <IntakeCloseDialog leaving={leaving} name="Sara" step={2} isSigned={false} />,
+    );
     expect(html).toContain('role="alertdialog" aria-modal="true"');
     presses.get('ask-s on')?.();
     expect(stay).toHaveBeenCalledTimes(1);

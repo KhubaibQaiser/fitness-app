@@ -25,6 +25,7 @@ import {
   type IntakeValues,
 } from './intake-values';
 import { buildWorking } from './intake-working';
+import { useIntakeCreate } from './use-intake-create';
 import { useIntakeLeave } from './use-intake-leave';
 import { useIntakeSave } from './use-intake-save';
 import type { IntakeVisit } from './use-intake-visit';
@@ -37,6 +38,8 @@ const STEP_BEFORE: Record<IntakeStep, IntakeStep> = { 1: 1, 2: 1, 3: 2, 4: 3, 5:
 
 const DRAFT_GONE =
   'This draft is no longer here. It was discarded, or it is more than 30 days old.';
+const mayBeAdded = (name: string) =>
+  `${intakeCalled(name)} may already be added. Check Clients before you start again.`;
 const WARNING_MS = 8_000;
 
 /** What the screen focuses to show a failing field: an input, a choice's button or a wrapper holding one. */
@@ -46,8 +49,8 @@ type Focusable = { focus: (options?: FocusOptions) => void };
  * The intake's model (docs/revamp/design/intake/design.md): the coach's answers, the step on screen and the
  * furthest reached, each step's problems, the working from the shipped preview, and every action: Continue,
  * Back, a step chosen in the control or the working, Edit from the review and back to it, and the words the
- * live and alert regions say. The draft of the visit is resumed here and saved by `useIntakeSave`. The
- * signature and create arrive in later pull requests.
+ * live and alert regions say. The draft of the visit is resumed here and saved by `useIntakeSave`; the signature
+ * and create are `useIntakeCreate`'s.
  */
 export const useIntakeScreen = (visit: IntakeVisit) => {
   const router = useAppRouter();
@@ -87,6 +90,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const paneRef = useRef<ComponentRef<typeof View>>(null);
+  const noticeRef = useRef<HTMLElement | null>(null);
+  const goRef = useRef<Focusable | null>(null);
   const addFoodRef = useRef<HTMLButtonElement | null>(null);
   const targets = useRef<Partial<Record<IntakeFieldId, Focusable | null>>>({});
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,8 +100,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const today = useMemo(() => (mounted ? new Date() : null), [mounted]);
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const bodyOf = (v: IntakeValues, at: IntakeStep) => ({ step: at, data: intakeToDraft(v, prefs) });
-  const leaveGoneDraft = (onScreen: boolean) => {
-    toast.warning(DRAFT_GONE, undefined, WARNING_MS);
+  const leaveGoneDraft = (onScreen: boolean, isMaybeAdded = false) => {
+    toast.warning(isMaybeAdded ? mayBeAdded(values.name) : DRAFT_GONE, undefined, WARNING_MS);
     if (onScreen) router.replace('/clients');
   };
   const saving = useIntakeSave(
@@ -144,9 +149,42 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     setGdDockHold({ away: true, guard: null });
     return releaseGdDockHold;
   }, []);
+  const creation = useIntakeCreate({
+    saving,
+    values,
+    prefs,
+    defaultCountry,
+    refusal: calc?.preview.safetyIssue?.title ?? null,
+    onStart: () => {
+      setAlert('');
+      setSay('Creating the client.');
+    },
+    onProblems: (found, { step: at }) => {
+      setAlert('');
+      goTo(at, { errors: found });
+      setBack(at < 5);
+    },
+    onUnsigned: (sentence) => {
+      setErrors({ signature: sentence });
+      setAlert(`${sentence}.`);
+      targets.current.signature?.focus();
+    },
+    onFailed: ({ title, line }) => {
+      setAlert(`${title} ${line}`);
+      goRef.current?.focus();
+      focusLater(() =>
+        noticeRef.current?.scrollIntoView({
+          block: 'nearest',
+          behavior: reduced ? 'auto' : 'smooth',
+        }),
+      );
+    },
+    openClient: (clientId) => router.replace(`/clients/${clientId}`),
+  });
+  const isCreating = creation.phase !== 'idle';
   const leaving = useIntakeLeave({
     saving,
-    isEntered: draft !== null && !isHidden && isIntakeEntered(draft),
+    isEntered: !isCreating && draft !== null && !isHidden && isIntakeEntered(draft),
     onAsk: () => setFoodSheet(false),
     leave: () => router.replace('/clients'),
   });
@@ -159,7 +197,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
 
   const edit = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
     // Nothing is pressable while a draft is on its way, by keyboard either (section 6).
-    if (loading) return;
+    if (loading || isCreating) return;
     setDraft((was) => ({ ...(was ?? blankIntake(prefs.height)), ...patch }));
     if (cleared.some((id) => errors[id] !== undefined)) {
       setErrors((was) => {
@@ -185,32 +223,39 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     });
   };
 
-  const goTo = (next: IntakeStep, opts: { force?: boolean; keepBack?: boolean } = {}) => {
-    if (loading || (next > reached && opts.force !== true)) return;
+  const focusLater = (focus: () => void) => {
+    if (focusTimer.current !== null) clearTimeout(focusTimer.current);
+    focusTimer.current = setTimeout(focus, reduced ? 0 : FOCUS_MS);
+  };
+
+  const goTo = (
+    next: IntakeStep,
+    opts: { force?: boolean; keepBack?: boolean; errors?: IntakeErrors } = {},
+  ) => {
+    const isRefused = opts.errors !== undefined;
+    if (loading || (isCreating && !isRefused) || (next > reached && opts.force !== true)) return;
+    if (!isRefused) creation.forget();
     saving.save(bodyOf(values, next));
     setDirection(next >= step ? 1 : -1);
     setStep(next);
     setReached((r) => (next > r ? next : r));
-    setErrors({});
+    setErrors(opts.errors ?? {});
     if (opts.keepBack !== true) setBack(false);
     setSay(`Step ${next} of 5, ${intakeStepName(next)}`);
     scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
-    if (focusTimer.current !== null) clearTimeout(focusTimer.current);
-    // The pane takes focus without moving the page, which has scrolled to its top (7.2).
-    focusTimer.current = setTimeout(
-      () => {
-        const pane: unknown = paneRef.current;
-        if (pane instanceof HTMLElement) pane.focus({ preventScroll: true });
-      },
-      reduced ? 0 : FOCUS_MS,
-    );
+    // The pane, or the error summary, takes focus without moving the page, which has scrolled to its top (7.2).
+    focusLater(() => {
+      const pane: unknown = (isRefused ? noticeRef.current : null) ?? paneRef.current;
+      if (pane instanceof HTMLElement) pane.focus({ preventScroll: true });
+    });
   };
 
   const next = () => {
-    if (loading) return;
+    if (loading || isCreating) return;
     const found = validateIntakeStep(step, values, prefs, defaultCountry);
     const ids = Object.keys(found).filter((k): k is IntakeFieldId => k in found);
     if (ids.length > 0) {
+      creation.forget();
       setErrors(found);
       const sentences = ids.map((id) => found[id]).join('. ');
       setAlert(`${ids.length > 1 ? `${ids.length} problems. ` : ''}${sentences}.`);
@@ -224,6 +269,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
       return;
     }
     if (step < 5) goTo(STEP_AFTER[step], { force: true });
+    else creation.create();
   };
 
   return {
@@ -284,6 +330,14 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     /** Registers the control the screen focuses when this field fails (design section 6). */
     target: (id: IntakeFieldId) => (el: Focusable | null) => {
       targets.current[id] = el;
+    },
+    creation,
+    isCreating,
+    noticeRef,
+    goRef,
+    signPad: (png: string | null) => {
+      creation.sign(png);
+      if (png !== null) setErrors({});
     },
     next,
     goBack: () => goTo(STEP_BEFORE[step]),

@@ -5,7 +5,14 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, type IntakeDraft, type IntakeDraftInput } from '@gymos/contracts';
 import { meQueryOptions, qk } from '../../api';
 import { getSessionPresence } from '../shell/session-presence';
-import { intakeDiscardOptions, intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
+import {
+  intakeCreateOptions,
+  intakeDiscardOptions,
+  intakeSavedDraft,
+  intakeSaveOptions,
+  type IntakeCreated,
+  type IntakeCreateRequest,
+} from './intake-save-options';
 import type { IntakeHold, IntakeVisit } from './use-intake-visit';
 
 export type IntakeSaveState = 'none' | 'saving' | 'saved' | 'failed';
@@ -26,6 +33,7 @@ type Live = {
   sendOnLeaving: (input: IntakeDraftInput) => void;
   ending: () => void;
   forgetLostSave: () => void;
+  forgetLostCreate: () => void;
   end: () => void;
 };
 
@@ -39,7 +47,7 @@ export const useIntakeSave = (
   { coachId, resumeId, isWaiting, onSaved, onHold, onEnding, onLeft }: IntakeVisit,
   current: IntakeDraftInput | null,
   blank: IntakeDraftInput | null,
-  onGone: (onScreen: boolean) => void,
+  onGone: (onScreen: boolean, mayBeCreated: boolean) => void,
 ) => {
   const queryClient = useQueryClient();
   const scope = useId();
@@ -65,6 +73,21 @@ export const useIntakeSave = (
     !away.current && new URLSearchParams(window.location.search).get('draft') === draft.id;
   const savesInQueue = () => queryClient.isMutating({ mutationKey: options.mutationKey });
 
+  const isToldGone = useRef(false);
+  const endGone = () => {
+    if (isToldGone.current) return;
+    isToldGone.current = true;
+    setIsGone(true);
+    queryClient.removeQueries({ queryKey: qk.intakeDraft(draft.id ?? '') });
+    const mayBeCreated = draft.attempt !== null;
+    if (mayBeCreated) {
+      void queryClient.invalidateQueries({ queryKey: qk.clients() });
+      void queryClient.invalidateQueries({ queryKey: qk.rosterAll });
+    }
+    onGone(!away.current, mayBeCreated);
+    if (away.current) onLeft();
+  };
+
   const mutation = useMutation({
     ...options,
     onSuccess: (made: IntakeDraft, input: IntakeDraftInput) => {
@@ -77,15 +100,12 @@ export const useIntakeSave = (
     onError: (error: Error) => {
       if (!draft.gone || !(error instanceof ApiError)) return;
       if (draft.discarded) return;
-      setIsGone(true);
-      queryClient.removeQueries({ queryKey: qk.intakeDraft(draft.id ?? '') });
-      onGone(!away.current);
-      if (away.current) onLeft();
+      endGone();
     },
     onSettled: (_made: IntakeDraft | undefined, error: Error | null, input: IntakeDraftInput) => {
       if (unsettled.current.delete(input)) didLastSave.current = error === null;
       setSending((text) => (text === textOf(input) ? null : text));
-      if (!endsWhenSaved.current || savesInQueue() > 1) return;
+      if (!endsWhenSaved.current || draft.creating !== null || savesInQueue() > 1) return;
       setEnding(false);
       if (error === null && isSameCoach() && !isBackOnDraft()) onLeft();
     },
@@ -98,19 +118,54 @@ export const useIntakeSave = (
     },
     onError: (error: Error, done: DiscardDone) => {
       draft.discarded = false;
+      if (draft.gone && isSameCoach()) {
+        endGone();
+        return;
+      }
       closing.current = false;
       if (isSameCoach()) done(error, !away.current);
     },
   });
+
+  const createOptions = intakeCreateOptions(
+    queryClient,
+    draft,
+    scope,
+    isSameCoach,
+    (made, answers) => {
+      options.onSuccess(made);
+      mutation.reset();
+      setSending(null);
+      setSaved(textOf(answers));
+      onSaved(made.id, !away.current && !closing.current);
+    },
+  );
+  const endCreate = (result: IntakeCreated | Error) => {
+    const request = draft.creating;
+    draft.creating = null;
+    setEnding(false);
+    if (request === null || !isSameCoach()) return;
+    if (draft.gone) {
+      endGone();
+      return;
+    }
+    request.done(result, !away.current);
+    if (draft.created && away.current) onLeft();
+  };
+  const creating = useMutation({ ...createOptions, onSuccess: endCreate, onError: endCreate });
 
   const text = textOf(current);
   const known = sending ?? saved ?? textOf(blank);
   const isUnsaved =
     !isGone &&
     text !== null &&
-    (text !== (saved ?? textOf(blank)) || mutation.isPending || mutation.isError);
+    (text !== (saved ?? textOf(blank)) ||
+      sending !== null ||
+      mutation.isPending ||
+      mutation.isError);
   const hold: IntakeHold = !isUnsaved ? 'nothing' : text === sending ? 'saving' : 'unsaved';
 
+  const isCreateOn = () => draft.creating !== null || draft.created;
   const send = (input: IntakeDraftInput) => {
     setEnding(away.current);
     setSending(textOf(input));
@@ -119,7 +174,7 @@ export const useIntakeSave = (
     mutation.mutate(input);
   };
   const save = (input: IntakeDraftInput) => {
-    if (current === null || isGone) return;
+    if (current === null || isGone || isCreateOn()) return;
     if (textOf(input) !== known || mutation.isError) send(input);
   };
 
@@ -138,6 +193,7 @@ export const useIntakeSave = (
         mutation.reset();
         setSending(null);
       },
+      forgetLostCreate: () => endCreate(new Error('Intake create: dropped from the queue')),
       end: onLeft,
     };
   });
@@ -158,18 +214,22 @@ export const useIntakeSave = (
 
   // A reload or a closed tab warns while something is not saved (design 8).
   useEffect(() => {
-    if (!isUnsaved && !isWaiting) return undefined;
+    if (!isUnsaved && !isWaiting && !creating.isPending) return undefined;
     const warn = (e: BeforeUnloadEvent) => {
       if (getSessionPresence()) e.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [isUnsaved, isWaiting]);
+  }, [isUnsaved, isWaiting, creating.isPending]);
 
   useLayoutEffect(() => {
     away.current = false;
     closing.current = false;
     if (unsettled.current.size > 0 && savesInQueue() === 0) live.current?.forgetLostSave();
+    const isCreateLost =
+      draft.creating !== null &&
+      queryClient.isMutating({ mutationKey: createOptions.mutationKey }) === 0;
+    if (isCreateLost) live.current?.forgetLostCreate();
     return () => {
       away.current = true;
       setKeeping(null);
@@ -177,9 +237,13 @@ export const useIntakeSave = (
       queueMicrotask(() => {
         const last = live.current;
         if (!away.current || last === null) return;
+        if (draft.creating !== null) {
+          last.ending();
+          return;
+        }
         const hasSettled = last.hold === 'saving' && unsettled.current.size === 0;
         const isAllSaved = last.hold === 'nothing' || (hasSettled && didLastSave.current);
-        if (draft.gone || draft.discarded || isAllSaved || last.input === null) {
+        if (draft.gone || draft.discarded || draft.created || isAllSaved || last.input === null) {
           last.end();
           return;
         }
@@ -190,7 +254,7 @@ export const useIntakeSave = (
   }, []);
 
   const state: IntakeSaveState =
-    isGone || discarding.isPending || discarding.isSuccess
+    isGone || discarding.isPending || discarding.isSuccess || creating.isSuccess
       ? 'none'
       : mutation.isPending
         ? 'saving'
@@ -204,7 +268,7 @@ export const useIntakeSave = (
     alert: state === 'failed' ? failureWords(mutation.error) : '',
     save,
     retry: () => {
-      if (current !== null && !isGone) send(current);
+      if (current !== null && !isGone && !isCreateOn()) send(current);
     },
     /** The coach pressed Close: a first save that lands now leaves the address to that navigation. */
     closing: () => {
@@ -213,7 +277,8 @@ export const useIntakeSave = (
     keep: (done: (isKept: boolean) => void) => {
       closing.current = true;
       setKeeping({ done });
-      if (hold === 'unsaved' && current !== null) send(current);
+      const isInDoubt = draft.attempt !== null && hold === 'nothing';
+      if ((hold === 'unsaved' || isInDoubt) && current !== null) send(current);
     },
     /** The coach went back to the form while Keep waited: the save goes on, the wish to leave does not. */
     stayed: () => {
@@ -224,6 +289,12 @@ export const useIntakeSave = (
       closing.current = true;
       draft.discarded = true;
       discarding.mutate(done);
+    },
+    create: (request: IntakeCreateRequest): boolean => {
+      if (current === null || isGone || isCreateOn()) return false;
+      draft.creating = request;
+      creating.mutate();
+      return true;
     },
     /** A resumed draft is on screen: this is what is saved already. */
     resumed: (input: IntakeDraftInput) => setSaved(textOf(input)),
