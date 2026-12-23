@@ -38,7 +38,13 @@ const saver = (id: string | null) => {
   const draft = intakeSavedDraft(id);
   const options = intakeSaveOptions(queryClient, draft, 'intake-1', () => coach.isSame);
   const save = (step: number) =>
-    queryClient.getMutationCache().build(queryClient, options).execute({ step, data: {} });
+    queryClient
+      .getMutationCache()
+      .build(queryClient, options)
+      .execute({
+        input: { step, data: {} },
+        signal: new AbortController().signal,
+      });
   return { draft, save, coach };
 };
 

@@ -2,6 +2,8 @@ import type { QueryClient } from '@tanstack/react-query';
 import { ApiError, uuid, type IntakeDraftInput } from '@gymos/contracts';
 import { discardIntakeDraftOptions, saveIntakeDraftOptions } from '../../api';
 
+export type IntakeSaveVars = { input: IntakeDraftInput; signal: AbortSignal };
+
 export type IntakeSavedDraft = {
   id: string | null;
   gone: boolean;
@@ -47,11 +49,11 @@ export const intakeSaveOptions = (
     if (draft.discarded) throw new Error('Intake draft not sent: the coach discarded it');
   };
 
-  const create = async (latest: IntakeDraftInput) => {
+  const create = async ({ input: latest, signal }: IntakeSaveVars) => {
     draft.unanswered ??= { input: latest, idempotencyKey: uuid() };
     const { input, idempotencyKey } = draft.unanswered;
     try {
-      const made = await shared.mutationFn({ ...input, idempotencyKey });
+      const made = await shared.mutationFn({ ...input, idempotencyKey, signal });
       draft.id = made.id;
       draft.unanswered = null;
       return { made, isLatest: JSON.stringify(input) === JSON.stringify(latest) };
@@ -61,9 +63,9 @@ export const intakeSaveOptions = (
     }
   };
 
-  const update = async (draftId: string, input: IntakeDraftInput) => {
+  const update = async (draftId: string, { input, signal }: IntakeSaveVars) => {
     try {
-      return await shared.mutationFn({ ...input, draftId });
+      return await shared.mutationFn({ ...input, draftId, signal });
     } catch (error) {
       if (isDraftMissing(error)) draft.gone = true;
       throw error;
@@ -75,16 +77,16 @@ export const intakeSaveOptions = (
     mutationKey: ['intake-draft-save', scope],
     scope: { id: scope },
     networkMode: 'always' as const,
-    mutationFn: async (input: IntakeDraftInput) => {
+    mutationFn: async (vars: IntakeSaveVars) => {
       requireSameCoach();
       if (draft.gone) throw new Error('Intake draft not sent: the draft is gone');
       requireNotDiscarded();
-      if (draft.id !== null) return update(draft.id, input);
-      const { made, isLatest } = await create(input);
+      if (draft.id !== null) return update(draft.id, vars);
+      const { made, isLatest } = await create(vars);
       if (isLatest) return made;
       requireSameCoach();
       requireNotDiscarded();
-      return update(made.id, input);
+      return update(made.id, vars);
     },
   };
 };
@@ -98,10 +100,10 @@ export const intakeDiscardOptions = (
   const discard = discardIntakeDraftOptions(queryClient);
   const { mutationFn: save } = saveIntakeDraftOptions(queryClient);
 
-  const storedId = async () => {
+  const storedId = async (signal: AbortSignal) => {
     if (draft.id !== null || draft.unanswered === null) return draft.id;
     const { input, idempotencyKey } = draft.unanswered;
-    const made = await save({ ...input, idempotencyKey });
+    const made = await save({ ...input, idempotencyKey, signal });
     draft.id = made.id;
     draft.unanswered = null;
     return made.id;
@@ -111,17 +113,17 @@ export const intakeDiscardOptions = (
     mutationKey: ['intake-draft-discard', scope],
     scope: { id: scope },
     networkMode: 'always' as const,
-    mutationFn: async (_done: unknown) => {
+    mutationFn: async ({ signal }: { signal: AbortSignal }) => {
       if (!isSameCoach()) throw new Error('Intake draft not discarded: the coach changed');
       if (draft.gone) return;
-      const id = await storedId();
+      const id = await storedId(signal);
       if (id === null) return;
       try {
-        await discard.mutationFn(id);
+        await discard.mutationFn({ draftId: id, signal });
       } catch (error) {
         if (!isDraftMissing(error)) throw error;
       }
-      discard.onSuccess(undefined, id);
+      discard.onSuccess(undefined, { draftId: id });
     },
   };
 };
