@@ -551,7 +551,10 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
   }
   const longerStart = Math.max(startOf(ADAPTIVE.longWindowDays), input.kcalUnchangedSince);
   const verdict = judge(input, lookBackFrom(input, Math.min(start, longerStart)));
-  const advisesChange = verdict.type === 'ADJUST_TARGETS' || verdict.type === 'PLATEAU_PROTOCOL';
+  const advisesChange =
+    verdict.type === 'ADJUST_TARGETS' ||
+    verdict.type === 'PLATEAU_PROTOCOL' ||
+    verdict.type === 'ADHERENCE_FOCUS';
   const onPaceNow = Math.abs(round2(pace.kgPerWeek - expected)) <= ADAPTIVE.holdBandKgPerWeek;
   return advisesChange && onPaceNow ? judge(input, recent) : verdict;
 };

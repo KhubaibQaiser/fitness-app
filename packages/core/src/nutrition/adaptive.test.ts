@@ -581,6 +581,50 @@ describe('evaluateProgress — too early to tell', () => {
       ).toMatchObject({ type: 'REFER_REVIEW', flags: ['BP_CRISIS'] });
     });
 
+    describe('with low adherence ratings', () => {
+      const badFirstWeek = weeklyWeights(80, 81.5, 81.25, 81, 80.75, 80.5, 80.25);
+      const evaluateRated = (
+        weighIns: WeighIn[],
+        ratings: number[],
+        over: Partial<AdaptiveInput> = {},
+      ) =>
+        evaluateProgress(
+          baseInput({
+            goal: slowLoss,
+            weighIns,
+            adherenceRatings: rated(...ratings),
+            kcalUnchangedSince: since(60),
+            ...over,
+          }),
+        );
+
+      it.each([
+        ['weeks ago', [5, 5, 5, 5, 1, 1, 1]],
+        ['all along', [2, 2, 2, 2, 2, 2, 2]],
+      ])('does not ask a client who is on pace now for more adherence: low %s', (_, ratings) => {
+        expect(evaluateRated(badFirstWeek, ratings).reasonData).toMatchObject([
+          { code: 'TOO_EARLY_TO_TELL' },
+        ]);
+      });
+
+      it('still asks a client who is off pace now', () => {
+        expect(evaluateRated(weekly(80, 0, 7), [2, 2, 2, 2, 2, 2, 2])).toMatchObject({
+          type: 'ADHERENCE_FOCUS',
+          meanAdherence: 2,
+        });
+      });
+
+      it('still puts a red flag first', () => {
+        const ratings = [2, 2, 2, 2, 2, 2, 2];
+        expect(
+          evaluateRated(weeklyWeights(90, 86, 82, 79, 78.75, 78.5, 78.25), ratings),
+        ).toMatchObject({ type: 'REFER_REVIEW', flags: ['RAPID_LOSS'] });
+        expect(
+          evaluateRated(badFirstWeek, ratings, { vitals: { bpSystolic: 185, bpDiastolic: 95 } }),
+        ).toMatchObject({ type: 'REFER_REVIEW', flags: ['BP_CRISIS'] });
+      });
+    });
+
     it('reads adherence over the same weeks as the weights', () => {
       const verdictFor = (weighIns: WeighIn[], kcalUnchangedSince: number) =>
         evaluateProgress(
