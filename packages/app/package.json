@@ -35,6 +35,7 @@
     "./features/clients/clients-deck-route": "./src/features/clients/clients-deck-route.ts",
     "./features/client-page/client-page-screen": "./src/features/client-page/client-page-screen.tsx",
     "./features/tools-deck/tools-screen": "./src/features/tools-deck/tools-screen.tsx",
+    "./features/guides-deck/targets-guide-screen": "./src/features/guides-deck/targets-guide-screen.tsx",
     "./features/plan-deck/plan-deck-screen": "./src/features/plan-deck/plan-deck-screen.tsx",
     "./features/plan-deck/plan-deck-loading": "./src/features/plan-deck/plan-deck-loading.tsx",
     "./features/account/account-screen": "./src/features/account/account-screen.tsx",
