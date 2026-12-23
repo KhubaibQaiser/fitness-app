@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
 import type { Food } from '@gymos/contracts';
 import { toast, useReducedMotion } from '@gymos/ui';
-import { useIntakeDraft, useMe, usePublicConfig } from '../../api';
+import { useDraftClient, useIntakeDraft, useMe, usePublicConfig } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import { onGdPanelSettled } from '../../glass-deck/gd-panel-settled';
@@ -39,7 +39,7 @@ const FOCUS_MS = 200;
 const STEP_AFTER: Record<IntakeStep, IntakeStep> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 5 };
 const STEP_BEFORE: Record<IntakeStep, IntakeStep> = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 4 };
 
-const goneWords = (gone: IntakeGone) => {
+const goneWords = (gone: Exclude<IntakeGone, { is: 'found' }>) => {
   if (gone.is === 'gone') return INTAKE_DRAFT_GONE;
   return gone.is === 'client'
     ? `${gone.name} was already added. Your last changes were not saved.`
@@ -86,7 +86,9 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const resuming = visit.resumeId !== null && resumed === null;
   const stored = useIntakeDraft(resuming ? visit.resumeId : null);
   const gone = resuming && isDraftGone(stored.error);
-  const noDraft = resuming && stored.isError && !gone;
+  const madeClient = useDraftClient(gone ? visit.resumeId : null);
+  const noClient = gone && madeClient.isError;
+  const noDraft = resuming && stored.isError && (!gone || noClient);
   const failed = noSettings || noDraft;
   const loading = !failed && (!isReady || resuming || visit.isWaiting);
   const [alert, setAlert] = useState('');
@@ -105,9 +107,10 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const bodyOf = (v: IntakeValues, at: IntakeStep) => ({ step: at, data: intakeToDraft(v, prefs) });
   const leaveGoneDraft = (onScreen: boolean, gone: IntakeGone) => {
-    if (gone.is === 'client' && !gone.isChanged) toast.success(`${gone.name} added`);
+    if (gone.is === 'found') toast.success(`${gone.name} was already added.`);
+    else if (gone.is === 'client' && !gone.isChanged) toast.success(`${gone.name} added`);
     else toast.warning(goneWords(gone), undefined, INTAKE_WARNING_MS);
-    if (onScreen) router.replace(gone.is === 'client' ? `/clients/${gone.clientId}` : '/clients');
+    if (onScreen) router.replace('clientId' in gone ? `/clients/${gone.clientId}` : '/clients');
   };
   const saving = useIntakeSave(
     visit,
@@ -132,10 +135,14 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   }, [visit.isRefused]);
   const toldGone = useRef(false);
   useEffect(() => {
-    if (!gone || toldGone.current) return;
+    if (!gone || toldGone.current || madeClient.isFetching || !madeClient.isSuccess) return;
     toldGone.current = true;
-    leaveGoneDraft(true, { is: 'gone' });
-  }, [gone]);
+    const client = madeClient.data;
+    leaveGoneDraft(
+      true,
+      client === null ? { is: 'gone' } : { is: 'found', clientId: client.id, name: client.name },
+    );
+  }, [gone, madeClient.isFetching, madeClient.isSuccess]);
   const working = buildWorking(values, calc, prefs);
   const safety = today === null ? [] : buildSafety(values, calc, today);
 
@@ -295,7 +302,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     failure: noDraft
       ? {
           title: 'Could not load this draft',
-          line: 'Check your connection, then try again. The draft is safe.',
+          line: `Check your connection, then try again.${noClient ? '' : ' The draft is safe.'}`,
         }
       : { title: 'Could not load the intake', line: 'Check your connection, then try again.' },
     /** When the resumed draft was last saved, in words; null for a new intake (5.15). */
@@ -305,7 +312,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     retrySave: saving.retry,
     leaveField: () => saving.save(bodyOf(values, step)),
     retry: () => {
-      if (noDraft) void stored.refetch();
+      if (noClient) void madeClient.refetch();
+      else if (noDraft) void stored.refetch();
       if (me.isError) void me.refetch();
       if (config.isError) void config.refetch();
     },

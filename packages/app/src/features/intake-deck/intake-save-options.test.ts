@@ -9,9 +9,9 @@ const heldFetch = () => {
   const answers: ((status: number, id?: string) => void)[] = [];
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string, init: { method?: string; body: string }) => {
-      const { step } = JSON.parse(init.body) as IntakeDraftInput;
-      sent.push(`${init.method ?? 'GET'} ${url} step ${step}`);
+    vi.fn((url: string, init: { method?: string; body?: string }) => {
+      const input = init.body === undefined ? null : (JSON.parse(init.body) as IntakeDraftInput);
+      sent.push(`${init.method ?? 'GET'} ${url}${input === null ? '' : ` step ${input.step}`}`);
       return new Promise<Response>((resolve) => {
         answers.push((status, id = 'd1') =>
           resolve(
@@ -90,10 +90,11 @@ describe('saving the intake draft', () => {
     const failed = expect(save(2)).rejects.toMatchObject({ status: 404 });
     const queued = expect(save(3)).rejects.toThrow('the draft is gone');
     await answer(0, 404);
+    await answer(1, 404);
     await failed;
     await queued;
     expect(draft.gone).toBe(true);
-    expect(sent).toEqual(['PUT /v1/intake-drafts/d1 step 2']);
+    expect(sent).toEqual(['PUT /v1/intake-drafts/d1 step 2', 'GET /v1/clients/d1']);
   });
 
   it('sends nothing when the signed-in coach is not the one who began the visit', async () => {

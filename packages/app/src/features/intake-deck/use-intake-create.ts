@@ -15,11 +15,13 @@ import {
 import { intakeToDraft } from './intake-draft-data';
 import type { IntakeCreated } from './intake-save-options';
 import type { IntakeErrors } from './intake-validate';
-import { intakeCalled, type IntakeValues } from './intake-values';
+import { INTAKE_WARNING_MS, intakeCalled, type IntakeValues } from './intake-values';
 import type { useIntakeSave } from './use-intake-save';
 
 const CHECK_MS = 520;
 const NOT_CREATED_AWAY = "The client wasn't created. Open New client to try again.";
+const notAnswered = (name: string) =>
+  `The server did not answer, so ${intakeCalled(name)} may already be added. If they are not in Clients, open New client to try again.`;
 
 export const useIntakeCreate = ({
   saving,
@@ -63,6 +65,7 @@ export const useIntakeCreate = ({
   const land = (
     result: IntakeCreated | Error,
     isOnScreen: boolean,
+    isUnanswered: boolean,
     pressed: { name: string; refusal: string | null },
   ) => {
     if (!(result instanceof Error)) {
@@ -92,6 +95,7 @@ export const useIntakeCreate = ({
     const failed = createFailure(result);
     setFailure(failed);
     if (isOnScreen) onFailed(failed);
+    else if (isUnanswered) toast.warning(notAnswered(pressed.name), undefined, INTAKE_WARNING_MS);
     else toast.error(NOT_CREATED_AWAY);
   };
 
@@ -136,7 +140,8 @@ export const useIntakeCreate = ({
             { signaturePngBase64: signature, signedAt },
             draftId,
           ),
-        done: (result, isOnScreen) => latest.current(result, isOnScreen, pressed),
+        done: (result, isOnScreen, isUnanswered) =>
+          latest.current(result, isOnScreen, isUnanswered, pressed),
       });
       if (!isStarted) return;
       setPhase('waiting');

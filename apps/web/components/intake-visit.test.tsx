@@ -94,7 +94,7 @@ const server = {
     | 'lose reply'
     | 'other 404'
     | 'refuse phone'
-    | Promise<number | 'refuse phone'> => 200,
+    | Promise<number | 'refuse phone' | 'lose reply'> => 200,
   replies: new Map<string, IntakeDraft>(),
   clients: [] as { id: string; key: string | null; body: OnboardClientInput }[],
 };
@@ -172,7 +172,7 @@ const fakeFetch = async (
     const client = server.clients.find((c) => c.id === id);
     return client === undefined
       ? problem(404)
-      : Response.json({ client: { id, name: client.body.client.name } });
+      : Response.json({ client: { id, ...client.body.client } });
   }
   const found = server.drafts.get(id);
   if (found === undefined) return problem(404);
@@ -1649,6 +1649,121 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(paths()).toEqual(['PUT /v1/intake-drafts/d1']);
     expect(address()).toBe('/clients/d1');
     expect(warned()).toEqual([NOT_SAVED]);
+  });
+
+  const FROM_CLIENT = 'Sara Ahmed was already added.';
+  const otherTab = (name: string, signedAt = '2026-12-20T09:00:00.000Z') => {
+    const body = { client: { name, intake: { signedAt } } } as OnboardClientInput;
+    server.clients = [{ id: 'd1', key: 'other tab', body }];
+    server.drafts.clear();
+  };
+
+  it('opens the client, not a discarded draft, on a reload after a lost reply', async () => {
+    await lostCreate();
+    act(() => root?.unmount());
+    queryClient.clear();
+    await open('/clients/new?draft=d1');
+    expect(address()).toBe('/clients/d1');
+    expect(warned()).toEqual([]);
+    expect(done.mock.calls).toEqual([[FROM_CLIENT]]);
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+  });
+
+  it('cannot load, and can try again, when it cannot ask for the client of a missing draft', async () => {
+    otherTab('Sara Ahmed');
+    server.answer = (r) => (r.path === '/v1/clients/d1' ? 500 : 200);
+    await open('/clients/new?draft=d1');
+    expect(address()).toBe('/clients/new?draft=d1');
+    expect(shown.failed).toBe(true);
+    expect(shown.loading).toBe(false);
+    expect(shown.failure).toEqual({
+      title: 'Could not load this draft',
+      line: 'Check your connection, then try again.',
+    });
+    expect(warned()).toEqual([]);
+    server.answer = () => 200;
+    await press(() => shown.retry());
+    expect(address()).toBe('/clients/d1');
+    expect(done.mock.calls).toEqual([[FROM_CLIENT]]);
+  });
+
+  it.each(['autosave', 'discard'] as const)(
+    'opens the client another tab made from the open draft, on %s',
+    async (how) => {
+      server.drafts.set('d1', draftOf('d1', 'Sara'));
+      await open('/clients/new?draft=d1');
+      otherTab('Sara Ahmed');
+      await type('Sara B');
+      if (how === 'autosave') await leaveField();
+      else {
+        await press(() => shown.close());
+        await press(() => shown.leaving.discard());
+      }
+      expect(address()).toBe('/clients/d1');
+      expect(warned()).toEqual([NOT_SAVED]);
+      expect(done).not.toHaveBeenCalled();
+    },
+  );
+
+  it("never calls another tab's client its own after a create that never arrived", async () => {
+    await filled();
+    server.answer = onlyCreate('drop');
+    await press(() => shown.next());
+    server.answer = () => 200;
+    otherTab('Never Reached Other');
+    await press(() => shown.next());
+    expect(address()).toBe('/clients/d1');
+    expect(done).not.toHaveBeenCalled();
+    expect(warned()).toEqual([
+      'Never Reached Other was already added. Your last changes were not saved.',
+    ]);
+  });
+
+  it('names the client at once for a coach who left before the reply was lost', async () => {
+    await filled();
+    let reply: () => void = () => undefined;
+    server.answer = (r) =>
+      r.path === '/v1/clients/onboard'
+        ? new Promise((resolve) => {
+            reply = () => resolve('lose reply');
+          })
+        : 200;
+    await press(() => shown.next());
+    await visit('/clients');
+    await press(() => reply());
+    expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+    expect(refused).not.toHaveBeenCalled();
+    expect(address()).toBe('/clients');
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+  });
+
+  it('never says the client was not created when nobody answers a coach who left', async () => {
+    await filled();
+    let reply: () => void = () => undefined;
+    server.answer = (r) =>
+      r.path === '/v1/clients/onboard'
+        ? new Promise((resolve) => {
+            reply = () => resolve('lose reply');
+          })
+        : 200;
+    await press(() => shown.next());
+    await visit('/clients');
+    server.answer = offline;
+    await press(() => reply());
+    expect(refused).not.toHaveBeenCalled();
+    expect(warned()).toEqual([
+      'The server did not answer, so Sara Ahmed may already be added. If they are not in Clients, open New client to try again.',
+    ]);
+    server.answer = () => 200;
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.creation.isSigned).toBe(true);
+    await press(() => shown.next());
+    await arrive();
+    expect(server.clients).toHaveLength(1);
+    expect(address()).toBe('/clients/d1');
   });
 
   it('says a draft discarded elsewhere is gone when it became no client', async () => {
