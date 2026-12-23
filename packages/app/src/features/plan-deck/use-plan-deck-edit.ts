@@ -364,10 +364,10 @@ export const usePlanDeckEdit = ({
   const failures = [
     ...Object.entries(saves)
       .filter(([id, s]) => s.error !== null && items.some((i) => i.id === id))
-      .map(([, s]) => ({ unsure: s.unsure, waiting: s.asked?.readAt === readAt })),
+      .map(([, s]) => s.unsure),
     ...Object.values(adds)
       .filter((a) => a.error !== null && a.to.planId === planId && !landed(a))
-      .map((a) => ({ unsure: a.known !== null, waiting: a.readAt === readAt })),
+      .map((a) => a.known !== null),
   ];
 
   const reshapingNow =
@@ -380,9 +380,8 @@ export const usePlanDeckEdit = ({
     bump,
     refocus,
     reshaping: reshapingNow,
-    unsaved: failures.filter((f) => !f.unsure).length,
-    unsure: failures.filter((f) => f.unsure).length,
-    unknown: failures.some((f) => f.waiting),
+    unsaved: failures.filter((unsure) => !unsure).length,
+    unsure: failures.filter((unsure) => unsure).length,
     clear,
     checking,
     notice,
@@ -482,7 +481,11 @@ export const usePlanDeckEdit = ({
       setNotice('');
       setRenew((r) => (r?.optionKey === optionKey && r.error !== null ? null : r));
       if (optionKey !== null)
-        setAdds((a) => (typeof a[optionKey]?.error === 'string' ? without(a, optionKey) : a));
+        setAdds((a) => {
+          const mine = a[optionKey];
+          const waiting = mine?.known != null && mine.readAt === readAt;
+          return typeof mine?.error === 'string' && !waiting ? without(a, optionKey) : a;
+        });
     },
   };
 };

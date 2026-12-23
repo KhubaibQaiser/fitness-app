@@ -12,7 +12,9 @@ export const holdPlan = (
   next: PlanDeckState,
   { planId, checking }: { planId: string | null; checking: boolean },
 ): PlanDeckState => {
-  if (held === null || !checking || held.plan.plan.id !== planId) return next;
+  if (held?.plan.plan.id !== planId) return next;
+  if (next.kind === 'error') return next.failure === 'again' ? held : next;
+  if (!checking) return next;
   if (next.kind === 'loading') return held;
   return next.kind === 'plan' && optionKeys(next.plan) !== optionKeys(held.plan) ? held : next;
 };

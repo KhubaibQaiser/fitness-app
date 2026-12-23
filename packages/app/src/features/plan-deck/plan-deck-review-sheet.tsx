@@ -6,6 +6,8 @@ import { GdIcon } from '@gymos/ui';
 import { GdSheet } from '../../glass-deck/gd-sheet';
 import { PlanDeckCheckRow } from './plan-deck-check-row';
 import { PlanDeckLive } from './plan-deck-live';
+import { PlanDeckNotSaved } from './plan-deck-not-saved';
+import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckPublishModel } from './use-plan-deck-publish';
 
 export const PlanDeckReviewSheet = ({
@@ -68,7 +70,9 @@ export const PlanDeckReviewSheet = ({
                     : `${p.unsure} changes may not be saved. Check them before you publish.`}
                 </p>
               )}
-              {p.error === '' ? null : (
+              {p.stale ? (
+                <PlanDeckNotSaved line={READ_FAILURE_LINE.again} onRetry={p.reread} />
+              ) : p.error === '' ? null : (
                 <p className="fe" role="alert">
                   {p.error}
                 </p>
@@ -85,6 +89,7 @@ export const PlanDeckReviewSheet = ({
           <button
             ref={keep}
             type="button"
+            data-focus="keep"
             className="act quiet"
             aria-disabled={p.busy || undefined}
             onClick={p.close}
