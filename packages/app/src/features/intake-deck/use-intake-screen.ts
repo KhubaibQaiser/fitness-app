@@ -50,20 +50,13 @@ const STEP_BEFORE: Record<IntakeStep, IntakeStep> = { 1: 1, 2: 1, 3: 2, 4: 3, 5:
 const goneWords = (gone: Exclude<IntakeGone, { is: 'found' }>) => {
   if (gone.is === 'gone') return INTAKE_DRAFT_GONE;
   return gone.is === 'client'
-    ? `${gone.name} was already added. Your last changes were not saved.`
+    ? `${gone.name} was already added. Check their answers.`
     : intakeMayBeAdded(gone.name);
 };
 
 /** What the screen focuses to show a failing field: an input, a choice's button or a wrapper holding one. */
 type Focusable = { focus: (options?: FocusOptions) => void };
 
-/**
- * The intake's model (docs/revamp/design/intake/design.md): the coach's answers, the step on screen and the
- * furthest reached, each step's problems, the working from the shipped preview, and every action: Continue,
- * Back, a step chosen in the control or the working, Edit from the review and back to it, and the words the
- * live and alert regions say. The draft of the visit is resumed here and saved by `useIntakeSave`; the signature
- * and create are `useIntakeCreate`'s.
- */
 export const useIntakeScreen = (visit: IntakeVisit) => {
   const router = useAppRouter();
   const queryClient = useQueryClient();
@@ -273,7 +266,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     if (opts.keepBack !== true) setBack(false);
     setSay(`Step ${next} of 5, ${intakeStepName(next)}`);
     scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
-    // The pane, or the error summary, takes focus without moving the page, which has scrolled to its top (7.2).
     focusLater(() => {
       const pane: unknown = (isRefused ? noticeRef.current : null) ?? paneRef.current;
       if (pane instanceof HTMLElement) pane.focus({ preventScroll: true });

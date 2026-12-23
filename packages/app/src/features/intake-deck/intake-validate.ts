@@ -34,11 +34,6 @@ const heightSentence = (unit: IntakeValues['heightUnit']): string =>
     ? 'Enter a height between 100 and 305 cm'
     : 'Enter a height between 3 ft 4 in and 10 ft';
 
-/**
- * The step's rules (design section 6): `validate-step.ts`'s, regrouped into five steps, with the three required
- * choices and the required date of birth added, and the approved file's sentences. In the order the fields stand,
- * so the first key is the first failing field. Step 5's signature is never part of `IntakeValues`; `useIntakeCreate` checks it.
- */
 export const validateIntakeStep = (
   step: IntakeStep,
   v: IntakeValues,

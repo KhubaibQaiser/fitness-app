@@ -18,10 +18,6 @@ const ICONS: Record<IntakeStep, GdIconName> = {
   5: 'edit',
 };
 
-/**
- * Step 5, Review and sign (design 4, 5.12): the four summary wells, each with Edit, and the safety banners between
- * Goal and Diet, the path chart in the Goal well, and the signature last.
- */
 export const IntakeStepReview = ({ m }: { m: IntakeModel }) => (
   <>
     {m.today === null

@@ -95,7 +95,7 @@ export const useIntakeCreate = ({
       return;
     }
     if (refused !== null && showProblems(refused)) return;
-    const failed = createFailure(result);
+    const failed = createFailure(result, intakeCalled(pressed.name));
     setFailure(failed);
     if (isOnScreen) onFailed(failed);
     else if (isUnanswered)

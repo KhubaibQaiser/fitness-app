@@ -576,9 +576,10 @@ export const api = {
         physicianClearanceRequired?: boolean;
       };
     }) => request<T.Client>('POST', '/v1/clients', input, { idempotent: true }),
-    onboard: (input: T.OnboardClientInput, idempotencyKey: string = uuid()) =>
+    onboard: (input: T.OnboardClientInput, idempotencyKey: string = uuid(), signal?: AbortSignal) =>
       request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, {
         headers: { 'idempotency-key': idempotencyKey },
+        signal,
       }),
     detail: (clientId: string, signal?: AbortSignal) =>
       request<T.ClientDetail>('GET', `/v1/clients/${clientId}`, undefined, { signal }),

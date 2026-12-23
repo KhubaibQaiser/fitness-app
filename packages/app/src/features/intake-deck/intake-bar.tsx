@@ -5,11 +5,6 @@ import { GdButton } from '../../glass-deck/gd-button';
 import { choiceTarget } from './intake-pick';
 import type { IntakeModel } from './use-intake-screen';
 
-/**
- * The action bar (design 5.17, shared 9.44): the dock's material where the dock sits on the phone, a block after
- * the form on desktop. Back (not on step 1, nor while editing from the review) and the screen's one primary, which
- * is never disabled: on the review it creates the client, waits and succeeds as shared 9.14.
- */
 export const IntakeBar = ({ m }: { m: IntakeModel }) => {
   const height = m.desktop ? 56 : 48;
   const label = m.back

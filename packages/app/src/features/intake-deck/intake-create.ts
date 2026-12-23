@@ -153,11 +153,17 @@ export const rowLine = (
 export type IntakeCreateFailure = { title: string; line: string };
 
 const NOT_CREATED = "The client wasn't created.";
+const NO_ANSWER = "The server didn't answer.";
 const STILL_HERE = 'Everything you entered is still here.';
 
-export const createFailure = (error: unknown): IntakeCreateFailure => {
-  if (!(error instanceof ApiError))
-    return { title: NOT_CREATED, line: `The connection dropped. ${STILL_HERE}` };
+const isGatewayError = (error: ApiError) => error.code === 'UNKNOWN' && error.status > 500;
+
+export const createFailure = (error: unknown, name: string): IntakeCreateFailure => {
+  if (!(error instanceof ApiError) || isGatewayError(error))
+    return {
+      title: NO_ANSWER,
+      line: `${name} may already be added. Press Try again to check. ${STILL_HERE}`,
+    };
   if (error.code === 'DRAFT_TOO_LARGE') return { title: NOT_CREATED, line: error.title };
   return { title: NOT_CREATED, line: `Something went wrong. ${STILL_HERE}` };
 };

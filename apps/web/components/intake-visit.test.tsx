@@ -1530,8 +1530,8 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     server.answer = onlyCreate('lose reply');
     await press(() => shown.next());
     expect(shown.creation.failure).toEqual({
-      title: "The client wasn't created.",
-      line: 'The connection dropped. Everything you entered is still here.',
+      title: "The server didn't answer.",
+      line: 'Sara Ahmed may already be added. Press Try again to check. Everything you entered is still here.',
     });
     expect(shown.creation.isSigned).toBe(true);
     server.answer = () => 200;
@@ -1566,10 +1566,10 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     server.answer = () => 200;
   };
   const warned = () => warn.mock.calls.map((c: unknown[]) => c[0]);
-  const NOT_SAVED = 'Sara Ahmed was already added. Your last changes were not saved.';
+  const CHECK_THEM = 'Sara Ahmed was already added. Check their answers.';
   const MAY_BE = 'Sara Ahmed may already be added. Check Clients before you start again.';
 
-  it('opens the client a lost reply made, and says that later changes were not saved (O492)', async () => {
+  it('opens the client a lost reply made, and asks to check their answers (O492, O522)', async () => {
     await lostCreate();
     server.answer = offline;
     await press(() => shown.editStep(1));
@@ -1577,7 +1577,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     server.answer = () => 200;
     await press(() => shown.leaveField());
     expect(address()).toBe('/clients/d1');
-    expect(warned()).toEqual([NOT_SAVED]);
+    expect(warned()).toEqual([CHECK_THEM]);
     expect(done).not.toHaveBeenCalled();
     expect(server.clients).toHaveLength(1);
     await visit('/clients/new');
@@ -1648,7 +1648,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await press(() => shown.next());
     expect(paths()).toEqual(['PUT /v1/intake-drafts/d1']);
     expect(address()).toBe('/clients/d1');
-    expect(warned()).toEqual([NOT_SAVED]);
+    expect(warned()).toEqual([CHECK_THEM]);
   });
 
   const FROM_CLIENT = 'Sara Ahmed was already added.';
@@ -1701,7 +1701,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
         await press(() => shown.leaving.discard());
       }
       expect(address()).toBe('/clients/d1');
-      expect(warned()).toEqual([NOT_SAVED]);
+      expect(warned()).toEqual([CHECK_THEM]);
       expect(done).not.toHaveBeenCalled();
     },
   );
@@ -1715,9 +1715,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await press(() => shown.next());
     expect(address()).toBe('/clients/d1');
     expect(done).not.toHaveBeenCalled();
-    expect(warned()).toEqual([
-      'Never Reached Other was already added. Your last changes were not saved.',
-    ]);
+    expect(warned()).toEqual(['Never Reached Other was already added. Check their answers.']);
   });
 
   it('names the client at once for a coach who left before the reply was lost', async () => {
@@ -1913,7 +1911,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     for (let step = 1; step < 5; step += 1) await press(() => shown.next());
     await press(() => shown.signPad(PNG));
     await press(() => shown.next());
-    expect(shown.creation.failure?.line).toContain('The connection dropped.');
+    expect(shown.creation.failure?.title).toBe("The server didn't answer.");
     expect(server.clients).toHaveLength(0);
     server.answer = () => 200;
     await press(() => shown.next());
@@ -2013,21 +2011,28 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(server.clients).toHaveLength(0);
   });
 
-  it('gives its draft save 30 seconds and the create itself no limit', async () => {
+  it('gives its draft save and the create 30 seconds each, then can try again for one client', async () => {
     await filled();
-    const limits = vi.spyOn(AbortSignal, 'timeout');
-    const answer = holdCreate();
+    const asked: AbortController[] = [];
+    const limits = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const limit = new AbortController();
+      asked.push(limit);
+      return limit.signal;
+    });
+    holdCreate();
     await press(() => shown.next());
-    const signals = vi
-      .mocked(fetch)
-      .mock.calls.slice(-2)
-      .map(([, init]) => [init?.method, init?.signal === undefined]);
-    expect(limits.mock.calls).toEqual([[30_000]]);
-    expect(signals).toEqual([
-      ['PUT', false],
-      ['POST', true],
-    ]);
-    await answer(200);
+    expect(limits.mock.calls).toEqual([[30_000], [30_000]]);
+    expect(shown.creation.phase).toBe('waiting');
+    const timedOut = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+    await press(() => asked[1]?.abort(timedOut));
+    expect(shown.creation.phase).toBe('idle');
+    expect(shown.creation.failure?.title).toBe("The server didn't answer.");
+    server.answer = () => 200;
+    await press(() => shown.next());
+    await arrive();
+    expect(server.sent.at(-1)?.key).toBe(server.sent.at(-2)?.key);
+    expect(server.clients).toHaveLength(1);
+    expect(address()).toBe('/clients/d1');
   });
 
   it('warns before a reload while it waits', async () => {

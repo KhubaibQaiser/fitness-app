@@ -224,13 +224,22 @@ describe('a client that was not created (design section 6)', () => {
     expect(rowLine({ weight: 'x' }, INTAKE_MEASURES)).toBeUndefined();
   });
 
-  it('says the connection dropped only when it did', () => {
-    expect(createFailure(new TypeError('Failed to fetch')).line).toBe(
-      'The connection dropped. Everything you entered is still here.',
-    );
-    expect(createFailure(new ApiError(500, 'INTERNAL', 'x')).line).toBe(
-      'Something went wrong. Everything you entered is still here.',
-    );
+  it.each([
+    ['a dropped connection', new TypeError('Failed to fetch')],
+    ['no answer in time', new DOMException('timed out', 'TimeoutError')],
+    ['a gateway with no answer', new ApiError(504, 'UNKNOWN', 'Gateway Timeout')],
+  ])('says the client may be added after %s (O522)', (_, error) => {
+    expect(createFailure(error, 'Sara Ahmed')).toEqual({
+      title: "The server didn't answer.",
+      line: 'Sara Ahmed may already be added. Press Try again to check. Everything you entered is still here.',
+    });
+  });
+
+  it('says the client was not created when the server answered with an error', () => {
+    expect(createFailure(new ApiError(500, 'INTERNAL', 'x'), 'Sara Ahmed')).toEqual({
+      title: "The client wasn't created.",
+      line: 'Something went wrong. Everything you entered is still here.',
+    });
   });
 
   it('finds what a step skipped by the step control left unanswered', () => {
