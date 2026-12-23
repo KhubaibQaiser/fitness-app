@@ -133,7 +133,7 @@ export const updateIntakeDraft = async (
 
 /**
  * Discards a live draft of the coach's; false when there was none to discard. Onboarding calls it
- * inside its transaction, so another coach's or an expired draft survives a create too.
+ * first inside its transaction and refuses the create on false, so one draft makes one client.
  */
 export const discardIntakeDraft = async (
   db: DbOrTx,
