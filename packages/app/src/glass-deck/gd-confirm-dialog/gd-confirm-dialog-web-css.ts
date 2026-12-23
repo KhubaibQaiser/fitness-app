@@ -20,7 +20,7 @@ export const gdConfirmDialogWebCss = (): string => {
     `${A}-b button:focus-visible{outline:2px solid var(--gd-focus);outline-offset:2px;}` +
     `${A}-b .keep{padding:0 16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
     `${A}-b .drop{background:var(--gd-flag);color:var(--gd-base);font-weight:650;}` +
-    `${A}-b .drop.calm{background:var(--gd-lens);color:var(--gd-on-lens);}` +
+    `${A}-b .gd-ask-go{background:var(--gd-lens);color:var(--gd-on-lens);font-weight:650;}` +
     `@media (prefers-reduced-motion:reduce){${A}${A},${A}${A}.on{transform:none;transition:opacity ${GD_MS.reduced}ms;}${A}-s${A}-s{transition-duration:${GD_MS.reduced}ms;}${A}-b button:active{transform:none;opacity:.8;}}`
   );
 };
