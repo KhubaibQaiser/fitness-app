@@ -309,7 +309,10 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
         }
       : { title: 'Could not load the intake', line: 'Check your connection, then try again.' },
     /** When the resumed draft was last saved, in words; null for a new intake (5.15). */
-    resumedAt: resumed === null || today === null ? null : formatRelativeTime(resumed, today),
+    resumedAt:
+      resumed === null || today === null || visit.isWaiting
+        ? null
+        : formatRelativeTime(resumed, today),
     saveState: saving.state,
     saveAlert: leaving.isAsking ? '' : saving.alert,
     retrySave: saving.retry,
@@ -325,9 +328,9 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     edit,
     choose,
     errors,
-    step,
-    reached,
-    back,
+    step: visit.isWaiting ? 1 : step,
+    reached: visit.isWaiting ? 1 : reached,
+    back: back && !visit.isWaiting,
     direction,
     today,
     calc,

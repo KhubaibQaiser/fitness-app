@@ -27,6 +27,7 @@ type Visit = {
   coachId: string | null;
   resumeId: string | null;
   own: readonly string[];
+  leftDraft: string | null;
   hold: IntakeHold;
   isEnding: boolean;
 };
@@ -42,6 +43,7 @@ const begin = (
   coachId,
   resumeId: asked,
   own: asked === null ? [] : [asked],
+  leftDraft: null,
   hold: 'nothing',
   isEnding: false,
 });
@@ -69,10 +71,14 @@ export const useIntakeVisit = (): IntakeVisit & { key: number } => {
 
   const isAnotherCoach = coachId !== null && visit.coachId !== null && coachId !== visit.coachId;
   const isNew = newAsked !== visit.newAsked;
-  const isAnotherDraft = asked !== null && !visit.own.includes(asked);
+  const isAnotherDraft = asked !== null && asked !== visit.leftDraft && !visit.own.includes(asked);
   const isAnother = isNew || isAnotherDraft;
-  if (isAnotherCoach || (isAnother && visit.hold === 'nothing'))
-    setVisit(begin(visit.key + 1, coachId, isNew && !isAnotherDraft ? null : asked, newAsked));
+  if (isAnotherCoach || (isAnother && visit.hold === 'nothing')) {
+    const isEmpty = isNew && !isAnotherDraft;
+    const next = begin(visit.key + 1, coachId, isEmpty ? null : asked, newAsked);
+    setVisit(isEmpty ? { ...next, leftDraft: asked } : next);
+  } else if (visit.leftDraft !== null && asked !== visit.leftDraft)
+    setVisit({ ...visit, leftDraft: null });
   else if (coachId !== null && visit.coachId === null) setVisit({ ...visit, coachId });
 
   const change = (next: (v: Visit) => Visit) =>

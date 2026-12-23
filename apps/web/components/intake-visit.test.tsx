@@ -1855,6 +1855,38 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara');
   });
 
+  it('starts empty from the open draft itself, which stays under New client (O522)', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    await startNew();
+    expectEmpty();
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara');
+    await type('Omar');
+    await leaveField();
+    expect(address()).toBe('/clients/new?draft=d2');
+    await visit('/clients');
+    await visit('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara');
+  });
+
+  it('shows nothing of the last draft while a new intake waits for its save', async () => {
+    server.drafts.set('d1', { ...draftOf('d1', 'Sara'), step: 3 });
+    await open('/clients/new?draft=d1');
+    await press(() => shown.editStep(1));
+    expect(shown.back).toBe(true);
+    const release = holdSaves();
+    await type('Sara Ahmed');
+    await visit('/clients');
+    await startNew();
+    expect(shown.loading).toBe(true);
+    expect(shown.values.name).toBe('');
+    expect([shown.step, shown.reached, shown.back, shown.resumedAt]).toEqual([1, 1, false, null]);
+    await release(500);
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect([shown.reached, shown.back]).toEqual([3, true]);
+    expect(shown.resumedAt).not.toBeNull();
+  });
+
   it('keeps answers that could not be saved, says so once, and starts empty after a Retry', async () => {
     await open('/clients/new');
     server.answer = offline;
