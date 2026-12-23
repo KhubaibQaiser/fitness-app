@@ -127,6 +127,14 @@ describe('How targets work', () => {
     ]);
   });
 
+  it('says the example uses the app’s standard paces, not the workspace’s', () => {
+    api.config = loaded({ weeklyDeltaKg: { LOSE: { STANDARD: -0.5 } } });
+    mount();
+    expect(document.querySelector('.ex')?.textContent).toBe(
+      'Light activity, standard pace. The figures are the app’s own, at the app’s standard paces.',
+    );
+  });
+
   it('follows the goal chosen through the pane and the steps', () => {
     mount();
     expect(section('goal')).toContain('2,049 × 0.80 = 1,639 kcal a day, about −0.37 kg a week');

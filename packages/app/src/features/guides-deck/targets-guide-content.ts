@@ -23,26 +23,25 @@ const heading = (words: string): GuideBlock => ({ kind: 'heading', text: words }
 const formula = (...lines: string[]): GuideBlock => ({ kind: 'formula', lines });
 const rows = (...list: GuideRow[]): GuideBlock => ({ kind: 'rows', rows: list });
 
-const HELD = 'Named paces stop here; your own calories warn';
+const HELD = 'Named paces stop here; your own calories warn past the goal’s Aggressive pace';
 
 export const targetsGuideSections = (
   example: ReturnType<typeof targetsExampleLines>,
   paces: ReactNode,
 ): GuideSection[] => {
   const steps: Record<StepKey, GuideBlock[]> = {
-    vitals: [text('Sex, age, height, weight, activity, and body fat % when one is on file.')],
+    vitals: [text('Sex, age, height, weight and activity.')],
     bmr: [
       text('Calories the body uses at rest.'),
       heading('Default formula: Mifflin–St Jeor'),
-      quiet('From weight, height, age and sex. Used when body fat % is not on file.'),
+      quiet(
+        'From weight, height, age and sex. Body fat % is recorded, but doesn’t change the target.',
+      ),
       formula(
         'BMR = 10 × weight + 6.25 × height − 5 × age + sex term',
         'Men + 5 · Women − 161',
         'Weight in kg, height in cm',
       ),
-      heading('When body fat is known: Katch–McArdle'),
-      quiet('Uses lean mass instead of the Mifflin equation.'),
-      formula('Lean mass = weight × (1 − body fat % ÷ 100)', 'BMR = 370 + 21.6 × lean mass'),
     ],
     tdee: [
       text('BMR multiplied by how active the client is each week.'),
@@ -77,12 +76,12 @@ export const targetsGuideSections = (
         {
           label: 'Fat (minimum)',
           value: '0.8 g/kg',
-          small: 'If calories are too low for the default',
+          small: 'If calories are too low for the default. Named paces only',
         },
         {
           label: 'Protein floor',
           value: '1.6 g/kg',
-          small: 'Last resort before the split is refused',
+          small: 'Last resort before the split is refused. Named paces only',
         },
         {
           label: 'Carbs',
@@ -101,7 +100,7 @@ export const targetsGuideSections = (
       quiet('14 grams per 1,000 kcal of the calorie target (IOM Adequate Intake).'),
       formula('Fiber (g) = 14 × target kcal ÷ 1,000, rounded'),
       small(
-        'Fiber is set as a goal target. Plan totals show calories, protein, fat and carbs only. Food fiber is stored but not added up in tracking yet.',
+        'Fiber is set as a goal target. Plan totals show calories, protein, fat and carbs only.',
       ),
     ],
   };
@@ -137,7 +136,7 @@ export const targetsGuideSections = (
         ),
         heading('If a target is unsafe'),
         quiet(
-          'The named paces (Gentle, Standard, Aggressive) are held inside the limits above. Only a macro split that cannot fit is refused. Dragging Pace past the named paces warns instead, and create and save stay available. The only hard limit on your own calories is 800 kcal. Weekly check-in suggestions are still held inside the limits. Your own stored calories stay the target until you change them.',
+          'The named paces (Gentle, Standard, Aggressive) are held inside the limits above. Only a macro split that cannot fit is refused. Dragging Pace past the named paces warns instead, and create and save stay available. Your own calories can be from 800 to 8,000 kcal. Weekly check-in suggestions are still held inside the limits. A goal’s calories stay the target until you change them.',
         ),
         heading('Expected weekly weight change'),
         quiet('From the gap between target calories and TDEE, at about 7,700 kcal per kg.'),
