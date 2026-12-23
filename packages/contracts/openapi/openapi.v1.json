@@ -1296,6 +1296,39 @@
           },
           "allergens": {
             "$ref": "#/components/schemas/PlanAllergenCheck"
+          },
+          "ruleConflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "rule": {
+                  "type": "string",
+                  "enum": ["halal", "vegetarian", "vegan", "no_beef", "no_pork", "no_alcohol"]
+                }
+              },
+              "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "rule"]
+            },
+            "description": "The items whose food breaks a food rule of the client's current dietary profile, each with the first rule it breaks. Publish answers 422 FOOD_RULE_CONFLICT while it is not empty. An item can be in allergens.conflicts too."
           }
         },
         "required": [
@@ -1304,7 +1337,8 @@
           "macroTolerancePct",
           "options",
           "optionsInRange",
-          "allergens"
+          "allergens",
+          "ruleConflicts"
         ],
         "description": "Each option of each meal against its meal's share of the plan's energy. Publish needs acknowledgeDrift while any option is out of range."
       },
@@ -2248,9 +2282,25 @@
                   },
                   "required": ["foodName", "allergen"]
                 }
+              },
+              "ruleConflicts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "foodName": {
+                      "type": "string"
+                    },
+                    "rule": {
+                      "type": "string",
+                      "enum": ["halal", "vegetarian", "vegan", "no_beef", "no_pork", "no_alcohol"]
+                    }
+                  },
+                  "required": ["foodName", "rule"]
+                }
               }
             },
-            "required": ["kind", "conflicts"]
+            "required": ["kind", "conflicts", "ruleConflicts"]
           },
           {
             "type": "null"
