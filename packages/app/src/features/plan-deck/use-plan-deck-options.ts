@@ -267,6 +267,7 @@ export const usePlanDeckOptions = ({
       act: async () => {
         if (ask.busy) return;
         if (ask.moved) {
+          focusAt.current = `[data-meal="${ask.mealKey}"] :is([aria-pressed="true"],.op)`;
           setAsk((a) => ({ ...a, open: false }));
           return;
         }
