@@ -50,6 +50,8 @@ export type { PhoneCountry, PhoneFieldProps } from './components/phone-field-typ
 export { HeightField } from './components/height-field';
 export type { HeightFieldProps } from './components/height-field';
 export { SignaturePad } from './components/signature-pad';
+export { useSignatureCanvas } from './components/use-signature-canvas';
+export type { SignatureLook, Stroke as SignatureStroke } from './components/signature-strokes';
 export type {
   SignaturePadProps,
   SignatureSurface,
