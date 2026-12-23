@@ -1,13 +1,14 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { tenantManifestSchema } from '../tenancy';
-import { candidatesForRestrictions } from './foods';
+import { brokenFoodRule } from './dietary';
+import { candidatesForRestrictions, listFoods } from './foods';
 
 const migrationsFolder = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -92,5 +93,77 @@ describe('D6 smoke test — candidatesForRestrictions positive preferences', () 
     const preferredChicken = withPreference.find((f) => f.id === chickenId);
     const plainChicken = withoutPreference.find((f) => f.id === chickenId);
     expect(preferredChicken?.rankScore ?? 0).toBeGreaterThan(plainChicken?.rankScore ?? 0);
+  });
+});
+
+describe('brokenFoodRule', () => {
+  const flags = { halalStatus: 'HALAL', vegetarian: true, vegan: true } as const;
+  const rules = (...codes: string[]) => codes.map((code) => ({ code: `religious:${code}` }));
+
+  it.each([
+    ['halal', { ...flags, halalStatus: 'HARAM' }],
+    ['halal', { ...flags, halalStatus: 'QUESTIONABLE' }],
+    ['halal', { ...flags, halalStatus: 'NA' }],
+    ['vegetarian', { ...flags, vegetarian: false }],
+    ['vegan', { ...flags, vegan: false }],
+    ['no_beef', { ...flags, containsBeef: true }],
+    ['no_pork', { ...flags, containsPork: true }],
+    ['no_alcohol', { ...flags, containsAlcohol: true }],
+  ] as const)('names %s for %o, and only when the client has the rule', (rule, dietaryFlags) => {
+    expect(brokenFoodRule({ dietaryFlags }, rules(rule))).toBe(rule);
+    expect(brokenFoodRule({ dietaryFlags }, [])).toBeNull();
+    expect(brokenFoodRule({ dietaryFlags: flags }, rules(rule))).toBeNull();
+  });
+
+  it('leaves a disliked food and an allergen to their own checks', () => {
+    const others = [{ code: `dislike:${crypto.randomUUID()}` }, { code: 'allergen:egg' }];
+    expect(brokenFoodRule({ dietaryFlags: flags }, others)).toBeNull();
+  });
+
+  it('agrees with the filter plan making uses, unrecorded values included', async () => {
+    const [template] = await db.select().from(s.foods).where(eq(s.foods.id, daalId));
+    if (!template) throw new Error('seed has no daal');
+    const base = { ...template, costTier: 1, prepTimeMin: 0, allergenTags: [] };
+    const cases = [
+      sql`'{}'::jsonb`,
+      sql`'{"halalStatus":null,"vegetarian":null,"vegan":null,"containsPork":null}'::jsonb`,
+      { halalStatus: 'HALAL' as const },
+      { halalStatus: 'HARAM' as const, containsPork: true },
+      { halalStatus: 'QUESTIONABLE' as const, vegetarian: true },
+      { halalStatus: 'NA' as const, vegetarian: true, vegan: true, containsAlcohol: true },
+      { halalStatus: 'HALAL' as const, containsBeef: true },
+    ];
+    await db.insert(s.foods).values(
+      cases.map((dietaryFlags, i) => ({
+        ...base,
+        id: crypto.randomUUID(),
+        name: `Rule case ${i}`,
+        dietaryFlags,
+      })),
+    );
+    const eligible = new Set((await candidatesForRestrictions(db, [], manifest)).map((f) => f.id));
+    const foods = (await db.select().from(s.foods)).filter((f) => eligible.has(f.id));
+    expect(foods.length).toBeGreaterThan(cases.length);
+    for (const rule of ['halal', 'vegetarian', 'vegan', 'no_beef', 'no_pork', 'no_alcohol']) {
+      const restriction = { type: 'RELIGIOUS' as const, code: `religious:${rule}` };
+      const planMaking = await candidatesForRestrictions(db, [restriction], manifest);
+      const byHand = foods.filter((f) => brokenFoodRule(f, [restriction]) === null);
+      expect(byHand.map((f) => f.name).sort()).toEqual(planMaking.map((f) => f.name).sort());
+    }
+  });
+
+  it('marks the foods of a list only when it is given restrictions', async () => {
+    const plain = await listFoods(db, { q: 'Rule case' });
+    expect(plain.every((f) => !('brokenRule' in f))).toBe(true);
+    const marked = await listFoods(db, { q: 'Rule case', restrictions: rules('halal') });
+    expect(marked.map((f) => [f.name, f.brokenRule])).toEqual([
+      ['Rule case 0', 'halal'],
+      ['Rule case 1', 'halal'],
+      ['Rule case 2', null],
+      ['Rule case 3', 'halal'],
+      ['Rule case 4', 'halal'],
+      ['Rule case 5', 'halal'],
+      ['Rule case 6', null],
+    ]);
   });
 });
