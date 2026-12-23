@@ -249,10 +249,31 @@ describe('refitMeal', () => {
     ).toEqual({ code: 'SEARCH_LIMIT' });
   });
 
-  it.each([0, -1, Number.NaN])('throws on a calorie target of %s', (kcal) => {
-    expect(() => refitMeal('lunch', seeded(RICE), { ...LUNCH, kcal }, TOLERANCES)).toThrow(
-      RangeError,
-    );
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'throws on a calorie target of %s',
+    (kcal) => {
+      expect(() => refitMeal('lunch', seeded(RICE), { ...LUNCH, kcal }, TOLERANCES)).toThrow(
+        RangeError,
+      );
+    },
+  );
+
+  it.each(['proteinG', 'fatG', 'carbsG'] as const)('throws on a broken %s target', (macro) => {
+    for (const broken of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() =>
+        refitMeal('lunch', seeded(RICE), { ...LUNCH, [macro]: broken }, TOLERANCES),
+      ).toThrow(RangeError);
+    }
+  });
+
+  it('takes twelve foods and refuses a thirteenth', () => {
+    const target = { ...LUNCH, kcal: 1500 };
+    const twelve = refitMeal('lunch', SEEDED.slice(0, 12), target, TOLERANCES);
+    expect(twelve).not.toMatchObject({ error: { code: 'TOO_MANY_FOODS' } });
+    expect(errorOf(refitMeal('lunch', SEEDED.slice(0, 13), target, TOLERANCES))).toEqual({
+      code: 'TOO_MANY_FOODS',
+      maxFoods: 12,
+    });
   });
 });
 

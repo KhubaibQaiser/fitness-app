@@ -848,8 +848,11 @@ export const solveMeal = (
 
 export type RefitConfig = Tolerances & Pick<SolverConfig, 'searchNodeBudget'>;
 
+export const MAX_REFIT_FOODS = 12;
+
 export type RefitError =
   | { readonly code: 'NO_FOODS' }
+  | { readonly code: 'TOO_MANY_FOODS'; readonly maxFoods: number }
   | { readonly code: 'DUPLICATE_FOOD'; readonly foodId: string }
   | {
       readonly code: 'TARGET_OUT_OF_REACH' | 'NO_AMOUNTS_IN_RANGE';
@@ -868,8 +871,16 @@ export const refitMeal = (
   target: MacroTargets,
   config: RefitConfig,
 ): Result<RefittedMeal, RefitError> => {
-  if (!(target.kcal > 0)) throw new RangeError(`meal kcal must be above 0, got ${target.kcal}`);
+  for (const total of KEYS) {
+    if (!Number.isFinite(target[total])) {
+      throw new RangeError(`meal ${total} must be a finite number, got ${target[total]}`);
+    }
+  }
+  if (target.kcal <= 0) throw new RangeError(`meal kcal must be above 0, got ${target.kcal}`);
   if (foods.length === 0) return err({ code: 'NO_FOODS' });
+  if (foods.length > MAX_REFIT_FOODS) {
+    return err({ code: 'TOO_MANY_FOODS', maxFoods: MAX_REFIT_FOODS });
+  }
 
   const portions = foods.map((food) => poolFood(food, food.foodGroup, slot));
   const twice = portions.find((p, i) =>
