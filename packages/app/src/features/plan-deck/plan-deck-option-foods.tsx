@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { PlanDeckAddingRow } from './plan-deck-adding-row';
 import { PlanDeckCount } from './plan-deck-count';
@@ -29,7 +29,7 @@ export const PlanDeckOptionFoods = ({
     </ul>
     {s.rows.length === 0 ? null : (
       <View className="tot" aria-busy={edit.checking || undefined}>
-        <span className={s.total.tone === 'off' ? 'ov' : undefined}>
+        <Text className={s.total.tone === 'off' ? 'ov' : ''}>
           {s.total.tone === 'none' ? null : (
             <GdIcon
               name={s.total.tone === 'in' ? 'check' : 'alert'}
@@ -38,7 +38,7 @@ export const PlanDeckOptionFoods = ({
             />
           )}
           {s.total.text}
-        </span>
+        </Text>
         <b>
           <PlanDeckCount value={s.total.kcal} />
         </b>
