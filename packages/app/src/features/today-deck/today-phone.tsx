@@ -16,6 +16,7 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
   const { layout } = m;
   const { c } = m;
   const emptyFilter = m.mode === 'emptyFilter';
+  const hero = m.mode === 'cleared' && m.ring.at === 'hero';
   return (
     <View
       style={{
@@ -46,7 +47,7 @@ export const TodayPhone = ({ m, date }: { m: TodayScreenModel; date: string }) =
           </TodayWeekIn>
         )}
       </View>
-      {m.failed ? null : (
+      {m.failed || hero ? null : (
         <>
           <TodayFilters
             value={m.deck?.filter ?? 'all'}

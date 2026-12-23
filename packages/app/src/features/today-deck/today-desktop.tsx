@@ -2,10 +2,10 @@
 
 import { View } from 'react-native';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
+import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { TodayActions } from './today-actions';
 import { ERROR_COPY, KIND_COPY } from './today-deck-copy';
 import type { DeckClient } from './today-deck-data';
-import { errorStageBox } from './today-deck-layout';
 import { TodayDetail } from './today-detail';
 import { TodayFilters } from './today-filters';
 import { TodayHeader } from './today-header';
@@ -63,13 +63,14 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
     paddingStart: pad.start,
     paddingEnd: pad.end,
   } as const;
-  // An error spans every column, from the page's top: the note is centred in the content area, with the
-  // title and date at its top left (2.5).
+  // An error and a cleared day take the whole content area, so their note sits where every page's does,
+  // with the title and date at its top left (2.5).
+  const noteBox = gdPageNoteBox(pad.start, pad.bottom);
   if (m.failed)
     return (
       <View style={page}>
         {header}
-        <View style={{ position: 'absolute', ...errorStageBox(layout) }}>
+        <View style={noteBox}>
           <TodayStage m={m} />
         </View>
       </View>
@@ -81,33 +82,33 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
           {header}
           {threePanes || hero ? null : week}
         </View>
-        <TodayFilters
-          value={m.deck?.filter ?? 'all'}
-          counts={m.counts}
-          bp={layout.bp}
-          compact={layout.tabsCompact}
-          loading={m.loading}
-          onChange={m.filter}
-        />
-        <TodayRail
-          clients={m.deck === null ? null : m.visible}
-          done={m.deck?.done ?? new Set()}
-          current={m.top?.id ?? null}
-          waiting={m.waiting}
-          viewportHeight={layout.height}
-          look={m.look}
-          register={m.registerToken}
-          quiet={hero}
-          onJump={m.jump}
-        />
+        {hero ? null : (
+          <>
+            <TodayFilters
+              value={m.deck?.filter ?? 'all'}
+              counts={m.counts}
+              bp={layout.bp}
+              compact={layout.tabsCompact}
+              loading={m.loading}
+              onChange={m.filter}
+            />
+            <TodayRail
+              clients={m.deck === null ? null : m.visible}
+              done={m.deck?.done ?? new Set()}
+              current={m.top?.id ?? null}
+              waiting={m.waiting}
+              viewportHeight={layout.height}
+              look={m.look}
+              register={m.registerToken}
+              quiet={hero}
+              onJump={m.jump}
+            />
+          </>
+        )}
       </View>
-      {/* The cleared day's hero spans the card's and the detail's columns at the stage's height (2.5, grid-column 2/-1). */}
-      <View
-        style={{
-          width: hero && threePanes ? layout.cardWidth + cols.gap + cols.end : layout.cardWidth,
-        }}
-      >
-        <View style={{ height: layout.top + layout.ch }}>
+      {/* The same element in both shapes, so the stage stays mounted while the day clears under the ring's flight. */}
+      <View style={hero ? noteBox : { width: layout.cardWidth }}>
+        <View style={hero ? { flex: 1 } : { height: layout.top + layout.ch }}>
           <TodayStage m={m} />
         </View>
         {hero ? null : (

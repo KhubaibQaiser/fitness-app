@@ -4,6 +4,7 @@ import { Text, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GD_MS } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
+import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { ClientsColumn } from './clients-column';
 import { CLIENTS_NOTE, CLIENTS_PICK } from './clients-copy';
 import { CLIENTS_RING_CLASS } from './clients-web-css';
@@ -50,10 +51,13 @@ export const ClientsScreenBrowser = ({ openId }: { openId: string | null }) => {
         </View>
       )}
       {note === null ? null : (
-        // Lifted off the bottom at every width, as the prototype's `#note` (measured title at 361 and 439).
+        // Centred in the content area, as every page's full-page note.
         <Box
           className={CLIENTS_RING_CLASS}
-          style={{ position: 'absolute', inset: 0, zIndex: 3, paddingBottom: m.noteBottom }}
+          style={{
+            ...gdPageNoteBox(m.layout.bp === 'phone' ? null : m.layout.start, m.layout.padBottom),
+            zIndex: 3,
+          }}
           pointerEvents="box-none"
         >
           <GdEmptyNote

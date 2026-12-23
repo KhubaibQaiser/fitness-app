@@ -562,6 +562,8 @@ The fields of the check-in form itself belong to the check-in screen (S07), whic
 
 ### 9.7 The empty-state note
 
+**Where a full-page note sits (owner ruling, 2026-12-23).** A note that stands for a whole page (Today cleared or failed, Clients first run or failed, Inbox clear or failed) is centred both ways in one box: the content area beside the sidebar on desktop, the screen above the dock on the phone (`gd-page-note-box.ts`). The page's list and filters are not drawn behind it. A note for an empty filter or search stays in its column under the controls that emptied it.
+
 A filter or list with nothing in it is a quiet, centred note on the sky, not a slab. No celebration.
 
 - Layout: fills its area, padding 24 (32 on desktop), column, centred, centred text.
