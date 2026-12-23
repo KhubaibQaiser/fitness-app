@@ -250,6 +250,8 @@ The Tools results pane (shared 9.34) holding the check-in before this one, **not
 
 Shared 9.49. Here: the last five weigh-ins (four on an earlier check-in) and the planned path from the first of them at the goal's planned pace; on the finished check-in the new weigh-in is added as the drawn segment and dot. Under it the caption "Weigh-ins" and "Planned path" with their line samples. Named "Weight at the last {n} check-ins, from {first} to {last}, against the planned path". Measured 36, 191, 318 × 76 at 390 (in the fold), 872, 255, 312 × 76 at 1440.
 
+**Ruled (O521): the mini trend becomes the shared chart.** It is drawn with shared 9.18, as every weight graph is: 112 tall in place of 76 (40 px label column, 22 px under the plot), the y axis with its ticks and grid, the x axis with a tick per weigh-in and thinned dates, the area, baseline, line and end dot, and the planned pace as the chart's dashed line. The caption "Weigh-ins" and "Planned path" stays. The summary pane grows by 36 px. Both ways are in [`../early-progress/prototype.html`](../early-progress/prototype.html) (the "states" tab, "Check-in trend"); the owner has not seen the two side by side, so the 112 height is a default (open point 19).
+
 ### 5.5 The form pane and its wells
 
 The form panel (shared 9.10: mid glass `g2`, radius 28, padding 12, clipped, a grid with an 8 px gap, focusable by script and labelled by the title), with its resize rule for every change of what it holds. Wells: shared 4 and 9.27 (radius 16, `well` fill, padding `12px 16px`, desktop 16; heading 14 px icon, 12/16 500 `ink-2`, gap 6, 4 below). Each well is a `section` named by its heading.
@@ -375,6 +377,43 @@ The file's demo body for PLATEAU_PROTOCOL bolds only "0.1 kg in 21 days"; the ad
 #### 5.14.2 Started from Today (the batch)
 
 With a valid `next` list from Today (S07 spec, Batch), on a verdict whose row is "Done" (HOLD, ADHERENCE_FOCUS, PLATEAU_PROTOCOL, REFER_REVIEW, INSUFFICIENT_DATA): the primary becomes "Next: {next client's full name}" with the arrow, a quiet "Done" sits after it, and under the row "2 of 5 done" (`pg`: 500 12/16, centred, margin-top 8). Measured at 390x844: "Next: Hafsa Yaseen" 44, 385, 187.2 × 46 and "Done" 239.2, 385, 106.8 × 46. "Next" opens the next client's check-in in place (7.6) and announces "Next: {name}". The S07 spec's "(105 d overdue)" after the name is not drawn (14.1). On INSUFFICIENT_DATA started from Today the file draws "Log vitals" and "Next: …" both as primaries, which O292's one primary per screen does not allow (open point 18).
+
+#### 5.14.3 Weight progress in three steps (O507, O516, O521)
+
+Approved 2026-12-23 from [`../early-progress/prototype.html`](../early-progress/prototype.html) (the "states" tab picks each state). This section replaces the HOLD, ADJUST_TARGETS and INSUFFICIENT_DATA rows of the table in 5.14 where they differ, and adds to REFER_REVIEW. Nothing else in 5.13 to 5.18 changes: the plate, the buttons, the line under it.
+
+**The steps** (`packages/core/src/nutrition/adaptive.ts`): the change from 2 weigh-ins; the pace with its range, and the rapid loss flag, from 3 weigh-ins over 13 days; advice on calories from 4 weigh-ins over 20 days. The verdict carries `progress.change` (kg, days) and `progress.pace` (kg a week, low, high).
+
+**The words** (the same on Plan, Plan doc 5.11.1). The UI writes them from the figures; figures are the server's.
+
+| Fact    | Words                                                                                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Change  | "{0.8} kg down in {7} days", "{0.4} kg up in {7} days", "No change in {7} days". One decimal, days whole and floored                                                 |
+| Pace    | "Losing about **{0.5} kg a week**", "Gaining about **{0.3} kg a week**", "Holding steady" under 0.05. **One decimal** (two would look exact); only the figure is 650 |
+| Range   | ", between {0.1} and {0.9}." when both ends are on one side; ", between {0.5} kg down and {0.1} kg up." when it crosses no change. One decimal, plain weight         |
+| Step 2  | " Early estimate." after the range                                                                                                                                   |
+| Planned | "Planned: {0.50} kg a week down", "Planned: {0.25} kg a week up", "Planned: hold weight". Two decimals                                                               |
+
+**Where the range sits.** After the estimate, in the same sentence, never in the title, never 650, never on a bar. The planned pace is on the small line under it. The small line is a `vr` paragraph at 14/20 in `ink-2`, 6 above.
+
+| State                                                                    | Strip (icon, colour)                          | Title                                                  | Body                                                                                                                                                                                                                          | Action row           |
+| ------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| One weigh-in                                                             | "Not enough data yet" (`clock`, `ink-2`)      | "One weigh-in so far."                                 | "The change shows from the second weigh-in."                                                                                                                                                                                  | "Log vitals", "Done" |
+| Every weigh-in on one day                                                | "Not enough data yet"                         | "Weigh-ins on one day only."                           | "The change shows from a weigh-in on another day." Never "in 0 days"                                                                                                                                                          | "Log vitals", "Done" |
+| The last two weigh-ins more than 22 days apart                           | "Not enough data yet"                         | "No recent weigh-ins to compare."                      | "The weigh-in before this one was **{30} days ago**. The change shows from the next weigh-in."                                                                                                                                | "Log vitals", "Done" |
+| Step 1: the change                                                       | **"Early progress"** (`clock`, `ink-2`; O521) | "{0.8 kg down in 7 days}."                             | "The weekly pace shows from 3 weigh-ins over 13 days. There are **{2} over {7} days**."                                                                                                                                       | "Log vitals", "Done" |
+| Step 2: the early pace                                                   | **"Early progress"**                          | "{1.1 kg down in 14 days}."                            | "Losing about **0.5 kg a week**, between 0.1 and 0.9. Early estimate." Small: "Planned: 0.50 kg a week down. Advice on calories comes from 4 weigh-ins over 20 days. There are {3} over {14} days."                           | "Log vitals", "Done" |
+| Step 2: losing too fast (REFER_REVIEW, `RAPID_LOSS`)                     | "Red flag"                                    | "Review before continuing."                            | The flag row "Rapid weight loss"; the pace sentence with "Early estimate."; small: the change and the planned pace; then the ruled paragraph (5.14.1)                                                                         | "Done"               |
+| Step 3: on track (HOLD)                                                  | "On track"                                    | "Keep the current plan."                               | "Losing about **0.5 kg a week**, between 0.2 and 0.8." Small: "Planned: 0.50 kg a week down. {1.6 kg down in 21 days}."                                                                                                       | "Done"               |
+| Too early to tell (O516): the range holds the planned pace and no change | **"Too early to tell"** (`clock`, `ink-2`)    | "{0.6 kg down in 21 days}."                            | The pace sentence. Small: "Planned: 0.25 kg a week down. That can’t be told from no change yet, so there is no advice on calories. With weekly weigh-ins it usually takes 5 or 6 of them. There are {4}." No date is promised | "Log vitals", "Done" |
+| Step 3: advice (ADJUST_TARGETS)                                          | "Adjust targets"                              | "Lower calories by **{148}** kcal a day." (or "Raise") | The pace sentence; small: the planned pace and the change; the pace bars with "Planned" and **"Estimate"** (was "Actual"), the second figure "about −0.2 kg a week"; the target rows (5.16)                                   | as 5.14              |
+
+- Gaining and holding use the same sentences with "up", "Gaining" and "Planned: hold weight".
+- "Early progress" and "Too early to tell" are new strip words; the client page's record uses them for those check-ins too (5.13's rule).
+- Weights go through the coach's unit, as everywhere.
+- **Data.** `progress.change`, `progress.pace` (pull request 654). "Too early to tell", the one-day case and the long gap must come from the engine, not be worked out on the screen (open point 20). "5 or 6" is a fixed phrase until the engine can say it.
+- **Motion.** None new: the verdict arrives as 7.4 has it; the words are in place when it does.
+- Not pictured: "Raise calories", and advice for a gaining goal.
 
 ### 5.15 The pace bars
 
@@ -747,3 +786,8 @@ For the owner or a designer. Each gives the prototype's current choice.
 **Not checked by anyone:** a real phone or tablet; Safari and Firefox (the fault of O296 above all); a screen reader's speech; safe areas; 200% zoom and system text size; the native side; contrast with the tuner off the owner's values and at solid surfaces.
 
 **Truth check:** the docs writer compared a sample of values with the file line by line at the commit that added this doc: the scroller's inset, padding and radius; the deck's flex column under 1024 and its grid (columns, gap, `.lc` as `display: contents` and as `grid-area: 1/1`) from 1024; the bar's `position`, `bottom`, radius, padding, gap and z-index, and its buttons' heights and widths; the stops' rail, tick, dots, knob and its unset state; the multi-line well's padding and heights; the plate's padding, radius, title and reason type; the pace bars' grid; the strip; the alert well; the who line; the weight and optional-field error sentences and ranges; the save failure pairs; the verdict titles; the leave sheet's words; the offline sentences; the motion helpers (rise, content exchange, bar in and out, dock out, trend draw, badge bump).
+
+**Added with 5.14.3 (2026-12-23):**
+
+19. **The mini trend's height as the shared chart** (5.4): 112 in the prototype, a default. The owner ruled one chart with axes everywhere (O521) and has not compared the two heights.
+20. **Who says "too early to tell", "one day only" and "a long gap"**: the engine should send them. The prototype reads them from made-up figures.

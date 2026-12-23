@@ -1,8 +1,10 @@
-# Weight progress in three steps, on Check-in and Plan versions: a prototype, not approved
+# Weight progress in three steps, on Check-in and Plan versions
 
-How weight progress shows as weigh-ins come in (ruling O507, "Three steps"). Drawn for the owner to see before anything is built. Nothing here is the design until he approves it.
+How weight progress shows as weigh-ins come in. **Approved by the owner 2026-12-23** (O507 "Three steps", O516 "Too early to tell", O521 with "Early progress" on the strip at steps 1 and 2). The states are written into the check-in doc (5.14.3) and the Plan doc (5.11.1); those docs are what a builder follows, and this file is the picture of them.
 
-**File:** [`prototype.html`](prototype.html). It holds the approved Check-in prototype and the approved Plan prototype whole and unchanged; only the words of the finished check-in's plate, the version rows' result line and the version panel's rows are replaced. No new part and no new look. The "states" tab on the left edge picks the screen, the goal and the step. The address does the same: `?screen=ci|plan|panel&goal=lose|gain|keep&state=few|same|gap|change|early|warn|track|wide|adjust&theme=dark&rm=1`.
+Also in the file, **not approved**: a draft that breaks a food rule (Plan doc 5.11.2), and the check-in's mini trend drawn as the shared chart beside the approved small line.
+
+**File:** [`prototype.html`](prototype.html). It holds the approved Check-in prototype and the approved Plan prototype whole and unchanged; only the words of the finished check-in's plate, the version rows' result line and the version panel's rows are replaced, and the two weight graphs are drawn as the shared weigh-in chart with its axes (shared 9.18, O521). One line is added to the embedded Plan file so its states can be switched. No new part and no new look. The "states" tab on the left edge picks the screen, the goal and the step. The address does the same: `?screen=ci|plan|panel|rule|rulereview&goal=lose|gain|keep&state=few|same|gap|change|early|warn|track|wide|adjust&theme=dark&rm=1&axes=0&open=1`.
 
 ## The three steps
 
@@ -36,8 +38,8 @@ Never in the title, never bold, never on a bar or an axis beside the goal. It fo
 | State                    | Strip                 | Title                                 | Body                                                                                                                                                                                                                            |
 | ------------------------ | --------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | One weigh-in             | "Not enough data yet" | "One weigh-in so far."                | "The change shows from the second weigh-in."                                                                                                                                                                                    |
-| Step 1                   | "Not enough data yet" | "{0.8 kg down in 7 days}."            | "The weekly pace shows from 3 weigh-ins over 13 days. There are **2 over 7 days**."                                                                                                                                             |
-| Step 2                   | "Not enough data yet" | "{1.1 kg down in 14 days}."           | "Losing about **0.5 kg a week**, between 0.1 and 0.9. Early estimate." Small: "Planned: 0.50 kg a week down. Advice on calories comes from 4 weigh-ins over 20 days. There are 3 over 14 days."                                 |
+| Step 1                   | "Early progress"      | "{0.8 kg down in 7 days}."            | "The weekly pace shows from 3 weigh-ins over 13 days. There are **2 over 7 days**."                                                                                                                                             |
+| Step 2                   | "Early progress"      | "{1.1 kg down in 14 days}."           | "Losing about **0.5 kg a week**, between 0.1 and 0.9. Early estimate." Small: "Planned: 0.50 kg a week down. Advice on calories comes from 4 weigh-ins over 20 days. There are 3 over 14 days."                                 |
 | Step 2, too fast         | "Red flag"            | "Review before continuing."           | The flag row "Rapid weight loss"; the pace sentence; small: the change and the planned pace; then the ruled paragraph (O316)                                                                                                    |
 | Step 3, on track         | "On track"            | "Keep the current plan."              | The pace sentence with its range; small: the planned pace and the change                                                                                                                                                        |
 | Step 3, too early (O516) | "Too early to tell"   | "{0.6 kg down in 21 days}."           | The pace sentence; small: "Planned: 0.25 kg a week down. That can’t be told from no change yet, so there is no advice on calories. With weekly weigh-ins it usually takes 5 or 6 of them. There are 4." "Log vitals" and "Done" |
@@ -52,12 +54,17 @@ Never in the title, never bold, never on a bar or an axis beside the goal. It fo
 - The pace bars' second label "Actual" becomes "Estimate", and its figure gains "about".
 - "Red flag" with rapid loss gains the pace sentence under the flag row.
 - A new strip word, "Too early to tell" (the `clock` icon, `ink-2`), for a small goal that cannot be told from no change yet (O516). Its title is the measured change, and it gives no advice on calories. The word and the "5 or 6" are one constant each in the file (`WIDE_STRIP`, `WIDE_NEEDS`).
-- Nothing else moves: the strip's words, the buttons, the line under the plate, "What was entered".
+- Two new strip words: "Early progress" at steps 1 and 2 (O521) and "Too early to tell" (O516). "Not enough data yet" stays for one weigh-in, one day only and a long gap.
+- Nothing else moves: the other strip words, the buttons, the line under the plate, "What was entered".
 
 ## On Plan
 
 - **The version row's line** (Plan doc 5.6): "{5} weeks · {−0.6} kg a week, goal {−0.5} · adherence {4.0} of 5" becomes, by step: "1 week · not enough weigh-ins yet · adherence …", "1 week · 0.8 kg down in 7 days · …", "2 weeks · losing about 0.5 kg a week, early estimate · …", "5 weeks · losing about 0.3 kg a week, planned 0.50 · …". With the warning the line starts "rapid weight loss ·". Too early: "3 weeks · losing about 0.2 kg a week, too early to tell · …". A long gap: "no recent weigh-ins to compare"; one day only: "weigh-ins on one day only".
 - **The version panel's rows** (Plan doc 5.11): "Change a week: −0.3 kg, goal −0.5" becomes the rows Change, Pace, Range, Planned (and Warning when it applies), in the words above.
+
+## The graphs (O521)
+
+Every weight graph is the one shared chart with its x and y axis (shared 9.18 has the table of where each graph stands). In this file the version panel's plot is that chart at 140 tall, and the check-in's mini trend is that chart at 112 tall; "Check-in trend" in the states tab switches back to the approved 76 px line to compare. The planned pace is the chart's dashed line in both.
 
 ## Data
 
