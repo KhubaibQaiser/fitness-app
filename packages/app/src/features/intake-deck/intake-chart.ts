@@ -1,29 +1,17 @@
 import type { GoalPreset } from '@gymos/core/nutrition';
-import type { UnitPrefs } from '@gymos/core/units';
+import { KG_PER_LB, type UnitPrefs } from '@gymos/core/units';
+import { gdChartY, type GdChartModel, type GdPct, type GdWeighInChartProps } from '@gymos/ui';
 import { daysAgo, formatDateWithYear } from '../../lib/format/dates';
 import { formatBodyWeight } from '../../lib/format/units';
 import type { IntakeCalc } from './intake-preview';
 
-export const INTAKE_CHART_HEIGHT = 96;
-const PAD = 6;
-const TOP = 24;
-const FOOT = INTAKE_CHART_HEIGHT - 26;
+const MIN_SPAN = 2;
 
 export type IntakeChartView = {
-  /** The chart's spoken name. */
-  name: string;
-  today: { x: number; y: number; text: string; labelY: number };
-  /** Null when there is no goal date; `note` then says why. */
-  goal: {
-    x: number;
-    y: number;
-    /** Past the recommended pace or under the floor. */
-    hot: boolean;
-    /** The end of the Aggressive pace's path, beside a hot one. */
-    aggressive: { x: number; y: number } | null;
-    /** The words at the right edge, the strong one first. */
-    words: readonly { text: string; y: number }[];
-  } | null;
+  model: GdChartModel;
+  kind: GdWeighInChartProps['kind'];
+  start: string;
+  end: string | null;
   note: string | null;
 };
 
@@ -35,66 +23,85 @@ const noteFor = (preset: GoalPreset | null, calc: IntakeCalc): string => {
   return 'The path ahead draws once a goal and a target weight are set.';
 };
 
-/**
- * The path chart (design 5.13): a drawing of the working's own figures (the two weights, the preview's goal date
- * and the Aggressive pace's) in a box `width` wide. Only positions are worked out here.
- */
+const scaleFor = (a: number, b: number): GdChartModel['scale'] => {
+  const low = Math.min(a, b);
+  const high = Math.max(a, b);
+  const span = Math.max(high - low, MIN_SPAN);
+  return { lo: (low + high - span) / 2, span, low, high };
+};
+
 export const buildIntakeChart = (
   preset: GoalPreset | null,
   calc: IntakeCalc,
   prefs: UnitPrefs,
   today: Date,
-  width: number,
 ): IntakeChartView => {
   const { preview, weightKg, targetKg } = calc;
-  const start = formatBodyWeight(weightKg, prefs.weight);
+  const inUnit = (kg: number) => (prefs.weight === 'lb' ? kg / KG_PER_LB : kg);
+  const weight = inUnit(weightKg);
+  const startText = formatBodyWeight(weightKg, prefs.weight);
   const date = preview.safetyIssue === null ? preview.estimatedTargetDate : null;
   if (preset === null || targetKg === null || date === null) {
-    const y = (TOP + FOOT) / 2;
+    const scale = scaleFor(weight, weight);
+    const dot: GdPct = [0, gdChartY(weight, scale.lo, scale.span)];
     return {
-      name: `${start} today. No goal date yet`,
-      today: { x: PAD, y, text: start, labelY: y - 10 },
-      goal: null,
+      model: {
+        scale,
+        line: [dot],
+        dot,
+        goalY: dot[1],
+        goalOpacity: 0,
+        goalLabel: '',
+        planned: [dot, dot],
+        fromHere: [dot, dot],
+        goalDot: dot,
+        journey: 0,
+        dates: [{ x: 0, text: 'Today', align: 'start' }],
+        name: `${startText} today. No goal date yet`,
+      },
+      kind: 'ink',
+      start: `${startText} today`,
+      end: null,
       note: noteFor(preset, calc),
     };
   }
-  const hi = Math.max(weightKg, targetKg);
-  const lo = Math.min(weightKg, targetKg);
-  const yOf = (kg: number) =>
-    hi === lo ? (TOP + FOOT) / 2 : TOP + ((hi - kg) / (hi - lo)) * (FOOT - TOP);
-  const gain = targetKg > weightKg;
-  const end = width - PAD;
-  const startY = yOf(weightKg);
-  const goalY = yOf(targetKg);
-  const goalText = formatBodyWeight(targetKg, prefs.weight);
-  const dateText = formatDateWithYear(date);
-  const hot = preview.belowSexFloor || preview.beyondRecommended;
-  const aggressiveDate = hot ? calc.aggressiveDate : null;
+  const target = inUnit(targetKg);
+  const scale = scaleFor(weight, target);
+  const goalY = gdChartY(target, scale.lo, scale.span);
+  const dot: GdPct = [0, gdChartY(weight, scale.lo, scale.span)];
+  const isHot = preview.belowSexFloor || preview.beyondRecommended;
+  const aggressiveDate = isHot ? calc.aggressiveDate : null;
   const daysTo = (day: string) => Math.max(0, -daysAgo(day, today));
-  const days = daysTo(date);
-  const span = Math.max(days, aggressiveDate === null ? 0 : daysTo(aggressiveDate));
+  const ends = aggressiveDate === null ? [date] : [date, aggressiveDate];
+  const span = Math.max(...ends.map(daysTo));
+  const xOf = (day: string) => (span === 0 ? 100 : (daysTo(day) / span) * 100);
+  const goalDot: GdPct = [xOf(date), goalY];
+  const targetText = formatBodyWeight(targetKg, prefs.weight);
+  const by = `${targetText} by ${formatDateWithYear(date)}`;
   return {
-    name: `The path ahead: ${start} today to ${goalText} by ${dateText}`,
-    today: { x: PAD, y: startY, text: start, labelY: startY + (gain ? 20 : -10) },
-    goal: {
-      x: span === 0 ? end : PAD + (end - PAD) * (days / span),
-      y: goalY,
-      hot,
-      aggressive: aggressiveDate === null ? null : { x: end, y: goalY },
-      words:
-        aggressiveDate === null
-          ? [
-              { text: goalText, y: goalY - 12 },
-              { text: dateText, y: INTAKE_CHART_HEIGHT - 4 },
-            ]
-          : [
-              { text: `${goalText} by ${dateText}`, y: gain ? FOOT - 22 : 14 },
-              {
-                text: `Aggressive pace: ${formatDateWithYear(aggressiveDate)}`,
-                y: gain ? FOOT - 6 : 30,
-              },
-            ],
+    model: {
+      scale,
+      line: [dot],
+      dot,
+      goalY,
+      goalOpacity: weight === target ? 0 : 1,
+      goalLabel: `Goal ${targetText}`,
+      planned: [dot, aggressiveDate === null ? dot : [xOf(aggressiveDate), goalY]],
+      fromHere: [dot, goalDot],
+      goalDot,
+      journey: 1,
+      dates: [
+        { x: 0, text: 'Today', align: 'start' },
+        ...ends
+          .map((day) => ({ x: xOf(day), text: formatDateWithYear(day) }))
+          .sort((a, b) => a.x - b.x)
+          .map((d) => (d.x === 100 ? { ...d, align: 'end' as const } : d)),
+      ],
+      name: `The path ahead: ${startText} today to ${by}`,
     },
+    kind: isHot ? 'flag' : 'ink',
+    start: aggressiveDate === null ? `${startText} today` : by,
+    end: aggressiveDate === null ? by : `Aggressive pace: ${formatDateWithYear(aggressiveDate)}`,
     note: null,
   };
 };

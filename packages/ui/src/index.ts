@@ -255,6 +255,7 @@ export type { GdWeekRingProps } from './glass-deck/gd-week-ring-props';
 export type { GdRingSize } from './glass-deck/gd-ring-maths';
 export { gdRingDiameter, gdRingFigureText } from './glass-deck/gd-ring-maths';
 export { insetRing } from './glass-deck/native-styles';
+export { gdChartY } from './glass-deck/gd-chart-maths';
 export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighIn, GdChartScale } from './glass-deck/gd-chart-maths';
