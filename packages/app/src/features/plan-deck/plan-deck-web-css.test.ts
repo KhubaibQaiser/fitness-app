@@ -56,6 +56,11 @@ describe('the Plan web CSS', () => {
     const mq = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
     expect(mq.slice(0, mq.indexOf('}}') + 2)).toContain('.gd-pl .op.in-r,.gd-pl .op.in-l');
   });
+  it('the root clips and never scrolls, so focus in a sheet on its way in cannot move the page', () => {
+    expect(planDeckWebCss()).toMatch(
+      /^\.gd-pl\.gd-pl\{[^}]*position:absolute;inset:0;overflow:clip;/,
+    );
+  });
   it('the option sheet lets a food name wrap instead of cutting it (O401)', () => {
     const css = planDeckWebCss();
     expect(css).toContain('.gd-pls .it b{font:500 15px/20px f;min-width:0;text-wrap:pretty;}');
