@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, lt, lte } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { narrateAdjustment } from '@gymos/ai';
 import { err, ok, type Result } from '@gymos/core';
@@ -139,6 +139,29 @@ const loadVitalSamples = (db: DbOrTx, clientId: string) =>
     .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
     .orderBy(s.vitals.recordedAt);
 
+const loadKcalUnchangedSince = async (
+  db: DbOrTx,
+  clientId: string,
+  asOf: DateTime,
+): Promise<number | undefined> => {
+  const plans = await db
+    .select({ targets: s.mealPlans.targets, publishedAt: s.mealPlans.publishedAt })
+    .from(s.mealPlans)
+    .where(
+      and(
+        eq(s.mealPlans.clientId, clientId),
+        isNotNull(s.mealPlans.publishedAt),
+        lte(s.mealPlans.publishedAt, iso(asOf.endOf('day'))),
+      ),
+    )
+    .orderBy(desc(s.mealPlans.publishedAt));
+  const changed = plans.findIndex((p) => p.targets.kcal !== plans[0]?.targets.kcal);
+  const since = plans.at(changed === -1 ? -1 : changed - 1)?.publishedAt;
+  return since == null
+    ? undefined
+    : DateTime.fromMillis(dbTimestampToMillis(since), { zone: 'utc' }).startOf('day').toMillis();
+};
+
 const loadCompletedCheckInWeights = (db: DbOrTx, clientId: string) =>
   db
     .select({
@@ -239,6 +262,7 @@ export const completeCheckIn = async (
 
   const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
 
+  const kcalUnchangedSince = await loadKcalUnchangedSince(db, clientId, asOf);
   const verdict = evaluateProgress({
     sex: client.sex,
     weightKg: latestWeight,
@@ -250,6 +274,7 @@ export const completeCheckIn = async (
     currentTargets,
     tdeeEstimate: goal.tdeeEstimate ?? Math.round(currentTargets.kcal * 1.2),
     weighIns,
+    ...(kcalUnchangedSince === undefined ? {} : { kcalUnchangedSince }),
     adherenceRatings,
     hasMedicalFlags: hasMedicalFlags(client.medicalFlags),
     ...(input.vitals.bpSystolic !== undefined || input.vitals.restingHr !== undefined
@@ -425,6 +450,7 @@ export const updateAndRerunCheckIn = async (
 
     const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
 
+    const kcalUnchangedSince = await loadKcalUnchangedSince(tx, clientId, asOf);
     const verdict = evaluateProgress({
       sex: client.sex,
       weightKg: latestWeight,
@@ -436,6 +462,7 @@ export const updateAndRerunCheckIn = async (
       currentTargets,
       tdeeEstimate: goal.tdeeEstimate ?? Math.round(currentTargets.kcal * 1.2),
       weighIns,
+      ...(kcalUnchangedSince === undefined ? {} : { kcalUnchangedSince }),
       adherenceRatings,
       hasMedicalFlags: hasMedicalFlags(client.medicalFlags),
       ...(vitals.bpSystolic !== undefined || vitals.restingHr !== undefined

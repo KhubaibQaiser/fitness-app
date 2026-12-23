@@ -208,6 +208,62 @@ describe('adaptive engine data sufficiency', () => {
     expect(second).toMatchObject({ type: 'REFER_REVIEW', flags: ['RHR_SPIKE'] });
   });
 
+  it('tells the engine since when the published plans hold the same calories', async () => {
+    const client = await createClient(db, principal(), {
+      name: 'Calorie history',
+      sex: 'M',
+      dob: '1994-05-01',
+      heightCm: 178,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'CONSERVATIVE',
+      startWeightKg: 90,
+      targetWeightKg: 82,
+    });
+    expect(goal.ok).toBe(true);
+    const publish = (version: number, kcal: number, publishedAt: string) =>
+      db.insert(s.mealPlans).values({
+        clientId: client.id,
+        coachId: seeded.coachId,
+        outletId: seeded.outletId,
+        version,
+        status: 'SUPERSEDED',
+        targets: { kcal, proteinG: 150, fatG: 60, carbsG: 200, fiberG: 30 },
+        publishedAt,
+      });
+    const sinceAt = async (scheduledFor: string) => {
+      await db
+        .update(s.checkIns)
+        .set({ scheduledFor })
+        .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
+      const result = await completeCheckIn(db, principal(), client.id, {
+        vitals: { weightKg: 90 },
+        adherenceRating: 4,
+      });
+      if (!result.ok) throw new Error(result.error.code);
+      const completed = engineInputs.at(-1)?.kcalUnchangedSince;
+      const rerun = await updateAndRerunCheckIn(db, principal(), result.value.checkInId, {
+        vitals: { weightKg: 90 },
+        adherenceRating: 4,
+      });
+      expect(rerun.ok).toBe(true);
+      expect(engineInputs.at(-1)?.kcalUnchangedSince).toBe(completed);
+      return completed === undefined ? undefined : new Date(completed).toISOString();
+    };
+
+    await publish(1, 2200, '2026-02-02T15:00:00Z');
+    await publish(2, 2000, '2026-03-02T15:00:00Z');
+    await publish(3, 2000, '2026-03-16T15:00:00Z');
+    await publish(4, 1900, '2026-04-06T15:00:00Z');
+
+    expect(await sinceAt('2026-01-26')).toBeUndefined();
+    expect(await sinceAt('2026-02-16')).toBe('2026-02-02T00:00:00.000Z');
+    expect(await sinceAt('2026-03-30')).toBe('2026-03-02T00:00:00.000Z');
+    expect(await sinceAt('2026-04-06')).toBe('2026-04-06T00:00:00.000Z');
+  });
+
   it('dates catch-up check-ins by scheduled week so later weeks are not INSUFFICIENT_DATA', async () => {
     const client = await createClient(db, principal(), {
       name: 'Catch-up Client',

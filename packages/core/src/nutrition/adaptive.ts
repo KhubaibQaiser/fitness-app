@@ -13,6 +13,7 @@ export const ADAPTIVE = {
   emaAlpha: 0.25,
   /** Analysis window in days. */
   windowDays: 21,
+  longWindowDays: 42,
   /** Weekly check-ins are stamped at a fixed time but baselines are not; keep a weigh-in up to this much older than the window. */
   windowGraceDays: 1,
   /** Minimum weigh-ins and minimum span before we trust a verdict. */
@@ -61,6 +62,7 @@ export type AdaptiveInput = {
   readonly currentTargets: MacroTargets;
   readonly tdeeEstimate: number;
   readonly weighIns: readonly WeighIn[];
+  readonly kcalUnchangedSince?: number;
   readonly adherenceRatings: readonly number[];
   readonly hasMedicalFlags: boolean;
   readonly vitals?: {
@@ -321,15 +323,43 @@ const confidenceScore = (
   return round2(0.4 * dataDensity + 0.3 * spanFactor + 0.3 * adherenceFactor);
 };
 
+const hasEnoughData = (weighIns: readonly WeighIn[]): boolean =>
+  weighIns.length >= ADAPTIVE.minWeighIns && spanDaysOf(weighIns) >= ADAPTIVE.minSpanDays;
+
+const isTooEarlyToTell = (pace: WeeklyPace, expected: number): boolean => {
+  const inRange = (kgPerWeek: number): boolean =>
+    pace.lowKgPerWeek <= kgPerWeek && kgPerWeek <= pace.highKgPerWeek;
+  return expected !== 0 && inRange(expected) && inRange(0);
+};
+
+const weighInsToJudge = (input: AdaptiveInput): WeighIn[] => {
+  const startOf = (days: number): number =>
+    input.now - (days + ADAPTIVE.windowGraceDays) * MS_PER_DAY;
+  const from = (start: number): WeighIn[] =>
+    input.weighIns.filter((w) => w.t >= start && w.t <= input.now).sort((a, b) => a.t - b.t);
+  const start = startOf(ADAPTIVE.windowDays);
+  const recent = from(start);
+  const pace = weeklyPace(recent, input.weightKg);
+  if (
+    input.kcalUnchangedSince === undefined ||
+    pace === null ||
+    !hasEnoughData(recent) ||
+    !isTooEarlyToTell(pace, input.goal.expectedWeeklyDeltaKg)
+  ) {
+    return recent;
+  }
+  return from(
+    Math.min(start, Math.max(startOf(ADAPTIVE.longWindowDays), input.kcalUnchangedSince)),
+  );
+};
+
 /**
  * The weekly verdict. Deterministic; every branch is covered by tests.
  * Order matters: red flags → data sufficiency → too early to tell → hold → plateau →
  * adherence gate → damped target adjustment (clamped into the safe band).
  */
 export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation => {
-  const windowStart = input.now - (ADAPTIVE.windowDays + ADAPTIVE.windowGraceDays) * MS_PER_DAY;
-  const inWindow = input.weighIns.filter((w) => w.t >= windowStart && w.t <= input.now);
-  const sorted = [...inWindow].sort((a, b) => a.t - b.t);
+  const sorted = weighInsToJudge(input);
   const first = sorted.at(0);
   const last = sorted.at(-1);
   const spanDays = spanDaysOf(sorted);
@@ -374,7 +404,7 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
     };
   }
 
-  if (pace === null || sorted.length < ADAPTIVE.minWeighIns || spanDays < ADAPTIVE.minSpanDays) {
+  if (pace === null || !hasEnoughData(sorted)) {
     return {
       type: 'INSUFFICIENT_DATA',
       confidence,
@@ -395,9 +425,7 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
     };
   }
 
-  const inRange = (kgPerWeek: number): boolean =>
-    pace.lowKgPerWeek <= kgPerWeek && kgPerWeek <= pace.highKgPerWeek;
-  if (expected !== 0 && inRange(expected) && inRange(0)) {
+  if (isTooEarlyToTell(pace, expected)) {
     return {
       type: 'INSUFFICIENT_DATA',
       confidence,

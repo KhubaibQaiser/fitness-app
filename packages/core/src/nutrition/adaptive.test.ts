@@ -421,6 +421,54 @@ describe('evaluateProgress — too early to tell', () => {
     expect(verdict.type).toBe(type);
   });
 
+  describe('with a longer look back', () => {
+    const slowLoss = goal('LOSE', -0.25);
+    const since = (days: number) => NOW - days * DAY;
+    const evaluate = (weighIns: WeighIn[], kcalUnchangedSince?: number, plan = slowLoss) =>
+      evaluateProgress(
+        baseInput({
+          goal: plan,
+          weighIns,
+          adherenceRatings: [5, 5, 5],
+          ...(kcalUnchangedSince === undefined ? {} : { kcalUnchangedSince }),
+        }),
+      );
+
+    it('tells a steady weight from the planned loss after 6 weekly weigh-ins', () => {
+      expect(evaluate(weekly(80, 0, 6), since(60)).type).toBe('PLATEAU_PROTOCOL');
+      expect(evaluate(weekly(80, -0.25, 6), since(60)).type).toBe('HOLD');
+    });
+
+    it('still says it is too early when the longer range holds both, with that range', () => {
+      const verdict = evaluate(weekly(80, -0.12, 5), since(60));
+      expect(verdict.type).toBe('INSUFFICIENT_DATA');
+      expect(verdict.progress).toMatchObject({
+        change: { days: 28, weighIns: 5 },
+        pace: { marginKgPerWeek: 0.21 },
+      });
+    });
+
+    it('never looks past the last change of calories, or further when that is not known', () => {
+      const weighIns = weekly(80, 0, 7);
+      expect(evaluate(weighIns, since(28)).progress.change?.weighIns).toBe(5);
+      for (const unknownOrRecent of [undefined, since(7)]) {
+        expect(evaluate(weighIns, unknownOrRecent).progress.change?.weighIns).toBe(4);
+      }
+    });
+
+    it('looks back 6 weeks at the most', () => {
+      const verdict = evaluate(weekly(80, 0, 12), since(200));
+      expect(verdict.progress.change).toMatchObject({ days: 42, weighIns: 7 });
+    });
+
+    it('keeps the last 21 days for a client whose pace they already show', () => {
+      const weighIns = weekly(80, -0.5, 7);
+      const verdict = evaluate(weighIns, since(60), goal('LOSE', -0.5));
+      expect(verdict).toEqual(evaluate(weighIns, undefined, goal('LOSE', -0.5)));
+      expect(verdict.progress.change?.weighIns).toBe(4);
+    });
+  });
+
   it('puts a red flag first', () => {
     const verdict = evaluateProgress(
       baseInput({
