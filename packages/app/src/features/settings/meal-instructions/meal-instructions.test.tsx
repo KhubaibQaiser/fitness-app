@@ -4,7 +4,7 @@ import { TamaguiProvider } from 'tamagui';
 import { describe, expect, it, vi } from 'vitest';
 import { api } from '@gymos/contracts';
 import { config } from '@gymos/ui/tamagui-config';
-import { MealInstructionsScreen } from '.';
+import { MealInstructionsScreen } from './meal-instructions';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));

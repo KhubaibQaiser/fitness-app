@@ -31,7 +31,7 @@ jest.mock('expo-router', () => {
     useTheme: () => ({ dark: false, colors: { background: '#fff', card: '#fff' } }),
   };
 });
-jest.mock('@gymos/app/features/settings/meal-instructions', () => {
+jest.mock('@gymos/app/features/settings/meal-instructions/meal-instructions', () => {
   const { Text } = jest.requireActual<typeof ReactNative>('react-native');
   return { MealInstructionsScreen: () => <Text>meal naming editor</Text> };
 });

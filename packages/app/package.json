@@ -61,7 +61,7 @@
     "./features/dietary": "./src/features/dietary/index.tsx",
     "./features/notifications": "./src/features/notifications/index.tsx",
     "./features/inbox/inbox-screen": "./src/features/inbox/inbox-screen.tsx",
-    "./features/settings/meal-instructions": "./src/features/settings/meal-instructions/index.tsx",
+    "./features/settings/meal-instructions/meal-instructions": "./src/features/settings/meal-instructions/meal-instructions.tsx",
     "./features/nutrition-criteria": "./src/features/nutrition-criteria/index.tsx",
     "./features/tools": "./src/features/tools/index.tsx",
     "./features/meal-composition": "./src/features/meal-composition/index.tsx",
