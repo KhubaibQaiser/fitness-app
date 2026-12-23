@@ -663,11 +663,11 @@ export const api = {
   dietary: {
     get: (clientId: string) =>
       request<{ profile: T.DietaryProfile }>('GET', `/v1/clients/${clientId}/dietary-profile`),
-    put: (clientId: string, restrictions: T.Restriction[]) =>
+    put: (clientId: string, restrictions: T.Restriction[], version?: number) =>
       request<{ profile: NonNullable<T.DietaryProfile>; planFlagged: boolean }>(
         'PUT',
         `/v1/clients/${clientId}/dietary-profile`,
-        { restrictions },
+        { restrictions, version },
       ),
     /** What `put` with the same restrictions would flag, without writing (F7.6). */
     preview: (clientId: string, restrictions: T.Restriction[]) =>
