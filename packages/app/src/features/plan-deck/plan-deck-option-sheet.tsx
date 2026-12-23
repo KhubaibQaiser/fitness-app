@@ -3,6 +3,7 @@
 import { View } from 'tamagui';
 import { GdSheet } from '../../glass-deck/gd-sheet';
 import { PlanDeckFoodSearch } from './plan-deck-food-search';
+import { PlanDeckLive } from './plan-deck-live';
 import { PlanDeckOptionFoods } from './plan-deck-option-foods';
 import { PlanDeckOptionLinks } from './plan-deck-option-links';
 import type { PlanDeckSheet } from './plan-deck-view';
@@ -14,6 +15,7 @@ export const PlanDeckOptionSheet = ({
   fresh,
   open,
   edit,
+  say,
   onSay,
   onRemove,
   onClose,
@@ -22,6 +24,7 @@ export const PlanDeckOptionSheet = ({
   fresh: boolean;
   open: boolean;
   edit: PlanDeckEditModel;
+  say: { text: string; n: number };
   onSay: (text: string) => void;
   onRemove: () => void;
   onClose: () => void;
@@ -48,6 +51,7 @@ export const PlanDeckOptionSheet = ({
       pinnedFoot
     >
       <View ref={body} className="gd-pls">
+        <PlanDeckLive say={say} />
         {picking !== null && s.edit !== null ? (
           <PlanDeckFoodSearch
             key="pick"

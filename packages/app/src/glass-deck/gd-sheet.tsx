@@ -85,6 +85,7 @@ export const GdSheet = ({
           ref={ref}
           role="dialog"
           aria-modal
+          aria-hidden={!open || undefined}
           aria-labelledby={s.titleId}
           {...(hint === undefined ? {} : { 'aria-describedby': s.hintId })}
           tabIndex={-1}

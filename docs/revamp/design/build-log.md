@@ -1216,6 +1216,7 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 3. **A blocked food names the real kind of allergy.** The server refuses severe and mild allergies and intolerances alike, so the line reads "a severe allergy", "a mild allergy" or "an intolerance". The file draws only the first.
 4. **Failed saves.** The food's row stays with "Not saved: the connection dropped." and "Try again" (17.7 B's line). A sheet closed before the failure opens again.
 5. **`GdSheet` has a new optional `pinnedFoot` (web).** The foods scroll and the buttons stay at the foot, as the file draws. Other sheets are unchanged; the native sheet ignores it.
+6. **Announcements while a sheet is open.** The page's live region is inert behind the sheet, so it can't speak. The option sheet carries its own (`PlanDeckLive`).
 
 ### 2026-12-23, Plan (S06) part 6: adding and removing options (web)
 
@@ -1224,7 +1225,7 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 3. **A lost connection.** The line is 17.7's "Couldn't reach the server. Nothing was added." The plan is also read again, because the answer can be lost after the server did add it; then the option shows and the line goes.
 4. **"New meal for this option"** (5.8) builds in the sheet with the foods locked. New words: "Building a new meal…", "Nothing was changed."
 5. **"Fit the amounts" is not drawn.** It needs an API that does not exist yet.
-6. **A sheet with a dialog over it.** `useGdSheetFocus` read Escape and Tab for both, so Escape closed the two at once. A sheet that another one has made inert now leaves the keys alone.
+6. **A sheet with a dialog over it.** `useGdSheetFocus` read Escape and Tab for both, so Escape closed the two at once. A sheet that another one has made inert now leaves the keys alone. A sheet on its way out is `aria-hidden`, so the page behind it counts as open again and can take focus.
 7. **Shared kit, additive.** `GdSegmented` items take `mark` and `waits`; `GdSheet` takes `titleMark` (web), a chip beside the title.
 
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
