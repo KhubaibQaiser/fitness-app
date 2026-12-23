@@ -2,7 +2,7 @@
 
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
-import { GdIcon } from '@gymos/ui';
+import { GD_BUTTON, GdIcon } from '@gymos/ui';
 import { GdPressable } from '../../glass-deck/gd-pressable';
 import { TaskFormButtons } from './task-form-buttons';
 import { TaskFormContent } from './task-form-content';
@@ -33,8 +33,14 @@ export const TaskFormPanel = (props: TaskFormProps) => {
               role="button"
               aria-label="Close"
               fill
+              disabled={form.saving}
               onPress={form.requestLeave}
-              style={{ width: 44, height: 44, borderRadius: 22 }}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                ...(form.saving ? { opacity: GD_BUTTON.disabledOpacity } : {}),
+              }}
               contentStyle={{ alignItems: 'center', justifyContent: 'center', borderRadius: 22 }}
             >
               <GdIcon name="x" color="currentColor" />

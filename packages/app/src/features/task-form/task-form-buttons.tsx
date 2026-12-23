@@ -13,6 +13,7 @@ export const TaskFormButtons = ({ form, submit }: Pick<TaskFormProps, 'form' | '
         <GdButton
           kind="cancel"
           label="Cancel"
+          disabled={form.saving}
           box={{ height, radius, padX: form.desktop ? 16 : 20, type: { size: 15, line: 24 } }}
           onPress={form.requestLeave}
         />

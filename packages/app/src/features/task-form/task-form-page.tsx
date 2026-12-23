@@ -20,10 +20,11 @@ export const TaskFormPage = (props: TaskFormProps) => {
         <View className="col">
           <GdScreenScroll wide foot="bar">
             <View className="head">
-              <View className="hb">
+              <View className={form.saving ? 'hb off' : 'hb'}>
                 <GdIconButton
                   name={name === '' ? 'Back' : `Back to ${name}`}
                   seat={44}
+                  disabled={form.saving}
                   onPress={form.requestLeave}
                 >
                   <GdIcon name="leftArrow" color="currentColor" />
