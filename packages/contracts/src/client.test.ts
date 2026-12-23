@@ -675,3 +675,18 @@ describe('contracts client — validation problems carry their field errors', ()
     expect(e.errors).toBeUndefined();
   });
 });
+
+describe('contracts client — food search', () => {
+  it.each([
+    [[], '/v1/foods'],
+    [['rice & peas'], '/v1/foods?q=rice+%26+peas'],
+    [['rice', 'c1'], '/v1/foods?q=rice&clientId=c1'],
+    [[undefined, 'c1'], '/v1/foods?clientId=c1'],
+  ] as const)('sends %j as %s', async (args, url) => {
+    configureApiClient({ baseUrl: '', clientPlatform: 'web' });
+    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse({ items: [] }, 200)));
+    globalThis.fetch = fetchMock;
+    await api.foods.list(...args);
+    expect(fetchMock).toHaveBeenCalledWith(url, expect.anything());
+  });
+});
