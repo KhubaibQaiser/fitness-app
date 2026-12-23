@@ -1,8 +1,11 @@
 import { currentSessionHint, isSessionHintLive, markSignedOut } from '@gymos/contracts';
 import { toast } from '@gymos/ui';
+import type { LoginNotice } from '../shell/login-notice';
 import { setSessionPresence } from '../shell/session-presence';
 import { AUTH_SESSION_ENDED } from './auth-copy';
 import { broadcastSessionEnded } from './sign-out-channel';
+
+type LeaveForLogin = (href: '/login', notice: LoginNotice) => void;
 
 export type SessionEndedDeps = {
   /** True when `gymos_hint` is still a live session, read before anything writes the cookie. */
@@ -13,7 +16,7 @@ export type SessionEndedDeps = {
   broadcast: () => void;
   toast: (message: string) => void;
   pathname: string;
-  replace: (href: '/login') => void;
+  replace: LeaveForLogin;
 };
 
 const onAuthPath = (pathname: string): boolean =>
@@ -22,7 +25,7 @@ const onAuthPath = (pathname: string): boolean =>
 /** Longer than the 4 s info toast: the coach is sent to sign-in and still needs to read it. */
 const SESSION_ENDED_TOAST_MS = 8_000;
 
-const showSessionEndedToast = (): void => {
+export const showSessionEndedToast = (): void => {
   toast.error(AUTH_SESSION_ENDED, undefined, SESSION_ENDED_TOAST_MS);
 };
 
@@ -34,14 +37,13 @@ export const sessionEnded = (deps: SessionEndedDeps): void => {
   if (deps.hintLive) deps.markSignedOut();
   deps.clearPresence();
   deps.broadcast();
-  deps.toast(AUTH_SESSION_ENDED);
-  if (!onAuthPath(deps.pathname)) deps.replace('/login');
+  if (onAuthPath(deps.pathname)) deps.toast(AUTH_SESSION_ENDED);
+  else deps.replace('/login', 'session-ended');
 };
 
-let replaceLogin: ((href: '/login') => void) | null = null;
+let replaceLogin: LeaveForLogin | null = null;
 
-/** The mounted web client registers `router.replace`. The refresh callback is not a hook. */
-export const registerSessionEndedReplace = (replace: (href: '/login') => void): void => {
+export const registerSessionEndedReplace = (replace: LeaveForLogin): void => {
   replaceLogin = replace;
 };
 
@@ -54,8 +56,8 @@ export const onWebAuthFailure = (): void => {
     broadcast: broadcastSessionEnded,
     toast: showSessionEndedToast,
     pathname: typeof location === 'undefined' ? '' : location.pathname,
-    replace: (href) => {
-      replaceLogin?.(href);
+    replace: (href, notice) => {
+      replaceLogin?.(href, notice);
     },
   });
 };
@@ -64,8 +66,8 @@ export const onWebAuthFailure = (): void => {
  * Another tab heard `session-ended`. It shows the same sentence, clears presence, and leaves.
  * It does not post again, and it does not write the hint: the tab that failed already did.
  */
-export const sessionEndedElsewhere = (replace: (href: '/login') => void): void => {
+export const sessionEndedElsewhere = (replace: LeaveForLogin): void => {
   setSessionPresence(false);
-  showSessionEndedToast();
-  replace('/login');
+  if (location.pathname === '/login') showSessionEndedToast();
+  else replace('/login', 'session-ended');
 };

@@ -87,3 +87,12 @@ Depends on PR 1. Web only, plus deleting `GateGuard` on both shells.
 - An open web tab whose session dies leaves for `/login` even while `/v1/me` is still cached. A reload with no live hint was already sent to `/login` by the head script, and that does not change.
 - `GateGuard` no longer treats every `/v1/me` 401 as sign-out. Only a failed refresh does. A 401 after a good refresh stays that request's error.
 - motion.md §5.11 no longer asks iOS for an in-place confirmation or Android for a snackbar. Revisit if a screen needs a confirmation that must not float, or an undo snackbar the shared toast cannot hold.
+
+## Note, 2026-12-23: sign-out ends with a full page load (proposed)
+
+**Status of this note: proposed.** Only the owner accepts it. It follows ruling O473 and changes steps 4 and 5 of Decision 2, on web only.
+
+- **The move.** Leaving for `/login` is `window.location.replace`, not the router's `replace`, for the Sign out button, an ended session, and both of their other-tab twins. Next's guide gives a full page load for logout, because it keeps recent pages mounted under Cache Components ([Preserving UI state, "State and authentication"](https://nextjs.org/docs/app/guides/preserving-ui-state)). The move to `/` after sign-in stays inside the app.
+- **The messages.** A page load ends the toast and the memory the two messages lived in. The address carries a fixed word instead, as O162 does with `from=today`: `/login?notice=session-ended` or `/login?notice=sign-out-unconfirmed`. Only those exact words count, and never as text or a destination. The sign-in screen shows the message once and puts the plain address back. Nothing is stored on the device.
+- **Step 4 moves after step 5.** The toast shows on the sign-in page. A tab already on `/login` shows it at once and does not load again. A tab whose own refresh fails on `/signup` or `/forgot-password` stays there, as before.
+- **The cost.** Text that was typed and not saved is lost when a session ends, for the same coach too.
