@@ -475,3 +475,53 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
     expect(await problemOf(res)).toEqual(await problemOf(saved));
   });
 });
+
+describe('GET /v1/meal-plans/{id}/drift with food rules', () => {
+  it('names each item of a draft that breaks a food rule, apart from the allergens, as publish does', async () => {
+    const clientId = await addClient('Drift rules client', seeded.outletId, seeded.coachId);
+    const draft = await addPlan(clientId, seeded.coachId, 1, 'DRAFT');
+    const driftOf = async () => {
+      const body = await okJson(
+        await send(tokenCoach, 'GET', `/v1/meal-plans/${draft.planId}/drift`),
+      );
+      expect(planDriftResponse.parse(body)).toEqual(body);
+      return body;
+    };
+    const eggItem = {
+      itemId: draft.eggItemId,
+      foodId: egg.id,
+      foodName: egg.name,
+      day: 2,
+      mealIndex: 1,
+    };
+    expect(await driftOf()).toMatchObject({ ruleConflicts: [], allergens: { conflicts: [] } });
+
+    await okJson(await save(clientId, VEGAN));
+    expect(await driftOf()).toMatchObject({
+      ruleConflicts: [{ ...eggItem, rule: 'vegan' }],
+      allergens: { conflicts: [] },
+    });
+    const refused = await send(tokenCoach, 'POST', `/v1/meal-plans/${draft.planId}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+    });
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ code: 'FOOD_RULE_CONFLICT' });
+
+    await okJson(await save(clientId, EGG));
+    expect(await driftOf()).toMatchObject({
+      ruleConflicts: [],
+      allergens: { conflicts: [{ ...eggItem, allergen: 'egg' }] },
+    });
+  });
+
+  it('names the food of a live plan that a food rule put on hold', async () => {
+    const live = await addLiveClient('Held rules client');
+    const saved = await okJson(await save(live.clientId, VEGAN));
+    expect(saved).toMatchObject({ planFlagged: true });
+    const drift = planDriftResponse.parse(
+      await okJson(await send(tokenCoach, 'GET', `/v1/meal-plans/${live.planId}/drift`)),
+    );
+    expect(drift.ruleConflicts).toMatchObject([{ foodName: egg.name, rule: 'vegan' }]);
+  });
+});
