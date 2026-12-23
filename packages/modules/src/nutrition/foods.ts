@@ -1,12 +1,13 @@
-import { and, arrayOverlaps, desc, eq, ilike, inArray, lte, not, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, asc, desc, eq, ilike, inArray, lte, not, sql } from 'drizzle-orm';
 import { type CandidateFood, type FoodGroup, type MealSlot } from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { type TenantManifest } from '../tenancy';
 import { restrictedAllergenCodes, type RestrictionInput } from './dietary';
+import { portionUnitOf, type PortionUnit } from './portion-units';
 
 export type ServingUnit = { name: string; grams: number };
 
-const unitsForFoods = async (
+export const unitsForFoods = async (
   db: DbOrTx,
   foodIds: readonly string[],
 ): Promise<Map<string, ServingUnit[]>> => {
@@ -18,7 +19,8 @@ const unitsForFoods = async (
       grams: s.foodServingUnits.grams,
     })
     .from(s.foodServingUnits)
-    .where(inArray(s.foodServingUnits.foodId, [...foodIds]));
+    .where(inArray(s.foodServingUnits.foodId, [...foodIds]))
+    .orderBy(asc(s.foodServingUnits.id));
   const map = new Map<string, ServingUnit[]>();
   for (const row of rows) {
     const list = map.get(row.foodId) ?? [];
@@ -36,6 +38,7 @@ export type FoodListItem = {
   per100g: s.Per100g;
   allergenTags: string[];
   servingUnits: ServingUnit[];
+  unit: PortionUnit;
 };
 
 export const listFoods = async (
@@ -50,6 +53,7 @@ export const listFoods = async (
       foodGroup: s.foods.foodGroup,
       per100g: s.foods.per100g,
       allergenTags: s.foods.allergenTags,
+      maxUnits: s.foods.maxUnits,
     })
     .from(s.foods)
     .where(
@@ -64,7 +68,10 @@ export const listFoods = async (
     db,
     rows.map((r) => r.id),
   );
-  return rows.map((r) => ({ ...r, servingUnits: units.get(r.id) ?? [] }));
+  return rows.map(({ maxUnits, ...food }) => {
+    const servingUnits = units.get(food.id) ?? [];
+    return { ...food, servingUnits, unit: portionUnitOf(servingUnits[0], maxUnits) };
+  });
 };
 
 /**

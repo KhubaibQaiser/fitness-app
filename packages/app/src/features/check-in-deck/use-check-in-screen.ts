@@ -177,12 +177,12 @@ export const useCheckInScreen = ({
   const plan = publishedPlan(detail.data);
   const goal = detail.data?.goal ?? null;
   const bodyFat =
-    !mounted || detail.data === undefined || vitals.isPending
+    !mounted || detail.data === undefined || vitals.data === undefined
       ? null
       : bodyFatEstimateWords(
           detail.data.client,
           checkInWaistCm(form.values.waist, units),
-          latestWaistOf(vitals.data?.items ?? []),
+          latestWaistOf(vitals.data.items),
           todayCalendarDate(),
         );
   const name = detail.data?.client.name ?? '';

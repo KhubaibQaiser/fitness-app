@@ -14,6 +14,7 @@ import { ageYearsFromDob } from '../../lib/goal-preview';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { useBirthDate } from '../client-birth-date/use-birth-date';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import { leaveSent, leaveUnsent } from '../task-form/task-form-leaving';
 import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
 import { lastReadings } from '../vitals-form/vitals-form-fields';
@@ -105,8 +106,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
   const form = useTaskForm({
     clientId,
     direct,
-    dirty: changed && phase === 'idle',
-    unsaved: changed && phase !== 'success',
+    dirty: changed && phase !== 'success',
   });
   const held = useSaveActiveGoalHeld(clientId);
   const save = useTaskFormSave({
@@ -116,8 +116,9 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     refresh: held.refresh,
     words: {
       notSaved: "The goal wasn't saved.",
+      maybeSaved: 'The goal may not be saved.',
       serverRefused: "The server didn't save it.",
-      saved: () => `Goal saved for ${first}`,
+      saved: `Goal saved for ${first}`,
     },
     refusal: refusalWords,
     reduced: form.reduced,
@@ -210,6 +211,10 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
       for (const query of [me, config, detail, vitals]) if (query.isError) void query.refetch();
     },
     submit: () => void submit(),
+    leaving:
+      phase === 'waiting' || save.unsure
+        ? leaveSent(`The changes to ${first}'s goal may still be saved.`)
+        : leaveUnsent(`The changes to ${first}'s goal will not be saved.`),
     birthDate,
     fileBanners: ready
       ? goalFileBanners(client?.medicalFlags ?? null, noAge, first, birthDate.failure)

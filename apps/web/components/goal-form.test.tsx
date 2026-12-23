@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -153,6 +154,7 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
+  onlineManager.setOnline(true);
   act(() => root.unmount());
   host.remove();
   vi.useRealTimers();
@@ -316,17 +318,35 @@ describe('adding a date of birth from the goal form (O503)', () => {
   });
 
   it.each([
-    [new TypeError('Failed to fetch'), 'The connection dropped. Choose it again.'],
-    [new ApiError(500, 'INTERNAL', 'No'), "The server didn't save it. Choose it again."],
-    [new ApiError(403, 'FORBIDDEN', 'No'), "Your role can't change this client's details."],
-  ])('keeps the link and says why it was not saved: %s', async (error, words) => {
+    [
+      'offline',
+      new TypeError('Failed to fetch'),
+      "The date of birth wasn't saved. The connection dropped. Choose it again.",
+    ],
+    [
+      'an answer that got lost',
+      new TypeError('Failed to fetch'),
+      'The date of birth may not be saved. The connection dropped. Choose it again.',
+    ],
+    [
+      'a server error',
+      new ApiError(500, 'INTERNAL', 'No'),
+      "The date of birth wasn't saved. The server didn't save it. Choose it again.",
+    ],
+    [
+      'a role that may not',
+      new ApiError(403, 'FORBIDDEN', 'No'),
+      "The date of birth wasn't saved. Your role can't change this client's details.",
+    ],
+  ])('keeps the link and says why: %s', async (why, error, words) => {
+    onlineManager.setOnline(why !== 'offline');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     api.addBirthDate.mockRejectedValue(error);
     await draw();
     type('target', '66');
     await choose('10');
     expect(document.querySelector('.gd-task .bn')?.textContent).toBe(
-      `No date of birth on fileThe date of birth wasn't saved. ${words} Add a date of birth`,
+      `No date of birth on file${words} Add a date of birth`,
     );
     expect(input('target').value).toBe('66');
     expect(toasts.success).not.toHaveBeenCalled();
@@ -340,5 +360,29 @@ describe('leaving the goal form', () => {
     await press('Cancel');
     await pass(300);
     expect(question()?.textContent).toContain("The changes to Demo's goal will not be saved.");
+  });
+
+  it('does not promise the changes are dropped while a save is out, or got no clear answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let answer: (error: Error) => void = () => undefined;
+    api.save.mockReturnValue(new Promise((_, reject) => (answer = reject)));
+    await draw();
+    type('target', '66');
+    await press('Save goal');
+    await press('Cancel');
+    await pass(300);
+    expect(question()?.textContent).toContain("The changes to Demo's goal may still be saved.");
+    await press('Stay here');
+    await act(async () => {
+      answer(new TypeError('Failed to fetch'));
+      await Promise.resolve();
+    });
+    await pass(400);
+    expect(alertWords()).toBe(
+      "The goal may not be saved.The save wasn't confirmed. Everything you entered is still here.",
+    );
+    await press('Cancel');
+    await pass(300);
+    expect(question()?.textContent).toContain('may still be saved.');
   });
 });

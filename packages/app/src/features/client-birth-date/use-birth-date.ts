@@ -1,5 +1,6 @@
 'use client';
 
+import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@gymos/contracts';
 import { calendarDateYearsAgo, toast } from '@gymos/ui';
@@ -8,6 +9,9 @@ import { useInBrowser } from '../../components/use-in-browser';
 import { formatDateWithYear } from '../../lib/format/dates';
 
 const CALENDAR_CLOSED_MS = 480;
+
+const NOT_SAVED = "The date of birth wasn't saved.";
+const MAYBE_SAVED = 'The date of birth may not be saved.';
 
 const refusalWords = (error: unknown): string => {
   if (!(error instanceof ApiError)) return 'The connection dropped. Choose it again.';
@@ -34,6 +38,7 @@ export const useBirthDate = ({ clientId, onShown }: { clientId: string; onShown:
     setPicked(dob);
     setSaving(true);
     setFailure(null);
+    const wasOnline = onlineManager.isOnline();
     const calendarClosed = new Promise((done) => setTimeout(done, CALENDAR_CLOSED_MS));
     try {
       const saved = await add(dob);
@@ -45,8 +50,9 @@ export const useBirthDate = ({ clientId, onShown }: { clientId: string; onShown:
       if (here.current) onShown();
     } catch (error) {
       console.error('[client.birthDate] failed', { clientId, error });
-      if (here.current) setFailure(`The date of birth wasn't saved. ${refusalWords(error)}`);
-      else toast.error("The date of birth wasn't saved.");
+      const title = wasOnline && !(error instanceof ApiError) ? MAYBE_SAVED : NOT_SAVED;
+      if (here.current) setFailure(`${title} ${refusalWords(error)}`);
+      else toast.error(title);
     } finally {
       setSaving(false);
     }
