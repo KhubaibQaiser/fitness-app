@@ -7,6 +7,7 @@ import type { PlanDeckPublishModel } from './use-plan-deck-publish';
 type Box = { className?: string; children?: ReactNode };
 vi.mock('tamagui', () => ({
   View: ({ className, children }: Box) => <section className={className}>{children}</section>,
+  Text: ({ children }: Box) => <span>{children}</span>,
 }));
 vi.mock('@gymos/ui', () => ({ GdIcon: () => null }));
 vi.mock('../../glass-deck/gd-sheet', () => ({
