@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { cmToIn } from '../units/convert';
-import { bodyFatEstimatePct, type BodyFatEstimateInput } from './body-fat-estimate';
+import {
+  bodyFatEstimatePct,
+  canEstimateBodyFat,
+  type BodyFatEstimateInput,
+} from './body-fat-estimate';
 
 const client = (over: Partial<BodyFatEstimateInput> = {}): BodyFatEstimateInput => ({
   sex: 'F',
@@ -59,5 +63,16 @@ describe('bodyFatEstimatePct', () => {
 
   it('is null when the formula gives no possible percentage', () => {
     expect(bodyFatEstimatePct(client({ sex: 'M', heightCm: 200, waistCm: 60 }))).toBeNull();
+  });
+});
+
+describe('canEstimateBodyFat', () => {
+  it('asks for everything but the waist', () => {
+    expect(canEstimateBodyFat(client({ waistCm: null }))).toBe(true);
+    expect(canEstimateBodyFat(client({ ageYears: 19 }))).toBe(false);
+    expect(canEstimateBodyFat(client({ ageYears: null }))).toBe(false);
+    expect(canEstimateBodyFat(client({ pregnant: true }))).toBe(false);
+    expect(canEstimateBodyFat(client({ sex: null }))).toBe(false);
+    expect(canEstimateBodyFat(client({ heightCm: null }))).toBe(false);
   });
 });
