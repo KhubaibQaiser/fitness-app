@@ -6,6 +6,7 @@ import {
   netTrendChangeKg,
   retargetMacros,
   trendWeights,
+  weeklyPace,
   weeklySlope,
   type AdaptiveInput,
   type VerdictReason,
@@ -22,6 +23,13 @@ const daily = (startKg: number, deltaPerDay: number, days: number): WeighIn[] =>
   Array.from({ length: days }, (_, i) => ({
     t: NOW - (days - 1 - i) * DAY,
     weightKg: startKg + i * deltaPerDay,
+  }));
+
+/** Weekly weigh-ins ending at NOW, on a straight line. */
+const weekly = (startKg: number, kgPerWeek: number, count: number): WeighIn[] =>
+  Array.from({ length: count }, (_, i) => ({
+    t: NOW - (count - 1 - i) * 7 * DAY,
+    weightKg: startKg + i * kgPerWeek,
   }));
 
 const TARGETS: MacroTargets = { kcal: 2400, proteinG: 176, fatG: 72, carbsG: 262, fiberG: 34 };
@@ -88,6 +96,34 @@ describe('weeklySlope', () => {
   });
 });
 
+describe('weeklyPace', () => {
+  it('needs 3 weigh-ins over 13 days', () => {
+    expect(weeklyPace(weekly(80, -0.5, 2), 80)).toBeNull();
+    expect(weeklyPace(daily(80, -0.1, 13), 80)).toBeNull();
+    expect(weeklyPace(daily(80, -0.1, 14), 80)).not.toBeNull();
+    expect(weeklyPace(weekly(80, -0.5, 3), 80)).not.toBeNull();
+  });
+
+  it('reads a steady change as it is, whatever the order of the weigh-ins', () => {
+    const weighIns = weekly(80, -0.5, 4);
+    expect(weeklyPace(weighIns, 80)?.kgPerWeek).toBe(-0.5);
+    expect(weeklyPace([...weighIns].reverse(), 80)).toEqual(weeklyPace(weighIns, 80));
+  });
+
+  it.each([
+    ['3 weekly', weekly(80, -0.5, 3), 80, 0.46],
+    ['4 weekly', weekly(80, -0.5, 4), 80, 0.29],
+    ['5 weekly', weekly(80, -0.5, 5), 80, 0.21],
+    ['daily for 22 days', daily(80, -0.5 / 7, 22), 80, 0.22],
+    ['4 weekly at 160 kg', weekly(160, -0.5, 4), 160, 0.59],
+  ])('gives a range that follows the data: %s', (_, weighIns, weightKg, margin) => {
+    const pace = weeklyPace(weighIns, weightKg);
+    expect(pace?.marginKgPerWeek).toBe(margin);
+    expect(pace?.lowKgPerWeek).toBeCloseTo(-0.5 - margin, 6);
+    expect(pace?.highKgPerWeek).toBeCloseTo(-0.5 + margin, 6);
+  });
+});
+
 describe('netTrendChangeKg', () => {
   it('is 0 for empty input and |last − first| otherwise', () => {
     expect(netTrendChangeKg([])).toBe(0);
@@ -143,6 +179,34 @@ describe('evaluateProgress — data sufficiency', () => {
     expect(verdict.confidence).toBeLessThanOrEqual(1);
   });
 
+  it('needs 20 days before it judges the targets', () => {
+    expect(evaluateProgress(baseInput({ weighIns: daily(80, -0.5 / 7, 20) })).type).toBe(
+      'INSUFFICIENT_DATA',
+    );
+    expect(evaluateProgress(baseInput({ weighIns: daily(80, -0.5 / 7, 21) })).type).toBe('HOLD');
+  });
+
+  it.each([
+    ['nothing from one weigh-in', weekly(80, -0.8, 1), null, false],
+    [
+      'the change from the second',
+      weekly(80, -0.8, 2),
+      { changeKg: -0.8, days: 7, weighIns: 2 },
+      false,
+    ],
+    [
+      'the weekly pace from the third',
+      weekly(80, -0.8, 3),
+      { changeKg: -1.6, days: 14, weighIns: 3 },
+      true,
+    ],
+    ['both beside a verdict', weekly(80, -0.8, 4), { changeKg: -2.4, days: 21, weighIns: 4 }, true],
+  ])('shows %s', (_, weighIns, change, hasPace) => {
+    const { progress } = evaluateProgress(baseInput({ weighIns }));
+    expect(progress.change).toEqual(change);
+    expect(progress.pace).toEqual(hasPace ? weeklyPace(weighIns, 80) : null);
+  });
+
   it('keeps a baseline weigh-in a few hours older than the window on a weekly cadence', () => {
     // Baseline logged Monday 09:00; the week-3 check-in is stamped Monday 12:00, 21d 3h later.
     const hour = DAY / 24;
@@ -183,6 +247,23 @@ describe('evaluateProgress — verdicts', () => {
       ).toBeLessThanOrEqual(ADAPTIVE.holdBandKgPerWeek);
       expect(verdict.observedTdeeEstimate).toBeGreaterThan(0);
     }
+  });
+
+  it.each([-0.25, -0.5, -0.75])(
+    'reads four weekly weigh-ins at %s kg a week as that pace',
+    (kgPerWeek) => {
+      const verdict = evaluateProgress(baseInput({ weighIns: weekly(80, kgPerWeek, 4) }));
+      expect(verdict.type).toBe('HOLD');
+      if (verdict.type === 'HOLD') expect(verdict.actualWeeklyDeltaKg).toBe(kgPerWeek);
+    },
+  );
+
+  it('holds within a band that narrows as weigh-ins add up', () => {
+    const slow = -0.27;
+    expect(evaluateProgress(baseInput({ weighIns: weekly(80, slow, 4) })).type).toBe('HOLD');
+    expect(evaluateProgress(baseInput({ weighIns: daily(80, slow / 7, 23) })).type).toBe(
+      'ADJUST_TARGETS',
+    );
   });
 
   it('ADJUSTs down (damped, uncapped) when losing slower than expected with good adherence', () => {
@@ -230,7 +311,7 @@ describe('evaluateProgress — verdicts', () => {
     const verdict = evaluateProgress(
       baseInput({
         goal: { preset: 'GAIN', rate: 'STANDARD', expectedWeeklyDeltaKg: 0.25 },
-        weighIns: daily(80, 0.04 / 7, 21),
+        weighIns: daily(80, -0.1 / 7, 21),
         adherenceRatings: [5, 5, 5],
       }),
     );
@@ -344,6 +425,25 @@ describe('evaluateProgress — red flags', () => {
     if (verdict.type === 'REFER_REVIEW') expect(verdict.flags).toContain('RAPID_LOSS');
   });
 
+  it.each([
+    ['3 weekly weigh-ins', weekly(80, -1.5, 3)],
+    ['4 weekly weigh-ins', weekly(80, -1.5, 4)],
+    ['14 daily weigh-ins', daily(80, -1.5 / 7, 14)],
+  ])('refers on rapid loss from %s', (_, weighIns) => {
+    const verdict = evaluateProgress(baseInput({ weighIns }));
+    expect(verdict.type).toBe('REFER_REVIEW');
+    if (verdict.type === 'REFER_REVIEW') expect(verdict.flags).toEqual(['RAPID_LOSS']);
+  });
+
+  it.each([
+    ['blood pressure', { bpSystolic: 185, bpDiastolic: 95 }, 'BP_CRISIS'],
+    ['resting heart rate', { restingHr: 75, baselineRestingHr: 58 }, 'RHR_SPIKE'],
+  ])('refers on %s from 4 weigh-ins over 10 days', (_, vitals, flag) => {
+    const verdict = evaluateProgress(baseInput({ vitals, weighIns: daily(80, -0.5 / 7, 11) }));
+    expect(verdict.type).toBe('REFER_REVIEW');
+    if (verdict.type === 'REFER_REVIEW') expect(verdict.flags).toEqual([flag]);
+  });
+
   it('does not flag rapid loss on short spans', () => {
     const verdict = evaluateProgress(
       baseInput({ weighIns: daily(80, -0.22, 13), adherenceRatings: [5, 5] }),
@@ -400,7 +500,7 @@ describe('evaluateProgress — safety properties', () => {
 const REASON_CASES: {
   name: string;
   input: AdaptiveInput;
-  /** The engine's whole output on main before F7.8, to show nothing else moved. */
+  /** The rest of the engine's output. */
   before: Record<string, unknown>;
   reasonData: VerdictReason[];
 }[] = [
@@ -410,10 +510,10 @@ const REASON_CASES: {
     before: {
       type: 'INSUFFICIENT_DATA',
       confidence: 0.44,
-      reasons: ['need ≥4 weigh-ins over ≥10 days; have 3 over 2'],
+      reasons: ['need ≥4 weigh-ins over ≥20 days; have 3 over 2'],
     },
     reasonData: [
-      { code: 'NOT_ENOUGH_WEIGH_INS', weighIns: 3, spanDays: 2, minWeighIns: 4, minSpanDays: 10 },
+      { code: 'NOT_ENOUGH_WEIGH_INS', weighIns: 3, spanDays: 2, minWeighIns: 4, minSpanDays: 20 },
     ],
   },
   {
@@ -421,14 +521,14 @@ const REASON_CASES: {
     input: baseInput(),
     before: {
       type: 'HOLD',
-      actualWeeklyDeltaKg: -0.45,
+      actualWeeklyDeltaKg: -0.5,
       expectedWeeklyDeltaKg: -0.5,
-      observedTdeeEstimate: 2895,
+      observedTdeeEstimate: 2950,
       confidence: 0.95,
-      reasons: ['on track: actual -0.45 vs expected -0.5 kg/wk (band ±0.15)'],
+      reasons: ['on track: actual -0.5 vs expected -0.5 kg/wk (band ±0.24)'],
     },
     reasonData: [
-      { code: 'ON_TRACK', actualKgPerWeek: -0.45, expectedKgPerWeek: -0.5, bandKgPerWeek: 0.15 },
+      { code: 'ON_TRACK', actualKgPerWeek: -0.5, expectedKgPerWeek: -0.5, bandKgPerWeek: 0.24 },
     ],
   },
   {
@@ -436,21 +536,21 @@ const REASON_CASES: {
     input: baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: [5, 5, 5] }),
     before: {
       type: 'ADJUST_TARGETS',
-      deltaKcalPerDay: -154,
-      newTargets: { kcal: 2246, proteinG: 176, fatG: 72, carbsG: 224, fiberG: 31 },
+      deltaKcalPerDay: -137,
+      newTargets: { kcal: 2263, proteinG: 176, fatG: 72, carbsG: 228, fiberG: 32 },
       clampedBySafety: false,
-      actualWeeklyDeltaKg: -0.22,
+      actualWeeklyDeltaKg: -0.25,
       expectedWeeklyDeltaKg: -0.5,
-      observedTdeeEstimate: 2642,
+      observedTdeeEstimate: 2675,
       confidence: 0.99,
-      reasons: ['deviation 0.28 kg/wk ⇒ energy gap 308 kcal/day; damped step 154 kcal'],
+      reasons: ['deviation 0.25 kg/wk ⇒ energy gap 275 kcal/day; damped step 138 kcal'],
     },
     reasonData: [
       {
         code: 'OFF_TARGET',
-        deviationKgPerWeek: 0.28,
-        energyGapKcalPerDay: 308,
-        stepKcalPerDay: 154,
+        deviationKgPerWeek: 0.25,
+        energyGapKcalPerDay: 275,
+        stepKcalPerDay: 138,
         clampedBySafety: false,
       },
     ],
@@ -467,19 +567,19 @@ const REASON_CASES: {
       deltaKcalPerDay: -25,
       newTargets: { kcal: 2175, proteinG: 176, fatG: 72, carbsG: 206, fiberG: 30 },
       clampedBySafety: true,
-      actualWeeklyDeltaKg: 0.09,
+      actualWeeklyDeltaKg: 0.1,
       expectedWeeklyDeltaKg: -0.5,
-      observedTdeeEstimate: 2101,
+      observedTdeeEstimate: 2090,
       confidence: 0.99,
       reasons: [
-        'deviation 0.59 kg/wk ⇒ energy gap 649 kcal/day; damped step 200 kcal (clamped into the safety band)',
+        'deviation 0.6 kg/wk ⇒ energy gap 660 kcal/day; damped step 200 kcal (clamped into the safety band)',
       ],
     },
     reasonData: [
       {
         code: 'OFF_TARGET',
-        deviationKgPerWeek: 0.59,
-        energyGapKcalPerDay: 649,
+        deviationKgPerWeek: 0.6,
+        energyGapKcalPerDay: 660,
         stepKcalPerDay: 200,
         clampedBySafety: true,
       },
@@ -491,9 +591,9 @@ const REASON_CASES: {
     before: {
       type: 'ADHERENCE_FOCUS',
       meanAdherence: 2.33,
-      actualWeeklyDeltaKg: -0.22,
+      actualWeeklyDeltaKg: -0.25,
       expectedWeeklyDeltaKg: -0.5,
-      observedTdeeEstimate: 2642,
+      observedTdeeEstimate: 2675,
       confidence: 0.83,
       reasons: [
         "off track but mean adherence 2.33 < 3.5. Changing targets a client isn't following helps nobody",
@@ -524,9 +624,9 @@ const REASON_CASES: {
     before: {
       type: 'REFER_REVIEW',
       flags: ['BP_CRISIS', 'RHR_SPIKE'],
-      actualWeeklyDeltaKg: -0.45,
+      actualWeeklyDeltaKg: -0.5,
       expectedWeeklyDeltaKg: -0.5,
-      observedTdeeEstimate: 2895,
+      observedTdeeEstimate: 2950,
       confidence: 0.95,
       reasons: ['red flag: BP_CRISIS', 'red flag: RHR_SPIKE'],
     },
@@ -541,9 +641,9 @@ const REASON_CASES: {
     before: {
       type: 'REFER_REVIEW',
       flags: ['BP_ELEVATED_WITH_MEDICAL'],
-      actualWeeklyDeltaKg: -0.45,
+      actualWeeklyDeltaKg: -0.5,
       expectedWeeklyDeltaKg: -0.5,
-      observedTdeeEstimate: 2895,
+      observedTdeeEstimate: 2950,
       confidence: 0.95,
       reasons: ['red flag: BP_ELEVATED_WITH_MEDICAL'],
     },
@@ -555,9 +655,9 @@ const REASON_CASES: {
     before: {
       type: 'REFER_REVIEW',
       flags: ['RAPID_LOSS'],
-      actualWeeklyDeltaKg: -1.37,
+      actualWeeklyDeltaKg: -1.54,
       expectedWeeklyDeltaKg: -0.5,
-      observedTdeeEstimate: 3907,
+      observedTdeeEstimate: 4094,
       confidence: 0.99,
       reasons: ['red flag: RAPID_LOSS'],
     },
@@ -567,10 +667,11 @@ const REASON_CASES: {
 
 describe('evaluateProgress — reasons as data (F7.8)', () => {
   for (const { name, input, before, reasonData } of REASON_CASES) {
-    it(`${name}: carries its reason data and leaves the decision and every number as they were`, () => {
-      const { reasonData: actual, ...rest } = evaluateProgress(input);
+    it(`${name}: carries its reason data and keeps the decision and every number`, () => {
+      const { reasonData: actual, progress, ...rest } = evaluateProgress(input);
       expect(actual).toEqual(reasonData);
       expect(rest).toEqual(before);
+      expect(progress.change?.weighIns).toBe(input.weighIns.length);
     });
   }
 

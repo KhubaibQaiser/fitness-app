@@ -199,7 +199,8 @@ describe('adaptive engine data sufficiency', () => {
       types.push(result.value.verdict.type);
     }
 
-    const later = types.slice(2);
+    expect(types[2]).toBe('INSUFFICIENT_DATA');
+    const later = types.slice(3);
     expect(later.length).toBeGreaterThan(0);
     for (const type of later) {
       expect(type).not.toBe('INSUFFICIENT_DATA');

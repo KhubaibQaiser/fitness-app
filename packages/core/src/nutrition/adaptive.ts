@@ -4,7 +4,7 @@ import { type GoalPreset, type GoalRate, type MacroTargets, type Sex } from './t
 
 /**
  * Adaptive progress engine — the deterministic heart of weekly check-ins.
- * Compares the smoothed weight trend against the goal's expected rate and
+ * Compares the weekly weight change against the goal's expected rate and
  * produces a typed, auditable recommendation. LLMs narrate this output;
  * they never compute it. All constants are exported for tests and tuning.
  */
@@ -17,7 +17,14 @@ export const ADAPTIVE = {
   windowGraceDays: 1,
   /** Minimum weigh-ins and minimum span before we trust a verdict. */
   minWeighIns: 4,
-  minSpanDays: 10,
+  minSpanDays: 20,
+  paceMinWeighIns: 3,
+  paceMinSpanDays: 13,
+  vitalsFlagMinWeighIns: 4,
+  vitalsFlagMinSpanDays: 10,
+  dailySwingFractionOfBw: 0.005,
+  nextDaySwingCorrelation: 0.4,
+  rangeZ: 1.64,
   /** |actual − expected| below this (kg/week) counts as on-track. */
   holdBandKgPerWeek: 0.15,
   /** Mean adherence below this → fix adherence, not targets. */
@@ -64,6 +71,24 @@ export type AdaptiveInput = {
     readonly baselineRestingHr?: number;
   };
   readonly now: number;
+};
+
+export type WeightChange = {
+  readonly changeKg: number;
+  readonly days: number;
+  readonly weighIns: number;
+};
+
+export type WeeklyPace = {
+  readonly kgPerWeek: number;
+  readonly lowKgPerWeek: number;
+  readonly highKgPerWeek: number;
+  readonly marginKgPerWeek: number;
+};
+
+export type WeightProgress = {
+  readonly change: WeightChange | null;
+  readonly pace: WeeklyPace | null;
 };
 
 export type RedFlag = 'BP_CRISIS' | 'BP_ELEVATED_WITH_MEDICAL' | 'RHR_SPIKE' | 'RAPID_LOSS';
@@ -122,6 +147,7 @@ type VerdictBase = {
   readonly confidence: number;
   readonly reasons: readonly string[];
   readonly reasonData: readonly VerdictReason[];
+  readonly progress: WeightProgress;
 };
 
 export type AdjustmentRecommendation =
@@ -130,6 +156,7 @@ export type AdjustmentRecommendation =
       readonly reasons: readonly string[];
       readonly reasonData: readonly VerdictReason[];
       readonly confidence: number;
+      readonly progress: WeightProgress;
     }
   | ({ readonly type: 'REFER_REVIEW'; readonly flags: readonly RedFlag[] } & VerdictBase)
   | ({ readonly type: 'HOLD' } & VerdictBase)
@@ -156,7 +183,7 @@ export const trendWeights = (weighIns: readonly WeighIn[], alpha: number): Weigh
   return out;
 };
 
-/** Least-squares slope over trend points, expressed as kg per week. */
+/** Least-squares slope over weigh-ins, expressed as kg per week. */
 export const weeklySlope = (trend: readonly WeighIn[]): number => {
   const first = trend.at(0);
   if (first === undefined || trend.length < 2) return 0;
@@ -187,6 +214,43 @@ const round2 = (v: number): number => Number(v.toFixed(2));
 const mean = (values: readonly number[]): number =>
   values.reduce((a, b) => a + b, 0) / values.length;
 
+const spanDaysOf = (weighIns: readonly WeighIn[]): number => {
+  const times = weighIns.map((w) => w.t);
+  return times.length === 0 ? 0 : (Math.max(...times) - Math.min(...times)) / MS_PER_DAY;
+};
+
+const weeklySlopeSpread = (weighIns: readonly WeighIn[], weightKg: number): number => {
+  const days = weighIns.map((w) => w.t / MS_PER_DAY);
+  const meanDay = mean(days);
+  const points = days.map((day) => ({ day, offset: day - meanDay }));
+  const variance = points
+    .flatMap((a) =>
+      points.map(
+        (b) => a.offset * b.offset * ADAPTIVE.nextDaySwingCorrelation ** Math.abs(a.day - b.day),
+      ),
+    )
+    .reduce((sum, v) => sum + v, 0);
+  const squares = points.reduce((sum, p) => sum + p.offset ** 2, 0);
+  return (7 * ADAPTIVE.dailySwingFractionOfBw * weightKg * Math.sqrt(variance)) / squares;
+};
+
+export const weeklyPace = (weighIns: readonly WeighIn[], weightKg: number): WeeklyPace | null => {
+  if (
+    weighIns.length < ADAPTIVE.paceMinWeighIns ||
+    spanDaysOf(weighIns) < ADAPTIVE.paceMinSpanDays
+  ) {
+    return null;
+  }
+  const kgPerWeek = round2(weeklySlope(weighIns));
+  const marginKgPerWeek = round2(ADAPTIVE.rangeZ * weeklySlopeSpread(weighIns, weightKg));
+  return {
+    kgPerWeek,
+    lowKgPerWeek: round2(kgPerWeek - marginKgPerWeek),
+    highKgPerWeek: round2(kgPerWeek + marginKgPerWeek),
+    marginKgPerWeek,
+  };
+};
+
 /** Redistribute a kcal change into macros: protein untouched, carbs first, then fat to its floor. */
 export const retargetMacros = (
   current: MacroTargets,
@@ -213,11 +277,7 @@ export const retargetMacros = (
   };
 };
 
-const detectRedFlags = (
-  input: AdaptiveInput,
-  actualWeeklyDeltaKg: number,
-  spanDays: number,
-): RedFlag[] => {
+const detectRedFlags = (input: AdaptiveInput, pace: WeeklyPace | null): RedFlag[] => {
   const flags: RedFlag[] = [];
   const v = input.vitals;
   if (v?.bpSystolic !== undefined && v.bpDiastolic !== undefined) {
@@ -237,8 +297,7 @@ const detectRedFlags = (
   ) {
     flags.push('RHR_SPIKE');
   }
-  const lossPctPerWeek = (-actualWeeklyDeltaKg / input.weightKg) * 100;
-  if (spanDays >= 14 && lossPctPerWeek > ADAPTIVE.rapidLossPctPerWeek) {
+  if (pace !== null && (-pace.kgPerWeek / input.weightKg) * 100 > ADAPTIVE.rapidLossPctPerWeek) {
     flags.push('RAPID_LOSS');
   }
   return flags;
@@ -258,7 +317,7 @@ const confidenceScore = (
 
 /**
  * The weekly verdict. Deterministic; every branch is covered by tests.
- * Order matters: data sufficiency → red flags → hold → plateau →
+ * Order matters: red flags → data sufficiency → hold → plateau →
  * adherence gate → damped target adjustment (clamped into the safe band).
  */
 export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation => {
@@ -267,14 +326,55 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
   const sorted = [...inWindow].sort((a, b) => a.t - b.t);
   const first = sorted.at(0);
   const last = sorted.at(-1);
-  const spanDays = first !== undefined && last !== undefined ? (last.t - first.t) / MS_PER_DAY : 0;
+  const spanDays = spanDaysOf(sorted);
+  const pace = weeklyPace(sorted, input.weightKg);
+  const progress: WeightProgress = {
+    change:
+      first !== undefined && last !== undefined && sorted.length > 1
+        ? {
+            changeKg: round2(last.weightKg - first.weightKg),
+            days: round2(spanDays),
+            weighIns: sorted.length,
+          }
+        : null,
+    pace,
+  };
 
   const confidence = confidenceScore(sorted.length, spanDays, input.adherenceRatings);
 
-  if (sorted.length < ADAPTIVE.minWeighIns || spanDays < ADAPTIVE.minSpanDays) {
+  const actual = round2(weeklySlope(sorted));
+  const expected = input.goal.expectedWeeklyDeltaKg;
+  const deviation = actual - expected;
+  // What the body's actual expenditure looks like given intake ≈ current target.
+  const observedTdee = Math.round(input.currentTargets.kcal - (actual * KCAL_PER_KG) / 7);
+
+  const base = {
+    actualWeeklyDeltaKg: actual,
+    expectedWeeklyDeltaKg: expected,
+    observedTdeeEstimate: observedTdee,
+    confidence,
+    progress,
+  };
+
+  const flagsDue =
+    pace !== null ||
+    (sorted.length >= ADAPTIVE.vitalsFlagMinWeighIns && spanDays >= ADAPTIVE.vitalsFlagMinSpanDays);
+  const flags = flagsDue ? detectRedFlags(input, pace) : [];
+  if (flags.length > 0) {
+    return {
+      type: 'REFER_REVIEW',
+      flags,
+      ...base,
+      reasons: flags.map((f) => `red flag: ${f}`),
+      reasonData: flags.map((flag) => ({ code: 'RED_FLAG', flag })),
+    };
+  }
+
+  if (pace === null || sorted.length < ADAPTIVE.minWeighIns || spanDays < ADAPTIVE.minSpanDays) {
     return {
       type: 'INSUFFICIENT_DATA',
       confidence,
+      progress,
       reasons: [
         `need ≥${ADAPTIVE.minWeighIns} weigh-ins over ≥${ADAPTIVE.minSpanDays} days; ` +
           `have ${sorted.length} over ${round2(spanDays)}`,
@@ -291,44 +391,18 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
     };
   }
 
-  const trend = trendWeights(sorted, ADAPTIVE.emaAlpha);
-  const actual = round2(weeklySlope(trend));
-  const expected = input.goal.expectedWeeklyDeltaKg;
-  const deviation = actual - expected;
-  // What the body's actual expenditure looks like given intake ≈ current target.
-  const observedTdee = Math.round(input.currentTargets.kcal - (actual * KCAL_PER_KG) / 7);
-
-  const base = {
-    actualWeeklyDeltaKg: actual,
-    expectedWeeklyDeltaKg: expected,
-    observedTdeeEstimate: observedTdee,
-    confidence,
-  };
-
-  const flags = detectRedFlags(input, actual, spanDays);
-  if (flags.length > 0) {
-    return {
-      type: 'REFER_REVIEW',
-      flags,
-      ...base,
-      reasons: flags.map((f) => `red flag: ${f}`),
-      reasonData: flags.map((flag) => ({ code: 'RED_FLAG', flag })),
-    };
-  }
-
-  if (Math.abs(deviation) <= ADAPTIVE.holdBandKgPerWeek) {
+  const holdBand = Math.max(ADAPTIVE.holdBandKgPerWeek, pace.marginKgPerWeek);
+  if (Math.abs(deviation) <= holdBand) {
     return {
       type: 'HOLD',
       ...base,
-      reasons: [
-        `on track: actual ${actual} vs expected ${expected} kg/wk (band ±${ADAPTIVE.holdBandKgPerWeek})`,
-      ],
+      reasons: [`on track: actual ${actual} vs expected ${expected} kg/wk (band ±${holdBand})`],
       reasonData: [
         {
           code: 'ON_TRACK',
           actualKgPerWeek: actual,
           expectedKgPerWeek: expected,
-          bandKgPerWeek: ADAPTIVE.holdBandKgPerWeek,
+          bandKgPerWeek: holdBand,
         },
       ],
     };
@@ -337,7 +411,7 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
   const meanAdherence =
     input.adherenceRatings.length > 0 ? round2(mean(input.adherenceRatings)) : undefined;
 
-  const trendChangeKg = netTrendChangeKg(trend);
+  const trendChangeKg = netTrendChangeKg(trendWeights(sorted, ADAPTIVE.emaAlpha));
   if (
     input.goal.preset === 'LOSE' &&
     spanDays >= ADAPTIVE.windowDays - 1 &&

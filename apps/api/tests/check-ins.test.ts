@@ -186,7 +186,22 @@ const REASON_CODE: Record<string, string> = {
   ADJUST_TARGETS: 'OFF_TARGET',
 };
 
-type StoredVerdict = { type: string; reasons: string[]; reasonData?: unknown[] };
+const weightProgress = z.strictObject({
+  change: z.strictObject({ changeKg: z.number(), days: z.number(), weighIns: z.number().int() }),
+  pace: z.strictObject({
+    kgPerWeek: z.number(),
+    lowKgPerWeek: z.number(),
+    highKgPerWeek: z.number(),
+    marginKgPerWeek: z.number(),
+  }),
+});
+
+type StoredVerdict = {
+  type: string;
+  reasons: string[];
+  reasonData?: unknown[];
+  progress?: unknown;
+};
 
 /** The reasons arrive as data the schema documents, coded for the verdict, beside the strings. */
 const expectReasonData = (verdict: StoredVerdict | null | undefined, where: string) => {
@@ -211,20 +226,25 @@ describe('verdict reasons as data on every response (F7.8, bug 8)', () => {
       verdict: StoredVerdict;
     };
     expectReasonData(verdict, 'POST');
+    const progress = weightProgress.parse(verdict.progress);
 
     const updated = await send('PATCH', `/v1/check-ins/${checkInId}`, {
       vitals: { weightKg: 83.8 },
       adherenceRating: 3,
     });
     expect(updated.status).toBe(200);
-    expectReasonData(((await updated.json()) as { verdict: StoredVerdict }).verdict, 'PATCH');
+    const rerun = ((await updated.json()) as { verdict: StoredVerdict }).verdict;
+    expectReasonData(rerun, 'PATCH');
+    expect(weightProgress.parse(rerun.progress).change.changeKg).toBeCloseTo(
+      progress.change.changeKg - 0.2,
+      6,
+    );
 
     const detail = await get(`/v1/check-ins/${checkInId}`);
     expect(detail.status).toBe(200);
-    expectReasonData(
-      ((await detail.json()) as { engineOutput: StoredVerdict | null }).engineOutput,
-      'GET detail',
-    );
+    const stored = ((await detail.json()) as { engineOutput: StoredVerdict | null }).engineOutput;
+    expectReasonData(stored, 'GET detail');
+    expect(stored?.progress).toEqual(rerun.progress);
 
     const history = await get(`/v1/clients/${seeded.demoClientId}/check-ins`);
     expect(history.status).toBe(200);
