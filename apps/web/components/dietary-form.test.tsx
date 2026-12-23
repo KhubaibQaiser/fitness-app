@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   filed: vi.fn(),
   preview: vi.fn(),
   save: vi.fn(),
+  heldPlan: vi.fn(),
   refresh: vi.fn(),
   profile: null as object | null,
   drift: undefined as object | undefined,
@@ -58,6 +59,7 @@ vi.mock('../../../packages/app/src/api', () => ({
     filed: api.filed,
     preview: api.preview,
     save: api.save,
+    heldPlan: api.heldPlan,
     refresh: api.refresh,
   }),
 }));
@@ -136,7 +138,8 @@ beforeEach(() => {
   api.drift = CLEAR;
   api.filed.mockResolvedValue([PEANUT, OKRA]);
   api.preview.mockResolvedValue(CLEAR);
-  api.save.mockResolvedValue({});
+  api.save.mockResolvedValue({ planFlagged: false });
+  api.heldPlan.mockResolvedValue({ id: 'p', version: 3 });
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal(
     'ResizeObserver',
@@ -212,6 +215,7 @@ describe('the dietary form (S09)', () => {
   it('asks before it holds a published plan, and saves only on "Save and hold"', async () => {
     api.drift = FLAGGED;
     api.preview.mockResolvedValue(FLAGGED);
+    api.save.mockResolvedValue({ planFlagged: true });
     await draw();
     await press('Milk');
     await pass(300);
@@ -245,6 +249,7 @@ describe('the dietary form (S09)', () => {
     };
     api.drift = ruled;
     api.preview.mockResolvedValue(ruled);
+    api.save.mockResolvedValue({ planFlagged: true });
     await draw();
     await press('Vegan');
     await pass(300);
@@ -262,6 +267,38 @@ describe('the dietary form (S09)', () => {
     expect(toasts.success.mock.calls[0]?.[0]).toBe(
       'Dietary profile saved. Plan v3 now needs review.',
     );
+  });
+
+  it('says which plan is held when it was published between the check and the save', async () => {
+    api.save.mockResolvedValue({ planFlagged: true });
+    api.heldPlan.mockResolvedValue({ id: 'q', version: 4 });
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    await pass(1000);
+    expect(toasts.success.mock.calls[0]?.[0]).toBe(
+      'Dietary profile saved. Plan v4 now needs review.',
+    );
+  });
+
+  it.each([
+    ['names the plan that is held, not the one the coach agreed to', 4, true, ' Plan v4'],
+    ['names the agreed plan when the held one cannot be read', null, true, ' Plan v3'],
+    ['names no plan when the save held none after all', 3, false, ''],
+  ])('%s', async (_name, version, planFlagged, named) => {
+    api.preview.mockResolvedValue(FLAGGED);
+    api.save.mockResolvedValue({ planFlagged });
+    if (version === null) api.heldPlan.mockRejectedValue(new TypeError('Failed to fetch'));
+    else api.heldPlan.mockResolvedValue({ id: 'q', version });
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    await press('Save and hold');
+    await pass(1000);
+    expect(toasts.success.mock.calls[0]?.[0]).toBe(
+      `Dietary profile saved${named === '' ? '' : `.${named} now needs review.`}`,
+    );
+    expect(nav.back).toHaveBeenCalledOnce();
   });
 
   it('saves nothing when the check on the plan fails', async () => {

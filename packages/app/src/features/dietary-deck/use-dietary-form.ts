@@ -61,6 +61,15 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
     saving: phase === 'waiting',
   });
   const request = usePutDietaryHeld(clientId);
+  const saidOf = async ({ planFlagged }: { planFlagged: boolean }, said: string) => {
+    if (!planFlagged) return SAVED;
+    try {
+      return savedAndHeld(await request.heldPlan());
+    } catch (error) {
+      console.error('[dietary.put] held plan not read', { clientId, error });
+      return said;
+    }
+  };
   const save = useTaskFormSave({
     operation: 'dietary.put',
     clientId,
@@ -72,6 +81,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
       serverRefused: "The server didn't save it.",
       saved: SAVED,
     },
+    saidOf,
     form,
     setPhase,
   });

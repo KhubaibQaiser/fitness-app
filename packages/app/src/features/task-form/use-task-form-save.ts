@@ -30,6 +30,7 @@ export const useTaskFormSave = <Body extends object, Answer>({
   refresh,
   words,
   refusal,
+  saidOf,
   form,
   setPhase,
 }: {
@@ -40,6 +41,7 @@ export const useTaskFormSave = <Body extends object, Answer>({
   refresh: () => void;
   words: { notSaved: string; maybeSaved: string; serverRefused: string; saved: string };
   refusal?: (error: ApiError) => TaskFormAlertWords | null;
+  saidOf?: (answer: Answer, said: string) => Promise<string>;
   form: TaskForm;
   setPhase: (phase: GdGoPhase) => void;
 }) => {
@@ -174,8 +176,9 @@ export const useTaskFormSave = <Body extends object, Answer>({
     }
     const sent: Sent<Body> = { body, check: checkFor?.(body) ?? null };
     const wasOnline = onlineManager.isOnline();
+    let answer: Answer;
     try {
-      await request(body);
+      answer = await request(body);
     } catch (error) {
       console.error(`[${operation}] failed`, { operation, clientId, error });
       if (!isUnanswered(error, wasOnline)) {
@@ -186,7 +189,7 @@ export const useTaskFormSave = <Body extends object, Answer>({
       const found = await lookUp(sent.check);
       return found === 'saved' ? succeed(said) : fail(unsureWords(found), sent);
     }
-    return succeed(said);
+    return succeed(saidOf === undefined ? said : await saidOf(answer, said));
   };
 
   return {
