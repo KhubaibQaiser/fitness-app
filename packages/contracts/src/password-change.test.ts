@@ -181,6 +181,40 @@ describe('api.changePassword', () => {
     },
   );
 
+  it.each([
+    ['before the change', hint(nowSec() - 5), [REFRESH]],
+    ['after a refused change', hint(nowSec() + 900), [CHANGE, REFRESH]],
+  ])('ends at the same limit while a refresh %s has no answer', async (_label, cookie, sent) => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    const t = await setup('web', { change: signIn }, cookie);
+    const answer = fetch;
+    const log: string[] = [];
+    let refreshSignal: AbortSignal | null | undefined;
+    let answerRefresh: (response: Response) => void = () => undefined;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      log.push(url);
+      if (url !== REFRESH) return answer(url, init);
+      refreshSignal = init?.signal;
+      return new Promise<Response>((resolve) => {
+        answerRefresh = resolve;
+      });
+    });
+    const change = t.api.changePassword(input);
+    const refresh = t.ensureFreshSession();
+    await vi.waitFor(() => expect(log).toEqual(sent));
+    limit.abort(new DOMException('timed out', 'TimeoutError'));
+    await expect(change).rejects.toMatchObject({ name: 'TimeoutError' });
+    expect(refreshSignal).toBeUndefined();
+    answerRefresh(json({}));
+    await expect(refresh).resolves.toBe(true);
+    await pause(20);
+    expect(log).toEqual(sent);
+    expect(t.onAuthFailure).not.toHaveBeenCalled();
+    expect(timeout).toHaveBeenCalledTimes(1);
+    timeout.mockRestore();
+  });
+
   it('on web refreshes first when the hint says the access token has expired', async () => {
     const t = await setup('web', { change: changed }, hint(nowSec() - 5));
     await t.api.changePassword(input);

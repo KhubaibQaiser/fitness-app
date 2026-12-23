@@ -75,6 +75,8 @@ const enter = (id: string, init: KeyboardEventInit = {}) =>
     );
     await vi.advanceTimersByTimeAsync(20);
   });
+const cancel = () =>
+  [...document.querySelectorAll('button')].find((b) => b.textContent === 'Cancel');
 const fill = () => {
   type('current', 'current-password');
   type('new', 'another-password');
@@ -188,11 +190,33 @@ describe('the change-password sheet', () => {
 
   it('Cancel forgets what was typed at once', async () => {
     fill();
-    const cancel = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Cancel');
-    act(() => cancel?.click());
+    act(() => cancel()?.click());
     expect(typed()).not.toContain('current-password');
     expect(typed()).not.toContain('another-password');
     await act(() => vi.advanceTimersByTimeAsync(1000));
+  });
+
+  it('Cancel is off and faded while the change is sent, and works again after a refusal', async () => {
+    let refuse: (error: Error) => void = () => undefined;
+    change.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        refuse = reject;
+      }),
+    );
+    const state = () => ({
+      off: cancel()?.getAttribute('aria-disabled') === 'true',
+      opacity: getComputedStyle(cancel() ?? document.body).opacity,
+    });
+    const idle = state();
+    expect(idle.off).toBe(false);
+    fill();
+    await enter('new');
+    expect(state()).toEqual({ off: true, opacity: '0.4' });
+    await act(async () => {
+      refuse(new ApiError(422, 'WRONG_CURRENT_PASSWORD', 'x'));
+      await vi.advanceTimersByTimeAsync(20);
+    });
+    expect(state()).toEqual(idle);
   });
 
   it('leaving the screen forgets what was typed and closes the sheet', async () => {

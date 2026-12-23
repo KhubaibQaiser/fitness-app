@@ -472,7 +472,20 @@ const signedIn = async (data: T.AuthTokens): Promise<T.AuthTokens> => {
 
 const PASSWORD_CHANGE_LIMIT_MS = 20_000;
 
-const requestPasswordChange = async (input: T.ChangePasswordInput): Promise<T.AuthTokens> => {
+const waitWithin = <TResult>(signal: AbortSignal, work: Promise<TResult>): Promise<TResult> =>
+  Promise.race([
+    work,
+    new Promise<never>((_resolve, reject) => {
+      const stop = () => reject(new DOMException('No answer in time', 'TimeoutError'));
+      if (signal.aborted) stop();
+      else signal.addEventListener('abort', stop, { once: true });
+    }),
+  ]);
+
+const requestPasswordChange = async (
+  input: T.ChangePasswordInput,
+  signal: AbortSignal,
+): Promise<T.AuthTokens> => {
   const change = async (): Promise<T.AuthTokens> =>
     signedIn(
       await request<T.AuthTokens>('POST', '/v1/auth/password/change', input, {
@@ -481,9 +494,8 @@ const requestPasswordChange = async (input: T.ChangePasswordInput): Promise<T.Au
       }),
     );
   while (inFlightRefresh !== null || sessionChange !== null) {
-    await (inFlightRefresh ?? sessionChange);
+    await waitWithin(signal, Promise.resolve(inFlightRefresh ?? sessionChange));
   }
-  const signal = AbortSignal.timeout(PASSWORD_CHANGE_LIMIT_MS);
   const running =
     isNative() || typeof navigator === 'undefined' || !('locks' in navigator)
       ? change()
@@ -500,14 +512,15 @@ const requestPasswordChange = async (input: T.ChangePasswordInput): Promise<T.Au
 };
 
 const changePassword = async (input: T.ChangePasswordInput): Promise<T.AuthTokens> => {
+  const signal = AbortSignal.timeout(PASSWORD_CHANGE_LIMIT_MS);
   const refreshedFirst = accessExpired();
-  if (refreshedFirst) await ensureFreshSession();
+  if (refreshedFirst) await waitWithin(signal, ensureFreshSession());
   try {
-    return await requestPasswordChange(input);
+    return await requestPasswordChange(input, signal);
   } catch (error) {
     if (refreshedFirst || !(error instanceof ApiError) || error.status !== 401) throw error;
-    if (!(await ensureFreshSession())) throw error;
-    return requestPasswordChange(input);
+    if (!(await waitWithin(signal, ensureFreshSession()))) throw error;
+    return requestPasswordChange(input, signal);
   }
 };
 

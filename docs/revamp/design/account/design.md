@@ -319,7 +319,7 @@ The shared sheet (9.6) holding the sign-in screens' form parts, its two buttons 
 | Wrong current password           | "That isn't your current password." under its well; the well shakes once (shared 9.15); focus back there with the text selected                                      |
 | Too many attempts                | the notice with `clock`: "Too many attempts. Try again in a few minutes."                                                                                            |
 | No connection                    | the notice with `off`: "Can't reach GymOS. Check your connection."; the button reads "Try again" until a field is edited                                             |
-| Waiting                          | the button reads "Changing…" with the band of light; live region "Changing your password."                                                                           |
+| Waiting                          | the button reads "Changing…" with the band of light; live region "Changing your password."; "Cancel" is off and faded until the answer (O532)                        |
 | Success                          | the check draws in the button; live region "Password changed. Other devices were signed out."; the sheet closes 900 ms later and the row's small line changes (5.16) |
 
 Editing a field clears its error. The field errors use the 16 px `alert` icon (shared 9.11 names `warn`; the two differ only in the dot, shared 8). The red error sentence reads 4.34:1 in light at the app's glass values; the owner left it (O280).

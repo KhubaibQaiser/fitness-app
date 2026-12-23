@@ -73,7 +73,12 @@ export const AccountPasswordSheet = ({
           onKeyPress={pw.keyPress}
         />
         <View className="pwb">
-          <GdButton kind="cancel" label="Cancel" onPress={pw.close} />
+          <GdButton
+            kind="cancel"
+            label="Cancel"
+            disabled={state.phase !== 'idle'}
+            onPress={pw.close}
+          />
           <View className="gd-auth-go">
             <GdButton
               kind="primary"
